@@ -9,7 +9,8 @@ namespace WinMon.Cli;
 
 internal static class ActivityCommands
 {
-    internal static Command Create(string name, Func<IFrameSource>? createSource, TextWriter output, TextWriter error)
+    internal static Command Create(string name, Func<IFrameSource>? createSource, TextWriter output, TextWriter error,
+        TimeProvider samplingClock)
     {
         var format = new Option<string>("--format") { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
         format.AcceptOnlyFromAmong("table", "json");
@@ -48,7 +49,7 @@ internal static class ActivityCommands
                 var frames = new List<CapturedFrame>();
                 for (var i = 0; i < result.GetValue(duration); i++)
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(1), token);
+                    await Task.Delay(TimeSpan.FromSeconds(1), samplingClock, token);
                     var frame = source.Capture(new SamplingOptions());
                     frames.Add(frame);
                     ledger.Add(frame.Full);

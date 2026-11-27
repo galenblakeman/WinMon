@@ -143,7 +143,10 @@ public sealed class ActivityRenderCharacterizationTests
     {
         var source = new Source();
         using var output = Writer(); using var error = Writer();
-        var exit = await CliCommand.Create(() => source, output, error).Parse([name, "--top", "1", "--no-color"]).InvokeAsync();
+        var clock = new SamplingClock();
+        var command = CliCommand.Create(clock, () => source, output, error)
+            .Parse([name, "--top", "1", "--no-color"]).InvokeAsync();
+        var exit = await clock.CompleteSampleAsync(command, () => source.Count);
         Assert.That(exit, Is.Zero, error.ToString());
         Assert.That(source.Count, Is.EqualTo(2)); Assert.That(source.Disposed, Is.True);
         Assert.That(output.ToString(), Does.Contain("Owned"));
@@ -156,7 +159,10 @@ public sealed class ActivityRenderCharacterizationTests
     {
         var source = new Source(); var expected = new IOException("owned\u001b[31m\r\nwrite failure");
         using var output = new FailingWriter(expected); using var error = Writer();
-        var exit = await CliCommand.Create(() => source, output, error).Parse(["services", "--no-color"]).InvokeAsync();
+        var clock = new SamplingClock();
+        var command = CliCommand.Create(clock, () => source, output, error)
+            .Parse(["services", "--no-color"]).InvokeAsync();
+        var exit = await clock.CompleteSampleAsync(command, () => source.Count);
         Assert.That(exit, Is.EqualTo(1)); Assert.That(source.Count, Is.EqualTo(2)); Assert.That(source.Disposed, Is.True);
         Assert.That(error.ToString(), Is.EqualTo(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, "owned[31mwrite failure") + "\n"));
         Assert.That(output.Disposed, Is.False);

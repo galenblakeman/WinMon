@@ -48,8 +48,10 @@ public sealed class SnapshotTests
         using var output = new StringWriter(CultureInfo.InvariantCulture);
         using var error = new StringWriter();
         var source = new FakeSource();
-        var exit = await CliCommand.Create(() => source, output, error)
+        var clock = new SamplingClock();
+        var command = CliCommand.Create(clock, () => source, output, error)
             .Parse(["snapshot", "--format", "json", "--top", "1"]).InvokeAsync();
+        var exit = await clock.CompleteSampleAsync(command, () => source.Captures);
         using var json = JsonDocument.Parse(output.ToString());
         Assert.Multiple(() =>
         {
@@ -106,8 +108,11 @@ public sealed class SnapshotTests
         {
             Processes = [new ProcessUsage(1, 1, "[red]test[/]\u001b\n\u202e", 2)]
         } };
-        var exit = await CliCommand.Create(() => new FakeSource(frame), output)
+        var source = new FakeSource(frame);
+        var clock = new SamplingClock();
+        var command = CliCommand.Create(clock, () => source, output)
             .Parse(["snapshot", "--no-color"]).InvokeAsync();
+        var exit = await clock.CompleteSampleAsync(command, () => source.Captures);
         Assert.Multiple(() =>
         {
             Assert.That(exit, Is.Zero);
@@ -129,8 +134,11 @@ public sealed class SnapshotTests
             Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
             Environment.SetEnvironmentVariable("CI", "true");
             using var output = new StringWriter();
-            var command = CliCommand.Create(() => new FakeSource(), output);
-            var exit = await command.Parse(noColor ? ["snapshot", "--no-color"] : ["snapshot"]).InvokeAsync();
+            var source = new FakeSource();
+            var clock = new SamplingClock();
+            var command = CliCommand.Create(clock, () => source, output)
+                .Parse(noColor ? ["snapshot", "--no-color"] : ["snapshot"]).InvokeAsync();
+            var exit = await clock.CompleteSampleAsync(command, () => source.Captures);
             Assert.That(exit, Is.Zero);
             Assert.That(output.ToString(), Does.Contain("PID"));
             Assert.That(output.ToString().Contains('\u001b'), Is.False);

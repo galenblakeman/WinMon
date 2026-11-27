@@ -17,6 +17,16 @@ public static class CliCommand
         Func<string, CancellationToken, Task<int>>? runUpdate = null,
         Func<bool, CancellationToken, HardwareInventorySnapshot>? readHardware = null,
         Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null)
+        => Create(TimeProvider.System, createSource, output, error, runNetwork, settingsStore, runWatch, runUpdate,
+            readHardware, readCrashes);
+
+    internal static RootCommand Create(TimeProvider samplingClock, Func<IFrameSource>? createSource = null,
+        TextWriter? output = null, TextWriter? error = null,
+        Func<string, CancellationToken, Task>? runNetwork = null, CliSettingsStore? settingsStore = null,
+        Func<InteractiveState, bool, int>? runWatch = null,
+        Func<string, CancellationToken, Task<int>>? runUpdate = null,
+        Func<bool, CancellationToken, HardwareInventorySnapshot>? readHardware = null,
+        Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null)
     {
         output ??= Console.Out;
         error ??= Console.Error;
@@ -35,7 +45,7 @@ public static class CliCommand
             {
                 using var source = (createSource ?? (() => new WindowsFrameSource()))();
                 source.Capture(new SamplingOptions());
-                await Task.Delay(TimeSpan.FromSeconds(1), token);
+                await Task.Delay(TimeSpan.FromSeconds(1), samplingClock, token);
                 var frame = source.Capture(new SamplingOptions());
                 token.ThrowIfCancellationRequested();
                 var report = SnapshotReport.Create(frame, Environment.MachineName, result.GetValue(top),
@@ -186,9 +196,9 @@ public static class CliCommand
         {
             snapshot, hardware, watch, NetworkCommands.Create(output, error, runNetwork), SettingsCommands.Create(settingsStore, output, error),
             CreateUpdateCommand(output, error, runUpdate),
-            ActivityCommands.Create("services", createSource, output, error),
-            ActivityCommands.Create("connections", createSource, output, error),
-            ActivityCommands.Create("usage", createSource, output, error),
+            ActivityCommands.Create("services", createSource, output, error, samplingClock),
+            ActivityCommands.Create("connections", createSource, output, error, samplingClock),
+            ActivityCommands.Create("usage", createSource, output, error, samplingClock),
             UsageArchiveCommand.Create(output, error),
             CrashCommand.Create(output, error, readCrashes)
         };

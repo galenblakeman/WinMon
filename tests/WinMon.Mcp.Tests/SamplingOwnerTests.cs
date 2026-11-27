@@ -214,13 +214,37 @@ public sealed class SamplingOwnerTests
     [Test]
     public async Task PerformanceRequestKeepsSamplingBeyondTheIdleTimeout()
     {
-        var source = new Source();
-        await using var owner = new SamplingOwner(() => source, TimeProvider.System,
-            TimeSpan.FromMilliseconds(20), idleTimeout: TimeSpan.FromMilliseconds(40));
-        var result = await new DiagnosticTools(owner).SamplePerformance(1).WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.That(result.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("ok"));
-        await source.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        Assert.That(source.DisposeCount, Is.EqualTo(1));
+        var idleTimeout = TimeSpan.FromMilliseconds(40);
+        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var clock = new ManualClock(dueTime =>
+        {
+            // A one-second performance request registers its three-second deadline after warmup.
+            if (dueTime == TimeSpan.FromSeconds(3)) requestStarted.TrySetResult();
+        });
+        var source = new Source(blockOn: 3);
+        await using var owner = new SamplingOwner(() => source, clock,
+            TimeSpan.FromMilliseconds(1), idleTimeout: idleTimeout);
+        try
+        {
+            var request = new DiagnosticTools(owner).SamplePerformance(1);
+            await requestStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await source.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var elapsed = idleTimeout + idleTimeout;
+            clock.Advance(elapsed);
+            Assert.That(request.IsCompleted, Is.False);
+            Assert.That(source.Disposed.Task.IsCompleted, Is.False);
+
+            clock.Advance(TimeSpan.FromSeconds(1) - elapsed);
+            source.Release.TrySetResult();
+            var result = await request.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(result.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("ok"));
+            Assert.That(source.Disposed.Task.IsCompleted, Is.False);
+
+            clock.Advance(idleTimeout);
+            await source.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.That(source.DisposeCount, Is.EqualTo(1));
+        }
+        finally { source.Release.TrySetResult(); }
     }
 
     [Test]
@@ -286,7 +310,7 @@ public sealed class SamplingOwnerTests
         });
     }
 
-    internal sealed class ManualClock : TimeProvider
+    internal sealed class ManualClock(Action<TimeSpan>? timerCreated = null) : TimeProvider
     {
         private readonly List<ManualTimer> _timers = [];
         private long _ticks;
@@ -299,6 +323,7 @@ public sealed class SamplingOwnerTests
             var timer = new ManualTimer(this, callback, state);
             timer.Change(dueTime, period);
             lock (_timers) _timers.Add(timer);
+            timerCreated?.Invoke(dueTime);
             return timer;
         }
 

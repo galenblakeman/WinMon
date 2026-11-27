@@ -36,7 +36,10 @@ public sealed class ActivityCommandTests
         var source = new Source();
         using var output = new StringWriter();
         using var error = new StringWriter();
-        var exit = await CliCommand.Create(() => source, output, error).Parse([name, "--format", "json", "--top", "1"]).InvokeAsync();
+        var clock = new SamplingClock();
+        var command = CliCommand.Create(clock, () => source, output, error)
+            .Parse([name, "--format", "json", "--top", "1"]).InvokeAsync();
+        var exit = await clock.CompleteSampleAsync(command, () => source.Count);
         using var doc = JsonDocument.Parse(output.ToString());
         var json = doc.RootElement;
         Assert.Multiple(() =>

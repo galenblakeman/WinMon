@@ -17,22 +17,26 @@ public sealed class MonitorSessionTests
     {
         var generation = Guid.NewGuid();
         var sessionId = Guid.NewGuid();
+        var second = Stopwatch.Frequency;
+        long observedAt = 0;
         var sequence = 0;
         var harness = new Harness(() =>
         {
-            var stamp = Stopwatch.GetTimestamp();
             var number = ++sequence;
-            if (number == 4) stamp -= Stopwatch.Frequency * 10;
+            if (number > 4) return new SamplingOptions(); // The harness reads options once more before it cancels.
+            observedAt = (number == 4 ? 110 : 99 + number) * second;
+            // The last snapshot is newer than the previous one, but four seconds old at collection.
+            var stamp = number == 4 ? 106 * second : observedAt;
             return new SamplingOptions
             {
                 ProcessNetworkSessionId = sessionId,
-                ProcessNetwork = number == 2 ? null : new ProcessNetworkSnapshot(generation, number == 1 ? 1 : number - 1, stamp, Stopwatch.Frequency,
+                ProcessNetwork = number == 2 ? null : new ProcessNetworkSnapshot(generation, number == 1 ? 1 : number - 1, stamp, second,
                     stamp - 1, stamp, ProcessNetworkQuality.Provisional, 0, 0,
                     [new(42, 100, number * 100, 0, 20, 40)])
             };
-        }, Frame(1), Frame(2), Frame(3), Frame(4));
+        }, () => observedAt, Frame(1), Frame(2), Frame(3), Frame(4));
         await harness.RunToEnd();
-        await Task.Delay(TimeSpan.FromSeconds(4));
+        observedAt += 4 * second;
         harness.Drain();
 
         var captures = harness.Session.Connections.Captures;
@@ -837,6 +841,12 @@ public sealed class MonitorSessionTests
         }
 
         internal Harness(Func<SamplingOptions> options, params Func<SamplingOptions, CapturedFrame>[] script)
+            : this(options, Stopwatch.GetTimestamp, script)
+        {
+        }
+
+        internal Harness(Func<SamplingOptions> options, Func<long> getTimestamp,
+            params Func<SamplingOptions, CapturedFrame>[] script)
         {
             Source = new FakeSource(script, _cancellation);
             Session = new MonitorSession(() => Interlocked.Increment(ref _creates) <= FailedCreates
@@ -845,7 +855,7 @@ public sealed class MonitorSessionTests
             {
                 Interlocked.Increment(ref _optionReads);
                 return options();
-            }, Posted.Enqueue, TimeSpan.FromMilliseconds(1));
+            }, Posted.Enqueue, TimeSpan.FromMilliseconds(1), getTimestamp);
             Session.Recorded += () => RecordedCount++;
         }
 

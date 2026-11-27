@@ -83,8 +83,15 @@ public sealed class MonitorSession(
     ProcessIdentityPolicy? identityPolicy = null,
     bool retainUsageHistory = false)
 {
+    internal MonitorSession(Func<IFrameSource> createSource, Func<SamplingOptions> options, Action<Action> post,
+        TimeSpan interval, Func<long> getTimestamp) : this(createSource, options, post, interval)
+    {
+        _getTimestamp = getTimestamp;
+    }
+
     private readonly ConcurrentQueue<Pending> _pending = new();
     private readonly TimeSpan _interval = interval ?? TimeSpan.FromSeconds(1);
+    private readonly Func<long> _getTimestamp = Stopwatch.GetTimestamp;
     private int _drainScheduled;
     private bool _closed;
     private long _historyClockOffset;
@@ -230,7 +237,7 @@ public sealed class MonitorSession(
                     // like a failed capture instead of ending sampling unseen.
                     source ??= createSource();
                     var frame = source.Capture(current);
-                    Deliver(new Pending(Stopwatch.GetTimestamp(),
+                    Deliver(new Pending(_getTimestamp(),
                         ProcessRetention.Compact(frame.Full, retain: current.Retain, retainAll: current.RetainAll),
                         frame.Error, frame.Full, frame.Services, current.ProcessNetwork,
                         current.ProcessNetworkSessionId,
@@ -250,7 +257,7 @@ public sealed class MonitorSession(
                         source = null;
                     }
 
-                    Deliver(new Pending(Stopwatch.GetTimestamp(), null, SamplingError.ReadingsUnavailable,
+                    Deliver(new Pending(_getTimestamp(), null, SamplingError.ReadingsUnavailable,
                         Network: current.ProcessNetwork, NetworkSessionId: current.ProcessNetworkSessionId));
                 }
                 var remaining = next - clock.Elapsed;
@@ -372,7 +379,7 @@ public sealed class MonitorSession(
 
     private ProcessNetworkFrame AttachNetworkOwners(ProcessNetworkFrame frame, MonitorSample? full)
     {
-        return AttachNetworkOwners(frame, full, Stopwatch.GetTimestamp());
+        return AttachNetworkOwners(frame, full, _getTimestamp());
     }
 
     // Retention uses one timestamp in Stopwatch units; the default path captures it before touching cached state.
