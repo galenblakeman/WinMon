@@ -1,5 +1,6 @@
 #requires -Version 7.4
 $ErrorActionPreference = 'Stop'
+$selfCheckTimer = [Diagnostics.Stopwatch]::StartNew()
 . (Join-Path $PSScriptRoot 'TestResults.ps1')
 
 function Assert-Check([bool]$Condition, [string]$Message) {
@@ -128,7 +129,7 @@ try {
     Assert-Check $rejected 'A path mentioned in a comment must not count as a solution project.'
     Add-Content (Join-Path $directory 'WinMon.sln') 'Project("{test}") = "Second.Tests", "tests\Second.Tests\Second.Tests.csproj", "{second}"'
     Assert-Check (@(Get-VerificationProjects $directory).Count -eq 2) 'New test projects must join verification automatically.'
-    Write-Host 'PASS verification self-check'
+    Write-Host "PASS verification self-check [$($selfCheckTimer.Elapsed.ToString('hh\:mm\:ss\.fff'))]"
 }
 finally {
     if (![IO.Path]::GetFullPath($directory).StartsWith($temporaryRoot, [StringComparison]::OrdinalIgnoreCase)) {

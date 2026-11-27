@@ -69,7 +69,7 @@ dotnet publish src/WinMon/WinMon.csproj -c Release -m:1 -p:UseSharedCompilation=
 dotnet pack src/MonCore/MonCore.csproj -c Release -m:1 -p:UseSharedCompilation=false -o artifacts/local-feed
 ```
 
-`tools/Verify.ps1` builds all projects in the solution, builds the benchmark, runs all eight test projects and any [smoke modes](#smoke-modes) in one step; see [Verify a change](#verify-a-change).
+`tools/Verify.ps1` builds all projects in the solution, builds the benchmark, runs all ten test projects and runs any selected [smoke modes](#smoke-modes). See [Verify a change](#verify-a-change).
 
 `tests/WinMon.AppExitHost` is a test-only executable referenced by `WinMon.Tests`, not a ninth NUnit project. Application-exit characterization runs it in bounded child processes because shutting down WPF's shared test application would terminate other fixtures. It skips product startup and creates no windows, instance lease or logging resources; these tests cover exit events, codes, exceptions and tracing, while owned-resource cleanup needs separate verification. Normal solution/test builds include the host in Desktop and Store variants.
 
@@ -91,13 +91,16 @@ The [ETW network prototype](../tools/WinMon.NetworkProbe/README.md) and its `Win
 
 ```powershell
 ./tools/Verify.ps1                                # build (app, tests, benchmark) and run the tests
+./tools/Verify.ps1 -TestProject MonCore.Tests -TestScope Unit  # build and test one project during development
 ./tools/Verify.ps1 -TestScope Unit                 # tests without Integration or Elevated categories
 ./tools/Verify.ps1 -TestScope Integration          # only Integration-category tests
 ./tools/Verify.ps1 -Smoke feature, services       # also run those smoke modes
 ./tools/Verify.ps1 -Smoke all -Store              # every smoke mode, against the Store variant
 ```
 
-The script builds into `artifacts/verify/build` (or `build-store`), so it leaves your normal `bin` folders alone. Each run has a unique desktop/store timestamp folder under `artifacts/verify/`; it contains one TRX result per test project. It discovers `tests/**/*.Tests.csproj` and fails if any is absent from the solution. Each result line reports passed, failed, not-executed and unexpected totals; missing/malformed reports, inconsistent counters, aborted runs and unexpected skips fail verification. Expected opt-in, build-variant and environment skips are listed by exact project, test name and reason in `tools/TestResults.ps1`; update that list only when the skip is intentional. `tools/Test-Verification.ps1` checks these rules before each build and can also run alone.
+The script builds into `artifacts/verify/build` (or `build-store`), so it leaves your normal `bin` folders alone. Each run has a unique desktop/store timestamp folder under `artifacts/verify/` with one TRX result per test project run. It discovers `tests/**/*.Tests.csproj` and fails if any is absent from the solution. Test project results report passed, failed, not-executed and unexpected totals. Missing or malformed reports, inconsistent counters, aborted runs and unexpected skips fail verification. Expected opt-in, build-variant and environment skips are listed by exact project, test name and reason in `tools/TestResults.ps1`. Update that list only when the skip is intentional. `tools/Test-Verification.ps1` checks these rules before each build and can also run alone. The verifier prints elapsed time for each step and for the whole run.
+
+`-TestProject` accepts the exact project name without `.csproj`. It builds the selected project and its dependencies, skips the benchmark build, and runs that project's tests. It supports `-Store`, scope and test filters, and `-SkipTests` for a build-only run. Supplying `-Smoke` also builds the WinMon app for the selected UI checks. Use the full verification run to complete a change.
 
 `-TestFilter` accepts a normal `dotnet test --filter` expression and combines it with `-TestScope`; all scopes force `NUnit.ExplicitMode=None`. Unfiltered All/Unit runs must execute tests in every project. Integration and custom filters can leave individual projects empty, but the complete selection must execute at least one test. File persistence, transactions, extraction and native process/pipe checks belong in Integration; keep pure normalization, ranking and state checks in Unit where their fixtures do not require filesystem setup. Keep process-wide culture/environment/Trace changes isolated with restoration in `finally` or teardown and `NonParallelizable`; do not enable parallel execution globally. Sampling tests wait for publications; CLI debounce tests use an internal clock without changing the production 500 ms delay.
 

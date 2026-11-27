@@ -6,12 +6,15 @@ A WPF resource monitor on .NET 10: the app (`src/WinMon`), portable monitoring l
 
 ```powershell
 ./tools/Verify.ps1                          # build the app, tests and benchmark, then run the tests
+./tools/Verify.ps1 -TestProject MonCore.Tests -TestScope Unit  # focused local iteration
 ./tools/Verify.ps1 -TestScope Unit          # deterministic tests, excluding Integration and Elevated categories
 ./tools/Verify.ps1 -TestScope Integration   # Windows and filesystem integration tests
 ./tools/Verify.ps1 -Smoke compact, search   # also run those smoke modes
 ```
 
-A change is done when `Verify.ps1` passes and, for anything visible, the smoke modes covering it pass and the PNGs they list look right. Pick modes from the **Smoke modes** table in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#smoke-modes); `-Smoke all` runs every one. Smoke windows open on screen, so they need an interactive desktop.
+Use `-TestProject` with the affected test project's name during focused local iteration. Combine it with `-TestScope` or `-TestFilter` when appropriate.
+
+A change is done when the full `Verify.ps1` run passes and, for anything visible, the smoke modes covering it pass and the PNGs they list look right. Pick modes from the **Smoke modes** table in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#smoke-modes). `-Smoke all` runs every one. Smoke windows open on screen, so they need an interactive desktop.
 
 - For manual `dotnet` commands, pass `-m:1 -p:UseSharedCompilation=false` as the scripts do.
 - Warnings are errors. Fix the warning in the code.

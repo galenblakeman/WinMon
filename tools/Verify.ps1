@@ -1,11 +1,12 @@
 #requires -Version 7.4
 <#
 .SYNOPSIS
-Build WinMon and the benchmark, run the tests and any smoke modes, and report one pass or fail line per step.
+Build and test WinMon and report the result and elapsed time for each step.
 
 .DESCRIPTION
 Builds into artifacts/verify/build (or build-store with -Store), so normal bin folders are left alone. Each smoke
-mode writes to artifacts/verify/<timestamp>/<mode>. Exits 1 if any step failed.
+mode writes to artifacts/verify/<timestamp>-<variant>/<mode>. Use -TestProject with a test project name
+such as MonCore.Tests to build and test that project and its dependencies. Exits 1 if any step failed.
 
 .EXAMPLE
 ./tools/Verify.ps1 -Smoke feature, services
@@ -18,9 +19,12 @@ param(
     [switch]$SkipTests,
     [ValidateSet('All', 'Unit', 'Integration')]
     [string]$TestScope = 'All',
-    [string]$TestFilter
+    [string]$TestFilter,
+    [ValidateNotNullOrWhiteSpace()]
+    [string]$TestProject
 )
 $ErrorActionPreference = 'Stop'
+$totalTimer = [Diagnostics.Stopwatch]::StartNew()
 $root = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot 'TestResults.ps1')
 $modes = [ordered]@{
@@ -54,24 +58,45 @@ $effectiveTestFilter = if ($scopeFilter -and $TestFilter) { "($scopeFilter)&($Te
     else { $TestFilter }
 $results = [Collections.Generic.List[object]]::new()
 
-function Add-Result([string]$Step, [bool]$Passed, [string]$Detail) {
+function Add-Result([string]$Step, [bool]$Passed, [timespan]$Elapsed, [string]$Detail) {
     $results.Add([pscustomobject]@{ Step = $Step; Passed = $Passed; Detail = $Detail })
-    Write-Host "$(if ($Passed) { 'PASS' } else { 'FAIL' }) $Step$(if ($Detail) { ": $Detail" })" -ForegroundColor ($Passed ? 'Green' : 'Red')
+    Write-Host "$(if ($Passed) { 'PASS' } else { 'FAIL' }) $Step$(if ($Detail) { ": $Detail" }) [$($Elapsed.ToString('hh\:mm\:ss\.fff'))]" -ForegroundColor ($Passed ? 'Green' : 'Red')
 }
 
 Push-Location $root
 try {
     & (Join-Path $PSScriptRoot 'Test-Verification.ps1')
     $projects = @(Get-VerificationProjects $root)
-    dotnet build WinMon.sln @options -v quiet
-    Add-Result 'build' ($LASTEXITCODE -eq 0) $(if ($Store) { 'Store variant' })
-    # The benchmark is outside the solution; building it catches renamed internal members it uses.
-    dotnet build tools/WinMon.Performance/WinMon.Performance.csproj @options -v quiet
-    Add-Result 'build benchmark' ($LASTEXITCODE -eq 0) ''
+    if ($TestProject) {
+        $selected = @($projects | Where-Object BaseName -eq $TestProject)
+        if ($selected.Count -ne 1) {
+            throw "Test project '$TestProject' did not match exactly one project. Available projects: $($projects.BaseName -join ', ')"
+        }
+        $projects = $selected
+    }
+
+    $stepTimer = [Diagnostics.Stopwatch]::StartNew()
+    $buildTarget = if ($TestProject) { $projects[0].FullName } else { 'WinMon.sln' }
+    $buildStep = if ($TestProject) { "build $($projects[0].BaseName)" } else { 'build' }
+    dotnet build $buildTarget @options -v quiet
+    Add-Result $buildStep ($LASTEXITCODE -eq 0) $stepTimer.Elapsed $(if ($Store) { 'Store variant' })
+    if (!$TestProject) {
+        # The benchmark is outside the solution; building it catches renamed internal members it uses.
+        $stepTimer.Restart()
+        dotnet build tools/WinMon.Performance/WinMon.Performance.csproj @options -v quiet
+        Add-Result 'build benchmark' ($LASTEXITCODE -eq 0) $stepTimer.Elapsed
+    }
+    elseif ($Smoke.Count -gt 0 -and $LASTEXITCODE -eq 0) {
+        $stepTimer.Restart()
+        dotnet build src/WinMon/WinMon.csproj @options -v quiet
+        Add-Result 'build WinMon for smoke' ($LASTEXITCODE -eq 0) $stepTimer.Elapsed
+    }
     if ($results.Where({ !$_.Passed }).Count -eq 0) {
         if (!$SkipTests) {
+            $testsTimer = [Diagnostics.Stopwatch]::StartNew()
             $executed = 0
             foreach ($projectFile in $projects) {
+                $stepTimer.Restart()
                 $project = $projectFile.BaseName
                 $testOptions = @($options + '--no-build' + '--logger' + "trx;LogFileName=$project.trx" + '--results-directory' + $testResults)
                 if ($effectiveTestFilter) { $testOptions += @('--filter', $effectiveTestFilter) }
@@ -83,13 +108,14 @@ try {
                 $allowEmpty = $TestScope -eq 'Integration' -or $TestFilter
                 $detail = @($summary.Detail, $effectiveTestFilter).Where({ $_ }) -join '; '
                 Add-Result "$project tests" ($testExitCode -eq 0 -and $null -ne $summary -and $summary.Passed -and
-                    ($allowEmpty -or $summary.Executed -gt 0)) $detail
+                    ($allowEmpty -or $summary.Executed -gt 0)) $stepTimer.Elapsed $detail
             }
-            Add-Result 'test selection' ($executed -gt 0) "$executed tests executed"
+            Add-Result 'test selection' ($executed -gt 0) $testsTimer.Elapsed "$executed tests executed"
         }
 
         $exe = Join-Path $build 'bin/WinMon/release_win-x64/WinMon.exe'
         foreach ($name in $Smoke) {
+            $stepTimer.Restart()
             $output = Join-Path $run $name
             Write-Host "Running $name smoke..."
             $process = Start-Process -FilePath $exe -ArgumentList $modes[$name], "`"$output`"" -PassThru
@@ -98,21 +124,21 @@ try {
             # Modes stop themselves after at most 90 seconds; this only catches a hang.
             if (!$process.WaitForExit(120000)) {
                 $process.Kill()
-                Add-Result "$name smoke" $false "did not exit within 120 s; output in $output"
+                Add-Result "$name smoke" $false $stepTimer.Elapsed "did not exit within 120 s; output in $output"
                 continue
             }
 
             $failure = Join-Path $output 'failure.txt'
             if ($process.ExitCode -eq 0) {
                 $renders = @(Get-ChildItem -LiteralPath $output -Filter *.png -ErrorAction SilentlyContinue).Count
-                Add-Result "$name smoke" $true "$renders renders in $output"
+                Add-Result "$name smoke" $true $stepTimer.Elapsed "$renders renders in $output"
             }
             elseif (Test-Path -LiteralPath $failure) {
-                Add-Result "$name smoke" $false "exit $($process.ExitCode); $failure"
+                Add-Result "$name smoke" $false $stepTimer.Elapsed "exit $($process.ExitCode); $failure"
                 Get-Content -LiteralPath $failure -TotalCount 5 | ForEach-Object { Write-Host "    $_" }
             }
             else {
-                Add-Result "$name smoke" $false "exit $($process.ExitCode) without failure.txt; output in $output"
+                Add-Result "$name smoke" $false $stepTimer.Elapsed "exit $($process.ExitCode) without failure.txt; output in $output"
             }
         }
     }
@@ -123,5 +149,5 @@ finally {
 
 $failed = $results.Where({ !$_.Passed }).Count
 Write-Host ''
-Write-Host "$($results.Count - $failed) passed, $failed failed" -ForegroundColor ($failed ? 'Red' : 'Green')
+Write-Host "$($results.Count - $failed) passed, $failed failed [$($totalTimer.Elapsed.ToString('hh\:mm\:ss\.fff')) total]" -ForegroundColor ($failed ? 'Red' : 'Green')
 exit ($failed ? 1 : 0)
