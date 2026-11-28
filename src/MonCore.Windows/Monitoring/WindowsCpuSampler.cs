@@ -10,7 +10,7 @@ public sealed class WindowsCpuSampler : IDisposable
 {
     private const double GapThresholdSeconds = 5;
     private readonly ICpuSnapshotProvider _provider;
-    private readonly ProcessAppNameProvider _appNames = new();
+    private readonly ProcessAppNameProvider _appNames;
 
     private CpuSnapshot? _previous;
 
@@ -27,9 +27,10 @@ public sealed class WindowsCpuSampler : IDisposable
     {
     }
 
-    internal WindowsCpuSampler(ICpuSnapshotProvider provider)
+    internal WindowsCpuSampler(ICpuSnapshotProvider provider, ProcessAppNameProvider? appNames = null)
     {
         _provider = provider ?? throw new ArgumentNullException(nameof(provider));
+        _appNames = appNames ?? new();
     }
 
     /// <summary>
@@ -46,7 +47,7 @@ public sealed class WindowsCpuSampler : IDisposable
         var handles = new ResourceSample { HandleCount = HandleTotal(current) };
         if (_previous is null || IsGap(_previous, current))
         {
-            Rebaseline(current);
+            Rebaseline(current, refreshMetadata: true);
             return new MonitorSample(current.Timestamp, null, [], current.UnavailableProcesses, true,
                 current.MonotonicTimestamp) { Resources = handles };
         }
@@ -58,7 +59,7 @@ public sealed class WindowsCpuSampler : IDisposable
 
         if (totalDelta <= 0 || idleDelta < 0 || busyDelta < 0 || busyDelta > totalDelta)
         {
-            Rebaseline(current);
+            Rebaseline(current, refreshMetadata: true);
             return new MonitorSample(current.Timestamp, null, [], current.UnavailableProcesses, true,
                 current.MonotonicTimestamp) { Resources = handles };
         }
@@ -108,9 +109,14 @@ public sealed class WindowsCpuSampler : IDisposable
         _baselines.Clear();
     }
 
-    private void Rebaseline(CpuSnapshot snapshot)
+    private void Rebaseline(CpuSnapshot snapshot, bool refreshMetadata = false)
     {
         _previous = snapshot;
+        if (refreshMetadata)
+            foreach (var process in snapshot.Processes)
+                if (!_baselines.TryGetValue((process.ProcessId, process.CreationTicks), out var prior) ||
+                    !string.Equals(process.ImagePath, prior.ImagePath, StringComparison.OrdinalIgnoreCase))
+                    _appNames.Invalidate(process.ImagePath);
         _baselines.Clear();
         foreach (var process in snapshot.Processes) _baselines[(process.ProcessId, process.CreationTicks)] = process;
     }
@@ -168,7 +174,14 @@ public sealed class WindowsCpuSampler : IDisposable
 
         foreach (var process in currentProcesses)
         {
-            if (!baselines.TryGetValue((process.ProcessId, process.CreationTicks), out var priorCpuTicks)) continue;
+            if (!baselines.TryGetValue((process.ProcessId, process.CreationTicks), out var priorCpuTicks))
+            {
+                _appNames.Invalidate(process.ImagePath);
+                continue;
+            }
+
+            if (!string.Equals(process.ImagePath, priorCpuTicks.ImagePath, StringComparison.OrdinalIgnoreCase))
+                _appNames.Invalidate(process.ImagePath);
 
             var processDelta = process.CpuTicks - priorCpuTicks.CpuTicks;
             if (processDelta < 0) continue;

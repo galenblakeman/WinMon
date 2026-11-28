@@ -126,6 +126,7 @@ public static class WindowsServices
         CancellationToken cancellationToken, IServiceOperations operations, TimeProvider timeProvider)
     {
         if (action is not ("start" or "stop" or "restart")) throw new ArgumentException(nameof(action));
+        cancellationToken.ThrowIfCancellationRequested();
         using var manager = operations.OpenManager();
         operations.CheckHandle(manager);
         using var service = operations.OpenService(manager, name, 4u | action switch { "start" => 16u, "stop" => 32u, _ => 48u });
@@ -140,7 +141,10 @@ public static class WindowsServices
             CheckHostStatus(in status, expectedPid, expectedCreation);
             using var process = operations.OpenProcess(expectedPid);
             CheckOpenedHost(service, process, expectedPid, expectedCreation, operations);
+            cancellationToken.ThrowIfCancellationRequested();
             operations.Stop(service);
+            // Once a restart has stopped the service, finish it within the normal wait limits.
+            if (action == "restart") cancellationToken = CancellationToken.None;
             await WaitAsync(service, 1, cancellationToken, operations, timeProvider);
         }
 

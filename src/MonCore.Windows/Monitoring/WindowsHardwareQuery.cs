@@ -37,6 +37,8 @@ public sealed class HardwareRow : Dictionary<string, object?>
 
 public sealed class WmiHardwareQuery : IHardwareQuery
 {
+    private const int MaximumRows = 256;
+
     public IReadOnlyList<HardwareRow>? Read(string scope, string className, params string[] properties)
     {
         try
@@ -49,19 +51,13 @@ public sealed class WmiHardwareQuery : IHardwareQuery
             using var searcher = new ManagementObjectSearcher(new ManagementScope(scope),
                 new ObjectQuery($"SELECT {string.Join(",", properties)} FROM {className}"), options);
             using var results = searcher.Get();
-            var rows = new List<HardwareRow>();
             var elapsed = Stopwatch.StartNew();
-            foreach (var item in results)
-                using (item)
-                {
-                    if (rows.Count >= 256 || elapsed.Elapsed > TimeSpan.FromSeconds(4))
-                        return null;
-                    var row = new HardwareRow();
-                    foreach (var property in properties) row[property] = item[property];
-                    rows.Add(row);
-                }
-
-            return rows;
+            return ReadRows(Enumerate(results), item =>
+            {
+                var row = new HardwareRow();
+                foreach (var property in properties) row[property] = item[property];
+                return row;
+            }, () => elapsed.Elapsed > TimeSpan.FromSeconds(4));
         }
         catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException or
                                        SecurityException or TimeoutException)
@@ -70,4 +66,28 @@ public sealed class WmiHardwareQuery : IHardwareQuery
             return null;
         }
     }
+
+    internal static IReadOnlyList<HardwareRow>? ReadRows<T>(IEnumerable<T> source,
+        Func<T, HardwareRow> project, Func<bool> expired)
+    {
+        var rows = new List<HardwareRow>();
+        foreach (var item in source)
+        {
+            if (expired()) return null;
+            if (rows.Count == MaximumRows) return new TruncatedHardwareRows(rows);
+            rows.Add(project(item));
+        }
+
+        return rows;
+    }
+
+    private static IEnumerable<ManagementBaseObject> Enumerate(ManagementObjectCollection results)
+    {
+        foreach (var item in results)
+            using (item)
+                yield return item;
+    }
 }
+
+// The row prefix is usable, but matches that depend on all provider rows are uncertain.
+internal sealed class TruncatedHardwareRows(List<HardwareRow> rows) : System.Collections.ObjectModel.ReadOnlyCollection<HardwareRow>(rows);

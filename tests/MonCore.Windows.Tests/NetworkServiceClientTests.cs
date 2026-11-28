@@ -1,3 +1,4 @@
+using System.IO.Pipes;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
@@ -7,6 +8,40 @@ namespace MonCore.Windows.Tests;
 [TestFixture]
 public sealed class NetworkServiceClientTests
 {
+    [Test]
+    public async Task NetworkServiceClientImplementsTrafficSubscriptionDirectly()
+    {
+        var name = $"winmon-test-{Guid.NewGuid():N}";
+        using var tokenSource = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var token = tokenSource.Token;
+        await using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1,
+            PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        var pipe = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+        await using INetworkTrafficConnection connection = new NetworkServiceClient(pipe);
+        await Task.WhenAll(server.WaitForConnectionAsync(token), pipe.ConnectAsync(token));
+
+        var subscription = connection.SubscribeAsync(token);
+        await Respond("subscribe");
+        await subscription;
+        var expected = Valid();
+        var snapshot = connection.SnapshotAsync(token);
+        await Respond("snapshot", expected);
+        Assert.That((await snapshot).SubscriptionId, Is.EqualTo(expected.SubscriptionId));
+
+        var disposal = connection.DisposeAsync().AsTask();
+        await Respond("unsubscribe");
+        await disposal;
+        Assert.That(pipe.IsConnected, Is.False);
+
+        async Task Respond(string operation, ProcessNetworkSnapshot? value = null)
+        {
+            var request = await NetworkServiceProtocol.ReadAsync<NetworkServiceRequest>(server, token);
+            Assert.That(request.Operation, Is.EqualTo(operation));
+            await NetworkServiceProtocol.WriteAsync(server, new NetworkServiceResponse(NetworkServiceProtocol.Version,
+                "ok", value), token);
+        }
+    }
+
     [Test]
     public void Configuration_RequiresOwnProcessSystemAccountAndExactProtectedCommand()
     {

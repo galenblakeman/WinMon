@@ -16,7 +16,8 @@ internal sealed class WindowsGpuSampler : IDisposable
     private SafeQuery? _query;
     private IntPtr _counter;
     private readonly WindowsGpuMemory _memory = new();
-    private readonly WindowsGpuThermals _thermals = new();
+    private readonly WindowsGpuThermals _thermals;
+    private readonly Func<uint> _collectEngineData;
     internal bool HasTemperature => _thermals.HasTemperature;
     private long _timestamp;
 
@@ -33,6 +34,12 @@ internal sealed class WindowsGpuSampler : IDisposable
     private WindowsGpuDevice[] _devices = [];
     private long _devicesRead;
     private string? _deviceId;
+
+    internal WindowsGpuSampler(WindowsGpuThermals? thermals = null, Func<uint>? collectEngineData = null)
+    {
+        _thermals = thermals ?? new();
+        _collectEngineData = collectEngineData ?? CollectEngineData;
+    }
 
     private void RefreshDevices(string? deviceId)
     {
@@ -52,15 +59,7 @@ internal sealed class WindowsGpuSampler : IDisposable
         sample = sample with { Resources = sample.Resources with { GpuThermals = _thermals.Read() } };
         try
         {
-            if (_query is null)
-            {
-                Check(Native.PdhOpenQueryW(null, UIntPtr.Zero, out var opened));
-                _query = opened;
-                Check(Native.PdhAddEnglishCounterW(_query, @"\GPU Engine(*)\Utilization Percentage", UIntPtr.Zero,
-                    out _counter));
-            }
-
-            Check(Native.PdhCollectQueryData(_query));
+            Check(_collectEngineData());
             var intervalStart = _collectionFileTime;
             _collectionFileTime = DateTime.UtcNow.ToFileTimeUtc();
             var now = Stopwatch.GetTimestamp();
@@ -99,9 +98,23 @@ internal sealed class WindowsGpuSampler : IDisposable
         catch (Win32Exception ex)
         {
             Trace.TraceWarning("GPU counters unavailable: {0}", ex.Message);
-            Reset();
+            ResetEngineQuery();
             return sample;
         }
+    }
+
+    private uint CollectEngineData()
+    {
+        if (_query is null)
+        {
+            var status = Native.PdhOpenQueryW(null, UIntPtr.Zero, out var opened);
+            _query = opened;
+            Check(status);
+            Check(Native.PdhAddEnglishCounterW(_query, @"\GPU Engine(*)\Utilization Percentage", UIntPtr.Zero,
+                out _counter));
+        }
+
+        return Native.PdhCollectQueryData(_query);
     }
 
     /// <summary>Busiest physical engine across all adapters, or null when no engine has a valid reading.</summary>
@@ -329,8 +342,13 @@ internal sealed class WindowsGpuSampler : IDisposable
 
     public void Reset()
     {
+        ResetEngineQuery();
         _memory.Dispose();
         _thermals.Reset();
+    }
+
+    private void ResetEngineQuery()
+    {
         _query?.Dispose();
         _query = null;
         _counter = IntPtr.Zero;

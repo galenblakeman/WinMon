@@ -18,7 +18,16 @@ public sealed class WindowsHistoryEventReader
     internal const int MaximumCrashEvents = 2_000;
     private const int XmlBytes = 128 * 1024, MessageCharacters = 64 * 1024;
     private const int ErrorNoMoreItems = 259, ErrorInsufficientBuffer = 122, ErrorTimeout = 1460;
-    private const uint EvtQueryChannelPath = 1, EvtQueryForwardDirection = 0x100, EvtRenderEventXml = 1, EvtFormatMessageEvent = 1;
+    private const uint EvtQueryChannelPath = 1, EvtQueryForwardDirection = 0x100, EvtQueryReverseDirection = 0x200,
+        EvtRenderEventXml = 1, EvtFormatMessageEvent = 1;
+    internal delegate IEnumerable<IncidentEvent> EventQuery(string queryText, Stopwatch started, TimeSpan budget,
+        CancellationToken cancellationToken, bool includeMessage, bool newestFirst);
+
+    private readonly EventQuery _query;
+
+    public WindowsHistoryEventReader() : this(ReadQuery) { }
+
+    internal WindowsHistoryEventReader(EventQuery query) => _query = query;
     private static readonly (string Provider, int[] Ids)[] ApplicationSelectors =
     [("Application Error", [1000]), ("Application Hang", [1002]), (".NET Runtime", [1026])];
     private static readonly (string Provider, int[] Ids)[] SystemSelectors =
@@ -57,7 +66,7 @@ public sealed class WindowsHistoryEventReader
         return ReadCrashesCore(ReadNativeLog, ReadOldest, cancellationToken);
 
         IEnumerable<IncidentEvent> ReadNativeLog(CancellationToken token) =>
-            ReadQuery(BuildCrashQuery(startUtc, endUtc), started, budget, token, includeMessage: false);
+            _query(BuildCrashQuery(startUtc, endUtc), started, budget, token, includeMessage: false, newestFirst: true);
         DateTimeOffset? ReadOldest(CancellationToken token) => ReadOldestApplicationEvent(started, budget, token);
     }
 
@@ -162,14 +171,16 @@ public sealed class WindowsHistoryEventReader
     private static IEnumerable<IncidentEvent> ReadLog(string log, DateTimeOffset startUtc, DateTimeOffset endUtc, Stopwatch started,
         TimeSpan budget, CancellationToken cancellationToken)
     {
-        return ReadQuery(BuildQuery(log, startUtc, endUtc), started, budget, cancellationToken, includeMessage: true);
+        return ReadQuery(BuildQuery(log, startUtc, endUtc), started, budget, cancellationToken,
+            includeMessage: true, newestFirst: false);
     }
 
     private static IEnumerable<IncidentEvent> ReadQuery(string queryText, Stopwatch started, TimeSpan budget,
-        CancellationToken cancellationToken, bool includeMessage)
+        CancellationToken cancellationToken, bool includeMessage, bool newestFirst)
     {
         if (started.Elapsed >= budget) throw new TimeoutException();
-        using var query = EvtQuery(IntPtr.Zero, null, queryText, EvtQueryChannelPath | EvtQueryForwardDirection);
+        var direction = newestFirst ? EvtQueryReverseDirection : EvtQueryForwardDirection;
+        using var query = EvtQuery(IntPtr.Zero, null, queryText, EvtQueryChannelPath | direction);
         if (query.IsInvalid) throw new Win32Exception(Marshal.GetLastPInvokeError());
         var raw = new nint[1];
         while (true)
@@ -197,11 +208,12 @@ public sealed class WindowsHistoryEventReader
         }
     }
 
-    private static DateTimeOffset? ReadOldestApplicationEvent(Stopwatch started, TimeSpan budget,
+    private DateTimeOffset? ReadOldestApplicationEvent(Stopwatch started, TimeSpan budget,
         CancellationToken cancellationToken)
     {
         const string queryText = "<QueryList><Query Id=\"0\" Path=\"Application\"><Select Path=\"Application\">*[System[TimeCreated]]</Select></Query></QueryList>";
-        using var enumerator = ReadQuery(queryText, started, budget, cancellationToken, includeMessage: false).GetEnumerator();
+        using var enumerator = _query(queryText, started, budget, cancellationToken,
+            includeMessage: false, newestFirst: false).GetEnumerator();
         return enumerator.MoveNext() ? enumerator.Current.Timestamp : null;
     }
 

@@ -168,9 +168,7 @@ internal sealed class WindowsResourceSampler : IDisposable
         private IntPtr _idleCounter, _bytesCounter, _readCounter, _writeCounter, _responseCounter, _queueCounter;
         private bool _baseline;
         private long _timestamp;
-        private Task<(ulong Free, ulong Total)?>? _spaceTask;
-        private (ulong Free, ulong Total)? _space;
-        private long _spaceRead;
+        private readonly DiskSpaceReader _spaceReader = new();
 
         public (string Name, double? Active, double? Bytes, double? Read, double? Write,
             double? Response, double? Queue, ulong? Free, ulong? Total) Read(string? name)
@@ -182,7 +180,7 @@ internal sealed class WindowsResourceSampler : IDisposable
             }
 
             if (name is null) return ("", null, null, null, null, null, null, null, null);
-            RefreshSpace(name);
+            var space = _spaceReader.Read(name, Stopwatch.GetTimestamp());
             try
             {
                 if (_query is null)
@@ -205,7 +203,7 @@ internal sealed class WindowsResourceSampler : IDisposable
                 var valid = _baseline && interval is > 0 and <= 5;
                 _timestamp = now;
                 _baseline = true;
-                if (!valid) return (name, null, null, null, null, null, null, _space?.Free, _space?.Total);
+                if (!valid) return (name, null, null, null, null, null, null, space?.Free, space?.Total);
                 var idle = ReadCounter(_idleCounter);
                 var bytes = ReadCounter(_bytesCounter);
                 var read = ReadCounter(_readCounter);
@@ -215,53 +213,22 @@ internal sealed class WindowsResourceSampler : IDisposable
                 // Reconnects need a fresh query and two observations, never a stale delta.
                 if (idle is not null && bytes is not null)
                     return (name, Math.Clamp(100 - idle.Value, 0, 100), bytes, read, write, response, queue,
-                        _space?.Free, _space?.Total);
+                        space?.Free, space?.Total);
                 ResetQuery();
-                return (name, null, null, null, null, null, null, _space?.Free, _space?.Total);
+                return (name, null, null, null, null, null, null, space?.Free, space?.Total);
             }
             catch (Win32Exception ex)
             {
                 Trace.TraceWarning("Disk {0} counters unavailable: {1}", name, ex.Message);
                 ResetQuery();
-                return (name, null, null, null, null, null, null, _space?.Free, _space?.Total);
+                return (name, null, null, null, null, null, null, space?.Free, space?.Total);
             }
-        }
-
-        private void RefreshSpace(string name)
-        {
-            if (_spaceTask is { IsCompleted: true })
-            {
-                _space = _spaceTask.Result;
-                _spaceTask = null;
-            }
-
-            var now = Stopwatch.GetTimestamp();
-            if (_spaceTask is not null || (_spaceRead != 0 && now - _spaceRead < 30 * Stopwatch.Frequency)) return;
-            _spaceRead = now;
-            _spaceTask = Task.Run(() =>
-            {
-                try
-                {
-                    var drive = new DriveInfo(name + "\\");
-                    return drive.IsReady
-                        ? (drive.AvailableFreeSpace >= 0 ? (ulong)drive.AvailableFreeSpace : 0,
-                            drive.TotalSize >= 0 ? (ulong)drive.TotalSize : 0)
-                        : ((ulong, ulong)?)null;
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
-                                               or NotSupportedException or SecurityException)
-                {
-                    return null;
-                }
-            });
         }
 
         public void Reset()
         {
             ResetQuery();
-            _spaceTask = null;
-            _space = null;
-            _spaceRead = 0;
+            _spaceReader.Reset();
         }
 
         private void ResetQuery()
@@ -272,6 +239,57 @@ internal sealed class WindowsResourceSampler : IDisposable
                 _readCounter = _writeCounter = _responseCounter = _queueCounter = IntPtr.Zero;
             _baseline = false;
         }
+    }
+
+    internal sealed class DiskSpaceReader(Func<string, Task<(ulong Free, ulong Total)?>>? read = null)
+    {
+        private readonly Func<string, Task<(ulong Free, ulong Total)?>> _read = read ?? StartRead;
+        private Task<(ulong Free, ulong Total)?>? _pending;
+        private (ulong Free, ulong Total)? _space;
+        private long _nextRead;
+        private bool _discardPending;
+
+        internal (ulong Free, ulong Total)? Read(string name, long now)
+        {
+            if (_pending is { IsCompleted: true } finished)
+            {
+                if (finished.IsCompletedSuccessfully && !_discardPending) _space = finished.Result;
+                _ = finished.Exception;
+                _pending = null;
+                _discardPending = false;
+            }
+
+            if (_pending is null && now >= _nextRead)
+            {
+                _nextRead = now + 30 * Stopwatch.Frequency;
+                _pending = _read(name);
+            }
+
+            return _space;
+        }
+
+        internal void Reset()
+        {
+            _space = null;
+            _nextRead = 0;
+            _discardPending = _pending is not null;
+        }
+
+        private static Task<(ulong Free, ulong Total)?> StartRead(string name) => Task.Run<(ulong, ulong)?>(() =>
+        {
+            try
+            {
+                var drive = new DriveInfo(name + "\\");
+                return drive.IsReady
+                    ? ((ulong)Math.Max(0, drive.AvailableFreeSpace), (ulong)Math.Max(0, drive.TotalSize))
+                    : null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+                                           or NotSupportedException or SecurityException)
+            {
+                return null;
+            }
+        });
     }
 
     private ResourceSample ReadNetwork(ResourceSample result, string? networkInterfaceId)

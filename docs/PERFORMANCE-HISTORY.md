@@ -1,5 +1,17 @@
 # WinMon performance history
 
+## Windows process metadata refresh (November 28, 2026)
+
+A focused Release harness called `WindowsCpuSampler.Sample` with 1,000 stable process lifetimes sharing one readable executable path. It ran baseline `5a5c8e7` and the audit changes in baseline/current/current/baseline order, with 2,000 warm-up frames and seven 10,000-frame batches per run. Tiered compilation was disabled for both builds.
+
+| Per sample | Before | After |
+| --- | ---: | ---: |
+| Median time | 326 µs | 303 µs |
+| Batch mean range | 302–398 µs | 295–340 µs |
+| Allocated bytes | 274,896 | 274,896 |
+
+The timing ranges overlap. This measures the steady-state metadata cache with a synthetic CPU snapshot, excluding native process enumeration, newly launched processes, and the cost of rereading changed executable files.
+
 ## Connections capture and network service packets (November 28, 2026)
 
 A loopback load generator held 5,000, 10,000 and 20,000 TCP pairs, each pair being two TCP rows. A Release benchmark timed `WindowsConnections.Capture()` over 20 calls after 5 warm-ups. The after build used a long-lived `Reader`, as the sampler does.

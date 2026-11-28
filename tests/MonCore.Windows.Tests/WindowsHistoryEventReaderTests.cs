@@ -135,6 +135,36 @@ public sealed class WindowsHistoryEventReaderTests
     }
 
     [Test]
+    public void ReadCrashes_KeepsNewestMatchesAtTheCapAndReportsOldestLogRecord()
+    {
+        var origin = DateTimeOffset.UnixEpoch;
+        var count = WindowsHistoryEventReader.MaximumCrashEvents + 1;
+        var crashes = Enumerable.Range(1, count).Select(second =>
+            new IncidentEvent(origin.AddSeconds(second), "Application Error", 1000, IncidentEventLevel.Error, ""));
+        var oldest = new IncidentEvent(origin.AddDays(-1), "Other provider", 1, IncidentEventLevel.Information, "");
+        var directions = new List<bool>();
+        var reader = new WindowsHistoryEventReader((query, _, _, _, _, newestFirst) =>
+        {
+            directions.Add(newestFirst);
+            var records = query.Contains("Application Error", StringComparison.Ordinal)
+                ? crashes : crashes.Prepend(oldest);
+            return newestFirst ? records.Reverse() : records;
+        });
+
+        var result = reader.ReadCrashes(origin, origin.AddDays(1), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(directions, Is.EqualTo(new[] { true, false }));
+            Assert.That(result.LimitReached, Is.True);
+            Assert.That(result.Events, Has.Count.EqualTo(count - 1));
+            Assert.That(result.Events[0].Timestamp, Is.EqualTo(origin.AddSeconds(count)));
+            Assert.That(result.Events[^1].Timestamp, Is.EqualTo(origin.AddSeconds(2)));
+            Assert.That(result.OldestRetainedApplicationEvent, Is.EqualTo(oldest.Timestamp));
+        });
+    }
+
+    [Test]
     public void ReadCrashesCore_PreservesOldestTimestampAtEventCap()
     {
         var oldestReads = 0;

@@ -192,6 +192,71 @@ public sealed class HardwareDiskCharacterizationTests
     }
 
     [Test]
+    public void NativeRowCapPreservesPartitionMappingsAndMarksTheInventoryTruncated()
+    {
+        var query = Complete();
+        var partitions = Enumerable.Range(0, 257)
+            .Select(i => Row(("DiskNumber", i == 0 || i == 256 ? 1 : i + 1), ("DriveLetter", i == 0 ? "C" : "D")));
+        var projected = 0;
+        query[Providers[3]] = WmiHardwareQuery.ReadRows(partitions, row =>
+        {
+            projected++;
+            return row;
+        }, () => false);
+
+        var inventory = Read(query);
+        Assert.Multiple(() =>
+        {
+            Assert.That(projected, Is.EqualTo(256));
+            Assert.That(inventory.Truncated, Is.True);
+            Assert.That(inventory.Disks.Status, Is.EqualTo("partial"));
+            Assert.That(inventory.Disks.Issues, Is.EqualTo(new[] { "truncated" }));
+            Assert.That(inventory.Disks.Data!.Items.Single().DriveLetters, Is.EqualTo(new[] { "C:" }));
+        });
+    }
+
+    [TestCase(256, 4)]
+    [TestCase(257, null)]
+    public void NativeRowCapWithholdsMediaIdentityWhenTheProviderPrefixCannotProveUniqueness(
+        int count, int? expectedMedia)
+    {
+        var query = Complete();
+        var first = query[Providers[2]]!.Single();
+        var rows = new[] { first }.Concat(Enumerable.Range(1, count - 1).Select(i =>
+            i == 256 ? first : Row(("UniqueId", $"other{i}"), ("UniqueIdFormat", 1))));
+        query[Providers[2]] = WmiHardwareQuery.ReadRows(rows, row => row, () => false);
+        var section = Read(query).Disks;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(section.Truncated, Is.EqualTo(count == 257));
+            Assert.That(section.Data!.Items.Single().MediaType, Is.EqualTo(expectedMedia));
+            Assert.That(section.Data!.Items.Single().BusType, Is.EqualTo(17));
+        });
+    }
+
+    [Test]
+    public void NativeRowCapKeepsDirectStorageFieldsWhenThePrimaryDiskProviderIsUnavailable()
+    {
+        var query = Complete();
+        query[Providers[0]] = null;
+        var first = query[Providers[1]]!.Single();
+        var rows = new[] { first }.Concat(Enumerable.Range(2, 256).Select(i => Row(("Number", i))));
+        query[Providers[1]] = WmiHardwareQuery.ReadRows(rows, row => row, () => false);
+
+        var section = Read(query).Disks;
+        var disk = section.Data!.Items[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That(section.Truncated, Is.True);
+            Assert.That(section.Data.Items, Has.Count.EqualTo(256));
+            Assert.That(disk.BusType, Is.EqualTo(17));
+            Assert.That(disk.HealthStatus, Is.EqualTo(2));
+            Assert.That(disk.MediaType, Is.Null);
+        });
+    }
+
+    [Test]
     public void DuplicateIdentityBeyondTheOutputCapStillSuppressesMediaAttribution()
     {
         var query = Complete(); var disk = query[Providers[1]]![0];

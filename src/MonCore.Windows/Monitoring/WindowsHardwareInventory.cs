@@ -40,12 +40,12 @@ public static class WindowsHardwareInventory
             token.ThrowIfCancellationRequested(); var native = probe.Cpu();
             return Section(new HardwareCpu(native.Names.Take(256).Select(Clean).Where(x => x is not null).Cast<string>().ToArray(),
                 native.PhysicalCores, native.LogicalProcessors > 0 ? native.LogicalProcessors : null, processors),
-                rows is null, rows?.Count > 256 || native.Names.Count > 256);
+                rows is null, IsTruncated(rows) || native.Names.Count > 256);
         }
         catch (Exception ex) when (Recoverable(ex))
         {
             return processors.Length == 0 && rows is null ? Unavailable<HardwareCpu>() :
-                Section(new HardwareCpu([], null, null, processors), true, rows?.Count > 256);
+                Section(new HardwareCpu([], null, null, processors), true, IsTruncated(rows));
         }
     }
 
@@ -54,7 +54,7 @@ public static class WindowsHardwareInventory
         token.ThrowIfCancellationRequested(); var rows = q.Read(Cim, "Win32_BaseBoard", "Manufacturer", "Product", "Version", "SerialNumber");
         return rows is null ? Unavailable<HardwareMotherboards>() : Section(new HardwareMotherboards(rows.Take(256)
             .Select(r => new HardwareMotherboard(Text(r,"Manufacturer"), Text(r,"Product"), Text(r,"Version"),
-                identifiers ? Text(r,"SerialNumber") : null)).ToArray()), false, rows.Count > 256);
+                identifiers ? Text(r,"SerialNumber") : null)).ToArray()), false, IsTruncated(rows));
     }
 
     private static HardwareSection<HardwareMemory> Memory(IHardwareQuery q, IHardwareProbe probe, CancellationToken token)
@@ -62,21 +62,25 @@ public static class WindowsHardwareInventory
         token.ThrowIfCancellationRequested();
         var modulesRows = q.Read(Cim, "Win32_PhysicalMemory", "DeviceLocator", "BankLabel", "Capacity", "SMBIOSMemoryType", "ConfiguredClockSpeed", "Speed", "Manufacturer", "PartNumber");
         var modules = modulesRows?.Where(r => r.Number("Capacity") != 0).Take(256).Select(r => new HardwareMemoryModule(Text(r,"DeviceLocator"), Text(r,"BankLabel"), r.Number("Capacity"), r.Number("SMBIOSMemoryType"), r.Number("ConfiguredClockSpeed"), r.Number("Speed"), Text(r,"Manufacturer"), Text(r,"PartNumber"))).ToArray() ?? [];
-        token.ThrowIfCancellationRequested(); var arrays = q.Read(Cim, "Win32_PhysicalMemoryArray", "MemoryDevices", "Use")?.Where(r => r.Number("Use") == 3).ToArray();
-        var slots = SlotCount(arrays);
+        token.ThrowIfCancellationRequested();
+        var arrayRows = q.Read(Cim, "Win32_PhysicalMemoryArray", "MemoryDevices", "Use");
+        var arrays = arrayRows?.Where(r => r.Number("Use") == 3).ToArray();
+        var slots = arrayRows is TruncatedHardwareRows ? null : SlotCount(arrays);
+        var modulesTruncated = IsTruncated(modulesRows);
+        var truncated = modulesTruncated || IsTruncated(arrayRows);
         try
         {
             token.ThrowIfCancellationRequested(); var native = probe.Memory();
             return Section(new HardwareMemory(native.InstalledBytes, native.UsableBytes,
-                modulesRows is null || modulesRows.Count > 256 ? null : modules.Length, slots, modules),
+                modulesRows is null || modulesTruncated ? null : modules.Length, slots, modules),
                 arrays is null || modulesRows is null || native.InstalledBytes is null || native.UsableBytes is null,
-                modulesRows?.Count > 256 || arrays?.Length > 256);
+                truncated);
         }
         catch (Exception ex) when (Recoverable(ex))
         {
             return modulesRows is null && arrays is null ? Unavailable<HardwareMemory>() :
-                Section(new HardwareMemory(null, null, modulesRows is null || modulesRows.Count > 256 ? null : modules.Length,
-                    slots, modules), true, modulesRows?.Count > 256 || arrays?.Length > 256);
+                Section(new HardwareMemory(null, null, modulesRows is null || modulesTruncated ? null : modules.Length,
+                    slots, modules), true, truncated);
         }
     }
 
@@ -110,20 +114,25 @@ public static class WindowsHardwareInventory
             values.Add(ReadDisk(drive, drives is { Count: > 0 }, disks, media, partitions));
         }
         return Section(new HardwareDisks(values), drives is null || disks is null || media is null || partitions is null,
-            source.Count > 256 || disks?.Count > 256 || media?.Count > 256 || partitions?.Count > 256);
+            IsTruncated(source) || IsTruncated(disks) || IsTruncated(media) || IsTruncated(partitions));
     }
 
     private static HardwareDisk ReadDisk(HardwareRow drive, bool useIndex, IReadOnlyList<HardwareRow>? disks,
         IReadOnlyList<HardwareRow>? media, IReadOnlyList<HardwareRow>? partitions)
     {
         var number = drive.Number(useIndex ? "Index" : "Number");
-        var disk = number is null ? null : UniqueDiskMatch(disks?.Where(d => d.Number("Number") == number));
+        var disksIncomplete = disks is TruncatedHardwareRows;
+        var disk = disksIncomplete && !useIndex ? drive : null;
+        if (!disksIncomplete && number is not null)
+            disk = UniqueDiskMatch(disks?.Where(d => d.Number("Number") == number));
         var id = disk?.Text("UniqueId");
         // An ID can only come from a row matched in disks.
-        var medium = string.IsNullOrWhiteSpace(id) || disk!.Number("UniqueIdFormat") is null ? null :
+        var medium = disksIncomplete || media is TruncatedHardwareRows ||
+            string.IsNullOrWhiteSpace(id) || disk!.Number("UniqueIdFormat") is null ? null :
             UniqueDiskMatch(media?.Where(m => string.Equals(m.Text("UniqueId"), id, StringComparison.OrdinalIgnoreCase) &&
                 m.Number("UniqueIdFormat") == disk.Number("UniqueIdFormat")));
-        var unique = id is not null && disks!.Count(d => string.Equals(d.Text("UniqueId"), id, StringComparison.OrdinalIgnoreCase)) == 1;
+        var unique = !disksIncomplete && id is not null &&
+            disks!.Count(d => string.Equals(d.Text("UniqueId"), id, StringComparison.OrdinalIgnoreCase)) == 1;
         var letters = number is null || partitions is null ? null : partitions.Where(p => p.Number("DiskNumber") == number)
             .Select(p => Letter(p.Text("DriveLetter"))).Where(x => x is not null).Cast<string>().Distinct().Order().ToArray();
         return new HardwareDisk(number, Text(drive,"Model"), Text(drive,"Manufacturer"), drive.Number("Size"),
@@ -154,8 +163,10 @@ public static class WindowsHardwareInventory
         token.ThrowIfCancellationRequested(); var rows = q.Read(@"root\StandardCimv2", "MSFT_NetAdapter", "Name", "InterfaceDescription", "InterfaceType", "InterfaceOperationalStatus", "InterfaceAdminStatus", "MediaConnectState", "State", "Virtual", "ReceiveLinkSpeed");
         if (rows is null) return Unavailable<HardwareNetwork>();
         var adapters = rows.Where(r => r.Number("InterfaceType") != 24 && r.Number("State") is 1 or 2 or 3 && !(r.Number("InterfaceOperationalStatus") == 6 && r.Number("State") != 3)).Take(256).Select(r => new HardwareNetworkAdapter(identifiers ? Text(r,"Name") : null, Text(r,"InterfaceDescription"), r.Number("InterfaceOperationalStatus"), r.Number("InterfaceAdminStatus"), r.Number("MediaConnectState"), r.Number("State"), Bool(r,"Virtual"), r.Number("ReceiveLinkSpeed"))).ToArray();
-        return Section(new HardwareNetwork(adapters), false, rows.Count > 256);
+        return Section(new HardwareNetwork(adapters), false, IsTruncated(rows));
     }
+
+    private static bool IsTruncated(IReadOnlyList<HardwareRow>? rows) => rows is TruncatedHardwareRows || rows?.Count > 256;
 
     private static HardwareSection<T> Unavailable<T>() => new("unavailable", false, ["providerUnavailable"], default);
     private static HardwareSection<T> Section<T>(T value, bool failed, bool truncated = false) =>

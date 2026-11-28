@@ -329,6 +329,64 @@ public sealed class WindowsCpuSamplerTests
     }
 
     [Test]
+    public void Sample_RefreshesCachedMetadataWhenTheExecutableRelaunches()
+    {
+        var original = new ProcessCpuTimes(22, 100, "app", 0) { ImagePath = @"C:\Apps\app.exe" };
+        var replacement = original with { CreationTicks = 200 };
+        var version = "1.0";
+        var reads = 0;
+        var metadata = new ProcessAppNameProvider(_ =>
+        {
+            reads++;
+            return ("App", "", "", version, "");
+        });
+        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
+            Snapshot(1, 1000, 100, [original]), Snapshot(2, 2000, 200, [original]),
+            Snapshot(3, 3000, 300, [replacement]), Snapshot(4, 4000, 400, [replacement]),
+            Snapshot(5, 5000, 500, [replacement])), metadata);
+
+        _ = sampler.Sample();
+        var before = sampler.Sample().Processes.Single();
+        version = "2.0";
+        Assert.That(sampler.Sample().Processes, Is.Empty);
+        var after = sampler.Sample().Processes.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(before.FileVersion, Is.EqualTo("1.0"));
+            Assert.That(after.CreationTicks, Is.EqualTo(200));
+            Assert.That(after.FileVersion, Is.EqualTo("2.0"));
+            Assert.That(sampler.Sample().Processes.Single().FileVersion, Is.EqualTo("2.0"));
+            Assert.That(reads, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void ExecutableMetadataRetriesATransientReadFailureAfterTheRetryInterval()
+    {
+        var clock = new MetadataClock();
+        var reads = 0;
+        var metadata = new ProcessAppNameProvider(_ =>
+        {
+            if (++reads == 1) throw new IOException("Temporary read failure.");
+            return ("App", "", "", "2.0", "");
+        }, clock);
+
+        Assert.That(metadata.Get("app.exe").FileVersion, Is.Empty);
+        clock.Timestamp += 30 * clock.TimestampFrequency - 1;
+        Assert.That(metadata.Get("app.exe").FileVersion, Is.Empty);
+        Assert.That(reads, Is.EqualTo(1));
+        clock.Timestamp++;
+        Assert.That(metadata.Get("app.exe").FileVersion, Is.EqualTo("2.0"));
+        Assert.That(reads, Is.EqualTo(2));
+    }
+
+    private sealed class MetadataClock : TimeProvider
+    {
+        public long Timestamp { get; set; }
+        public override long GetTimestamp() => Timestamp;
+    }
+
+    [Test]
     public void Sample_EqualSystemCounters_ReturnsUnavailableGap()
     {
         using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(

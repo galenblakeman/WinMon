@@ -180,39 +180,58 @@ public sealed class ServiceControlCharacterizationTests
     [TestCase("start")]
     [TestCase("stop")]
     [TestCase("restart")]
-    public void AlreadyCancelledActionsKeepTheirExistingNativeSideEffectOrder(string action)
+    public void AlreadyCancelledActionsDoNotOpenOrControlTheService(string action)
     {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         using var backend = action == "start" ? new Backend(Status(1)) : new Backend(Status(4), Status(4), Status(1));
         var task = Execute(backend, action, cancellation: cancellation.Token);
-        if (action == "stop") Assert.DoesNotThrowAsync(async () => await task);
-        else Assert.That(Assert.ThrowsAsync<OperationCanceledException>(async () => await task)!.CancellationToken, Is.EqualTo(cancellation.Token));
+        var error = Assert.ThrowsAsync<OperationCanceledException>(async () => await task);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(backend.Log, Does.Not.Contain("start"));
-            Assert.That(backend.Log.Contains("stop"), Is.EqualTo(action != "start"));
-            Assert.That(task.IsCanceled, Is.EqualTo(action != "stop"));
-            Assert.That(backend.Clock.Created, Is.Zero);
-        });
-        AssertDisposed(backend, action != "start");
-    }
-
-    [Test]
-    public void CancelledPendingStopStillControlsBeforeCancellingItsDelay()
-    {
-        using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
-        using var backend = new Backend(Status(4), Status(4), Status(2));
-        var error = Assert.ThrowsAsync<TaskCanceledException>(async () => await Execute(backend, cancellation: cancellation.Token));
         Assert.Multiple(() =>
         {
             Assert.That(error!.CancellationToken, Is.EqualTo(cancellation.Token));
-            Assert.That(backend.Log, Does.Contain("stop"));
-            Assert.That(backend.Queries, Is.EqualTo(3));
+            Assert.That(backend.Log, Is.Empty);
             Assert.That(backend.Clock.Created, Is.Zero);
         });
+    }
+
+    [Test]
+    public void CancellationDuringHostValidationPreventsStop()
+    {
+        using var cancellation = new CancellationTokenSource();
+        using var backend = new Backend(Status(4), Status(4), Status(2)) { OnRecord = entry =>
+        {
+            if (entry == "exited") cancellation.Cancel();
+        } };
+        var error = Assert.ThrowsAsync<OperationCanceledException>(async () => await Execute(backend, cancellation: cancellation.Token));
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.CancellationToken, Is.EqualTo(cancellation.Token));
+            Assert.That(backend.Log, Does.Not.Contain("stop"));
+            Assert.That(backend.Queries, Is.EqualTo(2));
+            Assert.That(backend.Clock.Created, Is.Zero);
+        });
+        AssertDisposed(backend, true);
+    }
+
+    [Test]
+    public async Task CancellationAfterStopStillFinishesTheRestart()
+    {
+        using var cancellation = new CancellationTokenSource();
+        using var backend = new Backend(Status(4), Status(4), Status(2), Status(1), Status(3), Status(4));
+        var task = Execute(backend, "restart", cancellation: cancellation.Token);
+        await backend.Clock.NextTimer();
+        cancellation.Cancel();
+        backend.Clock.Advance(TimeSpan.FromMilliseconds(250));
+        await backend.Clock.NextTimer();
+        backend.Clock.Advance(TimeSpan.FromMilliseconds(250));
+        await task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.That(backend.Log, Is.EqualTo(RestartTrace.Take(11).Concat(new[]
+        {
+            "query:4", "dispose:process", "start", "query:5", "query:6", "dispose:service", "dispose:manager"
+        })));
         AssertDisposed(backend, true);
     }
 
@@ -380,7 +399,8 @@ public sealed class ServiceControlCharacterizationTests
         public uint DefaultState { get; set; } = 4;
         public Action? OnStart { get; set; }
         public int Queries { get; private set; }
-        public void Record(string entry) { _log.Enqueue(entry); if (FailureAt == entry) throw Failure; }
+        public Action<string>? OnRecord { get; init; }
+        public void Record(string entry) { _log.Enqueue(entry); OnRecord?.Invoke(entry); if (FailureAt == entry) throw Failure; }
         public Native.IServiceHandle OpenManager() { Record("open-manager"); return Manager; }
         public Native.IServiceHandle OpenService(Native.IServiceHandle manager, string name, uint access)
         {

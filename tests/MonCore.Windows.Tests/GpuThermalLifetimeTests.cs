@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
@@ -56,6 +57,29 @@ public sealed class GpuThermalLifetimeTests
         collector.Reset();
         collector.Dispose();
         Assert.That(api.Closed, Is.EqualTo(new uint[] { 7, 7 }), "Reset closes the current handle once; Dispose is idempotent.");
+    }
+
+    [Test]
+    public void FailedEngineCollectionKeepsThermalHandlesUntilAFullReset()
+    {
+        var api = new FakeApi();
+        using var sampler = new WindowsGpuSampler(new WindowsGpuThermals(api, () => 1),
+            collectEngineData: () => 5);
+        var baseline = new MonitorSample(DateTimeOffset.UnixEpoch, null, [], 0, false, 1);
+
+        var first = sampler.Sample(baseline, reset: false);
+        var second = sampler.Sample(baseline, reset: false);
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Resources.GpuThermals, Has.Count.EqualTo(2));
+            Assert.That(second.Resources.GpuThermals, Is.EqualTo(first.Resources.GpuThermals));
+            Assert.That(second.Resources.GpuPercent, Is.Null);
+            Assert.That(api.EnumerationCalls, Is.EqualTo(2));
+            Assert.That(api.Closed, Is.Empty);
+        });
+
+        sampler.Reset();
+        Assert.That(api.Closed, Is.EqualTo(new uint[] { 7 }));
     }
 
     [Test]

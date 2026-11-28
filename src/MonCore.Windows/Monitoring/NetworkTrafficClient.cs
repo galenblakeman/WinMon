@@ -196,15 +196,6 @@ public sealed class NetworkTrafficClient : IAsyncDisposable
 
     private static async Task<INetworkTrafficConnection> ConnectAsync(CancellationToken token)
     {
-        return new Connection(await NetworkServiceClient.ConnectAsync(token).ConfigureAwait(false));
-    }
-
-    private sealed class Connection(NetworkServiceClient client) : INetworkTrafficConnection
-    {
-        public Task SubscribeAsync(CancellationToken token) => client.SubscribeAsync(token);
-
-        public Task<ProcessNetworkSnapshot> SnapshotAsync(CancellationToken token) => client.SnapshotAsync(token);
-
-        public ValueTask DisposeAsync() => client.DisposeAsync();
+        return await NetworkServiceClient.ConnectAsync(token).ConfigureAwait(false);
     }
 }

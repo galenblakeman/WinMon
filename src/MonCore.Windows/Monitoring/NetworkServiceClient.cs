@@ -12,7 +12,7 @@ using MonCore.Monitoring;
 namespace MonCore.Windows.Monitoring;
 
 /// <summary>Client for the fixed local network-monitor service endpoint.</summary>
-public sealed class NetworkServiceClient : IAsyncDisposable
+public sealed class NetworkServiceClient : INetworkTrafficConnection
 {
     private readonly NamedPipeClientStream _pipe;
     private readonly SemaphoreSlim _requests = new(1, 1);
