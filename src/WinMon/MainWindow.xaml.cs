@@ -1047,7 +1047,7 @@ public partial class MainWindow
                  {
                      "CpuAccent", "MemoryAccent", "DiskAccent", "NetworkAccent", "GpuAccent", "SecondaryDiskAccent",
                      "CpuChartAccent", "MemoryChartAccent", "DiskChartAccent", "NetworkChartAccent",
-                     "GpuChartAccent", "SecondaryDiskChartAccent"
+                     "GpuChartAccent", "SecondaryDiskChartAccent", "TemperatureOverlayAccent"
                  }) app.Resources[key] = SystemColors.WindowTextBrush;
     }
 
@@ -1120,6 +1120,7 @@ public partial class MainWindow
             SetBrush(keys[i], colors[i]);
             SetBrush(keys[i].Replace("Accent", "ChartAccent", StringComparison.Ordinal), chartColors[i]);
         }
+        SetBrush("TemperatureOverlayAccent", ChartPalettes.TemperatureOverlayColor(_preferences.ChartPalette, light, finish));
 
         var uiAccent = finish?.UiAccent ?? (light ? "#1469B5" : colors[0]);
         SetBrush("Accent", uiAccent);

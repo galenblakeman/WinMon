@@ -25,14 +25,16 @@ public sealed class TemperatureChartTests
     };
 
     private static (CpuGraph Graph, byte[] Pixels) Render(MonitorSample[] samples, TemperatureUnit unit = TemperatureUnit.Celsius,
-        int mask = 1, int? focus = null, Brush? paletteBrush = null)
+        int mask = 1, int? focus = null, Brush? temperatureOverlayBrush = null)
     {
         var graph = new CpuGraph
         {
             ShowGrid = true, ChartType = focus.HasValue ? ResourceChartType.Focus : ResourceChartType.Temperature,
             FocusMetric = focus ?? 0, TemperatureUnit = unit, VisibleMetrics = mask
         };
-        graph.Resources["CpuChartAccent"] = paletteBrush ?? Brushes.Red;
+        graph.Resources["CpuChartAccent"] = Brushes.Red;
+        if (temperatureOverlayBrush is not null)
+            graph.Resources["TemperatureOverlayAccent"] = temperatureOverlayBrush;
         graph.Resources["Text"] = Brushes.White;
         graph.Resources["Muted"] = Brushes.Gray;
         graph.Resources["Line"] = Brushes.Gray;
@@ -91,8 +93,8 @@ public sealed class TemperatureChartTests
     {
         if (SystemParameters.HighContrast) Assert.Ignore("The OS high contrast scheme supplies the chart colors.");
         var samples = Enumerable.Range(1, 10).Select(second => Sample(second) with { TotalCpuPercent = 10 }).ToArray();
-        var red = Render(samples, focus: 0, paletteBrush: Brushes.Red);
-        var blue = Render(samples, focus: 0, paletteBrush: Brushes.Blue);
+        var red = Render(samples, focus: 0, temperatureOverlayBrush: Brushes.Red);
+        var blue = Render(samples, focus: 0, temperatureOverlayBrush: Brushes.Blue);
         var plot = red.Graph.PlotBounds;
         var y = (int)Math.Floor(plot.Top + plot.Height * 0.55 / 2);
         // A 1-DIP line can straddle two pixel rows, so each column checks a three-row band.

@@ -147,6 +147,22 @@ internal static class ChartPalettes
             (Color)ColorConverter.ConvertFromString(hex), plot, plot, light, 3.5, 3.5)).ToArray();
     }
 
+    internal static string TemperatureOverlayColor(string? name, bool light, ThemeFinishes.Finish? finish)
+    {
+        var (dark, bright) = Normalize(name) switch
+        {
+            "Classic" => ("#F5E7CC", "#3C3027"),
+            "Copper" or "Warm Earth Tones" or "Botanical" => ("#FCF1E5", "#332D26"),
+            "Ocean" or "Cool Tech" or "Gunmetal" or "Vibrant Monochromatic Shift" => ("#F0F4FA", "#27313D"),
+            "Candy" or "Wildberry" or "Sophisticated Pastel" => ("#FCF3F9", "#382C38"),
+            _ => ("#F5F5F5", "#303030")
+        };
+        var color = (Color)ColorConverter.ConvertFromString(light ? bright : dark);
+        var plot = (Color)ColorConverter.ConvertFromString(finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
+        // The overlay also supplies the small legend and right-axis text.
+        return EnsureContrast(color, plot, plot, light, 4.75, 3.5);
+    }
+
     internal static double ContrastRatio(Color first, Color second)
     {
         static double Luminance(Color color)

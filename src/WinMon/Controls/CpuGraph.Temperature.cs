@@ -17,11 +17,10 @@ public sealed partial class CpuGraph
     private double _temperatureAxisEnd;
     private double _temperatureAxisAdjustedAt;
     private CaptureMetric? _focusTemperatureMetric;
-    private (Color Accent, Color Text, Brush? Brush) _focusTemperatureBrush;
     private bool HasFocusTemperature => ChartType == ResourceChartType.Focus &&
                                         _focusTemperatureMetric.HasValue && _temperatureAxis.HasValue;
     private const double FocusTemperaturePlotTop = 27;
-    // Thinner than the 1.7 activity trace and tinted, so the two read apart without a dash pattern.
+    // Thinner than the 1.7 activity trace, with a separate palette color.
     private const double FocusTemperatureThickness = 1;
     internal (int Minimum, int Maximum) TemperatureAxis => _temperatureAxis ?? (0, 150);
     private static readonly (CaptureMetric Metric, int Resource)[] TemperatureSeries =
@@ -207,27 +206,13 @@ public sealed partial class CpuGraph
             LabelWidth(GaugeReadoutText.Temperature(maximum, TemperatureUnit))) + 13);
     }
 
-    private Brush FocusTemperatureBrush(int resource, Brush fallback)
-    {
-        var text = Resource("Text", fallback);
-        if (SystemParameters.HighContrast || MetricBrush(resource, fallback) is not SolidColorBrush accent ||
-            text is not SolidColorBrush foreground) return text;
-        if (_focusTemperatureBrush is var (oldAccent, oldText, cached) && cached is not null &&
-            oldAccent == accent.Color && oldText == foreground.Color) return cached;
-
-        static byte Blend(byte accent, byte text) => (byte)((accent * 2 + text * 3) / 5);
-        var color = Color.FromRgb(Blend(accent.Color.R, foreground.Color.R),
-            Blend(accent.Color.G, foreground.Color.G), Blend(accent.Color.B, foreground.Color.B));
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        _focusTemperatureBrush = (accent.Color, foreground.Color, brush);
-        return brush;
-    }
+    private Brush FocusTemperatureBrush(Brush fallback) =>
+        TryFindResource("TemperatureOverlayAccent") as Brush ?? Resource("Text", fallback);
 
     private void DrawFocusTemperatureGuides(DrawingContext dc, Rect plot, int focus, Brush accent)
     {
         var metric = _focusTemperatureMetric!.Value;
-        var brush = FocusTemperatureBrush(focus, accent);
+        var brush = FocusTemperatureBrush(accent);
         dc.DrawLine(CachedPen(brush, 1), plot.TopRight, plot.BottomRight);
         DrawTemperatureTicks(plot, focus is 2 or 5 ? 5 : TemperatureAxisStep, value =>
         {
