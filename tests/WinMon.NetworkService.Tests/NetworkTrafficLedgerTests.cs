@@ -186,6 +186,24 @@ public sealed class NetworkTrafficLedgerTests
     }
 
     [Test]
+    public void Add_KeepsCountingKnownFlowsAfterEndpointCapacityIsReached()
+    {
+        var ledger = NewLedger();
+        Assert.That(ledger.Register(42, 100, Owner, 0), Is.True);
+        for (var index = 0; index <= 8192; index++)
+            Assert.That(ledger.Add(42, 30, 100, true, 1, TransportProtocol.Udp, $"local:{index}", "remote:1"), Is.True);
+        Assert.That(ledger.Add(42, 30, 100, true, 5, TransportProtocol.Udp, "local:0", "remote:1"), Is.True);
+
+        var snapshot = ledger.Snapshot(Owner, 100);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(snapshot.Flows.Single(flow => flow.LocalEndpoint == "local:0").SentBytes, Is.EqualTo(6));
+            Assert.That(snapshot.Flows.Any(flow => flow.LocalEndpoint == "local:8192"), Is.False);
+        });
+    }
+
+    [Test]
     [Explicit("Records bounded endpoint-flow aggregation overhead for the performance history")]
     [Category("Integration")]
     public void Benchmark_FlowAggregationWritesComparableMeasurements()

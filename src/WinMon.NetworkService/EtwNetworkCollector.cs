@@ -37,6 +37,9 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             FullMode = BoundedChannelFullMode.Wait, SingleReader = true, SingleWriter = false
         });
 
+    // Twice the flow cap covers both ends of every tracked flow; read and written only under _gate.
+    private const int MaximumEndpointTexts = 16_384;
+    private readonly Dictionary<(IPAddress Address, int Port), string> _endpointTexts = [];
     private readonly Dictionary<int, OwnerCache> _owners = [];
     private readonly Dictionary<int, RejectedOwner> _rejectedUntil = [];
     private readonly CancellationTokenSource _stop = new();
@@ -242,6 +245,14 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             source, sourcePort, destination, destinationPort));
     }
 
+    /// <summary>Formats an endpoint once; every packet of a flow repeats it, and TraceEvent supplies a new address each time.</summary>
+    private string EndpointText(IPAddress address, int port)
+    {
+        if (_endpointTexts.TryGetValue((address, port), out var text)) return text;
+        if (_endpointTexts.Count >= MaximumEndpointTexts) _endpointTexts.Clear();
+        return _endpointTexts[(address, port)] = Endpoint(address, port);
+    }
+
     private static string Endpoint(IPAddress address, int port)
     {
         return address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6
@@ -334,8 +345,8 @@ internal sealed class EtwNetworkCollector : INetworkCollector
                 var verifiedQpc = Timestamp(); // taken before native ownership I/O
                 if (EnsureKnown(item.ProcessId, item.EventQpc, verifiedQpc))
                     ledger.Add(item.ProcessId, item.EventQpc, verifiedQpc, item.Send, item.Bytes, item.Protocol,
-                        item.LocalAddress is { } local ? Endpoint(local, item.LocalPort) : "",
-                        item.RemoteAddress is { } remote ? Endpoint(remote, item.RemotePort) : "",
+                        item.LocalAddress is { } local ? EndpointText(local, item.LocalPort) : "",
+                        item.RemoteAddress is { } remote ? EndpointText(remote, item.RemotePort) : "",
                         _hasCollectedAllProcesses ? _allowedSids : null, _allProcessesSince);
                 break;
         }

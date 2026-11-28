@@ -129,10 +129,8 @@ internal sealed class NetworkTrafficLedger
         if (allowedOwners is not null && eventQpc < allProcessesSince && !allowedOwners.Contains(lifetime.OwnerSid))
             return false;
 
-        var canTrackFlow = protocol is null || localEndpoint.Length == 0 || remoteEndpoint.Length == 0 ||
-                           lifetime.HasFlow(protocol.Value, localEndpoint, remoteEndpoint) || _flowCount < MaximumFlows;
-        if (!canTrackFlow) lifetime.FlowCapacityExceeded = true;
-        if (lifetime.Add(eventQpc / _frequency, send, bytes, protocol, localEndpoint, remoteEndpoint, canTrackFlow))
+        if (lifetime.Add(eventQpc / _frequency, send, bytes, protocol, localEndpoint, remoteEndpoint,
+                _flowCount < MaximumFlows))
             _flowCount++;
         return true;
     }
@@ -333,7 +331,7 @@ internal sealed class NetworkTrafficLedger
         }
 
         internal bool Add(long second, bool send, int bytes, TransportProtocol? protocol, string localEndpoint,
-            string remoteEndpoint, bool trackFlow)
+            string remoteEndpoint, bool flowCapacityAvailable)
         {
             if (!_buckets.TryGetValue(second, out var bucket))
             {
@@ -352,24 +350,26 @@ internal sealed class NetworkTrafficLedger
                 bucket.Received = checked(bucket.Received + bytes);
             }
 
-            if (!trackFlow || protocol is not { } transport || localEndpoint.Length == 0 || remoteEndpoint.Length == 0)
+            if (protocol is not { } transport || localEndpoint.Length == 0 || remoteEndpoint.Length == 0)
                 return false;
+            // One lookup per packet: a known flow always counts, a new one only while the ledger has room.
             var key = new FlowKey(transport, localEndpoint, remoteEndpoint);
-            if (!_flows.TryGetValue(key, out var flow))
+            if (_flows.TryGetValue(key, out var flow))
             {
-                flow = new Flow(key);
-                _flows.Add(key, flow);
                 flow.Add(second, send, bytes);
-                return true;
+                return false;
             }
 
-            flow.Add(second, send, bytes);
-            return false;
-        }
+            if (!flowCapacityAvailable)
+            {
+                FlowCapacityExceeded = true;
+                return false;
+            }
 
-        internal bool HasFlow(TransportProtocol protocol, string localEndpoint, string remoteEndpoint)
-        {
-            return _flows.ContainsKey(new FlowKey(protocol, localEndpoint, remoteEndpoint));
+            flow = new Flow(key);
+            _flows.Add(key, flow);
+            flow.Add(second, send, bytes);
+            return true;
         }
 
         internal void PruneBuckets(long oldestSecond)
