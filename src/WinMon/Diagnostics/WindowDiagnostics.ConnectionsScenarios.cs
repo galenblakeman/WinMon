@@ -43,6 +43,7 @@ internal sealed partial class WindowDiagnostics
                 Path.Combine(output, $"connections-setup-{theme.ToLowerInvariant()}.png"), cancellationToken);
             if (!NetworkSetupBroker.Supported) continue;
             var button = view.EnableTrafficMonitoring;
+            VerifySetupBannerLayout(view.TrafficPrompt, button);
             RequireConnectionsScenario(ChartPalettes.ContrastRatio(((SolidColorBrush)button.Background).Color,
                     ((SolidColorBrush)view.TrafficMonitoringLabel.Foreground).Color) >= 4.5,
                 "Setup button text must have readable contrast.");

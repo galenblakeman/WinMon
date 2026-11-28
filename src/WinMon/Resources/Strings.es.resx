@@ -1785,7 +1785,7 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="ConnectionsUdpCount" xml:space="preserve"><value>Cantidad UDP</value></data>
   <data name="ConnectionsHistoryUnavailable" xml:space="preserve"><value>El historial de conexiones no está disponible para esta muestra.</value></data>
   <data name="ConnectionsHistoryNote" xml:space="preserve"><value>Conexiones observadas en la muestra seleccionada. Las tasas son promedios de cinco segundos, normalmente hasta tres segundos antes de la recopilación.</value></data>
-  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Activar supervisión…</value></data>
+  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Activar supervisión</value></data>
   <data name="ConnectionsTrafficRankingUnavailable" xml:space="preserve"><value>Active la supervisión del tráfico por proceso para ordenar por tráfico.</value></data>
   <data name="ConnectionsHistoryHelp" xml:space="preserve"><value>Tráfico recibido y enviado en el período seleccionado, con una escala común para todas las filas. Los huecos indican lecturas no disponibles. El tráfico corresponde al proceso o ejecutable, no a una conexión individual.</value></data>
   <data name="ConnectionsNoObservedEndpoints" xml:space="preserve"><value>No se observaron conexiones</value></data>

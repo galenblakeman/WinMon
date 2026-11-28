@@ -1806,7 +1806,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ConnectionsUdpCount" xml:space="preserve"><value>UDP count</value></data>
   <data name="ConnectionsHistoryUnavailable" xml:space="preserve"><value>Connection history is unavailable for this sample.</value></data>
   <data name="ConnectionsHistoryNote" xml:space="preserve"><value>Connections observed at the selected sample. Rates are delayed five-second averages, normally ending three seconds before collection.</value></data>
-  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Enable monitoring…</value></data>
+  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Enable monitoring</value></data>
   <data name="ConnectionsTrafficRankingUnavailable" xml:space="preserve"><value>Enable per-process traffic monitoring to rank by traffic.</value></data>
   <data name="ConnectionsHistoryHelp" xml:space="preserve"><value>Receive + send traffic over the selected traffic period, on one scale shared by every row. Gaps mean unavailable readings. Traffic belongs to the process or executable, not an individual connection.</value></data>
   <data name="ConnectionsNoObservedEndpoints" xml:space="preserve"><value>No connections observed</value></data>

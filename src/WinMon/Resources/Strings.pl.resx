@@ -1776,7 +1776,7 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="ConnectionsUdpCount" xml:space="preserve"><value>Liczba UDP</value></data>
   <data name="ConnectionsHistoryUnavailable" xml:space="preserve"><value>Historia połączeń jest niedostępna dla tej próbki.</value></data>
   <data name="ConnectionsHistoryNote" xml:space="preserve"><value>Połączenia zaobserwowane w wybranej próbce. Szybkości to opóźnione średnie z pięciu sekund, zwykle do trzech sekund przed zebraniem danych.</value></data>
-  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Włącz monitorowanie…</value></data>
+  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Włącz monitorowanie</value></data>
   <data name="ConnectionsTrafficRankingUnavailable" xml:space="preserve"><value>Włącz monitorowanie ruchu procesów, aby sortować według ruchu.</value></data>
   <data name="ConnectionsHistoryHelp" xml:space="preserve"><value>Ruch odebrany i wysłany w wybranym okresie, ze wspólną skalą dla wszystkich wierszy. Luki oznaczają niedostępne odczyty. Ruch należy do procesu lub pliku wykonywalnego, nie do pojedynczego połączenia.</value></data>
   <data name="ConnectionsNoObservedEndpoints" xml:space="preserve"><value>Nie zaobserwowano połączeń</value></data>

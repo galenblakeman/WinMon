@@ -6,14 +6,13 @@ Keep axes, scale labels, and series identifiers needed to read the plot, includi
 
 ## Focus: CPU setup banner
 
-The Full window's live **Focus: CPU** chart adds a banner between the toolbar and plot when hardware sensor monitoring is off and the edition supports setup. Match the Connections prompt for per-process network monitoring. Use the same banner treatment, with a short explanation on the left and an accent button on the right. At narrow widths, let the button wrap below the text. The banner collapses completely in other chart modes, frozen captures, History, and the Store edition.
+The Full window's live **Focus: CPU** chart adds a banner between the toolbar and plot when hardware sensor monitoring is off and the edition supports setup. Match the Connections prompt with the status and benefit on one line and a button in the standard theme colors on the right. The banner is 24 DIPs tall when the text fits. At narrow widths, the text wraps and grows the banner while the 20-DIP button stays on the right. The banner collapses completely in other chart modes, frozen captures, History, and the Store edition.
 
 ```text
 Chart  [Focus: CPU ▾] [⚙]    [Live] [Capture] [Auto]    [2m] [10m] [30m]
-┌───────────────────────────────────────────────────────────────────┐
-│ Hardware sensors are off                         [Enable sensors] │
-│ Show CPU temperature on this chart.                               │
-└───────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│ Hardware sensors are off   Show CPU temperature on this chart.    [Enable sensors] │
+└────────────────────────────────────────────────────────────────────────────────────┘
                             CPU activity plot
 ```
 

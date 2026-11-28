@@ -1776,7 +1776,7 @@ GPU {11} · {12}
   <data name="ConnectionsUdpCount" xml:space="preserve"><value>Число UDP</value></data>
   <data name="ConnectionsHistoryUnavailable" xml:space="preserve"><value>История соединений недоступна для этого замера.</value></data>
   <data name="ConnectionsHistoryNote" xml:space="preserve"><value>Соединения при выбранном замере. Скорости — средние за пять секунд, обычно заканчивающихся за три секунды до сбора.</value></data>
-  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Включить мониторинг…</value></data>
+  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Включить мониторинг</value></data>
   <data name="ConnectionsTrafficRankingUnavailable" xml:space="preserve"><value>Включите мониторинг трафика процессов для сортировки по трафику.</value></data>
   <data name="ConnectionsHistoryHelp" xml:space="preserve"><value>Принятый и отправленный трафик за выбранный период с общей шкалой для всех строк. Пропуски означают отсутствие показаний. Трафик относится к процессу или исполняемому файлу, а не к отдельному соединению.</value></data>
   <data name="ConnectionsNoObservedEndpoints" xml:space="preserve"><value>Соединения не обнаружены</value></data>

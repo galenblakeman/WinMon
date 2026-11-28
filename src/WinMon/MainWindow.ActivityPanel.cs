@@ -72,12 +72,6 @@ public partial class MainWindow
 
     private void OnSensorSetupBannerSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        var narrow = e.NewSize.Width < 640;
-        Grid.SetColumnSpan(SensorSetupText, narrow ? 2 : 1);
-        Grid.SetRow(EnableSensorsButton, narrow ? 1 : 0);
-        Grid.SetColumn(EnableSensorsButton, narrow ? 0 : 1);
-        EnableSensorsButton.HorizontalAlignment = narrow ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        EnableSensorsButton.Margin = narrow ? new Thickness(0, 8, 0, 0) : new Thickness(0);
         UpdateChartMinimumHeight();
     }
 

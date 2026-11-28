@@ -1776,7 +1776,7 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="ConnectionsUdpCount" xml:space="preserve"><value>Contagem UDP</value></data>
   <data name="ConnectionsHistoryUnavailable" xml:space="preserve"><value>O histórico de conexões não está disponível para esta amostra.</value></data>
   <data name="ConnectionsHistoryNote" xml:space="preserve"><value>Conexões observadas na amostra selecionada. As taxas são médias de cinco segundos, normalmente até três segundos antes da coleta.</value></data>
-  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Ativar monitoramento…</value></data>
+  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Ativar monitoramento</value></data>
   <data name="ConnectionsTrafficRankingUnavailable" xml:space="preserve"><value>Ative o monitoramento de tráfego por processo para classificar por tráfego.</value></data>
   <data name="ConnectionsHistoryHelp" xml:space="preserve"><value>Tráfego recebido e enviado no período selecionado, com uma escala comum a todas as linhas. Lacunas indicam leituras indisponíveis. O tráfego pertence ao processo ou executável, não a uma conexão individual.</value></data>
   <data name="ConnectionsNoObservedEndpoints" xml:space="preserve"><value>Nenhuma conexão observada</value></data>

@@ -533,30 +533,25 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <Border x:Name="SensorSetupBanner" Margin="8,4,8,8" MinHeight="64" CornerRadius="4"
+                            <Border x:Name="SensorSetupBanner" Margin="8,4,8,8" MinHeight="24" CornerRadius="4"
                                     Background="{DynamicResource SectionHeaderSurface}" Visibility="Collapsed"
                                     SizeChanged="OnSensorSetupBannerSizeChanged">
                                 <Grid>
                                     <Border Width="3" HorizontalAlignment="Left" Background="{DynamicResource Accent}" CornerRadius="4,0,0,4" />
-                                    <Grid Margin="17,10,14,10">
+                                    <Grid Margin="17,2,14,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-                                        <StackPanel x:Name="SensorSetupText" Margin="0,0,16,0" VerticalAlignment="Center">
-                                            <TextBlock FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-                                                       Text="{Binding [ChartHardwareSensorsOff], Source={x:Static resources:Strings.Text}}" />
-                                            <TextBlock Margin="0,3,0,0" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
-                                                       Text="{Binding [ChartHardwareSensorsBenefit], Source={x:Static resources:Strings.Text}}" />
-                                        </StackPanel>
-                                        <Button x:Name="EnableSensorsButton" Grid.Column="1" MinHeight="36" Padding="14,6"
-                                                VerticalAlignment="Center" HorizontalAlignment="Right" Click="OnEnableChartSensors"
-                                                Background="{DynamicResource Accent}" Foreground="{DynamicResource AccentButtonText}"
+                                        <TextBlock Margin="0,0,16,0" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap">
+                                            <Run FontWeight="SemiBold" Text="{Binding [ChartHardwareSensorsOff], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                                            <Run Text="&#160;&#160; " />
+                                            <Run FontSize="12" Foreground="{DynamicResource Muted}" Text="{Binding [ChartHardwareSensorsBenefit], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <Button x:Name="EnableSensorsButton" Grid.Column="1" Height="20" MinHeight="20" Margin="0" Padding="14,0"
+                                                VerticalAlignment="Center" HorizontalAlignment="Right"
                                                 FontSize="13" FontWeight="SemiBold"
+                                                Click="OnEnableChartSensors"
                                                 ToolTip="{Binding [OpenHardwareSensorsSettings], Source={x:Static resources:Strings.Text}}"
                                                 AutomationProperties.Name="{Binding [ChartEnableSensors], Source={x:Static resources:Strings.Text}}"
                                                 AutomationProperties.HelpText="{Binding [OpenHardwareSensorsSettings], Source={x:Static resources:Strings.Text}}">
@@ -565,7 +560,7 @@
                                                     <Setter Property="Template">
                                                         <Setter.Value>
                                                             <ControlTemplate TargetType="Control">
-                                                                <Rectangle Margin="-3" Stroke="{DynamicResource Text}" StrokeThickness="2" StrokeDashArray="2,1" />
+                                                                <Rectangle Margin="2" Stroke="{DynamicResource Text}" StrokeThickness="1" StrokeDashArray="2,1" />
                                                             </ControlTemplate>
                                                         </Setter.Value>
                                                     </Setter>

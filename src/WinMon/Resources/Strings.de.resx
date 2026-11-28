@@ -1785,7 +1785,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="ConnectionsUdpCount" xml:space="preserve"><value>UDP-Anzahl</value></data>
   <data name="ConnectionsHistoryUnavailable" xml:space="preserve"><value>Für diese Messung ist kein Verbindungsverlauf verfügbar.</value></data>
   <data name="ConnectionsHistoryNote" xml:space="preserve"><value>Verbindungen zum ausgewählten Messzeitpunkt. Raten sind verzögerte Fünf-Sekunden-Mittelwerte und enden normalerweise drei Sekunden vor der Erfassung.</value></data>
-  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Überwachung aktivieren…</value></data>
+  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Überwachung aktivieren</value></data>
   <data name="ConnectionsTrafficRankingUnavailable" xml:space="preserve"><value>Aktivieren Sie die Datenverkehrsüberwachung pro Prozess, um nach Datenverkehr zu sortieren.</value></data>
   <data name="ConnectionsHistoryHelp" xml:space="preserve"><value>Empfangener und gesendeter Verkehr im gewählten Zeitraum, mit gemeinsamer Skala für alle Zeilen. Lücken bedeuten fehlende Messwerte. Der Verkehr gehört zum Prozess oder Programm, nicht zu einer einzelnen Verbindung.</value></data>
   <data name="ConnectionsNoObservedEndpoints" xml:space="preserve"><value>Keine Verbindungen beobachtet</value></data>

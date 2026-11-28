@@ -311,16 +311,6 @@ public partial class ConnectionsView
         TrafficSettingsRequested?.Invoke();
     }
 
-    private void OnTrafficPromptSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        var narrow = e.NewSize.Width < 640;
-        Grid.SetColumnSpan(TrafficPromptText, narrow ? 2 : 1);
-        Grid.SetRow(EnableTrafficMonitoring, narrow ? 1 : 0);
-        Grid.SetColumn(EnableTrafficMonitoring, narrow ? 0 : 1);
-        EnableTrafficMonitoring.HorizontalAlignment = narrow ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        EnableTrafficMonitoring.Margin = narrow ? new Thickness(0, 8, 0, 0) : new Thickness(0);
-    }
-
     private static bool IsTrafficSort(ConnectionSort sort)
     {
         return sort is ConnectionSort.Receive or ConnectionSort.Send or ConnectionSort.Received or ConnectionSort.Sent;

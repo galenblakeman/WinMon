@@ -1785,7 +1785,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ConnectionsUdpCount" xml:space="preserve"><value>Nombre UDP</value></data>
   <data name="ConnectionsHistoryUnavailable" xml:space="preserve"><value>L’historique des connexions est indisponible pour cet échantillon.</value></data>
   <data name="ConnectionsHistoryNote" xml:space="preserve"><value>Connexions observées à l’échantillon sélectionné. Les débits sont des moyennes sur cinq secondes, se terminant normalement trois secondes avant la collecte.</value></data>
-  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Activer le suivi…</value></data>
+  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>Activer le suivi</value></data>
   <data name="ConnectionsTrafficRankingUnavailable" xml:space="preserve"><value>Activez le suivi du trafic par processus pour classer par trafic.</value></data>
   <data name="ConnectionsHistoryHelp" xml:space="preserve"><value>Trafic reçu et envoyé sur la période choisie, avec une échelle commune à toutes les lignes. Les interruptions indiquent des mesures indisponibles. Le trafic appartient au processus ou à l’exécutable, pas à une connexion individuelle.</value></data>
   <data name="ConnectionsNoObservedEndpoints" xml:space="preserve"><value>Aucune connexion observée</value></data>

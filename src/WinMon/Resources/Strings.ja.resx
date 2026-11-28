@@ -1776,7 +1776,7 @@ Windows の正常性状態: {2}</value>
   <data name="ConnectionsUdpCount" xml:space="preserve"><value>UDP数</value></data>
   <data name="ConnectionsHistoryUnavailable" xml:space="preserve"><value>このサンプルの接続履歴はありません。</value></data>
   <data name="ConnectionsHistoryNote" xml:space="preserve"><value>選択したサンプルで観測された接続です。速度は5秒間の平均で、通常は収集の3秒前までの値です。</value></data>
-  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>監視を有効にする…</value></data>
+  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>監視を有効にする</value></data>
   <data name="ConnectionsTrafficRankingUnavailable" xml:space="preserve"><value>通信量で並べ替えるには、プロセスごとの通信監視を有効にしてください。</value></data>
   <data name="ConnectionsHistoryHelp" xml:space="preserve"><value>選択した期間の受信と送信の合計を全行共通のスケールで表示します。空白は測定値が取得できない区間です。通信量は個別の接続ではなくプロセスまたは実行ファイルに属します。</value></data>
   <data name="ConnectionsNoObservedEndpoints" xml:space="preserve"><value>接続は観測されていません</value></data>

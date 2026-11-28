@@ -307,9 +307,9 @@ public sealed class ConnectionsViewTests
         Assert.That(view.TrafficPrompt.Visibility, Is.EqualTo(Visibility.Collapsed));
     }
 
-    [TestCase(800, 0)]
-    [TestCase(480, 1)]
-    public void TrafficSetupStripKeepsButtonWithinBoundsAndReflows(double width, int buttonRow)
+    [TestCase(800, false)]
+    [TestCase(320, true)]
+    public void TrafficSetupStripKeepsButtonWithinBoundsAndReflows(double width, bool wraps)
     {
         var view = new ConnectionsView();
         view.Update(Frame(Tcp), [Owner], false);
@@ -325,7 +325,8 @@ public sealed class ConnectionsViewTests
         var origin = button.TranslatePoint(new Point(), view.TrafficPrompt);
         Assert.Multiple(() =>
         {
-            Assert.That(Grid.GetRow(button), Is.EqualTo(buttonRow));
+            Assert.That(button.ActualHeight, Is.EqualTo(20));
+            Assert.That(view.TrafficPrompt.ActualHeight, wraps ? Is.GreaterThan(24) : Is.EqualTo(24));
             Assert.That(origin.X, Is.GreaterThanOrEqualTo(0));
             Assert.That(origin.Y, Is.GreaterThanOrEqualTo(0));
             Assert.That(origin.X + button.ActualWidth, Is.LessThanOrEqualTo(view.TrafficPrompt.ActualWidth));

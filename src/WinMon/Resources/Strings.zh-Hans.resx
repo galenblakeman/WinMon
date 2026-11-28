@@ -1776,7 +1776,7 @@ Windows 健康状态：{2}</value>
   <data name="ConnectionsUdpCount" xml:space="preserve"><value>UDP 数量</value></data>
   <data name="ConnectionsHistoryUnavailable" xml:space="preserve"><value>此采样的连接历史不可用。</value></data>
   <data name="ConnectionsHistoryNote" xml:space="preserve"><value>所选采样时观测到的连接。速率为延迟的五秒平均值，通常截至采集前三秒。</value></data>
-  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>启用监控…</value></data>
+  <data name="ConnectionsEnableTrafficMonitoring" xml:space="preserve"><value>启用监控</value></data>
   <data name="ConnectionsTrafficRankingUnavailable" xml:space="preserve"><value>启用进程流量监控以按流量排序。</value></data>
   <data name="ConnectionsHistoryHelp" xml:space="preserve"><value>所选时间段内的接收和发送流量，所有行使用同一刻度。空缺表示读数不可用。流量属于进程或可执行文件，而非单个连接。</value></data>
   <data name="ConnectionsNoObservedEndpoints" xml:space="preserve"><value>未观测到连接</value></data>

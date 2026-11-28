@@ -156,5 +156,30 @@ internal sealed partial class WindowDiagnostics
         window.ReturnToLive();
         await CaptureAsync(Path.Combine(outputDirectory, $"chart-{chartType.ToString().ToLowerInvariant()}.png"),
             1, cancellationToken);
+        if (window.SensorSetupBanner.IsVisible)
+            VerifySetupBannerLayout(window.SensorSetupBanner, window.EnableSensorsButton);
+    }
+
+    private static void VerifySetupBannerLayout(Border banner, Button button)
+    {
+        if (Math.Abs(banner.ActualHeight - 24) > 0.5 || Math.Abs(button.ActualHeight - 20) > 0.5)
+            throw new InvalidOperationException("The single-line setup banner and button must measure 24 and 20 DIPs.");
+        if (!Equals(button.Background, button.FindResource("Raised")) ||
+            !Equals(button.Foreground, button.FindResource("Text")))
+            throw new InvalidOperationException("The setup button must use the standard button colors.");
+
+        try
+        {
+            banner.Width = 320;
+            banner.UpdateLayout();
+            var buttonBounds = button.TransformToAncestor(banner).TransformBounds(new Rect(button.RenderSize));
+            if (banner.ActualHeight <= 24 || !new Rect(banner.RenderSize).Contains(buttonBounds))
+                throw new InvalidOperationException("The setup banner must grow for wrapped text and keep the button in bounds.");
+        }
+        finally
+        {
+            banner.ClearValue(FrameworkElement.WidthProperty);
+            banner.UpdateLayout();
+        }
     }
 }
