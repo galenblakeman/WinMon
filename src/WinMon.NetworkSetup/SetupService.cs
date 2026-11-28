@@ -39,14 +39,14 @@ internal static class SetupService
                 await host.EnsureSensorPrerequisite(host.InstallDirectory, reportPawnIoPending, token).ConfigureAwait(false);
 #endif
             var state = host.CaptureState();
+            if (operation == "remove") return PrepareRemoval(state, lease, host);
+
             var complete = true;
             if (Directory.Exists(host.InstallDirectory))
                 InstalledFiles.Validate(host.InstallDirectory, true, out complete);
             else if (state.Exists) throw new UnauthorizedAccessException("Missing owned service installation.");
             var registration = host.CaptureRegistration();
-            return operation == "install"
-                ? Install(requesterSid, package, state, registration, lease, token, !complete, host)
-                : Remove(lease, host);
+            return Install(requesterSid, package, state, registration, lease, token, !complete, host);
         }
         catch (OperationCanceledException)
         {
@@ -66,12 +66,7 @@ internal static class SetupService
         host.PrepareParent();
         using var lease = await host.AcquireLock(host.InstallDirectory, token).ConfigureAwait(false);
         host.EnsureOwnedOrAbsent();
-        var state = host.CaptureState();
-        if (Directory.Exists(host.InstallDirectory))
-            InstalledFiles.Validate(host.InstallDirectory, true, out _);
-        else if (state.Exists) throw new UnauthorizedAccessException("Missing owned service installation.");
-        _ = host.CaptureRegistration();
-        await using var transaction = Remove(null, host);
+        await using var transaction = PrepareRemoval(host.CaptureState(), null, host);
         await transaction.CommitAsync(token).ConfigureAwait(false);
     }
 
@@ -93,7 +88,7 @@ internal static class SetupService
             var users = AuthorizationPolicy.RemoveAuthorizedUser(AuthorizationPolicy.Load(policy), sid);
             if (users.Count == 0)
             {
-                await using var remove = Remove(lease, host);
+                await using var remove = PrepareRemoval(state, lease, host);
                 lease = null!;
                 await remove.CommitAsync(token).ConfigureAwait(false);
                 return;
@@ -216,21 +211,36 @@ internal static class SetupService
         }, lease);
     }
 
-    private static SetupTransaction Remove(IDisposable? lease, SetupHost host)
+    private static SetupTransaction PrepareRemoval(NativeService.ServiceState state, IDisposable? lease, SetupHost host)
     {
+        var pending = PendingSwapPath(host.InstallDirectory);
+        var root = FindRemovalRoot(host.InstallDirectory, pending, state.Exists);
+        var hasExtraBackup = root == host.InstallDirectory && Directory.Exists(pending);
+        if (root is not null) InstalledFiles.Validate(root, true, out _);
+        if (hasExtraBackup) InstalledFiles.Validate(pending, true, out _);
+        _ = host.CaptureRegistration();
+
         // No mutation until the requesting client acknowledges the all-users removal.
         return SetupTransaction.Start(() => { }, () => { }, () =>
         {
             host.StopAndDeleteOwned(CancellationToken.None);
-            QuarantinePendingSwap(host.InstallDirectory);
-            if (Directory.Exists(host.InstallDirectory))
+            if (hasExtraBackup) QuarantinePendingSwap(host.InstallDirectory);
+            if (root is not null)
             {
-                InstalledFiles.Validate(host.InstallDirectory, true, out _);
-                RetireInstallation(host.InstallDirectory, StagingPath("removed", host.InstallDirectory),
+                InstalledFiles.Validate(root, true, out _);
+                RetireInstallation(root, StagingPath("removed", host.InstallDirectory),
                     DeleteInstallation, () => host.RestoreRegistration(null));
             }
             else host.RestoreRegistration(null);
         }, lease);
+    }
+
+    internal static string? FindRemovalRoot(string installDirectory, string pending, bool serviceExists)
+    {
+        if (Directory.Exists(installDirectory)) return installDirectory;
+        if (Directory.Exists(pending)) return pending;
+        if (serviceExists) throw new UnauthorizedAccessException("Missing owned service installation.");
+        return null;
     }
 
     internal static string StagingPath(string kind, string? installDirectory = null)

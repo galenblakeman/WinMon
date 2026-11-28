@@ -229,6 +229,42 @@ public sealed class SetupHostTests
     }
 
     [Test]
+    public async Task Removal_RetiresInterruptedSwapOnlyAfterAcknowledgement()
+    {
+        using var context = new Context(true);
+        var pending = SetupService.PendingSwapPath(context.Install);
+        Directory.Move(context.Install, pending);
+        context.Running = false;
+
+        await using (await SetupService.BeginAsync("remove", User, context.Package, default, context.Host))
+        {
+            Assert.That(context.ServiceExists, Is.True);
+            Assert.That(context.Registration, Is.Not.Null);
+            Assert.That(Directory.Exists(pending), Is.True);
+            Assert.That(Directory.Exists(context.Install), Is.False);
+        }
+
+        Assert.That(context.ServiceExists, Is.True);
+        Assert.That(context.Registration, Is.Not.Null);
+        Assert.That(Directory.Exists(pending), Is.True);
+        context.AssertLeaseReleased();
+
+        await using (var transaction = await SetupService.BeginAsync("remove", User, context.Package, default,
+                         context.Host))
+            await transaction.CommitAsync(default);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(context.ServiceExists, Is.False);
+            Assert.That(context.Registration, Is.Null);
+            Assert.That(Directory.Exists(pending), Is.False);
+            Assert.That(Directory.Exists(context.Install), Is.False);
+            Assert.That(Directory.EnumerateDirectories(context.Root), Is.Empty);
+        });
+        context.AssertLeaseReleased();
+    }
+
+    [Test]
     public void Repair_RejectsMissingPolicyBeforeChangingServiceOrRegistration()
     {
         using var context = new Context(true);
