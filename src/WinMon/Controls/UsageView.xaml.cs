@@ -72,7 +72,10 @@ public partial class UsageView
     internal event Action? PeriodChanged;
     internal int ArchiveDays => ArchiveScope.SelectedIndex switch { 1 => 1, 2 => 7, _ => 0 };
     private DateTime? _archiveDate;
-    internal DateTime ArchiveDate => _archiveDate ?? DateTime.Today;
+    private DatePicker? _archivePicker;
+    private bool _refreshingArchiveCalendar;
+    internal Func<DateTime> GetArchiveToday { get; set; } = () => DateTime.Today;
+    internal DateTime ArchiveDate => _archiveDate ?? GetArchiveToday();
 
     private void UpdateArchiveDateHost()
     {
@@ -82,17 +85,38 @@ public partial class UsageView
 
     private void OnArchiveDateLoaded(object sender, RoutedEventArgs e)
     {
-        var picker = (DatePicker)sender;
-        picker.DisplayDateStart = DateTime.Today.AddDays(1 - UsageArchive.RetainedDays);
-        picker.DisplayDateEnd = DateTime.Today;
-        if (ArchiveDate < picker.DisplayDateStart) _archiveDate = picker.DisplayDateStart;
-        if (ArchiveDate > DateTime.Today) _archiveDate = DateTime.Today;
-        picker.SelectedDate = ArchiveDate;
+        _archivePicker = (DatePicker)sender;
+        RefreshArchiveCalendar();
+    }
+
+    private void OnArchiveDateUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(_archivePicker, sender)) _archivePicker = null;
+    }
+
+    internal void RefreshArchiveCalendar()
+    {
+        if (_archivePicker is not { } picker) return;
+        var today = GetArchiveToday();
+        if (picker.DisplayDateEnd == today) return;
+        var oldest = today.AddDays(1 - UsageArchive.RetainedDays);
+        if (_archiveDate.HasValue) _archiveDate = _archiveDate.Value < oldest ? oldest :
+            _archiveDate.Value > today ? today : _archiveDate.Value;
+        _refreshingArchiveCalendar = true;
+        try
+        {
+            picker.SelectedDate = null;
+            picker.DisplayDateStart = null;
+            picker.DisplayDateEnd = today;
+            picker.DisplayDateStart = oldest;
+            picker.SelectedDate = _archiveDate ?? today;
+        }
+        finally { _refreshingArchiveCalendar = false; }
     }
 
     private void OnArchiveChanged(object sender, RoutedEventArgs e)
     {
-        if (!_ready) return;
+        if (!_ready || _refreshingArchiveCalendar) return;
         if (sender is DatePicker picker) _archiveDate = picker.SelectedDate;
         UpdateArchiveDateHost();
         PeriodChanged?.Invoke();

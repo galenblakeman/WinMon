@@ -9,6 +9,8 @@ public partial class MainWindow
     private void InitializeUsage()
     {
         Session.LiveSampleRecorded += RecordDailyUsage;
+        UsageView.GetArchiveToday = () => _usageArchive?.CalendarDate(UsageArchiveClock.GetUtcNow()).ToDateTime(TimeOnly.MinValue)
+            ?? DateTime.Today;
         UsageView.PeriodChanged += RefreshPresentation;
         UsageView.SettingsChanged += settings => _preferences = _preferences with
         {
@@ -32,6 +34,7 @@ public partial class MainWindow
     {
         // The compact strip hides the Usage tab as well.
         if (UsageTab.IsChecked != true || CompactMode) return;
+        UsageView.RefreshArchiveCalendar();
         var frame = CurrentUsageFrame();
         var apps = frame.Apps;
         UpdateActivityPair(UsageCounts, UsageTotalValue, UsageActiveValue,

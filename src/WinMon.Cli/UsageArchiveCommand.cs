@@ -7,14 +7,13 @@ namespace WinMon.Cli;
 
 internal static class UsageArchiveCommand
 {
-    internal static Command Create(TextWriter output, TextWriter error)
+    internal static Command Create(TextWriter output, TextWriter error, TimeProvider? clock = null)
     {
         var file = new Option<string>("--file") { Description = Strings.CliArchiveFile,
             DefaultValueFactory = _ => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinMon", "usage-history.json") };
         var days = new Option<int>("--days") { Description = Strings.CliArchiveDays, DefaultValueFactory = _ => 1 };
         days.Validators.Add(result => { if (int.TryParse(result.Tokens.LastOrDefault()?.Value, out var n) && n is not (1 or 7)) result.AddError(Strings.CliArchiveDays); });
-        var ending = new Option<string>("--ending") { Description = Strings.CliArchiveEnding,
-            DefaultValueFactory = _ => DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) };
+        var ending = new Option<string>("--ending") { Description = Strings.CliArchiveEnding };
         ending.Validators.Add(result => { if (result.Tokens.LastOrDefault()?.Value is { } value &&
             !DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) result.AddError(Strings.CliArchiveEnding); });
         var format = new Option<string>("--format") { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
@@ -25,10 +24,13 @@ internal static class UsageArchiveCommand
         {
             try
             {
-                var date = DateOnly.ParseExact(result.GetValue(ending)!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-                if (date.DayNumber < result.GetValue(days) || date == DateOnly.MaxValue) { await error.WriteLineAsync(Strings.CliArchiveEnding); return 1; }
+                var date = result.GetValue(ending) is { } explicitDate
+                    ? DateOnly.ParseExact(explicitDate, "yyyy-MM-dd", CultureInfo.InvariantCulture) : (DateOnly?)null;
+                if (date is { } supplied && (supplied.DayNumber < result.GetValue(days) || supplied == DateOnly.MaxValue))
+                { await error.WriteLineAsync(Strings.CliArchiveEnding); return 1; }
                 var archive = await UsageArchive.LoadAsync(result.GetValue(file)!, token);
-                var (period, observedSeconds) = archive.Query(date.AddDays(1 - result.GetValue(days)), date);
+                var last = date ?? archive.CalendarDate((clock ?? TimeProvider.System).GetUtcNow());
+                var (period, observedSeconds) = archive.Query(last.AddDays(1 - result.GetValue(days)), last);
                 token.ThrowIfCancellationRequested();
                 if (result.GetValue(format) == "json")
                     await output.WriteLineAsync(JsonSerializer.Serialize(new { schemaVersion = 1, timeZone = archive.TimeZoneId,

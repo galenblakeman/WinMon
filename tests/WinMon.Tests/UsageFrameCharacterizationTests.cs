@@ -82,6 +82,35 @@ public sealed class UsageFrameCharacterizationTests
     }
 
     [Test]
+    public void ArchivePickerUsesTheArchiveDayAndAdvancesAtItsMidnight()
+    {
+        var clock = new ArchiveClock { UtcNow = new DateTimeOffset(2026, 11, 11, 9, 59, 0, TimeSpan.Zero) };
+        _window.UsageArchiveClock = clock;
+        _window.DailyUsageArchive = new UsageArchive(TimeZoneInfo.FindSystemTimeZoneById("Line Islands Standard Time"));
+        _window.UsageView.ArchiveScope.SelectedIndex = 1;
+        var picker = (DatePicker)_window.UsageView.ArchiveDateHost.ContentTemplate.LoadContent();
+        picker.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+        var day = new DateTime(2026, 11, 11);
+        Assert.That(picker.SelectedDate, Is.EqualTo(day));
+
+        clock.UtcNow = clock.UtcNow.AddMinutes(1);
+        _window.UsageView.RefreshArchiveCalendar();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(picker.SelectedDate, Is.EqualTo(day.AddDays(1)));
+            Assert.That(picker.DisplayDateEnd, Is.EqualTo(day.AddDays(1)));
+            Assert.That(_window.CurrentUsageFrame().Since.Date, Is.EqualTo(day.AddDays(1)));
+        });
+    }
+
+    private sealed class ArchiveClock : TimeProvider
+    {
+        internal DateTimeOffset UtcNow { get; set; }
+        public override DateTimeOffset GetUtcNow() => UtcNow;
+    }
+
+    [Test]
     public void EmptyLiveSessionKeepsItsStartAndDoesNotInventALatestObservation()
     {
         var frame = _window.CurrentUsageFrame();

@@ -48,7 +48,7 @@
                 <ContentControl x:Name="ArchiveDateHost" Width="140" MinHeight="28" Visibility="Collapsed">
                     <ContentControl.ContentTemplate>
                         <DataTemplate>
-                <DatePicker MinHeight="28" Loaded="OnArchiveDateLoaded"
+                <DatePicker MinHeight="28" Loaded="OnArchiveDateLoaded" Unloaded="OnArchiveDateUnloaded"
                     Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource Line}"
                     AutomationProperties.Name="{Binding [UsageArchiveDate], Source={x:Static r:Strings.Text}}"
                     SelectedDateChanged="OnArchiveChanged">

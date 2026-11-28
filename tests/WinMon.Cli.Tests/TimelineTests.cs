@@ -8,6 +8,33 @@ namespace WinMon.Cli.Tests;
 public sealed class TimelineTests
 {
     [Test]
+    public async Task HistoryCommandDefaultsToTheArchivesCalendarDate()
+    {
+        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, "daily-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var now = new DateTimeOffset(2026, 11, 11, 12, 0, 0, TimeSpan.Zero);
+            var archive = new UsageArchive(TimeZoneInfo.FindSystemTimeZoneById("Line Islands Standard Time"));
+            archive.Add(new MonitorSample(now, 10, [], 0) { IntervalSeconds = 2 });
+            await UsageArchive.SaveAsync(path, archive.Export());
+            using var output = new StringWriter();
+            using var error = new StringWriter();
+            var command = UsageArchiveCommand.Create(output, error, new ArchiveClock(now));
+
+            Assert.That(await command.Parse(["--file", path, "--format", "json"]).InvokeAsync(), Is.Zero, error.ToString());
+
+            using var json = JsonDocument.Parse(output.ToString());
+            Assert.That(json.RootElement.GetProperty("observedSeconds").GetDouble(), Is.EqualTo(2));
+        }
+        finally { File.Delete(path); }
+    }
+
+    private sealed class ArchiveClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Test]
     public async Task HistoryCommandReadsSavedDaysWithoutSampling()
     {
         var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, "daily-" + Guid.NewGuid().ToString("N") + ".json");

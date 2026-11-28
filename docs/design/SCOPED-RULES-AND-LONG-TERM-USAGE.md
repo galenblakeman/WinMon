@@ -12,6 +12,8 @@ Implement feature gaps 5, 6 and 7 while preserving the existing collectors, rece
 
 ## Result and departures
 
+Usage checkpoints use elapsed time across clock corrections. Closing or signing out retries the final save after an earlier storage failure. The desktop date picker and the CLI's default ending date use the archive's time zone.
+
 Implemented in CaptureRules/AutoCaptureSection, InteractiveState/InteractiveMonitor, UsageArchive, MainWindow.UsageArchive and UsageView. One executable and one service target are supported per metric; no general rule editor or regex matching was added. CPU uses percent of one logical processor, memory uses private MiB, and network uses decimal rates. Service shared-host suppression avoids false attribution. Network rules retain the existing delayed/provisional service-window semantics.
 
 The archive stores versioned UsageLedger states and survives normal/update restarts, with minute checkpoints and bounded session-end saving. Saves use immutable snapshots and atomic replacement; a lifetime lock prevents concurrent writers. Invalid files are preserved rather than silently overwritten. Data/file size and retention are bounded. Running counts are unavailable in calendar reports; weekly lifetime observations sum daily counts and are labeled accordingly. Session Reset never clears the archive.

@@ -15,6 +15,9 @@ public sealed class UsageArchive
     public string TimeZoneId => _zone.Id;
     public UsageArchive(TimeZoneInfo? zone = null) => _zone = zone ?? TimeZoneInfo.Local;
 
+    /// <summary>The archive's calendar date for an instant, independent of the computer's current time zone.</summary>
+    public DateOnly CalendarDate(DateTimeOffset instant) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, _zone).DateTime);
+
     public void Add(MonitorSample sample)
     {
         if (!UsageLedger.IsValid(sample) || !double.IsFinite(sample.IntervalSeconds) || sample.IntervalSeconds is <= 0 or > 60) return;
@@ -22,7 +25,7 @@ public sealed class UsageArchive
         var start = end.AddSeconds(-sample.IntervalSeconds);
         while (start < end)
         {
-            var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(start, _zone).DateTime);
+            var date = CalendarDate(start);
             var boundary = DayStart(date.AddDays(1)).ToUniversalTime();
             var until = boundary < end ? boundary : end;
             var seconds = (until - start).TotalSeconds;
@@ -33,7 +36,7 @@ public sealed class UsageArchive
             _days[date] = (day.Ledger, day.Seconds + seconds);
             start = until;
         }
-        var oldest = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(end, _zone).DateTime).AddDays(1 - RetainedDays);
+        var oldest = CalendarDate(end).AddDays(1 - RetainedDays);
         foreach (var date in _days.Keys.TakeWhile(d => d < oldest).ToArray()) _days.Remove(date);
         while (_days.Count > RetainedDays) _days.Remove(_days.Keys.First());
     }
