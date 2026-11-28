@@ -32,6 +32,10 @@ public sealed partial class CpuGraph
         [(FreeTop, 0.05), (StandbyTop, 0.18), (ModifiedTop, 0.3), (InUseTop, 0.15)];
     private const double KernelBandOpacity = 0.3;
     private const double FocusWashOpacity = 0.08;
+    private const double MemoryFocusPlotTop = 32;
+
+    private bool ShowsMemoryFocusLegend => ShowGrid && _process is null && TileMetric is null &&
+                                           ChartType == ResourceChartType.Focus && FocusedResource() == 1;
 
     // Half the dashes of DashStyles.Dot: stroking that denser pattern cost about 1.5 ms per GPU Focus render.
     private static readonly DashStyle SparseDot = Frozen(new DashStyle([1d, 3d], 0));
@@ -136,20 +140,9 @@ public sealed partial class CpuGraph
                 break;
             case 1:
                 if (!contrast)
-                {
                     foreach (var (top, opacity) in MemoryLayers)
                         DrawSeries(dc, main, color, top, true, fillOpacity: opacity);
-                    var names = (ReadOnlySpan<string>)[Strings.DetailFree, Strings.DetailStandby, Strings.DetailModified,
-                        Strings.ChartInUse];
-                    Span<double> tones = stackalloc double[4];
-                    for (var layer = 0; layer < 4; layer++)
-                        tones[layer] = Layered(layer == 0 ? 0 : tones[layer - 1], MemoryLayers[layer].Opacity);
-                    for (var layer = 3; layer >= 0; layer--)
-                        LegendItem(dc, ref legend, right, names[layer], color, text, null, tones[layer]);
-                }
-
                 DrawSeries(dc, main, color, CommitSeries, dashOverride: DashStyles.Dash);
-                LegendItem(dc, ref legend, right, Strings.DetailCommittedLimit, color, text, DashStyles.Dash);
                 break;
             case 2 or 5:
                 // The I/O lane below draws read solid and write dashed; the lane itself is too short for a legend.
@@ -161,6 +154,30 @@ public sealed partial class CpuGraph
                 LegendItem(dc, ref legend, right, Strings.DetailDedicatedMemory, color, text, SparseDot);
                 break;
         }
+    }
+
+    private void DrawMemoryFocusLegend(DrawingContext dc, Rect plot, Brush accent)
+    {
+        var color = MetricBrush(1, accent);
+        var text = MetricTextBrush(1, accent);
+        var name = MetricName(1);
+        var legend = new Point(plot.Left + 5, 8);
+        Label(dc, name, legend, text);
+        legend.X += LabelWidth(name) + 12;
+        var right = plot.Right - 5;
+
+        if (!SystemParameters.HighContrast)
+        {
+            var names = (ReadOnlySpan<string>)[Strings.DetailFree, Strings.DetailStandby, Strings.DetailModified,
+                Strings.ChartInUse];
+            Span<double> tones = stackalloc double[4];
+            for (var layer = 0; layer < 4; layer++)
+                tones[layer] = Layered(layer == 0 ? 0 : tones[layer - 1], MemoryLayers[layer].Opacity);
+            for (var layer = 3; layer >= 0; layer--)
+                LegendItem(dc, ref legend, right, names[layer], color, text, null, tones[layer]);
+        }
+
+        LegendItem(dc, ref legend, right, Strings.DetailCommittedLimit, color, text, DashStyles.Dash);
     }
 
     private static double Layered(double below, double above) => 1 - (1 - below) * (1 - above);
