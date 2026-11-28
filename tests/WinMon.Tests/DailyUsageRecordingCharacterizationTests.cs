@@ -8,6 +8,12 @@ namespace WinMon.Tests;
 public sealed partial class SessionEndCharacterizationTests
 {
     private static readonly DateTimeOffset DailyStart = new(2026, 1, 2, 12, 0, 0, TimeSpan.Zero);
+    private sealed class UsageClock : TimeProvider
+    {
+        internal TimeSpan Elapsed { get; set; }
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => Elapsed.Ticks;
+    }
     // Invoke the existing sampling callback without adding a production-only fixture API.
     private static readonly MethodInfo DailyRecordMethod = typeof(MainWindow).GetMethod("RecordDailyUsage",
         BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidOperationException("Missing daily recording callback");
@@ -84,12 +90,15 @@ public sealed partial class SessionEndCharacterizationTests
     public void DailyUsageCheckpointUsesTheInclusiveMinuteBoundaryAndKeepsEarlierSamples(long offsetTicks)
     {
         LoadOwnedDailyArchive();
+        var clock = new UsageClock();
+        _window.UsageArchiveClock = clock;
         var record = DailyRecorder();
         record(DailySample(DailyStart));
         Complete(DailyCheckpoint);
         Assert.That(PersistedDailySeconds(), Is.EqualTo(1));
         var before = File.ReadAllBytes(_store.UsageArchivePath);
-        record(DailySample(DailyStart.AddMinutes(1).AddTicks(offsetTicks)));
+        clock.Elapsed = TimeSpan.FromMinutes(1).Add(TimeSpan.FromTicks(offsetTicks));
+        record(DailySample(DailyStart.AddHours(-1)));
         Complete(DailyCheckpoint);
         Assert.That(RecordedDailySeconds(), Is.EqualTo(2));
         if (offsetTicks < 0)
@@ -104,6 +113,8 @@ public sealed partial class SessionEndCharacterizationTests
     public void DailyUsagePendingWriteStillRecordsAndDoesNotAdvanceTheCheckpointClock()
     {
         LoadOwnedDailyArchive();
+        var clock = new UsageClock();
+        _window.UsageArchiveClock = clock;
         var record = DailyRecorder();
         record(DailySample(DailyStart));
         Complete(DailyCheckpoint);
@@ -112,6 +123,7 @@ public sealed partial class SessionEndCharacterizationTests
         InjectDailyCheckpoint(pending.Task);
         try
         {
+            clock.Elapsed = TimeSpan.FromMinutes(2);
             record(DailySample(DailyStart.AddMinutes(2)));
             Assert.That(RecordedDailySeconds(), Is.EqualTo(2));
             Assert.That(File.ReadAllBytes(_store.UsageArchivePath), Is.EqualTo(before));

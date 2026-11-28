@@ -8,7 +8,7 @@ public partial class MainWindow
     private UsageArchive? _usageArchive;
     private FileStream? _usageArchiveLock;
     private Task _usageArchiveWrite = Task.CompletedTask;
-    private DateTimeOffset _lastUsageArchiveWrite;
+    private long? _lastUsageArchiveWrite;
     private bool _usageArchiveError;
 
     private async Task LoadUsageArchiveAsync()
@@ -36,9 +36,11 @@ public partial class MainWindow
     {
         if (_diagnosticMode || _usageArchive is null) return;
         _usageArchive.Add(sample);
-        if (sample.Timestamp - _lastUsageArchiveWrite < TimeSpan.FromMinutes(1) || !_usageArchiveWrite.IsCompleted) return;
+        var now = UsageArchiveClock.GetTimestamp();
+        if ((_lastUsageArchiveWrite is { } last && UsageArchiveClock.GetElapsedTime(last, now) < TimeSpan.FromMinutes(1)) ||
+            !_usageArchiveWrite.IsCompleted) return;
         CheckpointUsageArchive();
-        _lastUsageArchiveWrite = sample.Timestamp;
+        _lastUsageArchiveWrite = now;
     }
 
     private void CheckpointUsageArchive()

@@ -24,6 +24,7 @@ public partial class MainWindow
     internal Func<DateTimeOffset, DateTimeOffset, CancellationToken, Task<IncidentEventResult>>? FlightRecorderEventReader { get; set; }
 
     internal UsageArchive? DailyUsageArchive { get => _usageArchive; set => _usageArchive = value; }
+    internal TimeProvider UsageArchiveClock { get; set; } = TimeProvider.System;
     internal CpuTemperatureReading? HeldCpuTemperatureForFixture { get; set; }
     internal double? CpuPackageWattsForFixture { get; set; }
     internal IReadOnlyList<HardwareSensorReading> HardwareSensorsForFixture { get; set; } = [];
