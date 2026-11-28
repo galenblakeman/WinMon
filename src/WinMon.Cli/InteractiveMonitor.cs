@@ -78,7 +78,7 @@ public static class InteractiveMonitor
                             StartHardwareRead();
                             dirty = true;
                         }
-                        while (deliveries.TryDequeue(out var deliver)) { deliver(); if (!state.Paused) dirty = true; }
+                        if (deliveries.TryDequeue(out var deliver)) { deliver(); if (!state.Paused) dirty = true; }
                         var currentSize = (console.Profile.Width, console.Profile.Height);
                         if (size != currentSize) { size = currentSize; dirty = true; }
                         if (traffic is not null && state.LiveNetworkStatus != traffic.Sample.State)
