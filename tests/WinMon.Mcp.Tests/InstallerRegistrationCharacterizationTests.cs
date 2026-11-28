@@ -59,6 +59,17 @@ public sealed class InstallerRegistrationCharacterizationTests
         Assert.That(File.Exists(_record + ".tmp"), Is.False);
     }
 
+    private void AssertPending()
+    {
+        var records = JsonSerializer.Deserialize<InstallerRegistrationRecord[]>(File.ReadAllText(_record))!;
+        Assert.That(records, Is.EqualTo(new[]
+        {
+            new InstallerRegistrationRecord("other", "keep", "opaque"),
+            new InstallerRegistrationRecord("codex", _target, "") { Pending = true }
+        }));
+        Assert.That(File.Exists(_record + ".tmp"), Is.False);
+    }
+
     [TestCase("unsupported")] [TestCase("relative")] [TestCase("missing")] [TestCase("null")]
     public void InvalidRegistrationInputsAreRejectedBeforeInspection(string kind)
     {
@@ -129,7 +140,7 @@ public sealed class InstallerRegistrationCharacterizationTests
     }
 
     [TestCase(false)] [TestCase(true)]
-    public void AddFailureRetainsItsExitCodeMessageAndExistingOwnership(bool unavailable)
+    public void AddFailurePreservesOtherOwnershipAndRetainsUncertainIntent(bool unavailable)
     {
         File.WriteAllText(_record, Preserved);
         var calls = new List<(string, string[])>();
@@ -138,11 +149,13 @@ public sealed class InstallerRegistrationCharacterizationTests
         Assert.That(result, Is.EqualTo(unavailable ? InstallerRegistrationExitCode.ClientUnavailable : InstallerRegistrationExitCode.Failed));
         Assert.That(error.ToString(), Is.EqualTo((unavailable ? "The selected MCP client is not installed." : "The WinMon MCP entry could not be registered.") + Environment.NewLine));
         Assert.That(calls, Has.Count.EqualTo(2));
-        Assert.That(calls[1].Item2, Is.EqualTo(new[] { "mcp", "add", "winmon", "--", _target })); AssertPreserved();
+        Assert.That(calls[1].Item2, Is.EqualTo(new[] { "mcp", "add", "winmon", "--", _target }));
+        if (unavailable) AssertPreserved();
+        else AssertPending();
     }
 
     [TestCase("absent")] [TestCase("unavailable")] [TestCase("malformed")] [TestCase("path")] [TestCase("arguments")]
-    public void VerificationFailureNeverCreatesOrReplacesAnOwnershipRecord(string kind)
+    public void VerificationFailureRetainsPendingIntentOnlyWhenClientStateIsUnknown(string kind)
     {
         File.WriteAllText(_record, Preserved);
         var output = kind == "path" ? Entry(Path.Combine(_directory, "other.exe")) : Entry();
@@ -152,7 +165,9 @@ public sealed class InstallerRegistrationCharacterizationTests
         using var error = new StringWriter(CultureInfo.InvariantCulture);
         Assert.That(Registration(calls, Absent(), new ProcessResult(0, "added"), verified).Register("codex", _target, error), Is.EqualTo(InstallerRegistrationExitCode.Failed));
         Assert.That(error.ToString(), Is.EqualTo("The WinMon MCP entry could not be verified." + Environment.NewLine));
-        Assert.That(calls, Has.Count.EqualTo(3)); AssertPreserved();
+        Assert.That(calls, Has.Count.EqualTo(3));
+        if (kind is "unavailable" or "malformed") AssertPending();
+        else AssertPreserved();
     }
 
     [Test]
@@ -172,14 +187,81 @@ public sealed class InstallerRegistrationCharacterizationTests
     }
 
     [Test]
-    public void OwnershipWriteFailurePropagatesAndCleansItsTemporaryFile()
+    public void OwnershipWriteFailurePreventsClientMutation()
     {
         Directory.CreateDirectory(_record);
         var calls = new List<(string, string[])>();
         Assert.Throws<UnauthorizedAccessException>(() => Registration(calls, Absent(), new ProcessResult(0, ""), new ProcessResult(0, Entry())).Register("codex", _target, TextWriter.Null));
         Assert.That(Directory.Exists(_record), Is.True);
         Assert.That(File.Exists(_record + ".tmp"), Is.False);
-        Assert.That(calls, Has.Count.EqualTo(3));
+        Assert.That(calls, Has.Count.EqualTo(1));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void InterruptedRegistrationCanBeUninstalledWithOrWithoutRepair(bool repairFirst)
+    {
+        File.WriteAllText(_record, Preserved);
+        var installed = false;
+        var interrupted = new InstallerRegistration((_, arguments) =>
+        {
+            if (arguments[1] == "get") return Absent();
+            Assert.That(arguments[1], Is.EqualTo("add"));
+            AssertPending();
+            installed = true;
+            throw new IOException("Interrupted after creating the entry.");
+        }, _record);
+        Assert.Throws<IOException>(() => interrupted.Register("codex", _target, TextWriter.Null));
+        Assert.That(installed, Is.True);
+        AssertPending();
+
+        var calls = new List<(string, string[])>();
+        if (repairFirst)
+        {
+            Assert.That(Registration(calls, new ProcessResult(0, Entry())).Register("codex", _target, TextWriter.Null),
+                Is.EqualTo(InstallerRegistrationExitCode.Success));
+            Assert.That(calls.Select(call => call.Item2[1]), Is.EqualTo(new[] { "get" }));
+            var records = JsonSerializer.Deserialize<InstallerRegistrationRecord[]>(File.ReadAllText(_record))!;
+            Assert.That(records.Single(record => record.Client == "codex").Pending, Is.False);
+            calls.Clear();
+        }
+
+        Assert.That(Registration(calls, new ProcessResult(0, Entry()), new ProcessResult(0, ""))
+            .Unregister("codex", _target, TextWriter.Null), Is.EqualTo(InstallerRegistrationExitCode.Success));
+        Assert.That(calls.Select(call => call.Item2[1]), Is.EqualTo(new[] { "get", "remove" }));
+        AssertPreserved();
+    }
+
+    [Test]
+    public void PendingOwnershipPreservesEditedClientEntry()
+    {
+        File.WriteAllText(_record, Preserved);
+        var calls = new List<(string, string[])>();
+        Registration(calls, Absent(), new ProcessResult(1, "uncertain")).Register("codex", _target, TextWriter.Null);
+        AssertPending();
+        calls.Clear();
+        var edited = JsonNode.Parse(Entry())!;
+        edited["transport"]!["args"] = new JsonArray("edited");
+
+        Assert.That(Registration(calls, new ProcessResult(0, edited.ToJsonString())).Unregister("codex", _target, TextWriter.Null),
+            Is.EqualTo(InstallerRegistrationExitCode.Conflict));
+        Assert.That(calls.Select(call => call.Item2[1]), Is.EqualTo(new[] { "get" }));
+        AssertPending();
+    }
+
+    [Test]
+    public void UninstallClearsPendingOwnershipWhenTheEntryWasNeverCreated()
+    {
+        File.WriteAllText(_record, Preserved);
+        var calls = new List<(string, string[])>();
+        Registration(calls, Absent(), new ProcessResult(1, "uncertain")).Register("codex", _target, TextWriter.Null);
+        AssertPending();
+        calls.Clear();
+
+        Assert.That(Registration(calls, Absent()).Unregister("codex", _target, TextWriter.Null),
+            Is.EqualTo(InstallerRegistrationExitCode.Success));
+        Assert.That(calls.Select(call => call.Item2[1]), Is.EqualTo(new[] { "get" }));
+        AssertPreserved();
     }
 
     [Test]
@@ -255,7 +337,13 @@ public sealed class InstallerRegistrationCharacterizationTests
         Assert.That(calls, Has.Count.EqualTo(state == "absent" ? 1 : 0));
         if (shape == "missing-file") Assert.That(File.Exists(_claude), Is.False);
         else Assert.That(File.ReadAllText(_claude), Is.EqualTo(raw));
-        AssertPreserved();
+        if (state == "absent")
+        {
+            var records = JsonSerializer.Deserialize<InstallerRegistrationRecord[]>(File.ReadAllText(_record))!;
+            Assert.That(records.Select(record => record.Client), Is.EqualTo(new[] { "other", "claude" }));
+            Assert.That(records[1].Pending, Is.True);
+        }
+        else AssertPreserved();
     }
 
     [Test]

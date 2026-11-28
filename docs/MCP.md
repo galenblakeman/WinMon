@@ -6,6 +6,8 @@ Use `WinMon-Mcp-<version>-Setup-x64.exe` or `WinMon-Mcp-<version>-win-x64.zip` f
 
 The installer offers two unchecked tasks: register with Codex for this user and register with Claude Code for this user. It uses installed clients and an absolute server path, never installs clients, and preserves conflicting entries for manual migration. Registration failures leave MCP installed and report manual recovery. Uninstall removes only unchanged installer-owned registrations; edited or manually created entries remain. Elevated uninstall skips client changes and reports manual cleanup. Custom client homes and project-specific configuration require manual registration. Restart client sessions after upgrades. The Claude plugin is an alternative; avoid enabling a duplicate direct registration.
 
+Setup records a pending registration before asking the client to create the entry. After an interruption, repair can finish recording ownership of the matching default entry, and uninstall can clean it up. Entries with a different executable or customized launch settings are preserved.
+
 ## Register with Codex
 
 Replace the example with the absolute executable path, preserving quotes around paths containing spaces:

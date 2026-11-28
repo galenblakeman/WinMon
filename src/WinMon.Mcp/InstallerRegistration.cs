@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace WinMon.Mcp;
 
@@ -15,7 +16,11 @@ internal enum InstallerRegistrationExitCode
     InvalidArguments = 64
 }
 
-internal sealed record InstallerRegistrationRecord(string Client, string ExecutablePath, string Fingerprint);
+internal sealed record InstallerRegistrationRecord(string Client, string ExecutablePath, string Fingerprint)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Pending { get; init; }
+}
 internal sealed record CurrentRegistration(string ExecutablePath, string Fingerprint, bool IsExactDefault);
 
 internal sealed class InstallerRegistration
@@ -63,7 +68,13 @@ internal sealed class InstallerRegistration
         var existing = ReadCurrent(client, command);
         if (existing.Status == RegistrationState.Found)
         {
-            if (existing.Value!.IsExactDefault && SamePath(existing.Value.ExecutablePath, target)) return InstallerRegistrationExitCode.Success;
+            if (existing.Value!.IsExactDefault && SamePath(existing.Value.ExecutablePath, target))
+            {
+                if (ReadRecords().Any(record => record.Client == client && record.Pending &&
+                    string.Equals(record.ExecutablePath, target, StringComparison.OrdinalIgnoreCase)))
+                    WriteRecord(new InstallerRegistrationRecord(client, target, existing.Value.Fingerprint));
+                return InstallerRegistrationExitCode.Success;
+            }
             error.WriteLine("The WinMon MCP entry already exists and was preserved.");
             return InstallerRegistrationExitCode.Conflict;
         }
@@ -78,20 +89,24 @@ internal sealed class InstallerRegistration
             return InstallerRegistrationExitCode.Failed;
         }
 
+        // Record intent only after confirming absence so repair can distinguish a manual entry.
+        WriteRecord(new InstallerRegistrationRecord(client, target, "") { Pending = true });
         var added = _run(command, addArguments(target));
         if (added.ExitCode != 0)
         {
+            if (added.Unavailable) DeleteRecord(client);
             error.WriteLine(added.Unavailable ? "The selected MCP client is not installed." : "The WinMon MCP entry could not be registered.");
             return added.Unavailable ? InstallerRegistrationExitCode.ClientUnavailable : InstallerRegistrationExitCode.Failed;
         }
         var verified = ReadCurrent(client, command);
         if (verified.Status != RegistrationState.Found || !verified.Value!.IsExactDefault || !SamePath(verified.Value.ExecutablePath, target))
         {
+            if (verified.Status is RegistrationState.Absent or RegistrationState.Found) DeleteRecord(client);
             error.WriteLine("The WinMon MCP entry could not be verified.");
             return InstallerRegistrationExitCode.Failed;
         }
 
-        WriteRecord(client, target, verified.Value.Fingerprint);
+        WriteRecord(new InstallerRegistrationRecord(client, target, verified.Value.Fingerprint));
         return InstallerRegistrationExitCode.Success;
     }
 
@@ -112,8 +127,13 @@ internal sealed class InstallerRegistration
         if (!TryGetCommand(client, out var command, out _)) return InstallerRegistrationExitCode.ClientUnavailable;
 
         var current = ReadCurrent(client, command);
+        if (current.Status == RegistrationState.Absent)
+        {
+            DeleteRecord(client);
+            return InstallerRegistrationExitCode.Success;
+        }
         if (current.Status != RegistrationState.Found || !current.Value!.IsExactDefault ||
-            !SamePath(current.Value.ExecutablePath, target) || current.Value.Fingerprint != record.Fingerprint)
+            !SamePath(current.Value.ExecutablePath, target) || (!record.Pending && current.Value.Fingerprint != record.Fingerprint))
         {
             error.WriteLine("The WinMon MCP entry changed and was preserved.");
             return InstallerRegistrationExitCode.Conflict;
@@ -233,23 +253,25 @@ internal sealed class InstallerRegistration
     {
         try
         {
-            return File.Exists(_recordPath)
-                ? JsonSerializer.Deserialize<List<InstallerRegistrationRecord>>(File.ReadAllText(_recordPath)) ?? []
-                : [];
+            return JsonSerializer.Deserialize<List<InstallerRegistrationRecord>>(File.ReadAllText(_recordPath)) ?? [];
         }
         catch (JsonException)
         {
             return [];
         }
-        catch (IOException)
+        catch (IOException ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
             return [];
         }
     }
 
-    private void WriteRecord(string client, string target, string fingerprint)
+    private void WriteRecord(InstallerRegistrationRecord record)
     {
-        var records = ReadRecords().Where(record => record.Client != client).Append(new InstallerRegistrationRecord(client, target, fingerprint)).ToList();
+        WriteRecords(ReadRecords().Where(existing => existing.Client != record.Client).Append(record).ToList());
+    }
+
+    private void WriteRecords(List<InstallerRegistrationRecord> records)
+    {
         var directory = Path.GetDirectoryName(_recordPath)!;
         Directory.CreateDirectory(directory);
         var temporary = _recordPath + ".tmp";
@@ -272,7 +294,7 @@ internal sealed class InstallerRegistration
             if (File.Exists(_recordPath)) File.Delete(_recordPath);
             return;
         }
-        File.WriteAllText(_recordPath, JsonSerializer.Serialize(records));
+        WriteRecords(records);
     }
 }
 
