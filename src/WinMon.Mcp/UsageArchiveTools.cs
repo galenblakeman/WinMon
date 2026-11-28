@@ -40,10 +40,9 @@ internal sealed partial class DiagnosticTools
                 .Select(a => new ArchivedUsageEntry(Responses.Text(a.Name), Responses.Text(a.AppName),
                     a.Name.Length > 512 || a.AppName.Length > 512, a.CpuTicks, a.IoBytes, a.GpuSeconds,
                     a.Lifetimes, a.LastActive?.Timestamp.ToUniversalTime())).ToArray();
-            var days = archive.Export().Days;
+            var (retainedFirst, retainedLast) = archive.RetainedDates;
             var data = new ArchivedUsageResult(archive.TimeZoneId, first, last, period.Since.ToUniversalTime(),
-                period.Latest.ToUniversalTime(), days.Length == 0 ? null : days.Min(d => d.Day),
-                days.Length == 0 ? null : days.Max(d => d.Day), observedSeconds, period.MachineBusyTicks,
+                period.Latest.ToUniversalTime(), retainedFirst, retainedLast, observedSeconds, period.MachineBusyTicks,
                 period.NotAttributedTicks, false, entries.Take(limit).ToArray());
             return Responses.Result(new DiagnosticResponse(1, owner.UtcNow,
                 observedSeconds > 0 ? "ok" : "notObserved", "historical", 0, observedSeconds == 0, 0, null,

@@ -113,8 +113,7 @@ internal static class CaptureReports
         var reports = new List<(string Path, long Moment, int Copy)>();
         foreach (var path in Directory.EnumerateFiles(folder, "WinMon-capture_*.txt", SearchOption.TopDirectoryOnly))
         {
-            var match = NamePattern.Match(Path.GetFileName(path));
-            if (!match.Success || ReportId(path) is null || !TryMoment(path, match, out var moment)) continue;
+            if (!TryReport(path, out var match, out var moment)) continue;
             var copy = match.Groups["n"].Success
                 ? int.Parse(match.Groups["n"].Value, CultureInfo.InvariantCulture)
                 : 1;
@@ -126,6 +125,15 @@ internal static class CaptureReports
             .. reports.OrderByDescending(r => r.Moment).ThenByDescending(r => r.Copy)
                 .Select(r => r.Path)
         ];
+    }
+
+    internal static bool IsReport(string path) => TryReport(path, out _, out _);
+
+    private static bool TryReport(string path, out Match match, out long moment)
+    {
+        match = NamePattern.Match(Path.GetFileName(path));
+        moment = 0;
+        return match.Success && ReportId(path) is not null && TryMoment(path, match, out moment);
     }
 
     private static bool TryMoment(string path, Match match, out long moment)

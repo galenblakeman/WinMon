@@ -9,6 +9,18 @@ A Release harness exercised the CLI parse, collection and JSON paths for `--dura
 | Services | 15.425 → 1.859 ms | 2,185,584 → 1,069,192 | 59 → 6 |
 | Connections | 7.811 → 0.862 ms | 976,808 → 651,632 | 59 → 1 |
 | Usage | 7.472 → 7.044 ms | 1,333,096 → 967,544 | 59 → 1 |
+## MCP report reads and traffic publication (November 28, 2026)
+
+A Release harness loaded the before and after MCP assemblies in four fresh .NET 10 processes, with tiered compilation disabled and the builds ordered before, after, after, before. Each process warmed up each operation and measured five batches. Values are medians of the two process medians for each build. Capture reads selected one report from a local folder containing 200 valid reports. The archive query requested one day from an in-memory 28-day archive with 300 apps per day. Publication used an empty frame without native collection.
+
+| Operation | Before | After | Caller-thread bytes before / after |
+| --- | ---: | ---: | ---: |
+| Read one capture report | 199.0 ms | 1.54 ms | 1,298,753 / 30,965 |
+| Query one archive day | 900.8 µs | 176.4 µs | 2,808,751 / 217,743 |
+| Publish one empty frame | 0.12 µs | 0.13 µs | 1,200 / 1,224 |
+
+The extra 24 bytes per publication carry traffic state and subscription ID. Capture timings reflect local filesystem and sandbox overhead on this machine. The archive run excludes file loading, and publication excludes the native sampler and traffic service.
+
 
 The harness checked sample count, coverage, row limit and truncation on both builds. Native collector costs and real timer waits were outside this measurement. Usage timing varied more across runs. Raw runs and the harness are under `artifacts/cli-audit-performance/`.
 

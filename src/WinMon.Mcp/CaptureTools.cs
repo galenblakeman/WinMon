@@ -39,7 +39,8 @@ internal sealed partial class DiagnosticTools
         try
         {
             var path = Path.Combine(folder, fileName);
-            if (!CaptureReports.Find(folder).Contains(path, StringComparer.OrdinalIgnoreCase)) return CaptureUnavailable();
+            if (!CaptureReports.IsReport(path)) return CaptureUnavailable();
+            cancellationToken.ThrowIfCancellationRequested();
             using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read));
             var buffer = new char[8001];
             var read = await reader.ReadBlockAsync(buffer.AsMemory(), cancellationToken);

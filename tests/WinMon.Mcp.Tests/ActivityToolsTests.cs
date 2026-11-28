@@ -123,6 +123,37 @@ public sealed class ActivityToolsTests
     }
 
     [Test]
+    public async Task DirectCaptureReadKeepsDiscoveryValidation()
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMon-capture-test-");
+        try
+        {
+            var now = DateTimeOffset.UtcNow;
+            var header = CaptureReports.FirstLine(Guid.NewGuid()) + "\n";
+            var valid = Path.GetFileName(CaptureReports.Write(folder.FullName, now, CaptureMetric.Cpu, header + "owned content"));
+            var badDate = "WinMon-capture_2026-02-30_12-00-00_o+0000_cpu.txt";
+            var badHeader = CaptureReports.FileName(now, CaptureMetric.Gpu);
+            var hidden = CaptureReports.FileName(now, CaptureMetric.Memory);
+            File.WriteAllText(Path.Combine(folder.FullName, badDate), header);
+            File.WriteAllText(Path.Combine(folder.FullName, badHeader), "different header\n");
+            var hiddenPath = Path.Combine(folder.FullName, hidden);
+            File.WriteAllText(hiddenPath, header);
+            File.SetAttributes(hiddenPath, FileAttributes.Hidden);
+
+            await using var owner = new SamplingOwner();
+            var tools = new DiagnosticTools(owner);
+            var listed = (await tools.ListCaptureReports(folder.FullName)).StructuredContent!.Value.GetProperty("data");
+            Assert.That(listed.EnumerateArray().Select(item => item.GetString()), Is.EqualTo(new[] { valid }));
+            foreach (var file in new[] { badDate, badHeader, hidden })
+                Assert.That((await tools.ReadCaptureReport(folder.FullName, file, true)).StructuredContent!.Value
+                    .GetProperty("status").GetString(), Is.EqualTo("unavailable"), file);
+            var report = (await tools.ReadCaptureReport(folder.FullName, valid, true)).StructuredContent!.Value;
+            Assert.That(report.GetProperty("data").GetProperty("text").GetString(), Is.EqualTo(header + "owned content"));
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    [Test]
     public void LargeUsageAndHistoryResponsesRespectWireBudget()
     {
         var entries = Enumerable.Range(0, 200).Select(_ => new UsageEntry(new string('x', 512), new string('y', 512), false, 1, 1, null, 1, 1, null)).ToArray();

@@ -89,6 +89,7 @@
 - [Separate desktop, CLI and MCP installers](SEPARATE-INSTALLERS.md) defines independent product ownership, manual tool updates, optional Codex/Claude Code registration and migration from bundled installations; its [implementation checklist](SEPARATE-INSTALLERS-IMPLEMENTATION.md) tracks verification and remaining native acceptance.
 
 - [MCP server and Claude Code plugin](MCP-SERVER.md) implements read-only diagnostic tools with shared sampling, lifetime-safe process identity, privacy defaults and packaged-client acceptance; its [checklist](MCP-IMPLEMENTATION.md) records verification and the user-waived .NET-free-machine test.
+- [MCP audit fixes](MCP-AUDIT-FIXES.md) covers live response consistency, interrupted registration and direct report reads.
 
 - [Complete existing investigation workflows](FEATURE-COMPLETENESS.md) tracks traffic export, network capture attribution, period Usage, history coverage and app navigation.
 

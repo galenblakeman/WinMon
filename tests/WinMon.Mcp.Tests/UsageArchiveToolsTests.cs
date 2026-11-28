@@ -87,6 +87,27 @@ public sealed class UsageArchiveToolsTests
     }
 
     [Test]
+    public async Task RetainedDatesIncludeDaysOutsideTheRequestedWindow()
+    {
+        var archive = new UsageArchive(TimeZoneInfo.Utc);
+        await using var owner = new SamplingOwner();
+        var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) => Task.FromResult(archive));
+
+        var empty = (await tools.GetUsageHistory("2026-11-15", "2026-11-15")).StructuredContent!.Value.GetProperty("data");
+        Assert.That(empty.GetProperty("retainedStartDate").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        Assert.That(empty.GetProperty("retainedEndDate").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        foreach (var day in new[] { 14, 16 })
+            archive.Add(new MonitorSample(new DateTimeOffset(2026, 11, day, 12, 0, 0, TimeSpan.Zero), 10, [], 0)
+                { IntervalSeconds = 1 });
+
+        var result = (await tools.GetUsageHistory("2026-11-15", "2026-11-15")).StructuredContent!.Value;
+        var data = result.GetProperty("data");
+        Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("notObserved"));
+        Assert.That(data.GetProperty("retainedStartDate").GetString(), Is.EqualTo("2026-11-14"));
+        Assert.That(data.GetProperty("retainedEndDate").GetString(), Is.EqualTo("2026-11-16"));
+    }
+
+    [Test]
     public async Task ValidatesOptionsHonorsCancellationAndBoundsResponses()
     {
         await using var owner = new SamplingOwner();

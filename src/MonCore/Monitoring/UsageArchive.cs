@@ -13,6 +13,11 @@ public sealed class UsageArchive
     private readonly SortedDictionary<DateOnly, (UsageLedger Ledger, double Seconds)> _days = [];
     private readonly TimeZoneInfo _zone;
     public string TimeZoneId => _zone.Id;
+
+    /// <summary>The first and last retained calendar dates, or two nulls when empty.</summary>
+    public (DateOnly? First, DateOnly? Last) RetainedDates =>
+        _days.Count == 0 ? (null, null) : (_days.Keys.First(), _days.Keys.Last());
+
     public UsageArchive(TimeZoneInfo? zone = null) => _zone = zone ?? TimeZoneInfo.Local;
 
     /// <summary>The archive's calendar date for an instant, independent of the computer's current time zone.</summary>
