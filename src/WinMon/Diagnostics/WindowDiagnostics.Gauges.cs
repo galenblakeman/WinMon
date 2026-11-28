@@ -515,6 +515,8 @@ internal sealed partial class WindowDiagnostics
         if (SensorSetupBroker.Supported && fixture.Session.History.Latest?.Resources is { } fanSample)
         {
             var settings = new SettingsWindow(fixture.Preferences with { CpuTemperatureMonitoringEnabled = true }, () => [],
+                changeCpuTemperatureMonitoring: (_, _) =>
+                    Task.FromResult(new SensorMonitoringChangeResult(true, SensorMonitoringState.Active)),
                 cpuTemperatureMonitoringState: SensorMonitoringState.Active,
                 loadGpuDevices: () => [new("gpu/0", "Fixture GPU", "gpu/0")]) { Owner = fixture };
             try
@@ -526,6 +528,9 @@ internal sealed partial class WindowDiagnostics
                 settings.CpuFanSelector.SelectedIndex = settings.GpuFanSelector.SelectedIndex = 1;
                 await CaptureVisualAsync((FrameworkElement)settings.Content, Path.Combine(output, "settings-fans.png"),
                     1, cancellationToken);
+                settings.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.ServiceRestartRequired);
+                await CaptureVisualAsync((FrameworkElement)settings.Content,
+                    Path.Combine(output, "settings-sensor-service-restart.png"), 1, cancellationToken);
             }
             finally { settings.Close(); }
         }

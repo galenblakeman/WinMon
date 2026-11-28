@@ -13,6 +13,7 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
     private readonly TimeSpan _operationBudget;
     private readonly TimeSpan _retryBackoff;
     private readonly TimeSpan _recoveryBudget;
+    private readonly NvmeHealthSampler? _nvmeHealth;
     private SensorCollectorWorker? _worker;
     private CancellationTokenSource? _idle;
     private int _subscriptions;
@@ -23,7 +24,7 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
 
     internal SensorCollectorManager(IReadOnlyCollection<string> allowedSids, Func<ISensorProvider> createProvider,
         TimeSpan? idleGrace = null, TimeSpan? sampleInterval = null, TimeSpan? operationBudget = null,
-        TimeSpan? retryBackoff = null, TimeSpan? recoveryBudget = null)
+        TimeSpan? retryBackoff = null, TimeSpan? recoveryBudget = null, NvmeHealthSampler? nvmeHealth = null)
     {
         _allowedSids = new HashSet<string>(allowedSids, StringComparer.Ordinal);
         if (_allowedSids.Count == 0) throw new ArgumentException("At least one provisioned SID is required.", nameof(allowedSids));
@@ -33,6 +34,7 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
         _operationBudget = operationBudget ?? TimeSpan.FromSeconds(10);
         _retryBackoff = retryBackoff ?? TimeSpan.FromSeconds(30);
         _recoveryBudget = recoveryBudget ?? TimeSpan.FromSeconds(10);
+        _nvmeHealth = nvmeHealth;
         if (_idleGrace < TimeSpan.Zero || _sampleInterval < TimeSpan.Zero || _operationBudget <= TimeSpan.Zero ||
             _retryBackoff < TimeSpan.Zero || _recoveryBudget <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(idleGrace));
@@ -64,8 +66,12 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_suspended) return Unavailable(SensorCollectorQuality.Suspended, "suspended");
-            if (_worker is null) return Unavailable(SensorCollectorQuality.Idle, "not started");
-            return _worker.Snapshot;
+            if (_worker is not { } worker) return Unavailable(SensorCollectorQuality.Idle, "not started");
+            LatchRestartIfNeededLocked(worker);
+            var snapshot = worker.Snapshot;
+            return _restartRequired && snapshot.Quality == SensorCollectorQuality.Failed
+                ? snapshot with { RestartRequired = true }
+                : snapshot;
         }
         finally
         {
@@ -101,7 +107,7 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
         // Completion is processed by ObserveCompletionAsync, which applies the recovery/latch decision first.
         if (_worker is not null) return;
         if (Stopwatch.GetTimestamp() < Volatile.Read(ref _retryAt)) return;
-        var candidate = new SensorCollectorWorker(_createProvider(), _sampleInterval, _operationBudget);
+        var candidate = new SensorCollectorWorker(_createProvider(), _sampleInterval, _operationBudget, _nvmeHealth);
         _worker = candidate;
         _ = ObserveCompletionAsync(candidate);
     }
@@ -111,11 +117,11 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
         await worker.Completion.ConfigureAwait(false);
         worker.DisposeCompleted();
         var snapshot = worker.Snapshot;
-        if (worker.CleanupFailed || (worker.TimedOut && !worker.CleanupReturnedWithin(_recoveryBudget)))
+        if (worker.RequiresRestart(_recoveryBudget))
         {
             // Cleanup was uncertain, or a late native call consumed the recovery window. Preserve it until SCM restarts us.
             await _gate.WaitAsync().ConfigureAwait(false);
-            try { if (!_disposed && ReferenceEquals(_worker, worker)) _restartRequired = true; }
+            try { if (!_disposed && ReferenceEquals(_worker, worker)) LatchRestartIfNeededLocked(worker); }
             finally { _gate.Release(); }
             return;
         }
@@ -142,6 +148,13 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
         catch (ObjectDisposedException)
         {
         }
+    }
+
+    private void LatchRestartIfNeededLocked(SensorCollectorWorker worker)
+    {
+        if (_restartRequired || !worker.RequiresRestart(_recoveryBudget)) return;
+        _restartRequired = true;
+        Trace.TraceError("The sensor collector could not finish native cleanup safely. Restart the sensor service.");
     }
 
     private async ValueTask ReleaseAsync()

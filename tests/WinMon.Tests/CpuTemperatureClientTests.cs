@@ -12,6 +12,76 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class CpuTemperatureClientTests
 {
+    [TestCase(SensorServiceQuality.Complete, true)]
+    [TestCase(SensorServiceQuality.Partial, true)]
+    [TestCase(SensorServiceQuality.Failed, false)]
+    public async Task SetupWaitsForACompletedPassBeforeCommit(SensorServiceQuality quality, bool succeeds)
+    {
+        var generation = Guid.NewGuid();
+        var started = Complete(generation, 1) with { Quality = SensorServiceQuality.Starting, CpuTemperature = null };
+        var ready = Complete(generation, 2);
+        if (quality != SensorServiceQuality.Complete)
+            ready = ready with { Quality = quality, CpuTemperature = null };
+        var connection = new FakeConnection(started, ready);
+        var committed = false;
+        var installed = false;
+        var delay = new ControlledDelay();
+        await using var client = new CpuTemperatureClient(
+            _ => installed ? Task.FromResult<ISensorTemperatureConnection>(connection) : throw new IOException("Service missing"),
+            async (_, verify, token) =>
+            {
+                installed = true;
+                await verify(token);
+                committed = true;
+            }, () => true, delay: delay.WaitAsync);
+
+        var enable = client.ChangeAsync(true, CancellationToken.None);
+        await delay.WaitForPendingAsync();
+        Assert.That(committed, Is.False, "Starting cannot commit the transaction.");
+        Assert.That(enable.IsCompleted, Is.False);
+        delay.ReleaseNext();
+        var result = await enable.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Multiple(() =>
+        {
+            Assert.That(committed, Is.EqualTo(succeeds));
+            Assert.That(result.Success, Is.EqualTo(succeeds));
+            Assert.That(connection.Disposed, Is.EqualTo(!succeeds));
+        });
+    }
+
+    [Test]
+    public async Task LatchedFailurePromptsRepairAndRepairReprovisionsTheService()
+    {
+        var generation = Guid.NewGuid();
+        var failed = Complete(generation, 2) with { Quality = SensorServiceQuality.Failed, CpuTemperature = null };
+        var latched = failed with { RestartRequired = true };
+        var original = new FakeConnection(Complete(generation, 1), failed, latched);
+        var blocked = new FakeConnection(latched);
+        var repaired = new FakeConnection(Complete(Guid.NewGuid(), 1));
+        var connections = new Queue<ISensorTemperatureConnection>([original, blocked, repaired]);
+        var setups = 0;
+        var delay = new ControlledDelay();
+        await using var client = new CpuTemperatureClient(_ => Task.FromResult(connections.Dequeue()),
+            async (_, verify, token) => { await verify(token); setups++; }, () => true, delay: delay.WaitAsync);
+
+        await client.RestoreAsync(true, CancellationToken.None);
+        await delay.WaitForPendingAsync();
+        delay.ReleaseNext();
+        await WaitForAsync(() => client.State == SensorMonitoringState.Unavailable);
+        await delay.WaitForPendingAsync();
+        delay.ReleaseNext();
+        await WaitForAsync(() => client.State == SensorMonitoringState.ServiceRestartRequired);
+        Assert.That(client.Reading, Is.Null);
+
+        var result = await client.ChangeAsync(true, CancellationToken.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(setups, Is.EqualTo(1));
+            Assert.That(blocked.Disposed, Is.True);
+            Assert.That(result, Is.EqualTo(new SensorMonitoringChangeResult(true, SensorMonitoringState.Active)));
+        });
+    }
+
     [TestCase(5, SensorMonitoringState.PawnIoSetupFailed)]
     [TestCase(3010, SensorMonitoringState.RestartRequired)]
     public async Task PawnIoSetupFailurePreventsEnableAndReportsTheOutcome(int exitCode, SensorMonitoringState expected)

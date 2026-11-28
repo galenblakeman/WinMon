@@ -38,24 +38,4 @@ public sealed class CpuTemperatureValidationTests
         Assert.That(SensorSelection.SelectPackageCandidate([expected]), Is.EqualTo(expected));
     }
 
-    [Test]
-    public void PackageCandidate_PrefersPackageInsteadOfTheHottestCore()
-    {
-        var package = Reading("cpu/0", "CPU", "package", "CPU Package", 45);
-        var core = Reading("cpu/0", "CPU", "core", "Core #1", 90);
-        Assert.That(SensorSelection.SelectPackageCandidate([core, package]), Is.EqualTo(package));
-        Assert.That(SensorSelection.SelectPackageCandidate([core]), Is.Null);
-    }
-
-    [Test]
-    public void PackageCandidate_RejectsAmbiguousPackagesAndDuplicateMeanings()
-    {
-        var first = Reading("cpu/0", "CPU", "package", "CPU Package", 45);
-        Assert.Multiple(() =>
-        {
-            Assert.That(SensorSelection.SelectPackageCandidate([first, first with { HardwareId = "cpu/1" }]), Is.Null);
-            Assert.That(SensorSelection.SelectPackageCandidate([first, first with { SensorId = "other" }]), Is.Null);
-            Assert.That(SensorSelection.SelectPackageCandidate([first with { Celsius = null }]), Is.Null);
-        });
-    }
 }

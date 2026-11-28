@@ -2219,6 +2219,7 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Wyświetla dostępne odczyty procesora, płyty głównej, GPU i dysków. Konfiguracja wymaga zgody administratora i instaluje sterownik PawnIO, jeśli go brakuje.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon nie mógł zainstalować PawnIO. Spróbuj ponownie włączyć czujniki sprzętowe.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Uruchom ponownie system Windows, a następnie ponownie włącz czujniki sprzętowe.</value></data>
+  <data name="SensorServiceRestartRequired" xml:space="preserve"><value>Usługa czujników sprzętowych wymaga ponownego uruchomienia. Wybierz Napraw.</value></data>
   <data name="ServicesNetworkNote" xml:space="preserve"><value>Wysyłanie i odbieranie danych przez wszystkie karty sieciowe. Pierwsza konfiguracja wymaga zgody administratora. Wyłączenie zatrzymuje zbieranie danych, pozostawiając wspólną usługę zainstalowaną. Z aktualną usługą uruchomienie WinMon jako administrator obejmuje ruch wszystkich kont Windows.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>Napraw</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>Usuń…</value></data>

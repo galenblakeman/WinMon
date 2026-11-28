@@ -47,7 +47,8 @@ internal sealed class SensorMonitoringService : ServiceBase
             var users = ProtectedServicePolicy.LoadAllowedUsers(ProtectedServiceEndpoints.Sensor);
             ProtectedServiceProcess.ApplySecurity(ProtectedServiceEndpoints.Sensor, users);
             _lifetime = new CancellationTokenSource();
-            _collectors = new SensorCollectorManager(users, () => new LibreHardwareMonitorProvider());
+            _collectors = new SensorCollectorManager(users, () => new LibreHardwareMonitorProvider(),
+                nvmeHealth: new NvmeHealthSampler(WindowsNvmeHealth.DiscoverVolumes, WindowsNvmeHealth.ReadVolumes));
             _listener = RunListenerAsync(new SensorPipeServer(users, _collectors.SubscribeAsync, _collectors.Snapshot),
                 _lifetime.Token);
         }

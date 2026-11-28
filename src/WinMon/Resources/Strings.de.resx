@@ -2231,6 +2231,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Zeigt verfügbare Messwerte für CPU, Mainboard, GPU und Laufwerke an. Die Einrichtung erfordert Administratorrechte und installiert den PawnIO-Treiber, falls er fehlt.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon konnte PawnIO nicht installieren. Versuchen Sie erneut, die Hardwaresensoren zu aktivieren.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Starten Sie Windows neu und aktivieren Sie dann die Hardwaresensoren erneut.</value></data>
+  <data name="SensorServiceRestartRequired" xml:space="preserve"><value>Der Hardwaresensordienst muss neu gestartet werden. Wählen Sie Reparieren.</value></data>
   <data name="ServicesNetworkNote" xml:space="preserve"><value>Sende- und Empfangsaktivität aller Netzwerkadapter. Die Ersteinrichtung erfordert Administratorrechte. Beim Deaktivieren wird die Erfassung beendet; der gemeinsame Dienst bleibt installiert. Mit einem aktuellen Dienst erfasst WinMon beim Ausführen als Administrator den Datenverkehr aller Windows-Konten.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>Reparieren</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>Entfernen…</value></data>

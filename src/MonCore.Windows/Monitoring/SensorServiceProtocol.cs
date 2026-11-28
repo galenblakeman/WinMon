@@ -1,4 +1,5 @@
 using MonCore.Monitoring;
+using System.Text.Json.Serialization;
 
 namespace MonCore.Windows.Monitoring;
 
@@ -29,6 +30,8 @@ public sealed record SensorSnapshot(Guid Generation, long Sequence, long Updated
     public IReadOnlyList<HardwareFanReading>? Fans { get; init; }
     public CpuPackagePowerReading? CpuPackagePower { get; init; }
     public IReadOnlyList<HardwareSensorReading>? Sensors { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RestartRequired { get; init; }
 }
 public sealed record CpuPackagePowerReading(double Watts, long LastReadAt);
 public enum HardwareSensorKind

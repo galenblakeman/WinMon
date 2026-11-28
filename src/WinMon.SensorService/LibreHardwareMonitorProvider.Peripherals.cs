@@ -8,10 +8,7 @@ namespace WinMon.SensorService;
 
 internal sealed partial class LibreHardwareMonitorProvider
 {
-    private static readonly long DeviceRefreshInterval = 30 * Stopwatch.Frequency;
     private bool _gpuInitializationAttempted;
-    private long _nextStorageRead;
-    private IReadOnlyList<HardwareSensorReading> _storageReadings = [];
 
     public PeripheralSensorPass ReadPeripherals(CancellationToken token)
     {
@@ -30,14 +27,6 @@ internal sealed partial class LibreHardwareMonitorProvider
         TryRead(() => ReadMotherboards(hardware, fans, sensors, token), "motherboard");
         TryRead(() => ReadGpus(hardware, sensors, token), "GPU");
 
-        var now = Stopwatch.GetTimestamp();
-        if (now >= _nextStorageRead)
-        {
-            _nextStorageRead = now + DeviceRefreshInterval;
-            _storageReadings = [];
-            TryRead(() => _storageReadings = WindowsNvmeHealth.ReadFixedVolumes(token), "NVMe");
-        }
-        sensors.AddRange(_storageReadings.Take(SensorSnapshotValidation.MaximumHardwareSensors - sensors.Count));
         return new(fans, sensors);
     }
 

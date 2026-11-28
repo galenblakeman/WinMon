@@ -34,6 +34,44 @@ public sealed class SensorPipeServerTests
 
     [Test]
     [Category("Integration")]
+    public async Task SnapshotLargerThanTheNativeBufferStillTraversesThePipe()
+    {
+        var now = Stopwatch.GetTimestamp();
+        var name = new string('\u3042', 256);
+        var sensors = Enumerable.Range(0, SensorSnapshotValidation.MaximumHardwareSensors)
+            .Select(index => new HardwareSensorReading(HardwareSensorKind.GpuTemperature, $"gpu/{index}", name, 55, now))
+            .ToArray();
+        var snapshot = new SensorCollectorSnapshot(Guid.NewGuid(), 1, now, Stopwatch.Frequency,
+            SensorCollectorQuality.Partial) { Sensors = sensors };
+        await using var server = new ServerScope([CurrentSid()], snapshot: snapshot);
+        await using var client = await server.ConnectAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+        Assert.That(client.InBufferSize, Is.LessThan(SensorServiceProtocol.MaximumMessageBytes));
+        Assert.That(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(sensors).Length, Is.GreaterThan(client.InBufferSize));
+        Assert.That((await ExchangeAsync(client, "subscribe", timeout.Token)).Status, Is.EqualTo("ok"));
+        var response = await ExchangeAsync(client, "snapshot", timeout.Token);
+        Assert.That(response.Snapshot?.Sensors, Is.EqualTo(sensors));
+    }
+
+    [Test]
+    [Category("Integration")]
+    public async Task FailedSnapshotCarriesTheServiceRestartRequirement()
+    {
+        var failed = new SensorCollectorSnapshot(Guid.NewGuid(), 2, Stopwatch.GetTimestamp(), Stopwatch.Frequency,
+            SensorCollectorQuality.Failed, FailureReason: "update timed out") { RestartRequired = true };
+        await using var server = new ServerScope([CurrentSid()], snapshot: failed);
+        await using var client = await server.ConnectAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+        await ExchangeAsync(client, "subscribe", timeout.Token);
+        var result = (await ExchangeAsync(client, "snapshot", timeout.Token)).Snapshot;
+        Assert.That(result?.RestartRequired, Is.True);
+        Assert.That(result?.Quality, Is.EqualTo(SensorServiceQuality.Failed));
+    }
+
+    [Test]
+    [Category("Integration")]
     public async Task UnlistedSid_CannotIssueRequestsOnTheProtectedPipe()
     {
         await using var server = new ServerScope(["S-1-5-21-1-2-3-1001"]);
@@ -133,10 +171,11 @@ public sealed class SensorPipeServerTests
         internal string Name { get; } = "WinMon-SensorPipeTest-" + Guid.NewGuid().ToString("N");
 
         internal ServerScope(IReadOnlyCollection<string> users,
-            Func<string, CancellationToken, Task<IAsyncDisposable>>? subscribe = null)
+            Func<string, CancellationToken, Task<IAsyncDisposable>>? subscribe = null,
+            SensorCollectorSnapshot? snapshot = null)
         {
             var now = Stopwatch.GetTimestamp();
-            var snapshot = new SensorCollectorSnapshot(Guid.NewGuid(), 1, now, Stopwatch.Frequency,
+            snapshot ??= new SensorCollectorSnapshot(Guid.NewGuid(), 1, now, Stopwatch.Frequency,
                 SensorCollectorQuality.Complete, new SensorReading("cpu/0", "CPU", "package", "CPU Package", 51,
                     "test", now))
             {

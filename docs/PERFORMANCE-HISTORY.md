@@ -28,6 +28,10 @@ An isolated Release harness ran four alternating baseline and candidate pairs wi
 
 The queue test used 850 synthetic processes per frame and deferred callbacks until the producer had stopped. The old queue recorded all 180 frames in one callback. The new queue recorded the newest 120 frames and one gap across five callbacks. The chart test drew a 1,000 × 220 graph with both network series and periodic missing minutes. All eight chart bitmap hashes matched. The render time ranges overlapped, so the measurement establishes equivalent output with similar time and allocation. These runs exclude native data collection and dispatcher scheduling.
 
+## Sensor collector storage isolation (November 28, 2026)
+
+A Release harness ran the collector source from `d52d629` and the updated collector in four alternating pairs. Each trial held a simulated synchronous storage read through a 350 ms observation window, with 40 ms sample intervals and a 300 ms watchdog. The baseline published zero CPU passes and ended in Failed during all four holds. The updated worker published seven CPU passes per hold and stayed Complete. Observed windows were 353–365 ms. This measures CPU publication under a blocked storage call. It excludes physical NVMe latency, device discovery overhead on real drives and normal desktop rendering.
+
 ## Windows process metadata refresh (November 28, 2026)
 
 A focused Release harness called `WindowsCpuSampler.Sample` with 1,000 stable process lifetimes sharing one readable executable path. It ran baseline `5a5c8e7` and the audit changes in baseline/current/current/baseline order, with 2,000 warm-up frames and seven 10,000-frame batches per run. Tiered compilation was disabled for both builds.

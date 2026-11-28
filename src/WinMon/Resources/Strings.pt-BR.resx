@@ -2219,6 +2219,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Mostra as leituras disponíveis da CPU, da placa-mãe, da GPU e das unidades. A configuração requer aprovação de um administrador e instala o driver PawnIO se ele estiver ausente.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>O WinMon não conseguiu instalar o PawnIO. Tente ativar os sensores de hardware novamente.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Reinicie o Windows e depois ative os sensores de hardware novamente.</value></data>
+  <data name="SensorServiceRestartRequired" xml:space="preserve"><value>O serviço de sensores de hardware precisa ser reiniciado. Selecione Reparar.</value></data>
   <data name="ServicesNetworkNote" xml:space="preserve"><value>Envio e recebimento em todos os adaptadores de rede. A configuração inicial requer aprovação de administrador. Desativar interrompe a coleta, mas mantém o serviço compartilhado instalado. Com o serviço atualizado, executar o WinMon como administrador inclui o tráfego de todas as contas do Windows.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>Reparar</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>Remover…</value></data>

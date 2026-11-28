@@ -934,8 +934,12 @@ public sealed class SettingsLayoutTests
                 Assert.That(window.CpuTemperatureMonitoringStatus.Text, Is.EqualTo(Strings.CpuTemperatureMonitoringActive));
             });
 
-            window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.Failed);
-            Assert.That(window.RepairCpuTemperatureMonitoringButton.Visibility, Is.EqualTo(Visibility.Visible));
+            window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.ServiceRestartRequired);
+            Assert.Multiple(() =>
+            {
+                Assert.That(window.CpuTemperatureMonitoringStatus.Text, Is.EqualTo(Strings.SensorServiceRestartRequired));
+                Assert.That(window.RepairCpuTemperatureMonitoringButton.Visibility, Is.EqualTo(Visibility.Visible));
+            });
             window.RepairCpuTemperatureMonitoringButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             Assert.That(changes, Is.EqualTo([true, true]));

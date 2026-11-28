@@ -2231,6 +2231,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Affiche les mesures disponibles pour le processeur, la carte mère, le GPU et les disques. La configuration requiert une autorisation administrative et installe le pilote PawnIO au besoin.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon n’a pas pu installer PawnIO. Réessayez d’activer les capteurs matériels.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Redémarrez Windows, puis réactivez les capteurs matériels.</value></data>
+  <data name="SensorServiceRestartRequired" xml:space="preserve"><value>Le service des capteurs matériels doit redémarrer. Sélectionnez Réparer.</value></data>
   <data name="ServicesNetworkNote" xml:space="preserve"><value>Activité d’envoi et de réception sur toutes les cartes réseau. La configuration initiale nécessite une autorisation administrateur. La désactivation arrête la collecte mais conserve le service partagé installé. Avec un service à jour, exécuter WinMon en tant qu’administrateur inclut le trafic de tous les comptes Windows.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>Réparer</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>Supprimer…</value></data>

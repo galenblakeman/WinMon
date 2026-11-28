@@ -1086,6 +1086,7 @@ public static partial class Strings
     public static string SensorHardwareNote => Get(nameof(SensorHardwareNote));
     public static string SensorPawnIoRestartRequired => Get(nameof(SensorPawnIoRestartRequired));
     public static string SensorPawnIoSetupFailed => Get(nameof(SensorPawnIoSetupFailed));
+    public static string SensorServiceRestartRequired => Get(nameof(SensorServiceRestartRequired));
     public static string ServiceActionFailed => Get(nameof(ServiceActionFailed));
     public static string ServiceActionInProgress => Get(nameof(ServiceActionInProgress));
     public static string ServiceAverageSummary => Get(nameof(ServiceAverageSummary));

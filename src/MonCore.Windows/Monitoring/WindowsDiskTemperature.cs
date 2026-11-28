@@ -63,10 +63,12 @@ internal sealed class WindowsDiskTemperature
             count <= data.Length ? CompositeTemperature(data.AsSpan(0, count)) : null;
     }
 
-    internal static uint? DiskNumber(string volume)
+    internal static uint? DiskNumber(string volume) => DiskNumberFromPath(@"\\.\" + volume);
+
+    internal static uint? DiskNumberFromPath(string path)
     {
         const uint getDiskExtents = 0x00560000;
-        using var volumeHandle = Open(volume);
+        using var volumeHandle = CreateFileW(path, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
         // One DISK_EXTENT is sufficient. ERROR_MORE_DATA or multiple extents leaves the mapping unavailable.
         var extents = new byte[32];
         if (volumeHandle.IsInvalid ||

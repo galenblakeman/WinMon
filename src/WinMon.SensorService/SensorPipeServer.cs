@@ -13,6 +13,8 @@ internal sealed class SensorPipeServer(
     string pipeName = SensorServiceProtocol.PipeName)
 {
     private const int MaximumClients = 8;
+    private const int InputBufferBytes = SensorServiceProtocol.MaximumRequestBytes + sizeof(int);
+    private const int OutputBufferBytes = 64 * 1024;
     private readonly SemaphoreSlim _clients = new(MaximumClients, MaximumClients);
     private readonly ConcurrentDictionary<Task, byte> _handlers = new();
     private readonly string _serverSid = ProtectedServicePipe.GetCurrentSid();
@@ -168,11 +170,14 @@ internal sealed class SensorPipeServer(
         }, value.CpuTemperature is { } reading ? new CpuSensorReading(reading.HardwareId, reading.HardwareName,
             reading.SensorId, reading.SensorName, reading.Celsius, reading.Source, reading.LastReadAt,
             reading.AvailabilityReason) : null, value.FailureReason)
-        { Fans = value.Fans, CpuPackagePower = value.CpuPackagePower, Sensors = value.Sensors };
+        {
+            Fans = value.Fans, CpuPackagePower = value.CpuPackagePower, Sensors = value.Sensors,
+            RestartRequired = value.RestartRequired
+        };
 
     private NamedPipeServerStream CreatePipe()
     {
         return ProtectedServicePipe.CreateServer(pipeName, allowedSids, _serverSid, MaximumClients,
-            SensorServiceProtocol.MaximumMessageBytes, Interlocked.Exchange(ref _firstInstance, 0) == 1);
+            InputBufferBytes, OutputBufferBytes, Interlocked.Exchange(ref _firstInstance, 0) == 1);
     }
 }

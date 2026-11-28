@@ -50,6 +50,7 @@ public sealed class SensorSelectionTests
         var package = Reading("CPU Package", 45);
         var core = Reading("Core #1", 92);
         Assert.That(SensorSelection.SelectPackageCandidate([core, package]), Is.EqualTo(package));
+        Assert.That(SensorSelection.SelectPackageCandidate([core]), Is.Null);
     }
 
     [Test]

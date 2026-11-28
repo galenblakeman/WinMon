@@ -10,7 +10,11 @@ namespace MonCore.Windows.Monitoring;
 public static class ProtectedServicePipe
 {
     public static NamedPipeServerStream CreateServer(string pipeName, IReadOnlyCollection<string> allowedSids,
-        string serverSid, int maximumClients, int messageBytes, bool firstInstance)
+        string serverSid, int maximumClients, int messageBytes, bool firstInstance) =>
+        CreateServer(pipeName, allowedSids, serverSid, maximumClients, messageBytes, messageBytes, firstInstance);
+
+    internal static NamedPipeServerStream CreateServer(string pipeName, IReadOnlyCollection<string> allowedSids,
+        string serverSid, int maximumClients, int inputBufferBytes, int outputBufferBytes, bool firstInstance)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pipeName);
         ArgumentNullException.ThrowIfNull(allowedSids);
@@ -28,7 +32,7 @@ public static class ProtectedServicePipe
             var mode = PipeRejectRemoteClients;
             var access = PipeAccessDuplex | FileFlagOverlapped | (firstInstance ? PipeFirstInstance : 0);
             var handle = CreateNamedPipe($"\\\\.\\pipe\\{pipeName}", access, mode, checked((uint)maximumClients + 1),
-                checked((uint)messageBytes), checked((uint)messageBytes), 10000, ref attributes);
+                checked((uint)outputBufferBytes), checked((uint)inputBufferBytes), 10000, ref attributes);
             if (handle.IsInvalid) throw new UnauthorizedAccessException("Cannot create protected service pipe.",
                 new Win32Exception(Marshal.GetLastWin32Error()));
             return new NamedPipeServerStream(PipeDirection.InOut, true, false, handle);

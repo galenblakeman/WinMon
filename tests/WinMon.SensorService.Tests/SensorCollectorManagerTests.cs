@@ -41,6 +41,29 @@ public sealed class SensorCollectorManagerTests
     }
 
     [Test]
+    public async Task TemperatureRetryKeepsTheNewestSuccessfulPackagePower()
+    {
+        var now = Stopwatch.GetTimestamp();
+        var missed = new SensorReading("cpu/0", "CPU", "package", "CPU Package", null, "test", 0, "not-refreshed");
+        var newestPower = new CpuPackagePowerReading(42.5, now);
+        var provider = new FakeProvider
+        {
+            ScriptedReadings = new([missed, missed, missed with { Celsius = 54, LastReadAt = now, AvailabilityReason = null }]),
+            ScriptedPower = new([new(40, now - 1), newestPower, null])
+        };
+        await using var worker = new SensorCollectorWorker(provider, TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(2));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        while (worker.Snapshot.Sequence == 0)
+            await Task.Delay(10, timeout.Token);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(worker.Snapshot.CpuTemperature?.Celsius, Is.EqualTo(54));
+            Assert.That(worker.Snapshot.CpuPackagePower, Is.EqualTo(newestPower));
+        });
+    }
+
+    [Test]
     public async Task CompletedFailure_RemainsFailedWhenCleanupResourcesAreDisposedAndStopIsRequested()
     {
         var provider = new FakeProvider { OpenFailure = new InvalidOperationException("open failed") };
@@ -179,6 +202,7 @@ public sealed class SensorCollectorManagerTests
         await using var first = await manager.SubscribeAsync(User, CancellationToken.None);
         await blocked.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
         await Task.Delay(80); // Exceeds watchdog and recovery windows while the provider is still live.
+        Assert.That(manager.Snapshot(User).RestartRequired, Is.True);
         blocked.ReleaseRead();
         await blocked.Closed.Task.WaitAsync(TimeSpan.FromSeconds(2));
         await Task.Delay(40);
@@ -186,6 +210,7 @@ public sealed class SensorCollectorManagerTests
         Assert.Multiple(() =>
         {
             Assert.That(manager.Snapshot(User).Quality, Is.EqualTo(SensorCollectorQuality.Failed));
+            Assert.That(manager.Snapshot(User).RestartRequired, Is.True);
             Assert.That(providers, Has.Count.EqualTo(1));
         });
     }
@@ -279,6 +304,7 @@ public sealed class SensorCollectorManagerTests
         internal int MaxConcurrentCalls;
         internal int Reads;
         internal Queue<SensorReading>? ScriptedReadings;
+        internal Queue<CpuPackagePowerReading?>? ScriptedPower;
         internal CpuPackagePowerReading? PackagePower;
         internal Exception? OpenFailure;
         internal Exception? CloseFailure;
@@ -299,7 +325,8 @@ public sealed class SensorCollectorManagerTests
                 ReadStarted.TrySetResult();
                 Reads++;
                 if (BlockRead) return (await _blocked.Task.ConfigureAwait(false), null);
-                return (ScriptedReadings is { } readings ? readings.Dequeue() : CurrentReading(), PackagePower);
+                return (ScriptedReadings is { } readings ? readings.Dequeue() : CurrentReading(),
+                    ScriptedPower is { } power ? power.Dequeue() : PackagePower);
             }
             finally
             {

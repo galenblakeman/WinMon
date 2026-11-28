@@ -2256,6 +2256,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Show supported CPU, motherboard, GPU and drive readings. Setup requires administrator approval and installs the PawnIO driver if needed.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon couldn’t install PawnIO. Try enabling hardware sensors again.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Restart Windows, then enable hardware sensors again.</value></data>
+  <data name="SensorServiceRestartRequired" xml:space="preserve"><value>The hardware sensor service needs to restart. Select Repair.</value></data>
   <data name="ServicesNetworkNote" xml:space="preserve"><value>Send and receive activity across all network adapters. First-time setup requires administrator approval. Disabling stops collection but leaves the shared service installed. With a current service, running WinMon as administrator includes traffic from all Windows accounts.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>Repair</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>Remove…</value></data>

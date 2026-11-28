@@ -14,7 +14,8 @@ public enum SensorMonitoringState
     Failed,
     StoreUnavailable,
     PawnIoSetupFailed,
-    RestartRequired
+    RestartRequired,
+    ServiceRestartRequired
 }
 
 public sealed record SensorMonitoringChangeResult(bool Success, SensorMonitoringState State);

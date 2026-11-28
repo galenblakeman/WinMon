@@ -2219,6 +2219,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="ServicesHardwareNote" xml:space="preserve"><value>显示 CPU、主板、GPU 和驱动器的可用读数。设置需要管理员批准，并会在缺少 PawnIO 驱动程序时安装该驱动程序。</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon 无法安装 PawnIO。请重试启用硬件传感器。</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>请重启 Windows，然后再次启用硬件传感器。</value></data>
+  <data name="SensorServiceRestartRequired" xml:space="preserve"><value>硬件传感器服务需要重启。请选择“修复”。</value></data>
   <data name="ServicesNetworkNote" xml:space="preserve"><value>所有网络适配器的收发活动。首次设置需要管理员批准。禁用后停止收集，但共享服务仍保留安装。使用最新服务时，以管理员身份运行 WinMon 可查看所有 Windows 帐户的流量。</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>修复</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>移除…</value></data>

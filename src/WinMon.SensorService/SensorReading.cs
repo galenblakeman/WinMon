@@ -36,4 +36,5 @@ internal sealed record SensorCollectorSnapshot(
     public IReadOnlyList<MonCore.Monitoring.HardwareFanReading>? Fans { get; init; }
     public MonCore.Windows.Monitoring.CpuPackagePowerReading? CpuPackagePower { get; init; }
     public IReadOnlyList<MonCore.Windows.Monitoring.HardwareSensorReading>? Sensors { get; init; }
+    public bool RestartRequired { get; init; }
 }

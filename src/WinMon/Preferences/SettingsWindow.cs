@@ -1794,6 +1794,7 @@ public sealed partial class SettingsWindow : Window
             SensorMonitoringState.StoreUnavailable => Strings.CpuTemperatureMonitoringStoreUnavailable,
             SensorMonitoringState.PawnIoSetupFailed => Strings.SensorPawnIoSetupFailed,
             SensorMonitoringState.RestartRequired => Strings.SensorPawnIoRestartRequired,
+            SensorMonitoringState.ServiceRestartRequired => Strings.SensorServiceRestartRequired,
             _ => Strings.CpuTemperatureMonitoringFailed
         };
         SetNavigationStatus(SettingsSection.HardwareSensors, state switch
@@ -1811,7 +1812,8 @@ public sealed partial class SettingsWindow : Window
         // A working but older service also offers Repair, which replaces it with this app's version.
         _repairCpuTemperatureMonitoringButton.Visibility = _cpuTemperatureMonitoringEnabledAtOpen && (_cpuTemperatureMonitoringState is
             SensorMonitoringState.Unavailable or SensorMonitoringState.SetupUnavailable or SensorMonitoringState.UpdateRequired or
-                SensorMonitoringState.Failed or SensorMonitoringState.PawnIoSetupFailed or SensorMonitoringState.RestartRequired ||
+                SensorMonitoringState.Failed or SensorMonitoringState.PawnIoSetupFailed or SensorMonitoringState.RestartRequired or
+                SensorMonitoringState.ServiceRestartRequired ||
             SensorSetupBroker.ServiceOutdated)
             ? Visibility.Visible : Visibility.Collapsed;
         _repairCpuTemperatureMonitoringButton.IsEnabled = SensorSetupBroker.Supported &&

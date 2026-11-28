@@ -115,10 +115,10 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
             {
                 // A compatible older service would otherwise be reused and miss readings added since it was installed.
                 if (allowSetup && ServiceUpdateAvailable)
-                    await _setup("install", OpenAsync, linked.Token).ConfigureAwait(false);
+                    await _setup("install", OpenReadyAsync, linked.Token).ConfigureAwait(false);
                 else
                 {
-                    try { await OpenAsync(linked.Token).ConfigureAwait(false); }
+                    try { await OpenAsync(linked.Token, requireReady: allowSetup).ConfigureAwait(false); }
                     catch (SensorServiceProtocolMismatchException) when (!allowSetup || !_canSetup())
                     {
                         return Result(false, SensorMonitoringState.UpdateRequired);
@@ -127,7 +127,7 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
                     {
                         if (!allowSetup) { StartPolling(); return Result(false, SensorMonitoringState.Unavailable); }
                         if (!_canSetup()) return Result(false, SensorMonitoringState.SetupUnavailable);
-                        await _setup("install", OpenAsync, linked.Token).ConfigureAwait(false);
+                        await _setup("install", OpenReadyAsync, linked.Token).ConfigureAwait(false);
                     }
                 }
                 StartPolling();
@@ -206,19 +206,47 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
         }
     }
 
-    private async Task OpenAsync(CancellationToken token)
+    private Task OpenReadyAsync(CancellationToken token) => OpenAsync(token, requireReady: true);
+
+    private async Task OpenAsync(CancellationToken token, bool requireReady = false)
     {
         var connection = await _connect(token).ConfigureAwait(false);
         try
         {
             await connection.SubscribeAsync(token).ConfigureAwait(false);
-            var snapshot = await connection.SnapshotAsync(token).ConfigureAwait(false);
+            var snapshot = requireReady
+                ? await WaitForFirstPassAsync(connection, token).ConfigureAwait(false)
+                : await connection.SnapshotAsync(token).ConfigureAwait(false);
             var published = Publish(snapshot);
             if (published) await RefreshGpuDevicesAsync(snapshot, token).ConfigureAwait(false);
             _connection = connection;
             if (published) SetState(StateFor(snapshot));
         }
         catch { await connection.DisposeAsync().ConfigureAwait(false); throw; }
+    }
+
+    private async Task<SensorSnapshot> WaitForFirstPassAsync(ISensorTemperatureConnection connection, CancellationToken token)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        // Native open and the first update each have a ten-second watchdog.
+        timeout.CancelAfter(TimeSpan.FromSeconds(25));
+        try
+        {
+            while (true)
+            {
+                var snapshot = await connection.SnapshotAsync(timeout.Token).ConfigureAwait(false);
+                SensorSnapshotValidation.Validate(snapshot);
+                if (snapshot.Quality is SensorServiceQuality.Complete or SensorServiceQuality.Partial) return snapshot;
+                if (snapshot.Quality == SensorServiceQuality.Failed)
+                    throw new InvalidOperationException("The sensor collector failed before completing its first pass.");
+
+                await _delay(TimeSpan.FromSeconds(1), timeout.Token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !token.IsCancellationRequested)
+        {
+            throw new TimeoutException("The sensor collector did not complete its first pass in time.");
+        }
     }
 
     private void StartPolling()
@@ -322,6 +350,7 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
     {
         SensorServiceQuality.Starting => SensorMonitoringState.Starting,
         SensorServiceQuality.Complete when Reading is not null => SensorMonitoringState.Active,
+        SensorServiceQuality.Failed when snapshot.RestartRequired => SensorMonitoringState.ServiceRestartRequired,
         _ => SensorMonitoringState.Unavailable
     };
 

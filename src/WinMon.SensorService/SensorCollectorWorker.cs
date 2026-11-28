@@ -14,6 +14,7 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
     private readonly ISensorProvider _provider;
     private readonly TimeSpan _sampleInterval;
     private readonly TimeSpan _operationBudget;
+    private readonly NvmeHealthSampler? _nvmeHealth;
     private readonly CancellationTokenSource _stop = new();
     private readonly object _snapshotLock = new();
     private Guid _generation = Guid.NewGuid();
@@ -26,11 +27,13 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
     private long _timedOutAt;
     private long _cleanupCompletedAt;
 
-    internal SensorCollectorWorker(ISensorProvider provider, TimeSpan sampleInterval, TimeSpan operationBudget)
+    internal SensorCollectorWorker(ISensorProvider provider, TimeSpan sampleInterval, TimeSpan operationBudget,
+        NvmeHealthSampler? nvmeHealth = null)
     {
         _provider = provider;
         _sampleInterval = sampleInterval;
         _operationBudget = operationBudget;
+        _nvmeHealth = nvmeHealth;
         if (_sampleInterval < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(sampleInterval));
         if (_operationBudget <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(operationBudget));
         _snapshot = NewSnapshot(SensorCollectorQuality.Starting);
@@ -42,6 +45,15 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
     internal Task Completion => _run;
     internal bool TimedOut => Volatile.Read(ref _timedOut) != 0;
     internal bool CleanupFailed => Volatile.Read(ref _cleanupFailed) != 0;
+    internal bool RequiresRestart(TimeSpan budget)
+    {
+        if (CleanupFailed) return true;
+        var timedOutAt = Volatile.Read(ref _timedOutAt);
+        var completedAt = Volatile.Read(ref _cleanupCompletedAt);
+        return timedOutAt != 0 &&
+            Stopwatch.GetElapsedTime(timedOutAt, completedAt == 0 ? Stopwatch.GetTimestamp() : completedAt) > budget;
+    }
+
     internal bool CleanupReturnedWithin(TimeSpan budget)
     {
         var timedOutAt = Volatile.Read(ref _timedOutAt);
@@ -77,6 +89,14 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
                 var quality = reading?.Celsius is null || reading.LastReadAt == 0
                     ? SensorCollectorQuality.Partial
                     : SensorCollectorQuality.Complete;
+                if (_nvmeHealth?.Sample(_stop.Token) is { Count: > 0 } storage)
+                {
+                    var otherSensors = peripherals.Sensors ?? [];
+                    peripherals = peripherals with
+                    {
+                        Sensors = [.. otherSensors, .. storage.Take(SensorSnapshotValidation.MaximumHardwareSensors - otherSensors.Count)]
+                    };
+                }
                 Publish(quality, reading, reading?.AvailabilityReason, peripherals, packagePower);
                 await Task.Delay(_sampleInterval, _stop.Token).ConfigureAwait(false);
             }
@@ -117,7 +137,9 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
         {
             // Give transient hardware contention time to clear within the same update budget.
             await Task.Delay(CpuRefreshRetryDelay, token).ConfigureAwait(false);
-            (temperature, packagePower) = await _provider.ReadCpuAsync(token).ConfigureAwait(false);
+            var next = await _provider.ReadCpuAsync(token).ConfigureAwait(false);
+            temperature = next.Temperature;
+            if (next.PackagePower is not null) packagePower = next.PackagePower;
         }
         try { return (temperature, packagePower, _provider.ReadPeripherals(token)); }
         catch (Exception exception) when (exception is not OperationCanceledException)

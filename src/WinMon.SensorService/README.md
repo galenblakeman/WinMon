@@ -6,9 +6,13 @@ The service accepts only provisioned Windows SIDs over `WinMonSensorMonitor.v1`.
 
 One serialized acquisition worker owns each provider lifetime. It opens on the first lease, samples every two seconds and drains after a two-second idle grace. A ten-second watchdog marks reads unavailable without aborting or replacing a live native call. Late results cannot publish. Safe returned failures retry after thirty seconds; cleanup that cannot be established within its recovery budget requires service restart. Suspend invalidates the generation before close; resume waits for prior cleanup.
 
+Windows NVMe health logs refresh separately. One in-flight storage read can outlive a collector lease, and its data is used only by the collector that requested it. Drive-letter mappings are rechecked by volume GUID and disk number. A stale or changed mapping leaves the NVMe details unavailable while the other sensors continue sampling.
+
 Selection preserves the actual sensor name and fixes hardware/sensor identity for the generation. The provider resets public sensor extrema before an update and requires evidence that the library assigned a valid value during that pass. Unchanged assigned readings remain usable; retained getter values without assignment are unavailable. This is a library-observation contract, not independent proof of native temperature accuracy.
 
 Production installation uses `WinMon.SensorSetup`, the signed sensor bundle and explicit user approval from desktop Settings → Services or the signed desktop installer. Both routes install official PawnIO when missing. Settings uses the same administrator approval for PawnIO and the sensor service, and asks the user to restart and retry if PawnIO reports that a restart is required. Removal preserves PawnIO and network monitoring. Unsigned development builds cannot provision the service. Store builds hide the feature and reject embedded setup bundles.
+
+The desktop commits setup after the service returns a completed sampling pass. Settings offers Repair when collector recovery requires restarting the service.
 
 For native provider investigation without installing a service, run the [provider probe](../../tools/CpuTemperatureProbe/README.md). Do not run this executable as an ordinary console process: it accepts no arguments and starts only through SCM as the provisioned LocalSystem service.
 
