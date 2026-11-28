@@ -39,14 +39,14 @@ internal sealed partial class WindowDiagnostics
         window.RememberWindowPositionForFixture();
         window.Left += 40;
         window.NotifyDisplayChangeForFixture();
-        await Task.Delay(500, cancellationToken);
+        await Task.Delay(TimeSpan.FromMilliseconds(500), _timeProvider, cancellationToken);
         if (!GetWindowRect(handle, out var moved) || moved.Left == original.Left)
             throw new InvalidOperationException("Display recovery moved the window before monitors settled.");
         window.NotifyDisplayChangeForFixture();
-        await Task.Delay(2700, cancellationToken);
+        await Task.Delay(TimeSpan.FromMilliseconds(2700), _timeProvider, cancellationToken);
         if (!GetWindowRect(handle, out var waiting) || waiting.Left != moved.Left)
             throw new InvalidOperationException("A later display change did not restart the settling delay.");
-        await Task.Delay(600, cancellationToken);
+        await Task.Delay(TimeSpan.FromMilliseconds(600), _timeProvider, cancellationToken);
         if (!GetWindowRect(handle, out var restored) || Math.Abs(restored.Left - original.Left) > 2 ||
             Math.Abs(restored.Top - original.Top) > 2)
             throw new InvalidOperationException("Display recovery did not restore the remembered native position.");
@@ -55,7 +55,7 @@ internal sealed partial class WindowDiagnostics
         SendMessageW(handle, 0x0232, IntPtr.Zero, IntPtr.Zero); // User finishes moving the window.
         if (!GetWindowRect(handle, out var chosen)) throw new InvalidOperationException("Window bounds unavailable.");
         window.NotifyDisplayChangeForFixture();
-        await Task.Delay(3300, cancellationToken);
+        await Task.Delay(TimeSpan.FromMilliseconds(3300), _timeProvider, cancellationToken);
         if (!GetWindowRect(handle, out var retained) || retained.Left != chosen.Left || retained.Top != chosen.Top)
             throw new InvalidOperationException("Display recovery overrode the user's new position.");
         window.Left -= 40;

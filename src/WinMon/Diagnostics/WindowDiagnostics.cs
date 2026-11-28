@@ -27,8 +27,11 @@ using ToolTip = System.Windows.Controls.ToolTip;
 
 namespace WinMon.Diagnostics;
 
-internal sealed partial class WindowDiagnostics(MainWindow window)
+internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider timeProvider)
 {
+    private readonly TimeProvider _timeProvider = timeProvider;
+
+    internal WindowDiagnostics(MainWindow window) : this(window, TimeProvider.System) { }
     internal async Task CaptureSearchDiagnosticsAsync(string outputDirectory, CancellationToken cancellationToken)
     {
         if (window.Session.History.Latest?.TotalCpuPercent is null)
@@ -90,7 +93,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(outputDirectory);
         Directory.CreateDirectory(outputDirectory);
-        await Task.Delay(TimeSpan.FromSeconds(20), cancellationToken);
+        await Task.Delay(TimeSpan.FromSeconds(20), _timeProvider, cancellationToken);
         using var self = Process.GetCurrentProcess();
         var startCpu = self.TotalProcessorTime;
         var startAllocated = GC.GetTotalAllocatedBytes(true);
@@ -98,10 +101,10 @@ internal sealed partial class WindowDiagnostics(MainWindow window)
         var workingSets = new List<long>();
         var privateBytes = new List<long>();
         var managedHeaps = new List<long>();
-        var elapsed = Stopwatch.StartNew();
-        while (elapsed.Elapsed.TotalSeconds < seconds)
+        var started = _timeProvider.GetTimestamp();
+        while (_timeProvider.GetElapsedTime(started).TotalSeconds < seconds)
         {
-            await Task.Delay(1000, cancellationToken);
+            await Task.Delay(TimeSpan.FromSeconds(1), _timeProvider, cancellationToken);
             // Process.Refresh re-enumerates every process on the machine; read only this process.
             var memory = new ProcessMemoryCounters { Size = (uint)Marshal.SizeOf<ProcessMemoryCounters>() };
             if (GetProcessMemoryInfo(GetCurrentProcess(), ref memory, memory.Size))
@@ -113,7 +116,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window)
             managedHeaps.Add(GC.GetGCMemoryInfo().HeapSizeBytes);
         }
 
-        var wall = elapsed.Elapsed.TotalSeconds;
+        var wall = _timeProvider.GetElapsedTime(started).TotalSeconds;
         var cpuSeconds = (self.TotalProcessorTime - startCpu).TotalSeconds;
         var samples = window.Session.History.Samples;
         var report = new
@@ -228,8 +231,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window)
         Directory.CreateDirectory(outputDirectory);
         using var self = Process.GetCurrentProcess();
         var startCpu = self.TotalProcessorTime;
-        var elapsed = Stopwatch.StartNew();
-        await Task.Delay(TimeSpan.FromSeconds(8), cancellationToken);
+        var started = _timeProvider.GetTimestamp();
+        await Task.Delay(TimeSpan.FromSeconds(8), _timeProvider, cancellationToken);
         await VerifyDiagnosticSnapshotTransitionsAsync(cancellationToken);
         var nativeResources = window.Session.History.Samples[^1].Resources;
         var nativeProcessGpu = window.Session.History.Samples[^1].Processes.Where(p => p.GpuPercent is not null)
@@ -251,12 +254,14 @@ internal sealed partial class WindowDiagnostics(MainWindow window)
         await VerifyDiagnosticRecordingDuringUiStallAsync(cancellationToken);
         await CaptureDiagnosticLightViewsAsync(outputDirectory, cancellationToken);
         var idleStartCpu = self.TotalProcessorTime;
-        var idleElapsed = Stopwatch.StartNew();
-        await Task.Delay(TimeSpan.FromSeconds(15), cancellationToken);
-        var idleCpu = (self.TotalProcessorTime - idleStartCpu).TotalSeconds / idleElapsed.Elapsed.TotalSeconds /
+        var idleStarted = _timeProvider.GetTimestamp();
+        await Task.Delay(TimeSpan.FromSeconds(15), _timeProvider, cancellationToken);
+        var idleSeconds = _timeProvider.GetElapsedTime(idleStarted).TotalSeconds;
+        var idleCpu = (self.TotalProcessorTime - idleStartCpu).TotalSeconds / idleSeconds /
             Environment.ProcessorCount * 100;
         self.Refresh();
         await CaptureDesignFixtureAsync(outputDirectory, cancellationToken);
+        var measurementSeconds = _timeProvider.GetElapsedTime(started).TotalSeconds;
         var report = new
         {
             CompletedAtUtc = DateTimeOffset.UtcNow,
@@ -284,11 +289,11 @@ internal sealed partial class WindowDiagnostics(MainWindow window)
             RenderScales = new[] { 1.0, 1.5, 2.0 },
             RenderScaleLimitation =
                 "Bitmap scale checks are not a substitute for changing actual desktop DPI or testing mixed-DPI monitor transitions.",
-            MeasurementSeconds = elapsed.Elapsed.TotalSeconds,
+            MeasurementSeconds = measurementSeconds,
             CpuPercentOfMachineDuringSmoke = (self.TotalProcessorTime - startCpu).TotalSeconds /
-                elapsed.Elapsed.TotalSeconds / Environment.ProcessorCount * 100,
+                measurementSeconds / Environment.ProcessorCount * 100,
             WorkingSetBytes = self.WorkingSet64,
-            QuietObservationSeconds = idleElapsed.Elapsed.TotalSeconds,
+            QuietObservationSeconds = idleSeconds,
             QuietObservationCpuPercentOfMachine = idleCpu,
             MeasurementLimitation =
                 "Short smoke measurement includes PNG rendering; the additional 15-second quiet observation excludes captures but is not a sustained overhead benchmark."

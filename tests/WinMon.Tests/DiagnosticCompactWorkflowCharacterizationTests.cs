@@ -19,7 +19,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var fullSize = new Size(position.Window.Width, position.Window.Height);
         try
         {
-            scope.Run((output, token) => new WindowDiagnostics(position.Window).CaptureCompactDiagnosticsAsync(output, token));
+            scope.Run((output, token) => position.RunWithControlledRecoveryAsync(
+                diagnostic => diagnostic.CaptureCompactDiagnosticsAsync(output, token)));
             using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "compact.json")));
             foreach (var name in new[] { "ButtonRoundTrip", "PreferenceRoundTrip", "FullSizeRestored", "ChartTogglePreserved",
                          "OptionalDisk", "MissingReadings", "GapInFixture", "AlwaysNativePeakLabelsAndTooltips", "MemoryPressureDetails" })
@@ -117,7 +118,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             Assert.Throws<IOException>(() => scope.Run((output, token) =>
-                new WindowDiagnostics(position.Window).CaptureCompactDiagnosticsAsync(output, token)));
+                position.RunWithControlledRecoveryAsync(diagnostic => diagnostic.CaptureCompactDiagnosticsAsync(output, token))));
             var fixture = Application.Current.Windows.OfType<MainWindow>().Single(window => !originalWindows.Contains(window));
             Assert.Multiple(() =>
             {

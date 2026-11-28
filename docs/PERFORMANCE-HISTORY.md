@@ -1,5 +1,32 @@
 # WinMon performance history
 
+## WPF diagnostic test runtime (November 27, 2026)
+
+Full Desktop verification ran 11,627 tests at both revisions. The `WinMon.Tests` step fell from 1,007.752 to 598.241 seconds, saving 409.511 seconds (41%). The overall test phase fell from 1,104.592 to 693.264 seconds. The TRX reports are under `artifacts/verify/20261127-172922-801-desktop/tests/` and `artifacts/verify/20261127-184927-703-desktop/tests/`. The [diagnostic test design](design/DIAGNOSTIC-TEST-RUNTIME.md) describes which renders, waits, and native checks each path retains.
+
+| Diagnostic cases | Cases | Baseline (s) | Candidate (s) |
+| --- | ---: | ---: | ---: |
+| Auto Capture | 9 | 354.339 | 94.602 |
+| Main | 10 | 93.006 | 37.652 |
+| Profile | 7 | 21.151 | 0.193 |
+| Position recovery | 19 | 72.878 | 10.379 |
+| Compact | 6 | 27.547 | 8.066 |
+| Total | 51 | 568.920 | 150.891 |
+
+These are single-run measurements. Foreground activation changes the cost of the remaining full gallery. The focused runs passed 51 Desktop cases and 50 Store cases. The Store omits the in-app network setup case. Full, Capture, and Compact native smoke passed and produced 247, 81, and 115 renders respectively. Representative main window, History, Settings, position recovery, and Compact renders were reviewed. The Full smoke report measured 15.01 seconds of real quiet observation. The native 10-second profile took 31.34 seconds including warmup, measured 10.08 seconds, and retained 31 samples.
+
+A paired run of the locked final-report case used one instrumented build with the full gallery enabled for the baseline and image writes skipped for the focused case. Both cases used the real Windows dialogs, report files, and cleanup. The gallery interval includes layout, rendering, and PNG writes. The phase traces are in `artifacts/diagnostic-test-timing/phase-baseline.trx` and `phase-focused.trx`.
+
+| Phase | Full gallery (s) | Focused (s) |
+| --- | ---: | ---: |
+| Setup and triggered report writes | 0.190 | 0.184 |
+| Gallery | 19.439 | 3.504 |
+| Awaited shutdown and incident flush | 0.086 | 0.094 |
+| Incident reopen | 0.007 | 0.014 |
+| Failed final report write | 0.006 | 0.005 |
+| Outer cleanup | <0.001 | <0.001 |
+| NUnit case | 20.195 | 4.180 |
+
 ## Connection graph window reuse (November 27, 2026)
 
 `ConnectionGraphData.Build` resolved owners and readings for every capture in the traffic window on every Connections refresh; a sampling trace put it at 45% of `ConnectionsView.Update`. While the row set is unchanged, it now copies the leading captures the previous window also held and resolves only the newer ones. The baseline was HEAD `d4321b1` with the same uncommitted UI files, built in a separate worktree; four baseline and four candidate full runs alternated, each warming up 400 frames and measuring seven batches of 60. Pixel hashes matched in every scenario.

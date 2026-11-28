@@ -19,7 +19,11 @@ internal sealed partial class WindowDiagnostics
     /// Inject illustrative CPU and disk runs into a fixture window with automatic captures on, then check the
     /// markers, report files, Capture-mode selection, the card banner and the captures menu, and render them.
     /// </summary>
-    internal static async Task CaptureAutoCaptureDiagnosticsAsync(string output, CancellationToken cancellationToken)
+    internal static Task CaptureAutoCaptureDiagnosticsAsync(string output, CancellationToken cancellationToken) =>
+        CaptureAutoCaptureDiagnosticsAsync(output, cancellationToken, captureImage: null);
+
+    internal static async Task CaptureAutoCaptureDiagnosticsAsync(string output, CancellationToken cancellationToken,
+        Func<string, bool>? captureImage)
     {
         var reports = Path.Combine(output, "reports");
         var fixture = new MainWindow(true) { Width = 1200, Height = 950 };
@@ -50,10 +54,11 @@ internal sealed partial class WindowDiagnostics
             var pendingIncident = CaptureReports.IncidentPath(markers[1].ReportPath!, markers[1].ReportId.ToString("N"));
             if (File.Exists(pendingIncident))
                 throw new InvalidOperationException("The disk incident must still be collecting its follow-up before shutdown.");
-            await CaptureAutoCaptureToolbarAsync(fixture, output, cancellationToken);
-            await CaptureAutoCaptureMarkersAsync(fixture, markers, output, cancellationToken);
-            await CaptureFlightRecorderAsync(fixture, output, cancellationToken);
-            var overflow = await CaptureAutoCaptureSettingsAsync(fixture, reports, output, cancellationToken);
+            var gallery = new WindowDiagnostics(fixture) { GalleryImageSelection = captureImage };
+            await gallery.CaptureAutoCaptureToolbarAsync(fixture, output, cancellationToken);
+            await gallery.CaptureAutoCaptureMarkersAsync(fixture, markers, output, cancellationToken);
+            await gallery.CaptureFlightRecorderAsync(fixture, output, cancellationToken);
+            var overflow = await gallery.CaptureAutoCaptureSettingsAsync(fixture, reports, output, cancellationToken);
 
             var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             fixture.Closed += (_, _) => closed.TrySetResult();
@@ -99,5 +104,25 @@ internal sealed partial class WindowDiagnostics
         {
             fixture.CloseForFixture();
         }
+    }
+
+    // Failure-path tests choose which images to write while running the same window workflows.
+    private Func<string, bool>? GalleryImageSelection { get; init; }
+
+    private bool ShouldCaptureGalleryImage(string path) => GalleryImageSelection?.Invoke(Path.GetFileName(path)) ?? true;
+
+    private Task CaptureGalleryWindowAsync(Window target, string path, CancellationToken cancellationToken) =>
+        ShouldCaptureGalleryImage(path) ? CaptureServiceWindowAsync(target, path, cancellationToken)
+            : WaitForGalleryLayoutAsync(target, cancellationToken);
+
+    private Task CaptureGalleryVisualAsync(FrameworkElement visual, string path, double scale,
+        CancellationToken cancellationToken) =>
+        ShouldCaptureGalleryImage(path) ? CaptureVisualAsync(visual, path, scale, cancellationToken)
+            : WaitForGalleryLayoutAsync(visual, cancellationToken);
+
+    private static Task WaitForGalleryLayoutAsync(FrameworkElement visual, CancellationToken cancellationToken)
+    {
+        visual.UpdateLayout();
+        return visual.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken).Task;
     }
 }

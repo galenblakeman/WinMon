@@ -72,7 +72,7 @@ internal sealed partial class WindowDiagnostics
         return files;
     }
 
-    private static async Task CaptureAutoCaptureToolbarAsync(MainWindow fixture, string output, CancellationToken cancellationToken)
+    private async Task CaptureAutoCaptureToolbarAsync(MainWindow fixture, string output, CancellationToken cancellationToken)
     {
         fixture.Show();
         fixture.RefreshVisiblePresentation();
@@ -96,7 +96,7 @@ internal sealed partial class WindowDiagnostics
         VerifyHistoryTitleBarPlacement(fixture);
         if (fixture.ResourceHeader.ActualHeight > 44)
             throw new InvalidOperationException("The English chart toolbar must stay on one row at minimum width.");
-        await CaptureVisualAsync((FrameworkElement)fixture.Content,
+        await CaptureGalleryVisualAsync((FrameworkElement)fixture.Content,
             Path.Combine(output, "captures-toolbar-narrow.png"), 1, cancellationToken);
         var previousCulture = Strings.Culture;
         try
@@ -106,7 +106,7 @@ internal sealed partial class WindowDiagnostics
             fixture.UpdateLayout();
             VerifyAutoCaptureScenarioToolbar(fixture);
             VerifyHistoryTitleBarPlacement(fixture);
-            await CaptureVisualAsync((FrameworkElement)fixture.Content,
+            await CaptureGalleryVisualAsync((FrameworkElement)fixture.Content,
                 Path.Combine(output, "captures-toolbar-german-narrow.png"), 1, cancellationToken);
         }
         finally
@@ -116,7 +116,7 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private static async Task CaptureAutoCaptureMarkersAsync(MainWindow fixture, IReadOnlyList<MainWindow.CaptureMarker> markers, string output,
+    private async Task CaptureAutoCaptureMarkersAsync(MainWindow fixture, IReadOnlyList<MainWindow.CaptureMarker> markers, string output,
         CancellationToken cancellationToken)
     {
         fixture.Width = 1200;
@@ -129,7 +129,7 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("The CPU marker must be hit-testable at the chart's top edge.");
         if (!graph.Markers.Select(m => m.BrushKey).SequenceEqual(["CpuAccent", "DiskAccent"]))
             throw new InvalidOperationException("Markers must use their resource colors.");
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "captures-live.png"), cancellationToken);
+        await CaptureGalleryWindowAsync(fixture, Path.Combine(output, "captures-live.png"), cancellationToken);
 
         fixture.OpenCapture(markers[0]);
         if (fixture.SelectedSample is not { } selected || !markers[0].Peak.Matches(selected) ||
@@ -141,12 +141,12 @@ internal sealed partial class WindowDiagnostics
             fixture.Preferences = fixture.Preferences with { Theme = theme };
             fixture.ApplyTheme();
             fixture.RefreshVisiblePresentation();
-            await CaptureServiceWindowAsync(fixture,
+            await CaptureGalleryWindowAsync(fixture,
                 Path.Combine(output, $"capture-card-{theme.ToLowerInvariant()}.png"), cancellationToken);
         }
     }
 
-    private static async Task<Dictionary<string, double>> CaptureAutoCaptureSettingsAsync(MainWindow fixture, string reports, string output, CancellationToken cancellationToken)
+    private async Task<Dictionary<string, double>> CaptureAutoCaptureSettingsAsync(MainWindow fixture, string reports, string output, CancellationToken cancellationToken)
     {
         var menu = fixture.CreateCapturesMenu();
         if (menu.Items.Count != 6)
@@ -198,7 +198,7 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("The process capture shortcut must open a prefilled, uncommitted rule.");
     }
 
-    private static async Task CaptureAutoCaptureSettingsThemeAsync(MainWindow fixture, string reports, string output, string theme,
+    private async Task CaptureAutoCaptureSettingsThemeAsync(MainWindow fixture, string reports, string output, string theme,
         Dictionary<string, double> overflow, CancellationToken cancellationToken)
     {
         fixture.Preferences = fixture.Preferences with { Theme = theme };
@@ -237,24 +237,24 @@ internal sealed partial class WindowDiagnostics
                 var name = theme == "Dark"
                     ? $"settings-{section.ToString().ToLowerInvariant()}.png"
                     : $"settings-light-{section.ToString().ToLowerInvariant()}.png";
-                await CaptureServiceWindowAsync(settings, Path.Combine(output, name), cancellationToken);
+                await CaptureGalleryWindowAsync(settings, Path.Combine(output, name), cancellationToken);
                 if (section == SettingsSection.AutomaticCaptures)
                 {
                     var captures = settings.AutoCapture;
                     captures.CaptureTabs.SelectedItem = captures.TargetsTab;
                     settings.UpdateLayout();
-                    await CaptureServiceWindowAsync(settings, Path.Combine(output, "settings-scoped-rules-" + theme + ".png"), cancellationToken);
+                    await CaptureGalleryWindowAsync(settings, Path.Combine(output, "settings-scoped-rules-" + theme + ".png"), cancellationToken);
                     captures.AddRuleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     captures.TargetName.Text = @"C:\Tools\worker.exe";
                     settings.UpdateLayout();
                     if (!Equals(captures.TargetName.Foreground, captures.TargetName.FindResource("Text")))
                         throw new InvalidOperationException("The capture target field must use the settings text color.");
-                    await CaptureServiceWindowAsync(settings, Path.Combine(output, "settings-scoped-editor-" + theme + ".png"), cancellationToken);
+                    await CaptureGalleryWindowAsync(settings, Path.Combine(output, "settings-scoped-editor-" + theme + ".png"), cancellationToken);
                     captures.DiscardRuleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     captures.CaptureTabs.SelectedItem = captures.ReportTab;
                     settings.ScrollSettingsPageToTop();
                     settings.UpdateLayout();
-                    await CaptureServiceWindowAsync(settings, Path.Combine(output, "settings-capture-report-options-" + theme + ".png"), cancellationToken);
+                    await CaptureGalleryWindowAsync(settings, Path.Combine(output, "settings-capture-report-options-" + theme + ".png"), cancellationToken);
                 }
                 if (section == SettingsSection.Services)
                 {
@@ -263,7 +263,7 @@ internal sealed partial class WindowDiagnostics
                     var networkMonitoringName = theme == "Dark"
                         ? "settings-network-monitoring.png"
                         : "settings-light-network-monitoring.png";
-                    await CaptureServiceWindowAsync(settings, Path.Combine(output, networkMonitoringName),
+                    await CaptureGalleryWindowAsync(settings, Path.Combine(output, networkMonitoringName),
                         cancellationToken);
                     if (NetworkSetupBroker.Supported)
                     {
@@ -287,21 +287,21 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private static async Task CaptureAutoCaptureNetworkUpdateAsync(SettingsWindow settings, string theme, string output, CancellationToken cancellationToken)
+    private async Task CaptureAutoCaptureNetworkUpdateAsync(SettingsWindow settings, string theme, string output, CancellationToken cancellationToken)
     {
         settings.RefreshNetworkMonitoringState(NetworkMonitoringState.UpdateRequired);
         if (settings.ProcessNetworkMonitoringStatus.Text !=
             Strings.NetworkProcessMonitoringUpdateRequired)
             throw new InvalidOperationException(
                 "Incompatible service needs the localized update-required state.");
-        await CaptureServiceWindowAsync(settings, Path.Combine(output,
+        await CaptureGalleryWindowAsync(settings, Path.Combine(output,
                 theme == "Dark"
                     ? "settings-network-update-required.png"
                     : "settings-light-network-update-required.png"),
             cancellationToken);
     }
 
-    private static async Task CaptureAutoCaptureNetworkBusyAsync(SettingsWindow settings, TaskCompletionSource<NetworkMonitoringChangeResult> networkChange,
+    private async Task CaptureAutoCaptureNetworkBusyAsync(SettingsWindow settings, TaskCompletionSource<NetworkMonitoringChangeResult> networkChange,
         Task networkSave, string theme, string output, CancellationToken cancellationToken)
     {
         await Dispatcher.Yield(
@@ -309,7 +309,7 @@ internal sealed partial class WindowDiagnostics
         if (settings.Navigation.IsEnabled || settings.SaveButton.IsEnabled)
             throw new InvalidOperationException(
                 "Setup must disable navigation and repeated saves.");
-        await CaptureServiceWindowAsync(settings, Path.Combine(output,
+        await CaptureGalleryWindowAsync(settings, Path.Combine(output,
                 theme == "Dark"
                     ? "settings-network-busy.png"
                     : "settings-light-network-busy.png"),

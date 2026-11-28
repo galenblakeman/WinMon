@@ -30,9 +30,27 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         window.UpdateLayout();
         var originalWindows = Application.Current.Windows.Cast<Window>().ToArray();
         using var recording = new MainDiagnosticRecording(window);
+        var clock = new DiagnosticClock();
         try
         {
-            scope.Run((output, token) => new WindowDiagnostics(window).CaptureDiagnosticAsync(output, token));
+            scope.Run(async (output, token) =>
+            {
+                var diagnostic = new WindowDiagnostics(window, clock).CaptureDiagnosticAsync(output, token);
+                await recording.WaitForSampleAsync(() => recording.Session.History.Samples.Count >= 3 &&
+                    window.Session.History.Samples.Count >= 3, token);
+                clock.Advance(TimeSpan.FromSeconds(8));
+                await WaitForDiagnosticDelayAsync(diagnostic, clock, TimeSpan.FromSeconds(2), token);
+                var selected = window.SelectedSample;
+                Assert.That(selected, Is.Not.Null);
+                var lastPublished = recording.Session.History.Latest;
+                await recording.WaitForSampleAsync(() => !ReferenceEquals(recording.Session.History.Latest, lastPublished) &&
+                    !ReferenceEquals(window.Session.History.Latest, selected), token);
+                clock.Advance(TimeSpan.FromSeconds(2));
+                await WaitForDiagnosticDelayAsync(diagnostic, clock, TimeSpan.FromSeconds(15), token);
+                Assert.That(File.Exists(Path.Combine(output, "smoke.json")), Is.False);
+                clock.Advance(TimeSpan.FromSeconds(15));
+                await diagnostic;
+            });
             using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "smoke.json")));
             foreach (var name in new[] { "ProcessGpuRanking", "SeriesToggle", "ProcessCountChoicesLiveAndHistorical",
                          "ProcessListScrollAtMinimumSize", "IntegratedTitleBarHitTesting", "ToolTipDarkAndLight",
@@ -43,7 +61,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             {
                 Assert.That(report.RootElement.GetProperty("NativeSamples").GetInt32(), Is.GreaterThan(3));
                 Assert.That(report.RootElement.GetProperty("LastTotalCpu").GetDouble(), Is.EqualTo(7));
-                Assert.That(report.RootElement.GetProperty("QuietObservationSeconds").GetDouble(), Is.GreaterThan(14.5));
+                Assert.That(report.RootElement.GetProperty("QuietObservationSeconds").GetDouble(), Is.EqualTo(15));
                 Assert.That(window.SelectedSample, Is.Null);
                 Assert.That(window.Preferences.Theme, Is.EqualTo("Light"));
                 Assert.That(window.WindowState, Is.EqualTo(WindowState.Normal));
@@ -126,9 +144,20 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         for (var i = 0; i < count; i++)
             ui.Window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(i),
                 missingCpu && i == count - 1 ? null : 7d, [], 0));
-        var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(
-            new WindowDiagnostics(ui.Window).CaptureDiagnosticAsync(_directory, default)));
-        Assert.That(error!.Message, Is.EqualTo("Native CPU samples did not arrive in the live window."));
+        var clock = new DiagnosticClock();
+        using var stop = new CancellationTokenSource();
+        var diagnostic = new WindowDiagnostics(ui.Window, clock).CaptureDiagnosticAsync(_directory, stop.Token);
+        InvalidOperationException error;
+        try
+        {
+            FinishWindowCheck(WaitForDiagnosticDelayAsync(diagnostic, clock, TimeSpan.FromSeconds(8), stop.Token));
+            clock.Advance(TimeSpan.FromMilliseconds(7999));
+            Assert.That(diagnostic.IsCompleted, Is.False);
+            clock.Advance(TimeSpan.FromMilliseconds(1));
+            error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(diagnostic))!;
+        }
+        finally { stop.Cancel(); }
+        Assert.That(error.Message, Is.EqualTo("Native CPU samples did not arrive in the live window."));
         Assert.That(ui.Window.Session.History.Samples, Has.Count.EqualTo(count));
         Assert.That(ui.Window.SelectedSample, Is.Null);
         Assert.That(ui.Window.SamplingTask, Is.Null);
@@ -149,14 +178,34 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(i), 7, [], 0));
         window.RefreshVisiblePresentation();
         var latest = window.Session.History.Latest;
-        var error = Assert.Throws<InvalidOperationException>(() => scope.Run(
-            (output, token) => new WindowDiagnostics(window).CaptureDiagnosticAsync(output, token)));
+        var clock = new DiagnosticClock();
+        var error = Assert.Throws<InvalidOperationException>(() => scope.Run(async (output, token) =>
+        {
+            var diagnostic = new WindowDiagnostics(window, clock).CaptureDiagnosticAsync(output, token);
+            clock.Advance(TimeSpan.FromSeconds(8));
+            await WaitForDiagnosticDelayAsync(diagnostic, clock, TimeSpan.FromSeconds(2), token);
+            Assert.That(window.SelectedSample, Is.SameAs(latest));
+            clock.Advance(TimeSpan.FromSeconds(2));
+            await diagnostic;
+        }));
         Assert.That(error!.Message, Is.EqualTo("Recording must advance while the snapshot stays fixed."));
         Assert.That(window.Session.History.Samples, Has.Count.EqualTo(3));
         Assert.That(window.SelectedSample, Is.SameAs(latest));
         Assert.That(window.SnapshotModeButton.IsChecked, Is.True);
         Assert.That(window.SamplingTask, Is.Null);
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
+    }
+
+    private static async Task WaitForDiagnosticDelayAsync(Task diagnostic, DiagnosticClock clock, TimeSpan duration,
+        CancellationToken cancellationToken, int count = 1)
+    {
+        var delay = clock.WaitForDelayAsync(duration, cancellationToken, count);
+        if (await Task.WhenAny(delay, diagnostic) == diagnostic)
+        {
+            await diagnostic;
+            Assert.Fail($"The diagnostic completed before scheduling {count} delay(s) of {duration}.");
+        }
+        await delay;
     }
 
     private static void InstallMainDiagnosticTooltipStyle()
@@ -199,6 +248,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 catch (Exception error) { BridgeError = error; }
             };
             _run = Session.Run(_stop.Token);
+        }
+
+        internal async Task WaitForSampleAsync(Func<bool> ready, CancellationToken cancellationToken)
+        {
+            if (ready()) return;
+            var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Observe(MonitorSample _) { if (ready()) arrived.TrySetResult(); }
+            Session.LiveSampleRecorded += Observe;
+            try { await arrived.Task.WaitAsync(cancellationToken); }
+            finally { Session.LiveSampleRecorded -= Observe; }
         }
 
         public void Dispose()

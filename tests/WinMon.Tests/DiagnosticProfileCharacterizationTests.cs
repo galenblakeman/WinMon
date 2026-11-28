@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Diagnostics;
@@ -9,7 +8,7 @@ namespace WinMon.Tests;
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
     [Test, Category("Integration")]
-    public void ProfileDiagnosticReportsOwnedHistoriesAndPreservesEmptyDurationFailuresWithTheRealWarmup()
+    public void ProfileDiagnosticReportsOwnedHistoriesAndPreservesEmptyDurationFailuresAfterWarmup()
     {
         using var empty = new UpdateUi(Path.Combine(_directory, "empty-owner"), true);
         using var populated = new UpdateUi(Path.Combine(_directory, "populated-owner"), true);
@@ -23,17 +22,24 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var zeroPath = Path.Combine(_directory, "zero-profile");
         var negativePath = Path.Combine(_directory, "negative-profile");
         using var cleanup = new CancellationTokenSource();
-        var emptyCapture = new WindowDiagnostics(empty.Window).CaptureProfileAsync(emptyPath, 1, cleanup.Token);
-        var populatedCapture = new WindowDiagnostics(populated.Window).CaptureProfileAsync(populatedPath, 1, cleanup.Token);
-        var zero = new WindowDiagnostics(empty.Window).CaptureProfileAsync(zeroPath, 0, cleanup.Token);
-        var negative = new WindowDiagnostics(empty.Window).CaptureProfileAsync(negativePath, -1, cleanup.Token);
+        var clock = new DiagnosticClock();
+        var emptyDiagnostic = new WindowDiagnostics(empty.Window, clock);
+        var populatedDiagnostic = new WindowDiagnostics(populated.Window, clock);
+        var emptyCapture = emptyDiagnostic.CaptureProfileAsync(emptyPath, 1, cleanup.Token);
+        var populatedCapture = populatedDiagnostic.CaptureProfileAsync(populatedPath, 1, cleanup.Token);
+        var zero = emptyDiagnostic.CaptureProfileAsync(zeroPath, 0, cleanup.Token);
+        var negative = emptyDiagnostic.CaptureProfileAsync(negativePath, -1, cleanup.Token);
         var all = Task.WhenAll(emptyCapture, populatedCapture,
             AssertEmptyProfileDuration(zero, zeroPath), AssertEmptyProfileDuration(negative, negativePath));
         try
         {
+            clock.Advance(TimeSpan.FromMilliseconds(19_999));
             Assert.That(new[] { emptyCapture, populatedCapture, zero, negative }.All(task => !task.IsCompleted), Is.True,
-                "Every original invocation must retain its real warmup before sampling or duration failure.");
-            FinishProfileDiagnostic(all);
+                "Every invocation must finish warming up before sampling or reporting a duration failure.");
+            clock.Advance(TimeSpan.FromMilliseconds(1));
+            FinishWindowCheck(WaitForDiagnosticDelayAsync(all, clock, TimeSpan.FromSeconds(1), cleanup.Token, count: 2));
+            clock.Advance(TimeSpan.FromSeconds(1));
+            FinishWindowCheck(all);
             AssertProfileReport(emptyPath, 0, 0, 0, 0);
             AssertProfileReport(populatedPath, 2, 3, 2, 4);
             Assert.That(empty.Window.Session.History.Samples, Is.Empty);
@@ -125,21 +131,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.GetFileSystemEntries(output), Is.Empty);
     }
 
-    private static void FinishProfileDiagnostic(Task task)
-    {
-        // Keep the original 20-second warmup and real one-second sample interval intact.
-        var bounded = task.WaitAsync(TimeSpan.FromSeconds(50));
-        if (!bounded.IsCompleted)
-        {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            var frame = new DispatcherFrame();
-            _ = bounded.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false),
-                CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-            Dispatcher.PushFrame(frame);
-        }
-        bounded.GetAwaiter().GetResult();
-    }
-
     private static void AssertProfileReport(string output, int samples, int entries, int latest, int unavailable)
     {
         using var file = File.Open(Path.Combine(output, "profile.json"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
@@ -157,7 +148,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             var value = field.Value.GetDouble();
             Assert.That(double.IsFinite(value) && value >= 0, Is.True, field.Name);
         }
-        Assert.That(report.GetProperty("MeasuredSeconds").GetDouble(), Is.GreaterThanOrEqualTo(1));
+        Assert.That(report.GetProperty("MeasuredSeconds").GetDouble(), Is.EqualTo(1));
         Assert.That(report.GetProperty("LogicalProcessors").GetInt32(), Is.EqualTo(Environment.ProcessorCount));
         var cpu = report.GetProperty("CpuMillisecondsPerSecond").GetDouble() / (10 * Environment.ProcessorCount);
         Assert.That(report.GetProperty("CpuPercentOfMachine").GetDouble(), Is.EqualTo(cpu).Within(1e-9));

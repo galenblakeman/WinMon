@@ -22,7 +22,7 @@ internal sealed partial class WindowDiagnostics
         var heldSnapshot = window.SelectedSample;
         if (heldSnapshot is null || window.SnapshotModeButton.IsChecked != true)
             throw new InvalidOperationException("The native Snapshot action did not hold a sample.");
-        await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+        await Task.Delay(TimeSpan.FromSeconds(2), _timeProvider, cancellationToken);
         if (!ReferenceEquals(window.SelectedSample, heldSnapshot) ||
             ReferenceEquals(window.Session.History.Latest, heldSnapshot))
             throw new InvalidOperationException("Recording must advance while the snapshot stays fixed.");

@@ -7,12 +7,13 @@ namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
-    private static async Task CaptureHistorySidebarContentAsync(FlightRecorderWindow recorder, string path,
+    private async Task CaptureHistorySidebarContentAsync(FlightRecorderWindow recorder, string path,
         CancellationToken cancellationToken)
     {
         var content = (FrameworkElement)recorder.Content;
         content.UpdateLayout();
         await content.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Render, cancellationToken);
+        if (!ShouldCaptureGalleryImage(path)) return;
         // A visual brush isolates the client content from the root's margin and desktop occlusion.
         var drawing = new System.Windows.Media.DrawingVisual();
         using (var context = drawing.RenderOpen())
@@ -32,7 +33,7 @@ internal sealed partial class WindowDiagnostics
         await File.WriteAllBytesAsync(path, buffer.ToArray(), cancellationToken);
     }
 
-    private static async Task CaptureFlightRecorderAsync(MainWindow fixture, string output,
+    private async Task CaptureFlightRecorderAsync(MainWindow fixture, string output,
         CancellationToken cancellationToken)
     {
         fixture.FlightRecorderEventReader = (start, end, _) => Task.FromResult(new IncidentEventResult(
@@ -98,7 +99,7 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private static async Task CaptureHangOnlyFlightRecorderAsync(MainWindow fixture, string output,
+    private async Task CaptureHangOnlyFlightRecorderAsync(MainWindow fixture, string output,
         CancellationToken cancellationToken)
     {
         foreach (var theme in new[] { "Dark", "Light" })
@@ -120,7 +121,7 @@ internal sealed partial class WindowDiagnostics
                         item.GetType().GetProperty("Failure")?.GetValue(item) as string, Strings.FlightRecorderCrashNotResponding,
                         StringComparison.Ordinal)))
                     throw new InvalidOperationException("A hang-only history must show one Not responding crash summary.");
-                await CaptureServiceWindowAsync(recorder, Path.Combine(output, $"flight-recorder-hangs-{theme.ToLowerInvariant()}.png"),
+                await CaptureGalleryWindowAsync(recorder, Path.Combine(output, $"flight-recorder-hangs-{theme.ToLowerInvariant()}.png"),
                     cancellationToken);
             }
             finally { recorder.Close(); }

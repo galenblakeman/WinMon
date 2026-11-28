@@ -19,7 +19,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new PositionDiagnostic(_directory);
         var original = fixture.Bounds();
-        FinishWindowCheck(fixture.Start());
+        FinishWindowCheck(fixture.Start(useRealTime: true));
         var final = fixture.Bounds();
         Assert.That(Math.Abs(final.Left - original.Left), Is.LessThanOrEqualTo(2));
         Assert.That(Math.Abs(final.Top - original.Top), Is.LessThanOrEqualTo(2));
@@ -48,7 +48,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var fixture = new PositionDiagnostic(_directory);
         var original = fixture.Bounds();
         fixture.Cancel();
-        var error = Assert.Catch<OperationCanceledException>(() => FinishWindowCheck(fixture.Start()));
+        var error = Assert.Catch<OperationCanceledException>(() => FinishWindowCheck(fixture.Start(useRealTime: true)));
         Assert.That(error!.CancellationToken, Is.EqualTo(fixture.Token));
         Assert.That(fixture.Bounds().Left, Is.Not.EqualTo(original.Left));
         fixture.Flush();
@@ -158,9 +158,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Timer.IsEnabled, Is.False);
     }
 
-    private static Func<string, CancellationToken, Task> PositionDiagnosticCapture(MainWindow window) => typeof(WindowDiagnostics)
+    private static Func<string, CancellationToken, Task> PositionDiagnosticCapture(MainWindow window) =>
+        PositionDiagnosticCapture(new WindowDiagnostics(window));
+
+    private static Func<string, CancellationToken, Task> PositionDiagnosticCapture(WindowDiagnostics diagnostics) => typeof(WindowDiagnostics)
         .GetMethod("CheckWindowPositionRecoveryAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-        .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(window));
+        .CreateDelegate<Func<string, CancellationToken, Task>>(diagnostics);
 
     private sealed class PositionDiagnostic : IDisposable
     {
@@ -168,7 +171,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly string _directory;
         private readonly CancellationTokenSource _shutdown = new();
         private readonly Action _close;
+        private readonly Action _recover;
         private readonly List<Action> _cleanup = [];
+        private Action<int>? _recoveryTick;
         private Task? _active;
         internal MainWindow Window => _fixture.Window;
         internal DispatcherTimer Timer { get; }
@@ -178,6 +183,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             _fixture = new MetricCaptureDiagnostic(directory);
             _directory = directory;
             _close = Bind<Action>("CloseWindowPosition");
+            _recover = Bind<Action>("RecoverWindowPosition");
             try
             {
                 Window.Left = SystemParameters.WorkArea.Left + 20;
@@ -198,18 +204,51 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
         private T Bind<T>(string name) where T : Delegate => typeof(MainWindow)
             .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.CreateDelegate<T>(Window);
-        internal Task Start(string? output = null) => _active = PositionDiagnosticCapture(Window)(output ?? _directory, Token);
+        internal Task Start(string? output = null, bool useRealTime = false) => _active = useRealTime
+            ? PositionDiagnosticCapture(Window)(output ?? _directory, Token)
+            : RunWithControlledRecoveryAsync(diagnostic => PositionDiagnosticCapture(diagnostic)(output ?? _directory, Token));
+
+        internal async Task RunWithControlledRecoveryAsync(Func<WindowDiagnostics, Task> run)
+        {
+            var clock = new DiagnosticClock();
+            var diagnostic = run(new WindowDiagnostics(Window, clock));
+            await FlushAsync();
+            await AdvanceAsync(500);
+            if (diagnostic.IsCompleted) { await diagnostic; return; }
+            await AdvanceAsync(2700);
+            if (diagnostic.IsCompleted) { await diagnostic; return; }
+
+            // The second display notification re-arms the three-second timer.
+            await RecoverAsync(300, tick: 1);
+            await AdvanceAsync(300);
+            if (diagnostic.IsCompleted) { await diagnostic; return; }
+
+            await RecoverAsync(3000, tick: 2);
+            await AdvanceAsync(300);
+            await diagnostic;
+
+            async Task AdvanceAsync(int milliseconds)
+            {
+                clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
+                await FlushAsync();
+            }
+
+            async Task RecoverAsync(int milliseconds, int tick)
+            {
+                await AdvanceAsync(milliseconds);
+                Assert.That(Timer.IsEnabled, Is.True, "A display notification must arm native position recovery.");
+                _recover();
+                _recoveryTick?.Invoke(tick);
+            }
+        }
+
+        private Task FlushAsync() => Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task;
         internal void Cancel() => _shutdown.Cancel();
         internal DrawingRectangle Bounds() => NativeCaptureBounds(Window);
         internal void Cleanup(Action action) => _cleanup.Add(action);
-        internal void Flush() => FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
-        internal void OnRecoveryTick(int target, Action action)
-        {
-            var ticks = 0;
-            EventHandler handler = (_, _) => { if (++ticks == target) action(); };
-            Timer.Tick += handler;
-            Cleanup(() => Timer.Tick -= handler);
-        }
+        internal void Flush() => FinishWindowCheck(FlushAsync());
+        internal void OnRecoveryTick(int target, Action action) =>
+            _recoveryTick += tick => { if (tick == target) action(); };
         internal void MoveNativePixels(string axis, int pixels)
         {
             var dpi = VisualTreeHelper.GetDpi(Window);

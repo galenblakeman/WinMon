@@ -156,12 +156,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var lockedContent = new FileStream(contentPath, FileMode.Open, FileAccess.Read, FileShare.Read);
         try
         {
-            AssertLockedPngWriteFailure(scope.Run);
+            AssertLockedPngWriteFailure(() => scope.Run(name => name == image));
             scope.DrainWrites();
             Assert.Multiple(() =>
             {
                 Assert.That(File.ReadAllText(path), Is.EqualTo("owned history image sentinel"));
                 Assert.That(File.ReadAllText(contentPath), Is.EqualTo("owned history content sentinel"));
+                Assert.That(Directory.GetFiles(_directory, "*.png"), Is.EquivalentTo(new[] { path, contentPath }));
                 Assert.That(scope.Window, Is.Not.Null);
                 Assert.That(scope.Window!.IsVisible, Is.False);
                 Assert.That(Application.Current.Windows.Cast<Window>(), Does.Not.Contain(scope.Window));
@@ -216,12 +217,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             if (observeBusy) dispatcher.Hooks.OperationPosted += ObserveSettings;
-            AssertLockedPngWriteFailure(scope.Run);
+            AssertLockedPngWriteFailure(() => scope.Run(name => name == image));
             scope.DrainWrites();
             Assert.Multiple(() =>
             {
                 Assert.That(File.ReadAllText(path), Is.EqualTo("owned settings image sentinel"));
                 Assert.That(File.ReadAllText(contentPath), Is.EqualTo("owned settings content sentinel"));
+                Assert.That(Directory.GetFiles(_directory, "*.png"), Is.EquivalentTo(new[] { path, contentPath }));
                 Assert.That(scope.Window, Is.Not.Null);
                 Assert.That(scope.Window!.IsVisible, Is.False);
                 Assert.That(Application.Current.Windows.Cast<Window>(), Does.Not.Contain(scope.Window));
@@ -256,11 +258,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         try
         {
-            Assert.Throws<IOException>(() => scope.Run());
+            Assert.Throws<IOException>(() => scope.Run(captureImage: _ => false));
             scope.DrainWrites();
             Assert.Multiple(() =>
             {
                 Assert.That(File.ReadAllText(path), Is.EqualTo("owned final report sentinel"));
+                Assert.That(Directory.GetFiles(_directory, "*.png"), Is.Empty);
                 Assert.That(scope.Window, Is.Not.Null);
                 Assert.That(scope.Window!.IsVisible, Is.False);
                 Assert.That(scope.Window.IsClosing, Is.True);
@@ -365,6 +368,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                          !_existing.Contains(window) && window is not MainWindow).ToArray()) dialog.Close();
         }
         internal void Run() => Run(WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync);
+        internal void Run(Func<string, bool> captureImage) =>
+            Run((output, token) => WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync(output, token, captureImage));
         internal void Run(Func<string, CancellationToken, Task> operation)
         {
             var task = operation(_directory, _stop.Token);
