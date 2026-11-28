@@ -71,6 +71,36 @@ public sealed class TrendDetailCharacterizationTests
     }
 
     [Test]
+    public void ClickingTheReceivePeakOpensItEvenWhenTheSendPeakIsHigher()
+    {
+        var receive = Sample(5, ResourceTrendMetric.Receive, 150);
+        var send = Sample(30, ResourceTrendMetric.Receive, 10);
+        send = send with { Resources = send.Resources with { SendBytesPerSecond = 300 } };
+        var bucket = new ResourceTrendBucket(Start, new Dictionary<ResourceTrendMetric, ResourceTrendValue>
+        {
+            [ResourceTrendMetric.Receive] = new(160, 2, 10, 150, "", ResourceTrendBreak.None) { PeakUtcTicks = receive.Timestamp.UtcTicks },
+            [ResourceTrendMetric.Send] = new(310, 2, 10, 300, "", ResourceTrendBreak.None) { PeakUtcTicks = send.Timestamp.UtcTicks }
+        });
+        var window = new FlightRecorderWindow([receive, send]);
+        try
+        {
+            window.UpdateTrends(new(3, Start.AddMinutes(1), [bucket]));
+            window.HistoryMode.SelectedIndex = 1;
+            window.TrendMetric.SelectedIndex = Array.IndexOf(Metrics, ResourceTrendMetric.Receive);
+            var graph = window.TrendGraph;
+            graph.SetData([bucket], ResourceTrendMetric.Receive, Start, Start.AddMinutes(1), null);
+            graph.Measure(new Size(400, 200));
+            graph.Arrange(new Rect(0, 0, 400, 200));
+
+            graph.SelectAt(new Point(35, 93));
+            Open(window);
+
+            Assert.That(window.Selection, Is.SameAs(receive));
+        }
+        finally { window.Close(); }
+    }
+
+    [Test]
     public void SavedIncidentOnlyAttributesAnExactPeakAndRetainsItsContributors()
     {
         var peak = Sample(5, ResourceTrendMetric.Cpu, 98) with { Processes = [new(72, 123, "worker", 90)] };

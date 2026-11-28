@@ -15,6 +15,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
     private DateTimeOffset _end;
     private int _selected = -1;
     internal WinMon.Preferences.TemperatureUnit TemperatureUnit { get; set; }
+    internal ResourceTrendMetric? SelectedPeakMetric { get; private set; }
 
     internal event EventHandler<ResourceTrendBucket>? BucketSelected;
 
@@ -25,6 +26,8 @@ internal sealed class ResourceTrendGraph : FrameworkElement
     internal void SetData(IReadOnlyList<ResourceTrendBucket> buckets, ResourceTrendMetric metric,
         DateTimeOffset start, DateTimeOffset end, ResourceTrendBucket? selection)
     {
+        var selectedMinute = _selected >= 0 ? _buckets[_selected].StartUtc : (DateTimeOffset?)null;
+        if (metric != _metric || selectedMinute != selection?.StartUtc) SelectedPeakMetric = null;
         _buckets = buckets;
         _metric = metric;
         _start = start;
@@ -168,10 +171,13 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         e.Handled = true;
     }
 
-    internal void Select(int index)
+    internal void Select(int index) => SelectBucket(index, null);
+
+    private void SelectBucket(int index, ResourceTrendMetric? peakMetric)
     {
         if (_buckets.Count == 0) return;
         _selected = Math.Clamp(index, 0, _buckets.Count - 1);
+        SelectedPeakMetric = peakMetric;
         InvalidateVisual();
         BucketSelected?.Invoke(this, _buckets[_selected]);
     }
@@ -182,13 +188,13 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         return new Rect(rail, 8, Math.Max(0, ActualWidth - rail - 8), Math.Max(0, ActualHeight - 30));
     }
 
-    private void SelectAt(Point point)
+    internal void SelectAt(Point point)
     {
         if (_buckets.Count == 0) return;
         var bounds = PlotBounds();
-        if (bounds.Width > 1 && bounds.Contains(point) && PeakNear(point, bounds) is { } index)
+        if (bounds.Width > 1 && bounds.Contains(point) && PeakNear(point, bounds) is { } peak)
         {
-            Select(index);
+            SelectBucket(peak.Index, peak.Metric);
             return;
         }
         var fraction = Math.Clamp((point.X - bounds.Left) / Math.Max(1, bounds.Width), 0, 1);
@@ -196,7 +202,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         Select(_buckets.Select((bucket, index) => (bucket, index)).MinBy(item => Math.Abs((item.bucket.StartUtc - time).Ticks)).index);
     }
 
-    private int? PeakNear(Point point, Rect bounds)
+    private (int Index, ResourceTrendMetric Metric)? PeakNear(Point point, Rect bounds)
     {
         var width = (int)Math.Floor(bounds.Width);
         var maximum = 1d;
@@ -205,7 +211,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             foreach (var metric in series)
                 if (Value(bucket, metric) is { Average: not null } value) maximum = Math.Max(maximum, PlotMaximum(value));
 
-        int? selected = null;
+        (int Index, ResourceTrendMetric Metric)? selected = null;
         var closest = 4d;
         for (var index = 0; index < _buckets.Count; index++)
         {
@@ -219,7 +225,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
                 var distance = dx + Math.Abs(Y(value.Maximum, maximum, bounds) - point.Y);
                 if (distance >= closest) continue;
                 closest = distance;
-                selected = index;
+                selected = (index, metric);
             }
         }
         return selected;

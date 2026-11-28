@@ -451,7 +451,8 @@ internal partial class FlightRecorderWindow : Window
         try
         {
             var match = await Task.Run(() => FindTrendIncident(folder, peak.Metric, peak.Value));
-            if (_closed || _fileBusy || HistoryMode.SelectedIndex != 1 || _trendSelection != bucket || SelectedTrendMetric != metric) return;
+            if (_closed || _fileBusy || HistoryMode.SelectedIndex != 1 || _trendSelection != bucket ||
+                SelectedTrendMetric != metric || KnownPeak(bucket) != peak) return;
             if (match is { } found) OpenRecording(found.Recording, found.Name);
             else missing = true;
         }
@@ -469,6 +470,10 @@ internal partial class FlightRecorderWindow : Window
 
     private (ResourceTrendMetric Metric, ResourceTrendValue Value)? KnownPeak(ResourceTrendBucket bucket)
     {
+        if (TrendGraph.SelectedPeakMetric is { } clicked && bucket.Values.GetValueOrDefault(clicked) is
+            { Average: not null, PeakUtcTicks: not null } clickedValue)
+            return (clicked, clickedValue);
+
         var metric = SelectedTrendMetric;
         var value = bucket.Values.GetValueOrDefault(metric);
         if (metric == ResourceTrendMetric.Receive && bucket.Values.GetValueOrDefault(ResourceTrendMetric.Send) is
