@@ -633,12 +633,12 @@ public sealed class RestartHistoryTests
 
     private static IEnumerable<PropertyInfo> SettablePersistedResources()
     {
-        // Sensor readings are live-only until a format-versioned history design explicitly includes them.
+        // These sensor fields and the GPU device instance ID are outside the restart-history format.
         return Settable(typeof(ResourceSample)).Where(property => property.Name is not
             (nameof(ResourceSample.CpuPerformanceLimitPercent) or nameof(ResourceSample.CpuPerformanceLimitFlags)
             or nameof(ResourceSample.ThermalZones) or nameof(ResourceSample.GpuThermals) or nameof(ResourceSample.CpuTemperature)
             or nameof(ResourceSample.HardwareFans) or nameof(ResourceSample.DiskTemperatureCelsius)
-            or nameof(ResourceSample.SecondaryDiskTemperatureCelsius)));
+            or nameof(ResourceSample.SecondaryDiskTemperatureCelsius) or nameof(ResourceSample.GpuDeviceInstanceId)));
     }
 
     private static object? Default(Type type)
