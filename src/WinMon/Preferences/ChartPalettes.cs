@@ -159,7 +159,7 @@ internal static class ChartPalettes
         };
         var color = (Color)ColorConverter.ConvertFromString(light ? bright : dark);
         var plot = (Color)ColorConverter.ConvertFromString(finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
-        // The overlay also supplies the small legend and right-axis text.
+        // The overlay also supplies the small legend text.
         return EnsureContrast(color, plot, plot, light, 4.75, 3.5);
     }
 

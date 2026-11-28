@@ -49,6 +49,8 @@ public sealed partial class CpuGraph : FrameworkElement
     private readonly Dictionary<(string, double), double> _labelWidths = [];
     private static readonly Typeface LabelTypeface = new("Segoe UI");
     private const double LabelSize = 12;
+    private const double HorizontalGuideThickness = 0.7;
+    private const double VerticalGuideThickness = 0.5;
     private static readonly int[] MetricOrder = [0, 1, 2, 5, 3, 4];
 
     internal Rect PlotBounds => Plot();
@@ -200,7 +202,7 @@ public sealed partial class CpuGraph : FrameworkElement
 
         drawingContext.Pop();
         if (HasFocusTemperature)
-            DrawFocusTemperatureGuides(drawingContext, FocusPlot(plot), FocusedResource(), accent);
+            DrawFocusTemperatureGuides(drawingContext, FocusPlot(plot), FocusedResource(), accent, line, muted);
         DrawSelectedTimestamp(drawingContext, plot, line, muted);
 
         if (ShowGrid && _process is null) DrawMarkers(drawingContext, plot);
@@ -280,7 +282,7 @@ public sealed partial class CpuGraph : FrameworkElement
             {
                 var height = alternative ? FocusPlot(plot).Height : plot.Height;
                 var y = plot.Top + height * i / 4;
-                drawingContext.DrawLine(CachedPen(line, 0.7), new Point(plot.Left, y), new Point(plot.Right, y));
+                drawingContext.DrawLine(CachedPen(line, HorizontalGuideThickness), new Point(plot.Left, y), new Point(plot.Right, y));
                 var focusNetwork = alternative && ChartType == ResourceChartType.Focus && FocusMetric == 3 &&
                                    (VisibleMetrics & 8) != 0;
                 Label(drawingContext, focusNetwork
@@ -293,7 +295,7 @@ public sealed partial class CpuGraph : FrameworkElement
         for (var i = 0; i <= 4; i++)
         {
             var x = plot.Left + plot.Width * i / 4;
-            drawingContext.DrawLine(CachedPen(line, 0.5), new Point(x, plot.Top), new Point(x, plot.Bottom));
+            drawingContext.DrawLine(CachedPen(line, VerticalGuideThickness), new Point(x, plot.Top), new Point(x, plot.Bottom));
             var text = i == 0 ? Strings.Format(Strings.MinAgo, _seconds / 60d) :
                 i == 4 ? Strings.Now : Ago(_seconds * (4 - i) / 4d);
             Label(drawingContext, text, new Point(x, plot.Bottom + 5), muted, i == 0 ? 0 : i == 4 ? 1 : 0.5);

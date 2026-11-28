@@ -208,17 +208,18 @@ public sealed partial class CpuGraph
     private Brush FocusTemperatureBrush(Brush fallback) =>
         TryFindResource("TemperatureOverlayAccent") as Brush ?? Resource("Text", fallback);
 
-    private void DrawFocusTemperatureGuides(DrawingContext dc, Rect plot, int focus, Brush accent)
+    private void DrawFocusTemperatureGuides(DrawingContext dc, Rect plot, int focus, Brush accent, Brush line, Brush muted)
     {
-        var brush = FocusTemperatureBrush(accent);
-        dc.DrawLine(CachedPen(brush, 1), plot.TopRight, plot.BottomRight);
+        dc.DrawLine(CachedPen(line, VerticalGuideThickness), plot.TopRight, plot.BottomRight);
         DrawTemperatureTicks(plot, focus is 2 or 5 ? 5 : TemperatureAxisStep, value =>
         {
             var y = TemperatureY(value, plot);
-            dc.DrawLine(CachedPen(brush, 1), new Point(plot.Right, y), new Point(plot.Right + 5, y));
-            Label(dc, GaugeReadoutText.Temperature(value, TemperatureUnit), new Point(plot.Right + 8, y - 7), brush);
+            dc.DrawLine(CachedPen(line, HorizontalGuideThickness), new Point(plot.Right, y), new Point(plot.Right + 5, y));
+            Label(dc, GaugeReadoutText.Temperature(value, TemperatureUnit),
+                new Point(plot.Right + 8, Math.Max(0, y - 7)), muted);
         });
 
+        var brush = FocusTemperatureBrush(accent);
         var legendRight = plot.Right - 5;
         var legend = new Point(legendRight - LabelWidth(Strings.DetailTemperature) - 26, plot.Top + 4);
         if (legend.X > plot.Left + plot.Width / 2)

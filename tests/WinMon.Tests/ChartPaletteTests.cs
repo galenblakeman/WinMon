@@ -96,7 +96,7 @@ public sealed class ChartPaletteTests
                 Assert.That(colors, Has.Length.EqualTo(6), $"{theme} / {palette}");
                 var temperature = ColorOf(ChartPalettes.TemperatureOverlayColor(palette, light, finish));
                 Assert.That(ChartPalettes.ContrastRatio(temperature, plot), Is.GreaterThanOrEqualTo(4.75),
-                    $"Temperature legend and axis text: {theme} / {palette}");
+                    $"Temperature legend text: {theme} / {palette}");
                 foreach (var color in colors)
                 {
                     Assert.That(ChartPalettes.ContrastRatio(ColorOf(color), surface), Is.GreaterThanOrEqualTo(4.5),
