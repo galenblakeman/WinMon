@@ -4,27 +4,22 @@ using System.Windows.Controls;
 
 namespace WinMon.Preferences;
 
-/// <summary>Settings for WinMon's optional services.</summary>
+/// <summary>The shared layout for each optional monitoring service.</summary>
 public sealed partial class ServicesSettings : UserControl
 {
-    internal ServicesSettings(bool hardwareSupported,
-        CheckBox hardwareEnabled, TextBlock hardwareStatus, Button hardwareRepair, Button hardwareRemove,
-        CheckBox networkEnabled, TextBlock networkStatus, Button networkRepair, Button networkRemove)
+    internal ServicesSettings(bool supported, string description,
+        CheckBox enabled, TextBlock status, Button repair, Button remove)
     {
         InitializeComponent();
-        HardwareSection.Visibility = hardwareSupported ? Visibility.Visible : Visibility.Collapsed;
-        HardwareEnabledPresenter.Content = hardwareEnabled;
-        HardwareStatusPresenter.Content = hardwareStatus;
-        HardwareRepairPresenter.Content = hardwareRepair;
-        HardwareRemovePresenter.Content = hardwareRemove;
-        NetworkEnabledPresenter.Content = networkEnabled;
-        NetworkStatusPresenter.Content = networkStatus;
-        NetworkRepairPresenter.Content = networkRepair;
-        NetworkRemovePresenter.Content = networkRemove;
-        Compact(hardwareRepair, Strings.ServicesRepair);
-        Compact(hardwareRemove, Strings.ServicesRemove);
-        Compact(networkRepair, Strings.ServicesRepair);
-        Compact(networkRemove, Strings.ServicesRemove);
+        Description.Text = description;
+        Description.Visibility = supported ? Visibility.Visible : Visibility.Collapsed;
+        EnabledPresenter.Visibility = supported ? Visibility.Visible : Visibility.Collapsed;
+        EnabledPresenter.Content = enabled;
+        StatusPresenter.Content = status;
+        RepairPresenter.Content = repair;
+        RemovePresenter.Content = remove;
+        Compact(repair, Strings.ServicesRepair);
+        Compact(remove, Strings.ServicesRemove);
     }
 
     private static void Compact(Button button, string label)

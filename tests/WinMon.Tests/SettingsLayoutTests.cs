@@ -108,14 +108,15 @@ public sealed class SettingsLayoutTests
         {
             var opened = window.Section;
             var expected = new List<SettingsSection>
-                { SettingsSection.General, SettingsSection.Appearance, SettingsSection.Monitoring };
-            expected.Add(SettingsSection.Devices);
-            expected.Add(SettingsSection.Services);
-            expected.Add(SettingsSection.AutomaticCaptures);
-            if (UpdatePolicy.GitHubUpdatesEnabled) expected.Add(SettingsSection.Updates);
-            var shown = expected.Select(section =>
             {
-                window.ShowSection(section);
+                SettingsSection.General, SettingsSection.Appearance, SettingsSection.Devices,
+                SettingsSection.Monitoring, SettingsSection.HardwareSensors, SettingsSection.ProcessTraffic,
+                SettingsSection.AutomaticCaptures
+            };
+            if (UpdatePolicy.GitHubUpdatesEnabled) expected.Add(SettingsSection.Updates);
+            var shown = Enumerable.Range(0, window.Navigation.Items.Count).Select(index =>
+            {
+                window.Navigation.SelectedIndex = index;
                 return window.Section;
             }).ToArray();
 
@@ -123,7 +124,7 @@ public sealed class SettingsLayoutTests
             {
                 Assert.That(opened, Is.EqualTo(SettingsSection.General));
                 Assert.That(shown, Is.EqualTo(expected));
-                Assert.That(window.Height, Is.LessThanOrEqualTo(640), "Every section fits without growing the dialog.");
+                Assert.That(window.Height, Is.LessThanOrEqualTo(SettingsWindow.DesignedHeight));
             });
         }
         finally
@@ -133,7 +134,7 @@ public sealed class SettingsLayoutTests
     }
 
     [Test]
-    public void Sections_SeparateAppearanceMonitoringAndNetworkControls()
+    public void Sections_SeparateAppearanceHistoryAndMonitoringControls()
     {
         var window = Settings(new MonitorPreferences
         {
@@ -151,9 +152,13 @@ public sealed class SettingsLayoutTests
             var monitoring = Descendants(window).ToArray();
             window.ShowSection(SettingsSection.Devices);
             var devices = Descendants(window).ToArray();
-            window.ShowSection(SettingsSection.Services);
+            window.ShowSection(SettingsSection.HardwareSensors);
+            var sensors = Descendants(window).ToArray();
+            window.ShowSection(SettingsSection.ProcessTraffic);
             var network = Descendants(window).ToArray();
             window.ShowSection(SettingsSection.Monitoring);
+            var sensorControls = sensors.OfType<ContentPresenter>().Select(presenter => presenter.Content).ToArray();
+            var trafficControls = network.OfType<ContentPresenter>().Select(presenter => presenter.Content).ToArray();
 
             Assert.Multiple(() =>
             {
@@ -170,10 +175,15 @@ public sealed class SettingsLayoutTests
                 Assert.That(appearance, Does.Contain(window.ThemeSelector));
                 Assert.That(appearance, Does.Contain(window.PaletteSelector));
                 Assert.That(appearance, Does.Contain(window.GaugeSelector));
-                Assert.That(appearance, Does.Not.Contain(window.GaugePeakWindowSelector));
-                Assert.That(monitoring, Does.Contain(window.GaugePeakWindowSelector));
-                Assert.That(monitoring, Does.Contain(window.TemperatureUnitSelector));
-                Assert.That(appearance, Does.Not.Contain(window.TemperatureUnitSelector));
+                Assert.That(appearance, Does.Contain(window.GaugePeakWindowSelector));
+                Assert.That(appearance, Does.Contain(window.TemperatureUnitSelector));
+                Assert.That(appearance, Does.Contain(window.ResetChartPreferencesButton));
+                Assert.That(monitoring, Does.Not.Contain(window.GaugePeakWindowSelector));
+                Assert.That(monitoring, Does.Not.Contain(window.TemperatureUnitSelector));
+                Assert.That(monitoring, Does.Not.Contain(window.ResetChartPreferencesButton));
+                Assert.That(monitoring.OfType<TextBlock>()
+                    .Where(text => AutomationProperties.GetHeadingLevel(text) == AutomationHeadingLevel.Level2)
+                    .Select(text => text.Text), Is.EqualTo(new[] { Strings.SettingsRecentHistory, Strings.FlightRecorderLongerTrends }));
                 Assert.That(monitoring, Does.Not.Contain(window.PrimaryDriveSelector));
                 Assert.That(devices, Does.Contain(window.PrimaryDriveSelector));
                 Assert.That(devices, Does.Contain(window.SecondaryDriveSelector));
@@ -184,6 +194,10 @@ public sealed class SettingsLayoutTests
                 Assert.That(monitoring.OfType<ServicesSettings>(), Is.Empty);
                 Assert.That(network, Does.Not.Contain(window.NetworkInterfaceSelector));
                 Assert.That(network.OfType<ServicesSettings>(), Is.Not.Empty);
+                Assert.That(sensorControls, Does.Contain(window.CpuTemperatureMonitoringCheckBox));
+                Assert.That(sensorControls, Does.Not.Contain(window.ProcessNetworkMonitoringCheckBox));
+                Assert.That(trafficControls, Does.Contain(window.ProcessNetworkMonitoringCheckBox));
+                Assert.That(trafficControls, Does.Not.Contain(window.CpuTemperatureMonitoringCheckBox));
                 Assert.That(network, Does.Not.Contain(window.GaugePeakWindowSelector));
                 Assert.That(network, Does.Not.Contain(window.PrimaryDriveSelector));
                 Assert.That(network, Does.Not.Contain(window.SecondaryDriveSelector));
@@ -201,6 +215,56 @@ public sealed class SettingsLayoutTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [Test]
+    public void ServiceSidebarIndicatorsReflectActualStateIndependentlyOfPendingEdits()
+    {
+        var window = Settings(new MonitorPreferences());
+        try
+        {
+            window.ShowSection(SettingsSection.HardwareSensors);
+            var sensors = (ListBoxItem)window.Navigation.SelectedItem;
+            window.ShowSection(SettingsSection.ProcessTraffic);
+            var traffic = (ListBoxItem)window.Navigation.SelectedItem;
+            AssertStatus(sensors, Strings.ServicesHardwareHeading,
+                SensorSetupBroker.Supported ? Strings.SettingsOff : Strings.Unavailable);
+            AssertStatus(traffic, Strings.SettingsProcessTraffic,
+                NetworkSetupBroker.Supported ? Strings.SettingsOff : Strings.Unavailable);
+
+            window.CpuTemperatureMonitoringCheckBox.IsChecked = true;
+            window.ProcessNetworkMonitoringCheckBox.IsChecked = true;
+            AssertStatus(sensors, Strings.ServicesHardwareHeading,
+                SensorSetupBroker.Supported ? Strings.SettingsOff : Strings.Unavailable);
+            AssertStatus(traffic, Strings.SettingsProcessTraffic,
+                NetworkSetupBroker.Supported ? Strings.SettingsOff : Strings.Unavailable);
+
+            window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.Active);
+            AssertStatus(sensors, Strings.ServicesHardwareHeading,
+                SensorSetupBroker.Supported ? Strings.SettingsOn : Strings.Unavailable);
+            AssertStatus(traffic, Strings.SettingsProcessTraffic,
+                NetworkSetupBroker.Supported ? Strings.SettingsOff : Strings.Unavailable);
+
+            window.RefreshNetworkMonitoringState(NetworkMonitoringState.WarmingUp);
+            window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.RestartRequired);
+            AssertStatus(sensors, Strings.ServicesHardwareHeading, Strings.Unavailable);
+            AssertStatus(traffic, Strings.SettingsProcessTraffic,
+                NetworkSetupBroker.Supported ? Strings.SettingsOn : Strings.Unavailable);
+
+            window.RefreshNetworkMonitoringState(NetworkMonitoringState.Disabled);
+            AssertStatus(traffic, Strings.SettingsProcessTraffic,
+                NetworkSetupBroker.Supported ? Strings.SettingsOff : Strings.Unavailable);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static void AssertStatus(ListBoxItem item, string label, string status)
+        {
+            Assert.That(((DockPanel)item.Content).Children.OfType<TextBlock>().First().Text, Is.EqualTo(status));
+            Assert.That(AutomationProperties.GetName(item), Is.EqualTo($"{label}, {status}"));
         }
     }
 
@@ -674,7 +738,7 @@ public sealed class SettingsLayoutTests
 
             await window.SaveAsync();
 
-            Assert.That(window.Section, Is.EqualTo(SettingsSection.Services));
+            Assert.That(window.Section, Is.EqualTo(SettingsSection.ProcessTraffic));
             if (!NetworkSetupBroker.Supported)
             {
                 Assert.Multiple(() =>
@@ -755,17 +819,20 @@ public sealed class SettingsLayoutTests
     }
 
     [Test]
-    public void ProcessNetworkMonitoring_UpdateRequiredShowsLocalizedRepairAction()
+    public void ProcessNetworkMonitoring_UpdateRequiredShowsRepairOnlyWhenSupported()
     {
         var window = new SettingsWindow(new MonitorPreferences { ProcessNetworkMonitoringEnabled = true }, () => []);
         try
         {
             window.RefreshNetworkMonitoringState(NetworkMonitoringState.UpdateRequired);
+            var supported = NetworkSetupBroker.Supported;
             Assert.Multiple(() =>
             {
                 Assert.That(window.ProcessNetworkMonitoringStatus.Text,
-                    Is.EqualTo(Strings.NetworkProcessMonitoringUpdateRequired));
-                Assert.That(window.RepairNetworkMonitoringButton.Visibility, Is.EqualTo(Visibility.Visible));
+                    Is.EqualTo(supported ? Strings.NetworkProcessMonitoringUpdateRequired
+                        : Strings.NetworkProcessMonitoringStoreUnavailable));
+                Assert.That(window.RepairNetworkMonitoringButton.Visibility,
+                    Is.EqualTo(supported ? Visibility.Visible : Visibility.Collapsed));
             });
         }
         finally
@@ -859,6 +926,7 @@ public sealed class SettingsLayoutTests
 
             window.CpuTemperatureMonitoringCheckBox.IsChecked = true;
             await window.SaveAsync();
+            Assert.That(window.Section, Is.EqualTo(SettingsSection.HardwareSensors));
             Assert.Multiple(() =>
             {
                 Assert.That(changes, Is.EqualTo([true]));

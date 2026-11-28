@@ -330,7 +330,7 @@ GPU {11} · {12}
 单击固定；顶部读数保持实时</value>
   </data>
   <data name="HistoricalRetention" xml:space="preserve">
-    <value>历史保留时长</value>
+    <value>近期记录保留时长</value>
   </data>
   <data name="History" xml:space="preserve">
     <value>历史</value>
@@ -533,7 +533,7 @@ GPU 利用率 0–{1:0.0}%</value>
     <value>{0:0.#} 分钟前</value>
   </data>
   <data name="MinimizeToTheNotificationArea" xml:space="preserve">
-    <value>最小化到通知区域</value>
+    <value>最小化到系统托盘</value>
   </data>
   <data name="MIPS" xml:space="preserve">
     <value>MIPS</value>
@@ -873,7 +873,7 @@ GPU 利用率 0–{1:0.0}%</value>
     <value>显示最近 {0} 分钟</value>
   </data>
   <data name="ShowHideWinMon" xml:space="preserve">
-    <value>显示/隐藏 WinMon</value>
+    <value>显示或隐藏 WinMon</value>
   </data>
   <data name="ShowWinMon" xml:space="preserve">
     <value>显示 WinMon</value>
@@ -1591,8 +1591,8 @@ Windows 健康状态：{2}</value>
   <data name="SettingsGeneral" xml:space="preserve"><value>常规</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>监视</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>设置分区</value></data>
-  <data name="StartupViewLabel" xml:space="preserve"><value>启动视图</value></data>
-  <data name="StartupViewLastUsed" xml:space="preserve"><value>上次使用</value></data>
+  <data name="StartupViewLabel" xml:space="preserve"><value>启动时的视图</value></data>
+  <data name="StartupViewLastUsed" xml:space="preserve"><value>上次使用的视图</value></data>
   <data name="NetworkAutomatic" xml:space="preserve"><value>自动</value></data>
   <data name="NetworkAutomaticCurrent" xml:space="preserve"><value>自动 — {0}</value></data>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>网络接口</value></data>
@@ -1617,7 +1617,7 @@ Windows 健康状态：{2}</value>
   <data name="NetworkProcessMonitoringRemoveTitle" xml:space="preserve"><value>删除网络监控服务</value></data>
   <data name="NetworkProcessMonitoringRemoveConfirm" xml:space="preserve"><value>要为此计算机上的所有 Windows 用户删除网络监控服务吗？需要管理员批准。所有用户的监控都将停止。</value></data>
   <data name="SettingsStartupAndTray" xml:space="preserve"><value>启动和通知区域</value></data>
-  <data name="SettingsHistory" xml:space="preserve"><value>历史</value></data>
+  <data name="SettingsHistory" xml:space="preserve"><value>历史记录</value></data>
   <data name="SettingsRetentionNote" xml:space="preserve"><value>图表、捕获模式和进程历史可回溯的时长。保留时间越长，占用内存越多。</value></data>
   <data name="SettingsOn" xml:space="preserve"><value>开</value></data>
   <data name="SettingsOff" xml:space="preserve"><value>关</value></data>
@@ -1639,7 +1639,7 @@ Windows 健康状态：{2}</value>
   <data name="GaugePeakShort" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="GaugePeak" xml:space="preserve"><value>峰值 {0:0}%</value></data>
   <data name="GaugePeakValue" xml:space="preserve"><value>峰值 {0}</value></data>
-  <data name="GaugePeakWindow" xml:space="preserve"><value>峰值时段</value></data>
+  <data name="GaugePeakWindow" xml:space="preserve"><value>仪表峰值标记</value></data>
   <data name="GaugePeakWindowMinutes" xml:space="preserve"><value>{0} 分钟</value></data>
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>峰值 · 最近 {0} 分钟</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>{0:T} · {1} 秒前</value></data>
@@ -1828,7 +1828,7 @@ Windows 健康状态：{2}</value>
     <value>每种图表类型都会记住其资源、时间范围和资源控件。重置将在保存设置时生效。</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
-    <value>重置图表偏好设置</value>
+    <value>重置图表视图设置</value>
   </data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>图表与历史记录</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>比较不同时刻的资源使用情况。</value></data>
@@ -2204,7 +2204,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="DetailCpuFans" xml:space="preserve"><value>CPU 风扇</value></data>
   <data name="DetailSystemFans" xml:space="preserve"><value>系统风扇</value></data>
   <data name="SensorHardwareNote" xml:space="preserve"><value>可选的传感器服务读取 CPU 温度和受支持的风扇转速。请单独安装官方 PawnIO。设置服务需要管理员权限。</value></data>
-  <data name="SettingsDevices" xml:space="preserve"><value>设备</value></data>
+  <data name="SettingsDevices" xml:space="preserve"><value>受监控的设备</value></data>
   <data name="DevicesNote" xml:space="preserve"><value>选择资源仪表和图表中显示的设备。</value></data>
   <data name="GpuDeviceLabel" xml:space="preserve"><value>图形处理器</value></data>
   <data name="GpuSelectionNote" xml:space="preserve"><value>自动模式跟踪引擎最繁忙的 GPU。进程 GPU 读数涵盖所有 GPU。</value></data>
@@ -2217,7 +2217,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="ServicesHardwareNote" xml:space="preserve"><value>显示 CPU、主板、GPU 和驱动器的可用读数。设置需要管理员批准，并会在缺少 PawnIO 驱动程序时安装该驱动程序。</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon 无法安装 PawnIO。请重试启用硬件传感器。</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>请重启 Windows，然后再次启用硬件传感器。</value></data>
-  <data name="ServicesNetworkNote" xml:space="preserve"><value>所有网络适配器的收发活动。禁用后停止收集，但共享服务仍保留安装。</value></data>
+  <data name="ServicesNetworkNote" xml:space="preserve"><value>所有网络适配器的收发活动。首次设置需要管理员批准。禁用后停止收集，但共享服务仍保留安装。</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>修复</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>移除…</value></data>
   <data name="DetailNoPerformanceLimit" xml:space="preserve"><value>无性能限制</value></data>
@@ -2230,7 +2230,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
     <value>安装硬件传感器（如果缺少 PawnIO 则一并安装，需要管理员批准）</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
-    <value>WinMon 已安装，但无法启用硬件传感器。如果提示重新启动，请重新启动 Windows，然后在设置 &gt; 服务中重试。</value>
+    <value>WinMon 已安装，但无法启用硬件传感器。如果提示重新启动，请重新启动 Windows，然后在设置 &gt; 硬件传感器中重试。</value>
   </data>
   <data name="ThermalCaptureRuleText" xml:space="preserve"><value>{0} 持续 {1} 秒</value></data>
   <data name="ThermalCaptureHelp" xml:space="preserve"><value>温度规则使用摄氏度，在达到或超过阈值时触发。限制规则在报告的限制生效期间触发。缺失读数或更换传感器会重置持续时间。</value></data>
@@ -2245,7 +2245,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>移除</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>每项指标最多可设 {0} 个目标。</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>此指标已为该目标设置规则。</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>规则触发时在图表中标记并保存报告。</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>触发规则时保存报告，并在图表上添加标记。</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>内置触发条件</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>应用和服务</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>报告选项</value></data>
@@ -2279,4 +2279,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="GaugeDetailsEngine" xml:space="preserve"><value>引擎</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>向上或向下拖动分隔条可隐藏或显示仪表详情。分隔条获得焦点后，可使用向上或向下箭头键。</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>进程</value></data>
+  <data name="SettingsRecentHistory" xml:space="preserve"><value>近期记录</value></data>
+  <data name="SettingsCharts" xml:space="preserve"><value>图表</value></data>
+  <data name="SettingsGauges" xml:space="preserve"><value>仪表</value></data>
+  <data name="SettingsGaugeStyle" xml:space="preserve"><value>仪表样式</value></data>
+  <data name="SettingsProcessTraffic" xml:space="preserve"><value>进程流量</value></data>
+  <data name="SettingsResetShortcut" xml:space="preserve"><value>重置快捷键</value></data>
 </root>

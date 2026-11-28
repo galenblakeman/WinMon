@@ -330,7 +330,7 @@ GPU {11} · {12}
 Klicken zum Festhalten; obere Werte bleiben live</value>
   </data>
   <data name="HistoricalRetention" xml:space="preserve">
-    <value>Verlaufsdauer</value>
+    <value>Letzten Verlauf speichern für</value>
   </data>
   <data name="History" xml:space="preserve">
     <value>Verlauf</value>
@@ -873,7 +873,7 @@ Aktive Zeit und Lese-/Schreibdurchsatz.</value>
     <value>Letzte {0} Minuten anzeigen</value>
   </data>
   <data name="ShowHideWinMon" xml:space="preserve">
-    <value>WinMon anzeigen/ausblenden</value>
+    <value>WinMon ein- oder ausblenden</value>
   </data>
   <data name="ShowWinMon" xml:space="preserve">
     <value>WinMon anzeigen</value>
@@ -1591,8 +1591,8 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="SettingsGeneral" xml:space="preserve"><value>Allgemein</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>Überwachung</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Einstellungsbereiche</value></data>
-  <data name="StartupViewLabel" xml:space="preserve"><value>Startansicht</value></data>
-  <data name="StartupViewLastUsed" xml:space="preserve"><value>Zuletzt verwendet</value></data>
+  <data name="StartupViewLabel" xml:space="preserve"><value>Ansicht beim Start</value></data>
+  <data name="StartupViewLastUsed" xml:space="preserve"><value>Zuletzt verwendete Ansicht</value></data>
   <data name="NetworkAutomatic" xml:space="preserve"><value>Automatisch</value></data>
   <data name="NetworkAutomaticCurrent" xml:space="preserve"><value>Automatisch — {0}</value></data>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Netzwerkschnittstelle</value></data>
@@ -1639,7 +1639,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="GaugePeakShort" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="GaugePeak" xml:space="preserve"><value>Spitze {0:0}%</value></data>
   <data name="GaugePeakValue" xml:space="preserve"><value>Spitze {0}</value></data>
-  <data name="GaugePeakWindow" xml:space="preserve"><value>Spitzenzeitraum</value></data>
+  <data name="GaugePeakWindow" xml:space="preserve"><value>Spitzenmarkierung</value></data>
   <data name="GaugePeakWindowMinutes" xml:space="preserve"><value>{0} Min.</value></data>
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>Spitze · letzte {0} Min.</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>Um {0:T} · vor {1} Sekunden</value></data>
@@ -1837,7 +1837,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
     <value>Jeder Diagrammtyp merkt sich Ressourcen, Zeitraum und Ressourcen-Steuerelemente. Das Zurücksetzen wird beim Speichern der Einstellungen wirksam.</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
-    <value>Diagrammeinstellungen zurücksetzen</value>
+    <value>Diagrammansicht zurücksetzen</value>
   </data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>Diagramme und Verlauf</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Vergleichen Sie Ressourcen im Zeitverlauf.</value></data>
@@ -2216,7 +2216,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="DetailCpuFans" xml:space="preserve"><value>CPU-Lüfter</value></data>
   <data name="DetailSystemFans" xml:space="preserve"><value>Systemlüfter</value></data>
   <data name="SensorHardwareNote" xml:space="preserve"><value>Der optionale lokale Sensordienst liest CPU-Temperatur und unterstützte Lüfterdrehzahlen. Installieren Sie das offizielle PawnIO separat. Die Einrichtung erfordert Administratorrechte.</value></data>
-  <data name="SettingsDevices" xml:space="preserve"><value>Geräte</value></data>
+  <data name="SettingsDevices" xml:space="preserve"><value>Überwachte Geräte</value></data>
   <data name="DevicesNote" xml:space="preserve"><value>Wählen Sie die Geräte für Ressourcenanzeigen und Diagramme.</value></data>
   <data name="GpuDeviceLabel" xml:space="preserve"><value>Grafikprozessor</value></data>
   <data name="GpuSelectionNote" xml:space="preserve"><value>Automatisch folgt der GPU mit der stärksten Engine-Auslastung. GPU-Prozesswerte umfassen alle GPUs.</value></data>
@@ -2229,7 +2229,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Zeigt verfügbare Messwerte für CPU, Mainboard, GPU und Laufwerke an. Die Einrichtung erfordert Administratorrechte und installiert den PawnIO-Treiber, falls er fehlt.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon konnte PawnIO nicht installieren. Versuchen Sie erneut, die Hardwaresensoren zu aktivieren.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Starten Sie Windows neu und aktivieren Sie dann die Hardwaresensoren erneut.</value></data>
-  <data name="ServicesNetworkNote" xml:space="preserve"><value>Sende- und Empfangsaktivität aller Netzwerkadapter. Beim Deaktivieren wird die Erfassung beendet; der gemeinsame Dienst bleibt installiert.</value></data>
+  <data name="ServicesNetworkNote" xml:space="preserve"><value>Sende- und Empfangsaktivität aller Netzwerkadapter. Die Ersteinrichtung erfordert Administratorrechte. Beim Deaktivieren wird die Erfassung beendet; der gemeinsame Dienst bleibt installiert.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>Reparieren</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>Entfernen…</value></data>
   <data name="DetailNoPerformanceLimit" xml:space="preserve"><value>Keine Leistungsbegrenzung</value></data>
@@ -2242,7 +2242,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
     <value>Hardware-Sensoren installieren, einschließlich PawnIO, falls nicht vorhanden (Administratorgenehmigung erforderlich)</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
-    <value>WinMon wurde installiert, aber die Hardware-Sensoren konnten nicht aktiviert werden. Falls ein Neustart angefordert wird, starten Sie Windows neu und versuchen Sie es erneut unter Einstellungen &gt; Dienste.</value>
+    <value>WinMon wurde installiert, aber die Hardware-Sensoren konnten nicht aktiviert werden. Falls ein Neustart angefordert wird, starten Sie Windows neu und versuchen Sie es erneut unter Einstellungen &gt; Hardwaresensoren.</value>
   </data>
   <data name="ThermalCaptureRuleText" xml:space="preserve"><value>{0} für {1} s</value></data>
   <data name="ThermalCaptureHelp" xml:space="preserve"><value>Temperaturregeln verwenden Celsius und lösen ab dem Schwellenwert aus. Begrenzungsregeln lösen bei aktiver Begrenzung aus. Fehlende Werte und Sensorwechsel setzen die Dauer zurück.</value></data>
@@ -2257,7 +2257,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Entfernen</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>Bis zu {0} Ziele pro Messgröße.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Für dieses Ziel gibt es bereits eine Regel für diese Messgröße.</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Beim Auslösen einer Regel das Diagramm markieren und einen Bericht speichern.</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Wenn eine Regel auslöst, wird ein Bericht gespeichert und das Diagramm markiert.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Integrierte Auslöser</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>Apps und Dienste</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Berichtsoptionen</value></data>
@@ -2291,4 +2291,10 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="GaugeDetailsEngine" xml:space="preserve"><value>Engine</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>Ziehen Sie den Trenner nach oben oder unten, um Messdetails auszublenden oder einzublenden. Verwenden Sie bei fokussiertem Trenner die Pfeiltasten nach oben oder unten.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>Prozesse</value></data>
+  <data name="SettingsRecentHistory" xml:space="preserve"><value>Letzter Verlauf</value></data>
+  <data name="SettingsCharts" xml:space="preserve"><value>Diagramme</value></data>
+  <data name="SettingsGauges" xml:space="preserve"><value>Anzeigen</value></data>
+  <data name="SettingsGaugeStyle" xml:space="preserve"><value>Anzeigestil</value></data>
+  <data name="SettingsProcessTraffic" xml:space="preserve"><value>Prozessverkehr</value></data>
+  <data name="SettingsResetShortcut" xml:space="preserve"><value>Tastenkürzel zurücksetzen</value></data>
 </root>

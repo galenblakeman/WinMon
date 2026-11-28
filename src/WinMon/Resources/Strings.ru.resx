@@ -330,7 +330,7 @@ GPU {11} · {12}
 Нажмите для фиксации; верхние показания остаются текущими</value>
   </data>
   <data name="HistoricalRetention" xml:space="preserve">
-    <value>Хранение истории</value>
+    <value>Срок хранения недавней истории</value>
   </data>
   <data name="History" xml:space="preserve">
     <value>История</value>
@@ -533,7 +533,7 @@ GPU {11} · {12}
     <value>{0:0.#} мин назад</value>
   </data>
   <data name="MinimizeToTheNotificationArea" xml:space="preserve">
-    <value>Сворачивать в область уведомлений</value>
+    <value>Сворачивать в системный трей</value>
   </data>
   <data name="MIPS" xml:space="preserve">
     <value>MIPS</value>
@@ -873,7 +873,7 @@ GPU {11} · {12}
     <value>Показать последние {0} мин</value>
   </data>
   <data name="ShowHideWinMon" xml:space="preserve">
-    <value>Показать/скрыть WinMon</value>
+    <value>Показать или скрыть WinMon</value>
   </data>
   <data name="ShowWinMon" xml:space="preserve">
     <value>Показать WinMon</value>
@@ -1592,7 +1592,7 @@ GPU {11} · {12}
   <data name="SettingsMonitoring" xml:space="preserve"><value>Мониторинг</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Разделы параметров</value></data>
   <data name="StartupViewLabel" xml:space="preserve"><value>Вид при запуске</value></data>
-  <data name="StartupViewLastUsed" xml:space="preserve"><value>Последний использованный</value></data>
+  <data name="StartupViewLastUsed" xml:space="preserve"><value>Последний использованный вид</value></data>
   <data name="NetworkAutomatic" xml:space="preserve"><value>Автоматически</value></data>
   <data name="NetworkAutomaticCurrent" xml:space="preserve"><value>Автоматически — {0}</value></data>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Сетевой интерфейс</value></data>
@@ -1639,7 +1639,7 @@ GPU {11} · {12}
   <data name="GaugePeakShort" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="GaugePeak" xml:space="preserve"><value>Пик {0:0}%</value></data>
   <data name="GaugePeakValue" xml:space="preserve"><value>Пик {0}</value></data>
-  <data name="GaugePeakWindow" xml:space="preserve"><value>Окно пика</value></data>
+  <data name="GaugePeakWindow" xml:space="preserve"><value>Отметка пика на индикаторе</value></data>
   <data name="GaugePeakWindowMinutes" xml:space="preserve"><value>{0} мин</value></data>
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>Пик · последние {0} мин.</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>В {0:T} · {1} с назад</value></data>
@@ -1828,7 +1828,7 @@ GPU {11} · {12}
     <value>Каждый тип графика запоминает ресурсы, временной диапазон и элементы управления ресурсами. Сброс применяется при сохранении настроек.</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
-    <value>Сбросить настройки графиков</value>
+    <value>Сбросить настройки вида графиков</value>
   </data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>Графики и история</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Сравнивайте ресурсы во времени.</value></data>
@@ -2145,7 +2145,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="FlightRecorderCrashStackBufferOverrun" xml:space="preserve"><value>Переполнение буфера стека</value></data>
   <data name="FlightRecorderCrashUnhandledDotNetException" xml:space="preserve"><value>Необработанное исключение .NET</value></data>
   <data name="CliCrashes" xml:space="preserve"><value>Выводит повторяющиеся сбои и зависания приложений из сохраненного журнала событий Windows.</value></data><data name="CliCrashDays" xml:space="preserve"><value>Количество дней для проверки (1–90).</value></data><data name="CliCrashDaysRange" xml:space="preserve"><value>--days должно быть от 1 до 90.</value></data><data name="CliCrashApplication" xml:space="preserve"><value>Приложение</value></data><data name="CliCrashFailure" xml:space="preserve"><value>Сбой</value></data><data name="CliCrashCount" xml:space="preserve"><value>Количество</value></data><data name="CliCrashLatestUtc" xml:space="preserve"><value>Последний (UTC)</value></data><data name="CliCrashNotResponding" xml:space="preserve"><value>Не отвечает</value></data><data name="CliCrashCoverage" xml:space="preserve"><value>Журнал приложений: {0}; достигнут лимит событий: {1}; самое старое сохраненное событие: {2}</value></data><data name="CliCrashUnknown" xml:space="preserve"><value>неизвестно</value></data>
-  <data name="TemperatureUnit" xml:space="preserve"><value>Единица температуры</value></data>
+  <data name="TemperatureUnit" xml:space="preserve"><value>Единицы температуры</value></data>
   <data name="TemperatureCelsius" xml:space="preserve"><value>Цельсий (°C)</value></data>
   <data name="TemperatureFahrenheit" xml:space="preserve"><value>Фаренгейт (°F)</value></data>
   <data name="PerformanceLimited" xml:space="preserve"><value>Производительность ограничена</value></data>
@@ -2204,7 +2204,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="DetailCpuFans" xml:space="preserve"><value>Вентиляторы процессора</value></data>
   <data name="DetailSystemFans" xml:space="preserve"><value>Системные вентиляторы</value></data>
   <data name="SensorHardwareNote" xml:space="preserve"><value>Дополнительная служба датчиков считывает температуру процессора и скорость поддерживаемых вентиляторов. Установите официальный PawnIO отдельно. Для настройки нужны права администратора.</value></data>
-  <data name="SettingsDevices" xml:space="preserve"><value>Устройства</value></data>
+  <data name="SettingsDevices" xml:space="preserve"><value>Отслеживаемые устройства</value></data>
   <data name="DevicesNote" xml:space="preserve"><value>Выберите устройства для индикаторов и графиков ресурсов.</value></data>
   <data name="GpuDeviceLabel" xml:space="preserve"><value>Графический процессор</value></data>
   <data name="GpuSelectionNote" xml:space="preserve"><value>Автоматический режим выбирает GPU с наиболее загруженным движком. Показатели GPU процессов охватывают все GPU.</value></data>
@@ -2217,7 +2217,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Показывает доступные показания датчиков ЦП, материнской платы, ГП и накопителей. Для настройки требуется разрешение администратора. Если драйвер PawnIO отсутствует, он будет установлен.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon не удалось установить PawnIO. Попробуйте снова включить аппаратные датчики.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Перезапустите Windows, затем снова включите аппаратные датчики.</value></data>
-  <data name="ServicesNetworkNote" xml:space="preserve"><value>Отправка и получение данных через все сетевые адаптеры. Отключение останавливает сбор данных, но общая служба остаётся установленной.</value></data>
+  <data name="ServicesNetworkNote" xml:space="preserve"><value>Отправка и получение данных через все сетевые адаптеры. Первоначальная настройка требует разрешения администратора. Отключение останавливает сбор данных, но общая служба остаётся установленной.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>Восстановить</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>Удалить…</value></data>
   <data name="DetailNoPerformanceLimit" xml:space="preserve"><value>Без ограничения производительности</value></data>
@@ -2230,7 +2230,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
     <value>Установить аппаратные датчики и PawnIO, если он отсутствует (требуется одобрение администратора)</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
-    <value>WinMon установлен, но не удалось включить аппаратные датчики. Если требуется перезапуск, перезапустите Windows и повторите попытку в Настройки &gt; Службы.</value>
+    <value>WinMon установлен, но не удалось включить аппаратные датчики. Если требуется перезапуск, перезапустите Windows и повторите попытку в Настройки &gt; Аппаратные датчики.</value>
   </data>
   <data name="ThermalCaptureRuleText" xml:space="preserve"><value>{0} в течение {1} с</value></data>
   <data name="ThermalCaptureHelp" xml:space="preserve"><value>Правила температуры используют градусы Цельсия и срабатывают при достижении или превышении порога. Правила ограничений срабатывают, пока ограничение активно. Пропуски показаний и смена датчика сбрасывают длительность.</value></data>
@@ -2245,7 +2245,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Удалить</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>До {0} целей на показатель.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Для этой цели и показателя уже есть правило.</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>При срабатывании правила отмечает момент на графике и сохраняет отчёт.</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>При срабатывании правила сохраняется отчёт и добавляется отметка на графике.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Встроенные триггеры</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>Приложения и службы</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Параметры отчётов</value></data>
@@ -2279,4 +2279,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="GaugeDetailsEngine" xml:space="preserve"><value>Движок</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>Перетащите разделитель вверх или вниз, чтобы скрыть или показать подробности. Когда разделитель в фокусе, используйте клавиши со стрелками вверх или вниз.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>Процессы</value></data>
+  <data name="SettingsRecentHistory" xml:space="preserve"><value>Недавняя история</value></data>
+  <data name="SettingsCharts" xml:space="preserve"><value>Графики</value></data>
+  <data name="SettingsGauges" xml:space="preserve"><value>Индикаторы</value></data>
+  <data name="SettingsGaugeStyle" xml:space="preserve"><value>Стиль индикаторов</value></data>
+  <data name="SettingsProcessTraffic" xml:space="preserve"><value>Трафик процессов</value></data>
+  <data name="SettingsResetShortcut" xml:space="preserve"><value>Сбросить сочетание клавиш</value></data>
 </root>

@@ -330,7 +330,7 @@ GPU {11} · {12}
 クリックで固定。上部の値はリアルタイムのままです</value>
   </data>
   <data name="HistoricalRetention" xml:space="preserve">
-    <value>履歴の保持期間</value>
+    <value>最近の履歴の保持期間</value>
   </data>
   <data name="History" xml:space="preserve">
     <value>履歴</value>
@@ -533,7 +533,7 @@ GPU 使用率 0–{1:0.0}%</value>
     <value>{0:0.#} 分前</value>
   </data>
   <data name="MinimizeToTheNotificationArea" xml:space="preserve">
-    <value>通知領域に最小化</value>
+    <value>システム トレイに最小化</value>
   </data>
   <data name="MIPS" xml:space="preserve">
     <value>MIPS</value>
@@ -873,7 +873,7 @@ Windows からモジュールの詳細を取得できません。</value>
     <value>直近 {0} 分を表示</value>
   </data>
   <data name="ShowHideWinMon" xml:space="preserve">
-    <value>WinMon を表示/非表示</value>
+    <value>WinMon を表示または非表示にする</value>
   </data>
   <data name="ShowWinMon" xml:space="preserve">
     <value>WinMon を表示</value>
@@ -1592,7 +1592,7 @@ Windows の正常性状態: {2}</value>
   <data name="SettingsMonitoring" xml:space="preserve"><value>監視</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>設定のセクション</value></data>
   <data name="StartupViewLabel" xml:space="preserve"><value>起動時の表示</value></data>
-  <data name="StartupViewLastUsed" xml:space="preserve"><value>前回使用した表示</value></data>
+  <data name="StartupViewLastUsed" xml:space="preserve"><value>前回使用したビュー</value></data>
   <data name="NetworkAutomatic" xml:space="preserve"><value>自動</value></data>
   <data name="NetworkAutomaticCurrent" xml:space="preserve"><value>自動 — {0}</value></data>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>ネットワーク インターフェイス</value></data>
@@ -1639,7 +1639,7 @@ Windows の正常性状態: {2}</value>
   <data name="GaugePeakShort" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="GaugePeak" xml:space="preserve"><value>ピーク {0:0}%</value></data>
   <data name="GaugePeakValue" xml:space="preserve"><value>ピーク {0}</value></data>
-  <data name="GaugePeakWindow" xml:space="preserve"><value>ピーク期間</value></data>
+  <data name="GaugePeakWindow" xml:space="preserve"><value>メーターのピークマーカー</value></data>
   <data name="GaugePeakWindowMinutes" xml:space="preserve"><value>{0} 分</value></data>
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>ピーク · 過去 {0} 分</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>{0:T} · {1} 秒前</value></data>
@@ -1828,7 +1828,7 @@ Windows の正常性状態: {2}</value>
     <value>グラフの種類ごとにリソース、時間範囲、リソースコントロールを記憶します。リセットは設定の保存時に適用されます。</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
-    <value>グラフの設定をリセット</value>
+    <value>グラフ表示設定をリセット</value>
   </data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>グラフと履歴</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>リソースの変化を時系列で比較します。</value></data>
@@ -2204,7 +2204,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="DetailCpuFans" xml:space="preserve"><value>CPU ファン</value></data>
   <data name="DetailSystemFans" xml:space="preserve"><value>システムファン</value></data>
   <data name="SensorHardwareNote" xml:space="preserve"><value>オプションのセンサーサービスは CPU 温度と対応するファンの回転数を読み取ります。公式の PawnIO は別途インストールしてください。セットアップには管理者権限が必要です。</value></data>
-  <data name="SettingsDevices" xml:space="preserve"><value>デバイス</value></data>
+  <data name="SettingsDevices" xml:space="preserve"><value>監視対象のデバイス</value></data>
   <data name="DevicesNote" xml:space="preserve"><value>リソースゲージとグラフに表示するデバイスを選択します。</value></data>
   <data name="GpuDeviceLabel" xml:space="preserve"><value>グラフィックスプロセッサ</value></data>
   <data name="GpuSelectionNote" xml:space="preserve"><value>自動では最も使用率の高いエンジンを持つGPUを追跡します。プロセスのGPU値はすべてのGPUを対象とします。</value></data>
@@ -2217,7 +2217,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ServicesHardwareNote" xml:space="preserve"><value>CPU、マザーボード、GPU、ドライブで利用可能な測定値を表示します。セットアップには管理者の承認が必要です。PawnIO ドライバーがなければインストールします。</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon は PawnIO をインストールできませんでした。ハードウェアセンサーをもう一度有効にしてください。</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Windows を再起動してから、ハードウェアセンサーをもう一度有効にしてください。</value></data>
-  <data name="ServicesNetworkNote" xml:space="preserve"><value>すべてのネットワークアダプターの送受信を記録します。無効にすると収集は停止しますが、共有サービスはインストールされたままです。</value></data>
+  <data name="ServicesNetworkNote" xml:space="preserve"><value>すべてのネットワークアダプターの送受信を記録します。初回設定には管理者の承認が必要です。無効にすると収集は停止しますが、共有サービスはインストールされたままです。</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>修復</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>削除…</value></data>
   <data name="DetailNoPerformanceLimit" xml:space="preserve"><value>性能制限なし</value></data>
@@ -2230,7 +2230,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
     <value>ハードウェアセンサーをインストール（PawnIO がない場合は含める。管理者の承認が必要）</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
-    <value>WinMon はインストールされましたが、ハードウェアセンサーを有効にできませんでした。再起動が要求された場合は Windows を再起動し、設定 &gt; サービスで再試行してください。</value>
+    <value>WinMon はインストールされましたが、ハードウェアセンサーを有効にできませんでした。再起動が要求された場合は Windows を再起動し、設定 &gt; ハードウェアセンサーで再試行してください。</value>
   </data>
   <data name="ThermalCaptureRuleText" xml:space="preserve"><value>{0} が {1} 秒間</value></data>
   <data name="ThermalCaptureHelp" xml:space="preserve"><value>温度ルールは摂氏を使用し、しきい値以上で発動します。制限ルールは制限が有効な間に発動します。測定値の欠落やセンサーの変更で継続時間がリセットされます。</value></data>
@@ -2245,7 +2245,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>削除</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>指標ごとに最大 {0} 件の対象を設定できます。</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>この指標には同じ対象のルールがすでにあります。</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>ルールが発動すると、グラフに印を付けてレポートを保存します。</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>ルールが発動すると、レポートを保存し、グラフに印を付けます。</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>組み込みトリガー</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>アプリとサービス</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>レポートの設定</value></data>
@@ -2279,4 +2279,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="GaugeDetailsEngine" xml:space="preserve"><value>エンジン</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>仕切りを上下にドラッグすると、メーターの詳細を表示または非表示にできます。仕切りにフォーカスがあるときは上下の矢印キーを使えます。</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>プロセス</value></data>
+  <data name="SettingsRecentHistory" xml:space="preserve"><value>最近の履歴</value></data>
+  <data name="SettingsCharts" xml:space="preserve"><value>グラフ</value></data>
+  <data name="SettingsGauges" xml:space="preserve"><value>メーター</value></data>
+  <data name="SettingsGaugeStyle" xml:space="preserve"><value>メーターのスタイル</value></data>
+  <data name="SettingsProcessTraffic" xml:space="preserve"><value>プロセス別通信</value></data>
+  <data name="SettingsResetShortcut" xml:space="preserve"><value>ショートカットをリセット</value></data>
 </root>

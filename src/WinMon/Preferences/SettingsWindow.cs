@@ -27,9 +27,10 @@ internal enum SettingsSection
 {
     General,
     Appearance,
-    Monitoring,
     Devices,
-    Services,
+    Monitoring,
+    HardwareSensors,
+    ProcessTraffic,
     AutomaticCaptures,
     Updates
 }
@@ -162,7 +163,7 @@ public sealed class SettingsWindow : Window
     private readonly ListBox _navigation = new()
         { BorderThickness = new Thickness(0), Background = Brushes.Transparent };
 
-    private const double DesignedHeight = 640;
+    internal const double DesignedHeight = 768;
 
     private readonly ScrollViewer _page = new()
     {
@@ -172,8 +173,7 @@ public sealed class SettingsWindow : Window
 
     private readonly List<(SettingsSection Section, string Label, Geometry Icon, FrameworkElement Page)> _pages = [];
 
-    private readonly TextBlock _captureState =
-        new() { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+    private readonly Dictionary<SettingsSection, Action<string>> _setNavigationStatus = [];
 
     private readonly TextBlock _lastChecked = new();
     private Button? _saveButton;
@@ -181,7 +181,6 @@ public sealed class SettingsWindow : Window
 
     private static readonly Geometry Monitoring = Geometry.Parse("M 1,9 L 4,9 L 6,3 L 9,13 L 11,7 L 15,7");
     private static readonly Geometry DevicesIcon = Geometry.Parse("M 1,2 L 15,2 L 15,11 L 1,11 Z M 6,11 L 6,14 M 10,11 L 10,14 M 4,14 L 12,14");
-
     private static readonly Geometry NetworkIcon = Geometry.Parse(
         "M 5,1 L 11,1 L 11,5 L 5,5 Z M 8,5 L 8,8 M 3,8 L 13,8 M 3,8 L 3,11 M 13,8 L 13,11 M 1,11 L 5,11 L 5,15 L 1,15 Z M 11,11 L 15,11 L 15,15 L 11,15 Z");
 
@@ -380,11 +379,11 @@ public sealed class SettingsWindow : Window
             preferences.CpuTemperatureMonitoringEnabled);
         _cpuTemperatureMonitoringCheckBox.IsEnabled = SensorSetupBroker.Supported;
         _cpuTemperatureMonitoringStatus.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+        AutomationProperties.SetLiveSetting(_cpuTemperatureMonitoringStatus, AutomationLiveSetting.Polite);
         _repairCpuTemperatureMonitoringButton = new Button { Content = Strings.CpuTemperatureMonitoringRepair, MinWidth = 180, Margin = new Thickness(0, 4, 0, 0) };
         _repairCpuTemperatureMonitoringButton.Click += async (_, _) => await ChangeCpuTemperatureMonitoringAsync(true);
         _removeCpuTemperatureServiceButton = new Button { Content = Strings.CpuTemperatureMonitoringRemove, MinWidth = 220, Margin = new Thickness(0, 4, 0, 0) };
         _removeCpuTemperatureServiceButton.Click += async (_, _) => await RemoveCpuTemperatureServiceAsync();
-        ShowCpuTemperatureMonitoringStatus(_cpuTemperatureMonitoringState);
         _processNetworkMonitoringCheckBox.IsEnabled = NetworkSetupBroker.Supported;
         _processNetworkMonitoringStatus.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         AutomationProperties.SetLiveSetting(_processNetworkMonitoringStatus, AutomationLiveSetting.Polite);
@@ -405,7 +404,6 @@ public sealed class SettingsWindow : Window
         };
         _removeNetworkMonitoringServiceButton.SetResourceReference(BackgroundProperty, "Raised");
         _removeNetworkMonitoringServiceButton.Click += RemoveNetworkMonitoringServiceButton_Click;
-        ShowNetworkMonitoringStatus(_networkMonitoringState);
         _minimizeToTrayCheckBox = CreateCheckBox(Strings.MinimizeToTheNotificationArea, preferences.MinimizeToTray);
         _startupCheckBox = CreateCheckBox(Strings.StartWinMonWhenISignIn, preferences.StartWithWindows);
         _automaticUpdateCheckBox =
@@ -440,15 +438,18 @@ public sealed class SettingsWindow : Window
 
         _pages.Add((SettingsSection.General, Strings.SettingsGeneral, ButtonIcon.Settings, CreateGeneralPage()));
         _pages.Add((SettingsSection.Appearance, Strings.Appearance, AppearanceIcon, CreateAppearancePage()));
-        _pages.Add((SettingsSection.Monitoring, Strings.SettingsMonitoring, Monitoring, CreateMonitoringPage()));
         _pages.Add((SettingsSection.Devices, Strings.SettingsDevices, DevicesIcon, CreateDevicesPage()));
-        _pages.Add((SettingsSection.Services, Strings.Services, NetworkIcon, CreateServicesPage()));
+        _pages.Add((SettingsSection.Monitoring, Strings.SettingsHistory, ButtonIcon.History, CreateHistoryPage()));
+        _pages.Add((SettingsSection.HardwareSensors, Strings.ServicesHardwareHeading, Monitoring, CreateHardwareSensorsPage()));
+        _pages.Add((SettingsSection.ProcessTraffic, Strings.SettingsProcessTraffic, NetworkIcon, CreateProcessTrafficPage()));
         _pages.Add((SettingsSection.AutomaticCaptures, Strings.AutoCaptureHeading, Capture, CreateCapturePage()));
         // Store builds update through the Store, so they have no Updates section.
         if (UpdatePolicy.GitHubUpdatesEnabled)
             _pages.Add((SettingsSection.Updates, Strings.Updates, ButtonIcon.Live,
                 CreateUpdatesPage(checkForUpdates, lastUpdateCheck)));
         foreach (var page in _pages) _navigation.Items.Add(CreateNavItem(page.Section, page.Label, page.Icon));
+        ShowCpuTemperatureMonitoringStatus(_cpuTemperatureMonitoringState);
+        ShowNetworkMonitoringStatus(_networkMonitoringState);
         _navigation.SelectionChanged += (_, _) =>
         {
             if (_navigation.SelectedIndex < 0) return;
@@ -457,7 +458,6 @@ public sealed class SettingsWindow : Window
         };
         _navigation.SelectedIndex = 0;
         AutomationProperties.SetName(_navigation, Strings.SettingsSections);
-        // Labels trim instead of scrolling sideways.
         ScrollViewer.SetHorizontalScrollBarVisibility(_navigation, ScrollBarVisibility.Disabled);
         PreviewKeyDown += OnSectionKeyDown;
 
@@ -940,41 +940,62 @@ public sealed class SettingsWindow : Window
         content.Children.Add(path);
         var item = new ListBoxItem { Content = content };
         path.SetBinding(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = item });
-        if (section == SettingsSection.AutomaticCaptures)
+        if (section is SettingsSection.HardwareSensors or SettingsSection.ProcessTraffic or SettingsSection.AutomaticCaptures)
         {
-            DockPanel.SetDock(_captureState, Dock.Right);
-            content.Children.Add(_captureState);
-            AutoCapture.EnabledChanged += ShowCaptureState;
-            item.Selected += (_, _) => ShowCaptureState(AutoCapture.IsOn);
-            item.Unselected += (_, _) => ShowCaptureState(AutoCapture.IsOn);
+            var status = new TextBlock
+            {
+                FontSize = 11, MaxWidth = 78, TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0)
+            };
+            DockPanel.SetDock(status, Dock.Right);
+            content.Children.Add(status);
+            _setNavigationStatus.Add(section, ShowStatus);
+            item.Selected += (_, _) => UpdateStatusColor();
+            item.Unselected += (_, _) => UpdateStatusColor();
+            if (section == SettingsSection.AutomaticCaptures)
+            {
+                AutoCapture.EnabledChanged += enabled => ShowStatus(enabled ? Strings.SettingsOn : Strings.SettingsOff);
+                ShowStatus(AutoCapture.IsOn ? Strings.SettingsOn : Strings.SettingsOff);
+            }
+            else
+            {
+                ShowStatus(Strings.SettingsOff);
+            }
+
+            void ShowStatus(string value)
+            {
+                status.Text = value;
+                UpdateStatusColor();
+                AutomationProperties.SetName(item, $"{label}, {value}");
+            }
+
+            void UpdateStatusColor() => status.SetResourceReference(TextBlock.ForegroundProperty,
+                item.IsSelected ? "SelectedText" : status.Text == Strings.SettingsOn ? "Accent" : "Muted");
+        }
+        else
+        {
+            AutomationProperties.SetName(item, label);
         }
 
         var labelBlock = new TextBlock
         {
-            Text = label, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis
+            Text = label, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap
         };
         labelBlock.SetBinding(TextBlock.ForegroundProperty, new Binding(nameof(Foreground)) { Source = item });
         content.Children.Add(labelBlock);
         item.SetResourceReference(StyleProperty, "SettingsNavItem");
-        AutomationProperties.SetName(item, label);
-        if (section == SettingsSection.AutomaticCaptures) ShowCaptureState(AutoCapture.IsOn);
         return item;
+    }
 
-        void ShowCaptureState(bool on)
-        {
-            _captureState.Text = on ? Strings.SettingsOn : Strings.SettingsOff;
-            _captureState.SetResourceReference(TextBlock.ForegroundProperty,
-                item.IsSelected ? "SelectedText" : on ? "Accent" : "Muted");
-            AutomationProperties.SetName(item, $"{label}, {_captureState.Text}");
-        }
+    private void SetNavigationStatus(SettingsSection section, string? value)
+    {
+        if (value is not null) _setNavigationStatus[section](value);
     }
 
     private StackPanel CreateGeneralPage()
     {
         var page = Page(Strings.SettingsGeneral);
-        page.Children.Add(Field(Strings.Language, LanguageSelector));
-        page.Children.Add(Note(Strings.LanguageApplyNote));
-        page.Children.Add(CreateHeading(Strings.SettingsStartupAndTray));
+        page.Children.Add(CreateHeading(Strings.SettingsStartupAndTray, true));
         if (_startupAvailability != StartupAvailability.Unavailable) page.Children.Add(_startupCheckBox);
         // Only Windows can undo these, so the box shows the state without offering to change it.
         if (_startupAvailability is StartupAvailability.TurnedOffInWindows or StartupAvailability.ManagedByPolicy)
@@ -993,7 +1014,7 @@ public sealed class SettingsWindow : Window
         page.Children.Add(Field(Strings.ShowHideWinMon, _shortcutBox));
         var resetButton = new Button
         {
-            Content = Strings.Default, MinWidth = 70, Margin = new Thickness(12, 4, 0, 0),
+            Content = Strings.SettingsResetShortcut, MinWidth = 70, Margin = new Thickness(12, 4, 0, 0),
             VerticalAlignment = VerticalAlignment.Top
         };
         ButtonIcon.SetData(resetButton, ButtonIcon.Live);
@@ -1006,17 +1027,37 @@ public sealed class SettingsWindow : Window
         statusRow.Children.Add(resetButton);
         statusRow.Children.Add(_shortcutStatus);
         page.Children.Add(statusRow);
+        var language = Field(Strings.Language, LanguageSelector);
+        language.Margin = new Thickness(0, 16, 0, 3);
+        page.Children.Add(language);
+        page.Children.Add(Note(Strings.LanguageApplyNote));
         return page;
     }
 
     private StackPanel CreateAppearancePage()
     {
         var page = Page(Strings.Appearance);
-        // Keep the unit selector and the complete preview visible at the designed dialog height.
         page.Margin = new Thickness(26, 4, 26, 4);
         page.Children.Add(Field(Strings.Theme, _themeSelector));
+        ResetChartPreferencesButton.Content = Strings.ResetChartPreferences;
+        ResetChartPreferencesButton.ToolTip = Strings.ChartPreferencesNote;
+        ToolTipService.SetShowOnDisabled(ResetChartPreferencesButton, true);
+        AutomationProperties.SetHelpText(ResetChartPreferencesButton, Strings.ChartPreferencesNote);
+        ResetChartPreferencesButton.Click += (_, _) =>
+        {
+            ResetChartPreferencesRequested = true;
+            ResetChartPreferencesButton.IsEnabled = false;
+        };
+        var charts = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+        DockPanel.SetDock(ResetChartPreferencesButton, Dock.Right);
+        charts.Children.Add(ResetChartPreferencesButton);
+        charts.Children.Add(CreateHeading(Strings.SettingsCharts, true));
+        page.Children.Add(charts);
         page.Children.Add(Field(Strings.ChartPalette, _paletteSelector));
-        page.Children.Add(Field(Strings.ResourceGauges, _gaugeSelector));
+        page.Children.Add(CreateHeading(Strings.SettingsGauges));
+        page.Children.Add(Field(Strings.SettingsGaugeStyle, _gaugeSelector));
+        page.Children.Add(Field(Strings.GaugePeakWindow, _gaugePeakWindowSelector));
+        page.Children.Add(Field(Strings.TemperatureUnit, _temperatureUnitSelector));
         page.Children.Add(new PreviewHost
         {
             Child = _appearancePreview, Margin = new Thickness(0, 8, 0, 4)
@@ -1024,13 +1065,15 @@ public sealed class SettingsWindow : Window
         return page;
     }
 
-    private StackPanel CreateMonitoringPage()
+    private StackPanel CreateHistoryPage()
     {
-        var page = Page(Strings.SettingsMonitoring);
+        var page = Page(Strings.SettingsHistory);
+        page.Children.Add(CreateHeading(Strings.SettingsRecentHistory, true));
         page.Children.Add(Field(Strings.HistoricalRetention, _retentionSelector));
         page.Children.Add(Note(Strings.SettingsRetentionNote));
         page.Children.Add(_keepHistoryCheckBox);
         page.Children.Add(Note(Strings.KeepHistoryAcrossRestartsNote));
+        page.Children.Add(CreateHeading(Strings.FlightRecorderLongerTrends));
         ClearResourceTrendsButton.Content = Strings.ClearResourceTrends;
         ClearResourceTrendsButton.HorizontalAlignment = HorizontalAlignment.Left;
         ClearResourceTrendsButton.ToolTip = Strings.KeepResourceTrendsNote;
@@ -1042,26 +1085,6 @@ public sealed class SettingsWindow : Window
         trends.Children.Add(ClearResourceTrendsButton);
         page.Children.Add(trends);
         page.Children.Add(Note(Strings.KeepResourceTrendsNote));
-        ResetChartPreferencesButton.Content = Strings.ResetChartPreferences;
-        ResetChartPreferencesButton.HorizontalAlignment = HorizontalAlignment.Left;
-        ResetChartPreferencesButton.ToolTip = Strings.ChartPreferencesNote;
-        AutomationProperties.SetHelpText(ResetChartPreferencesButton, Strings.ChartPreferencesNote);
-        ResetChartPreferencesButton.Click += (_, _) =>
-        {
-            ResetChartPreferencesRequested = true;
-            ResetChartPreferencesButton.IsEnabled = false;
-        };
-        var chartHeading = new DockPanel { Margin = new Thickness(0, 8, 0, 4) };
-        DockPanel.SetDock(ResetChartPreferencesButton, Dock.Right);
-        chartHeading.Children.Add(ResetChartPreferencesButton);
-        var chartTitle = CreateHeading(Strings.ChartPreferences, true);
-        chartTitle.TextWrapping = TextWrapping.Wrap;
-        chartHeading.Children.Add(chartTitle);
-        page.Children.Add(chartHeading);
-        page.Children.Add(Note(Strings.ChartPreferencesNote));
-        page.Children.Add(CreateHeading(Strings.ResourceGauges));
-        page.Children.Add(Field(Strings.GaugePeakWindow, _gaugePeakWindowSelector));
-        page.Children.Add(Field(Strings.TemperatureUnit, _temperatureUnitSelector));
         return page;
     }
 
@@ -1118,12 +1141,19 @@ public sealed class SettingsWindow : Window
         return page;
     }
 
-    private StackPanel CreateServicesPage()
+    private StackPanel CreateHardwareSensorsPage()
     {
-        var page = Page(Strings.Services);
-        page.Children.Add(new ServicesSettings(SensorSetupBroker.Supported,
+        var page = Page(Strings.ServicesHardwareHeading);
+        page.Children.Add(new ServicesSettings(SensorSetupBroker.Supported, Strings.ServicesHardwareNote,
             _cpuTemperatureMonitoringCheckBox, _cpuTemperatureMonitoringStatus,
-            _repairCpuTemperatureMonitoringButton, _removeCpuTemperatureServiceButton,
+            _repairCpuTemperatureMonitoringButton, _removeCpuTemperatureServiceButton));
+        return page;
+    }
+
+    private StackPanel CreateProcessTrafficPage()
+    {
+        var page = Page(Strings.SettingsProcessTraffic);
+        page.Children.Add(new ServicesSettings(NetworkSetupBroker.Supported, Strings.ServicesNetworkNote,
             _processNetworkMonitoringCheckBox, _processNetworkMonitoringStatus,
             _repairNetworkMonitoringButton, _removeNetworkMonitoringServiceButton));
         return page;
@@ -1226,7 +1256,7 @@ public sealed class SettingsWindow : Window
             header.Children.Add(headerControl);
         }
 
-        var heading = new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeights.SemiBold };
+        var heading = new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
         heading.SetResourceReference(TextBlock.ForegroundProperty, "Text");
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
         header.Children.Add(heading);
@@ -1288,7 +1318,7 @@ public sealed class SettingsWindow : Window
         {
             Text = label,
             VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = control is ComboBox ? TextTrimming.CharacterEllipsis : TextTrimming.None,
+            TextWrapping = TextWrapping.Wrap,
             Margin = control is ComboBox ? new Thickness(0, 0, 8, 0) : new Thickness()
         };
         text.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
@@ -1382,7 +1412,13 @@ public sealed class SettingsWindow : Window
         if (_serviceSaveCancelled) return;
         var sensorsApplied = cpuTemperatureMonitoringEnabled == _cpuTemperatureMonitoringEnabledAtOpen ||
             await ChangeCpuTemperatureMonitoringAsync(cpuTemperatureMonitoringEnabled);
-        if (_serviceSaveCancelled || !networkApplied || !sensorsApplied) return;
+        if (_serviceSaveCancelled || !sensorsApplied) return;
+        if (!networkApplied)
+        {
+            ShowSection(SettingsSection.ProcessTraffic);
+            _processNetworkMonitoringCheckBox.Focus();
+            return;
+        }
 
         Result = ApplySettings(_initialPreferences, new MonitorPreferences
         {
@@ -1446,7 +1482,7 @@ public sealed class SettingsWindow : Window
 
     private async Task<bool> ChangeNetworkMonitoringAsync(bool enabled)
     {
-        ShowSection(SettingsSection.Services);
+        ShowSection(SettingsSection.ProcessTraffic);
         if (!NetworkSetupBroker.Supported || _changeNetworkMonitoring is null)
         {
             ShowNetworkMonitoringStatus(NetworkSetupBroker.Supported
@@ -1595,24 +1631,30 @@ public sealed class SettingsWindow : Window
             NetworkMonitoringState.StoreUnavailable => Strings.NetworkProcessMonitoringStoreUnavailable,
             _ => Strings.NetworkProcessMonitoringFailed
         };
+        SetNavigationStatus(SettingsSection.ProcessTraffic, state switch
+        {
+            NetworkMonitoringState.Disabled => Strings.SettingsOff,
+            NetworkMonitoringState.Active or NetworkMonitoringState.WarmingUp or NetworkMonitoringState.Incomplete => Strings.SettingsOn,
+            NetworkMonitoringState.Enabling or NetworkMonitoringState.Cancelled => null,
+            _ => Strings.Unavailable
+        });
         UpdateRepairButton();
     }
 
     /// <summary>Updates the displayed service state when the controller changes it while Settings is open.</summary>
     internal void RefreshNetworkMonitoringState(NetworkMonitoringState state)
     {
-        if (!_networkMonitoringBusy) ShowNetworkMonitoringStatus(state);
+        if (NetworkSetupBroker.Supported && !_networkMonitoringBusy) ShowNetworkMonitoringStatus(state);
     }
 
-    // CPU sensor status is surfaced by the readout; this hook keeps Settings observers safe while the dialog is open.
     internal void RefreshCpuTemperatureMonitoringState(SensorMonitoringState state)
     {
-        if (!_cpuTemperatureMonitoringBusy) ShowCpuTemperatureMonitoringStatus(state);
+        if (SensorSetupBroker.Supported && !_cpuTemperatureMonitoringBusy) ShowCpuTemperatureMonitoringStatus(state);
     }
 
     private async Task<bool> ChangeCpuTemperatureMonitoringAsync(bool enabled)
     {
-        ShowSection(SettingsSection.Services);
+        ShowSection(SettingsSection.HardwareSensors);
         if (_cpuTemperatureMonitoringBusy) return false;
         if (_changeCpuTemperatureMonitoring is null || !SensorSetupBroker.Supported)
         {
@@ -1741,6 +1783,13 @@ public sealed class SettingsWindow : Window
             SensorMonitoringState.RestartRequired => Strings.SensorPawnIoRestartRequired,
             _ => Strings.CpuTemperatureMonitoringFailed
         };
+        SetNavigationStatus(SettingsSection.HardwareSensors, state switch
+        {
+            SensorMonitoringState.Disabled => Strings.SettingsOff,
+            SensorMonitoringState.Active or SensorMonitoringState.Starting => Strings.SettingsOn,
+            SensorMonitoringState.Enabling or SensorMonitoringState.Cancelled => null,
+            _ => Strings.Unavailable
+        });
         UpdateCpuTemperatureMonitoringButtons();
     }
 

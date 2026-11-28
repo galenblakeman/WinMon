@@ -39,3 +39,11 @@ Later the same day, the Appearance section had grown to need 28 DIPs of scrollin
 
 - The window is 780 DIPs wide rather than 760, and the sidebar 216 rather than 196, so "Automatic captures" and its On/Off state fit without trimming in English.
 - Option B, top tabs in a 500-DIP window, was rejected because the automatic captures section still had to scroll.
+
+## 2026-11-28 labels and navigation
+
+The sidebar now runs General, Appearance, Monitored devices, History, Hardware sensors, Process traffic, Automatic captures, and Updates in desktop builds. Store updates through Microsoft Store. History groups the detailed retention and restart options under Recent history and the seven-day archive under Longer trends. Appearance puts chart and gauge display controls together, including chart reset, the gauge peak marker and temperature units. General starts with startup and system tray settings, followed by the global shortcut and language.
+
+What landed includes wrapping sidebar and field labels, six new translated strings, and a designed height of 768 DIPs to keep the expanded Appearance controls and preview together. Shorter work areas cap the height and keep page scrolling. Theme is a single labeled selector, with separate headings for Charts and Gauges.
+
+Hardware sensors and Process traffic use independent sidebar indicators. They show On when the service reports collection or initialization, Off when disabled, and Unavailable when setup, recovery or edition support prevents collection. Checking a box stages an edit. Save opens the relevant page during setup and returns to the page with any remaining error. The Microsoft Store build shows the optional services as unavailable with an explanation on each page.

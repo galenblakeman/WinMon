@@ -617,7 +617,7 @@
         <Style x:Key="SettingsNavItem" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource Text}" />
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="Height" Value="40" />
+            <Setter Property="MinHeight" Value="40" />
             <Setter Property="Margin" Value="0,1" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -628,7 +628,7 @@
                         <Grid>
                             <Border
                                 x:Name="Body"
-                                Padding="12,0"
+                                Padding="12,6"
                                 Background="Transparent"
                                 CornerRadius="4">
                                 <ContentPresenter VerticalAlignment="Center" />

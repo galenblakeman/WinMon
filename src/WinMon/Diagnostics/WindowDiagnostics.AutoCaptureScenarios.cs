@@ -256,7 +256,7 @@ internal sealed partial class WindowDiagnostics
                     settings.UpdateLayout();
                     await CaptureGalleryWindowAsync(settings, Path.Combine(output, "settings-capture-report-options-" + theme + ".png"), cancellationToken);
                 }
-                if (section == SettingsSection.Services)
+                if (section == SettingsSection.ProcessTraffic)
                 {
                     settings.RemoveNetworkMonitoringServiceButton.BringIntoView();
                     settings.UpdateLayout();

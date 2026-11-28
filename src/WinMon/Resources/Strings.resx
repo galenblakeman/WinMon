@@ -330,7 +330,7 @@ GPU {11} · {12}
 Click to hold; top readouts stay live</value>
   </data>
   <data name="HistoricalRetention" xml:space="preserve">
-    <value>Historical retention</value>
+    <value>Keep recent history for</value>
   </data>
   <data name="History" xml:space="preserve">
     <value>History</value>
@@ -533,7 +533,7 @@ Memory specifications and slot counts reflect firmware reports.</value>
     <value>{0:0.#} min ago</value>
   </data>
   <data name="MinimizeToTheNotificationArea" xml:space="preserve">
-    <value>Minimize to the notification area</value>
+    <value>Minimize to system tray</value>
   </data>
   <data name="MIPS" xml:space="preserve">
     <value>MIPS</value>
@@ -873,7 +873,7 @@ Active time and read/write throughput.</value>
     <value>Show the last {0} minutes</value>
   </data>
   <data name="ShowHideWinMon" xml:space="preserve">
-    <value>Show/hide WinMon</value>
+    <value>Show or hide WinMon</value>
   </data>
   <data name="ShowWinMon" xml:space="preserve">
     <value>Show WinMon</value>
@@ -1591,8 +1591,8 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="SettingsGeneral" xml:space="preserve"><value>General</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>Monitoring</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Settings sections</value></data>
-  <data name="StartupViewLabel" xml:space="preserve"><value>Startup view</value></data>
-  <data name="StartupViewLastUsed" xml:space="preserve"><value>Last used</value></data>
+  <data name="StartupViewLabel" xml:space="preserve"><value>View at startup</value></data>
+  <data name="StartupViewLastUsed" xml:space="preserve"><value>Last used view</value></data>
   <data name="NetworkAutomatic" xml:space="preserve"><value>Automatic</value></data>
   <data name="NetworkAutomaticCurrent" xml:space="preserve"><value>Automatic — {0}</value></data>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Network interface</value></data>
@@ -1639,7 +1639,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GaugePeakShort" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="GaugePeak" xml:space="preserve"><value>Peak {0:0}%</value></data>
   <data name="GaugePeakValue" xml:space="preserve"><value>Peak {0}</value></data>
-  <data name="GaugePeakWindow" xml:space="preserve"><value>Peak window</value></data>
+  <data name="GaugePeakWindow" xml:space="preserve"><value>Gauge peak marker</value></data>
   <data name="GaugePeakWindowMinutes" xml:space="preserve"><value>{0} min</value></data>
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>Peak · last {0} min</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>At {0:T} · {1} seconds ago</value></data>
@@ -1858,7 +1858,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
     <value>Each chart type remembers its resources, time range and resource controls. Reset takes effect when you save Settings.</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
-    <value>Reset chart preferences</value>
+    <value>Reset chart view settings</value>
   </data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>Charts and history</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Compare resources over time.</value></data>
@@ -2182,7 +2182,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="CliCrashNotResponding" xml:space="preserve"><value>Not responding</value></data>
   <data name="CliCrashCoverage" xml:space="preserve"><value>Application log: {0}; event cap reached: {1}; oldest retained event: {2}</value></data>
   <data name="CliCrashUnknown" xml:space="preserve"><value>unknown</value></data>
-  <data name="TemperatureUnit" xml:space="preserve"><value>Temperature unit</value></data>
+  <data name="TemperatureUnit" xml:space="preserve"><value>Temperature units</value></data>
   <data name="TemperatureCelsius" xml:space="preserve"><value>Celsius (°C)</value></data>
   <data name="TemperatureFahrenheit" xml:space="preserve"><value>Fahrenheit (°F)</value></data>
   <data name="PerformanceLimited" xml:space="preserve"><value>Performance limited</value></data>
@@ -2241,7 +2241,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="DetailCpuFans" xml:space="preserve"><value>CPU fans</value></data>
   <data name="DetailSystemFans" xml:space="preserve"><value>System fans</value></data>
   <data name="SensorHardwareNote" xml:space="preserve"><value>The optional local sensor service reads CPU temperature and supported fan speeds. Install official PawnIO separately. Service setup requires administrator approval.</value></data>
-  <data name="SettingsDevices" xml:space="preserve"><value>Devices</value></data>
+  <data name="SettingsDevices" xml:space="preserve"><value>Monitored devices</value></data>
   <data name="DevicesNote" xml:space="preserve"><value>Choose the devices shown in resource gauges and charts.</value></data>
   <data name="GpuDeviceLabel" xml:space="preserve"><value>Graphics processor</value></data>
   <data name="GpuSelectionNote" xml:space="preserve"><value>Automatic follows the GPU with the busiest engine. Process GPU readings cover all GPUs.</value></data>
@@ -2254,7 +2254,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Show supported CPU, motherboard, GPU and drive readings. Setup requires administrator approval and installs the PawnIO driver if needed.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon couldn’t install PawnIO. Try enabling hardware sensors again.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Restart Windows, then enable hardware sensors again.</value></data>
-  <data name="ServicesNetworkNote" xml:space="preserve"><value>Send and receive activity across all network adapters. Disabling stops collection but leaves the shared service installed.</value></data>
+  <data name="ServicesNetworkNote" xml:space="preserve"><value>Send and receive activity across all network adapters. First-time setup requires administrator approval. Disabling stops collection but leaves the shared service installed.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>Repair</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>Remove…</value></data>
   <data name="DetailNoPerformanceLimit" xml:space="preserve"><value>No performance limit</value></data>
@@ -2267,7 +2267,7 @@ Restoring throttling also failed: {1}</value></data>
     <value>Install hardware sensors, including PawnIO if missing (requires administrator approval)</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
-    <value>WinMon was installed, but hardware sensors could not be enabled. If a restart is requested, restart Windows, then try again in Settings &gt; Services.</value>
+    <value>WinMon was installed, but hardware sensors could not be enabled. If a restart is requested, restart Windows, then try again in Settings &gt; Hardware sensors.</value>
   </data>
   <data name="ThermalCaptureRuleText" xml:space="preserve"><value>{0} for {1} s</value></data>
   <data name="ThermalCaptureHelp" xml:space="preserve"><value>Temperature rules use Celsius and trigger at or above the threshold. Limit rules trigger while the reported limit is active. Missing readings and sensor changes reset the duration.</value></data>
@@ -2282,7 +2282,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Remove</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>Up to {0} targets per metric.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>This metric already has a rule for that target.</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Mark the chart and save a report when a rule triggers.</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Save a report and mark the chart when a rule triggers.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Built-in triggers</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>Apps &amp; services</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Report options</value></data>
@@ -2316,4 +2316,10 @@ Restoring throttling also failed: {1}</value></data>
   <data name="GaugeDetailsEngine" xml:space="preserve"><value>Engine</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>Drag the divider up or down to hide or show meter details. With focus on the divider, use the Up or Down arrow keys.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>Processes</value></data>
+  <data name="SettingsRecentHistory" xml:space="preserve"><value>Recent history</value></data>
+  <data name="SettingsCharts" xml:space="preserve"><value>Charts</value></data>
+  <data name="SettingsGauges" xml:space="preserve"><value>Gauges</value></data>
+  <data name="SettingsGaugeStyle" xml:space="preserve"><value>Gauge style</value></data>
+  <data name="SettingsProcessTraffic" xml:space="preserve"><value>Process traffic</value></data>
+  <data name="SettingsResetShortcut" xml:space="preserve"><value>Reset shortcut</value></data>
 </root>

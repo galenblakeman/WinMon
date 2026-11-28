@@ -25,7 +25,7 @@ public partial class MainWindow
     {
         ConnectionView.TrafficSettingsRequested += () =>
         {
-            _lastSettingsSection = SettingsSection.Services;
+            _lastSettingsSection = SettingsSection.ProcessTraffic;
             OnSettings(this, new RoutedEventArgs());
         };
         ConnectionView.CanShowInProcesses = process =>

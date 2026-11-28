@@ -330,7 +330,7 @@ GPU {11} · {12}
 Cliquez pour figer ; les valeurs du haut restent en direct</value>
   </data>
   <data name="HistoricalRetention" xml:space="preserve">
-    <value>Conservation de l’historique</value>
+    <value>Conserver l’historique récent pendant</value>
   </data>
   <data name="History" xml:space="preserve">
     <value>Historique</value>
@@ -873,7 +873,7 @@ Temps d’activité et débit de lecture/écriture.</value>
     <value>Afficher les {0} dernières minutes</value>
   </data>
   <data name="ShowHideWinMon" xml:space="preserve">
-    <value>Afficher/masquer WinMon</value>
+    <value>Afficher ou masquer WinMon</value>
   </data>
   <data name="ShowWinMon" xml:space="preserve">
     <value>Afficher WinMon</value>
@@ -1592,7 +1592,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="SettingsMonitoring" xml:space="preserve"><value>Surveillance</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Sections des paramètres</value></data>
   <data name="StartupViewLabel" xml:space="preserve"><value>Vue au démarrage</value></data>
-  <data name="StartupViewLastUsed" xml:space="preserve"><value>Dernière utilisée</value></data>
+  <data name="StartupViewLastUsed" xml:space="preserve"><value>Dernière vue utilisée</value></data>
   <data name="NetworkAutomatic" xml:space="preserve"><value>Automatique</value></data>
   <data name="NetworkAutomaticCurrent" xml:space="preserve"><value>Automatique — {0}</value></data>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Interface réseau</value></data>
@@ -1639,7 +1639,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="GaugePeakShort" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="GaugePeak" xml:space="preserve"><value>Pic {0:0}%</value></data>
   <data name="GaugePeakValue" xml:space="preserve"><value>Pic {0}</value></data>
-  <data name="GaugePeakWindow" xml:space="preserve"><value>Fenêtre du pic</value></data>
+  <data name="GaugePeakWindow" xml:space="preserve"><value>Repère de pic des jauges</value></data>
   <data name="GaugePeakWindowMinutes" xml:space="preserve"><value>{0} min</value></data>
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>Pic · {0} min</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>À {0:T} · il y a {1} secondes</value></data>
@@ -1837,7 +1837,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
     <value>Chaque type de graphique mémorise ses ressources, sa période et ses commandes de ressources. La réinitialisation prend effet lors de la sauvegarde des paramètres.</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
-    <value>Réinitialiser les préférences des graphiques</value>
+    <value>Réinitialiser l’affichage des graphiques</value>
   </data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>Graphiques et historique</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Comparez les ressources au fil du temps.</value></data>
@@ -2157,7 +2157,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="CliCrashDays" xml:space="preserve"><value>Nombre de jours à examiner (1–90).</value></data>
   <data name="CliCrashDaysRange" xml:space="preserve"><value>--days doit être compris entre 1 et 90.</value></data>
   <data name="CliCrashApplication" xml:space="preserve"><value>Application</value></data><data name="CliCrashFailure" xml:space="preserve"><value>Défaillance</value></data><data name="CliCrashCount" xml:space="preserve"><value>Nombre</value></data><data name="CliCrashLatestUtc" xml:space="preserve"><value>Dernier (UTC)</value></data><data name="CliCrashNotResponding" xml:space="preserve"><value>Ne répond pas</value></data><data name="CliCrashCoverage" xml:space="preserve"><value>Journal des applications : {0}; limite d’événements atteinte : {1}; événement conservé le plus ancien : {2}</value></data><data name="CliCrashUnknown" xml:space="preserve"><value>inconnu</value></data>
-  <data name="TemperatureUnit" xml:space="preserve"><value>Unité de température</value></data>
+  <data name="TemperatureUnit" xml:space="preserve"><value>Unités de température</value></data>
   <data name="TemperatureCelsius" xml:space="preserve"><value>Celsius (°C)</value></data>
   <data name="TemperatureFahrenheit" xml:space="preserve"><value>Fahrenheit (°F)</value></data>
   <data name="PerformanceLimited" xml:space="preserve"><value>Performances limitées</value></data>
@@ -2216,7 +2216,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="DetailCpuFans" xml:space="preserve"><value>Ventilateurs du processeur</value></data>
   <data name="DetailSystemFans" xml:space="preserve"><value>Ventilateurs système</value></data>
   <data name="SensorHardwareNote" xml:space="preserve"><value>Le service de capteurs facultatif lit la température du processeur et la vitesse des ventilateurs compatibles. Installez séparément le pilote PawnIO officiel. La configuration nécessite des droits d’administrateur.</value></data>
-  <data name="SettingsDevices" xml:space="preserve"><value>Périphériques</value></data>
+  <data name="SettingsDevices" xml:space="preserve"><value>Appareils surveillés</value></data>
   <data name="DevicesNote" xml:space="preserve"><value>Choisissez les périphériques des jauges et graphiques de ressources.</value></data>
   <data name="GpuDeviceLabel" xml:space="preserve"><value>Processeur graphique</value></data>
   <data name="GpuSelectionNote" xml:space="preserve"><value>Automatique suit le GPU dont le moteur est le plus sollicité. Les mesures GPU des processus couvrent tous les GPU.</value></data>
@@ -2229,7 +2229,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Affiche les mesures disponibles pour le processeur, la carte mère, le GPU et les disques. La configuration requiert une autorisation administrative et installe le pilote PawnIO au besoin.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon n’a pas pu installer PawnIO. Réessayez d’activer les capteurs matériels.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Redémarrez Windows, puis réactivez les capteurs matériels.</value></data>
-  <data name="ServicesNetworkNote" xml:space="preserve"><value>Activité d’envoi et de réception sur toutes les cartes réseau. La désactivation arrête la collecte mais conserve le service partagé installé.</value></data>
+  <data name="ServicesNetworkNote" xml:space="preserve"><value>Activité d’envoi et de réception sur toutes les cartes réseau. La configuration initiale nécessite une autorisation administrateur. La désactivation arrête la collecte mais conserve le service partagé installé.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>Réparer</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>Supprimer…</value></data>
   <data name="DetailNoPerformanceLimit" xml:space="preserve"><value>Aucune limitation de performance</value></data>
@@ -2242,7 +2242,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
     <value>Installer les capteurs matériels, avec PawnIO si absent (approbation administrateur requise)</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
-    <value>WinMon a été installé, mais impossible de démarrer les capteurs matériels. Si un redémarrage est demandé, redémarrez Windows, puis réessayez dans Paramètres &gt; Services.</value>
+    <value>WinMon a été installé, mais impossible de démarrer les capteurs matériels. Si un redémarrage est demandé, redémarrez Windows, puis réessayez dans Paramètres &gt; Capteurs matériels.</value>
   </data>
   <data name="ThermalCaptureRuleText" xml:space="preserve"><value>{0} pendant {1} s</value></data>
   <data name="ThermalCaptureHelp" xml:space="preserve"><value>Les règles de température utilisent les degrés Celsius et se déclenchent au seuil ou au-delà. Les règles de limitation se déclenchent tant que la limite est active. Une mesure absente ou un changement de capteur réinitialise la durée.</value></data>
@@ -2257,7 +2257,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Supprimer</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>Jusqu’à {0} cibles par mesure.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Une règle existe déjà pour cette cible et cette mesure.</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Marque le graphique et enregistre un rapport lorsqu’une règle se déclenche.</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Enregistre un rapport et ajoute un repère au graphique lorsqu’une règle se déclenche.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Déclencheurs intégrés</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>Applications et services</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Options des rapports</value></data>
@@ -2291,4 +2291,10 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="GaugeDetailsEngine" xml:space="preserve"><value>Moteur</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>Faites glisser le séparateur vers le haut ou le bas pour masquer ou afficher les détails. Lorsque le séparateur a le focus, utilisez les flèches haut ou bas.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>Processus</value></data>
+  <data name="SettingsRecentHistory" xml:space="preserve"><value>Historique récent</value></data>
+  <data name="SettingsCharts" xml:space="preserve"><value>Graphiques</value></data>
+  <data name="SettingsGauges" xml:space="preserve"><value>Jauges</value></data>
+  <data name="SettingsGaugeStyle" xml:space="preserve"><value>Style des jauges</value></data>
+  <data name="SettingsProcessTraffic" xml:space="preserve"><value>Trafic par processus</value></data>
+  <data name="SettingsResetShortcut" xml:space="preserve"><value>Réinitialiser le raccourci</value></data>
 </root>

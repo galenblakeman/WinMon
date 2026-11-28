@@ -1113,9 +1113,12 @@ public static partial class Strings
     public static string SetPriority => Get(nameof(SetPriority));
     public static string Settings => Get(nameof(Settings));
     public static string SettingsAutomaticChecks => Get(nameof(SettingsAutomaticChecks));
+    public static string SettingsCharts => Get(nameof(SettingsCharts));
     public static string SettingsCheckedAt => Get(nameof(SettingsCheckedAt));
     public static string SettingsCouldNotBeSavedCheckAccessToYourLocal => Get(nameof(SettingsCouldNotBeSavedCheckAccessToYourLocal));
     public static string SettingsDevices => Get(nameof(SettingsDevices));
+    public static string SettingsGauges => Get(nameof(SettingsGauges));
+    public static string SettingsGaugeStyle => Get(nameof(SettingsGaugeStyle));
     public static string SettingsGeneral => Get(nameof(SettingsGeneral));
     public static string SettingsHistory => Get(nameof(SettingsHistory));
     public static string SettingsInstalledVersion => Get(nameof(SettingsInstalledVersion));
@@ -1124,6 +1127,9 @@ public static partial class Strings
     public static string SettingsNotChecked => Get(nameof(SettingsNotChecked));
     public static string SettingsOff => Get(nameof(SettingsOff));
     public static string SettingsOn => Get(nameof(SettingsOn));
+    public static string SettingsProcessTraffic => Get(nameof(SettingsProcessTraffic));
+    public static string SettingsRecentHistory => Get(nameof(SettingsRecentHistory));
+    public static string SettingsResetShortcut => Get(nameof(SettingsResetShortcut));
     public static string SettingsRetentionNote => Get(nameof(SettingsRetentionNote));
     public static string SettingsSections => Get(nameof(SettingsSections));
     public static string SettingsSensors => Get(nameof(SettingsSensors));

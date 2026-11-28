@@ -330,7 +330,7 @@ GPU {11} · {12}
 Clique para fixar; as leituras superiores continuam ao vivo</value>
   </data>
   <data name="HistoricalRetention" xml:space="preserve">
-    <value>Retenção do histórico</value>
+    <value>Manter o histórico recente por</value>
   </data>
   <data name="History" xml:space="preserve">
     <value>Histórico</value>
@@ -533,7 +533,7 @@ As especificações de memória e a contagem de slots refletem os dados do firmw
     <value>há {0:0.#} min</value>
   </data>
   <data name="MinimizeToTheNotificationArea" xml:space="preserve">
-    <value>Minimizar para a área de notificação</value>
+    <value>Minimizar para a bandeja do sistema</value>
   </data>
   <data name="MIPS" xml:space="preserve">
     <value>MIPS</value>
@@ -873,7 +873,7 @@ Tempo ativo e taxa de leitura e gravação.</value>
     <value>Mostrar os últimos {0} minutos</value>
   </data>
   <data name="ShowHideWinMon" xml:space="preserve">
-    <value>Mostrar/ocultar WinMon</value>
+    <value>Mostrar ou ocultar o WinMon</value>
   </data>
   <data name="ShowWinMon" xml:space="preserve">
     <value>Mostrar WinMon</value>
@@ -1591,8 +1591,8 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="SettingsGeneral" xml:space="preserve"><value>Geral</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>Monitoramento</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Seções de configurações</value></data>
-  <data name="StartupViewLabel" xml:space="preserve"><value>Exibição inicial</value></data>
-  <data name="StartupViewLastUsed" xml:space="preserve"><value>Última usada</value></data>
+  <data name="StartupViewLabel" xml:space="preserve"><value>Exibição ao iniciar</value></data>
+  <data name="StartupViewLastUsed" xml:space="preserve"><value>Última exibição usada</value></data>
   <data name="NetworkAutomatic" xml:space="preserve"><value>Automático</value></data>
   <data name="NetworkAutomaticCurrent" xml:space="preserve"><value>Automático — {0}</value></data>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Interface de rede</value></data>
@@ -1639,7 +1639,7 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="GaugePeakShort" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="GaugePeak" xml:space="preserve"><value>Pico {0:0}%</value></data>
   <data name="GaugePeakValue" xml:space="preserve"><value>Pico {0}</value></data>
-  <data name="GaugePeakWindow" xml:space="preserve"><value>Período de pico</value></data>
+  <data name="GaugePeakWindow" xml:space="preserve"><value>Marcador de pico do medidor</value></data>
   <data name="GaugePeakWindowMinutes" xml:space="preserve"><value>{0} min</value></data>
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>Pico · últimos {0} min</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>Às {0:T} · há {1} segundos</value></data>
@@ -1828,7 +1828,7 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
     <value>Cada tipo de gráfico lembra seus recursos, intervalo de tempo e controles de recursos. A redefinição é aplicada ao salvar as configurações.</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
-    <value>Redefinir preferências dos gráficos</value>
+    <value>Redefinir a exibição dos gráficos</value>
   </data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>Gráficos e histórico</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Compare recursos ao longo do tempo.</value></data>
@@ -2145,7 +2145,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="FlightRecorderCrashStackBufferOverrun" xml:space="preserve"><value>Excesso de buffer da pilha</value></data>
   <data name="FlightRecorderCrashUnhandledDotNetException" xml:space="preserve"><value>Exceção .NET não tratada</value></data>
   <data name="CliCrashes" xml:space="preserve"><value>Lista falhas e travamentos recorrentes de aplicativos no log de eventos do Windows retido.</value></data><data name="CliCrashDays" xml:space="preserve"><value>Número de dias a inspecionar (1–90).</value></data><data name="CliCrashDaysRange" xml:space="preserve"><value>--days deve estar entre 1 e 90.</value></data><data name="CliCrashApplication" xml:space="preserve"><value>Aplicativo</value></data><data name="CliCrashFailure" xml:space="preserve"><value>Falha</value></data><data name="CliCrashCount" xml:space="preserve"><value>Contagem</value></data><data name="CliCrashLatestUtc" xml:space="preserve"><value>Mais recente (UTC)</value></data><data name="CliCrashNotResponding" xml:space="preserve"><value>Não está respondendo</value></data><data name="CliCrashCoverage" xml:space="preserve"><value>Log de aplicativos: {0}; limite de eventos atingido: {1}; evento retido mais antigo: {2}</value></data><data name="CliCrashUnknown" xml:space="preserve"><value>desconhecido</value></data>
-  <data name="TemperatureUnit" xml:space="preserve"><value>Unidade de temperatura</value></data>
+  <data name="TemperatureUnit" xml:space="preserve"><value>Unidades de temperatura</value></data>
   <data name="TemperatureCelsius" xml:space="preserve"><value>Celsius (°C)</value></data>
   <data name="TemperatureFahrenheit" xml:space="preserve"><value>Fahrenheit (°F)</value></data>
   <data name="PerformanceLimited" xml:space="preserve"><value>Desempenho limitado</value></data>
@@ -2204,7 +2204,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="DetailCpuFans" xml:space="preserve"><value>Ventoinhas da CPU</value></data>
   <data name="DetailSystemFans" xml:space="preserve"><value>Ventoinhas do sistema</value></data>
   <data name="SensorHardwareNote" xml:space="preserve"><value>O serviço de sensores opcional lê a temperatura da CPU e as velocidades das ventoinhas compatíveis. Instale o PawnIO oficial separadamente. A configuração requer permissão de administrador.</value></data>
-  <data name="SettingsDevices" xml:space="preserve"><value>Dispositivos</value></data>
+  <data name="SettingsDevices" xml:space="preserve"><value>Dispositivos monitorados</value></data>
   <data name="DevicesNote" xml:space="preserve"><value>Escolha os dispositivos exibidos nos indicadores e gráficos de recursos.</value></data>
   <data name="GpuDeviceLabel" xml:space="preserve"><value>Processador gráfico</value></data>
   <data name="GpuSelectionNote" xml:space="preserve"><value>Automático acompanha a GPU com o mecanismo mais ocupado. As leituras de GPU por processo abrangem todas as GPUs.</value></data>
@@ -2217,7 +2217,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Mostra as leituras disponíveis da CPU, da placa-mãe, da GPU e das unidades. A configuração requer aprovação de um administrador e instala o driver PawnIO se ele estiver ausente.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>O WinMon não conseguiu instalar o PawnIO. Tente ativar os sensores de hardware novamente.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Reinicie o Windows e depois ative os sensores de hardware novamente.</value></data>
-  <data name="ServicesNetworkNote" xml:space="preserve"><value>Envio e recebimento em todos os adaptadores de rede. Desativar interrompe a coleta, mas mantém o serviço compartilhado instalado.</value></data>
+  <data name="ServicesNetworkNote" xml:space="preserve"><value>Envio e recebimento em todos os adaptadores de rede. A configuração inicial requer aprovação de administrador. Desativar interrompe a coleta, mas mantém o serviço compartilhado instalado.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>Reparar</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>Remover…</value></data>
   <data name="DetailNoPerformanceLimit" xml:space="preserve"><value>Sem limite de desempenho</value></data>
@@ -2230,7 +2230,7 @@ A restauração da limitação também falhou: {1}</value></data>
     <value>Instalar sensores de hardware, incluindo PawnIO se ausente (requer aprovação de administrador)</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
-    <value>O WinMon foi instalado, mas não foi possível ativar os sensores de hardware. Se uma reinicialização for solicitada, reinicie o Windows e tente novamente em Configurações &gt; Serviços.</value>
+    <value>O WinMon foi instalado, mas não foi possível ativar os sensores de hardware. Se uma reinicialização for solicitada, reinicie o Windows e tente novamente em Configurações &gt; Sensores de hardware.</value>
   </data>
   <data name="ThermalCaptureRuleText" xml:space="preserve"><value>{0} por {1} s</value></data>
   <data name="ThermalCaptureHelp" xml:space="preserve"><value>As regras de temperatura usam Celsius e disparam no limite ou acima dele. As regras de limitação disparam enquanto o limite está ativo. Leituras ausentes e mudanças de sensor reiniciam a duração.</value></data>
@@ -2245,7 +2245,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Remover</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>Até {0} alvos por métrica.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Já existe uma regra para esse alvo e essa métrica.</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Marca o gráfico e salva um relatório quando uma regra é acionada.</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Salva um relatório e marca o gráfico quando uma regra é acionada.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Gatilhos integrados</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>Aplicativos e serviços</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Opções de relatório</value></data>
@@ -2279,4 +2279,10 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="GaugeDetailsEngine" xml:space="preserve"><value>Mecanismo</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>Arraste o divisor para cima ou para baixo para ocultar ou mostrar os detalhes. Com o divisor em foco, use as setas para cima ou para baixo.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>Processos</value></data>
+  <data name="SettingsRecentHistory" xml:space="preserve"><value>Histórico recente</value></data>
+  <data name="SettingsCharts" xml:space="preserve"><value>Gráficos</value></data>
+  <data name="SettingsGauges" xml:space="preserve"><value>Medidores</value></data>
+  <data name="SettingsGaugeStyle" xml:space="preserve"><value>Estilo dos medidores</value></data>
+  <data name="SettingsProcessTraffic" xml:space="preserve"><value>Tráfego por processo</value></data>
+  <data name="SettingsResetShortcut" xml:space="preserve"><value>Redefinir atalho</value></data>
 </root>
