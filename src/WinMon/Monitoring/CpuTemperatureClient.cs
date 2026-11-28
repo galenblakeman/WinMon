@@ -144,12 +144,17 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
                 await DisconnectAsync().ConfigureAwait(false);
                 return Result(false, SensorMonitoringState.Cancelled);
             }
-            catch (SensorSetupFailedException exception) when (exception.Phase == "pawnio")
+            catch (SensorSetupFailedException exception) when (exception.Phase is "pawnio" or "pawnio-pending")
             {
                 Trace.TraceWarning("WinMon PawnIO setup returned {0}.", exception.ErrorCode);
                 await DisconnectAsync().ConfigureAwait(false);
-                return Result(false, exception.ErrorCode == 3010
-                    ? SensorMonitoringState.RestartRequired : SensorMonitoringState.PawnIoSetupFailed);
+                var state = (exception.Phase, exception.ErrorCode) switch
+                {
+                    ("pawnio-pending", _) => SensorMonitoringState.PawnIoSetupPending,
+                    (_, 3010) => SensorMonitoringState.RestartRequired,
+                    _ => SensorMonitoringState.PawnIoSetupFailed
+                };
+                return Result(false, state);
             }
             catch (Exception exception)
             {

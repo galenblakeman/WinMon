@@ -67,7 +67,11 @@ internal static class Program
         try
         {
             await using var transaction = await SetupService
-                .BeginAsync(request.Operation, requester.Sid, package, timeout.Token, host).ConfigureAwait(false);
+                .BeginAsync(request.Operation, requester.Sid, package, timeout.Token, host
+#if SENSOR_SETUP
+                    , ReportPawnIoPendingAsync
+#endif
+                ).ConfigureAwait(false);
             await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupReply(NetworkSetupWire.Version, "ready"),
                 NetworkSetupWireJsonContext.Default.NetworkSetupReply, timeout.Token).ConfigureAwait(false);
             var commit = await NetworkSetupWire
@@ -97,6 +101,15 @@ internal static class Program
 
             throw;
         }
+#if SENSOR_SETUP
+        async Task ReportPawnIoPendingAsync()
+        {
+            using var replyTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            await NetworkSetupWire.WriteAsync(pipe,
+                new NetworkSetupReply(NetworkSetupWire.Version, "failed", "pawnio-pending", 1460),
+                NetworkSetupWireJsonContext.Default.NetworkSetupReply, replyTimeout.Token).ConfigureAwait(false);
+        }
+#endif
     }
 
     private static NetworkSetupPackage OpenOwnPackage()

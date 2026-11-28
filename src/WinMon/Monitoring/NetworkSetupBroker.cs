@@ -79,26 +79,8 @@ internal sealed class NetworkSetupBroker
                 Arguments = $"--pipe {pipeName} --token {nonce}",
                 WorkingDirectory = root
             };
-            var launch = Task.Run(() => Process.Start(startInfo)
-                                        ?? throw new InvalidOperationException("Network setup did not start."),
-                CancellationToken.None);
-            Process launched;
-            try
-            {
-                launched = await launch.WaitAsync(timeout.Token).ConfigureAwait(false);
-            }
-            catch
-            {
-                // UAC itself cannot be cancelled by an unelevated caller. A late helper finds no pipe and exits.
-                _ = launch.ContinueWith(task =>
-                {
-                    if (task.IsCompletedSuccessfully) task.Result.Dispose();
-                    else _ = task.Exception;
-                }, TaskScheduler.Default);
-                throw;
-            }
-
-            process = launched;
+            process = await SetupHelperLaunch.StartAsync(startInfo, "Network setup did not start.", setupToken)
+                .ConfigureAwait(false);
             // Hold the process handle across the exchange so a reused PID cannot authenticate a replacement.
             _ = process.Handle;
             await pipe.WaitForConnectionAsync(timeout.Token).ConfigureAwait(false);

@@ -934,6 +934,13 @@ public sealed class SettingsLayoutTests
                 Assert.That(window.CpuTemperatureMonitoringStatus.Text, Is.EqualTo(Strings.CpuTemperatureMonitoringActive));
             });
 
+            window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.PawnIoSetupPending);
+            Assert.Multiple(() =>
+            {
+                Assert.That(window.CpuTemperatureMonitoringStatus.Text, Is.EqualTo(Strings.SensorPawnIoSetupPending));
+                Assert.That(window.RepairCpuTemperatureMonitoringButton.Visibility, Is.EqualTo(Visibility.Visible));
+            });
+
             window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.ServiceRestartRequired);
             Assert.Multiple(() =>
             {

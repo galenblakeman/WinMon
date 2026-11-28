@@ -2298,4 +2298,5 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Показывайте температуру процессора на этом графике.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Включить датчики</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Открыть настройки аппаратных датчиков</value></data>
+  <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>Установка PawnIO ещё выполняется. Дождитесь её завершения и повторите попытку.</value></data>
 </root>

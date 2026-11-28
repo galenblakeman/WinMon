@@ -8,8 +8,10 @@ internal sealed class SetupHost
 {
     internal string InstallDirectory { get; init; } = SetupPaths.InstallDirectory;
     internal Action PrepareParent { get; init; } = ProtectedInstallation.PrepareParent;
+    internal Func<string, CancellationToken, Task<IDisposable>> AcquireLock { get; init; } = SetupService.AcquireLockAsync;
 #if SENSOR_SETUP
-    internal Func<string, CancellationToken, Task> EnsureSensorPrerequisite { get; init; } = PawnIoInstaller.EnsureInstalledAsync;
+    internal Func<string, Func<Task>?, CancellationToken, Task> EnsureSensorPrerequisite { get; init; } =
+        PawnIoInstaller.EnsureInstalledAsync;
 #endif
     internal Action EnsureOwnedOrAbsent { get; init; } = NativeService.EnsureOwnedOrAbsent;
     internal Func<NativeService.ServiceState> CaptureState { get; init; } = NativeService.CaptureState;

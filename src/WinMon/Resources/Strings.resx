@@ -2335,4 +2335,5 @@ Restoring throttling also failed: {1}</value></data>
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Show CPU temperature on this chart.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Enable sensors</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Open Hardware sensors settings</value></data>
+  <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>PawnIO setup is still running. Wait for it to finish before trying again.</value></data>
 </root>

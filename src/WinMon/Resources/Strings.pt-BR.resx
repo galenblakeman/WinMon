@@ -2298,4 +2298,5 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Mostre a temperatura da CPU neste gráfico.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Ativar sensores</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Abrir configurações de sensores de hardware</value></data>
+  <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>A instalação do PawnIO ainda está em andamento. Aguarde a conclusão antes de tentar novamente.</value></data>
 </root>

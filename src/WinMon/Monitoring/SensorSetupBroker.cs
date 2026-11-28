@@ -56,6 +56,7 @@ internal sealed class SensorSetupBroker
         await using var pipe = NetworkSetupPipe.Create(pipeName);
         Process? process = null;
         var waitForHelper = false;
+        var pawnIoPending = false;
         try
         {
             await Task.Run(() => Extract(root, timeout.Token), timeout.Token).ConfigureAwait(false);
@@ -67,13 +68,14 @@ internal sealed class SensorSetupBroker
                 UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
                 Arguments = $"--pipe {pipeName} --token {nonce}", WorkingDirectory = root
             };
-            process = await Task.Run(() => Process.Start(startInfo) ??
-                throw new InvalidOperationException("Sensor setup did not start."), CancellationToken.None)
-                .WaitAsync(timeout.Token).ConfigureAwait(false);
+            process = await SetupHelperLaunch.StartAsync(startInfo, "Sensor setup did not start.", timeout.Token)
+                .ConfigureAwait(false);
             _ = process.Handle;
             await pipe.WaitForConnectionAsync(timeout.Token).ConfigureAwait(false);
             if (NetworkSetupPipe.ClientProcessId(pipe) != process.Id || process.HasExited)
                 throw new UnauthorizedAccessException("Unexpected sensor setup process.");
+            // Give the helper its setup deadline plus time to report a still-running driver installer.
+            if (operation == "install") timeout.CancelAfter(TimeSpan.FromMinutes(4));
             await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupRequest(NetworkSetupWire.Version, nonce, operation),
                 NetworkSetupWireJsonContext.Default.NetworkSetupRequest, timeout.Token).ConfigureAwait(false);
             await ExpectAsync(pipe, "ready", timeout.Token).ConfigureAwait(false);
@@ -91,9 +93,10 @@ internal sealed class SensorSetupBroker
                 { Trace.TraceWarning("Sensor.SharedLogProvisionUnavailable: {0}", error); }
             }
         }
-        catch
+        catch (Exception error)
         {
-            waitForHelper = true;
+            pawnIoPending = error is SensorSetupFailedException { Phase: "pawnio-pending" };
+            waitForHelper = !pawnIoPending;
             await pipe.DisposeAsync().ConfigureAwait(false);
             throw;
         }
@@ -105,9 +108,12 @@ internal sealed class SensorSetupBroker
                 try { await process.WaitForExitAsync(exitTimeout.Token).ConfigureAwait(false); }
                 catch (OperationCanceledException) { }
             }
-            process?.Dispose();
-            try { if (Directory.Exists(root)) Directory.Delete(root, true); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            if (pawnIoPending && process is not null) _ = CleanupAfterExitAsync(process, root);
+            else
+            {
+                process?.Dispose();
+                Cleanup(root);
+            }
         }
     }
 
@@ -123,7 +129,24 @@ internal sealed class SensorSetupBroker
     }
 
     private static bool IsFailurePhase(string? phase) => phase is "prepare" or "archive" or "helper" or "policy" or
-        "protect" or "inventory" or "verify" or "stop" or "swap" or "service" or "registration" or "pawnio" or "unknown";
+        "protect" or "inventory" or "verify" or "stop" or "swap" or "service" or "registration" or "pawnio" or
+        "pawnio-pending" or "unknown";
+
+    private static async Task CleanupAfterExitAsync(Process process, string root)
+    {
+        using (process)
+        {
+            try { await process.WaitForExitAsync().ConfigureAwait(false); }
+            catch (Exception error) { Trace.TraceWarning("WinMon could not wait for sensor setup cleanup: {0}", error); }
+        }
+        Cleanup(root);
+    }
+
+    private static void Cleanup(string root)
+    {
+        try { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+    }
 
     private static void Extract(string root, CancellationToken token)
     {

@@ -2298,4 +2298,5 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Wyświetl temperaturę procesora na tym wykresie.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Włącz czujniki</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Otwórz ustawienia czujników sprzętowych</value></data>
+  <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>Instalacja PawnIO nadal trwa. Zaczekaj na jej zakończenie przed ponowną próbą.</value></data>
 </root>

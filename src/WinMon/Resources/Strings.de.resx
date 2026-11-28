@@ -2310,4 +2310,5 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>CPU-Temperatur in diesem Diagramm anzeigen.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Sensoren aktivieren</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Einstellungen für Hardwaresensoren öffnen</value></data>
+  <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>Die PawnIO-Installation läuft noch. Warten Sie, bis sie abgeschlossen ist, bevor Sie es erneut versuchen.</value></data>
 </root>

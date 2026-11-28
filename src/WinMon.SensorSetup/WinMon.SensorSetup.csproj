@@ -18,6 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="WinMon.SensorSetup.Tests" />
+    <InternalsVisibleTo Include="WinMon.Tests" />
     <Compile Include="..\WinMon.NetworkSetup\*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="..\MonCore.Windows\Monitoring\NetworkSetupWire.cs" Link="NetworkSetupWire.cs" />
     <Compile Include="..\MonCore.Windows\Monitoring\NetworkSetupPackage.cs" Link="NetworkSetupPackage.cs" />

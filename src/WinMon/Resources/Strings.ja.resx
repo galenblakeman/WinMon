@@ -2298,4 +2298,5 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>このグラフに CPU の温度を表示します。</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>センサーを有効にする</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>ハードウェア センサーの設定を開く</value></data>
+  <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>PawnIO のセットアップはまだ実行中です。完了してから再試行してください。</value></data>
 </root>

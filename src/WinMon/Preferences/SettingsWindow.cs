@@ -1793,6 +1793,7 @@ public sealed partial class SettingsWindow : Window
             SensorMonitoringState.Cancelled => Strings.CpuTemperatureMonitoringCancelled,
             SensorMonitoringState.StoreUnavailable => Strings.CpuTemperatureMonitoringStoreUnavailable,
             SensorMonitoringState.PawnIoSetupFailed => Strings.SensorPawnIoSetupFailed,
+            SensorMonitoringState.PawnIoSetupPending => Strings.SensorPawnIoSetupPending,
             SensorMonitoringState.RestartRequired => Strings.SensorPawnIoRestartRequired,
             SensorMonitoringState.ServiceRestartRequired => Strings.SensorServiceRestartRequired,
             _ => Strings.CpuTemperatureMonitoringFailed
@@ -1813,7 +1814,7 @@ public sealed partial class SettingsWindow : Window
         _repairCpuTemperatureMonitoringButton.Visibility = _cpuTemperatureMonitoringEnabledAtOpen && (_cpuTemperatureMonitoringState is
             SensorMonitoringState.Unavailable or SensorMonitoringState.SetupUnavailable or SensorMonitoringState.UpdateRequired or
                 SensorMonitoringState.Failed or SensorMonitoringState.PawnIoSetupFailed or SensorMonitoringState.RestartRequired or
-                SensorMonitoringState.ServiceRestartRequired ||
+                SensorMonitoringState.ServiceRestartRequired or SensorMonitoringState.PawnIoSetupPending ||
             SensorSetupBroker.ServiceOutdated)
             ? Visibility.Visible : Visibility.Collapsed;
         _repairCpuTemperatureMonitoringButton.IsEnabled = SensorSetupBroker.Supported &&

@@ -16,12 +16,16 @@ internal static class SetupService
     internal static bool RestartRequired { get; private set; }
 
     internal static async Task<SetupTransaction> BeginAsync(string operation, string requesterSid,
-        NetworkSetupPackage package, CancellationToken token, SetupHost? host = null)
+        NetworkSetupPackage package, CancellationToken token, SetupHost? host = null
+#if SENSOR_SETUP
+        , Func<Task>? reportPawnIoPending = null
+#endif
+        )
     {
         if (operation is not ("install" or "remove")) throw new InvalidDataException("Unsupported setup operation.");
         host ??= new SetupHost();
         host.PrepareParent();
-        var lease = await AcquireLockAsync(token, host).ConfigureAwait(false);
+        var lease = await host.AcquireLock(host.InstallDirectory, token).ConfigureAwait(false);
         try
         {
             host.EnsureOwnedOrAbsent();
@@ -32,7 +36,7 @@ internal static class SetupService
             }
 #if SENSOR_SETUP
             if (RequiresSensorPrerequisite(operation))
-                await host.EnsureSensorPrerequisite(host.InstallDirectory, token).ConfigureAwait(false);
+                await host.EnsureSensorPrerequisite(host.InstallDirectory, reportPawnIoPending, token).ConfigureAwait(false);
 #endif
             var state = host.CaptureState();
             var complete = true;
@@ -60,7 +64,7 @@ internal static class SetupService
     {
         host ??= new SetupHost();
         host.PrepareParent();
-        using var lease = await AcquireLockAsync(token, host).ConfigureAwait(false);
+        using var lease = await host.AcquireLock(host.InstallDirectory, token).ConfigureAwait(false);
         host.EnsureOwnedOrAbsent();
         var state = host.CaptureState();
         if (Directory.Exists(host.InstallDirectory))
@@ -76,7 +80,7 @@ internal static class SetupService
         sid = AuthorizationPolicy.ValidateSid(sid);
         host ??= new SetupHost();
         host.PrepareParent();
-        var lease = await AcquireLockAsync(token, host).ConfigureAwait(false);
+        var lease = await host.AcquireLock(host.InstallDirectory, token).ConfigureAwait(false);
         try
         {
             host.EnsureOwnedOrAbsent();
@@ -138,11 +142,11 @@ internal static class SetupService
         void Rollback()
         {
             if (serviceChanged) host.StopOwnedIfRunning(CancellationToken.None);
-            if (swapped) DeleteTree(host.InstallDirectory);
-            if (backedUp) Directory.Move(backup, host.InstallDirectory);
-            if (stopped || serviceChanged) host.RestoreService(state, CancellationToken.None);
-            if (registrationChanged) host.RestoreRegistration(registration);
-            DeleteTree(stage);
+            RollbackInstallFiles(host.InstallDirectory, backedUp ? backup : null, stage, swapped, () =>
+                {
+                    if (stopped || serviceChanged) host.RestoreService(state, CancellationToken.None);
+                    if (registrationChanged) host.RestoreRegistration(registration);
+                });
         }
 
         return SetupTransaction.Start(() =>
@@ -267,12 +271,14 @@ internal static class SetupService
         try
         {
             Directory.Move(pending, retired);
-            if (!preserve) (cleanup ?? DeleteTree)(retired);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Trace.TraceWarning("Network.InstallationBackupRetained: {0}", exception);
+            return;
         }
+
+        if (!preserve) CleanupRetired(retired, cleanup ?? DeleteTree);
     }
 
 #if SENSOR_SETUP
@@ -293,9 +299,9 @@ internal static class SetupService
             throw new InvalidOperationException("A newer network service is installed; setup cannot downgrade it.");
     }
 
-    private static async Task<FileStream> AcquireLockAsync(CancellationToken token, SetupHost host)
+    internal static async Task<IDisposable> AcquireLockAsync(string installDirectory, CancellationToken token)
     {
-        var path = Path.Combine(Path.GetDirectoryName(host.InstallDirectory)!,
+        var path = Path.Combine(Path.GetDirectoryName(installDirectory)!,
 #if SENSOR_SETUP
             ".sensor-setup.lock");
 #else
@@ -365,13 +371,38 @@ internal static class SetupService
         // Vacate the canonical path before cleanup can leave a partial inventory behind.
         Directory.Move(root, retired);
         afterMove?.Invoke();
+        CleanupRetired(retired, cleanup);
+    }
+
+    internal static void RollbackInstallFiles(string root, string? backup, string stage, bool swapped,
+        Action restoreState, Action<string>? cleanup = null)
+    {
+        try
+        {
+            if (swapped) Directory.Move(root, stage);
+            if (backup is not null) Directory.Move(backup, root);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            var location = backup is null ? "" : $" Previous installation: {backup}.";
+            var error = new IOException($"Could not restore the installation at {root}.{location}", exception);
+            Trace.TraceError("WinMon setup rollback failed: {0}", error);
+            throw error;
+        }
+
+        restoreState();
+        CleanupRetired(stage, cleanup ?? DeleteTree);
+    }
+
+    private static void CleanupRetired(string retired, Action<string> cleanup)
+    {
         try
         {
             cleanup(retired);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Trace.TraceWarning("Network.RemovalCleanupDeferred: {0}", exception);
+            Trace.TraceWarning("WinMon setup cleanup deferred for {0}: {1}", retired, exception);
         }
     }
 

@@ -2298,4 +2298,5 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>이 차트에 CPU 온도를 표시합니다.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>센서 켜기</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>하드웨어 센서 설정 열기</value></data>
+  <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>PawnIO 설치가 아직 진행 중입니다. 설치가 끝난 후 다시 시도하세요.</value></data>
 </root>

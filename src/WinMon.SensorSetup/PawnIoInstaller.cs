@@ -9,8 +9,10 @@ internal static class PawnIoInstaller
 {
     internal const string FailurePhase = "pawnio";
 
-    internal static Task EnsureInstalledAsync(string installDirectory, CancellationToken token) =>
-        EnsureInstalledAsync(PawnIoPrerequisite.IsInstalled, ct => RunInstallerAsync(installDirectory, ct), token);
+    internal static Task EnsureInstalledAsync(string installDirectory, Func<Task>? reportPending,
+        CancellationToken token) =>
+        EnsureInstalledAsync(PawnIoPrerequisite.IsInstalled,
+            ct => RunInstallerAsync(installDirectory, reportPending, ct), token);
 
     internal static async Task EnsureInstalledAsync(Func<bool> isInstalled, Func<CancellationToken, Task<int>> install,
         CancellationToken token)
@@ -30,7 +32,8 @@ internal static class PawnIoInstaller
         }
     }
 
-    private static async Task<int> RunInstallerAsync(string installDirectory, CancellationToken token)
+    private static async Task<int> RunInstallerAsync(string installDirectory, Func<Task>? reportPending,
+        CancellationToken token)
     {
         var assembly = typeof(PawnIoInstaller).Assembly;
         using var source = assembly.GetManifestResourceStream("WinMon.PawnIO.Setup.exe")
@@ -62,8 +65,7 @@ internal static class PawnIoInstaller
             start.Environment["TMP"] = stage;
             token.ThrowIfCancellationRequested();
             using var process = Process.Start(start) ?? throw new InvalidOperationException("PawnIO setup did not start.");
-            // Keep the setup lock and staging alive while the machine-wide installer is running.
-            await process.WaitForExitAsync().ConfigureAwait(false);
+            await WaitForInstallerAsync(process.WaitForExitAsync(), reportPending, token).ConfigureAwait(false);
             return process.ExitCode;
         }
         finally
@@ -71,6 +73,25 @@ internal static class PawnIoInstaller
             try { Directory.Delete(stage, recursive: true); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             { Trace.TraceWarning("WinMon could not clean up PawnIO setup files: {0}", error); }
+        }
+    }
+
+    internal static async Task WaitForInstallerAsync(Task installerExit, Func<Task>? reportPending,
+        CancellationToken token)
+    {
+        try { await installerExit.WaitAsync(token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested && !installerExit.IsCompleted)
+        {
+            try
+            {
+                if (reportPending is not null) await reportPending().ConfigureAwait(false);
+            }
+            finally
+            {
+                // Retain the setup lock and staging until the machine-wide installer exits.
+                await installerExit.ConfigureAwait(false);
+            }
+            throw;
         }
     }
 }

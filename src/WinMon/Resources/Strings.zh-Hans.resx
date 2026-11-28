@@ -2298,4 +2298,5 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>在此图表上显示 CPU 温度。</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>启用传感器</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>打开硬件传感器设置</value></data>
+  <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>PawnIO 仍在安装。请等待安装完成后再试。</value></data>
 </root>
