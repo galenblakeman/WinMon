@@ -5,10 +5,12 @@
 - [Find what was busy during a CPU spike](#investigate)
 - [Record the next spike while you're away](#record-the-next-spike)
 - [Find which app is sending data](#find-which-app-is-sending-data)
+- [Compare RAM use with committed memory](#compare-ram-use-with-committed-memory)
 - [See whether a service's workers are busy](#see-whether-a-services-workers-are-busy)
 - [See what used CPU after an app closed](#see-what-used-cpu-after-an-app-closed)
 - [Keep an app in view as rankings change](#keep-an-app-in-view-as-rankings-change)
 - [Keep live readings visible in less space](#keep-live-readings-visible-in-less-space)
+- [Show a cooling pump or fan under a meter](#show-a-cooling-pump-or-fan-under-a-meter)
 - [Appearance examples](#appearance-examples)
 
 ## Investigate
@@ -39,13 +41,21 @@ To catch sustained heat instead, configure a temperature rule under **Built-in t
 
 ## Find which app is sending data
 
-1. Open **Connections**. With the optional desktop network monitoring service enabled, choose **Send/s** to rank apps by recent upload rate.
+1. Open **Connections**. If you see **Enable monitoring**, select it to open **Settings → Process traffic**. Enable **Monitor network traffic by process** and choose **Save**. With monitoring running, choose **Send/s** to rank apps by recent upload rate.
 2. Compare **Send/s** with **Sent** for the selected traffic period. In the example, WinMon's illustrative row shows 107.5 KB/s and about 18.7 MB sent over the last five minutes.
 3. Select an app and choose **Properties** to see its TCP connections and UDP endpoints. You can inspect endpoints with the monitoring service off.
 
 [![Connections showing WinMon's send rate, five-minute sent total, and the Properties button](example_connections.png)](example_connections.png)
 
 Choose [Focus: Network](example_focus_network.png) from the **Chart** menu to compare the selected adapter's download and upload over time. The per-app numbers in Connections cover all adapters. [Connection and traffic measurements](../USER-GUIDE.md#see-which-apps-have-network-connections).
+
+To investigate traffic from LocalSystem or another service account, run WinMon as administrator with per-process monitoring enabled. If an older service limits collection to your Windows account, update it with **Settings → Process traffic → Repair**.
+
+## Compare RAM use with committed memory
+
+1. Choose **Focus: Memory** in the **Chart** menu.
+2. Follow the filled trace for physical RAM in use and the dashed trace for committed memory. Use the smaller resource lanes below to see whether CPU or disk activity changed at the same time.
+3. Click an interval to inspect its process readings. Sort **Processes** by **Memory** to see which apps used the most RAM at that point.
 
 ## See whether a service's workers are busy
 
@@ -84,6 +94,12 @@ When you need a specific PID, switch to **Individual**. See [search with App onl
 [![Compact window with live readings, peak marks, the detail divider, and a Full button](example_compact.png)](example_compact.png)
 
 In Full view, use the [live dashboard](example_individual.png) to compare the current readings with recent history. Choose [Small multiples](example_small_multiples.png) to give each resource its own scale on a shared timeline. [Chart options](../USER-GUIDE.md#your-system-at-a-glance).
+
+## Show a cooling pump or fan under a meter
+
+1. In Full view, choose **Focus: CPU**. If **Enable sensors** appears, use it to open **Settings → Hardware sensors**, enable hardware sensors, and choose **Save**. WinMon requests administrator approval if it needs to install the service.
+2. Under **Hardware sensors → Expanded metrics**, select an available pump or fan for the CPU or GPU meter and save. For a shared liquid cooling loop, you can show the same motherboard pump under both meters. WinMon remembers the GPU selection per adapter.
+3. Drag the divider below the meters down to see RPM in Full or Compact. The row shows a dash if the selected channel goes offline.
 
 ## About these examples
 
