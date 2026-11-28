@@ -123,9 +123,12 @@ public sealed class UsageArchive
 
     private static bool ValidTotal(double value, double maximum) => double.IsFinite(value) && value >= 0 && value <= maximum;
 
-    public static async Task<UsageArchive> LoadAsync(string path, CancellationToken token = default)
+    public static Task<UsageArchive> LoadAsync(string path, CancellationToken token = default) =>
+        LoadAsync(path, requireExisting: false, token);
+
+    public static async Task<UsageArchive> LoadAsync(string path, bool requireExisting, CancellationToken token)
     {
-        if (!File.Exists(path)) return new UsageArchive();
+        if (!requireExisting && !File.Exists(path)) return new UsageArchive();
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
             4096, FileOptions.Asynchronous);
         if (stream.Length > MaximumFileBytes) throw new InvalidDataException("Usage archive is too large.");

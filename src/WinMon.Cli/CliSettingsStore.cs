@@ -103,10 +103,15 @@ public sealed class CliSettingsStore(string? path = null)
 
 public sealed class CliSettingsSession(CliSettingsStore store, InteractiveState state, Action warn)
 {
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan InitialRetryDelay = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan MaximumRetryDelay = TimeSpan.FromMinutes(1);
     internal TimeProvider Clock { get; init; } = TimeProvider.System;
     private CliPreferences _observed = state.CapturePreferences();
     private CliPreferences? _before, _after;
     private long _changedAt;
+    private long _failedAt;
+    private TimeSpan _retryDelay;
     public bool Failed { get; private set; }
 
     public void Observe()
@@ -120,18 +125,26 @@ public sealed class CliSettingsSession(CliSettingsStore store, InteractiveState 
 
     public void Flush(bool force = false)
     {
-        if (Failed || _before is not { } before || _after is not { } after ||
-            (!force && Clock.GetElapsedTime(_changedAt) < TimeSpan.FromMilliseconds(500))) return;
+        if (_before is not { } before || _after is not { } after ||
+            (!force && (Clock.GetElapsedTime(_changedAt) < SaveDelay ||
+                (Failed && Clock.GetElapsedTime(_failedAt) < _retryDelay)))) return;
         try
         {
             store.Update(current => CliPreferences.Merge(before, after, current));
             _before = _after = null;
+            Failed = state.SettingsSaveFailed = false;
         }
         catch (Exception exception) when (CliSettingsStore.IsSettingsError(exception))
         {
             Trace.TraceWarning("CLI settings save failed: {0}", exception);
-            Failed = true;
-            warn();
+            _failedAt = Clock.GetTimestamp();
+            _retryDelay = !Failed ? InitialRetryDelay :
+                TimeSpan.FromTicks(Math.Min((_retryDelay * 2).Ticks, MaximumRetryDelay.Ticks));
+            if (!Failed)
+            {
+                Failed = state.SettingsSaveFailed = true;
+                warn();
+            }
         }
     }
 }

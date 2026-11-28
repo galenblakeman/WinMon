@@ -124,6 +124,46 @@ public abstract class ToolUpdateTests
     }
 
     [Test]
+    public async Task Install_CleansOnlyOldProductInstallers()
+    {
+        RequireGitHubUpdates();
+        using var key = RSA.Create(2048);
+        var responses = Responses(key, Product, "1.0.0", "installer");
+        var old = Stage($"{Product.AssetStem}-1.0.0-Setup-x64.exe", old: true);
+        var recent = Stage($"{Product.AssetStem}-2.0.0-Setup-x64.exe", old: false);
+        var portable = Stage($"{Product.AssetStem}-1.0.0-win-x64.zip", old: true);
+        var invalidVersion = Stage($"{Product.AssetStem}-notes-Setup-x64.exe", old: true);
+        var unrelatedFolder = Stage($"{Product.AssetStem}-1.0.0-Setup-x64.exe", old: true, "personal");
+        var active = Directory.CreateDirectory(Path.Combine(_root, Guid.NewGuid().ToString("N"))).FullName;
+        var locked = Stage($"{Product.AssetStem}-3.0.0-Setup-x64.exe", old: true);
+        using var inUse = new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        Assert.That(await Run(ToolUpdateAction.Check, responses, key, new StringWriter()), Is.Zero);
+        Assert.That(File.Exists(old), Is.True, "Checking for updates must leave downloads alone.");
+        Assert.That(await Run(ToolUpdateAction.Install, responses, key, new StringWriter()), Is.Zero);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Directory.Exists(Path.GetDirectoryName(old)), Is.False);
+            Assert.That(File.Exists(recent), Is.True);
+            Assert.That(File.Exists(portable), Is.True);
+            Assert.That(File.Exists(invalidVersion), Is.True);
+            Assert.That(File.Exists(unrelatedFolder), Is.True);
+            Assert.That(Directory.Exists(active), Is.True);
+            Assert.That(File.Exists(locked), Is.True);
+        });
+
+        string Stage(string name, bool old, string? folder = null)
+        {
+            var directory = Directory.CreateDirectory(Path.Combine(_root, folder ?? Guid.NewGuid().ToString("N"))).FullName;
+            var path = Path.Combine(directory, name);
+            File.WriteAllText(path, "fixture");
+            if (old) File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-8));
+            return path;
+        }
+    }
+
+    [Test]
     public async Task Install_PortableCopy_VerifiesMatchingArchiveWithoutLaunchingInstaller()
     {
         RequireGitHubUpdates();

@@ -134,6 +134,8 @@ Use `services`, `connections` or `usage` with `--format json` for scriptable act
 
 In interactive mode, `[` / `]` inspect earlier/later retained samples, Alt+Left/Right moves 60 observations, Space returns live, and U changes the historical Usage period. `usage-history --days 7 --format json` reads desktop daily totals without starting another collector. Rejected CLI settings fall back to defaults with a warning; automatic saves preserve the rejected file.
 
+An explicit `usage-history --file` must point to a readable archive. The CLI retries failed settings saves and clears the warning once the changes are saved.
+
 Archived Usage tables show the recorded local date and time for last activity, including activity near midnight, instead of a relative “now” label.
 
 ## Coding agent diagnostics

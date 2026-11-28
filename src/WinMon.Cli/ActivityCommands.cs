@@ -43,19 +43,14 @@ internal static class ActivityCommands
             try
             {
                 using var source = (createSource ?? (() => new WindowsFrameSource()))();
-                var baseline = source.Capture(new SamplingOptions());
-                var since = baseline.Full.Timestamp;
-                var ledger = new UsageLedger(since);
-                var frames = new List<CapturedFrame>();
+                var samples = new ActivitySamples(name, source.Capture(new SamplingOptions()).Full.Timestamp);
                 for (var i = 0; i < result.GetValue(duration); i++)
                 {
                     await Task.Delay(TimeSpan.FromSeconds(1), samplingClock, token);
-                    var frame = source.Capture(new SamplingOptions());
-                    frames.Add(frame);
-                    ledger.Add(frame.Full);
+                    samples.Add(source.Capture(new SamplingOptions()));
                 }
                 token.ThrowIfCancellationRequested();
-                var report = ActivityReport.Create(name, frames, ledger, Array.IndexOf(sorts, result.GetValue(sort)),
+                var report = ActivityReport.Create(samples, Array.IndexOf(sorts, result.GetValue(sort)),
                     result.GetValue(filter)!, result.GetValue(top));
                 if (result.GetValue(format) == "json")
                     await output.WriteLineAsync(JsonSerializer.Serialize(report.Data, SnapshotReport.JsonOptions));

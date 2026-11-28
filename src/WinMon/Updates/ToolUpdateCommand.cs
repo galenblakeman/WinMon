@@ -13,6 +13,7 @@ namespace WinMon.Updates;
 internal static class ToolUpdateCommand
 {
     private const string LatestReleaseUrl = "https://api.github.com/repos/galenblakeman/WinMon/releases/latest";
+    private static readonly TimeSpan InstallerRetention = TimeSpan.FromDays(7);
 
     internal static async Task<int> RunAsync(ToolUpdateProduct product, ToolUpdateAction action, TextWriter output,
         TextWriter error, CancellationToken cancellationToken, ToolUpdateDependencies? dependencies = null)
@@ -29,6 +30,9 @@ internal static class ToolUpdateCommand
                 return 1;
             }
             UpdatePolicy.RequireGitHubUpdates();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (action == ToolUpdateAction.Install)
+                PruneInstallers(product, StagingRoot(product, dependencies), cancellationToken);
             using var http = dependencies.CreateHttpClient();
             var current = CurrentVersion();
             var offer = await CheckAsync(product, current, http, dependencies.PublicKey ?? ReadPublicKey(), cancellationToken)
@@ -112,9 +116,7 @@ internal static class ToolUpdateCommand
     private static async Task<string> DownloadAsync(ToolUpdateProduct product, string version, UpdateAsset asset, HttpClient http,
         ToolUpdateDependencies dependencies, CancellationToken cancellationToken)
     {
-        var directory = Path.Combine(dependencies.StagingRoot ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinMon", product.AssetStem,
-            "Updates"), Guid.NewGuid().ToString("N"));
+        var directory = Path.Combine(StagingRoot(product, dependencies), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, asset.Name);
         try
@@ -150,6 +152,47 @@ internal static class ToolUpdateCommand
             try { Directory.Delete(directory, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             throw;
         }
+    }
+
+    private static string StagingRoot(ToolUpdateProduct product, ToolUpdateDependencies dependencies) =>
+        dependencies.StagingRoot ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "WinMon", product.AssetStem, "Updates");
+
+    private static void PruneInstallers(ToolUpdateProduct product, string root, CancellationToken cancellationToken)
+    {
+        var cutoff = DateTime.UtcNow - InstallerRetention;
+        var prefix = product.AssetStem + "-";
+        const string suffix = "-Setup-x64.exe";
+        try
+        {
+            var staging = new DirectoryInfo(root);
+            if (!staging.Exists || staging.Attributes.HasFlag(FileAttributes.ReparsePoint)) return;
+            foreach (var folder in staging.EnumerateDirectories())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    if (!Guid.TryParseExact(folder.Name, "N", out _) || folder.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
+                    var removedInstaller = false;
+                    foreach (var file in folder.EnumerateFiles(prefix + "*" + suffix))
+                    {
+                        var name = file.Name;
+                        if (!name.StartsWith(prefix, StringComparison.Ordinal) || !name.EndsWith(suffix, StringComparison.Ordinal) ||
+                            name.Length <= prefix.Length + suffix.Length ||
+                            !Version.TryParse(name.AsSpan(prefix.Length, name.Length - prefix.Length - suffix.Length), out var version) ||
+                            version.Build < 0 || version.Revision >= 0 || file.LastWriteTimeUtc >= cutoff ||
+                            file.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
+                        file.Delete();
+                        removedInstaller = true;
+                    }
+                    if (removedInstaller && !folder.EnumerateFileSystemInfos().Any()) folder.Delete();
+                }
+                catch (IOException) { } // A running installer or another invocation can hold the file.
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     private static void TryDelete(string directory)

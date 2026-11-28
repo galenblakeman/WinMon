@@ -31,6 +31,7 @@
 - [Network service audit fixes](NETWORK-SERVICE-AUDIT-FIXES.md) restores ownership verification after transient probe failures and bounds endpoint retention across long-running connections.
 
 - [CLI report corrections](CLI-REPORT-CORRECTIONS.md) gives archived activity an explicit date/time and bounds connection-report output work before formatting.
+- [CLI activity and recovery changes](CLI-AUDIT-FIXES.md) covers report coverage, archive errors, settings retries and update staging cleanup.
 
 - [Sampling recovery corrections](SAMPLING-RECOVERY-CORRECTIONS.md) keeps MCP process recordings alive through CPU collection failures and retries unavailable executable paths without repeated lookups every tick.
 

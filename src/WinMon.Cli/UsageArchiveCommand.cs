@@ -28,7 +28,8 @@ internal static class UsageArchiveCommand
                     ? DateOnly.ParseExact(explicitDate, "yyyy-MM-dd", CultureInfo.InvariantCulture) : (DateOnly?)null;
                 if (date is { } supplied && (supplied.DayNumber < result.GetValue(days) || supplied == DateOnly.MaxValue))
                 { await error.WriteLineAsync(Strings.CliArchiveEnding); return 1; }
-                var archive = await UsageArchive.LoadAsync(result.GetValue(file)!, token);
+                var archive = await UsageArchive.LoadAsync(result.GetValue(file)!,
+                    requireExisting: result.GetResult(file) is { Implicit: false }, token);
                 var last = date ?? archive.CalendarDate((clock ?? TimeProvider.System).GetUtcNow());
                 var (period, observedSeconds) = archive.Query(last.AddDays(1 - result.GetValue(days)), last);
                 token.ThrowIfCancellationRequested();

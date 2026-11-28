@@ -8,7 +8,7 @@ namespace WinMon.Cli.Tests;
 [TestFixture]
 public sealed class ActivityCommandTests
 {
-    private sealed class Source : IFrameSource
+    private sealed class Source(bool endpointsAvailable = true) : IFrameSource
     {
         internal int Count;
         internal bool Disposed;
@@ -20,8 +20,8 @@ public sealed class ActivityCommandTests
             return new CapturedFrame(sample, new ServiceFrame(sample,
                 [new ServiceGroup("group", [new ServiceObservation("worker-service", "Worker service", 4, 42, 0)], process, [process])]))
             {
-                Connections = new NetworkConnectionsFrame([new NetworkConnection(42, 123, TransportProtocol.Tcp,
-                    new IPEndPoint(IPAddress.Loopback, 42))], NetworkAddressFamilyStatus.Success, new(false, 5))
+                Connections = new NetworkConnectionsFrame(endpointsAvailable ? [new NetworkConnection(42, 123, TransportProtocol.Tcp,
+                    new IPEndPoint(IPAddress.Loopback, 42))] : [], new(endpointsAvailable, endpointsAvailable ? null : 5), new(false, 5))
             };
         }
         public void Reset() { }
@@ -94,10 +94,61 @@ public sealed class ActivityCommandTests
         using var source = new Source();
         var old = source.Capture(new());
         var missing = old with { Services = null };
-        var report = ActivityReport.Create("services", [old, missing], new UsageLedger(old.Full.Timestamp), 0, "", 20);
+        var report = ActivityReportTests.Build("services", [old, missing], 0, "", 20);
         var json = JsonSerializer.SerializeToElement(report.Data, SnapshotReport.JsonOptions);
         Assert.That(json.GetProperty("available").GetBoolean(), Is.False);
         Assert.That(json.GetProperty("entries").GetArrayLength(), Is.Zero);
+        Assert.That(json.GetProperty("observedSeconds").GetDouble(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task FailedEndpointEnumerationDoesNotCountValidProcessTime()
+    {
+        var source = new Source(endpointsAvailable: false);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var clock = new SamplingClock();
+        var command = CliCommand.Create(clock, () => source, output, error)
+            .Parse(["connections", "--format", "json"]).InvokeAsync();
+        Assert.That(await clock.CompleteSampleAsync(command, () => source.Count), Is.Zero, error.ToString());
+        using var doc = JsonDocument.Parse(output.ToString());
+        var json = doc.RootElement;
+        Assert.Multiple(() =>
+        {
+            Assert.That(json.GetProperty("intervalSeconds").GetDouble(), Is.EqualTo(1));
+            Assert.That(json.GetProperty("available").GetBoolean(), Is.False);
+            Assert.That(json.GetProperty("observedSeconds").GetDouble(), Is.Zero);
+            Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.Zero);
+        });
+    }
+
+    [Test]
+    public void ServiceReportUsesRecentWindowAndAppliesTopAfterNameSort()
+    {
+        var since = DateTimeOffset.UnixEpoch;
+        var samples = new ActivitySamples("services", since);
+        for (var i = 1; i <= 10; i++)
+        {
+            var alpha = new ProcessUsage(1, 1, "Alpha", i <= 5 ? 80 : 20);
+            var zulu = new ProcessUsage(2, 2, "Zulu", 90);
+            var sample = new MonitorSample(since.AddSeconds(i), 100, [alpha, zulu], 0) { IntervalSeconds = 1 };
+            samples.Add(new CapturedFrame(sample, new ServiceFrame(sample,
+                [new ServiceGroup("zulu", [new ServiceObservation("zulu", "Zulu service", 4, 2, 0)], zulu, [zulu]),
+                 new ServiceGroup("alpha", [new ServiceObservation("alpha", "Alpha service", 4, 1, 0)], alpha, [alpha])])));
+        }
+
+        var report = ActivityReport.Create(samples, sort: 3, filter: "", top: 1);
+        var json = JsonSerializer.SerializeToElement(report.Data, SnapshotReport.JsonOptions);
+        var entry = json.GetProperty("entries")[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That(samples.Services.Count, Is.EqualTo(6));
+            Assert.That(json.GetProperty("observedSeconds").GetDouble(), Is.EqualTo(10));
+            Assert.That(json.GetProperty("truncated").GetBoolean(), Is.True);
+            Assert.That(entry.GetProperty("services")[0].GetProperty("name").GetString(), Is.EqualTo("alpha"));
+            Assert.That(entry.GetProperty("cpuPercent").GetDouble(), Is.EqualTo(20));
+            Assert.That(report.Table.Rows.Single().Cells[0], Is.EqualTo("Alpha service"));
+        });
     }
 
     [Test]
@@ -106,10 +157,10 @@ public sealed class ActivityCommandTests
         using var source = new Source();
         var frame = source.Capture(new());
         var reused = frame with { Full = frame.Full with { Processes = [frame.Full.Processes[0] with { CreationTicks = 456 }] } };
-        var mismatched = JsonSerializer.SerializeToElement(ActivityReport.Create("connections", [reused],
-            new UsageLedger(frame.Full.Timestamp), 0, "worker", 20).Data, SnapshotReport.JsonOptions);
+        var mismatched = JsonSerializer.SerializeToElement(ActivityReportTests.Build("connections", [reused],
+            0, "worker", 20).Data, SnapshotReport.JsonOptions);
         Assert.That(mismatched.GetProperty("entries").GetArrayLength(), Is.Zero);
-        var report = ActivityReport.Create("connections", [frame], new UsageLedger(frame.Full.Timestamp), 0, "worker", 20);
+        var report = ActivityReportTests.Build("connections", [frame], 0, "worker", 20);
         var json = JsonSerializer.SerializeToElement(report.Data, SnapshotReport.JsonOptions);
         Assert.That(json.GetProperty("entries")[0].GetProperty("name").GetString(), Is.EqualTo("worker"));
         Assert.That(json.GetProperty("entries")[0].GetProperty("domain").GetString(), Is.EqualTo("WindowsFileTime"));

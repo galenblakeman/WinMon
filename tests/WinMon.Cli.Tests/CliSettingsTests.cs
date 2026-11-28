@@ -551,6 +551,42 @@ public sealed class CliSettingsTests
         public override long GetTimestamp() => Milliseconds;
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("Integration")]
+    public void FailedSaveRetriesAndKeepsChangesMadeWhileBlocked(bool quitting)
+    {
+        Directory.CreateDirectory(_store.Path);
+        var clock = new ManualClock();
+        var state = State(new());
+        var warnings = 0;
+        var session = new CliSettingsSession(_store, state, () => warnings++) { Clock = clock };
+        Key(state, ConsoleKey.G);
+        session.Observe();
+        clock.Milliseconds = 500;
+        session.Flush();
+        Assert.That(state.SettingsSaveFailed, Is.True);
+        Directory.Delete(_store.Path);
+
+        Key(state, ConsoleKey.A);
+        session.Observe();
+        clock.Milliseconds = 5499;
+        session.Flush();
+        Assert.That(File.Exists(_store.Path), Is.False);
+        if (!quitting) clock.Milliseconds++;
+        session.Flush(force: quitting);
+
+        var saved = _store.Load().Tabs[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That(saved.Grouped, Is.True);
+            Assert.That(saved.AppsOnly, Is.True);
+            Assert.That(session.Failed, Is.False);
+            Assert.That(state.SettingsSaveFailed, Is.False);
+            Assert.That(warnings, Is.EqualTo(1));
+        });
+    }
+
     [Test]
     [Category("Integration")]
     public async Task SnapshotsIgnoreInteractivePreferencesAndDoNotModifyThem()

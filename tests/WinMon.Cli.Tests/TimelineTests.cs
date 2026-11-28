@@ -8,6 +8,24 @@ namespace WinMon.Cli.Tests;
 public sealed class TimelineTests
 {
     [Test]
+    public async Task HistoryCommandFailsForExplicitMissingArchive()
+    {
+        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, $"missing-{Guid.NewGuid():N}.json");
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var command = CliCommand.Create(() => throw new AssertionException("Must not sample"), output, error);
+
+        var exit = await command.Parse(["usage-history", "--file", path, "--format", "json"]).InvokeAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exit, Is.EqualTo(1));
+            Assert.That(output.ToString(), Is.Empty);
+            Assert.That(error.ToString(), Does.Contain(Path.GetFileName(path)));
+        });
+    }
+
+    [Test]
     public async Task HistoryCommandDefaultsToTheArchivesCalendarDate()
     {
         var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, "daily-" + Guid.NewGuid().ToString("N") + ".json");

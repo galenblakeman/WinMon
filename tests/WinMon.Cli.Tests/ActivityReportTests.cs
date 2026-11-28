@@ -16,7 +16,7 @@ public sealed class ActivityReportTests
             .Select(pid => new ProcessUsage(pid, 123, "worker" + pid, 1)).ToArray());
         var frame = Frame(processes, Enumerable.Range(1, 1000).Select(port => Endpoint(128, 123, port)).ToArray());
 
-        var report = ActivityReport.Create("connections", [frame], new UsageLedger(frame.Full.Timestamp), 1, "worker", 1);
+        var report = Build("connections", [frame], 1, "worker", 1);
         var json = JsonSerializer.SerializeToElement(report.Data, SnapshotReport.JsonOptions);
 
         Assert.Multiple(() =>
@@ -44,23 +44,31 @@ public sealed class ActivityReportTests
             [Endpoint(42, 123, 1000), Endpoint(7, 123, 1001), Endpoint(7, 123, 1002),
                 Endpoint(11, 123, 1003), Endpoint(42, null, 1004)]);
 
-        var report = ActivityReport.Create("connections", [frame], new UsageLedger(frame.Full.Timestamp), sort, filter, top);
+        var report = Build("connections", [frame], sort, filter, top);
         var json = JsonSerializer.SerializeToElement(report.Data, SnapshotReport.JsonOptions);
         var entries = json.GetProperty("entries").EnumerateArray().ToArray();
+        var table = report.Table;
 
         Assert.Multiple(() =>
         {
             Assert.That(entries.Select(entry => entry.GetProperty("localPort").GetInt32()), Is.EqualTo(expectedPorts));
             Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.EqualTo(expectedPorts.Length));
             Assert.That(json.GetProperty("truncated").GetBoolean(), Is.EqualTo(truncated));
-            Assert.That(report.Table.Rows.Count, Is.EqualTo(expectedPorts.Length));
+            Assert.That(table.Rows.Count, Is.EqualTo(expectedPorts.Length));
             for (var i = 0; i < entries.Length; i++)
             {
-                Assert.That(report.Table.Rows[i].Cells[0], Is.EqualTo(entries[i].GetProperty("name").GetString() ?? WinMon.Resources.Strings.Unavailable));
-                Assert.That(report.Table.Rows[i].Cells[1], Is.EqualTo(entries[i].GetProperty("pid").GetInt32().ToString()));
-                Assert.That(report.Table.Rows[i].Cells[2], Does.Contain("127.0.0.1:" + expectedPorts[i] + " "));
+                Assert.That(table.Rows[i].Cells[0], Is.EqualTo(entries[i].GetProperty("name").GetString() ?? WinMon.Resources.Strings.Unavailable));
+                Assert.That(table.Rows[i].Cells[1], Is.EqualTo(entries[i].GetProperty("pid").GetInt32().ToString()));
+                Assert.That(table.Rows[i].Cells[2], Does.Contain("127.0.0.1:" + expectedPorts[i] + " "));
             }
         });
+    }
+
+    internal static ActivityReport Build(string kind, CapturedFrame[] frames, int sort, string filter, int top)
+    {
+        var samples = new ActivitySamples(kind, frames[0].Full.Timestamp);
+        foreach (var frame in frames) samples.Add(frame);
+        return ActivityReport.Create(samples, sort, filter, top);
     }
 
     private static CapturedFrame Frame(IReadOnlyList<ProcessUsage> processes, NetworkConnection[] endpoints) =>
@@ -75,7 +83,7 @@ public sealed class ActivityReportTests
         var frame = Frame([], [Endpoint(1, null, 1000),
             new NetworkConnection(2, null, TransportProtocol.Tcp, new IPEndPoint(new UnformattableAddress(), 1001))]);
 
-        var report = ActivityReport.Create("connections", [frame], new UsageLedger(frame.Full.Timestamp), 0, "", 1);
+        var report = Build("connections", [frame], 0, "", 1);
         var json = JsonSerializer.SerializeToElement(report.Data, SnapshotReport.JsonOptions);
 
         Assert.That(report.Table.Rows.Single().Cells[2], Does.Contain("127.0.0.1:1000"));
@@ -93,7 +101,7 @@ public sealed class ActivityReportTests
             new ProcessUsage(42, 123, "duplicate-owner", 1)
         ], [Endpoint(42, 123, 1000), Endpoint(42, null, 1001), Endpoint(42, 999, 1002)]);
 
-        var report = ActivityReport.Create("connections", [frame], new UsageLedger(frame.Full.Timestamp), 0, "", 0);
+        var report = Build("connections", [frame], 0, "", 0);
         var json = JsonSerializer.SerializeToElement(report.Data, SnapshotReport.JsonOptions);
 
         Assert.That(json.GetProperty("entries").EnumerateArray().Select(entry => entry.GetProperty("name").GetString()),

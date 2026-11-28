@@ -1,5 +1,17 @@
 # WinMon performance history
 
+## Standalone CLI activity reports (November 28, 2026)
+
+A Release harness exercised the CLI parse, collection and JSON paths for `--duration 60 --top 1`. It supplied 850 processes, 500 service groups and 3,000 endpoints per sample and advanced the sampling timer without waiting a real minute. Three alternating before-and-after pairs each warmed up for eight commands per case, then measured 30. Times and process-wide allocations are medians of the three run medians. A separate forced collection just before the last measured sample counted live process-list payloads from the preceding 59 samples.
+
+| Command | Time before → after | Allocated bytes before → after | Prior payloads retained before → after |
+| --- | ---: | ---: | ---: |
+| Services | 15.425 → 1.859 ms | 2,185,584 → 1,069,192 | 59 → 6 |
+| Connections | 7.811 → 0.862 ms | 976,808 → 651,632 | 59 → 1 |
+| Usage | 7.472 → 7.044 ms | 1,333,096 → 967,544 | 59 → 1 |
+
+The harness checked sample count, coverage, row limit and truncation on both builds. Native collector costs and real timer waits were outside this measurement. Usage timing varied more across runs. Raw runs and the harness are under `artifacts/cli-audit-performance/`.
+
 ## Network service flow reclamation (November 28, 2026)
 
 A Release harness compared the pre-fix ledger with the updated ledger on .NET 10.0.15. Each run fed a single long-lived process 256 new endpoint pairs per simulated second and took one snapshot per second for 120 seconds. Four alternating before-and-after pairs each warmed up once and measured six trials. Times are medians across 24 trials per build.

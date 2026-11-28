@@ -23,27 +23,38 @@ public static class ServicesTab
         bool workers, int top)
     {
         if (history.Count == 0)
-            return new TerminalTable(Columns, [], Strings.ServicesCollecting);
+            return Empty(hasLatest: false);
 
         var latest = history[^1];
         if (!latest.Available)
-            return new TerminalTable(Columns, [], Strings.ServicesUnavailable);
+            return Empty(hasLatest: true);
 
         var ranking = ServiceRanking.Build(history, workers);
+        var ordered = SelectGroups(latest, ranking, sort == 3 && top != 0 ? 0 : sort, filter, status);
+        return BuildRows(top > 0 ? ordered.Take(top) : ordered, ranking, workers);
+    }
+
+    internal static TerminalTable Empty(bool hasLatest) =>
+        new(Columns, [], hasLatest ? Strings.ServicesUnavailable : Strings.ServicesCollecting);
+
+    internal static IEnumerable<ServiceGroup> SelectGroups(ServiceFrame frame, ServiceRanking ranking, int sort,
+        string filter, int status)
+    {
         var query = filter.Trim();
-        var filtered = latest.Groups.Where(group => Matches(group, query) && MatchesStatus(group, status));
-        IEnumerable<ServiceGroup> ordered = (sort switch
+        var filtered = frame.Groups.Where(group => Matches(group, query) && MatchesStatus(group, status));
+        return (sort switch
         {
             1 => filtered.OrderByDescending(group => Metrics(ranking, group).PrivateBytes),
             2 => filtered.OrderByDescending(group => Metrics(ranking, group).Io),
-            3 when top == 0 => filtered.OrderBy(group => group.Services[0].DisplayName,
+            3 => filtered.OrderBy(group => group.Services[0].DisplayName,
                 StringComparer.CurrentCultureIgnoreCase),
             _ => filtered.OrderByDescending(group => Metrics(ranking, group).Cpu)
         }).ThenBy(group => group.Services[0].DisplayName, StringComparer.CurrentCultureIgnoreCase);
+    }
 
-        if (top > 0) ordered = ordered.Take(top);
-
-        var rows = ordered.Select(group => Row(group, Metrics(ranking, group), ranking, workers)).ToArray();
+    internal static TerminalTable BuildRows(IEnumerable<ServiceGroup> groups, ServiceRanking ranking, bool workers)
+    {
+        var rows = groups.Select(group => Row(group, Metrics(ranking, group), ranking, workers)).ToArray();
         var mode = workers ? Strings.ServiceWorkersIncluded : Strings.ServiceHostOnly;
         return new TerminalTable(Columns, rows,
             Strings.ServiceAverageSummary + " · " + mode);

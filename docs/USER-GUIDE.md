@@ -44,6 +44,8 @@ The Windows terminal app, `WinMon.Cli`, uses Spectre.Console and System.CommandL
 
 Run `WinMon.Cli update check` to check for a newer stable release. `WinMon.Cli update install` verifies and downloads the matching signed update metadata/payload; an installed copy starts its own installer and exits. Portable copies download a verified ZIP and print its path for extraction after closing sessions. Neither command updates desktop, MCP or the shared network service, and there are no background update checks.
 
+`update install` also removes old CLI installer downloads after seven days. Portable ZIP downloads stay where the command saved them.
+
 The CLI installer offers an unchecked **Add WinMon.Cli to PATH for this user** option and explicit cleanup of a legacy installer-owned PATH entry. Open a new terminal afterward and run `WinMon.Cli`; for ZIP downloads, run `.\WinMon.Cli.exe` from the extracted folder.
 
 Running `WinMon.Cli` without arguments opens the interactive monitor with saved preferences, just like `WinMon.Cli watch`. Use `WinMon.Cli --help` for the command list; launch options still follow `watch`.
@@ -109,6 +111,8 @@ Explicit arguments override saved settings for that launch without saving those 
 
 Use `settings show` to inspect saved settings, `settings reset` to restore defaults, and `settings set --network=true` or `--network=false` to change the saved traffic-monitoring preference. Saving this preference does not install or start a service; explicit `network install`/`network start` commands remain separate. Read/write failures show a warning while monitoring continues, and invalid JSON is preserved before replacement.
 
+When a watch settings save fails, pending changes stay in memory. Watch retries with increasing delays, tries again on exit, and clears the save warning after a successful write.
+
 ### Measurements and limits
 
 Displayed memory uses the desktop's adaptive binary units (B, KiB, MiB, GiB, TiB). Table I/O and connection rates/totals use decimal byte units (B, KB, MB, GB, TB), and the network summary uses the desktop's adaptive KB/s–GB/s readout. Units appear beside each value in tables, details and text snapshots; for example, `2,048.0 MiB` becomes `2.0 GiB`, and small rates remain visible as `100 B/s`. JSON retains raw bytes/bytes per second and schema version 1.
@@ -135,6 +139,8 @@ Service sorts are cpu, memory, io and name. Usage sorts are cpu-time, io, gpu-ti
 
 Commands first establish a baseline, then collect once per second. Usage totals describe only this command's collection, including apps that exit during it; they do not read desktop session totals. JSON includes schema version 1, collection start/end, availability, gap/error state, observed valid seconds, truncation/count metadata and numeric entries. Null means unavailable. Services include shared-host groups and observed workers; their CPU/I/O averages use up to five seconds of this command's collection. Cancellation exits with code 130 without writing a partial report. Interactive `watch` and the existing `snapshot` schema are unchanged.
 
+`observedSeconds` counts valid intervals for the requested command. An interval with neither IPv4 nor IPv6 available contributes zero to Connections coverage. An interval with no service enumeration contributes zero to Services coverage.
+
 `WinMon.Cli hardware` prints the seven hardware sections shown in desktop **Info → Hardware**: CPU, motherboard, installed memory/modules, graphics adapters, physical drives, local volumes and network adapters. Use `hardware --format json` for typed schema-version-1 JSON with raw units and per-section availability. Hardware reports do not wait for a performance sampling interval or require the optional network service.
 
 Hardware output omits motherboard serial numbers, volume labels and adapter aliases by default. Use `hardware --include-identifiers` when you want those values in the report. No identifier preference or hardware inventory is saved. Unknown values remain unavailable; firmware specifications and disk health are reports from Windows, not live sensors or full diagnostics. Completed partial hardware reports exit 0; wholly unavailable reports exit 1; cancellation exits 130.
@@ -155,6 +161,8 @@ WinMon.Cli usage-history --days 1 --file 'D:\Portable\WinMon\usage-history.json'
 ```
 
 The CLI reads the [desktop archive](#daily-and-weekly-usage) without writing it or starting sampling. `--days` accepts 1 or 7. `--ending` is an inclusive `yyyy-MM-dd` date and defaults to today. JSON preserves calendar bounds, time zone, observed seconds and raw app totals. It reports unknown running counts as null. Each CLI or MCP process collects its own live Usage totals separately.
+
+An explicit `--file` returns an error when the archive cannot be opened. With the default path, a missing archive produces an empty report.
 
 ## Your system, at a glance
 
