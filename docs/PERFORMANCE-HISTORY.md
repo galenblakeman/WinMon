@@ -1,5 +1,18 @@
 # WinMon performance history
 
+## Sampling backlog and network trend rendering (November 28, 2026)
+
+An isolated Release harness ran four alternating baseline and candidate pairs with tiered compilation disabled. The sampling comparison used the original queue from `5a5c8e7`. The chart comparison used the pre-refactor chart from `d50be01`. The candidate was `c82f395`.
+
+| Scenario | Before | After |
+| --- | ---: | ---: |
+| Longest callback after a 180-frame backlog | 13.06 ms | 1.88 ms |
+| Total callback time to clear that backlog | 13.06 ms | 8.33 ms |
+| Seven-day receive/send chart render | 2.50 ms | 2.29 ms |
+| Chart allocations on the calling thread | 845,782 B | 845,806 B |
+
+The queue test used 850 synthetic processes per frame and deferred callbacks until the producer had stopped. The old queue recorded all 180 frames in one callback. The new queue recorded the newest 120 frames and one gap across five callbacks. The chart test drew a 1,000 × 220 graph with both network series and periodic missing minutes. All eight chart bitmap hashes matched. The render time ranges overlapped, so the measurement establishes equivalent output with similar time and allocation. These runs exclude native data collection and dispatcher scheduling.
+
 ## Windows process metadata refresh (November 28, 2026)
 
 A focused Release harness called `WindowsCpuSampler.Sample` with 1,000 stable process lifetimes sharing one readable executable path. It ran baseline `5a5c8e7` and the audit changes in baseline/current/current/baseline order, with 2,000 warm-up frames and seven 10,000-frame batches per run. Tiered compilation was disabled for both builds.
