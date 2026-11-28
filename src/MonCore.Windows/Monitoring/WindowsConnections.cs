@@ -37,12 +37,13 @@ public static class WindowsConnections
         // Process start times are coarse; the margin keeps a process started during the read from passing.
         private static readonly long CreationMarginTicks = TimeSpan.FromMilliseconds(100).Ticks;
         private readonly byte[]?[] _buffers = new byte[]?[4];
+        private readonly RowReuse _rows = new();
         private Dictionary<int, long> _previous = [];
 
         public NetworkConnectionsFrame Capture()
         {
             var startedBefore = DateTime.UtcNow.ToFileTimeUtc() - CreationMarginTicks;
-            var connections = new List<NetworkConnection>();
+            var connections = new List<NetworkConnection>(_rows.Count);
             var ipv4 = CaptureFamily(AddressFamilyIpv4, connections, ref _buffers[0], ref _buffers[1]);
             var ipv6 = CaptureFamily(AddressFamilyIpv6, connections, ref _buffers[2], ref _buffers[3]);
             var current = ProcessCreationTimes.Capture(connections.Select(connection => connection.ProcessId));
@@ -58,7 +59,39 @@ public static class WindowsConnections
             }
 
             _previous = current;
-            return new NetworkConnectionsFrame(connections, ipv4, ipv6);
+            return new NetworkConnectionsFrame(_rows.Apply(connections), ipv4, ipv6);
+        }
+    }
+
+    /// <summary>Hands back last tick's row objects, and its whole list when nothing changed.</summary>
+    /// <remarks>
+    /// Connection history retains every frame. Sharing unchanged rows keeps one long-lived copy instead of promoting a
+    /// fresh copy each tick, which otherwise drives full collections on machines with many sockets.
+    /// </remarks>
+    internal sealed class RowReuse
+    {
+        private List<NetworkConnection> _list = [];
+        private Dictionary<NetworkConnection, NetworkConnection> _rows = [];
+        // Swapped with _rows each tick, so a large table does not allocate a new dictionary every second.
+        private Dictionary<NetworkConnection, NetworkConnection> _spare = [];
+
+        internal int Count => _list.Count;
+
+        internal List<NetworkConnection> Apply(List<NetworkConnection> current)
+        {
+            var rows = _spare;
+            rows.Clear();
+            var unchanged = current.Count == _list.Count;
+            for (var index = 0; index < current.Count; index++)
+            {
+                if (_rows.TryGetValue(current[index], out var kept)) current[index] = kept;
+                unchanged = unchanged && ReferenceEquals(current[index], _list[index]);
+                rows.TryAdd(current[index], current[index]);
+            }
+
+            if (!unchanged) _list = current;
+            (_rows, _spare) = (rows, _rows);
+            return _list;
         }
     }
 
