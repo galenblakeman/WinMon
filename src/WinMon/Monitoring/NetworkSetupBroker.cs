@@ -10,6 +10,8 @@ namespace WinMon.Monitoring;
 
 internal sealed class NetworkSetupBroker
 {
+    private static readonly Version MinimumInstalledVersion = new(5, 1, 0);
+
     private static readonly (string Resource, string File)[] Assets =
     [
         ("WinMon.NetworkSetup.exe", "WinMon.NetworkSetup.exe"),
@@ -24,6 +26,9 @@ internal sealed class NetworkSetupBroker
     /// <summary>The installed service predates this app, so setup would replace it with the bundled version.</summary>
     internal static bool ServiceOutdated => IsAvailable &&
         ProtectedServiceEndpoints.Network.IsInstalledOlderThan(typeof(NetworkSetupBroker).Assembly.GetName().Version!);
+
+    internal static bool ServiceBelowUpdateMinimum => IsAvailable &&
+        ProtectedServiceEndpoints.Network.IsInstalledOlderThan(MinimumInstalledVersion);
 
     internal static bool Supported
     {

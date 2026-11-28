@@ -16,12 +16,12 @@ public partial class MainWindow
         if (_diagnosticMode || !NetworkSetupBroker.Supported) return;
         _networkMonitoring = new NetworkMonitoringController();
         if (_preferences.ProcessNetworkMonitoringEnabled)
-            _networkRestore = UpdateRuntime.IsExpectedRestart && _networkMonitoring.ServiceUpdateAvailable
+            _networkRestore = UpdateRuntime.IsExpectedRestart && NetworkSetupBroker.ServiceBelowUpdateMinimum
                 ? UpdateNetworkServiceAsync(_networkMonitoring)
                 : _networkMonitoring.RestoreAsync(true, Lifetime.Token);
     }
 
-    // An in-app update replaces the older service too; a declined or failed setup keeps using the old one.
+    // A declined or failed upgrade falls back to the installed service.
     private async Task UpdateNetworkServiceAsync(NetworkMonitoringController controller)
     {
         if (!(await controller.ChangeAsync(true, Lifetime.Token)).Success && !IsClosing)

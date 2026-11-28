@@ -25,3 +25,11 @@ Departures and limits:
 - Each service has its own signed helper, so an update with both services enabled shows two administrator prompts rather than one.
 - Updates from the standalone installer or WinGet aren't followed by an automatic service update. Those services update on Repair or the next in-app update.
 - UAC, SCM replacement and the post-update restart were not exercised on a real machine. Tests use fake setup and connections.
+
+## Per-service minimums for automatic upgrades
+
+The restart after an in-app update now compares each enabled service to its own minimum installed version. The initial network minimum is 5.1.0, a release with the current network collector. The sensor minimum is 5.2.1, which shipped expanded hardware readings including CPU package power. A service at or above its minimum reconnects through the normal startup path.
+
+Carry the minimums forward for app-only releases. Raise the affected broker's `MinimumInstalledVersion` to the first release containing a service change that existing installations should receive. This includes capability, correctness and security fixes in the service or its bundled dependencies.
+
+The release still builds and signs both service bundles with the app version. Settings Repair, explicit enable and the installer service tasks still use the bundled release version and their existing setup and recovery paths.

@@ -42,7 +42,7 @@ Memory details show paging reads per second, standby, modified, free/zero memory
 
 ## Download and requirements
 
-**WinMon 5.2.2** updates the optional hardware sensor and network services along with the app, so readings added in newer versions, such as CPU package power, appear after an in-app update. 5.2 also adds expandable meter details in Full and Compact views, more hardware sensor readings on supported devices, and resource breakdowns in Focus charts. Open **History** directly from the Full view title bar.
+**WinMon 5.2.2** introduced updates for the optional hardware sensor and network services, so readings such as CPU package power can appear after an in-app update. 5.2 also adds expandable meter details in Full and Compact views, more hardware sensor readings on supported devices, and resource breakdowns in Focus charts. Open **History** directly from the Full view title bar.
 
 [Download the latest release](https://github.com/galenblakeman/WinMon/releases/latest), then choose:
 
@@ -58,7 +58,7 @@ WinMon ships as a self-contained **Windows x64** app, so you do not need to inst
 
 Ordinary resource monitoring and connection lists run without administrator rights. Optional per-app network traffic monitoring requires a separately installed service and administrator approval to install it.
 
-The signed desktop installer offers unchecked options for per-app network monitoring and hardware sensors. You can also enable either feature later in **Settings → Services** and select **Save**, including in signed portable builds. WinMon reuses a working service or requests administrator approval to set it up. After an in-app update, WinMon asks for administrator approval once for each enabled service that is older than the app and updates it. If you decline, the older service keeps running; select **Repair** in Settings → Services to update it later. Hardware sensor setup also installs the official PawnIO driver if it’s missing. If Settings asks you to restart Windows, enable hardware sensors again after restarting. Removing WinMon preserves PawnIO for other apps. The Microsoft Store build omits these optional services.
+The signed desktop installer offers unchecked options for per-app network monitoring and hardware sensors. You can also enable either feature later in **Settings → Services** and select **Save**, including in signed portable builds. WinMon reuses a working service or requests administrator approval to set it up. After an in-app update, WinMon asks for administrator approval to upgrade each enabled service whose installed version is below that service’s minimum. If you decline, WinMon tries to keep using the installed service. Select **Repair** in Settings → Services to update it later. Hardware sensor setup also installs the official PawnIO driver if it’s missing. If Settings asks you to restart Windows, enable hardware sensors again after restarting. Removing WinMon preserves PawnIO for other apps. The Microsoft Store build omits these optional services.
 
 ## Investigate a spike
 

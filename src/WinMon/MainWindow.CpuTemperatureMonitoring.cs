@@ -15,12 +15,12 @@ public partial class MainWindow
         if (_diagnosticMode || !SensorSetupBroker.Supported) return;
         _cpuTemperature = new CpuTemperatureClient();
         if (_preferences.CpuTemperatureMonitoringEnabled)
-            _cpuTemperatureRestore = UpdateRuntime.IsExpectedRestart && _cpuTemperature.ServiceUpdateAvailable
+            _cpuTemperatureRestore = UpdateRuntime.IsExpectedRestart && SensorSetupBroker.ServiceBelowUpdateMinimum
                 ? UpdateCpuTemperatureServiceAsync(_cpuTemperature)
                 : _cpuTemperature.RestoreAsync(true, Lifetime.Token);
     }
 
-    // An in-app update replaces the older service too; a declined or failed setup keeps using the old one.
+    // A declined or failed upgrade falls back to the installed service.
     private async Task UpdateCpuTemperatureServiceAsync(CpuTemperatureClient client)
     {
         if (!(await client.ChangeAsync(true, Lifetime.Token)).Success && !IsClosing)

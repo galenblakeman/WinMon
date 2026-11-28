@@ -70,7 +70,7 @@ GitHub releases contain 15 uploaded assets. The workflow prepends the versioned 
 
 For each release:
 
-1. Set `Version` in `Directory.Build.props` and its matching four-part `assemblyIdentity version` in `src/WinMon/app.manifest`. Update the README version.
+1. Set `Version` in `Directory.Build.props` and its matching four-part `assemblyIdentity version` in `src/WinMon/app.manifest`. Update the README version. If the release includes a service change that existing installations should receive, raise that service's [automatic upgrade minimum](../docs/design/SERVICE-UPDATES.md#per-service-minimums-for-automatic-upgrades).
 2. Review and commit the intended source and packaging changes. Test the installation and upgrade on the supported Windows versions you intend to advertise.
 3. Create and push the matching tag (for example `v4.0.1`). This is a separate publishing action; the local scripts never commit, tag or push.
 4. Review the workflow results, draft release notes, assets, checksums and signing status. Publish the draft when ready.

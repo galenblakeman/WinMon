@@ -11,6 +11,8 @@ namespace WinMon.Monitoring;
 /// <summary>Runs the signed, elevated CPU-sensor setup helper over a private authenticated pipe.</summary>
 internal sealed class SensorSetupBroker
 {
+    private static readonly Version MinimumInstalledVersion = new(5, 2, 1);
+
     private static readonly (string Resource, string File)[] Assets =
     [
         ("WinMon.SensorSetup.exe", "WinMon.SensorSetup.exe"),
@@ -25,6 +27,9 @@ internal sealed class SensorSetupBroker
     /// <summary>The installed service predates this app, so setup would replace it with the bundled version.</summary>
     internal static bool ServiceOutdated => IsAvailable &&
         ProtectedServiceEndpoints.Sensor.IsInstalledOlderThan(typeof(SensorSetupBroker).Assembly.GetName().Version!);
+
+    internal static bool ServiceBelowUpdateMinimum => IsAvailable &&
+        ProtectedServiceEndpoints.Sensor.IsInstalledOlderThan(MinimumInstalledVersion);
 
     internal static bool Supported
     {
