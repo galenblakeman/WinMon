@@ -1,5 +1,6 @@
 using MonCore.Monitoring;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -132,6 +133,19 @@ internal static partial class Program
                 WarmupFrames, Batches, FramesPerBatch, Results = results
             }, new JsonSerializerOptions { WriteIndented = true }));
             Pixels(args.Length > 1 ? args[1] : null);
+            window.CloseForFixture();
+            app.Shutdown();
+            return;
+        }
+        if (args.SkipWhile(arg => arg != "--connections-scale").Skip(1).FirstOrDefault() is { } scaleText)
+        {
+            MeasureConnectionsAtScale(int.Parse(scaleText, CultureInfo.InvariantCulture));
+            File.WriteAllText(args[0], JsonSerializer.Serialize(new
+            {
+                LoggingEnabled = diagnosticLog is not null, Runtime = Environment.Version.ToString(),
+                Endpoints = int.Parse(scaleText, CultureInfo.InvariantCulture), WarmupFrames, Batches, FramesPerBatch,
+                Results = results
+            }, new JsonSerializerOptions { WriteIndented = true }));
             window.CloseForFixture();
             app.Shutdown();
             return;
@@ -778,6 +792,43 @@ internal static partial class Program
             }
             results.Add(new { Name = name, MedianMilliseconds = Median(times), MedianAllocatedBytes = Median(allocations),
                 MillisecondsPerFrame = times, AllocatedBytesPerFrame = allocations, PixelsSha256 = Pixels(null) });
+        }
+
+        // Endpoints spread over 60 owners, then the same with healthy traffic and 121 seconds of retained captures.
+        void MeasureConnectionsAtScale(int count)
+        {
+            var owners = session.LatestFull!.Processes.Take(60).ToArray();
+            var remote = new System.Net.IPEndPoint(System.Net.IPAddress.Parse("203.0.113.24"), 443);
+            var endpoints = Enumerable.Range(0, count).Select(index =>
+            {
+                var owner = owners[index % owners.Length];
+                return new NetworkConnection(owner.ProcessId, owner.CreationTicks, TransportProtocol.Tcp,
+                    new System.Net.IPEndPoint(new System.Net.IPAddress([192, 168, (byte)(index / 50_000), 25]),
+                        10_000 + index % 50_000), remote, System.Net.NetworkInformation.TcpState.Established);
+            }).ToArray();
+            var frame = new NetworkConnectionsFrame(endpoints, NetworkAddressFamilyStatus.Success,
+                NetworkAddressFamilyStatus.Success);
+            window.ConnectionView.Load(new WinMon.Controls.ConnectionListSettings(10));
+            window.SetConnectionsForFixture(frame);
+            Check(window.ConnectionsTab);
+            Measure($"connections-{count}-live-frame");
+            var traffic = new ProcessNetworkFrame(Stopwatch.GetTimestamp(), Stopwatch.Frequency,
+                ProcessNetworkQuality.Provisional, session.LatestFull!.Processes.Select(process =>
+                    new ProcessNetworkReading(process.ProcessId, process.CreationTicks, 12_000_000, 3_000_000,
+                        2_000_000, 500_000)).ToArray());
+            window.SetProcessNetworkForFixture(traffic);
+            var end = session.LatestFull!;
+            for (var i = 1; i <= 121; i++)
+            {
+                var past = end with
+                {
+                    Timestamp = end.Timestamp.AddSeconds(i),
+                    MonotonicTimestamp = end.MonotonicTimestamp > 0 ? end.MonotonicTimestamp + i * Stopwatch.Frequency : 0
+                };
+                session.Record(past, past, connections: frame, network: traffic);
+            }
+            fixedConnectionHistory = true;
+            Measure($"connections-{count}-network-history-frame");
         }
 
         void RequireNetworkColumnVisible()
