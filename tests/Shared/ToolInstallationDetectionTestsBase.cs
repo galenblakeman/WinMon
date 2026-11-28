@@ -136,14 +136,14 @@ public abstract class ToolInstallationDetectionTestsBase
     }
 
     [Test]
-    public async Task CallerCancellationReturns130WithoutDetectionOrStagingOrRespectsStorePolicy()
+    public async Task PreCancelledInstallReturns130WithoutHttpDetectionOrStagingOrRespectsStorePolicy()
     {
         if (await AssertStoreBoundaryIfDisabled()) return;
         using var probe = new Probe(Template); using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.That(await probe.Run(ToolUpdateAction.Install, cancellationToken: cancellation.Token), Is.EqualTo(130));
-        Assert.That(probe.Requests.Count, Is.EqualTo(1));
-        Assert.That(probe.RequestCancellations, Is.EqualTo(new[] { true }));
+        Assert.That(probe.Requests, Is.Empty);
         Assert.That(probe.ProcessPathCalls, Is.Zero);
+        Assert.That(probe.OverrideCalls, Is.Zero);
         Assert.That(probe.Launches, Is.Zero);
         Assert.That(Directory.Exists(probe.Root), Is.False);
     }
@@ -194,7 +194,6 @@ public abstract class ToolInstallationDetectionTestsBase
         internal string? LaunchPath { get; private set; }
         internal bool UseShellExecute { get; private set; }
         internal List<string> Requests { get; } = [];
-        internal List<bool> RequestCancellations { get; } = [];
         internal List<string> AssetRequests { get; } = [];
         internal StringWriter Error { get; } = new();
         internal int ProcessPathCalls { get; private set; }
@@ -231,9 +230,10 @@ public abstract class ToolInstallationDetectionTestsBase
             var installer = _product.AssetStem + "-" + Version + "-Setup-x64.exe";
             var manifest = JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, version = Version, runtime = "win-x64", portable = Asset(portable), installer = Asset(installer) });
             var signature = Encoding.UTF8.GetBytes(Convert.ToBase64String(key.SignData(manifest, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)));
-            using var handler = new Handler((request, token) =>
+            using var handler = new Handler((request, _) =>
             {
-                var path = request.RequestUri!.AbsolutePath; Requests.Add(request.RequestUri.AbsoluteUri); RequestCancellations.Add(token.IsCancellationRequested);
+                var path = request.RequestUri!.AbsolutePath;
+                Requests.Add(request.RequestUri.AbsoluteUri);
                 if (path.EndsWith("/latest", StringComparison.Ordinal))
                 {
                     if (Mode == "not-found") return new HttpResponseMessage(HttpStatusCode.NotFound);
