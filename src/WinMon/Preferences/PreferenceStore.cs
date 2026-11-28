@@ -179,6 +179,8 @@ public sealed class PreferenceStore
             PrimaryDrive = primary,
             SecondaryDrive = secondary == primary ? null : secondary,
             GpuDeviceId = string.IsNullOrWhiteSpace(preferences.GpuDeviceId) ? null : preferences.GpuDeviceId.Trim(),
+            CpuFanChannel = preferences.CpuFanChannel is { Source: null, IsValid: true } cpuFan ? cpuFan : null,
+            GpuFanChannels = NormalizeGpuFans(preferences.GpuFanChannels),
             NetworkInterfaceId = string.IsNullOrWhiteSpace(preferences.NetworkInterfaceId)
                 ? null
                 : preferences.NetworkInterfaceId.Trim(),
@@ -233,6 +235,17 @@ public sealed class PreferenceStore
         normalized = normalized.RememberChartConfiguration();
         return normalized.ResourceChartType == ResourceChartType.Temperature && !normalized.TemperatureChartsEnabled
             ? normalized.SelectChart(ResourceChartType.Overlay) : normalized;
+    }
+
+    private static Dictionary<string, FanChannelPreference> NormalizeGpuFans(
+        IReadOnlyDictionary<string, FanChannelPreference>? channels)
+    {
+        var result = new Dictionary<string, FanChannelPreference>(StringComparer.OrdinalIgnoreCase);
+        if (channels is null) return result;
+        foreach (var (adapter, channel) in channels)
+            if (FanChannelPreference.ValidText(adapter) && channel is { IsValid: true })
+                result.TryAdd(adapter, channel);
+        return result;
     }
 
     internal static string? NormalizeDrive(string? drive)

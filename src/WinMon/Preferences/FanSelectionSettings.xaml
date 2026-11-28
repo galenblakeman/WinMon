@@ -1,0 +1,22 @@
+<UserControl x:Class="WinMon.Preferences.FanSelectionSettings"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:r="clr-namespace:WinMon.Resources">
+    <StackPanel Margin="0,16,0,0">
+        <TextBlock Text="{x:Static r:Strings.ExpandedMetricsHeading}" FontWeight="SemiBold" Margin="0,0,0,8" />
+        <TextBlock x:Name="CpuLabel" Text="{x:Static r:Strings.ExpandedCpuFan}" Margin="0,0,0,4"
+                   Foreground="{DynamicResource Muted}" />
+        <ComboBox x:Name="Cpu" MinHeight="30"
+                  Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
+                  AutomationProperties.LabeledBy="{Binding ElementName=CpuLabel}" />
+        <TextBlock x:Name="CpuStatus" Margin="0,4,0,0" Foreground="{DynamicResource Muted}"
+                   TextWrapping="Wrap" FontSize="12" />
+        <TextBlock x:Name="GpuLabel" Text="{x:Static r:Strings.ExpandedGpuFan}" Margin="0,8,0,4"
+                   Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" />
+        <ComboBox x:Name="Gpu" MinHeight="30"
+                  Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
+                  AutomationProperties.LabeledBy="{Binding ElementName=GpuLabel}" />
+        <TextBlock x:Name="GpuStatus" Margin="0,4,0,0" Foreground="{DynamicResource Muted}"
+                   TextWrapping="Wrap" FontSize="12" />
+    </StackPanel>
+</UserControl>

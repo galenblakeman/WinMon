@@ -2285,4 +2285,9 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>仪表样式</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>进程流量</value></data>
   <data name="SettingsResetShortcut" xml:space="preserve"><value>重置快捷键</value></data>
+  <data name="ExpandedMetricsHeading" xml:space="preserve"><value>展开指标</value></data>
+  <data name="ExpandedCpuFan" xml:space="preserve"><value>CPU 风扇</value></data>
+  <data name="ExpandedGpuFan" xml:space="preserve"><value>GPU 风扇</value></data>
+  <data name="ExpandedFanNoChannels" xml:space="preserve"><value>未检测到可选的风扇或水泵通道。</value></data>
+  <data name="ExpandedFanNoGpu" xml:space="preserve"><value>当前没有受监控的 GPU。请在“{0}”中选择 GPU。</value></data>
 </root>

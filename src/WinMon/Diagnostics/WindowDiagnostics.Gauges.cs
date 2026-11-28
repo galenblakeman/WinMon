@@ -41,12 +41,14 @@ internal sealed partial class WindowDiagnostics
                     SecondaryDiskBytesPerSecond = 300_000,
                     SecondaryDiskResponseSeconds = 0.0018, SecondaryDiskQueueLength = 0.08,
                     SecondaryDiskFreeBytes = 1300UL << 30,
-                    GpuEngine = "3D", GpuPercent = 9 + 60 * pulse, GpuId = "gpu/0",
+                    GpuEngine = "3D", GpuPercent = 9 + 60 * pulse, GpuId = "gpu/0", GpuDeviceInstanceId = "gpu/0",
                     GpuMemoryUsedBytes = 4UL * 1_073_741_824, GpuGraphicsClockMhz = 1860,
                     GpuMemoryTotalBytes = 12UL << 30, GpuSharedMemoryUsedBytes = 512UL << 20,
                     GpuThermals = [new("gpu/0", "Fixture GPU", 37, 900, 20, null, null)],
                     CpuClockMhz = 4300, CpuKernelPercent = 2.8, ProcessCount = 231, ThreadCount = 4186,
-                    HardwareFans = [new("Fixture CPU fan", 1240, true)],
+                    HardwareFans = [new("Fixture CPU fan", 1240, true),
+                        new("Shared loop pump", 870, false) { SensorId = "/board/fan/2" },
+                        new("Radiator fan", 0, false) { SensorId = "/board/fan/3" }],
                     NetworkId = "fixture", NetworkName = "Ethernet", LinkBitsPerSecond = 1_000_000_000,
                     ReceiveBytesPerSecond = 1_190 + 8_000_000 * pulse, SendBytesPerSecond = 2_100,
                     ReceivedBytesSinceStart = 183UL << 20
@@ -140,6 +142,15 @@ internal sealed partial class WindowDiagnostics
             }
         }
 
+        var gaugePreferences = fixture.Preferences;
+        fixture.Show();
+        try { await CaptureExpandedGaugeDetailsAsync(fixture, visual, output, cancellationToken); }
+        finally
+        {
+            fixture.Hide();
+            fixture.Preferences = gaugePreferences;
+        }
+
         // Labels reuse the utilization peak sample; RAM and disk examples have deliberately different
         // native values from their latest samples, so the smoke catches accidental independent native peaks.
         foreach (var theme in new[] { "Dark", "Light" })
@@ -229,8 +240,6 @@ internal sealed partial class WindowDiagnostics
                         cancellationToken);
                 }
             }
-
-            await CaptureExpandedGaugeDetailsAsync(fixture, visual, output, cancellationToken);
         }
         finally
         {
@@ -461,6 +470,17 @@ internal sealed partial class WindowDiagnostics
             AssertText(strip.Cpu, column => column.Third, Strings.GaugeDetailsKernel, MainWindow.Percent(2.8));
             AssertText(strip.Gpu, column => column.First, Strings.GaugeDetailsFan,
                 Strings.Format(Strings.TemperatureFanRpmValue, 900d));
+
+            var pump = new FanChannelPreference(null, "/board/fan/2", "Shared loop pump");
+            var radiator = new FanChannelPreference(null, "/board/fan/3", "Radiator fan");
+            SelectFans(pump, radiator);
+            AssertFan(strip.Cpu, pump, 870d);
+            AssertFan(strip.Gpu, radiator, 0d);
+            SelectFans(pump, radiator with { SensorId = "/board/fan/missing" });
+            AssertFan(strip.Gpu, radiator, null);
+            SelectFans(pump, pump);
+            AssertFan(strip.Gpu, pump, 870d);
+            await CaptureVisualAsync(visual, Path.Combine(output, "gauges-details-shared-loop-full-836.png"), 1, cancellationToken);
         }
 
         fixture.SetCompactView(true);
@@ -470,6 +490,11 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException(
                 $"Compact view did not retain the expanded meter height: window {fixture.Height}, rows {strip.DetailsHeight}.");
         await CaptureVisualAsync(visual, Path.Combine(output, "gauges-details-compact-836.png"), 1, cancellationToken);
+        if (fixture.Preferences.CpuFanChannel is { } shared)
+        {
+            AssertFan(strip.Cpu, shared, 870d);
+            AssertFan(strip.Gpu, shared, 870d);
+        }
 
         fixture.Preferences = fixture.Preferences with { SecondaryDrive = null };
         fixture.RefreshVisiblePresentation();
@@ -481,14 +506,55 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("The divider did not collapse the rows in both views.");
         await CaptureVisualAsync(visual, Path.Combine(output, "gauges-details-collapsed-836.png"), 1, cancellationToken);
         fixture.SetCompactView(false);
-        fixture.Preferences = fixture.Preferences with { SecondaryDrive = "D:", CpuTemperatureMonitoringEnabled = false };
+        fixture.Preferences = fixture.Preferences with
+        {
+            SecondaryDrive = "D:", CpuTemperatureMonitoringEnabled = false, CpuFanChannel = null,
+            GpuFanChannels = new Dictionary<string, FanChannelPreference>()
+        };
         fixture.CpuPackageWattsForFixture = null;
+        if (SensorSetupBroker.Supported && fixture.Session.History.Latest?.Resources is { } fanSample)
+        {
+            var settings = new SettingsWindow(fixture.Preferences with { CpuTemperatureMonitoringEnabled = true }, () => [],
+                cpuTemperatureMonitoringState: SensorMonitoringState.Active,
+                loadGpuDevices: () => [new("gpu/0", "Fixture GPU", "gpu/0")]) { Owner = fixture };
+            try
+            {
+                settings.ConfigureFanSelection(fanSample, () => (fanSample.HardwareFans, []));
+                settings.Show();
+                await settings.LoadGpuDevicesAsync();
+                settings.ShowSection(SettingsSection.HardwareSensors);
+                settings.CpuFanSelector.SelectedIndex = settings.GpuFanSelector.SelectedIndex = 1;
+                await CaptureVisualAsync((FrameworkElement)settings.Content, Path.Combine(output, "settings-fans.png"),
+                    1, cancellationToken);
+            }
+            finally { settings.Close(); }
+        }
 
         void Press(GaugeDetailsStrip details, Key key) =>
             details.Divider.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, key)
             {
                 RoutedEvent = Keyboard.KeyDownEvent
             });
+
+        void SelectFans(FanChannelPreference cpu, FanChannelPreference gpu)
+        {
+            fixture.Preferences = fixture.Preferences with
+            {
+                CpuFanChannel = cpu,
+                GpuFanChannels = new Dictionary<string, FanChannelPreference> { ["gpu/0"] = gpu }
+            };
+            fixture.RefreshVisiblePresentation();
+        }
+
+        static void AssertFan(ContentControl control, FanChannelPreference channel, double? rpm)
+        {
+            var value = rpm is { } speed ? Strings.Format(Strings.TemperatureFanRpmValue, speed) : Strings.MissingReading;
+            AssertText(control, column => column.First, Strings.GaugeDetailsFan, value);
+            var reading = ((GaugeDetailsStrip.Column)control.Content).First;
+            var expected = $"{channel.Name} — {(rpm.HasValue ? value : Strings.Unavailable)}";
+            if (reading.LabelHelp != expected || reading.ValueHelp != expected)
+                throw new InvalidOperationException($"The gauge details did not identify {channel.Name}.");
+        }
 
         static void AssertText(ContentControl control, Func<GaugeDetailsStrip.Column, GaugeDetailsStrip.Reading> pick,
             string label, string value)

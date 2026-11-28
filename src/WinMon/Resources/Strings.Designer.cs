@@ -471,6 +471,11 @@ public static partial class Strings
     public static string Exit => Get(nameof(Exit));
     public static string ExpandActivityPanel => Get(nameof(ExpandActivityPanel));
     public static string ExpandChartPanel => Get(nameof(ExpandChartPanel));
+    public static string ExpandedCpuFan => Get(nameof(ExpandedCpuFan));
+    public static string ExpandedFanNoChannels => Get(nameof(ExpandedFanNoChannels));
+    public static string ExpandedFanNoGpu => Get(nameof(ExpandedFanNoGpu));
+    public static string ExpandedGpuFan => Get(nameof(ExpandedGpuFan));
+    public static string ExpandedMetricsHeading => Get(nameof(ExpandedMetricsHeading));
     public static string ExpandService => Get(nameof(ExpandService));
     public static string Export => Get(nameof(Export));
     public static string ExportChartRange => Get(nameof(ExportChartRange));

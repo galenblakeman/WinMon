@@ -2285,4 +2285,9 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Стиль индикаторов</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Трафик процессов</value></data>
   <data name="SettingsResetShortcut" xml:space="preserve"><value>Сбросить сочетание клавиш</value></data>
+  <data name="ExpandedMetricsHeading" xml:space="preserve"><value>Расширенные показатели</value></data>
+  <data name="ExpandedCpuFan" xml:space="preserve"><value>Вентилятор ЦП</value></data>
+  <data name="ExpandedGpuFan" xml:space="preserve"><value>Вентилятор ГП</value></data>
+  <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Не обнаружено доступных для выбора каналов вентиляторов или помп.</value></data>
+  <data name="ExpandedFanNoGpu" xml:space="preserve"><value>ГП не отслеживается. Выберите ГП в разделе «{0}».</value></data>
 </root>

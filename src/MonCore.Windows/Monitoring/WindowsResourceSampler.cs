@@ -51,7 +51,7 @@ internal sealed class WindowsResourceSampler : IDisposable
     public MonitorSample Sample(MonitorSample cpu, string? primaryDrive = null, string? secondaryDrive = null,
         string? networkInterfaceId = null, CpuTemperatureReading? cpuTemperature = null,
         IReadOnlyList<HardwareFanReading>? hardwareFans = null, bool includeDiskTemperatures = false,
-        string? gpuDeviceId = null)
+        string? gpuDeviceId = null, bool includeGpuDeviceIdentity = false)
     {
         var reset = cpu.IsGap;
         if (reset) Reset();
@@ -123,7 +123,7 @@ internal sealed class WindowsResourceSampler : IDisposable
             _networkChoices = null;
         }
 
-        var sampled = _gpu.Sample(cpu with { Resources = result }, reset, gpuDeviceId);
+        var sampled = _gpu.Sample(cpu with { Resources = result }, reset, gpuDeviceId, includeGpuDeviceIdentity);
         if (result.CpuTemperature is not null || result.CpuPerformanceLimitPercent is not null || result.ThermalZones.Count > 0 ||
             sampled.Resources.GpuThermals.Count > 0 || result.DiskTemperatureCelsius is not null ||
             result.SecondaryDiskTemperatureCelsius is not null)

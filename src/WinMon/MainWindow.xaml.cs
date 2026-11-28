@@ -239,7 +239,8 @@ public partial class MainWindow
             CpuTemperature = CurrentCpuTemperature(),
             HardwareFans = _cpuTemperature?.Fans ?? [],
             IncludeDiskTemperatures = !_diagnosticMode,
-            GpuDeviceId = preferences.GpuDeviceId
+            GpuDeviceId = preferences.GpuDeviceId,
+            IncludeGpuDeviceIdentity = preferences.CpuTemperatureMonitoringEnabled && preferences.GpuFanChannels.Count > 0
         };
     }
 
@@ -868,6 +869,9 @@ public partial class MainWindow
                 Owner = this,
                 GetGpuSample = () => Session.LatestFull?.Resources
             };
+            var gpuAtOpen = Session.LatestFull?.Resources;
+            dialog.ConfigureFanSelection(gpuAtOpen,
+                () => (_cpuTemperature?.Fans ?? [], _cpuTemperature?.HardwareSensors ?? []));
             ObserveNetworkMonitoring(dialog);
             ObserveCpuTemperatureMonitoring(dialog);
             dialog.ClearResourceTrendsRequested += ClearResourceTrendsAsync;

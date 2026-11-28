@@ -2297,4 +2297,9 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Anzeigestil</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Prozessverkehr</value></data>
   <data name="SettingsResetShortcut" xml:space="preserve"><value>Tastenkürzel zurücksetzen</value></data>
+  <data name="ExpandedMetricsHeading" xml:space="preserve"><value>Erweiterte Messwerte</value></data>
+  <data name="ExpandedCpuFan" xml:space="preserve"><value>CPU-Lüfter</value></data>
+  <data name="ExpandedGpuFan" xml:space="preserve"><value>GPU-Lüfter</value></data>
+  <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Keine auswählbaren Lüfter- oder Pumpenkanäle erkannt.</value></data>
+  <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Keine überwachte GPU. Wählen Sie unter {0} eine GPU aus.</value></data>
 </root>

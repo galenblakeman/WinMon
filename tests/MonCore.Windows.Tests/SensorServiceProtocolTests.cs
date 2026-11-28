@@ -22,7 +22,10 @@ public sealed class SensorServiceProtocolTests
         {
             Quality = SensorServiceQuality.Partial,
             CpuTemperature = null,
-            Fans = [new HardwareFanReading("CPU Fan", 0, true), new HardwareFanReading("Chassis Fan", 1240, false)]
+            Fans = [new HardwareFanReading("CPU Fan", 0, true),
+                new HardwareFanReading("Chassis Fan", 1240, false) { SensorId = "/board/fan/2" }],
+            Sensors = [new HardwareSensorReading(HardwareSensorKind.GpuFan, "pci/gpu-a", "Fan 1", 0, now)
+                { SensorId = "/gpu/fan/1" }]
         };
         using var stream = new MemoryStream();
         await SensorServiceProtocol.WriteAsync(stream, snapshot, CancellationToken.None);
@@ -36,6 +39,7 @@ public sealed class SensorServiceProtocolTests
                 Is.EqualTo(snapshot.Fans));
             Assert.That(SensorSnapshotValidation.GetFreshFans(received, now + 5 * Stopwatch.Frequency + 1), Is.Empty);
             Assert.That(SensorSnapshotValidation.GetFreshFans(received with { Fans = null }, now), Is.Empty);
+            Assert.That(SensorSnapshotValidation.GetFreshHardwareSensors(received, now), Is.EqualTo(snapshot.Sensors));
             Assert.That(SensorSnapshotValidation.GetFreshFans(invalid, now), Is.Empty);
             Assert.That(() => SensorSnapshotValidation.Validate(invalid), Throws.TypeOf<InvalidDataException>());
         });

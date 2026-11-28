@@ -35,7 +35,10 @@ public enum HardwareSensorKind
 {
     BoardTemperature, BoardVoltage, GpuTemperature, GpuPower, GpuFan, NvmeEnduranceUsed, NvmeAvailableSpare
 }
-public sealed record HardwareSensorReading(HardwareSensorKind Kind, string? Target, string? Name, double Value, long LastReadAt);
+public sealed record HardwareSensorReading(HardwareSensorKind Kind, string? Target, string? Name, double Value, long LastReadAt)
+{
+    public string? SensorId { get; init; }
+}
 public sealed record CpuSensorReading(string HardwareId, string HardwareName, string SensorId, string SensorName,
     double? Celsius, string Source, long LastReadAt, string? AvailabilityReason = null);
 
@@ -84,7 +87,8 @@ public static class SensorSnapshotValidation
             HardwareSensorKind.BoardVoltage => sensor.Target is null && Text(sensor.Name) && sensor.Value is >= -30 and <= 30,
             HardwareSensorKind.GpuTemperature => IsGpuSensor(sensor) && sensor.Value is > 0 and <= 150,
             HardwareSensorKind.GpuPower => IsGpuSensor(sensor) && sensor.Value is > 0 and <= MaximumCpuPackageWatts,
-            HardwareSensorKind.GpuFan => IsGpuSensor(sensor) && sensor.Value is >= 0 and <= 30000,
+            HardwareSensorKind.GpuFan => IsGpuSensor(sensor) && sensor.Value is >= 0 and <= 30000 &&
+                (sensor.SensorId is null || Text(sensor.SensorId)),
             HardwareSensorKind.NvmeEnduranceUsed => IsNvmeSensor(sensor) && sensor.Value is >= 0 and <= 255,
             HardwareSensorKind.NvmeAvailableSpare => IsNvmeSensor(sensor) && sensor.Value is >= 0 and <= 100,
             _ => false
@@ -110,7 +114,8 @@ public static class SensorSnapshotValidation
     }
 
     private static bool ValidFans(IReadOnlyList<HardwareFanReading> fans) =>
-        fans.Count <= MaximumFans && fans.All(fan => fan is not null && Text(fan.Name) && fan.Rpm is >= 0 and <= 30000);
+        fans.Count <= MaximumFans && fans.All(fan => fan is not null && Text(fan.Name) && fan.Rpm is >= 0 and <= 30000 &&
+            (fan.SensorId is null || Text(fan.SensorId)));
 
     public static IReadOnlyList<HardwareFanReading> GetFreshFans(SensorSnapshot? snapshot, long now) =>
         snapshot is { Quality: SensorServiceQuality.Complete or SensorServiceQuality.Partial,

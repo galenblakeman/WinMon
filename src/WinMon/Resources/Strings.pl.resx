@@ -2285,4 +2285,9 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Styl wskaźników</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Ruch procesów</value></data>
   <data name="SettingsResetShortcut" xml:space="preserve"><value>Przywróć domyślny skrót</value></data>
+  <data name="ExpandedMetricsHeading" xml:space="preserve"><value>Rozszerzone metryki</value></data>
+  <data name="ExpandedCpuFan" xml:space="preserve"><value>Wentylator CPU</value></data>
+  <data name="ExpandedGpuFan" xml:space="preserve"><value>Wentylator GPU</value></data>
+  <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Nie wykryto kanałów wentylatorów ani pomp dostępnych do wyboru.</value></data>
+  <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Brak monitorowanego GPU. Wybierz GPU w sekcji {0}.</value></data>
 </root>

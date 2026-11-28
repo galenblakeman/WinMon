@@ -28,6 +28,8 @@ public sealed record ResourceSample
     public uint? HandleCount { get; init; }
     public double? GpuPercent { get; init; }
     public string GpuId { get; init; } = "";
+    /// <summary>Persistent Windows device instance ID for the sampled GPU, when requested and available.</summary>
+    public string? GpuDeviceInstanceId { get; init; }
     public string GpuEngine { get; init; } = "";
     /// <summary>Sampled 3D engine frequency for the adapter identified by <see cref="GpuId"/>.</summary>
     public double? GpuGraphicsClockMhz { get; init; }

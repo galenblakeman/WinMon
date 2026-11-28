@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Monitoring;
@@ -20,6 +21,50 @@ namespace WinMon.Tests;
 public sealed partial class SettingsSaveCharacterizationTests
 {
     private readonly List<SettingsWindow> _windows = [];
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void SharedFanSelectionFollowsDraftGpuAndAppliesOnlyOnSave(bool save)
+    {
+        if (!SensorSetupBroker.Supported) Assert.Ignore("Optional sensors require the desktop build.");
+        var initial = Preferences();
+        var window = Window(initial, loadGpus: () => [new("gpu-a", "GPU A", "adapter-a"), new("gpu-b", "GPU B", "adapter-b")]);
+        var pump = new HardwareFanReading("Pump", 1200, false) { SensorId = "/board/fan/2" };
+        var gpuB = new HardwareSensorReading(HardwareSensorKind.GpuFan, "gpu-b", "Fan 1", 650, 1)
+            { SensorId = "/gpu/fan/1" };
+        window.ConfigureFanSelection(new ResourceSample { GpuId = "adapter-a" }, () => ([pump], [gpuB]));
+        var result = RunDialog(window, async () =>
+        {
+            await window.LoadGpuDevicesAsync();
+            window.ShowSection(SettingsSection.HardwareSensors);
+            Assert.That(window.CpuFanSelector.Items.Count, Is.EqualTo(2));
+            Assert.That(window.GpuFanSelector.Items.Count, Is.EqualTo(3));
+            window.CpuFanSelector.SelectedIndex = 1;
+            window.GpuFanSelector.SelectedIndex = 1;
+            Assert.That(window.GpuFanSelector.SelectedItem.ToString(), Is.EqualTo($"{Strings.Motherboard} — Pump"));
+            window.ShowSection(SettingsSection.Devices);
+            window.GpuSelector.SelectedIndex = 2;
+            window.ShowSection(SettingsSection.HardwareSensors);
+            Assert.That(window.GpuFanSelector.SelectedIndex, Is.Zero);
+            window.GpuFanSelector.SelectedIndex = 2;
+            if (save) await window.SaveAsync();
+            else window.Close();
+        });
+        Assert.That(initial.GpuFanChannels, Is.Empty);
+        if (!save)
+        {
+            Assert.That(window.Result, Is.Null);
+            return;
+        }
+        Assert.That(result, Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(window.Result!.CpuFanChannel?.SensorId, Is.EqualTo(pump.SensorId));
+            Assert.That(window.Result!.GpuFanChannels["gpu-a"], Is.EqualTo(window.Result.CpuFanChannel));
+            Assert.That(window.Result!.GpuFanChannels["gpu-b"].Source, Is.EqualTo("gpu-b"));
+        });
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void DevicesGpuSelectionAppliesOnlyOnSave(bool save)
@@ -88,7 +133,8 @@ public sealed partial class SettingsSaveCharacterizationTests
         NetworkMonitoringState networkState = NetworkMonitoringState.Disabled,
         Func<bool, CancellationToken, Task<SensorMonitoringChangeResult>>? changeCpu = null,
         Func<CancellationToken, Task<SensorMonitoringChangeResult>>? removeCpu = null,
-        SensorMonitoringState cpuState = SensorMonitoringState.Disabled)
+        SensorMonitoringState cpuState = SensorMonitoringState.Disabled,
+        Func<WindowsGpuDevice[]>? loadGpus = null)
     {
         var window = new SettingsWindow(preferences ?? Preferences(),
             () => [new("C:", "Owned C"), new("D:", "Owned D")],
@@ -97,7 +143,7 @@ public sealed partial class SettingsSaveCharacterizationTests
             captureFolder: DefaultFolder, checkForUpdates: () => Task.FromResult("owned check"),
             changeNetworkMonitoring: change, removeNetworkService: remove, networkMonitoringState: networkState,
             changeCpuTemperatureMonitoring: changeCpu, removeCpuTemperatureService: removeCpu,
-            cpuTemperatureMonitoringState: cpuState);
+            cpuTemperatureMonitoringState: cpuState, loadGpuDevices: loadGpus);
         _windows.Add(window);
         return window;
     }

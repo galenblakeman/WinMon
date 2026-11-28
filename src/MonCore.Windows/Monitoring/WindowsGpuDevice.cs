@@ -9,6 +9,19 @@ public sealed record WindowsGpuDevice(string Id, string Name, string Adapter);
 /// <summary>Resolve DXGI adapters to physical PnP keys, never persisting a boot-local LUID.</summary>
 public static partial class WindowsGpuDevices
 {
+    /// <summary>Find the unique device for a counter adapter, if identified by hardware discovery.</summary>
+    public static WindowsGpuDevice? FindByAdapter(WindowsGpuDevice[] devices, string adapter)
+    {
+        WindowsGpuDevice? match = null;
+        foreach (var device in devices)
+        {
+            if (!string.Equals(device.Adapter, adapter, StringComparison.OrdinalIgnoreCase)) continue;
+            if (match is not null) return null;
+            match = device;
+        }
+        return match;
+    }
+
     public static WindowsGpuDevice[] Discover()
     {
         var devices = new List<WindowsGpuDevice>();

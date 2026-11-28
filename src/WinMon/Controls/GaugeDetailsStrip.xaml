@@ -16,7 +16,8 @@
                            ToolTip="{Binding LabelHelp}" />
                 <TextBlock Grid.Column="1" Margin="4,0,0,0" VerticalAlignment="Center"
                            Foreground="{DynamicResource Text}" TextAlignment="Right"
-                           Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
+                           Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ValueHelp}"
+                           AutomationProperties.Name="{Binding ValueHelp}" />
             </Grid>
         </DataTemplate>
         <DataTemplate x:Key="GaugeColumn">

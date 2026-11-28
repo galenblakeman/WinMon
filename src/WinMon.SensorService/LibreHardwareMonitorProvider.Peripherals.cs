@@ -71,7 +71,10 @@ internal sealed partial class LibreHardwareMonitorProvider
                 {
                     if (fans.Count < SensorSnapshotValidation.MaximumFans && value is >= 0 and <= 30000 &&
                         !string.IsNullOrWhiteSpace(name) && name.Length <= 256 && !name.Any(char.IsControl))
-                        fans.Add(new(name, value, name.StartsWith("CPU", StringComparison.OrdinalIgnoreCase)));
+                        fans.Add(new(name, value, name.StartsWith("CPU", StringComparison.OrdinalIgnoreCase))
+                        {
+                            SensorId = FanChannelId(sensor)
+                        });
                 }
                 else if (sensor.SensorType == SensorType.Temperature && temperatures < maximumPerKind)
                 {
@@ -101,8 +104,17 @@ internal sealed partial class LibreHardwareMonitorProvider
             var readAt = Stopwatch.GetTimestamp();
             foreach (var (sensor, kind) in sensors)
                 if (FreshValue(sensor) is { } value)
-                    Add(readings, new(kind!.Value, group.Key, sensor.Name, value, readAt));
+                    Add(readings, new(kind!.Value, group.Key, sensor.Name, value, readAt)
+                    {
+                        SensorId = kind == HardwareSensorKind.GpuFan ? FanChannelId(sensor) : null
+                    });
         }
+    }
+
+    private static string? FanChannelId(ISensor sensor)
+    {
+        var id = sensor.Identifier.ToString();
+        return id.Length is > 0 and <= 256 && !id.Any(char.IsControl) ? id : null;
     }
 
     private static HardwareSensorKind? GpuKind(ISensor sensor) => sensor.SensorType switch

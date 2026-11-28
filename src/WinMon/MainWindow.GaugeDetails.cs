@@ -1,6 +1,7 @@
 using MonCore.Monitoring;
 using WinMon.Controls;
 using WinMon.Monitoring;
+using WinMon.Preferences;
 using WinMon.Resources;
 
 namespace WinMon;
@@ -23,12 +24,14 @@ public partial class MainWindow
         if (strip.DetailsHeight == 0) return;
 
         var sensors = _preferences.TemperatureChartsEnabled;
-        var cpuFan = sensors ? resource?.HardwareFans.FirstOrDefault(fan => fan.IsCpu) : null;
+        var gpuFan = sensors && resource?.GpuDeviceInstanceId is { } deviceId
+            ? _preferences.GpuFanChannels.GetValueOrDefault(deviceId) : null;
+        var boardFans = resource is not null && sensors &&
+            (_preferences.CpuFanChannel is not null || gpuFan is { Source: null })
+            ? (_diagnosticMode ? resource.HardwareFans : _cpuTemperature?.Fans) ?? [] : [];
         var watts = sensors ? CpuPackageWatts(resource) : null;
         GaugeDetailsStrip.Column cpu = new(
-            sensors
-                ? new(Strings.GaugeDetailsFan, FanSpeed(cpuFan?.Rpm), Strings.DetailCpuFans)
-                : new(Strings.GaugeDetailsProcesses, CompactCount(resource?.ProcessCount)),
+            sensors ? CpuFanDetails(resource, boardFans) : new(Strings.GaugeDetailsProcesses, CompactCount(resource?.ProcessCount)),
             sensors
                 ? new(Strings.DetailPower, watts is { } power ? F("{0:0} W", power) : Dash,
                     Strings.DetailCpuPackagePower)
@@ -62,9 +65,31 @@ public partial class MainWindow
         GaugeDetailsStrip.Reading shared = new(Strings.GaugeDetailsShared, Bytes(resource?.GpuSharedMemoryUsedBytes),
             Strings.DetailSharedMemory);
         GaugeDetailsStrip.Column gpu = sensors
-            ? new(new(Strings.GaugeDetailsFan, FanSpeed(gpuThermal?.FanRpm), Strings.DetailFanSpeed), vram, shared)
+            ? new(GpuFanDetails(gpuThermal, gpuFan, boardFans), vram, shared)
             : new(vram, shared, new(Strings.GaugeDetailsEngine, ReadingOrDash(resource?.GpuEngine), Strings.DetailBusiestEngine));
         strip.Update(cpu, memory, disk, secondary, network, gpu);
+    }
+
+    private GaugeDetailsStrip.Reading CpuFanDetails(ResourceSample? resource, IReadOnlyList<HardwareFanReading> boardFans) =>
+        _preferences.CpuFanChannel is { } choice
+            ? SelectedFanDetails(choice, choice.FindRpm(boardFans, []))
+            : new(Strings.GaugeDetailsFan, FanSpeed(resource?.HardwareFans.FirstOrDefault(fan => fan.IsCpu)?.Rpm),
+                Strings.DetailCpuFans);
+
+    private GaugeDetailsStrip.Reading GpuFanDetails(GpuThermalReading? thermal, FanChannelPreference? choice,
+        IReadOnlyList<HardwareFanReading> boardFans)
+    {
+        if (choice is null) return new(Strings.GaugeDetailsFan, FanSpeed(thermal?.FanRpm), Strings.DetailFanSpeed);
+        var rpm = choice.Source is null ? choice.FindRpm(boardFans, []) :
+            choice.FindRpm([], _diagnosticMode ? HardwareSensorsForFixture : _cpuTemperature?.HardwareSensors ?? []);
+        return SelectedFanDetails(choice, rpm);
+    }
+
+    private static GaugeDetailsStrip.Reading SelectedFanDetails(FanChannelPreference choice, double? rpm)
+    {
+        var value = FanSpeed(rpm);
+        var description = $"{choice.Name} — {(rpm.HasValue ? value : Strings.Unavailable)}";
+        return new(Strings.GaugeDetailsFan, value, description, description);
     }
 
     private double? CpuPackageWatts(ResourceSample? resource) =>

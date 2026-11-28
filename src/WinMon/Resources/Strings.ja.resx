@@ -2285,4 +2285,9 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>メーターのスタイル</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>プロセス別通信</value></data>
   <data name="SettingsResetShortcut" xml:space="preserve"><value>ショートカットをリセット</value></data>
+  <data name="ExpandedMetricsHeading" xml:space="preserve"><value>詳細メトリック</value></data>
+  <data name="ExpandedCpuFan" xml:space="preserve"><value>CPU ファン</value></data>
+  <data name="ExpandedGpuFan" xml:space="preserve"><value>GPU ファン</value></data>
+  <data name="ExpandedFanNoChannels" xml:space="preserve"><value>選択できるファンまたはポンプのチャンネルが見つかりません。</value></data>
+  <data name="ExpandedFanNoGpu" xml:space="preserve"><value>監視対象の GPU がありません。「{0}」で GPU を選択してください。</value></data>
 </root>

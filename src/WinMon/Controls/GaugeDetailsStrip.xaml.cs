@@ -10,9 +10,10 @@ public partial class GaugeDetailsStrip : UserControl
     internal const double DividerHeight = 14;
     internal const double ExpandedHeight = 72;
 
-    internal sealed record Reading(string Label, string Value, string? Help = null)
+    internal sealed record Reading(string Label, string Value, string? Help = null, string? ValueDescription = null)
     {
         public string LabelHelp => Help ?? Label;
+        public string ValueHelp => ValueDescription ?? Value;
     }
 
     internal sealed record Column(Reading First, Reading Second, Reading Third);

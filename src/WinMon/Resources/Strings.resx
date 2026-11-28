@@ -2322,4 +2322,9 @@ Restoring throttling also failed: {1}</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Gauge style</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Process traffic</value></data>
   <data name="SettingsResetShortcut" xml:space="preserve"><value>Reset shortcut</value></data>
+  <data name="ExpandedMetricsHeading" xml:space="preserve"><value>Expanded metrics</value></data>
+  <data name="ExpandedCpuFan" xml:space="preserve"><value>CPU fan</value></data>
+  <data name="ExpandedGpuFan" xml:space="preserve"><value>GPU fan</value></data>
+  <data name="ExpandedFanNoChannels" xml:space="preserve"><value>No selectable fan or pump channels detected.</value></data>
+  <data name="ExpandedFanNoGpu" xml:space="preserve"><value>No monitored GPU. Choose a GPU in {0}.</value></data>
 </root>

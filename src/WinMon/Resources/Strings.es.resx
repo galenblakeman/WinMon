@@ -2297,4 +2297,9 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Estilo de indicador</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Tráfico por proceso</value></data>
   <data name="SettingsResetShortcut" xml:space="preserve"><value>Restablecer atajo</value></data>
+  <data name="ExpandedMetricsHeading" xml:space="preserve"><value>Métricas ampliadas</value></data>
+  <data name="ExpandedCpuFan" xml:space="preserve"><value>Ventilador de CPU</value></data>
+  <data name="ExpandedGpuFan" xml:space="preserve"><value>Ventilador de GPU</value></data>
+  <data name="ExpandedFanNoChannels" xml:space="preserve"><value>No se detectaron canales de ventilador o bomba que se puedan seleccionar.</value></data>
+  <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Ninguna GPU supervisada. Selecciona una GPU en {0}.</value></data>
 </root>

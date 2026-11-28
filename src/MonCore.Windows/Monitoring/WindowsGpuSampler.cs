@@ -34,7 +34,7 @@ internal sealed class WindowsGpuSampler : IDisposable
     private long _devicesRead;
     private string? _deviceId;
 
-    private WindowsGpuDevice? ResolveDevice(string deviceId)
+    private void RefreshDevices(string? deviceId)
     {
         var now = Stopwatch.GetTimestamp();
         if (_devicesRead == 0 || _deviceId != deviceId || now - _devicesRead > 30 * Stopwatch.Frequency)
@@ -43,11 +43,10 @@ internal sealed class WindowsGpuSampler : IDisposable
             _devicesRead = now;
             _deviceId = deviceId;
         }
-        return _devices.FirstOrDefault(device => string.Equals(device.Id, deviceId,
-            StringComparison.OrdinalIgnoreCase));
     }
 
-    public MonitorSample Sample(MonitorSample sample, bool reset, string? deviceId = null)
+    public MonitorSample Sample(MonitorSample sample, bool reset, string? deviceId = null,
+        bool includeGpuDeviceIdentity = false)
     {
         if (reset) Reset();
         sample = sample with { Resources = sample.Resources with { GpuThermals = _thermals.Read() } };
@@ -73,16 +72,22 @@ internal sealed class WindowsGpuSampler : IDisposable
             if (!validInterval) return sample;
             var readings = Parse(ReadCounters(_counter, _instances), _instances, _nextInstances);
             (_instances, _nextInstances) = (_nextInstances, _instances);
-            var device = deviceId is null ? null : ResolveDevice(deviceId);
+            if (deviceId is not null || includeGpuDeviceIdentity) RefreshDevices(deviceId);
+            var device = deviceId is null ? null : _devices.FirstOrDefault(candidate =>
+                string.Equals(candidate.Id, deviceId, StringComparison.OrdinalIgnoreCase));
             var busiest = deviceId is not null && device is null ? null : _aggregation.Busiest(readings, device?.Adapter);
             var perProcess = _aggregation.ByProcess(readings);
             return sample with
             {
                 Resources = busiest is null
-                    ? sample.Resources
+                    ? includeGpuDeviceIdentity && device is not null
+                        ? sample.Resources with { GpuDeviceInstanceId = device.Id }
+                        : sample.Resources
                     : _memory.Attach(sample.Resources with
                     {
                         GpuPercent = busiest.Percent, GpuId = busiest.Adapter, GpuEngine = busiest.Engine,
+                        GpuDeviceInstanceId = device?.Id ?? (includeGpuDeviceIdentity
+                            ? WindowsGpuDevices.FindByAdapter(_devices, busiest.Adapter)?.Id : null),
                         GpuGraphicsClockMhz = _aggregation.GraphicsNode(busiest.Adapter) is { } node
                             ? _thermals.ReadGraphicsClock(busiest.Adapter, node)
                             : null,

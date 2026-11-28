@@ -2285,4 +2285,9 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Estilo dos medidores</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Tráfego por processo</value></data>
   <data name="SettingsResetShortcut" xml:space="preserve"><value>Redefinir atalho</value></data>
+  <data name="ExpandedMetricsHeading" xml:space="preserve"><value>Métricas expandidas</value></data>
+  <data name="ExpandedCpuFan" xml:space="preserve"><value>Ventoinha da CPU</value></data>
+  <data name="ExpandedGpuFan" xml:space="preserve"><value>Ventoinha da GPU</value></data>
+  <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Nenhum canal de ventoinha ou bomba disponível para seleção foi detectado.</value></data>
+  <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Nenhuma GPU monitorada. Selecione uma GPU em {0}.</value></data>
 </root>

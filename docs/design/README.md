@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Fan selection for expanded metrics](EXPANDED-METRIC-FANS.md) proposes choosing the motherboard and GPU fan channels shown in Full and Compact.
+
 - [WPF diagnostic test runtime](DIAGNOSTIC-TEST-RUNTIME.md) keeps the native smoke workflows and removes repeated wait and render work from characterization tests.
 
 - [Focus breakdowns](FOCUS-BREAKDOWNS.md) adds CPU kernel share, memory composition and commit, disk I/O and response lanes, and GPU dedicated memory to Focus.

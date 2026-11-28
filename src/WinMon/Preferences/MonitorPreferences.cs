@@ -52,6 +52,9 @@ public sealed record MonitorPreferences
 
     /// <summary>Persistent GPU hardware identity; null selects the busiest GPU automatically.</summary>
     public string? GpuDeviceId { get; init; }
+    public FanChannelPreference? CpuFanChannel { get; init; }
+    public IReadOnlyDictionary<string, FanChannelPreference> GpuFanChannels { get; init; } =
+        new Dictionary<string, FanChannelPreference>(StringComparer.OrdinalIgnoreCase);
 
     internal int SeriesMask => VisibleMetrics | (ShowGpu ? 16 : 0) |
                                (SecondaryDrive is not null && ShowSecondaryDisk ? 32 : 0);

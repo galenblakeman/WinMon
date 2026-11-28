@@ -2285,4 +2285,9 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>게이지 스타일</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>프로세스별 트래픽</value></data>
   <data name="SettingsResetShortcut" xml:space="preserve"><value>바로 가기 키 재설정</value></data>
+  <data name="ExpandedMetricsHeading" xml:space="preserve"><value>확장 메트릭</value></data>
+  <data name="ExpandedCpuFan" xml:space="preserve"><value>CPU 팬</value></data>
+  <data name="ExpandedGpuFan" xml:space="preserve"><value>GPU 팬</value></data>
+  <data name="ExpandedFanNoChannels" xml:space="preserve"><value>선택할 수 있는 팬 또는 펌프 채널이 감지되지 않았습니다.</value></data>
+  <data name="ExpandedFanNoGpu" xml:space="preserve"><value>모니터링 중인 GPU가 없습니다. {0}에서 GPU를 선택하세요.</value></data>
 </root>

@@ -38,7 +38,7 @@ internal enum SettingsSection
 /// <summary>
 /// Provides controls for editing monitor preferences before they are persisted, one sidebar section at a time.
 /// </summary>
-public sealed class SettingsWindow : Window
+public sealed partial class SettingsWindow : Window
 {
     private sealed record ThemeChoice(string Name, string Label)
     {
@@ -239,6 +239,8 @@ public sealed class SettingsWindow : Window
         _currentNetworkName = preferences.NetworkInterfaceId is null ? currentNetworkName : null;
         _startupAvailability = startupAvailability ?? StartupRegistration.Availability;
         _initialPreferences = preferences;
+        _cpuFanDraft = preferences.CpuFanChannel;
+        _gpuFanDraft = new(preferences.GpuFanChannels, StringComparer.OrdinalIgnoreCase);
         _networkMonitoringEnabledAtOpen = preferences.ProcessNetworkMonitoringEnabled;
         _changeNetworkMonitoring = changeNetworkMonitoring;
         _removeNetworkService = removeNetworkService;
@@ -419,7 +421,11 @@ public sealed class SettingsWindow : Window
         SecondaryDriveSelector = CreateDriveSelector(preferences.SecondaryDrive, true);
         GpuSelector = CreateSelector([], "");
         SetGpuChoices([], preferences.GpuDeviceId);
-        GpuSelector.SelectionChanged += (_, _) => UpdateGpuStatus();
+        GpuSelector.SelectionChanged += (_, _) =>
+        {
+            UpdateGpuStatus();
+            if (GpuSelector.SelectedItem is GpuChoice) RefreshFanChoices();
+        };
         _gpuStatus.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         NetworkInterfaceSelector = CreateNetworkInterfaceSelector(preferences.NetworkInterfaceId, _currentNetworkName);
         NetworkInterfaceSelector.SelectionChanged += (_, _) =>
@@ -455,6 +461,7 @@ public sealed class SettingsWindow : Window
             if (_navigation.SelectedIndex < 0) return;
             _page.Content = _pages[_navigation.SelectedIndex].Page;
             _page.ScrollToTop();
+            if (Section == SettingsSection.HardwareSensors) RefreshFanChoices();
         };
         _navigation.SelectedIndex = 0;
         AutomationProperties.SetName(_navigation, Strings.SettingsSections);
@@ -571,6 +578,8 @@ public sealed class SettingsWindow : Window
             SecondaryDrive = settings.SecondaryDrive,
             NetworkInterfaceId = settings.NetworkInterfaceId,
             GpuDeviceId = settings.GpuDeviceId,
+            CpuFanChannel = settings.CpuFanChannel,
+            GpuFanChannels = settings.GpuFanChannels,
             StartupView = settings.StartupView,
             Theme = settings.Theme,
             Language = settings.Language,
@@ -622,6 +631,7 @@ public sealed class SettingsWindow : Window
 
     private void SetGpuChoices(WindowsGpuDevice[] devices, string? selected)
     {
+        _fanGpuDevices = devices;
         var choices = new List<GpuChoice> { new(null, Strings.NetworkAutomatic) };
         foreach (var device in devices)
         {
@@ -1147,6 +1157,7 @@ public sealed class SettingsWindow : Window
         page.Children.Add(new ServicesSettings(SensorSetupBroker.Supported, Strings.ServicesHardwareNote,
             _cpuTemperatureMonitoringCheckBox, _cpuTemperatureMonitoringStatus,
             _repairCpuTemperatureMonitoringButton, _removeCpuTemperatureServiceButton));
+        if (SensorSetupBroker.Supported) page.Children.Add(CreateFanSelection());
         return page;
     }
 
@@ -1426,6 +1437,8 @@ public sealed class SettingsWindow : Window
             SecondaryDrive = secondary,
             NetworkInterfaceId = (NetworkInterfaceSelector.SelectedItem as NetworkChoice)?.Id,
             GpuDeviceId = (GpuSelector.SelectedItem as GpuChoice)?.Id,
+            CpuFanChannel = _cpuFanDraft,
+            GpuFanChannels = _gpuFanDraft,
             StartupView = _startupViewSelector.SelectedValue as StartupViewMode? ?? StartupViewMode.LastUsed,
             Theme = (_themeSelector.SelectedItem as ThemeChoice)?.Name ?? "Dark",
             Language = LanguageSelector.SelectedValue as string ?? AppLanguages.SystemDefault,
