@@ -90,9 +90,9 @@ For an investigation within the dashboard:
 
 ![Capture mode showing an earlier CPU spike and Chrome's increased CPU activity](docs/example/example_snapshot.png)
 
-*In this illustrative workload, Chrome's CPU activity rises during the selected spike and falls afterward. Resource readings describe the selected interval; process CPU uses a five-second average. The gauges at the top remain live.*
+*In this illustrative workload, Chrome's CPU activity rises during the selected spike and falls afterward. Resource readings describe the selected interval. Process CPU uses a five-second average weighted by the duration of each reading. The gauges at the top remain live.*
 
-History defaults to **30 minutes**, with retention configurable up to **60 minutes**, subject to memory limits. Capture mode reports the retained span and selected-moment availability for each activity view. Optional **Automatic captures** mark threshold events and save text reports while you are away, including app receive/send leaders when network traffic was recorded. [Learn about history and captures](docs/USER-GUIDE.md#catch-the-spikeeven-after-it-passes).
+History defaults to **30 minutes**, with retention configurable up to **60 minutes**, subject to memory limits. If the monitor falls more than 120 samples behind, it keeps the newest pending samples and shows a gap for the ones it dropped. Capture mode reports the retained span and selected-moment availability for each activity view. Optional **Automatic captures** mark threshold events and save text reports while you are away, including app receive/send leaders when network traffic was recorded. A missing CPU reading still allows rules for available resource readings to fire. [Learn about history and captures](docs/USER-GUIDE.md#catch-the-spikeeven-after-it-passes).
 
 Open **Auto → Automatic capture settings…** to configure rules for disk latency, specific executables, or Windows services. Each scoped rule has its own threshold and duration. Automatic captures save a `.wmincident` beside each report with up to 30 seconds before and 15 seconds after the trigger. Use **History → Open incident…** to revisit it after the live recording rolls over or WinMon restarts.
 
@@ -166,7 +166,7 @@ Drag the centered divider grip below the gauges down to reveal three detail rows
 
 ## Permissions and limitations
 
-
+**Daily and weekly Usage:** choose Session, Day or 7 days in the desktop Usage view, with an ending date in the archive's time zone. WinMon keeps up to 35 calendar days of locally recorded CPU, I/O and GPU totals across restarts. When the file reaches its size limit, WinMon keeps the newest complete days that fit. Copy and CSV export follow the chosen period. Only time observed while desktop WinMon runs is counted. When an executable path becomes available, new activity uses the path and earlier activity stays under the original name. Daily totals are stored beside settings in `usage-history.json`, independently of the recent-history setting. Archives rejected on load are preserved and live monitoring stays available.
 
 **Automatic capture settings:** Use **Built-in triggers** for resource thresholds and **Any one process**. In **Apps & services**, select **Add rule** and enter an exact executable name, full path, or Windows service name. Set its CPU, private memory, or network threshold and duration, then select **Add to list** and **Save**. WinMon supports up to eight targets per app or service metric, each with its own cooldown timer. Shared service hosts remain unattributed, and network rules require working per-app monitoring. **Report options** holds the cooldown interval, report folder, and notifications.
 

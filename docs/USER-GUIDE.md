@@ -312,7 +312,7 @@ CSV columns use stable English identifiers, UTC timestamps, invariant numbers an
 
 ## Catch the spike—even after it passes
 
-
+Open **History → Longer trends** and choose **Last 24 hours** or **Last 7 days**. The line shows observed one-minute averages. Peak marks show the highest recorded reading when a brief spike would otherwise blend into the average. Select a minute with the mouse, arrow keys, or Earlier/Later buttons to see its values, peak time and coverage. Network shows separate download and upload peaks. Click a peak mark to open details for that direction, or select a minute to use its higher peak. The chart stays frozen until you click **Refresh**.
 
 **Open detailed history** jumps to the exact peak while that reading is retained. If it has rolled out of History, **Find saved incident** looks for an automatic capture in the configured capture folder that includes the same observation. When it finds one, History opens the incident at the peak with its recorded process contributors. Older trend archives retain the averages they recorded, so detail navigation for those minutes still opens a valid sample near the midpoint when available.
 

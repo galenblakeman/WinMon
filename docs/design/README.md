@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [MonCore audit fixes](MONCORE-AUDIT-FIXES.md) covers sampling backlogs, process ranking, automatic capture rules, and Usage and trend history.
+
 - [Connections capture cost](CONNECTIONS-CAPTURE-COST.md) reads each endpoint table once per tick and removes per-packet endpoint formatting from the network service.
 - [Chart readouts and CPU sensor setup](CPU-CHART-SENSOR-SETUP.md) moves resource toggles into the chart gear and adds a setup banner to live Focus: CPU.
 

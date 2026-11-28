@@ -9,6 +9,9 @@ A Release harness exercised the CLI parse, collection and JSON paths for `--dura
 | Services | 15.425 → 1.859 ms | 2,185,584 → 1,069,192 | 59 → 6 |
 | Connections | 7.811 → 0.862 ms | 976,808 → 651,632 | 59 → 1 |
 | Usage | 7.472 → 7.044 ms | 1,333,096 → 967,544 | 59 → 1 |
+
+The harness checked sample count, coverage, row limit and truncation on both builds. Native collector costs and real timer waits were outside this measurement. Usage timing varied more across runs. Raw runs and the harness are under `artifacts/cli-audit-performance/`.
+
 ## MCP report reads and traffic publication (November 28, 2026)
 
 A Release harness loaded the before and after MCP assemblies in four fresh .NET 10 processes, with tiered compilation disabled and the builds ordered before, after, after, before. Each process warmed up each operation and measured five batches. Values are medians of the two process medians for each build. Capture reads selected one report from a local folder containing 200 valid reports. The archive query requested one day from an in-memory 28-day archive with 300 apps per day. Publication used an empty frame without native collection.
@@ -20,9 +23,6 @@ A Release harness loaded the before and after MCP assemblies in four fresh .NET 
 | Publish one empty frame | 0.12 µs | 0.13 µs | 1,200 / 1,224 |
 
 The extra 24 bytes per publication carry traffic state and subscription ID. Capture timings reflect local filesystem and sandbox overhead on this machine. The archive run excludes file loading, and publication excludes the native sampler and traffic service.
-
-
-The harness checked sample count, coverage, row limit and truncation on both builds. Native collector costs and real timer waits were outside this measurement. Usage timing varied more across runs. Raw runs and the harness are under `artifacts/cli-audit-performance/`.
 
 ## Network service flow reclamation (November 28, 2026)
 
@@ -55,6 +55,19 @@ The queue test used 850 synthetic processes per frame and deferred callbacks unt
 ## Sensor collector storage isolation (November 28, 2026)
 
 A Release harness ran the collector source from `d52d629` and the updated collector in four alternating pairs. Each trial held a simulated synchronous storage read through a 350 ms observation window, with 40 ms sample intervals and a 300 ms watchdog. The baseline published zero CPU passes and ended in Failed during all four holds. The updated worker published seven CPU passes per hold and stayed Complete. Observed windows were 353–365 ms. This measures CPU publication under a blocked storage call. It excludes physical NVMe latency, device discovery overhead on real drives and normal desktop rendering.
+
+## MonCore audit fixes (November 28, 2026)
+
+An isolated Release harness swapped the baseline and candidate MonCore assemblies across four fresh runs per build with tiered compilation disabled. Each run used 1,000 warm-up calls and nine batches of 500 calls. Ranking used five unequal-duration observations with 850 processes across 85 executables. The ledger repeatedly recorded one observation with known executable paths. The table reports medians across the four run medians.
+
+| Scenario | Before (µs/call) | After (µs/call) | Before (bytes/call) | After (bytes/call) |
+| --- | ---: | ---: | ---: | ---: |
+| Individual ranking | 202.67 | 177.72 | 269,152 | 269,112 |
+| Windows grouped ranking | 174.39 | 147.56 | 32,464 | 32,424 |
+| Portable grouped ranking | 368.17 | 348.44 | 93,664 | 93,624 |
+| Windows Usage ledger | 27.75 | 29.01 | 32 | 32 |
+
+The ledger now checks whether an existing lifetime can move from a name-only row to its recovered path. This adds about 1.26 µs per 850-process observation in the harness, with equal allocation. The ranking paths update totals in place while weighting CPU by duration. These synthetic times exclude native collection, dispatcher stalls, rendering, and archive file I/O.
 
 ## Windows process metadata refresh (November 28, 2026)
 
