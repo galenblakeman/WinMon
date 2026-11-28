@@ -1393,17 +1393,12 @@ public partial class MainWindow
             _updateRestartPending) return;
         var preferences = ExitPreferences();
         SaveResourceTrendsForSessionEnd();
-        if (_usageArchive is not null && _usageArchiveLock is not null)
+        try
         {
-            var state = _usageArchive.Export();
-            try
-            {
-                if (!Task.Run(async () => { await _usageArchiveWrite.ConfigureAwait(false);
-                        await UsageArchive.SaveAsync(_preferenceStore.UsageArchivePath, state).ConfigureAwait(false); })
-                    .Wait(TimeSpan.FromSeconds(3))) Trace.TraceWarning("Usage archive save reached the session-end deadline.");
-            }
-            catch (AggregateException ex) { Trace.TraceError("Usage archive session-end save failed: {0}", ex.InnerException); }
+            if (!QueueFinalUsageArchiveCheckpoint().Wait(TimeSpan.FromSeconds(3)))
+                Trace.TraceWarning("Usage archive save reached the session-end deadline.");
         }
+        catch (AggregateException ex) { Trace.TraceError("Usage archive session-end save failed: {0}", ex.InnerException); }
         try
         {
             if (!Task.Run(() => _preferenceStore.SaveAsync(preferences, CancellationToken.None))

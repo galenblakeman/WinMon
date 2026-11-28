@@ -57,14 +57,29 @@ public partial class MainWindow
     {
         try
         {
-            try { await _usageArchiveWrite; } catch (IOException ex) { Trace.TraceError("Usage archive checkpoint failed: {0}", ex); }
-            CheckpointUsageArchive();
-            await _usageArchiveWrite;
+            await QueueFinalUsageArchiveCheckpoint();
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             _usageArchiveError = true;
             Trace.TraceError("Usage archive save failed: {0}", ex);
         }
+    }
+
+    private Task QueueFinalUsageArchiveCheckpoint()
+    {
+        if (_usageArchive is null || _usageArchiveLock is null) return Task.CompletedTask;
+        var previous = _usageArchiveWrite;
+        var state = _usageArchive.Export();
+        _usageArchiveWrite = Task.Run(async () =>
+        {
+            try { await previous.ConfigureAwait(false); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                Trace.TraceError("Usage archive checkpoint failed: {0}", ex);
+            }
+            await UsageArchive.SaveAsync(_preferenceStore.UsageArchivePath, state).ConfigureAwait(false);
+        });
+        return _usageArchiveWrite;
     }
 }

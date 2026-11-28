@@ -29,6 +29,7 @@ public partial class MainWindow
     internal IReadOnlyList<HardwareSensorReading> HardwareSensorsForFixture { get; set; } = [];
     internal Task LoadUsageArchiveForFixtureAsync() => LoadUsageArchiveAsync();
     internal Task SaveUsageArchiveForFixtureAsync() => SaveUsageArchiveAsync();
+    internal void SetUsageArchiveWriteForFixture(Task write) => _usageArchiveWrite = write;
     internal ResourceTrendArchive ResourceTrendsForFixture => _resourceTrends;
     internal Func<string, CancellationToken, Task<ResourceTrendArchive>>? ResourceTrendLoaderForFixture { get; set; }
     internal string? ResourceTrendNoticeForFixture => ResourceTrendNotice;

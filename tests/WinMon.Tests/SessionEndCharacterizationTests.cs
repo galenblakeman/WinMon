@@ -228,6 +228,22 @@ public sealed partial class SessionEndCharacterizationTests
         }
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FinalUsageSaveRetriesAfterAnEarlierCheckpointFailed(bool sessionEnd)
+    {
+        Complete(_window.LoadUsageArchiveForFixtureAsync());
+        _window.DailyUsageArchive!.Add(CurrentSample());
+        _window.SetUsageArchiveWriteForFixture(Task.FromException(new UnauthorizedAccessException("Earlier write failed.")));
+        LoadWithoutSampling(_window);
+
+        if (sessionEnd) _window.SaveForSessionEnd();
+        else Complete(_window.SaveUsageArchiveForFixtureAsync());
+
+        var restored = Complete(UsageArchive.LoadAsync(_store.UsageArchivePath));
+        Assert.That(restored.Export().Days.Sum(day => day.ObservedSeconds), Is.EqualTo(1));
+    }
+
     [Test]
     public void UsageArchiveWithoutItsOwnershipLockIsNotWritten()
     {
