@@ -1,5 +1,25 @@
 # WinMon performance history
 
+## Focused WPF workflow checks (November 27, 2026)
+
+Full Desktop verification ran 11,630 tests on both baseline `6735a16` and the candidate. The `WinMon.Tests` step took 512.189 seconds before and 391.068 seconds after. The matched 88-case comparison saved 16.764 seconds in summed case durations. Untouched cases also ran faster in the full comparison, so the 121.121-second full-project difference includes run-to-run variation. Both the full and focused TRX inventories matched by case and outcome.
+
+| Cases | Focused before (s) | Focused after (s) | Full before (s) | Full after (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Language | 16.107 | 13.790 | 41.301 | 26.318 |
+| Main | 23.512 | 16.803 | 30.890 | 17.594 |
+| Feature | 12.033 | 16.385 | 18.004 | 14.600 |
+| Disk | 13.725 | 3.647 | 17.469 | 5.338 |
+| Ctrl+F matrix | 8.150 | 9.132 | 11.819 | 9.241 |
+| Session-end deadline | 3.065 | 0.072 | 3.178 | 0.113 |
+| Matched cases total | 76.592 | 59.828 | 122.661 | 73.204 |
+
+An instrumented baseline measured 7.462 seconds in Main's nested Feature step and 7.194 seconds showing and accepting language dialogs across the language fixture. Save and preference application took 1.721 seconds and completed screenshot intervals took 0.164 seconds. The instrumented candidate measured 3.987 seconds in language selection and 0.042 seconds in Main's Feature orchestration probe. The dedicated Feature case still runs the complete workflow, and its observed time varied in both directions across the two comparisons.
+
+Showing the real windows took 5.268 seconds across the 32 baseline Ctrl+F cases. Preparing collapsed state before showing the window failed 16 actual focus assertions, so the candidate retains the original keyboard setup. The separate position-recovery test still exercises the real timer.
+
+Full and Feature native smoke passed with 247 and 131 PNGs. Their filenames matched the baseline, and representative main window, unavailable disk, and localized Feature renders were inspected. The matching Store selection passed all 88 cases. Instrumented reports are under `artifacts/diagnostic-runtime-round3/`. Final focused Desktop, full Desktop, and focused Store results are under `artifacts/verify/20261127-220421-418-desktop/`, `artifacts/verify/20261127-220552-487-desktop/`, and `artifacts/verify/20261127-221618-836-store/`.
+
 ## More deterministic WPF diagnostics (November 27, 2026)
 
 Full Desktop verification on baseline `9bb9aad` spent 598.241 seconds in `WinMon.Tests`. The candidate took 512.189 seconds, saving 86.052 seconds (14.4%). The full test phase fell from 693.264 to 620.199 seconds. Comparing the project TRX inventories found the same result for every original case and three additional passing native capture cases. The updated solution ran 11,630 tests.

@@ -17,3 +17,12 @@ The implementation kept the existing diagnostic entry points and output formats.
 - Keyboard cases that exercise routing without showing a window use the real XAML bindings with lighter setup. Cases that exercise focus, layout, or event ordering keep the themed fixture.
 
 The follow-up kept the full native galleries in smoke and made the normal content checks independent of desktop focus. The keyboard profile showed that routing-only setup offered little further savings, so those cases still construct independent windows.
+
+## Targeted workflow checks
+
+- The Main characterization checks that it calls Feature once with the caller's destination and token and awaits the Feature report before moving to Disk. The dedicated Feature characterization still exercises the complete Feature workflow. Full smoke still runs the real stages together, including the real UI-stall and cadence check.
+- Each stale-language case exercises the same save, validator, and restoration path. One case keeps the real modal save and the others supply the accepted setting directly. The locked-image cases start from the persisted previous language and run the real modal save for the affected image. The complete walkthrough still exercises the entire sequence, and late cancellation still crosses multiple saves.
+- Disk requests a frame from the owned sampler after changing the target. The sampler reads the new options and publishes through the same queue and drain. The Main characterization still uses the timed sampler to check background recording and UI stalls.
+- The session-end deadline test expires the wait at the existing three-second budget while its predecessor remains pending. The real preference and trend writes still run. Production retains the synchronous wait.
+
+The Ctrl+F profile found the cost in showing the window. Preparing collapsed state before showing it failed the native focus assertions, so the original setup and all 32 cases remain.

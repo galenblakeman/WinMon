@@ -362,6 +362,15 @@ public sealed partial class SessionEndCharacterizationTests
         LoadWithoutSampling(_window);
         var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _window.SetResourceTrendWriteForFixture(pending.Task);
+        var deadlineObserved = false;
+        _window.WaitForResourceTrendSessionEnd = (write, deadline) =>
+        {
+            Assert.That(write.IsCompleted, Is.False);
+            Assert.That(write, Is.Not.SameAs(pending.Task));
+            Assert.That(deadline, Is.EqualTo(TimeSpan.FromSeconds(3)));
+            deadlineObserved = true;
+            return false;
+        };
         using var trace = new CapturedTrace();
         System.Diagnostics.Trace.Listeners.Add(trace);
         try
@@ -370,6 +379,7 @@ public sealed partial class SessionEndCharacterizationTests
 
             Assert.Multiple(() =>
             {
+                Assert.That(deadlineObserved, Is.True);
                 Assert.That(pending.Task.IsCompleted, Is.False);
                 Assert.That(File.Exists(Path.Combine(_temporaryFolder!, "settings.json")), Is.True);
                 Assert.That(trace.Messages.Any(message => message.Contains("Resource trend save reached the session-end deadline.", StringComparison.Ordinal)), Is.True);

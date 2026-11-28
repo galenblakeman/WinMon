@@ -31,12 +31,28 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var originalWindows = Application.Current.Windows.Cast<Window>().ToArray();
         using var recording = new MainDiagnosticRecording(window);
         var clock = new DiagnosticClock();
+        var featureCalls = 0;
+        var featureStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finishFeature = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
             scope.Run(async (output, token) =>
             {
                 var diagnostics = new WindowDiagnostics(window, clock)
-                    { DiagnosticRecording = recording.Session, CaptureMainFeatureImages = false };
+                {
+                    DiagnosticRecording = recording.Session,
+                    MainFeatureDiagnostics = async (featureOutput, featureToken) =>
+                    {
+                        featureCalls++;
+                        Assert.That(featureOutput, Is.EqualTo(output));
+                        Assert.That(featureToken, Is.EqualTo(token));
+                        Assert.That(File.Exists(Path.Combine(output, "smoke.json")), Is.False);
+                        featureStarted.TrySetResult();
+                        await finishFeature.Task.WaitAsync(featureToken);
+                        await File.WriteAllTextAsync(Path.Combine(featureOutput, "features.json"),
+                            """{"FixtureReport":true}""", featureToken);
+                    }
+                };
                 var diagnostic = diagnostics.CaptureDiagnosticAsync(output, token);
                 await recording.WaitForSampleAsync(() => recording.Session.History.Samples.Count >= 3 &&
                     window.Session.History.Samples.Count >= 3, token);
@@ -48,6 +64,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 await recording.WaitForSampleAsync(() => !ReferenceEquals(recording.Session.History.Latest, lastPublished) &&
                     !ReferenceEquals(window.Session.History.Latest, selected), token);
                 clock.Advance(TimeSpan.FromSeconds(2));
+                if (await Task.WhenAny(featureStarted.Task, diagnostic) == diagnostic) await diagnostic;
+                Assert.That(featureStarted.Task.IsCompletedSuccessfully, Is.True);
+                Assert.That(File.Exists(Path.Combine(output, "disks.json")), Is.False);
+                finishFeature.TrySetResult();
                 var disk = DriveDiskDiagnosticWaitsAsync(diagnostic, window, clock, recording, token);
                 await WaitForDiagnosticDelayAsync(diagnostic, clock, TimeSpan.FromSeconds(15), token);
                 Assert.That(File.Exists(Path.Combine(output, "smoke.json")), Is.False);
@@ -78,7 +98,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             });
             foreach (var name in new[] { "features.json", "disks.json", "snapshot.json", "light.png", "range-wide-200.png" })
                 Assert.That(File.Exists(Path.Combine(_directory, name)), Is.True, name);
-            Assert.That(File.Exists(Path.Combine(_directory, "feature-settings.png")), Is.False);
+            Assert.That(featureCalls, Is.EqualTo(1));
+            using var feature = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "features.json")));
+            Assert.That(feature.RootElement.GetProperty("FixtureReport").GetBoolean(), Is.True);
             var images = Directory.GetFiles(_directory, "*.png");
             Assert.That(images.Length, Is.GreaterThan(30));
             foreach (var path in images)
@@ -231,6 +253,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     private sealed class MainDiagnosticRecording : IDisposable
     {
         private readonly CancellationTokenSource _stop = new();
+        private readonly SemaphoreSlim? _sampleRequests;
         private readonly Task _run;
         private readonly MainDiagnosticFrameSource _source = new();
         private bool _disposed;
@@ -238,10 +261,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal Exception? BridgeError { get; private set; }
         internal bool SourceDisposed => _source.Disposed;
 
-        internal MainDiagnosticRecording(MainWindow window)
+        internal MainDiagnosticRecording(MainWindow window, bool onDemand = false)
         {
-            Session = new MonitorSession(() => _source, window.CurrentSamplingOptions,
-                drain => window.Dispatcher.BeginInvoke(drain, DispatcherPriority.Background));
+            _sampleRequests = onDemand ? new SemaphoreSlim(0) : null;
+            Session = new MonitorSession(() => _source, ReadOptions,
+                drain => window.Dispatcher.BeginInvoke(drain, DispatcherPriority.Background),
+                interval: onDemand ? TimeSpan.FromTicks(1) : null);
             Session.LiveSampleRecorded += sample =>
             {
                 try
@@ -252,7 +277,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 catch (Exception error) { BridgeError = error; }
             };
             _run = Session.Run(_stop.Token);
+
+            SamplingOptions ReadOptions()
+            {
+                _sampleRequests?.Wait(_stop.Token);
+                return window.CurrentSamplingOptions();
+            }
         }
+
+        internal void RequestSample() => _sampleRequests?.Release();
 
         internal async Task WaitForSampleAsync(Func<bool> ready, CancellationToken cancellationToken)
         {
@@ -271,6 +304,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Session.Close();
             _stop.Cancel();
             FinishWindowCheck(_run);
+            _sampleRequests?.Dispose();
             _stop.Dispose();
         }
     }

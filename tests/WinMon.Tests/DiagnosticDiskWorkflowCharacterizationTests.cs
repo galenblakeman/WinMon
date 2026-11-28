@@ -164,6 +164,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 await delay;
                 var drive = window.Preferences.SecondaryDrive;
                 // The source reports the sampled target before a fault-injection case mutates the window's frame.
+                recording.RequestSample();
                 await recording.WaitForSampleAsync(
                     () => recording.Session.History.Latest?.Resources.SecondaryDiskName == drive, stop.Token);
                 clock.Advance(duration);
@@ -192,7 +193,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 typeof(MainWindow).GetField("_preferencesLoaded", BindingFlags.Instance | BindingFlags.NonPublic)!
                     .SetValue(Window, true);
                 Window.UpdateLayout();
-                Recording = new MainDiagnosticRecording(Window);
+                Recording = new MainDiagnosticRecording(Window, onDemand: true);
             }
             catch { _fixture?.Dispose(); _scope.Dispose(); throw; }
         }

@@ -30,7 +30,7 @@ namespace WinMon.Diagnostics;
 internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider timeProvider)
 {
     private readonly TimeProvider _timeProvider = timeProvider;
-    internal bool CaptureMainFeatureImages { get; init; } = true;
+    internal Func<string, CancellationToken, Task>? MainFeatureDiagnostics { get; init; }
 
     internal WindowDiagnostics(MainWindow window) : this(window, TimeProvider.System) { }
     internal async Task CaptureSearchDiagnosticsAsync(string outputDirectory, CancellationToken cancellationToken)
@@ -242,9 +242,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         if (nativeResources.MemoryPercent is null)
             throw new InvalidOperationException("Native physical-memory sampling did not arrive.");
         await CaptureChartDiagnosticsAsync(outputDirectory, cancellationToken);
-        var features = CaptureMainFeatureImages ? this
-            : new WindowDiagnostics(window, _timeProvider) { GalleryImageSelection = _ => false };
-        await features.CaptureFeatureDiagnosticsAsync(outputDirectory, cancellationToken);
+        await (MainFeatureDiagnostics ?? CaptureFeatureDiagnosticsAsync)(outputDirectory, cancellationToken);
         await CaptureToolTipAsync(Path.Combine(outputDirectory, "tooltip-dark.png"), cancellationToken);
         await CaptureMetricDetailsAsync(outputDirectory, "dark", cancellationToken);
         VerifyDiagnosticSeriesToggles();
@@ -500,7 +498,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         }
     }
 
-    private async Task CaptureLanguageSettingsDiagnosticsAsync(string output, CancellationToken cancellationToken)
+    internal async Task CaptureLanguageSettingsDiagnosticsAsync(string output, CancellationToken cancellationToken,
+        IEnumerable<string>? languages = null, Func<string, MonitorPreferences>? selectLanguage = null)
     {
         var original = window.Preferences;
         var selection = window.SelectedSample;
@@ -518,28 +517,9 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             window.Processes.ProcessSortSelector.SelectedIndex = (int)ProcessSort.Memory;
             window.SelectedSample = anchor;
             window.Processes.ProcessSearchBox.Text = "__live_language_no_match__";
-            foreach (var choice in AppLanguages.Choices)
+            foreach (var language in languages ?? AppLanguages.Choices.Select(choice => choice.Name))
             {
-                // Exercise the scrollable dialog even on desktops tall enough to show it all.
-                var dialog = new SettingsWindow(window.Preferences) { Owner = window, MinHeight = 320, Height = 600 };
-                _ = window.Dispatcher.BeginInvoke(() =>
-                {
-                    var selector = dialog.LanguageSelector;
-                    if (selector.SelectedValue as string != AppLanguages.Normalize(window.Preferences.Language))
-                        throw new InvalidOperationException("The language selector did not restore the saved choice.");
-                    selector.SelectedValue = choice.Name;
-                    var save = dialog.SaveButton;
-                    save.BringIntoView();
-                    dialog.UpdateLayout();
-                    var surface = (FrameworkElement)dialog.Content;
-                    var bounds = new Rect(save.TranslatePoint(new Point(), surface), save.RenderSize);
-                    if (!new Rect(surface.RenderSize).Contains(bounds))
-                        throw new InvalidOperationException("The Settings save button was clipped.");
-                    save.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                }, DispatcherPriority.ContextIdle);
-                if (dialog.ShowDialog() != true || dialog.Result?.Language != choice.Name)
-                    throw new InvalidOperationException("Language selection was not saved.");
-                await window.ApplyPreferencesAsync(dialog.Result);
+                await window.ApplyPreferencesAsync((selectLanguage ?? SelectLanguageInSettings)(language));
                 await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
                 ValidateLiveLanguageState(anchor, samplingTask);
                 var error = window.ShownSamplingError;
@@ -557,8 +537,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                     window.RefreshVisiblePresentation();
                 }
 
-                if (choice.Name is "en" or "de" or "ja" or "zh-Hans")
-                    await CaptureAsync(Path.Combine(output, $"live-language-{choice.Name}.png"), 1, cancellationToken);
+                if (language is "en" or "de" or "ja" or "zh-Hans")
+                    await CaptureAsync(Path.Combine(output, $"live-language-{language}.png"), 1, cancellationToken);
             }
 
             var beforeCancel = Strings.Culture;
@@ -590,6 +570,30 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             window.ApplyLanguage();
             diagnosticTray.ContextMenuStrip?.Dispose();
         }
+    }
+
+    private MonitorPreferences SelectLanguageInSettings(string language)
+    {
+        // Exercise the scrollable dialog even on desktops tall enough to show it all.
+        var dialog = new SettingsWindow(window.Preferences) { Owner = window, MinHeight = 320, Height = 600 };
+        _ = window.Dispatcher.BeginInvoke(() =>
+        {
+            var selector = dialog.LanguageSelector;
+            if (selector.SelectedValue as string != AppLanguages.Normalize(window.Preferences.Language))
+                throw new InvalidOperationException("The language selector did not restore the saved choice.");
+            selector.SelectedValue = language;
+            var save = dialog.SaveButton;
+            save.BringIntoView();
+            dialog.UpdateLayout();
+            var surface = (FrameworkElement)dialog.Content;
+            var bounds = new Rect(save.TranslatePoint(new Point(), surface), save.RenderSize);
+            if (!new Rect(surface.RenderSize).Contains(bounds))
+                throw new InvalidOperationException("The Settings save button was clipped.");
+            save.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        }, DispatcherPriority.ContextIdle);
+        if (dialog.ShowDialog() != true || dialog.Result?.Language != language)
+            throw new InvalidOperationException("Language selection was not saved.");
+        return dialog.Result;
     }
 
     private async Task CaptureToolTipAsync(string path, CancellationToken cancellationToken)

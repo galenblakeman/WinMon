@@ -165,6 +165,8 @@ public partial class MainWindow
         _flightRecorder?.UpdateTrends(_resourceTrends.Snapshot(DateTimeOffset.UtcNow), ResourceTrendNotice);
     }
 
+    internal Func<Task, TimeSpan, bool>? WaitForResourceTrendSessionEnd { get; set; }
+
     private void SaveResourceTrendsForSessionEnd()
     {
         if (!_resourceTrendsDirty || _resourceTrendsClearing || _resourceTrendsRejected || _resourceTrendLock is null) return;
@@ -179,7 +181,10 @@ public partial class MainWindow
         });
         try
         {
-            if (!_resourceTrendWrite.Wait(TimeSpan.FromSeconds(3)))
+            var deadline = TimeSpan.FromSeconds(3);
+            var saved = WaitForResourceTrendSessionEnd?.Invoke(_resourceTrendWrite, deadline) ??
+                _resourceTrendWrite.Wait(deadline);
+            if (!saved)
                 Trace.TraceWarning("Resource trend save reached the session-end deadline.");
         }
         catch (AggregateException ex) { Trace.TraceError("Resource trend session-end save failed: {0}", ex.InnerException); }

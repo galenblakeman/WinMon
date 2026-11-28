@@ -1,6 +1,5 @@
 using System.Globalization;
 using PropertyChangedEventArgs = System.ComponentModel.PropertyChangedEventArgs;
-using System.Reflection;
 using System.Windows.Automation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -74,11 +73,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void LanguageDiagnosticImageFailurePreservesFileAndLastSavedLanguage(string language)
     {
         using var fixture = new LanguageSettingsDiagnostic(_directory);
+        fixture.PreparePreviousLanguage(language);
         var original = fixture.Window.Preferences;
         var path = Path.Combine(_directory, $"live-language-{language}.png");
         File.WriteAllText(path, "owned language image sentinel");
         using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        Assert.Catch<IOException>(() => FinishWindowCheck(fixture.Run(captureImage: name => name == Path.GetFileName(path))));
+        Assert.Catch<IOException>(() => FinishWindowCheck(fixture.Run(languages: [language])));
         Assert.That(File.ReadAllText(path), Is.EqualTo("owned language image sentinel"));
         Assert.That(Directory.GetFiles(_directory, "*.png"), Is.EqualTo(new[] { path }));
         fixture.AssertHealthy();
@@ -148,7 +148,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 }
             }, DispatcherPriority.Render);
         };
-        var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(fixture.Run()));
+        // Keep the real modal save for one partition. The others exercise the same save, validation and
+        // cleanup using the accepted setting directly, with modal selection covered by the full walkthrough.
+        Func<string, MonitorPreferences>? selection = partition == "info"
+            ? null : language => fixture.Window.Preferences with { Language = language };
+        var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(
+            fixture.Run(languages: [AppLanguages.SystemDefault], selectLanguage: selection)));
         Assert.That(error!.Message, Is.EqualTo("Live language switching left stale text or changed recording state."));
         Assert.That(applied, Is.True);
         Assert.That(independentSortState, Is.True);
@@ -204,10 +209,19 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             foreach (var dialog in Window.OwnedWindows.OfType<SettingsWindow>().ToArray()) dialog.Close();
         }
-        internal Task Run(CancellationToken token = default, string? output = null, Func<string, bool>? captureImage = null) => typeof(WindowDiagnostics)
-            .GetMethod("CaptureLanguageSettingsDiagnosticsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .CreateDelegate<Func<string, CancellationToken, Task>>(
-                new WindowDiagnostics(Window) { GalleryImageSelection = captureImage })(output ?? _directory, token);
+        internal Task Run(CancellationToken token = default, string? output = null, IEnumerable<string>? languages = null,
+            Func<string, MonitorPreferences>? selectLanguage = null) => new WindowDiagnostics(Window)
+                .CaptureLanguageSettingsDiagnosticsAsync(output ?? _directory, token, languages, selectLanguage);
+
+        internal void PreparePreviousLanguage(string language)
+        {
+            var choices = AppLanguages.Choices.Select(choice => choice.Name).ToArray();
+            var previous = choices[Array.IndexOf(choices, language) - 1];
+            Window.Preferences = Window.Preferences with { Language = previous };
+            Window.ApplyLanguage();
+            FinishWindowCheck(Window.Store.SaveAsync(Window.Preferences));
+            AssertSaved(previous);
+        }
         internal void AssertHealthy()
         {
             Assert.That(_timedOut, Is.False, "Owned modal dialog exceeded the fixture deadline");
