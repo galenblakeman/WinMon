@@ -156,7 +156,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             return true;
         }
 
-        internal void Run() => _scope.Run(WindowDiagnostics.CaptureConnectionsDiagnosticsAsync);
+        internal void Run() => _scope.Run((output, token) =>
+            WindowDiagnostics.CaptureConnectionsDiagnosticsAsync(output, token, nativeImages: false));
         public void Dispose()
         {
             if (_configuredView is not null)

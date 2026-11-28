@@ -104,8 +104,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var ui = new UpdateUi(_directory, true);
         Directory.CreateDirectory(_directory);
-        Assert.Throws<NullReferenceException>(() => FinishWindowCheck(
-            DiskWorkflowCapture(ui.Window)(_directory, default)));
+        var clock = new DiagnosticClock();
+        using var cancellation = new CancellationTokenSource();
+        var diagnostic = DiskWorkflowCapture(ui.Window, clock)(_directory, cancellation.Token);
+        try
+        {
+            FinishWindowCheck(WaitForDiagnosticDelayAsync(diagnostic, clock, TimeSpan.FromSeconds(3), cancellation.Token));
+            clock.Advance(TimeSpan.FromSeconds(3));
+            Assert.Throws<NullReferenceException>(() => FinishWindowCheck(diagnostic));
+        }
+        finally { cancellation.Cancel(); }
         AssertDiskWorkflowRetainedTarget(ui.Window);
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
     }
@@ -138,19 +146,43 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(image.PixelHeight, Is.GreaterThan(0));
     }
 
-    private static Func<string, CancellationToken, Task> DiskWorkflowCapture(MainWindow window) =>
+    private static Func<string, CancellationToken, Task> DiskWorkflowCapture(MainWindow window, DiagnosticClock clock) =>
         typeof(WindowDiagnostics).GetMethod("CaptureDiskDiagnosticsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(window));
+            .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(window, clock));
+
+    private static async Task DriveDiskDiagnosticWaitsAsync(Task diagnostic, MainWindow window, DiagnosticClock clock,
+        MainDiagnosticRecording recording, CancellationToken cancellationToken)
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var duration = TimeSpan.FromSeconds(3);
+        try
+        {
+            while (!diagnostic.IsCompleted)
+            {
+                var delay = clock.WaitForDelayAsync(duration, stop.Token, count: 1);
+                if (await Task.WhenAny(delay, diagnostic) == diagnostic) break;
+                await delay;
+                var drive = window.Preferences.SecondaryDrive;
+                // The source reports the sampled target before a fault-injection case mutates the window's frame.
+                await recording.WaitForSampleAsync(
+                    () => recording.Session.History.Latest?.Resources.SecondaryDiskName == drive, stop.Token);
+                clock.Advance(duration);
+            }
+        }
+        finally { stop.Cancel(); }
+    }
 
     private sealed class DiskWorkflowFixture : IDisposable
     {
         private readonly AutoCaptureDiagnosticScope _scope;
         private readonly ActionDrawerDiagnostic _fixture;
+        private readonly string _directory;
         internal MainWindow Window => _fixture.Window;
         internal MainDiagnosticRecording Recording { get; }
         internal CancellationToken Token => _scope.Token;
         internal DiskWorkflowFixture(string directory)
         {
+            _directory = directory;
             _scope = new AutoCaptureDiagnosticScope(directory,
                 window => window.Title == "Owned metric capture diagnostic fixture");
             try
@@ -165,8 +197,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             catch { _fixture?.Dispose(); _scope.Dispose(); throw; }
         }
         internal void Cancel() => _scope.Cancel();
-        internal void Run() => _scope.Run(DiskWorkflowCapture(Window));
-        internal void RunAt(string? output) => _scope.Run((_, token) => DiskWorkflowCapture(Window)(output!, token));
+        internal void Run() => RunAt(_directory);
+        internal void RunAt(string? output) => _scope.Run(async (_, token) =>
+        {
+            var clock = new DiagnosticClock();
+            var diagnostic = DiskWorkflowCapture(Window, clock)(output!, token);
+            await DriveDiskDiagnosticWaitsAsync(diagnostic, Window, clock, Recording, token);
+            await diagnostic;
+        });
         public void Dispose()
         {
             Recording.Dispose();

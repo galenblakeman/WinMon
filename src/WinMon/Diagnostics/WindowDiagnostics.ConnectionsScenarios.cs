@@ -18,7 +18,7 @@ namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
-    private static async Task CaptureConnectionsSetupAsync(
+    private async Task CaptureConnectionsSetupAsync(
         MainWindow fixture, ConnectionsView view, NetworkConnectionsFrame frame, ProcessUsage process,
         long created, string output, CancellationToken cancellationToken)
     {
@@ -39,7 +39,7 @@ internal sealed partial class WindowDiagnostics
         {
             fixture.Preferences = fixture.Preferences with { Theme = theme };
             fixture.ApplyTheme();
-            await CaptureServiceWindowAsync(fixture,
+            await CaptureDiagnosticWindowAsync(fixture,
                 Path.Combine(output, $"connections-setup-{theme.ToLowerInvariant()}.png"), cancellationToken);
             if (!NetworkSetupBroker.Supported) continue;
             var button = view.EnableTrafficMonitoring;
@@ -57,7 +57,7 @@ internal sealed partial class WindowDiagnostics
         {
             Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
             fixture.Width = 836;
-            await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-setup-german-narrow.png"),
+            await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-setup-german-narrow.png"),
                 cancellationToken);
             if (NetworkSetupBroker.Supported)
             {
@@ -78,7 +78,7 @@ internal sealed partial class WindowDiagnostics
         fixture.Preferences = fixture.Preferences with { Theme = "Dark" };
         fixture.ApplyTheme();
         view.Rank.IsDropDownOpen = true;
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-disabled-ranking.png"),
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-disabled-ranking.png"),
             cancellationToken);
         view.Rank.IsDropDownOpen = false;
         view.SelectConnectionForFixture(process.ProcessId, created);
@@ -104,17 +104,17 @@ internal sealed partial class WindowDiagnostics
             fixture.Preferences = fixture.Preferences with { Theme = theme };
             fixture.ApplyTheme();
             fixture.RefreshVisiblePresentation();
-            await CaptureServiceWindowAsync(fixture,
+            await CaptureDiagnosticWindowAsync(fixture,
                 Path.Combine(output, $"connections-{theme.ToLowerInvariant()}.png"), cancellationToken);
         }
 
         fixture.Width = 836;
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-narrow.png"), cancellationToken);
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-narrow.png"), cancellationToken);
         fixture.Width = 1200;
         view.SelectConnectionForFixture(process.ProcessId, created);
     }
 
-    private static async Task CaptureConnectionsHistoryAsync(
+    private async Task CaptureConnectionsHistoryAsync(
         MainWindow fixture, ConnectionsView view, MonitorSample sample, ProcessUsage process,
         long created, string output, CancellationToken cancellationToken)
     {
@@ -142,7 +142,7 @@ internal sealed partial class WindowDiagnostics
         RequireConnectionsScenario(view.SelectedDetailsForFixture?.Contains("203.0.113.24:443", StringComparison.Ordinal) == true &&
                 view.SelectedDetailsForFixture.Contains($"{Strings.ConnectionsReceived} / {Strings.ConnectionsSent}", StringComparison.Ordinal),
             "Capture endpoint details or recorded traffic are missing.");
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-capture.png"),
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-capture.png"),
             cancellationToken);
         view.ShowProcess.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         RequireConnectionsScenario(ReferenceEquals(fixture.SelectedSample, sample) && fixture.ProcessesTab.IsChecked == true,
@@ -154,7 +154,7 @@ internal sealed partial class WindowDiagnostics
         RequireConnectionsScenario(fixture.ConnectionsTab.IsChecked == true && ReferenceEquals(fixture.SelectedSample, sample) &&
                 view.Rows.SelectedItem is ConnectionDisplayRow,
             "Show in Connections must select the app and preserve the captured moment.");
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-from-processes.png"), cancellationToken);
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-from-processes.png"), cancellationToken);
         fixture.ConnectionsTab.IsChecked = true;
         var missingSample = sample with { Timestamp = sample.Timestamp.AddSeconds(-1), MonotonicTimestamp = 0 };
         fixture.SelectedSample = missingSample;
@@ -179,7 +179,7 @@ internal sealed partial class WindowDiagnostics
         fixture.RefreshVisiblePresentation();
     }
 
-    private static async Task CaptureConnectionsFiltersAsync(
+    private async Task CaptureConnectionsFiltersAsync(
         MainWindow fixture, ConnectionsView view, NetworkConnectionsFrame frame, NetworkConnection[] endpoints,
         ProcessUsage process, long created, string output, CancellationToken cancellationToken)
     {
@@ -191,7 +191,7 @@ internal sealed partial class WindowDiagnostics
             "Filters changed system-wide header totals.");
         RequireConnectionsScenario(view.ClearConnectionSearchButton.Visibility == Visibility.Visible,
             "Search clear button is missing.");
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-search.png"), cancellationToken);
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-search.png"), cancellationToken);
         view.ClearConnectionSearchButton.Focus();
         view.ClearConnectionSearchButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         RequireConnectionsScenario(view.Search.Text.Length == 0 && view.Search.IsKeyboardFocused &&
@@ -244,7 +244,7 @@ internal sealed partial class WindowDiagnostics
         fixture.ConnectionsTab.IsChecked = true;
     }
 
-    private static async Task CaptureConnectionsTrafficAsync(
+    private async Task CaptureConnectionsTrafficAsync(
         MainWindow fixture, ConnectionsView view, ProcessNetworkFrame traffic, ProcessUsage process,
         long created, string output, CancellationToken cancellationToken)
     {
@@ -269,7 +269,7 @@ internal sealed partial class WindowDiagnostics
             fixture.Preferences = fixture.Preferences with { Theme = theme };
             fixture.ApplyTheme();
             fixture.RefreshVisiblePresentation();
-            await CaptureServiceWindowAsync(fixture,
+            await CaptureDiagnosticWindowAsync(fixture,
                 Path.Combine(output, $"connections-network-{theme.ToLowerInvariant()}.png"), cancellationToken);
             var timingHelp = new ToolTip
             {
@@ -297,7 +297,7 @@ internal sealed partial class WindowDiagnostics
         }
 
         fixture.Width = 836;
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-network-narrow.png"),
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-network-narrow.png"),
             cancellationToken);
         RequireConnectionsScenario(Math.Abs(view.ActionBar.ActualHeight - view.ActionBar.MinHeight) < 1,
             "The narrow Connections action bar must keep its two-line height.");
@@ -305,7 +305,7 @@ internal sealed partial class WindowDiagnostics
         var scroller = FindConnectionsScenarioScroller(view.Rows) ??
                        throw new InvalidOperationException("Connections scroller was not realized.");
         scroller.ScrollToHorizontalOffset(scroller.ScrollableWidth);
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-network-narrow-scrolled.png"),
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-network-narrow-scrolled.png"),
             cancellationToken);
         RequireConnectionsScenario(
             Math.Abs(view.HeaderScroller.HorizontalOffset -
@@ -317,7 +317,7 @@ internal sealed partial class WindowDiagnostics
         {
             Quality = ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete
         });
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-network-unavailable.png"),
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-network-unavailable.png"),
             cancellationToken);
         RequireConnectionsScenario(view.Notice.Text.Contains(Strings.NetworkProcessMonitoringUnavailable, StringComparison.Ordinal),
             "Failed network collection must remain distinct from readable endpoints.");
@@ -334,7 +334,7 @@ internal sealed partial class WindowDiagnostics
         try
         {
             properties.Show();
-            await CaptureServiceWindowAsync(properties, Path.Combine(output, "connections-properties.png"),
+            await CaptureDiagnosticWindowAsync(properties, Path.Combine(output, "connections-properties.png"),
                 cancellationToken);
         }
         finally
@@ -343,7 +343,7 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private static async Task CaptureConnectionsPinsAsync(
+    private async Task CaptureConnectionsPinsAsync(
         MainWindow fixture, ConnectionsView view, NetworkConnectionsFrame frame, ProcessUsage process,
         string output, CancellationToken cancellationToken)
     {
@@ -357,13 +357,13 @@ internal sealed partial class WindowDiagnostics
                 view.DisplayedRows.First(row => !row.Pinned).RankedLabel ==
                 Strings.Format(Strings.RankedByMetric, ((ComboBoxItem)view.Rank.SelectedItem).Content),
             "Ranked connections must have one separator after the pinned rows.");
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-pinned-ranked.png"),
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-pinned-ranked.png"),
             cancellationToken);
         view.PinnedOnly.IsChecked = true;
         RequireConnectionsScenario(view.DisplayedRows.Count == 1, "Pinned only must hide unpinned executable rows.");
         RequireConnectionsScenario(view.DisplayedRows.All(row => row.RankedLabel.Length == 0),
             "Pinned only must hide the ranking separator.");
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-pinned.png"), cancellationToken);
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-pinned.png"), cancellationToken);
         VerifyConnectionsScenarioToolbar(fixture);
         RequireConnectionsScenario(FindConnectionsScenarioScroller(view.Rows)?.ScrollableWidth <= 1,
             "A focused pin must not widen its row and introduce horizontal overflow.");
@@ -371,7 +371,7 @@ internal sealed partial class WindowDiagnostics
         RequireConnectionsScenario(view.DisplayedRows.Count == 1 && view.DisplayedRows[0].Connections.Count == 0 &&
                 view.DisplayedRows[0].Detail == Strings.ConnectionsNoObservedEndpoints,
             "A disconnected pin must remain without stale endpoints.");
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-pinned-disconnected.png"),
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-pinned-disconnected.png"),
             cancellationToken);
         fixture.SetConnectionsForFixture(frame);
         view.PinnedOnly.IsChecked = false;

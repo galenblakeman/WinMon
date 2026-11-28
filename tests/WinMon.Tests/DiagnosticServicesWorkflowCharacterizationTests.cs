@@ -103,7 +103,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         caller.Show();
         try
         {
-            scope.Run(new WindowDiagnostics(caller).CaptureServicesDiagnosticsAsync);
+            scope.Run(new WindowDiagnostics(caller) { CaptureNativeGalleryImages = false }.CaptureServicesDiagnosticsAsync);
             using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "live-services.json")));
             var fixture = scope.Window!;
             Assert.Multiple(() =>

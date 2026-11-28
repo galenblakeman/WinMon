@@ -12,6 +12,8 @@ namespace WinMon.Tests;
 [TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
 public sealed class WindowKeyboardCharacterizationTests
 {
+    private const string SetupMode = "KeyboardSetup";
+    private const string RoutingOnly = "RoutingOnly";
     private readonly Dictionary<object, object?> _resources = [];
     private MainWindow _window = null!;
     private static readonly MonitorSample Historical = new(DateTimeOffset.UnixEpoch, 20, [], 0);
@@ -28,7 +30,8 @@ public sealed class WindowKeyboardCharacterizationTests
         if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
         _window = new MainWindow(true) { ShowInTaskbar = false, Width = 1000, Height = 840 };
         _window.Loaded -= _window.OnLoaded;
-        _window.ApplyTheme();
+        // Routing-only cases use the real XAML bindings and window handlers without showing the window.
+        if (!Equals(TestContext.CurrentContext.Test.Properties.Get(SetupMode), RoutingOnly)) _window.ApplyTheme();
     }
 
     [TearDown]
@@ -92,7 +95,7 @@ public sealed class WindowKeyboardCharacterizationTests
         Assert.That(search.IsKeyboardFocusWithin, Is.True);
     }
 
-    [Test]
+    [Test, Property(SetupMode, RoutingOnly)]
     public void UnrelatedKeysPreserveSearchSelectionCollapsedPanelsAndHandledState(
         [Values(Key.None, Key.A, Key.Enter, Key.Tab, Key.Space, Key.Left)] Key key,
         [Values(false, true)] bool selected, [Values(false, true)] bool handled)
@@ -117,7 +120,7 @@ public sealed class WindowKeyboardCharacterizationTests
         });
     }
 
-    [Test]
+    [Test, Property(SetupMode, RoutingOnly)]
     public void EscapeWithoutSearchFocusReturnsOnlyHistoricalSelectionsToLive(
         [Values("Processes", "Services", "Usage", "Connections")] string tab,
         [Values(false, true)] bool selected)
@@ -255,7 +258,7 @@ public sealed class WindowKeyboardCharacterizationTests
         finally { dropdown.IsDropDownOpen = false; }
     }
 
-    [Test]
+    [Test, Property(SetupMode, RoutingOnly)]
     public void ReturningToLiveWithEscapeDoesNotExpandCompactOrCollapsedActivity()
     {
         _window.SetActivityPanelCollapsed(true);
@@ -422,7 +425,7 @@ public sealed class WindowKeyboardCharacterizationTests
         });
     }
 
-    [Test]
+    [Test, Property(SetupMode, RoutingOnly)]
     public void ControlDoesNotTurnOtherKeysIntoFind(
         [Values(Key.None, Key.A, Key.Enter, Key.Tab, Key.System)] Key key)
     {
@@ -448,6 +451,7 @@ public sealed class WindowKeyboardCharacterizationTests
     [TestCase(ModifierKeys.Shift)]
     [TestCase(ModifierKeys.Alt)]
     [TestCase(ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt | ModifierKeys.Windows)]
+    [Property(SetupMode, RoutingOnly)]
     public void EscapeReturnsToLiveRegardlessOfObservedModifiers(ModifierKeys modifiers)
     {
         _window.SelectedSample = Historical;

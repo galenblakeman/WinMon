@@ -121,7 +121,7 @@ internal sealed partial class WindowDiagnostics
         var beforeHidden = window.PresentedSample;
         var hiddenCount = window.Session.History.Samples.Count;
         window.Hide();
-        await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+        await WaitForDiagnosticRecordingAsync(hiddenCount, cancellationToken);
         // Capture drains run at Background priority; observe them before the normal-priority test continuation.
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle, cancellationToken);
         if (window.Session.History.Samples.Count <= hiddenCount ||
@@ -136,7 +136,7 @@ internal sealed partial class WindowDiagnostics
         var beforeMinimized = window.PresentedSample;
         var minimizedCount = window.Session.History.Samples.Count;
         window.WindowState = WindowState.Minimized;
-        await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+        await WaitForDiagnosticRecordingAsync(minimizedCount, cancellationToken);
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle, cancellationToken);
         if (window.Session.History.Samples.Count <= minimizedCount ||
             !ReferenceEquals(window.PresentedSample, beforeMinimized))
@@ -144,6 +144,26 @@ internal sealed partial class WindowDiagnostics
         window.WindowState = WindowState.Normal;
         if (!ReferenceEquals(window.PresentedSample, window.Session.History.Latest))
             throw new InvalidOperationException("Restoring the minimized window did not refresh the latest sample.");
+    }
+
+    // The synthetic diagnostic test publishes through its own session before mirroring into the window.
+    internal MonitorSession? DiagnosticRecording { get; init; }
+
+    private async Task WaitForDiagnosticRecordingAsync(int previousCount, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (window.Session.History.Samples.Count > previousCount) return;
+        var recording = DiagnosticRecording ?? window.Session;
+        var advanced = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Observe(MonitorSample _)
+        {
+            if (window.Session.History.Samples.Count > previousCount) advanced.TrySetResult();
+        }
+
+        recording.LiveSampleRecorded += Observe;
+        try { await advanced.Task.WaitAsync(TimeSpan.FromSeconds(2), cancellationToken); }
+        catch (TimeoutException) { /* The surrounding check reports the state that did not advance. */ }
+        finally { recording.LiveSampleRecorded -= Observe; }
     }
 
     private async Task VerifyDiagnosticRecordingDuringUiStallAsync(CancellationToken cancellationToken)

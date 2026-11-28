@@ -78,8 +78,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var path = Path.Combine(_directory, $"live-language-{language}.png");
         File.WriteAllText(path, "owned language image sentinel");
         using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        Assert.Catch<IOException>(() => FinishWindowCheck(fixture.Run()));
+        Assert.Catch<IOException>(() => FinishWindowCheck(fixture.Run(captureImage: name => name == Path.GetFileName(path))));
         Assert.That(File.ReadAllText(path), Is.EqualTo("owned language image sentinel"));
+        Assert.That(Directory.GetFiles(_directory, "*.png"), Is.EqualTo(new[] { path }));
         fixture.AssertHealthy();
         fixture.AssertRestored(original);
         fixture.AssertSaved(language);
@@ -203,9 +204,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             foreach (var dialog in Window.OwnedWindows.OfType<SettingsWindow>().ToArray()) dialog.Close();
         }
-        internal Task Run(CancellationToken token = default, string? output = null) => typeof(WindowDiagnostics)
+        internal Task Run(CancellationToken token = default, string? output = null, Func<string, bool>? captureImage = null) => typeof(WindowDiagnostics)
             .GetMethod("CaptureLanguageSettingsDiagnosticsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(Window))(output ?? _directory, token);
+            .CreateDelegate<Func<string, CancellationToken, Task>>(
+                new WindowDiagnostics(Window) { GalleryImageSelection = captureImage })(output ?? _directory, token);
         internal void AssertHealthy()
         {
             Assert.That(_timedOut, Is.False, "Owned modal dialog exceeded the fixture deadline");

@@ -1,5 +1,25 @@
 # WinMon performance history
 
+## More deterministic WPF diagnostics (November 27, 2026)
+
+Full Desktop verification on baseline `9bb9aad` spent 598.241 seconds in `WinMon.Tests`. The candidate took 512.189 seconds, saving 86.052 seconds (14.4%). The full test phase fell from 693.264 to 620.199 seconds. Comparing the project TRX inventories found the same result for every original case and three additional passing native capture cases. The updated solution ran 11,630 tests.
+
+The table compares sums of recorded case durations. The focused timing runs used isolated builds and the same 208 existing cases. The candidate timing report also contains two new tests whose output-folder setup was corrected before the final verification. The three final native capture cases passed separately and in the full run.
+
+| Area | Focused before (s) | Focused after (s) | Full before (s) | Full after (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Auto Capture | 37.818 | 24.871 | 94.602 | 21.919 |
+| Disk | 39.666 | 14.793 | 41.985 | 17.469 |
+| Main | 37.426 | 27.505 | 37.652 | 30.890 |
+| Language | 23.141 | 23.454 | 35.732 | 41.301 |
+| Connections | 6.794 | 2.742 | 25.229 | 3.699 |
+| Services | 9.610 | 5.021 | 10.651 | 5.728 |
+| Keyboard | 35.221 | 34.975 | 32.714 | 36.306 |
+
+The focused cases fell from 189.676 to 133.361 seconds. The instrumented baseline recorded 118 activation attempts across Auto Capture, Connections, and Services. Their native capture calls took 28.98 seconds combined. The canceled Connections case had no foreground window at exit, and no baseline case completed the fallback stage. The new tests verify the fallback file and notes separately. Foreground behavior changes across runs, so the full gallery figures are single-run observations. The 42 routing-only keyboard cases spent 1.577 seconds in setup before and 1.530 seconds after. Keyboard and language changes showed no clear end-to-end speedup.
+
+Full, Feature, Capture, Connections, and Services smoke passed, producing 247, 131, 81, 23, and 22 renders. The Full and Capture PNG inventories matched the baseline by filename. Representative main, localized Feature, History, Connections, and Services images were inspected. The focused Store run passed 210 tests. The timing reports are under `artifacts/diagnostic-runtime-round2/`, the full results are under `artifacts/verify/20261127-210946-153-desktop/`, and the Store results are under `artifacts/verify/20261127-212334-686-store/`.
+
 ## WPF diagnostic test runtime (November 27, 2026)
 
 Full Desktop verification ran 11,627 tests at both revisions. The `WinMon.Tests` step fell from 1,007.752 to 598.241 seconds, saving 409.511 seconds (41%). The overall test phase fell from 1,104.592 to 693.264 seconds. The TRX reports are under `artifacts/verify/20261127-172922-801-desktop/tests/` and `artifacts/verify/20261127-184927-703-desktop/tests/`. The [diagnostic test design](design/DIAGNOSTIC-TEST-RUNTIME.md) describes which renders, waits, and native checks each path retains.

@@ -16,7 +16,11 @@ namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
-    internal static async Task CaptureConnectionsDiagnosticsAsync(string output, CancellationToken cancellationToken)
+    internal static Task CaptureConnectionsDiagnosticsAsync(string output, CancellationToken cancellationToken) =>
+        CaptureConnectionsDiagnosticsAsync(output, cancellationToken, nativeImages: true);
+
+    internal static async Task CaptureConnectionsDiagnosticsAsync(string output, CancellationToken cancellationToken,
+        bool nativeImages)
     {
         using var identity = WindowsIdentity.GetCurrent();
         var elevated = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
@@ -183,22 +187,23 @@ internal sealed partial class WindowDiagnostics
             fixture.ConnectionsTab.IsChecked = true;
             fixture.SetConnectionsForFixture(frame);
             var view = fixture.ConnectionView;
-            await CaptureConnectionsSetupAsync(fixture, view, frame, process, created, output, cancellationToken);
+            var gallery = new WindowDiagnostics(fixture) { CaptureNativeGalleryImages = nativeImages };
+            await gallery.CaptureConnectionsSetupAsync(fixture, view, frame, process, created, output, cancellationToken);
 
-            await CaptureConnectionsHistoryAsync(fixture, view, sample, process, created, output, cancellationToken);
+            await gallery.CaptureConnectionsHistoryAsync(fixture, view, sample, process, created, output, cancellationToken);
 
-            await CaptureConnectionsFiltersAsync(fixture, view, frame, endpoints, process, created, output, cancellationToken);
+            await gallery.CaptureConnectionsFiltersAsync(fixture, view, frame, endpoints, process, created, output, cancellationToken);
 
-            await CaptureConnectionsTrafficAsync(fixture, view, traffic, process, created, output, cancellationToken);
+            await gallery.CaptureConnectionsTrafficAsync(fixture, view, traffic, process, created, output, cancellationToken);
 
-            await CaptureConnectionsPinsAsync(fixture, view, frame, process, output, cancellationToken);
+            await gallery.CaptureConnectionsPinsAsync(fixture, view, frame, process, output, cancellationToken);
 
             var previousCulture = Strings.Culture;
             try
             {
                 Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
                 fixture.Width = 836;
-                await CaptureServiceWindowAsync(fixture, Path.Combine(output, "connections-german-narrow.png"),
+                await gallery.CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-german-narrow.png"),
                     cancellationToken);
                 VerifyConnectionsScenarioToolbar(fixture);
             }

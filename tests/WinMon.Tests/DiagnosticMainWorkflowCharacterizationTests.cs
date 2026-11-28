@@ -35,7 +35,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             scope.Run(async (output, token) =>
             {
-                var diagnostic = new WindowDiagnostics(window, clock).CaptureDiagnosticAsync(output, token);
+                var diagnostics = new WindowDiagnostics(window, clock)
+                    { DiagnosticRecording = recording.Session, CaptureMainFeatureImages = false };
+                var diagnostic = diagnostics.CaptureDiagnosticAsync(output, token);
                 await recording.WaitForSampleAsync(() => recording.Session.History.Samples.Count >= 3 &&
                     window.Session.History.Samples.Count >= 3, token);
                 clock.Advance(TimeSpan.FromSeconds(8));
@@ -46,10 +48,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 await recording.WaitForSampleAsync(() => !ReferenceEquals(recording.Session.History.Latest, lastPublished) &&
                     !ReferenceEquals(window.Session.History.Latest, selected), token);
                 clock.Advance(TimeSpan.FromSeconds(2));
+                var disk = DriveDiskDiagnosticWaitsAsync(diagnostic, window, clock, recording, token);
                 await WaitForDiagnosticDelayAsync(diagnostic, clock, TimeSpan.FromSeconds(15), token);
                 Assert.That(File.Exists(Path.Combine(output, "smoke.json")), Is.False);
                 clock.Advance(TimeSpan.FromSeconds(15));
-                await diagnostic;
+                await Task.WhenAll(diagnostic, disk);
             });
             using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "smoke.json")));
             foreach (var name in new[] { "ProcessGpuRanking", "SeriesToggle", "ProcessCountChoicesLiveAndHistorical",
@@ -75,6 +78,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             });
             foreach (var name in new[] { "features.json", "disks.json", "snapshot.json", "light.png", "range-wide-200.png" })
                 Assert.That(File.Exists(Path.Combine(_directory, name)), Is.True, name);
+            Assert.That(File.Exists(Path.Combine(_directory, "feature-settings.png")), Is.False);
             var images = Directory.GetFiles(_directory, "*.png");
             Assert.That(images.Length, Is.GreaterThan(30));
             foreach (var path in images)

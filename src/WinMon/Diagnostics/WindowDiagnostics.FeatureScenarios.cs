@@ -38,7 +38,7 @@ internal sealed partial class WindowDiagnostics
                 tooltip.IsOpen = true;
                 await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
                 tooltip.UpdateLayout();
-                await CaptureVisualAsync(tooltip, Path.Combine(output, $"tab-help-{name}.png"), 1, cancellationToken);
+                await CaptureGalleryVisualAsync(tooltip, Path.Combine(output, $"tab-help-{name}.png"), 1, cancellationToken);
             }
             finally
             {
@@ -99,7 +99,7 @@ internal sealed partial class WindowDiagnostics
                         export.SaveButton.Foreground is not SolidColorBrush saveText ||
                         ChartPalettes.ContrastRatio(saveBackground.Color, saveText.Color) < 4.5)
                         throw new InvalidOperationException("Export Save button lacks readable text contrast.");
-                    await CaptureVisualAsync((FrameworkElement)export.Content,
+                    await CaptureGalleryVisualAsync((FrameworkElement)export.Content,
                         Path.Combine(output, $"export-{theme.ToLowerInvariant()}-{kind}.png"),
                         1, cancellationToken);
                 }
@@ -138,7 +138,7 @@ internal sealed partial class WindowDiagnostics
                 !copiedInfo.Contains(Strings.PhysicalDrives, StringComparison.Ordinal))
                 throw new InvalidOperationException("Copy did not export the loaded information.");
             await File.WriteAllTextAsync(Path.Combine(output, "copied-info.txt"), copiedInfo, cancellationToken);
-            await CaptureVisualAsync((FrameworkElement)info.Content, Path.Combine(output, "hardware-info.png"), 1,
+            await CaptureGalleryVisualAsync((FrameworkElement)info.Content, Path.Combine(output, "hardware-info.png"), 1,
                 cancellationToken);
             await CaptureFeatureHardwareSectionsAsync(info, output, cancellationToken);
             await CaptureFeatureInfoThemesAsync(info, output, cancellationToken);
@@ -149,7 +149,7 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private static async Task CaptureFeatureHardwareSectionsAsync(HardwareInfoWindow info, string output, CancellationToken cancellationToken)
+    private async Task CaptureFeatureHardwareSectionsAsync(HardwareInfoWindow info, string output, CancellationToken cancellationToken)
     {
         var hardwareScroll = info.HardwareScroll;
         var sections = info.Sections;
@@ -160,7 +160,7 @@ internal sealed partial class WindowDiagnostics
             info.UpdateLayout();
             hardwareScroll.ScrollToVerticalOffset(expander.TransformToAncestor(sections).Transform(new Point()).Y -
                                                   24);
-            await CaptureVisualAsync((FrameworkElement)info.Content, Path.Combine(output,
+            await CaptureGalleryVisualAsync((FrameworkElement)info.Content, Path.Combine(output,
                 $"hardware-section-{sectionIndex++}.png"), 1, cancellationToken);
             expander.IsExpanded = false;
         }
@@ -181,7 +181,7 @@ internal sealed partial class WindowDiagnostics
                     info.Tabs.SelectedIndex = tab;
                     info.SetUpdateState(Strings.Format(Strings.UpdateAvailable, "99.0.0"), true);
                     info.UpdateLayout();
-                    await CaptureVisualAsync((FrameworkElement)info.Content,
+                    await CaptureGalleryVisualAsync((FrameworkElement)info.Content,
                         Path.Combine(output, $"info-{theme.ToLowerInvariant()}-{tab}.png"), 1, cancellationToken);
                 }
 
@@ -199,7 +199,7 @@ internal sealed partial class WindowDiagnostics
                     info.UpdateLayout();
                     topic.BringIntoView();
                     info.UpdateLayout();
-                    await CaptureVisualAsync((FrameworkElement)info.Content,
+                    await CaptureGalleryVisualAsync((FrameworkElement)info.Content,
                         Path.Combine(output, $"guide-{theme.ToLowerInvariant()}-{topicIndex++}.png"), 1,
                         cancellationToken);
                 }
@@ -213,7 +213,7 @@ internal sealed partial class WindowDiagnostics
             {
                 info.Tabs.SelectedIndex = tab;
                 info.UpdateLayout();
-                await CaptureVisualAsync((FrameworkElement)info.Content,
+                await CaptureGalleryVisualAsync((FrameworkElement)info.Content,
                     Path.Combine(output, $"info-minimum-{tab}.png"), 1, cancellationToken);
             }
         }
@@ -270,7 +270,7 @@ internal sealed partial class WindowDiagnostics
             menu.IsOpen = true;
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
             menu.UpdateLayout();
-            await CaptureVisualAsync(menu, Path.Combine(output, "process-context-menu.png"), 1, cancellationToken);
+            await CaptureGalleryVisualAsync(menu, Path.Combine(output, "process-context-menu.png"), 1, cancellationToken);
             var enabled = item.IsEnabled;
             try
             {
@@ -283,7 +283,7 @@ internal sealed partial class WindowDiagnostics
                         item.IsEnabled = isEnabled;
                         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
                         menu.UpdateLayout();
-                        await CaptureVisualAsync(menu, Path.Combine(output,
+                        await CaptureGalleryVisualAsync(menu, Path.Combine(output,
                                 $"process-context-menu-{theme.ToLowerInvariant()}-{(isEnabled ? "enabled" : "disabled")}.png"),
                             1, cancellationToken);
                     }
@@ -368,7 +368,7 @@ internal sealed partial class WindowDiagnostics
                             SuspendedProcessCloseDialog => "process-suspension-close",
                             _ => "process-dump"
                         };
-                        await CaptureVisualAsync(dialog, Path.Combine(output,
+                        await CaptureGalleryVisualAsync(dialog, Path.Combine(output,
                                 $"{dialogName}-{theme.ToLowerInvariant()}.png"),
                             1, cancellationToken);
                         if (dialog is ProcessAffinityDialog)
@@ -377,7 +377,7 @@ internal sealed partial class WindowDiagnostics
                             dialog.Width = dialog.MinWidth;
                             dialog.Height = dialog.MinHeight;
                             dialog.UpdateLayout();
-                            await CaptureVisualAsync(dialog, Path.Combine(output,
+                            await CaptureGalleryVisualAsync(dialog, Path.Combine(output,
                                 $"{dialogName}-{theme.ToLowerInvariant()}-minimum.png"), 1, cancellationToken);
                         }
                     }
@@ -399,7 +399,7 @@ internal sealed partial class WindowDiagnostics
                         // Show non-modally for a screenshot; never invoke termination in diagnostics.
                         dialog.Show();
                         dialog.UpdateLayout();
-                        await CaptureVisualAsync((FrameworkElement)dialog.Content, Path.Combine(output,
+                        await CaptureGalleryVisualAsync((FrameworkElement)dialog.Content, Path.Combine(output,
                                 $"process-dialog-{theme.ToLowerInvariant()}-{(confirmation ? "confirmation" : "result")}.png"),
                             1, cancellationToken);
                     }

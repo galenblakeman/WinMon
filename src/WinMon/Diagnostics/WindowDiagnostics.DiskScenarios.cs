@@ -14,7 +14,7 @@ internal sealed partial class WindowDiagnostics
         window.Preferences = original with { SecondaryDrive = missing, ShowSecondaryDisk = true };
         window.SecondaryDiskMetric.Toggle.IsChecked = true;
         window.RefreshPresentation();
-        await Task.Delay(3000, cancellationToken);
+        await Task.Delay(TimeSpan.FromSeconds(3), _timeProvider, cancellationToken);
         var unavailable = window.Session.History.Latest!.Resources;
         if (unavailable.SecondaryDiskName != missing || unavailable.SecondaryDiskActivePercent is not null ||
             unavailable.DiskActivePercent is null || unavailable.MemoryPercent is null)
@@ -33,7 +33,7 @@ internal sealed partial class WindowDiagnostics
         if (second is not null)
         {
             window.Preferences = window.Preferences with { SecondaryDrive = second };
-            await Task.Delay(3000, cancellationToken);
+            await Task.Delay(TimeSpan.FromSeconds(3), _timeProvider, cancellationToken);
             dualNative = window.Session.History.Latest!.Resources;
             if (dualNative.SecondaryDiskName != second || dualNative.SecondaryDiskActivePercent is null ||
                 dualNative.DiskActivePercent is null)

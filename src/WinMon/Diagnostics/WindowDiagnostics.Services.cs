@@ -9,26 +9,36 @@ namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
-    private static async Task CaptureServiceWindowAsync(Window window, string path, CancellationToken cancellationToken)
+    private Task CaptureDiagnosticWindowAsync(Window target, string path, CancellationToken cancellationToken) =>
+        CaptureNativeGalleryImages
+            ? CaptureServiceWindowAsync(target, path, cancellationToken)
+            : CaptureWindowContentAsync(target, ContentCapturePath(path), cancellationToken);
+
+    internal static async Task CaptureServiceWindowAsync(Window window, string path, CancellationToken cancellationToken,
+        Func<Window, string, CancellationToken, Task>? captureNative = null)
     {
         try
         {
-            await CaptureExampleWindowAsync(window, path, cancellationToken);
+            await (captureNative ?? CaptureExampleWindowAsync)(window, path, cancellationToken);
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("must be foreground", StringComparison.Ordinal))
         {
             // Content-only QA remains useful for the controls when Windows denies foreground activation.
             // Keep it clearly separate from native-composed screenshots; never substitute it in the gallery.
-            var contentPath = Path.Combine(Path.GetDirectoryName(path)!,
-                Path.GetFileNameWithoutExtension(path) + "-content.png");
-            // Render the client visual directly, as the gauge and Settings captures do. An occluded Window root
-            // can retain a partial composition clip and leave unchanged controls blank in the fallback bitmap.
-            await CaptureVisualAsync(window.Content as FrameworkElement ?? window, contentPath, 1, cancellationToken);
+            var contentPath = ContentCapturePath(path);
+            await CaptureWindowContentAsync(window, contentPath, cancellationToken);
             await File.AppendAllTextAsync(Path.Combine(Path.GetDirectoryName(path)!, "content-capture-notes.txt"),
                 Path.GetFileName(contentPath) + ": WPF content capture; native caption not verified.\n",
                 cancellationToken);
         }
     }
+
+    private static string ContentCapturePath(string path) =>
+        Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path) + "-content.png");
+
+    // Rendering the client visual directly avoids the composition clip of an occluded Window root.
+    private static Task CaptureWindowContentAsync(Window window, string path, CancellationToken cancellationToken) =>
+        CaptureVisualAsync(window.Content as FrameworkElement ?? window, path, 1, cancellationToken);
 
     internal async Task CaptureServicesDiagnosticsAsync(string output, CancellationToken cancellationToken)
     {
@@ -61,7 +71,7 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("Services tab did not show total and running service counts.");
         window.Width = 1200;
         window.Height = 950;
-        await CaptureServiceWindowAsync(window, Path.Combine(output, "services-live.png"), cancellationToken);
+        await CaptureDiagnosticWindowAsync(window, Path.Combine(output, "services-live.png"), cancellationToken);
 
         var fixture = new MainWindow(true) { Width = 1200, Height = 950 };
         fixture.Loaded -= fixture.OnLoaded;
@@ -74,7 +84,7 @@ internal sealed partial class WindowDiagnostics
             await CaptureServicesScenarioThemesAsync(fixture, output, cancellationToken);
             await CaptureServicesScenarioFiltersAsync(fixture, agentRow, output, cancellationToken);
             AppLanguages.Apply("de");
-            await CaptureServiceWindowAsync(fixture, Path.Combine(output, "services-header-german.png"),
+            await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-header-german.png"),
                 cancellationToken);
             VerifyServicesScenarioToolbar(fixture.ServiceView);
             AppLanguages.Apply("en");

@@ -15,6 +15,65 @@ namespace WinMon.Tests;
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
     [Test, Category("Integration")]
+    public void ServiceWindowCaptureKeepsNativeBoundsOrRecordsRealFallback()
+    {
+        Directory.CreateDirectory(_directory);
+        using var fixture = new NativeCaptureWindow();
+        var path = Path.Combine(_directory, "service.png");
+        FinishWindowCheck(WindowDiagnostics.CaptureServiceWindowAsync(fixture.Window, path, default));
+
+        var content = Path.Combine(_directory, "service-content.png");
+        var notes = Path.Combine(_directory, "content-capture-notes.txt");
+        if (File.Exists(path))
+        {
+            AssertNativePng(path, NativeCaptureBounds(fixture.Window), "service-native.png");
+            Assert.That(File.Exists(content), Is.False);
+            Assert.That(File.Exists(notes), Is.False);
+        }
+        else
+        {
+            var client = (FrameworkElement)fixture.Window.Content;
+            var bounds = new DrawingRectangle(0, 0, (int)Math.Ceiling(client.ActualWidth), (int)Math.Ceiling(client.ActualHeight));
+            AssertNativePng(content, bounds, "service-content.png");
+            Assert.That(File.ReadAllText(notes), Does.Contain("service-content.png: WPF content capture"));
+        }
+    }
+
+    [TestCase(true), TestCase(false), Category("Integration")]
+    public void ServiceWindowCaptureKeepsNativeAndDeniedActivationOutputsDistinct(bool activationDenied)
+    {
+        Directory.CreateDirectory(_directory);
+        using var fixture = new NativeCaptureWindow();
+        var nativePath = Path.Combine(_directory, "service.png");
+        var contentPath = Path.Combine(_directory, "service-content.png");
+        var notesPath = Path.Combine(_directory, "content-capture-notes.txt");
+        var attempts = 0;
+        FinishWindowCheck(WindowDiagnostics.CaptureServiceWindowAsync(fixture.Window, nativePath, default,
+            (target, path, token) =>
+            {
+                attempts++;
+                Assert.That(target, Is.SameAs(fixture.Window));
+                Assert.That(path, Is.EqualTo(nativePath));
+                return activationDenied
+                    ? Task.FromException(new InvalidOperationException("Example window must be foreground to capture its native caption."))
+                    : File.WriteAllTextAsync(path, "native output", token);
+            }));
+        Assert.That(attempts, Is.EqualTo(1));
+        Assert.That(File.Exists(nativePath), Is.EqualTo(!activationDenied));
+        Assert.That(File.Exists(contentPath), Is.EqualTo(activationDenied));
+        Assert.That(File.Exists(notesPath), Is.EqualTo(activationDenied));
+        if (activationDenied)
+        {
+            using var stream = File.OpenRead(contentPath);
+            var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            Assert.That(frame.PixelWidth, Is.GreaterThan(0));
+            Assert.That(frame.PixelHeight, Is.GreaterThan(0));
+            Assert.That(File.ReadAllText(notesPath), Does.Contain("service-content.png: WPF content capture"));
+        }
+        else Assert.That(File.ReadAllText(nativePath), Is.EqualTo("native output"));
+    }
+
+    [Test, Category("Integration")]
     public void NativeExampleCapturePreservesUnshownWindowForegroundFailureWithoutCreatingAFile()
     {
         using var fixture = new NativeCaptureWindow(show: false);

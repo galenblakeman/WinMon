@@ -91,7 +91,7 @@ internal sealed partial class WindowDiagnostics
         return agentRow;
     }
 
-    private static async Task CaptureServicesScenarioThemesAsync(MainWindow fixture, string output,
+    private async Task CaptureServicesScenarioThemesAsync(MainWindow fixture, string output,
         CancellationToken cancellationToken)
     {
         foreach (var theme in new[] { "Dark", "Light" })
@@ -99,11 +99,11 @@ internal sealed partial class WindowDiagnostics
             fixture.Preferences = fixture.Preferences with { Theme = theme };
             fixture.ApplyTheme();
             fixture.RefreshVisiblePresentation();
-            await CaptureServiceWindowAsync(fixture,
+            await CaptureDiagnosticWindowAsync(fixture,
                 Path.Combine(output, $"services-{theme.ToLowerInvariant()}.png"), cancellationToken);
             VerifyServicesScenarioToolbar(fixture.ServiceView);
             fixture.SetChartPanelCollapsed(true);
-            await CaptureServiceWindowAsync(fixture,
+            await CaptureDiagnosticWindowAsync(fixture,
                 Path.Combine(output, $"services-pins-{theme.ToLowerInvariant()}.png"), cancellationToken);
             fixture.SetChartPanelCollapsed(false);
             fixture.OnPin(fixture, new RoutedEventArgs());
@@ -112,7 +112,7 @@ internal sealed partial class WindowDiagnostics
                 if (!fixture.Topmost || fixture.PinButton.Background != fixture.FindResource("SelectedSurface"))
                     throw new InvalidOperationException(
                         "Always on top must show its highlighted enabled background.");
-                await CaptureServiceWindowAsync(fixture,
+                await CaptureDiagnosticWindowAsync(fixture,
                     Path.Combine(output, $"always-on-top-{theme.ToLowerInvariant()}.png"), cancellationToken);
             }
             finally
@@ -130,7 +130,7 @@ internal sealed partial class WindowDiagnostics
             if (buttonBody.BorderBrush is not SolidColorBrush offBorder || offBorder.Color.A != 0)
                 throw new InvalidOperationException(
                     "Always on top must have no selected outline when off, even while focused.");
-            await CaptureServiceWindowAsync(fixture,
+            await CaptureDiagnosticWindowAsync(fixture,
                 Path.Combine(output, $"always-on-top-off-focused-{theme.ToLowerInvariant()}.png"),
                 cancellationToken);
             if (fixture.ServiceView.Rows.Items[0] is not ServiceDisplayRow target)
@@ -143,7 +143,7 @@ internal sealed partial class WindowDiagnostics
             try
             {
                 menu.IsOpen = true;
-                await CaptureServiceWindowAsync(fixture,
+                await CaptureDiagnosticWindowAsync(fixture,
                     Path.Combine(output, $"services-menu-{theme.ToLowerInvariant()}.png"), cancellationToken);
             }
             finally
@@ -153,16 +153,16 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private static async Task CaptureServicesScenarioFiltersAsync(MainWindow fixture, ServiceDisplayRow agentRow,
+    private async Task CaptureServicesScenarioFiltersAsync(MainWindow fixture, ServiceDisplayRow agentRow,
         string output, CancellationToken cancellationToken)
     {
         fixture.Width = 836;
         fixture.Height = 840;
         fixture.RefreshVisiblePresentation();
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "services-narrow.png"), cancellationToken);
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-narrow.png"), cancellationToken);
         VerifyServicesScenarioToolbar(fixture.ServiceView);
         fixture.ServiceView.PinnedOnly = true;
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "services-pinned-only.png"),
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-pinned-only.png"),
             cancellationToken);
         if (fixture.ServiceView.Rows.Items.Cast<ServiceDisplayRow>().Any(row =>
                 !row.Group.Services.Any(service => fixture.ServiceView.SavedPins.Contains(service.Name))))
@@ -176,14 +176,14 @@ internal sealed partial class WindowDiagnostics
         fixture.ServiceView.RestorePins(["BuildAgent", "Spooler"]);
         fixture.ServiceView.PinnedOnly = false;
         fixture.ServiceView.Search.Text = "Build";
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "services-search.png"), cancellationToken);
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-search.png"), cancellationToken);
         fixture.ServiceView.ClearServiceSearchButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         if (fixture.ServiceView.Search.Text.Length != 0 || !fixture.ServiceView.Search.IsKeyboardFocusWithin)
             throw new InvalidOperationException("Service search clear must reset the query and restore focus.");
         // Constrain only the control, keeping the main window's minimum size and caption behavior intact.
         fixture.ServiceView.Width = 600;
         fixture.ServiceView.HorizontalAlignment = HorizontalAlignment.Left;
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "services-header-wrapped.png"),
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-header-wrapped.png"),
             cancellationToken);
         VerifyServicesScenarioToolbar(fixture.ServiceView);
         if (Grid.GetRow(fixture.ServiceView.SearchBorder) != 1)
@@ -193,7 +193,7 @@ internal sealed partial class WindowDiagnostics
         fixture.ServiceView.HorizontalAlignment = HorizontalAlignment.Stretch;
     }
 
-    private static async Task CaptureServicesScenarioHistoryAsync(MainWindow fixture, string output,
+    private async Task CaptureServicesScenarioHistoryAsync(MainWindow fixture, string output,
         CancellationToken cancellationToken)
     {
         fixture.SelectedSample = fixture.Session.History.Samples[90];
@@ -208,7 +208,7 @@ internal sealed partial class WindowDiagnostics
         if (fixture.ServiceView.Stop.IsEnabled || fixture.ServiceView.Restart.IsEnabled ||
             fixture.ServiceView.Start.IsEnabled)
             throw new InvalidOperationException("Historical service actions must be disabled.");
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "services-snapshot.png"), cancellationToken);
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-snapshot.png"), cancellationToken);
         var lastRecorded = fixture.Session.History.Samples[^1];
         var withoutServices = lastRecorded with
         {
@@ -220,10 +220,10 @@ internal sealed partial class WindowDiagnostics
         fixture.RefreshVisiblePresentation();
         if (!fixture.CaptureCoverage.Text.Contains(Strings.HistorySelectedUnavailable, StringComparison.Ordinal))
             throw new InvalidOperationException("Missing service observations need an explicit coverage notice.");
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "services-history-unavailable.png"), cancellationToken);
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-history-unavailable.png"), cancellationToken);
     }
 
-    private static async Task CaptureServicesScenarioDialogsAsync(MainWindow fixture, string output,
+    private async Task CaptureServicesScenarioDialogsAsync(MainWindow fixture, string output,
         CancellationToken cancellationToken)
     {
         foreach (var theme in new[] { "Dark", "Light" })
@@ -240,7 +240,7 @@ internal sealed partial class WindowDiagnostics
                 try
                 {
                     dialog.Show();
-                    await CaptureServiceWindowAsync(dialog, Path.Combine(output,
+                    await CaptureDiagnosticWindowAsync(dialog, Path.Combine(output,
                             $"dialog-{theme.ToLowerInvariant()}-{(confirmation ? "confirmation" : "notice")}.png"),
                         cancellationToken);
                 }

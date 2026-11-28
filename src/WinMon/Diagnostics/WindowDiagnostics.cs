@@ -30,6 +30,7 @@ namespace WinMon.Diagnostics;
 internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider timeProvider)
 {
     private readonly TimeProvider _timeProvider = timeProvider;
+    internal bool CaptureMainFeatureImages { get; init; } = true;
 
     internal WindowDiagnostics(MainWindow window) : this(window, TimeProvider.System) { }
     internal async Task CaptureSearchDiagnosticsAsync(string outputDirectory, CancellationToken cancellationToken)
@@ -241,7 +242,9 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         if (nativeResources.MemoryPercent is null)
             throw new InvalidOperationException("Native physical-memory sampling did not arrive.");
         await CaptureChartDiagnosticsAsync(outputDirectory, cancellationToken);
-        await CaptureFeatureDiagnosticsAsync(outputDirectory, cancellationToken);
+        var features = CaptureMainFeatureImages ? this
+            : new WindowDiagnostics(window, _timeProvider) { GalleryImageSelection = _ => false };
+        await features.CaptureFeatureDiagnosticsAsync(outputDirectory, cancellationToken);
         await CaptureToolTipAsync(Path.Combine(outputDirectory, "tooltip-dark.png"), cancellationToken);
         await CaptureMetricDetailsAsync(outputDirectory, "dark", cancellationToken);
         VerifyDiagnosticSeriesToggles();
@@ -308,7 +311,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         await CaptureFeatureTabHelpAsync(output, cancellationToken);
         if (window.Session.History.Samples.Count == 0) await Task.Delay(TimeSpan.FromSeconds(4), cancellationToken);
         VerifyFeatureHeaderWidths();
-        CaptureWindowFrame(Path.Combine(output, "titlebar-window.png"));
+        var titleBarPath = Path.Combine(output, "titlebar-window.png");
+        if (ShouldCaptureGalleryImage(titleBarPath)) CaptureWindowFrame(titleBarPath);
         await CaptureFeatureExportsAsync(output, cancellationToken);
         await CaptureFeatureHardwareAsync(output, cancellationToken);
         var original = window.Preferences;
@@ -324,7 +328,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         {
             settings.Show();
             settings.UpdateLayout();
-            await CaptureVisualAsync((FrameworkElement)settings.Content, Path.Combine(output, "feature-settings.png"),
+            await CaptureGalleryVisualAsync((FrameworkElement)settings.Content, Path.Combine(output, "feature-settings.png"),
                 1, cancellationToken);
         }
         finally
@@ -963,7 +967,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
         if (window.Content is not FrameworkElement visual)
             throw new InvalidOperationException("The monitor has no root visual.");
-        await CaptureVisualAsync(visual, path, scale, cancellationToken);
+        await CaptureGalleryVisualAsync(visual, path, scale, cancellationToken);
     }
 
     private static async Task CaptureVisualAsync(FrameworkElement visual, string path, double scale,

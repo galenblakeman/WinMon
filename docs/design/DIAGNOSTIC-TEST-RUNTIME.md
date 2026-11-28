@@ -7,3 +7,13 @@ The native diagnostic commands exercise live sampling, window recovery, image ca
 - Position tests advance the diagnostic waits and trigger the real native recovery handler at the recovery boundary. A separate real-timer test exercises the dispatcher schedule, its restart on a second notification, the native position, and the final PNG.
 
 The implementation kept the existing diagnostic entry points and output formats. The focused Auto Capture cases still run the surrounding layout and window interactions so that lock tests reach the production cleanup paths. They skip rendering and encoding unrelated images.
+
+## Follow-up
+
+- The Disk tests advance the diagnostic clock after the fixture publishes a sample for the selected drive. The fault cases still inject their mismatches after publication and write or lock the real output files. The native Full smoke retains both three-second sampling windows.
+- The Main diagnostic waits for a sampler publication after hiding or minimizing the window, with the original two-second budget. The UI-stall check still blocks the dispatcher and checks the captured cadence. The Main characterization runs the Feature workflow and checks its report. The dedicated Feature characterization and native smoke exercise the complete image set.
+- The Auto Capture, Connections, and Services workflow tests render WPF content directly. The native smoke commands still compose their full galleries. The suite keeps the native frame and activation failure cases, a locked History image through the native-or-fallback path, and direct assertions for the native and fallback filenames and notes.
+- Language image failures still go through the preceding saves and check both the persisted choice and in-memory restoration. Those cases render only the locked image. The complete localization workflow still writes and decodes all four images.
+- Keyboard cases that exercise routing without showing a window use the real XAML bindings with lighter setup. Cases that exercise focus, layout, or event ordering keep the themed fixture.
+
+The follow-up kept the full native galleries in smoke and made the normal content checks independent of desktop focus. The keyboard profile showed that routing-only setup offered little further savings, so those cases still construct independent windows.

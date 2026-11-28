@@ -20,7 +20,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var scope = new AutoCaptureDiagnosticScope(_directory);
         try
         {
-            scope.Run();
+            scope.Run((output, token) => WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync(
+                output, token, captureImage: null, nativeImages: false));
             using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "captures.json")));
             Assert.Multiple(() =>
             {
@@ -156,7 +157,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var lockedContent = new FileStream(contentPath, FileMode.Open, FileAccess.Read, FileShare.Read);
         try
         {
-            AssertLockedPngWriteFailure(() => scope.Run(name => name == image));
+            AssertLockedPngWriteFailure(() => scope.Run(name => name == image,
+                nativeImages: image == "flight-recorder-dark-1000.png"));
             scope.DrainWrites();
             Assert.Multiple(() =>
             {
@@ -368,8 +370,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                          !_existing.Contains(window) && window is not MainWindow).ToArray()) dialog.Close();
         }
         internal void Run() => Run(WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync);
-        internal void Run(Func<string, bool> captureImage) =>
-            Run((output, token) => WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync(output, token, captureImage));
+        internal void Run(Func<string, bool> captureImage, bool nativeImages = false) =>
+            Run((output, token) => WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync(output, token, captureImage, nativeImages));
         internal void Run(Func<string, CancellationToken, Task> operation)
         {
             var task = operation(_directory, _stop.Token);
