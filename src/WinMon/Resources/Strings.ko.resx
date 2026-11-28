@@ -1488,6 +1488,7 @@ Windows 상태: {2}</value>
   <data name="DetailUpTime" xml:space="preserve"><value>가동 시간</value></data>
   <data name="DetailInUseTotal" xml:space="preserve"><value>사용 중 / 전체</value></data>
   <data name="DetailAvailable" xml:space="preserve"><value>사용 가능</value></data>
+  <data name="ChartCommitted" xml:space="preserve"><value>커밋</value></data>
   <data name="DetailCommittedLimit" xml:space="preserve"><value>커밋 / 한도</value></data>
   <data name="DetailCached" xml:space="preserve"><value>캐시됨</value></data>
   <data name="DetailPagedNonPaged" xml:space="preserve"><value>페이지 / 비페이지 풀</value></data>

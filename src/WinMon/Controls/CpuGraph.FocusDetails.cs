@@ -7,7 +7,7 @@ using WinMon.Preferences;
 namespace WinMon.Controls;
 
 /// <summary>
-///     Focus breakdowns drawn from readings every sample already carries: CPU kernel share, memory composition and
+///     Focus breakdowns drawn from readings every sample already carries: CPU kernel share, memory usage and
 ///     commit, GPU dedicated memory, and disk throughput and response time lanes.
 /// </summary>
 public sealed partial class CpuGraph
@@ -20,41 +20,14 @@ public sealed partial class CpuGraph
     private const int WriteSeries = 12;
     private const int ResponseSeries = 13;
 
-    // Cumulative tops of the memory stack, bottom to top.
-    private const int InUseTop = 14;
-    private const int ModifiedTop = 15;
-    private const int StandbyTop = 16;
-    private const int FreeTop = 17;
-
-    // Layers overlap from the baseline, so each band's tone is the product of the layers above it; the
-    // opacities step the in-use band darkest and free lightest.
-    private static readonly (int Top, double Opacity)[] MemoryLayers =
-        [(FreeTop, 0.05), (StandbyTop, 0.18), (ModifiedTop, 0.3), (InUseTop, 0.15)];
     private const double KernelBandOpacity = 0.3;
     private const double FocusWashOpacity = 0.08;
-    private const double MemoryFocusPlotTop = 32;
-
-    private bool ShowsMemoryFocusLegend => ShowGrid && _process is null && TileMetric is null &&
-                                           ChartType == ResourceChartType.Focus && FocusedResource() == 1;
 
     // Half the dashes of DashStyles.Dot: stroking that denser pattern cost about 1.5 ms per GPU Focus render.
     private static readonly DashStyle SparseDot = Frozen(new DashStyle([1d, 3d], 0));
 
     private double _diskRateScale = 1_000_000;
     private double _responseScale = 1;
-
-    /// <summary>
-    ///     Cumulative percentages of total memory: in use without modified pages, then modified, standby and free.
-    ///     Used memory is total minus available, so it already includes modified pages.
-    /// </summary>
-    internal static (double InUse, double Modified, double Standby, double Free)? MemoryStack(ResourceSample r)
-    {
-        if (r is not { TotalMemoryBytes: > 0 and var total, UsedMemoryBytes: { } used, ModifiedBytes: { } modified,
-                StandbyBytes: { } standby, FreeBytes: { } free }) return null;
-        double Percent(double bytes) => Math.Clamp(bytes * 100 / total, 0, 100);
-        return (Percent((double)used - Math.Min(modified, used)), Percent(used), Percent((double)used + standby),
-            Percent((double)used + standby + free));
-    }
 
     /// <summary>Committed memory as a share of the commit limit.</summary>
     internal static double? CommitPercent(ResourceSample r) =>
@@ -83,10 +56,6 @@ public sealed partial class CpuGraph
             ReadSeries => (secondary ? r.SecondaryDiskReadBytesPerSecond : r.DiskReadBytesPerSecond) * 100 / _diskRateScale,
             WriteSeries => (secondary ? r.SecondaryDiskWriteBytesPerSecond : r.DiskWriteBytesPerSecond) * 100 / _diskRateScale,
             ResponseSeries => (secondary ? r.SecondaryDiskResponseSeconds : r.DiskResponseSeconds) * 100_000 / _responseScale,
-            InUseTop => MemoryStack(r)?.InUse,
-            ModifiedTop => MemoryStack(r)?.Modified,
-            StandbyTop => MemoryStack(r)?.Standby,
-            FreeTop => MemoryStack(r)?.Free,
             _ => null
         };
     }
@@ -97,7 +66,7 @@ public sealed partial class CpuGraph
         ReceiveSeries or SendSeries => 3,
         KernelSeries => 0,
         GpuMemorySeries => 4,
-        CommitSeries or >= InUseTop => 1,
+        CommitSeries => 1,
         ReadSeries or WriteSeries or ResponseSeries => FocusesSecondaryDisk ? 5 : 2,
         _ => series
     };
@@ -137,12 +106,6 @@ public sealed partial class CpuGraph
                 LegendItem(dc, ref legend, right, Strings.ChartKernel, color, text,
                     contrast ? SparseDot : null, contrast ? 0 : Layered(FocusWashOpacity, KernelBandOpacity));
                 break;
-            case 1:
-                if (!contrast)
-                    foreach (var (top, opacity) in MemoryLayers)
-                        DrawSeries(dc, main, color, top, true, fillOpacity: opacity);
-                DrawSeries(dc, main, color, CommitSeries, dashOverride: DashStyles.Dash);
-                break;
             case 2 or 5:
                 // The I/O lane below draws read solid and write dashed; the lane itself is too short for a legend.
                 LegendItem(dc, ref legend, right, Strings.DetailRead, color, text, DashStyles.Solid);
@@ -155,28 +118,18 @@ public sealed partial class CpuGraph
         }
     }
 
-    private void DrawMemoryFocusLegend(DrawingContext dc, Rect plot, Brush accent)
+    private void DrawMemoryFocus(DrawingContext dc, Rect plot, Brush color, Brush committed)
     {
-        var color = MetricBrush(1, accent);
-        var text = MetricTextBrush(1, accent);
-        var name = MetricName(1);
-        var legend = new Point(plot.Left + 5, 8);
-        Label(dc, name, legend, text);
-        legend.X += LabelWidth(name) + 12;
-        var right = plot.Right - 5;
-
         if (!SystemParameters.HighContrast)
-        {
-            var names = (ReadOnlySpan<string>)[Strings.DetailFree, Strings.DetailStandby, Strings.DetailModified,
-                Strings.ChartInUse];
-            Span<double> tones = stackalloc double[4];
-            for (var layer = 0; layer < 4; layer++)
-                tones[layer] = Layered(layer == 0 ? 0 : tones[layer - 1], MemoryLayers[layer].Opacity);
-            for (var layer = 3; layer >= 0; layer--)
-                LegendItem(dc, ref legend, right, names[layer], color, text, null, tones[layer]);
-        }
+            DrawSeries(dc, plot, color, 1, true, fillOpacity: 0.2);
+        DrawSeries(dc, plot, color, 1, dashOverride: DashStyles.Solid);
+        DrawSeries(dc, plot, committed, CommitSeries, dashOverride: DashStyles.Dash);
 
-        LegendItem(dc, ref legend, right, Strings.DetailCommittedLimit, color, text, DashStyles.Dash);
+        var text = Resource("Text", Brushes.White);
+        var legend = new Point(plot.Left + 5, plot.Top + 9);
+        var right = plot.Right - 5;
+        LegendItem(dc, ref legend, right, Strings.ChartInUse, color, text, DashStyles.Solid);
+        LegendItem(dc, ref legend, right, Strings.ChartCommitted, committed, text, DashStyles.Dash);
     }
 
     private static double Layered(double below, double above) => 1 - (1 - below) * (1 - above);

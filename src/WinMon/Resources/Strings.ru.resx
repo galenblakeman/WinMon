@@ -1488,6 +1488,7 @@ GPU {11} · {12}
   <data name="DetailUpTime" xml:space="preserve"><value>Время работы</value></data>
   <data name="DetailInUseTotal" xml:space="preserve"><value>Используется / всего</value></data>
   <data name="DetailAvailable" xml:space="preserve"><value>Доступно</value></data>
+  <data name="ChartCommitted" xml:space="preserve"><value>Выделено</value></data>
   <data name="DetailCommittedLimit" xml:space="preserve"><value>Выделено / предел</value></data>
   <data name="DetailCached" xml:space="preserve"><value>Кэшировано</value></data>
   <data name="DetailPagedNonPaged" xml:space="preserve"><value>Выгружаемый / невыгружаемый пул</value></data>

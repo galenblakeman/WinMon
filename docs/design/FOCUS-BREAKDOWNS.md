@@ -26,3 +26,9 @@ Focus showed one percentage line per resource, although every sample already car
 The GPU memory line and the high-contrast kernel line use a dot pattern half as dense as `DashStyles.Dot` (dash 1, gap 3), because stroking the denser pattern added about 1.5 ms per GPU Focus render; see the performance history.
 
 Departures from the review's suggestion: none in scope. Selection marks only the resource's main reading; the breakdown values are not added to the hover tooltip.
+
+## Memory Focus simplification
+
+Use one solid, filled **In use** trace for physical RAM usage and one dashed **Committed** trace for the share of the commit limit. Draw the two line samples and their labels in the upper-left of the plot. The CPU, Disk, Network and GPU context lanes continue below the main plot, following the chart's series visibility settings. Memory details and exports still carry individual page counts in bytes.
+
+The renderer now uses the same physical RAM percentage as the Memory gauge, applies a single fill, and uses the theme's muted foreground for the dashed trace so coincident readings remain distinguishable. Windows high contrast uses the two line patterns with the fill suppressed. The original composition stack and its separate legend row were removed.

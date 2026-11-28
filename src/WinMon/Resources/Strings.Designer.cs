@@ -151,6 +151,7 @@ public static partial class Strings
     public static string CaptureThresholdHelp => Get(nameof(CaptureThresholdHelp));
     public static string CaptureUpdateRule => Get(nameof(CaptureUpdateRule));
     public static string CaptureWindowsService => Get(nameof(CaptureWindowsService));
+    public static string ChartCommitted => Get(nameof(ChartCommitted));
     public static string ChartDisplay => Get(nameof(ChartDisplay));
     public static string ChartEnableSensors => Get(nameof(ChartEnableSensors));
     public static string ChartFocus => Get(nameof(ChartFocus));

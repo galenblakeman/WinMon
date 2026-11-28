@@ -15,37 +15,6 @@ namespace WinMon.Tests;
 [SetUICulture("en-US")]
 public sealed class FocusDetailsTests
 {
-    private const ulong GiB = 1UL << 30;
-
-    [Test]
-    public void MemoryStackSeparatesModifiedFromInUseThenAddsStandbyAndFree()
-    {
-        var stack = CpuGraph.MemoryStack(new ResourceSample
-        {
-            TotalMemoryBytes = 16 * GiB, UsedMemoryBytes = 8 * GiB, ModifiedBytes = 1 * GiB,
-            StandbyBytes = 6 * GiB, FreeBytes = 2 * GiB
-        });
-        Assert.That(stack, Is.EqualTo((43.75, 50d, 87.5, 100d)));
-    }
-
-    [Test]
-    public void MemoryStackNeedsEveryReadingAndClampsInconsistentOnes()
-    {
-        Assert.Multiple(() =>
-        {
-            Assert.That(CpuGraph.MemoryStack(new ResourceSample { TotalMemoryBytes = 16, UsedMemoryBytes = 8 }), Is.Null);
-            Assert.That(CpuGraph.MemoryStack(new ResourceSample
-            {
-                TotalMemoryBytes = 0, UsedMemoryBytes = 0, ModifiedBytes = 0, StandbyBytes = 0, FreeBytes = 0
-            }), Is.Null);
-            // Counters read at slightly different moments can overshoot; the stack stays within the plot.
-            Assert.That(CpuGraph.MemoryStack(new ResourceSample
-            {
-                TotalMemoryBytes = 10, UsedMemoryBytes = 4, ModifiedBytes = 6, StandbyBytes = 5, FreeBytes = 5
-            }), Is.EqualTo((0d, 40d, 90d, 100d)));
-        });
-    }
-
     [Test]
     public void CommitAndGpuMemoryAreSharesOfTheirLimits()
     {
@@ -73,8 +42,8 @@ public sealed class FocusDetailsTests
         {
             Resources = new ResourceSample
             {
-                CpuKernelPercent = value / 2, TotalMemoryBytes = 100, UsedMemoryBytes = 50, ModifiedBytes = 5,
-                StandbyBytes = 30, FreeBytes = 20, CommittedBytes = 60, CommitLimitBytes = 120, DiskName = "C:",
+                CpuKernelPercent = value / 2, TotalMemoryBytes = 100, UsedMemoryBytes = 50,
+                CommittedBytes = 48, CommitLimitBytes = 120, DiskName = "C:",
                 DiskActivePercent = value, DiskReadBytesPerSecond = value * 10_000,
                 DiskWriteBytesPerSecond = value * 5_000, DiskResponseSeconds = value / 10_000, GpuPercent = value,
                 GpuMemoryUsedBytes = 2, GpuMemoryTotalBytes = 8
@@ -116,12 +85,12 @@ public sealed class FocusDetailsTests
     }
 
     [Test]
-    public void MemoryFocusStacksFourLayersThenCommitThenTheUsedTrace()
+    public void MemoryFocusDrawsOneInUseFillAndADashedCommitTraceWithoutPageCounters()
     {
-        if (SystemParameters.HighContrast) Assert.Ignore("High contrast draws no washes.");
         var dash = string.Join(",", DashStyles.Dash.Dashes);
-        Assert.That(Render(1).Select(Describe),
-            Is.EqualTo(new[] { "fill 0.05", "fill 0.18", "fill 0.3", "fill 0.15", $"dash {dash}", "line" }));
+        var expected = SystemParameters.HighContrast ? new[] { "line", $"dash {dash}" }
+            : new[] { "fill 0.2", "line", $"dash {dash}" };
+        Assert.That(Render(1).Select(Describe), Is.EqualTo(expected));
     }
 
     [Test]

@@ -6,7 +6,7 @@
 
 - [WPF diagnostic test runtime](DIAGNOSTIC-TEST-RUNTIME.md) keeps the native smoke workflows and removes repeated wait and render work from characterization tests.
 
-- [Focus breakdowns](FOCUS-BREAKDOWNS.md) adds CPU kernel share, memory composition and commit, disk I/O and response lanes, and GPU dedicated memory to Focus.
+- [Focus breakdowns](FOCUS-BREAKDOWNS.md) covers CPU kernel share, memory usage and commit, disk I/O and response lanes, and GPU dedicated memory.
 
 - [Chart scales and network direction](CHART-SCALES-AND-NETWORK-DIRECTION.md) rounds the network scale in bytes, labels lane ranges, splits receive and send in Focus: Network and limits Overlay fills.
 

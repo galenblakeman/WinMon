@@ -201,8 +201,6 @@ public sealed partial class CpuGraph : FrameworkElement
         drawingContext.Pop();
         if (HasFocusTemperature)
             DrawFocusTemperatureGuides(drawingContext, FocusPlot(plot), FocusedResource(), accent);
-        if (ShowsMemoryFocusLegend)
-            DrawMemoryFocusLegend(drawingContext, plot, accent);
         DrawSelectedTimestamp(drawingContext, plot, line, muted);
 
         if (ShowGrid && _process is null) DrawMarkers(drawingContext, plot);
@@ -491,10 +489,13 @@ public sealed partial class CpuGraph : FrameworkElement
             {
                 DrawFocusNetwork(dc, plot, main, MetricBrush(3, accent), MetricTextBrush(3, accent));
             }
+            else if (focus == 1)
+            {
+                DrawMemoryFocus(dc, main, MetricBrush(1, accent), muted);
+            }
             else
             {
-                // The memory stack replaces the single wash; high contrast draws no washes.
-                if (!SystemParameters.HighContrast && focus != 1)
+                if (!SystemParameters.HighContrast)
                     DrawSeries(dc, main, MetricBrush(focus, accent), focus, true);
                 DrawFocusDetails(dc, plot, main, focus, MetricBrush(focus, accent), MetricTextBrush(focus, accent));
                 DrawSeries(dc, main, MetricBrush(focus, accent), focus,
@@ -502,8 +503,7 @@ public sealed partial class CpuGraph : FrameworkElement
                 if (HasFocusTemperature)
                     DrawTemperatureTrace(dc, main, FocusTemperatureBrush(accent), _focusTemperatureMetric!.Value,
                         focus, DashStyles.Solid, FocusTemperatureThickness);
-                if (focus != 1)
-                    Label(dc, MetricName(focus), new Point(plot.Left + 5, plot.Top + 4), MetricTextBrush(focus, accent));
+                Label(dc, MetricName(focus), new Point(plot.Left + 5, plot.Top + 4), MetricTextBrush(focus, accent));
             }
             var others = metrics.Where(i => i != focus).ToArray();
             var details = FocusDetailLaneCount;
@@ -690,7 +690,7 @@ public sealed partial class CpuGraph : FrameworkElement
     {
         var surface = Resource("PlotSurface", Brushes.Black);
         var text = Resource("Text", Brushes.White);
-        var markerTop = ShowsMemoryFocusLegend ? plot.Top - 8 : 0;
+        const double markerTop = 0;
         foreach (var marker in Markers)
         {
             if (MarkerX(marker, plot) is not { } x) continue;
@@ -736,8 +736,7 @@ public sealed partial class CpuGraph : FrameworkElement
     {
         if (!ShowGrid || _process is not null || Markers.Count == 0) return null;
         var plot = Plot();
-        if (point.Y > plot.Top + 6 ||
-            (ShowsMemoryFocusLegend && point.Y < plot.Top - 8)) return null;
+        if (point.Y > plot.Top + 6) return null;
         return Markers.Where(m => MarkerX(m, plot) is { } x && Math.Abs(x - point.X) <= 8)
             .MinBy(m => Math.Abs(MarkerX(m, plot)!.Value - point.X));
     }
@@ -1032,7 +1031,7 @@ public sealed partial class CpuGraph : FrameworkElement
                     Math.Max(LabelWidth(DiskDetailLaneNames[lane]), LabelWidth(DiskDetailRange(lane))));
 
         var left = Math.Ceiling(labelWidth + 10);
-        var top = ShowsMemoryFocusLegend ? MemoryFocusPlotTop : 8;
+        const double top = 8;
         var right = HasFocusTemperature ? FocusTemperatureAxisWidth() : 2;
         return new Rect(left, top, Math.Max(0, ActualWidth - left - right), Math.Max(0, ActualHeight - top - 25));
     }

@@ -1488,6 +1488,7 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="DetailUpTime" xml:space="preserve"><value>Czas pracy</value></data>
   <data name="DetailInUseTotal" xml:space="preserve"><value>W użyciu / łącznie</value></data>
   <data name="DetailAvailable" xml:space="preserve"><value>Dostępna</value></data>
+  <data name="ChartCommitted" xml:space="preserve"><value>Zadeklarowana</value></data>
   <data name="DetailCommittedLimit" xml:space="preserve"><value>Zadeklarowana / limit</value></data>
   <data name="DetailCached" xml:space="preserve"><value>Buforowana</value></data>
   <data name="DetailPagedNonPaged" xml:space="preserve"><value>Pula stronicowana / niestronicowana</value></data>

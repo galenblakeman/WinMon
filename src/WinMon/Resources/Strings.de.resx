@@ -1488,6 +1488,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="DetailUpTime" xml:space="preserve"><value>Betriebszeit</value></data>
   <data name="DetailInUseTotal" xml:space="preserve"><value>Belegt / gesamt</value></data>
   <data name="DetailAvailable" xml:space="preserve"><value>Verfügbar</value></data>
+  <data name="ChartCommitted" xml:space="preserve"><value>Zugewiesen</value></data>
   <data name="DetailCommittedLimit" xml:space="preserve"><value>Zugewiesen / Limit</value></data>
   <data name="DetailCached" xml:space="preserve"><value>Zwischengespeichert</value></data>
   <data name="DetailPagedNonPaged" xml:space="preserve"><value>Ausgelagerter / nicht ausgelagerter Pool</value></data>

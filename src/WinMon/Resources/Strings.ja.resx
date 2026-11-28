@@ -1488,6 +1488,7 @@ Windows の正常性状態: {2}</value>
   <data name="DetailUpTime" xml:space="preserve"><value>稼働時間</value></data>
   <data name="DetailInUseTotal" xml:space="preserve"><value>使用中 / 合計</value></data>
   <data name="DetailAvailable" xml:space="preserve"><value>使用可能</value></data>
+  <data name="ChartCommitted" xml:space="preserve"><value>コミット済み</value></data>
   <data name="DetailCommittedLimit" xml:space="preserve"><value>コミット済み / 上限</value></data>
   <data name="DetailCached" xml:space="preserve"><value>キャッシュ済み</value></data>
   <data name="DetailPagedNonPaged" xml:space="preserve"><value>ページ / 非ページプール</value></data>

@@ -1488,6 +1488,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="DetailUpTime" xml:space="preserve"><value>Up time</value></data>
   <data name="DetailInUseTotal" xml:space="preserve"><value>In use / total</value></data>
   <data name="DetailAvailable" xml:space="preserve"><value>Available</value></data>
+  <data name="ChartCommitted" xml:space="preserve"><value>Committed</value></data>
   <data name="DetailCommittedLimit" xml:space="preserve"><value>Committed / limit</value></data>
   <data name="DetailCached" xml:space="preserve"><value>Cached</value></data>
   <data name="DetailPagedNonPaged" xml:space="preserve"><value>Paged / non-paged pool</value></data>

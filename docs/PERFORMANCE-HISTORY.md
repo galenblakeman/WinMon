@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Simplified Memory Focus (November 28, 2026)
+
+A Release WPF fixture rendered Memory Focus at 830 × 280 with 120 synthetic observations and all resource lanes enabled. Each run warmed up 300 renders and measured seven batches of 60, in before/after/after/before order. Median time was 3.237–3.449 ms before and 2.953–3.095 ms after. Median UI-thread allocation fell from 43,499–43,536 to 32,392 bytes per render. These runs include layout and rendering into a fresh bitmap and exclude native sampling. Results are in `artifacts/memory-focus/results.txt`.
+
 ## Chart resources popover and CPU sensor banner (November 28, 2026)
 
 The Release live-frame benchmark ran once before and once after the layout change on .NET 10.0.15 using synthetic samples, logging enabled, 400 warmup frames, and seven batches of 60 frames. The default live Overlay median changed from 5.107 to 4.187 ms per frame, with overlapping batch ranges. Median allocation was 527,777 bytes before and 527,884 after. The default Overlay pixel hashes matched. This measures the default live frame with the controls closed. The chart smoke checks the Focus banner and the open popover separately. Results are in `artifacts/verify/chart-layout-before.json` and `artifacts/verify/chart-layout-after.json`.

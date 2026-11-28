@@ -1488,6 +1488,7 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="DetailUpTime" xml:space="preserve"><value>Tiempo activo</value></data>
   <data name="DetailInUseTotal" xml:space="preserve"><value>En uso / total</value></data>
   <data name="DetailAvailable" xml:space="preserve"><value>Disponible</value></data>
+  <data name="ChartCommitted" xml:space="preserve"><value>Confirmada</value></data>
   <data name="DetailCommittedLimit" xml:space="preserve"><value>Confirmada / límite</value></data>
   <data name="DetailCached" xml:space="preserve"><value>En caché</value></data>
   <data name="DetailPagedNonPaged" xml:space="preserve"><value>Grupo paginado / no paginado</value></data>

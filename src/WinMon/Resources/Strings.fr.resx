@@ -1488,6 +1488,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="DetailUpTime" xml:space="preserve"><value>Durée de fonctionnement</value></data>
   <data name="DetailInUseTotal" xml:space="preserve"><value>Utilisée / totale</value></data>
   <data name="DetailAvailable" xml:space="preserve"><value>Disponible</value></data>
+  <data name="ChartCommitted" xml:space="preserve"><value>Engagée</value></data>
   <data name="DetailCommittedLimit" xml:space="preserve"><value>Engagée / limite</value></data>
   <data name="DetailCached" xml:space="preserve"><value>En cache</value></data>
   <data name="DetailPagedNonPaged" xml:space="preserve"><value>Pool paginé / non paginé</value></data>
