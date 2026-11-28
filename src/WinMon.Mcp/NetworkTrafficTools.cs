@@ -57,7 +57,7 @@ internal sealed partial class DiagnosticTools
         }).ToArray();
         var status = unavailable ? "unavailable" : pid is not null && entries.Length == 0 ? "notObserved" : "ok";
         return Responses.Result(Responses.Envelope(owner, frame,
-            new TrafficResult(owner.TrafficState, quality, owner.TrafficSessionId,
+            new TrafficResult(frame.TrafficState.ToString(), quality, frame.TrafficSessionId,
                 "All adapters; observed bytes since this server subscribed; delayed five-second rates",
                 entries.Take(limit).ToArray()), status, Math.Min(entries.Length, limit), entries.Length > limit));
 

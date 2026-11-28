@@ -146,9 +146,6 @@ internal static class Responses
         }
     }
 
-    internal static CallToolResult BoundedList<T>(DiagnosticResponse response, IReadOnlyList<T> entries)
-        => Result(response with { Data = entries.ToArray(), ReturnedCount = entries.Count });
-
     private static CrashListResult Trim(CrashListResult source)
     {
         if (source.Groups.Length > 1) return source with { Groups = source.Groups.Take((source.Groups.Length + 1) / 2).ToArray() };

@@ -47,8 +47,8 @@ internal sealed partial class DiagnosticTools(SamplingOwner owner,
         var ranked = ProcessRanking.Rank([frame.Frame.Full], sort: metric, includeInactive: true);
         var matches = ProcessSearch.Filter(ranked.Processes, filter).Take(limit + 1).ToArray();
         var entries = matches.Take(limit).Select(ProcessMetrics.From).ToArray();
-        return Responses.BoundedList(Responses.Envelope(owner, frame, null, count: entries.Length,
-            truncated: matches.Length > limit), entries);
+        return Responses.Result(Responses.Envelope(owner, frame, entries, count: entries.Length,
+            truncated: matches.Length > limit));
 
         // Keep request checks inline, as they were before extraction.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -68,8 +68,8 @@ internal sealed partial class DiagnosticTools(SamplingOwner owner,
         var frame = await owner.CurrentAsync(cancellationToken);
         var process = frame?.Frame.Full.Processes.FirstOrDefault(p => p.ProcessId == pid);
         var status = IdentityStatus(process, expectedStartToken, expectedDomain);
-        return Responses.Result(Responses.Envelope(owner, frame,
-            status == "ok" ? ProcessMetrics.From(process!) : null, status));
+        var response = Responses.Envelope(owner, frame, status == "ok" ? ProcessMetrics.From(process!) : null);
+        return Responses.Result(response.Status == "ok" ? response with { Status = status } : response);
     }
 
     [McpServerTool(Name = "get_network_connections", ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse)),

@@ -5,7 +5,8 @@ using MonCore.Windows.Monitoring;
 namespace WinMon.Mcp;
 
 internal sealed record PublishedFrame(long Sequence, CapturedFrame Frame, long ObservedAt,
-    ProcessNetworkFrame? Network = null);
+    ProcessNetworkFrame? Network = null, NetworkTrafficState TrafficState = NetworkTrafficState.NotStarted,
+    Guid TrafficSessionId = default);
 
 internal sealed record PublishedUsage(PublishedFrame Frame, IReadOnlyList<AppUsage> Apps,
     DateTimeOffset Since, long MachineBusyTicks);
@@ -35,6 +36,8 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
     private readonly Func<NetworkTrafficClient> _createTraffic;
     private NetworkTrafficClient? _traffic;
     private Task? _trafficRun;
+    // MonitorSession reads options and publishes inline on its serial collector thread.
+    private (NetworkTrafficState State, Guid SessionId) _observedTraffic;
 
     public SamplingOwner() : this(() => new WindowsFrameSource(), TimeProvider.System) { }
 
@@ -48,8 +51,9 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
             () =>
             {
                 var traffic = Volatile.Read(ref _traffic)?.Sample;
+                _observedTraffic = (traffic?.State ?? NetworkTrafficState.NotStarted, traffic?.SessionId ?? Guid.Empty);
                 return new SamplingOptions { ProcessNetwork = traffic?.Snapshot,
-                    ProcessNetworkSessionId = traffic?.SessionId ?? Guid.Empty };
+                    ProcessNetworkSessionId = _observedTraffic.SessionId };
             }, action => action(), interval);
         _session.History.Resize(120);
         _session.Recorded += Publish;
@@ -175,7 +179,6 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
     }
 
     internal string TrafficState => _traffic?.Sample.State.ToString() ?? NetworkTrafficState.NotStarted.ToString();
-    internal Guid TrafficSessionId => _traffic?.Sample.SessionId ?? Guid.Empty;
 
     internal long Now => _clock.GetTimestamp();
     internal TimeProvider Clock => _clock;
@@ -238,7 +241,8 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
         {
             var observedAt = ReferenceEquals(_clock, TimeProvider.System) && frame.Full.MonotonicTimestamp > 0
                 ? frame.Full.MonotonicTimestamp : Now;
-            var published = new PublishedFrame(++_sequence, frame, observedAt, _session.ProcessNetwork);
+            var published = new PublishedFrame(++_sequence, frame, observedAt, _session.ProcessNetwork,
+                _observedTraffic.State, _observedTraffic.SessionId);
             _frames.Enqueue(published);
             _usage = new PublishedUsage(published, _session.Usage.Apps, _session.Usage.Since, _session.Usage.MachineBusyTicks);
             while (_frames.Count > 120) _frames.Dequeue();

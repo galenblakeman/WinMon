@@ -38,7 +38,8 @@ internal sealed partial class DiagnosticTools
                 g.Services.Any(s => s.Name.Length > 512 || s.DisplayName.Length > 512),
             g.Processes.Take(200).Select(ProcessIdentity.From).ToArray(),
             g.Host is null ? null : ProcessIdentity.From(g.Host), ranking.Groups.GetValueOrDefault(g.Key) ?? ServiceMetrics.None)).ToArray();
-        return Responses.BoundedList(Responses.Envelope(owner, current, null, count: Math.Min(entries.Length, limit), truncated: entries.Length > limit), entries.Take(limit).ToArray());
+        return Responses.Result(Responses.Envelope(owner, current, entries.Take(limit).ToArray(),
+            count: Math.Min(entries.Length, limit), truncated: entries.Length > limit));
 
         // Keep request checks inline, as they were before extraction.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -56,7 +57,8 @@ internal sealed partial class DiagnosticTools
         var metric = Array.IndexOf(sorts, sort);
         if (metric < 0 || filter is null || filter.Length > 256 || limit is < 1 or > 200) return Invalid();
         await using var request = await owner.AcquireAsync(cancellationToken);
-        await owner.CurrentAsync(cancellationToken);
+        if (await owner.CurrentAsync(cancellationToken) is null)
+            return Responses.Result(Responses.Envelope(owner, null, null));
         var usage = owner.ReadUsage();
         var current = usage?.Frame;
         if (usage is null) return Responses.Result(Responses.Envelope(owner, null, null));

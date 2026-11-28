@@ -177,6 +177,23 @@ public sealed class TrafficQueryCharacterizationTests
         else Assert.That(row.GetProperty("receiveBytesPerSecond").ValueKind, Is.EqualTo(JsonValueKind.Null));
     }
 
+    [Test]
+    public async Task TrafficReplyKeepsStateFromTheSameFrameAcrossDisconnect()
+    {
+        await using var harness = await Harness.Create();
+        await harness.Prepare([new(10, 100, 200, 300, 20, 30)], ProcessNetworkQuality.Incomplete);
+        var session = harness.Client.Sample.SessionId;
+        await harness.FailService(publish: false);
+        Assert.That(harness.Client.Sample.State, Is.EqualTo(NetworkTrafficState.Unavailable));
+
+        var json = (await harness.Tools.GetProcessNetworkTraffic()).StructuredContent!.Value;
+        var data = json.GetProperty("data");
+        Assert.That(json.GetProperty("status").GetString(), Is.EqualTo("ok"));
+        Assert.That(data.GetProperty("serviceState").GetString(), Is.EqualTo("Incomplete"));
+        Assert.That(data.GetProperty("sessionId").GetGuid(), Is.EqualTo(session).And.Not.EqualTo(Guid.Empty));
+        Assert.That(data.GetProperty("processes")[0].GetProperty("receivedBytes").GetInt64(), Is.EqualTo(200));
+    }
+
     [TestCase("cached")]
     [TestCase("unknown")]
     [TestCase("other-domain")]
@@ -387,11 +404,11 @@ public sealed class TrafficQueryCharacterizationTests
             Assert.That(Client.Sample.Snapshot, Is.SameAs(snapshot));
             await Publish(owners); await Publish(owners);
         }
-        internal async Task FailService()
+        internal async Task FailService(bool publish = true)
         {
             Connection.Snapshots.Writer.TryComplete(new IOException("controlled service loss"));
             await Connection.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            await Publish(_owners); await Publish(_owners);
+            if (publish) { await Publish(_owners); await Publish(_owners); }
         }
         internal async Task ReleasePinnedLease()
         {

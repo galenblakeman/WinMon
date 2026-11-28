@@ -222,6 +222,55 @@ public sealed class ProcessQueryCharacterizationTests
         Assert.That(json.GetProperty("data").ValueKind, Is.EqualTo(JsonValueKind.Null));
     }
 
+    [Test]
+    public async Task ProcessListWithholdsRowsWhenFrameExpiresDuringQuery()
+    {
+        await using var harness = await Harness.Create();
+        await harness.Publish(Rows());
+        harness.Clock.ExpireOnSecondTimestampRead();
+
+        var json = (await harness.Tools.ListProcesses()).StructuredContent!.Value;
+        Assert.That(json.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(json.GetProperty("freshness").GetString(), Is.EqualTo("stale"));
+        Assert.That(json.GetProperty("data").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.Zero);
+    }
+
+    [TestCase(10)]
+    [TestCase(99)]
+    public async Task StaleProcessDetailsDoesNotInterpretIdentity(int pid)
+    {
+        await using var harness = await Harness.Create();
+        await harness.Publish(Rows());
+        harness.Clock.Advance(TimeSpan.FromSeconds(3));
+
+        var result = await harness.Tools.GetProcessDetails(pid, "1", "WindowsFileTime");
+        var json = result.StructuredContent!.Value;
+        Assert.That(result.IsError, Is.False);
+        Assert.That(json.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(json.GetProperty("freshness").GetString(), Is.EqualTo("stale"));
+        Assert.That(json.GetProperty("data").ValueKind, Is.EqualTo(JsonValueKind.Null));
+    }
+
+    [Test]
+    public async Task UsageWaitsForSecondPublicationAfterLateFirstFrame()
+    {
+        await using var harness = await Harness.Create(warm: false);
+        var request = harness.Tools.GetUsage();
+        await harness.Clock.CurrentCreated.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        harness.Clock.Advance(TimeSpan.FromSeconds(3));
+        await harness.Publish(Rows());
+        harness.Clock.Advance(TimeSpan.FromSeconds(1));
+
+        var json = (await request.WaitAsync(TimeSpan.FromSeconds(5))).StructuredContent!.Value;
+        Assert.That(json.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(json.GetProperty("data").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        await harness.Publish(Rows());
+        var recovered = (await harness.Tools.GetUsage()).StructuredContent!.Value;
+        Assert.That(recovered.GetProperty("status").GetString(), Is.EqualTo("ok"));
+        Assert.That(recovered.GetProperty("returnedCount").GetInt32(), Is.Positive);
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task MissingOrCancelledProcessWarmupReleasesRequests(bool cancel)
@@ -264,11 +313,18 @@ public sealed class ProcessQueryCharacterizationTests
     private sealed class Clock : TimeProvider
     {
         private readonly SamplingOwnerTests.ManualClock _inner = new();
+        private int _readsBeforeExpiry;
         internal bool SystemTimers { get; set; }
         internal TaskCompletionSource CurrentCreated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource IdleCreated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public override long TimestampFrequency => _inner.TimestampFrequency;
-        public override long GetTimestamp() => _inner.GetTimestamp();
+        public override long GetTimestamp()
+        {
+            if (_readsBeforeExpiry > 0 && Interlocked.Decrement(ref _readsBeforeExpiry) == 0)
+                Advance(TimeSpan.FromSeconds(3));
+            return _inner.GetTimestamp();
+        }
+        internal void ExpireOnSecondTimestampRead() => _readsBeforeExpiry = 2;
         public override DateTimeOffset GetUtcNow() => Origin.AddTicks(GetTimestamp());
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {

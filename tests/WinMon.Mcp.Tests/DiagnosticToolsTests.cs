@@ -410,8 +410,9 @@ public sealed class DiagnosticToolsTests
     public void BoundsCompleteWireResultIncludingDuplicatedTextAndUnicodeEscaping()
     {
         var entries = Enumerable.Range(1, 200).Select(pid => ProcessMetrics.From(Process(pid, pid, new string('界', 512), 1))).ToArray();
-        var response = new DiagnosticResponse(1, DateTimeOffset.UtcNow, "ok", "current", 1, false, 0, null, null);
-        var result = Responses.BoundedList(response, entries);
+        var response = new DiagnosticResponse(1, DateTimeOffset.UtcNow, "ok", "current", 1, false, 0, null, entries,
+            ReturnedCount: entries.Length);
+        var result = Responses.Result(response);
         Assert.Multiple(() =>
         {
             Assert.That(JsonSerializer.SerializeToUtf8Bytes(result, Responses.Json).Length, Is.LessThanOrEqualTo(Responses.MaximumBytes));

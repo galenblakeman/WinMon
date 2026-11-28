@@ -142,6 +142,8 @@ Archived Usage tables show the recorded local date and time for last activity, i
 
 MCP also provides service groups, session app Usage and the server's last 120 recorded frames for retrospective spike analysis. Saved desktop automatic-capture reports can be listed from an explicit folder and read with explicit consent to disclose their contents. See [the tool reference](docs/MCP.md#available-tools).
 
+MCP withholds live process and service rows when they become stale during a request. Usage waits for collector warm-up, and network traffic results report the service state recorded with the reading.
+
 Read-only `get_usage_history` queries desktop-recorded daily Usage across an inclusive date range of up to 35 days, with observed time and the archive's time zone. Process performance samples include GPU, threads and handles. Retained performance history can follow an exact process lifetime using PID, start token and domain, even when it is outside the top rankings.
 
 MCP sampling starts with a live-metrics request and stops after 30 seconds without an active live request, releasing its collectors and optional network subscription. A later request warms up a new collector. Usage totals and retained history cover observed sampling periods only; idle activity is not recorded. Hardware, saved-report and history reads do not start sampling.

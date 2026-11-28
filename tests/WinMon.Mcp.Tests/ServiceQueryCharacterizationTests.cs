@@ -199,13 +199,19 @@ public sealed class ServiceQueryCharacterizationTests
         Assert.That(first.GetProperty("truncated").GetBoolean(), Is.True);
     }
 
-    [Test]
-    public async Task StaleServiceDataIsWithheld()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task StaleServiceDataIsWithheld(bool expiresDuringQuery)
     {
-        await using var harness = await Harness.Create(); await harness.Publish(Groups()); harness.Clock.Advance(TimeSpan.FromSeconds(3));
+        await using var harness = await Harness.Create();
+        await harness.Publish(Groups());
+        if (expiresDuringQuery) harness.Clock.ExpireOnSecondTimestampRead();
+        else harness.Clock.Advance(TimeSpan.FromSeconds(3));
         var json = (await harness.Tools.ListServices()).StructuredContent!.Value;
         Assert.That(json.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(json.GetProperty("freshness").GetString(), Is.EqualTo("stale"));
         Assert.That(json.GetProperty("data").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.Zero);
     }
 
     [TestCase(false)]
@@ -260,11 +266,18 @@ public sealed class ServiceQueryCharacterizationTests
     private sealed class Clock : TimeProvider
     {
         private readonly SamplingOwnerTests.ManualClock _inner = new();
+        private int _readsBeforeExpiry;
         internal bool SystemTimers { get; set; }
         internal TaskCompletionSource CurrentCreated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource IdleCreated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public override long TimestampFrequency => _inner.TimestampFrequency;
-        public override long GetTimestamp() => _inner.GetTimestamp();
+        public override long GetTimestamp()
+        {
+            if (_readsBeforeExpiry > 0 && Interlocked.Decrement(ref _readsBeforeExpiry) == 0)
+                Advance(TimeSpan.FromSeconds(3));
+            return _inner.GetTimestamp();
+        }
+        internal void ExpireOnSecondTimestampRead() => _readsBeforeExpiry = 2;
         public override DateTimeOffset GetUtcNow() => Origin.AddTicks(GetTimestamp());
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
