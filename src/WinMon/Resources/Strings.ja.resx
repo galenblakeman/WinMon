@@ -2290,4 +2290,8 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ExpandedGpuFan" xml:space="preserve"><value>GPU ファン</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>選択できるファンまたはポンプのチャンネルが見つかりません。</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>監視対象の GPU がありません。「{0}」で GPU を選択してください。</value></data>
+  <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>ハードウェア センサーは無効です</value></data>
+  <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>このグラフに CPU の温度を表示します。</value></data>
+  <data name="ChartEnableSensors" xml:space="preserve"><value>センサーを有効にする</value></data>
+  <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>ハードウェア センサーの設定を開く</value></data>
 </root>

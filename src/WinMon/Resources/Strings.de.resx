@@ -2302,4 +2302,8 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="ExpandedGpuFan" xml:space="preserve"><value>GPU-Lüfter</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Keine auswählbaren Lüfter- oder Pumpenkanäle erkannt.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Keine überwachte GPU. Wählen Sie unter {0} eine GPU aus.</value></data>
+  <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Hardwaresensoren sind deaktiviert</value></data>
+  <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>CPU-Temperatur in diesem Diagramm anzeigen.</value></data>
+  <data name="ChartEnableSensors" xml:space="preserve"><value>Sensoren aktivieren</value></data>
+  <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Einstellungen für Hardwaresensoren öffnen</value></data>
 </root>

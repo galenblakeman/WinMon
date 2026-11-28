@@ -2327,4 +2327,8 @@ Restoring throttling also failed: {1}</value></data>
   <data name="ExpandedGpuFan" xml:space="preserve"><value>GPU fan</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>No selectable fan or pump channels detected.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>No monitored GPU. Choose a GPU in {0}.</value></data>
+  <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Hardware sensors are off</value></data>
+  <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Show CPU temperature on this chart.</value></data>
+  <data name="ChartEnableSensors" xml:space="preserve"><value>Enable sensors</value></data>
+  <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Open Hardware sensors settings</value></data>
 </root>

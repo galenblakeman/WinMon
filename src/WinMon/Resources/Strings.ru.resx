@@ -2290,4 +2290,8 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ExpandedGpuFan" xml:space="preserve"><value>Вентилятор ГП</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Не обнаружено доступных для выбора каналов вентиляторов или помп.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>ГП не отслеживается. Выберите ГП в разделе «{0}».</value></data>
+  <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Аппаратные датчики отключены</value></data>
+  <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Показывайте температуру процессора на этом графике.</value></data>
+  <data name="ChartEnableSensors" xml:space="preserve"><value>Включить датчики</value></data>
+  <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Открыть настройки аппаратных датчиков</value></data>
 </root>

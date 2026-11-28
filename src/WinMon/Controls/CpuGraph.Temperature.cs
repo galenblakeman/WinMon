@@ -19,7 +19,6 @@ public sealed partial class CpuGraph
     private CaptureMetric? _focusTemperatureMetric;
     private bool HasFocusTemperature => ChartType == ResourceChartType.Focus &&
                                         _focusTemperatureMetric.HasValue && _temperatureAxis.HasValue;
-    private const double FocusTemperaturePlotTop = 27;
     // Thinner than the 1.7 activity trace, with a separate palette color.
     private const double FocusTemperatureThickness = 1;
     internal (int Minimum, int Maximum) TemperatureAxis => _temperatureAxis ?? (0, 150);
@@ -211,7 +210,6 @@ public sealed partial class CpuGraph
 
     private void DrawFocusTemperatureGuides(DrawingContext dc, Rect plot, int focus, Brush accent)
     {
-        var metric = _focusTemperatureMetric!.Value;
         var brush = FocusTemperatureBrush(accent);
         dc.DrawLine(CachedPen(brush, 1), plot.TopRight, plot.BottomRight);
         DrawTemperatureTicks(plot, focus is 2 or 5 ? 5 : TemperatureAxisStep, value =>
@@ -221,24 +219,10 @@ public sealed partial class CpuGraph
             Label(dc, GaugeReadoutText.Temperature(value, TemperatureUnit), new Point(plot.Right + 8, y - 7), brush);
         });
 
-        var sample = SelectionInPlot ? _selected! : _samples[^1];
-        var activity = sample.IsGap || MetricValue(sample, focus) is not { } percent
-            ? Strings.Unavailable : Strings.Format(Strings.PercentInteger, Math.Round(percent));
-        var activityText = MetricName(focus) + "  " + activity;
-        var temperatureText = FocusTemperatureText(sample, metric);
-        var legendLeft = plot.Right - LabelWidth(temperatureText) - 26;
-        if (legendLeft < plot.Left + LabelWidth(activityText) + 32)
-        {
-            temperatureText = GaugeReadoutText.Temperature(TemperatureValue(sample, metric), TemperatureUnit);
-            legendLeft = plot.Right - LabelWidth(temperatureText) - 26;
-        }
-        dc.DrawLine(CachedPen(MetricBrush(focus, accent), 1.7), new Point(plot.Left, 10), new Point(plot.Left + 20, 10));
-        Label(dc, activityText, new Point(plot.Left + 26, 3), MetricTextBrush(focus, accent));
-        if (legendLeft >= plot.Left + LabelWidth(activityText) + 32)
-        {
-            dc.DrawLine(CachedPen(brush, FocusTemperatureThickness), new Point(legendLeft, 10), new Point(legendLeft + 20, 10));
-            Label(dc, temperatureText, new Point(legendLeft + 26, 3), brush);
-        }
+        var legendRight = plot.Right - 5;
+        var legend = new Point(legendRight - LabelWidth(Strings.DetailTemperature) - 26, plot.Top + 4);
+        if (legend.X > plot.Left + plot.Width / 2)
+            LegendItem(dc, ref legend, legendRight, Strings.DetailTemperature, brush, brush, DashStyles.Solid);
     }
 
     private string FocusTemperatureText(MonitorSample sample, CaptureMetric metric)

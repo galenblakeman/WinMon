@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Diagnostics;
+using WinMon.Monitoring;
 using WinMon.Preferences;
 using WinMon.Resources;
 
@@ -15,7 +16,7 @@ namespace WinMon.Tests;
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
     [TestCase(0), TestCase(1), TestCase(2), Category("Integration"), SetCulture("en-US")]
-    public void ChartsWorkflowDiagnosticRejectsInsufficientSamplesAfterExpandingControls(int count)
+    public void ChartsWorkflowDiagnosticRejectsInsufficientSamplesWithoutOpeningControls(int count)
     {
         using var scope = new ChartsWorkflowScope(_directory, count);
         var exception = Assert.Throws<InvalidOperationException>(scope.Run);
@@ -23,8 +24,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             Assert.That(exception!.Message, Is.EqualTo("Native chart samples did not arrive."));
             Assert.That(scope.Window.Session.History.Samples, Has.Count.EqualTo(count));
-            Assert.That(scope.Window.ChartLegend.IsVisible, Is.True);
-            Assert.That(scope.Window.Preferences.ChartResourcesCollapsed, Is.False);
+            Assert.That(scope.Window.ChartResourcesPopup.IsOpen, Is.False);
             Assert.That(Directory.GetFiles(_directory), Is.Empty);
         });
         scope.AssertOwnerAvailable();
@@ -41,7 +41,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             Assert.That(exception!.Message, Is.EqualTo("Resource controls must start collapsed with a show-controls tooltip."));
             Assert.That(scope.Window.Preferences, Is.SameAs(before));
-            Assert.That(scope.Window.ChartLegend.IsVisible, Is.True);
+            Assert.That(scope.Window.ChartResourcesPopup.IsOpen, Is.True);
             Assert.That(Directory.GetFiles(_directory), Is.Empty);
         });
         scope.AssertOwnerAvailable();
@@ -59,7 +59,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             Assert.That(exception!.Message, Is.EqualTo("The combined chart menu has the wrong choices."));
             Assert.That(selector.Items.Contains(item), Is.False);
-            Assert.That(scope.Window.ChartLegend.IsVisible, Is.True);
+            Assert.That(scope.Window.ChartResourcesPopup.IsOpen, Is.False);
             Assert.That(Directory.GetFiles(_directory), Is.Empty);
         });
         scope.AssertOwnerAvailable();
@@ -137,7 +137,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(window.Preferences.SecondaryDrive, Is.Null);
                 Assert.That(window.Preferences.Language, Is.EqualTo("en"));
                 Assert.That(window.Width, Is.EqualTo(width));
-                Assert.That(window.ChartLegend.IsVisible, Is.True);
+                Assert.That(window.ChartResourcesPopup.IsOpen, Is.False);
                 Assert.That(window.ChartTypeSelector.IsDropDownOpen, Is.False);
                 Assert.That(window.ChartBody.Visibility, Is.EqualTo(Visibility.Visible));
                 Assert.That(((ToolTip)window.LiveCaption.ToolTip).IsOpen, Is.False);
@@ -168,13 +168,58 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(scope.Window.Preferences, Is.EqualTo(original with { ChartResourcesCollapsed = false }));
+            Assert.That(scope.Window.Preferences, Is.EqualTo(original));
             Assert.That(scope.Window.Session.History.Samples, Has.Count.EqualTo(3));
             Assert.That(((ToolTip)scope.Window.LiveCaption.ToolTip).IsOpen, Is.False);
             Assert.That(((ToolTip)scope.Window.ChartTypeSelector.ToolTip).IsOpen, Is.False);
             Assert.That(scope.Window.ChartTypeSelector.IsDropDownOpen, Is.False);
         });
         scope.AssertOwnerAvailable();
+    }
+
+    [Test, Category("Integration"), SetCulture("en-US")]
+    public void CpuSensorBannerTracksLiveFocusAndOpensHardwareSettings()
+    {
+        using var scope = new ChartsWorkflowScope(_directory);
+        var window = scope.Window;
+        Assert.That(window.SensorSetupBanner.IsVisible, Is.False);
+
+        window.ChartTypeSelector.SelectedItem = window.ChartTypeSelector.Items.OfType<ComboBoxItem>()
+            .Single(item => item.Tag is ResourceChartChoice { Type: ResourceChartType.Focus, Metric: 0 });
+        Assert.That(window.SensorSetupBanner.IsVisible, Is.EqualTo(SensorSetupBroker.Supported));
+
+        window.SelectedSample = window.Session.History.Samples[0];
+        window.RefreshPresentation();
+        Assert.That(window.SensorSetupBanner.IsVisible, Is.False);
+
+        window.SelectedSample = null;
+        window.RefreshPresentation();
+        Assert.That(window.SensorSetupBanner.IsVisible, Is.EqualTo(SensorSetupBroker.Supported));
+        if (SensorSetupBroker.Supported)
+        {
+            SettingsSection? openedSection = null;
+            var monitorOptionFocused = false;
+            _ = window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                if (window.OwnedWindows.OfType<SettingsWindow>().SingleOrDefault() is not { } dialog) return;
+                openedSection = dialog.Section;
+                monitorOptionFocused = dialog.CpuTemperatureMonitoringCheckBox.IsKeyboardFocusWithin;
+                dialog.Close();
+            });
+            window.EnableSensorsButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(openedSection, Is.EqualTo(SettingsSection.HardwareSensors));
+                Assert.That(monitorOptionFocused, Is.True);
+                Assert.That(window.Preferences.CpuTemperatureMonitoringEnabled, Is.False);
+                Assert.That(window.SensorSetupBanner.IsVisible, Is.True);
+            });
+        }
+
+        window.Preferences = window.Preferences with { CpuTemperatureMonitoringEnabled = true };
+        window.RefreshPresentation();
+        Assert.That(window.SensorSetupBanner.IsVisible, Is.False);
     }
 
     private void PreserveChartsWorkflowArtifacts(string scenario)

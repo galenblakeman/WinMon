@@ -2302,4 +2302,8 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="ExpandedGpuFan" xml:space="preserve"><value>Ventilateur du GPU</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Aucun canal de ventilateur ou de pompe sélectionnable n’a été détecté.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Aucun GPU surveillé. Choisissez un GPU dans {0}.</value></data>
+  <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Les capteurs matériels sont désactivés</value></data>
+  <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Affichez la température du processeur sur ce graphique.</value></data>
+  <data name="ChartEnableSensors" xml:space="preserve"><value>Activer les capteurs</value></data>
+  <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Ouvrir les paramètres des capteurs matériels</value></data>
 </root>

@@ -126,9 +126,8 @@ public sealed partial class CpuGraph
     /// <summary>Draw the focused resource's own breakdown on the main Focus plot, then its legend.</summary>
     private void DrawFocusDetails(DrawingContext dc, Rect plot, Rect main, int focus, Brush color, Brush text)
     {
-        var legend = new Point(plot.Left + 5, plot.Top + 4);
-        if (!HasFocusTemperature) legend.X += LabelWidth(MetricName(focus)) + 12;
-        var right = plot.Right - 5;
+        var legend = new Point(plot.Left + 17 + LabelWidth(MetricName(focus)), plot.Top + 4);
+        var right = HasFocusTemperature ? plot.Left + plot.Width / 2 : plot.Right - 5;
         var contrast = SystemParameters.HighContrast;
         switch (focus)
         {

@@ -2290,4 +2290,8 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="ExpandedGpuFan" xml:space="preserve"><value>Ventoinha da GPU</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Nenhum canal de ventoinha ou bomba disponível para seleção foi detectado.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Nenhuma GPU monitorada. Selecione uma GPU em {0}.</value></data>
+  <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Os sensores de hardware estão desativados</value></data>
+  <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Mostre a temperatura da CPU neste gráfico.</value></data>
+  <data name="ChartEnableSensors" xml:space="preserve"><value>Ativar sensores</value></data>
+  <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Abrir configurações de sensores de hardware</value></data>
 </root>

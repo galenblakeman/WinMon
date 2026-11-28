@@ -502,7 +502,7 @@ public sealed partial class CpuGraph : FrameworkElement
                 if (HasFocusTemperature)
                     DrawTemperatureTrace(dc, main, FocusTemperatureBrush(accent), _focusTemperatureMetric!.Value,
                         focus, DashStyles.Solid, FocusTemperatureThickness);
-                else if (focus != 1)
+                if (focus != 1)
                     Label(dc, MetricName(focus), new Point(plot.Left + 5, plot.Top + 4), MetricTextBrush(focus, accent));
             }
             var others = metrics.Where(i => i != focus).ToArray();
@@ -690,7 +690,7 @@ public sealed partial class CpuGraph : FrameworkElement
     {
         var surface = Resource("PlotSurface", Brushes.Black);
         var text = Resource("Text", Brushes.White);
-        var markerTop = HasFocusTemperature || ShowsMemoryFocusLegend ? plot.Top - 8 : 0;
+        var markerTop = ShowsMemoryFocusLegend ? plot.Top - 8 : 0;
         foreach (var marker in Markers)
         {
             if (MarkerX(marker, plot) is not { } x) continue;
@@ -737,7 +737,7 @@ public sealed partial class CpuGraph : FrameworkElement
         if (!ShowGrid || _process is not null || Markers.Count == 0) return null;
         var plot = Plot();
         if (point.Y > plot.Top + 6 ||
-            ((HasFocusTemperature || ShowsMemoryFocusLegend) && point.Y < plot.Top - 8)) return null;
+            (ShowsMemoryFocusLegend && point.Y < plot.Top - 8)) return null;
         return Markers.Where(m => MarkerX(m, plot) is { } x && Math.Abs(x - point.X) <= 8)
             .MinBy(m => Math.Abs(MarkerX(m, plot)!.Value - point.X));
     }
@@ -1032,7 +1032,7 @@ public sealed partial class CpuGraph : FrameworkElement
                     Math.Max(LabelWidth(DiskDetailLaneNames[lane]), LabelWidth(DiskDetailRange(lane))));
 
         var left = Math.Ceiling(labelWidth + 10);
-        var top = HasFocusTemperature ? FocusTemperaturePlotTop : ShowsMemoryFocusLegend ? MemoryFocusPlotTop : 8;
+        var top = ShowsMemoryFocusLegend ? MemoryFocusPlotTop : 8;
         var right = HasFocusTemperature ? FocusTemperatureAxisWidth() : 2;
         return new Rect(left, top, Math.Max(0, ActualWidth - left - right), Math.Max(0, ActualHeight - top - 25));
     }

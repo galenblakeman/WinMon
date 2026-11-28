@@ -3,6 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
+using WinMon.Monitoring;
 using WinMon.Preferences;
 
 namespace WinMon.Diagnostics;
@@ -85,25 +86,27 @@ internal sealed partial class WindowDiagnostics
             chartType == ResourceChartType.Focus ? 0 : null);
         if (window.Preferences.ResourceChartType != chartType || window.OverallGraph.ChartType != chartType)
             throw new InvalidOperationException($"The {chartType} chart choice did not apply.");
-        if (chartType != ResourceChartType.LogicalProcessors && window.Preferences.ChartResourcesCollapsed)
-            window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-        if (window.ChartLegend.IsVisible != (chartType != ResourceChartType.LogicalProcessors))
-            throw new InvalidOperationException($"The {chartType} resource legend has the wrong visibility.");
+        var expectBanner = chartType == ResourceChartType.Focus && SensorSetupBroker.Supported &&
+                           !window.Preferences.CpuTemperatureMonitoringEnabled;
+        if (window.SensorSetupBanner.IsVisible != expectBanner)
+            throw new InvalidOperationException($"The {chartType} sensor setup banner has the wrong visibility.");
         if (window.ChartResourcesToggle.IsVisible != (chartType != ResourceChartType.LogicalProcessors))
             throw new InvalidOperationException($"The {chartType} resource disclosure has the wrong visibility.");
         if (chartType != ResourceChartType.LogicalProcessors)
         {
             var selectedResources = window.Preferences.SeriesMask;
+            window.UpdateLayout();
+            var plotBounds = window.OverallGraph.TransformToAncestor(window.ChartBody)
+                .TransformBounds(new Rect(window.OverallGraph.RenderSize));
             window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            window.RefreshPresentation();
-            if (window.ChartLegend.IsVisible || !window.OverallGraph.IsVisible ||
-                window.Preferences.SeriesMask != selectedResources)
-                throw new InvalidOperationException(
-                    "Hiding resource controls changed the plot or selected resources.");
+            window.UpdateLayout();
+            if (!window.ChartResourcesPopup.IsOpen || window.Preferences.SeriesMask != selectedResources ||
+                window.OverallGraph.TransformToAncestor(window.ChartBody)
+                    .TransformBounds(new Rect(window.OverallGraph.RenderSize)) != plotBounds)
+                throw new InvalidOperationException("Opening the resource popover moved the plot or changed the selection.");
             window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            if (!window.ChartLegend.IsVisible || window.Preferences.SeriesMask != selectedResources)
-                throw new InvalidOperationException(
-                    "Showing resource controls did not restore the legend and selections.");
+            if (window.ChartResourcesPopup.IsOpen || window.Preferences.SeriesMask != selectedResources)
+                throw new InvalidOperationException("Closing the resource popover changed the selected resources.");
         }
 
         foreach (var metric in new[]
@@ -129,6 +132,7 @@ internal sealed partial class WindowDiagnostics
                     ChartChoiceItem(window, ResourceChartType.Focus, 1)))
                 throw new InvalidOperationException("Hiding the focused resource did not choose a visible one.");
             window.CpuMetric.Toggle.IsChecked = true;
+            window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, chartType, 0);
         }
 
         if (chartType == ResourceChartType.LogicalProcessors)
@@ -147,6 +151,8 @@ internal sealed partial class WindowDiagnostics
         window.OverallGraph.SelectLatest();
         if (window.SelectedSample is null || window.SnapshotLayer.Visibility != Visibility.Visible)
             throw new InvalidOperationException($"The {chartType} chart did not support capture inspection.");
+        if (window.SensorSetupBanner.IsVisible)
+            throw new InvalidOperationException("A captured sample must hide the live sensor setup banner.");
         window.ReturnToLive();
         await CaptureAsync(Path.Combine(outputDirectory, $"chart-{chartType.ToString().ToLowerInvariant()}.png"),
             1, cancellationToken);

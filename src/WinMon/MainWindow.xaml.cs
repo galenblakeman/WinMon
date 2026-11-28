@@ -110,6 +110,7 @@ public partial class MainWindow
             metric.Toggle.Unchecked += OnSeriesChanged;
         }
 
+        UpdateChartResourcesButton();
         BuildRangeChips();
         BuildChartSelectors();
         // The process-type line gains a PID in a wide window; there is no separate expanded mode.
@@ -291,7 +292,7 @@ public partial class MainWindow
             (_preferences.ResourceChartType == ResourceChartType.Temperature && !_preferences.TemperatureChartsEnabled))
             BuildChartSelectors();
         OverallGraph.ChartType = _preferences.ResourceChartType;
-        UpdateChartLegend();
+        UpdateChartControls();
         OverallGraph.FocusMetric = _preferences.FocusMetric;
         OverallGraph.TemperatureUnit = _preferences.TemperatureUnit;
         OverallGraph.MetricLabels = Metrics.Select(metric => metric.Label).ToArray();
@@ -642,7 +643,7 @@ public partial class MainWindow
             _restoringSeries = false;
         }
 
-        UpdateChartLegend();
+        UpdateChartControls();
     }
 
     private void OnRangeChecked(object sender, RoutedEventArgs e)
@@ -842,7 +843,8 @@ public partial class MainWindow
     // ReSharper disable once AsyncVoidEventHandlerMethod
     private async void OnSettings(object sender, RoutedEventArgs e) => await ShowSettingsAsync();
 
-    private async Task ShowSettingsAsync((bool IsService, string Target)? captureTarget = null)
+    private async Task ShowSettingsAsync((bool IsService, string Target)? captureTarget = null,
+        SettingsSection? section = null)
     {
         if (IsClosing || !SettingsButton.IsEnabled) return;
         try
@@ -876,7 +878,9 @@ public partial class MainWindow
             ObserveCpuTemperatureMonitoring(dialog);
             dialog.ClearResourceTrendsRequested += ClearResourceTrendsAsync;
             if (captureTarget is { } capture) dialog.ShowCaptureRuleEditor(capture.IsService, capture.Target);
-            else dialog.ShowSection(_lastSettingsSection);
+            else dialog.ShowSection(section ?? _lastSettingsSection);
+            if (section == SettingsSection.HardwareSensors)
+                dialog.Loaded += (_, _) => dialog.CpuTemperatureMonitoringCheckBox.Focus();
             // Let the shortcut recorder receive WinMon's own combination; Save or the finally block takes it back.
             _hotkeyRetry?.Stop();
             _hotkey?.Unregister();
@@ -965,7 +969,8 @@ public partial class MainWindow
         ApplyActionsHidden();
         UpdateActivityPanelButton();
         UpdateChartPanelButton();
-        UpdateChartLegend();
+        UpdateChartResourcesButton();
+        UpdateChartControls();
         _systemCounts = null;
         _serviceCounts = null;
         _usageCounts = null;

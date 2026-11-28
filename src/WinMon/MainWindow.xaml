@@ -502,6 +502,29 @@
                                                                   Style="{StaticResource ActionBarCollapseButton}"
                                                                   controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Cog}"
                                                                   AutomationProperties.Name="{Binding [ChartResources], Source={x:Static resources:Strings.Text}}" />
+                                    <Popup x:Name="ChartResourcesPopup" PlacementTarget="{Binding ElementName=ChartResourcesToggle}"
+                                           Placement="Bottom" VerticalOffset="4" StaysOpen="False" Opened="OnChartResourcesOpened"
+                                           Closed="OnChartResourcesClosed">
+                                        <Border Padding="10,8" CornerRadius="5"
+                                                Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
+                                                PreviewKeyDown="OnChartResourcesKeyDown" KeyboardNavigation.TabNavigation="Cycle">
+                                            <WrapPanel x:Name="ChartLegend" MaxWidth="380">
+                                                <WrapPanel.Resources>
+                                                    <Style TargetType="ContentControl">
+                                                        <Setter Property="Margin" Value="6,1,6,1" />
+                                                        <Setter Property="VerticalAlignment" Value="Center" />
+                                                    </Style>
+                                                </WrapPanel.Resources>
+                                                <ContentControl Content="{Binding Toggle, ElementName=CpuMetric}" />
+                                                <ContentControl Content="{Binding Toggle, ElementName=MemoryMetric}" />
+                                                <ContentControl Content="{Binding Toggle, ElementName=DiskMetric}" />
+                                                <ContentControl Content="{Binding Toggle, ElementName=SecondaryDiskMetric}"
+                                                                Visibility="{Binding Visibility, ElementName=SecondaryDiskMetric}" />
+                                                <ContentControl Content="{Binding Toggle, ElementName=NetworkMetric}" />
+                                                <ContentControl Content="{Binding Toggle, ElementName=GpuMetric}" />
+                                            </WrapPanel>
+                                        </Border>
+                                    </Popup>
                                 </WrapPanel>
                             </Grid>
                         </Border>
@@ -510,25 +533,49 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <Border x:Name="ChartLegendHost" HorizontalAlignment="Center" VerticalAlignment="Top"
-                                    Margin="48,4,48,4" Padding="6,3" CornerRadius="5" SizeChanged="OnChartLegendSizeChanged"
-                                    Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
-                                    Visibility="{Binding Visibility, ElementName=ChartLegend}">
-                                <WrapPanel x:Name="ChartLegend" Visibility="Collapsed">
-                                    <WrapPanel.Resources>
-                                        <Style TargetType="ContentControl">
-                                            <Setter Property="Margin" Value="6,1,6,1" />
-                                            <Setter Property="VerticalAlignment" Value="Center" />
-                                        </Style>
-                                    </WrapPanel.Resources>
-                                    <ContentControl Content="{Binding Toggle, ElementName=CpuMetric}" />
-                                    <ContentControl Content="{Binding Toggle, ElementName=MemoryMetric}" />
-                                    <ContentControl Content="{Binding Toggle, ElementName=DiskMetric}" />
-                                    <ContentControl Content="{Binding Toggle, ElementName=SecondaryDiskMetric}"
-                                                    Visibility="{Binding Visibility, ElementName=SecondaryDiskMetric}" />
-                                    <ContentControl Content="{Binding Toggle, ElementName=NetworkMetric}" />
-                                    <ContentControl Content="{Binding Toggle, ElementName=GpuMetric}" />
-                                </WrapPanel>
+                            <Border x:Name="SensorSetupBanner" Margin="8,4,8,8" MinHeight="64" CornerRadius="4"
+                                    Background="{DynamicResource SectionHeaderSurface}" Visibility="Collapsed"
+                                    SizeChanged="OnSensorSetupBannerSizeChanged">
+                                <Grid>
+                                    <Border Width="3" HorizontalAlignment="Left" Background="{DynamicResource Accent}" CornerRadius="4,0,0,4" />
+                                    <Grid Margin="17,10,14,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <StackPanel x:Name="SensorSetupText" Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                       Text="{Binding [ChartHardwareSensorsOff], Source={x:Static resources:Strings.Text}}" />
+                                            <TextBlock Margin="0,3,0,0" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
+                                                       Text="{Binding [ChartHardwareSensorsBenefit], Source={x:Static resources:Strings.Text}}" />
+                                        </StackPanel>
+                                        <Button x:Name="EnableSensorsButton" Grid.Column="1" MinHeight="36" Padding="14,6"
+                                                VerticalAlignment="Center" HorizontalAlignment="Right" Click="OnEnableChartSensors"
+                                                Background="{DynamicResource Accent}" Foreground="{DynamicResource AccentButtonText}"
+                                                FontSize="13" FontWeight="SemiBold"
+                                                ToolTip="{Binding [OpenHardwareSensorsSettings], Source={x:Static resources:Strings.Text}}"
+                                                AutomationProperties.Name="{Binding [ChartEnableSensors], Source={x:Static resources:Strings.Text}}"
+                                                AutomationProperties.HelpText="{Binding [OpenHardwareSensorsSettings], Source={x:Static resources:Strings.Text}}">
+                                            <Button.FocusVisualStyle>
+                                                <Style TargetType="Control">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Control">
+                                                                <Rectangle Margin="-3" Stroke="{DynamicResource Text}" StrokeThickness="2" StrokeDashArray="2,1" />
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </Button.FocusVisualStyle>
+                                            <TextBlock Foreground="{Binding Foreground, ElementName=EnableSensorsButton}"
+                                                       Text="{Binding [ChartEnableSensors], Source={x:Static resources:Strings.Text}}" />
+                                        </Button>
+                                    </Grid>
+                                </Grid>
                             </Border>
                             <controls:CpuGraph
                                 x:Name="OverallGraph"

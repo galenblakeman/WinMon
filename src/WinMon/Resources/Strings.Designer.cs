@@ -152,9 +152,12 @@ public static partial class Strings
     public static string CaptureUpdateRule => Get(nameof(CaptureUpdateRule));
     public static string CaptureWindowsService => Get(nameof(CaptureWindowsService));
     public static string ChartDisplay => Get(nameof(ChartDisplay));
+    public static string ChartEnableSensors => Get(nameof(ChartEnableSensors));
     public static string ChartFocus => Get(nameof(ChartFocus));
     public static string ChartFocusHelp => Get(nameof(ChartFocusHelp));
     public static string ChartFocusResourceChoice => Get(nameof(ChartFocusResourceChoice));
+    public static string ChartHardwareSensorsBenefit => Get(nameof(ChartHardwareSensorsBenefit));
+    public static string ChartHardwareSensorsOff => Get(nameof(ChartHardwareSensorsOff));
     public static string ChartHeatmap => Get(nameof(ChartHeatmap));
     public static string ChartHeatmapHelp => Get(nameof(ChartHeatmapHelp));
     public static string ChartInUse => Get(nameof(ChartInUse));
@@ -892,6 +895,7 @@ public static partial class Strings
     public static string OneRowPerExecutableCPUAndIOSummedGPU => Get(nameof(OneRowPerExecutableCPUAndIOSummedGPU));
     public static string OneRowPerProcess => Get(nameof(OneRowPerProcess));
     public static string OpenFileLocation => Get(nameof(OpenFileLocation));
+    public static string OpenHardwareSensorsSettings => Get(nameof(OpenHardwareSensorsSettings));
     public static string OpenLogsFolder => Get(nameof(OpenLogsFolder));
     public static string OpenLogsFolderFailed => Get(nameof(OpenLogsFolderFailed));
     public static string OpenLogsFolderHelp => Get(nameof(OpenLogsFolderHelp));

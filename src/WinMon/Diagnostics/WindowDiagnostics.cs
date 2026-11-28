@@ -154,9 +154,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
     internal async Task CaptureChartDiagnosticsAsync(string outputDirectory, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(outputDirectory);
-        if (window.ChartLegend.IsVisible || window.ChartResourcesToggle.ToolTip as string != Strings.ShowChartResources)
+        if (window.ChartResourcesPopup.IsOpen || window.ChartResourcesToggle.ToolTip as string != Strings.ShowChartResources)
             throw new InvalidOperationException("Resource controls must start collapsed with a show-controls tooltip.");
-        window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         if (window.Session.History.Samples.Count < 3)
             throw new InvalidOperationException("Native chart samples did not arrive.");
         if (window.ChartTypeSelector.Items.OfType<ComboBoxItem>().Count() != (window.Preferences.TemperatureChartsEnabled ? 10 : 9) ||
@@ -187,6 +186,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             window.Width = window.MinWidth;
             window.RefreshPresentation();
             window.UpdateLayout();
+            window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            await window.Dispatcher.InvokeAsync(window.ChartLegend.UpdateLayout, DispatcherPriority.Render, cancellationToken);
             foreach (var host in window.ChartLegend.Children.OfType<ContentControl>())
             {
                 var toggle = (CheckBox)host.Content;
@@ -198,17 +199,19 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                         "The narrow German resource legend clipped a configured resource.");
             }
 
-            await CaptureAsync(Path.Combine(outputDirectory, "chart-legend-narrow-german.png"), 1, cancellationToken);
+            await CaptureVisualAsync((FrameworkElement)window.ChartResourcesPopup.Child,
+                Path.Combine(outputDirectory, "chart-legend-narrow-german.png"), 1, cancellationToken);
             window.CpuMetric.Toggle.Focus();
             window.SetChartPanelCollapsed(true);
-            if (window.ChartLegend.IsVisible || !window.ChartPanelToggle.IsKeyboardFocused)
-                throw new InvalidOperationException("Collapsing the chart did not hide its legend and recover focus.");
+            if (window.ChartResourcesPopup.IsOpen || !window.ChartPanelToggle.IsKeyboardFocused)
+                throw new InvalidOperationException("Collapsing the chart did not close its resource controls and recover focus.");
             window.SetChartPanelCollapsed(false);
-            if (!window.ChartLegend.IsVisible)
-                throw new InvalidOperationException("Expanding the chart did not restore its legend.");
+            if (window.ChartResourcesPopup.IsOpen || !window.ChartResourcesToggle.IsEnabled)
+                throw new InvalidOperationException("Expanding the chart must make the resource controls available.");
         }
         finally
         {
+            window.ChartResourcesPopup.IsOpen = false;
             window.Preferences = legendPreferences;
             window.Width = legendWidth;
             window.ApplyLanguage();

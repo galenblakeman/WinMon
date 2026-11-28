@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Chart resources popover and CPU sensor banner (November 28, 2026)
+
+The Release live-frame benchmark ran once before and once after the layout change on .NET 10.0.15 using synthetic samples, logging enabled, 400 warmup frames, and seven batches of 60 frames. The default live Overlay median changed from 5.107 to 4.187 ms per frame, with overlapping batch ranges. Median allocation was 527,777 bytes before and 527,884 after. The default Overlay pixel hashes matched. This measures the default live frame with the controls closed. The chart smoke checks the Focus banner and the open popover separately. Results are in `artifacts/verify/chart-layout-before.json` and `artifacts/verify/chart-layout-after.json`.
+
 ## Administrator network traffic scope (November 28, 2026)
 
 The Release ledger comparison used .NET SDK 10.0.404, with tiered compilation disabled. Each run processed 500,000 TCP events and built a snapshot. Six warmups preceded 20 measurements per case, with the original `d3093ce` and account-scoped candidate alternating order. The same-account median was 24.655 ms before and 24.725 ms after, with 2,464 bytes allocated in both cases. A host-wide snapshot containing a second Windows owner took 24.655 ms and allocated 4,320 bytes. The same-account timing difference was within the observed run ranges. The benchmark covers ledger work only. Native ETW, pipe and installed-service costs were outside this measurement. Harness and data are in `artifacts/admin-network-traffic-perf/`.

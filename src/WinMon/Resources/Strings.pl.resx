@@ -2290,4 +2290,8 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="ExpandedGpuFan" xml:space="preserve"><value>Wentylator GPU</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Nie wykryto kanałów wentylatorów ani pomp dostępnych do wyboru.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Brak monitorowanego GPU. Wybierz GPU w sekcji {0}.</value></data>
+  <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Czujniki sprzętowe są wyłączone</value></data>
+  <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Wyświetl temperaturę procesora na tym wykresie.</value></data>
+  <data name="ChartEnableSensors" xml:space="preserve"><value>Włącz czujniki</value></data>
+  <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Otwórz ustawienia czujników sprzętowych</value></data>
 </root>
