@@ -158,7 +158,7 @@ Drag the centered divider grip below the gauges down to reveal three detail rows
 
 ## Permissions and limitations
 
-**Daily and weekly Usage:** choose Session, Day or 7 days in the desktop Usage view, with an ending date. WinMon keeps 35 calendar days of locally recorded CPU, I/O and GPU totals across restarts. Copy and CSV export follow the chosen period. Only time observed while desktop WinMon runs is counted; gaps and time before recording began are excluded. Daily totals are stored beside settings in `usage-history.json`, independently of the recent-history setting. Invalid or oversized archives are preserved and leave live monitoring available.
+
 
 **Automatic capture settings:** Use **Built-in triggers** for resource thresholds and **Any one process**. In **Apps & services**, select **Add rule** and enter an exact executable name, full path, or Windows service name. Set its CPU, private memory, or network threshold and duration, then select **Add to list** and **Save**. WinMon supports up to eight targets per app or service metric, each with its own cooldown timer. Shared service hosts remain unattributed, and network rules require working per-app monitoring. **Report options** holds the cooldown interval, report folder, and notifications.
 
