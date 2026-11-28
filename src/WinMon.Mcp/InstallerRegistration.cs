@@ -72,7 +72,7 @@ internal sealed class InstallerRegistration
             {
                 if (ReadRecords().Any(record => record.Client == client && record.Pending &&
                     string.Equals(record.ExecutablePath, target, StringComparison.OrdinalIgnoreCase)))
-                    WriteRecord(new InstallerRegistrationRecord(client, target, existing.Value.Fingerprint));
+                    return PreserveUnverifiedEntry(error);
                 return InstallerRegistrationExitCode.Success;
             }
             error.WriteLine("The WinMon MCP entry already exists and was preserved.");
@@ -89,7 +89,7 @@ internal sealed class InstallerRegistration
             return InstallerRegistrationExitCode.Failed;
         }
 
-        // Record intent only after confirming absence so repair can distinguish a manual entry.
+        // Intent records an interrupted attempt, but cannot establish ownership of a matching entry.
         WriteRecord(new InstallerRegistrationRecord(client, target, "") { Pending = true });
         var added = _run(command, addArguments(target));
         if (added.ExitCode != 0)
@@ -132,8 +132,10 @@ internal sealed class InstallerRegistration
             DeleteRecord(client);
             return InstallerRegistrationExitCode.Success;
         }
+        if (record.Pending && current.Status == RegistrationState.Found)
+            return PreserveUnverifiedEntry(error);
         if (current.Status != RegistrationState.Found || !current.Value!.IsExactDefault ||
-            !SamePath(current.Value.ExecutablePath, target) || (!record.Pending && current.Value.Fingerprint != record.Fingerprint))
+            !SamePath(current.Value.ExecutablePath, target) || current.Value.Fingerprint != record.Fingerprint)
         {
             error.WriteLine("The WinMon MCP entry changed and was preserved.");
             return InstallerRegistrationExitCode.Conflict;
@@ -147,6 +149,12 @@ internal sealed class InstallerRegistration
         }
         DeleteRecord(client);
         return InstallerRegistrationExitCode.Success;
+    }
+
+    private static InstallerRegistrationExitCode PreserveUnverifiedEntry(TextWriter error)
+    {
+        error.WriteLine("The WinMon MCP entry could not be verified as installer-owned and was preserved.");
+        return InstallerRegistrationExitCode.Conflict;
     }
 
     private InstallerRegistrationExitCode WithLock(Func<InstallerRegistrationExitCode> operation)

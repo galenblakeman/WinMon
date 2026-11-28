@@ -199,37 +199,32 @@ public sealed class InstallerRegistrationCharacterizationTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public void InterruptedRegistrationCanBeUninstalledWithOrWithoutRepair(bool repairFirst)
+    public void ManualEntryAfterFailedAddStaysUnownedWithOrWithoutRepair(bool repairFirst)
     {
         File.WriteAllText(_record, Preserved);
-        var installed = false;
-        var interrupted = new InstallerRegistration((_, arguments) =>
-        {
-            if (arguments[1] == "get") return Absent();
-            Assert.That(arguments[1], Is.EqualTo("add"));
-            AssertPending();
-            installed = true;
-            throw new IOException("Interrupted after creating the entry.");
-        }, _record);
-        Assert.Throws<IOException>(() => interrupted.Register("codex", _target, TextWriter.Null));
-        Assert.That(installed, Is.True);
-        AssertPending();
-
         var calls = new List<(string, string[])>();
+        Assert.That(Registration(calls, Absent(), new ProcessResult(1, "add failed"))
+            .Register("codex", _target, TextWriter.Null), Is.EqualTo(InstallerRegistrationExitCode.Failed));
+        AssertPending();
+        calls.Clear();
+
+        // The user manually adds the default entry after the installer fails.
+        var manual = new ProcessResult(0, Entry());
         if (repairFirst)
         {
-            Assert.That(Registration(calls, new ProcessResult(0, Entry())).Register("codex", _target, TextWriter.Null),
-                Is.EqualTo(InstallerRegistrationExitCode.Success));
+            Assert.That(Registration(calls, manual).Register("codex", _target, TextWriter.Null),
+                Is.EqualTo(InstallerRegistrationExitCode.Conflict));
             Assert.That(calls.Select(call => call.Item2[1]), Is.EqualTo(new[] { "get" }));
-            var records = JsonSerializer.Deserialize<InstallerRegistrationRecord[]>(File.ReadAllText(_record))!;
-            Assert.That(records.Single(record => record.Client == "codex").Pending, Is.False);
+            AssertPending();
             calls.Clear();
         }
 
-        Assert.That(Registration(calls, new ProcessResult(0, Entry()), new ProcessResult(0, ""))
-            .Unregister("codex", _target, TextWriter.Null), Is.EqualTo(InstallerRegistrationExitCode.Success));
-        Assert.That(calls.Select(call => call.Item2[1]), Is.EqualTo(new[] { "get", "remove" }));
-        AssertPreserved();
+        using var error = new StringWriter(CultureInfo.InvariantCulture);
+        Assert.That(Registration(calls, manual).Unregister("codex", _target, error),
+            Is.EqualTo(InstallerRegistrationExitCode.Conflict));
+        Assert.That(calls.Select(call => call.Item2[1]), Is.EqualTo(new[] { "get" }));
+        Assert.That(error.ToString(), Does.Contain("could not be verified as installer-owned"));
+        AssertPending();
     }
 
     [Test]
