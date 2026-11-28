@@ -12,18 +12,18 @@ public sealed partial class NetworkPipeTests
     [Category("Integration")]
     public async Task RecycledFlowCountersAreSentOnlyToClientsThatCanRebaseThem()
     {
-        var snapshot = EmptySnapshot() with
-        {
-            FlowTrafficSupported = true,
-            Processes = [new ProcessNetworkReading(42, 100, 30, 0, null, null)],
-            Flows =
-            [
-                new(42, 100, TransportProtocol.Tcp, "127.0.0.1:5000", "127.0.0.1:443", 10, 0, null, null),
-                new(42, 100, TransportProtocol.Tcp, "127.0.0.1:5001", "127.0.0.1:443", 20, 0, null, null)
-                { CounterEpoch = 7 }
-            ]
-        };
-        await using var server = new ServerScope([CurrentSid()], read: _ => snapshot);
+        const string reused = "127.0.0.1:5000";
+        const string firstSeen = "127.0.0.1:5001";
+        const string remote = "127.0.0.1:443";
+        var sid = CurrentSid();
+        var ledger = new NetworkTrafficLedger(10, 0);
+        Assert.That(ledger.Register(42, 100, sid, 0), Is.True);
+        Assert.That(ledger.Add(42, 10, 10, false, 5, TransportProtocol.Tcp, reused, remote), Is.True);
+        Assert.That(ledger.Snapshot(sid, 320).Flows, Is.Empty);
+        Assert.That(ledger.Add(42, 321, 321, false, 10, TransportProtocol.Tcp, firstSeen, remote), Is.True);
+        Assert.That(ledger.Add(42, 322, 322, false, 20, TransportProtocol.Tcp, reused, remote), Is.True);
+        var snapshot = ledger.Snapshot(sid, 330);
+        await using var server = new ServerScope([sid], read: _ => snapshot);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var legacy = await server.ConnectAsync();
         Assert.That((await ExchangeAsync(legacy, "subscribe", timeout.Token)).Status, Is.EqualTo("ok"));
@@ -34,10 +34,11 @@ public sealed partial class NetworkPipeTests
         var modernSnapshot = await modern.SnapshotAsync(timeout.Token);
         Assert.Multiple(() =>
         {
-            Assert.That(legacySnapshot.Flows.Single().CounterEpoch, Is.Zero);
+            Assert.That(legacySnapshot.Flows.Select(flow => flow.LocalEndpoint), Is.EqualTo(new[] { firstSeen }));
             Assert.That(legacySnapshot.FlowQuality.HasFlag(ProcessNetworkQuality.Incomplete), Is.True);
-            Assert.That(legacySnapshot.Processes.Single().ReceivedBytes, Is.EqualTo(30));
-            Assert.That(modernSnapshot.Flows.Select(flow => flow.CounterEpoch), Is.EqualTo(new long[] { 0, 7 }));
+            Assert.That(legacySnapshot.Processes.Single().ReceivedBytes, Is.EqualTo(35));
+            Assert.That(modernSnapshot.Flows.Single(flow => flow.LocalEndpoint == firstSeen).CounterEpoch, Is.Zero);
+            Assert.That(modernSnapshot.Flows.Single(flow => flow.LocalEndpoint == reused).CounterEpoch, Is.Positive);
         });
     }
 

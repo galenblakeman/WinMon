@@ -34,6 +34,7 @@ public sealed class NetworkTrafficLedgerTests
             Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:1").CounterEpoch, Is.Positive);
             Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:2").ReceivedBytes, Is.EqualTo(3));
             Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:8193").ReceivedBytes, Is.EqualTo(4));
+            Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:8193").CounterEpoch, Is.Zero);
             Assert.That(current.Processes.Single().ReceivedBytes, Is.EqualTo(8201));
         });
     }

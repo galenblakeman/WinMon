@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Network traffic compatibility after flow eviction (November 28, 2026)
+
+The Release churn harness ran 24 trials per build with tiered compilation disabled, alternating before and after builds. Each trial sent 256 new connection pairs per simulated second for 120 seconds. Median event-plus-snapshot time was 170.85 → 171.46 ms, and snapshot time was 167.16 → 167.46 ms. Allocations were 141,526,008 → 142,106,224 bytes per trial, including the bounded history of evicted keys. Both builds accounted for 30,720 bytes and retained all 256 pairs from the final second. Raw runs are under `artifacts/legacy-flow-compatibility/`. The harness measures ledger work in isolation.
+
 ## Standalone CLI activity reports (November 28, 2026)
 
 A Release harness exercised the CLI parse, collection and JSON paths for `--duration 60 --top 1`. It supplied 850 processes, 500 service groups and 3,000 endpoints per sample and advanced the sampling timer without waiting a real minute. Three alternating before-and-after pairs each warmed up for eight commands per case, then measured 30. Times and process-wide allocations are medians of the three run medians. A separate forced collection just before the last measured sample counted live process-list payloads from the preceding 59 samples.

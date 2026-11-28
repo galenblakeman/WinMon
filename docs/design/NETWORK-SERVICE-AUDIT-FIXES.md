@@ -4,7 +4,7 @@ An event at or before a process's verified creation time can still match a retai
 
 The reconciliation tick samples ETW loss once for all readers. A lower native counter resets the ledger and both ownership caches together. Events queued before the reset cannot repopulate the new generation.
 
-The endpoint table frees a slot when the last traffic bucket for that pair expires. After idle reclamation starts, new entries get a collector-generation-local counter epoch. Updated clients can identify a recreated pair even if its first raw counter is larger than the last reading from the old entry. Older clients receive process totals and uninterrupted endpoint counters. Their flow coverage is marked incomplete when epoch-bearing entries are omitted.
+The endpoint table frees a slot when the last traffic bucket for that pair expires. The service remembers evicted keys within each process lifetime and gives recreated pairs a counter epoch unique to the collector generation. Updated clients can identify a recreated pair even if its first raw counter is larger than the last reading from the old entry. Older clients receive process totals and first-seen or uninterrupted endpoint counters. The ledger remembers up to 8,192 distinct evicted keys. If a lifetime needs a slot beyond that limit, the service treats later pairs in that lifetime as possible recreations and reports incomplete coverage to older clients. Other lifetimes keep their own history.
 
 ## What landed
 
