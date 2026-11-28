@@ -22,6 +22,7 @@ public sealed class WindowsFrameSource : IFrameSource
     private readonly WindowsResourceSampler _resources = new();
     private readonly WindowsServices.Reader _services = new();
     private readonly ServiceTree _serviceTree = new();
+    private readonly WindowsConnections.Reader _connections = new();
 
     public CapturedFrame Capture(SamplingOptions options)
     {
@@ -55,7 +56,7 @@ public sealed class WindowsFrameSource : IFrameSource
         NetworkConnectionsFrame? connections = null;
         try
         {
-            connections = WindowsConnections.Capture();
+            connections = _connections.Capture();
         }
         // Endpoint history is optional: an unexpected IP Helper failure must not discard the resource sample.
         catch (Exception ex)

@@ -24,54 +24,102 @@ public static class WindowsConnections
     private const int Udp4RowSize = 12;
     private const int Udp6RowSize = 28;
 
-    public static NetworkConnectionsFrame Capture()
-    {
-        // Read once to identify only the PIDs we must probe, avoiding a process-wide handle scan every second.
-        var preliminary = new List<NetworkConnection>();
-        _ = CaptureFamily(AddressFamilyIpv4, preliminary);
-        _ = CaptureFamily(AddressFamilyIpv6, preliminary);
-        var before = ProcessCreationTimes.Capture(preliminary.Select(connection => connection.ProcessId));
-        var connections = new List<NetworkConnection>();
-        var ipv4 = CaptureFamily(AddressFamilyIpv4, connections);
-        var ipv6 = CaptureFamily(AddressFamilyIpv6, connections);
-        var after = ProcessCreationTimes.Capture(connections.Select(connection => connection.ProcessId));
-        foreach (var index in Enumerable.Range(0, connections.Count))
-        {
-            var connection = connections[index];
-            if (before.TryGetValue(connection.ProcessId, out var started) &&
-                after.TryGetValue(connection.ProcessId, out var ended) && started == ended)
-                connections[index] = connection with { ProcessCreationTicks = started };
-        }
+    /// <summary>Reads the tables once with a fresh reader; the sampler keeps a <see cref="Reader"/> instead.</summary>
+    public static NetworkConnectionsFrame Capture() => new Reader().Capture();
 
-        return new NetworkConnectionsFrame(connections, ipv4, ipv6);
+    /// <summary>Reads endpoint ownership every tick, reusing table buffers and the previous tick's process start times.</summary>
+    /// <remarks>
+    /// Windows builds the whole table for every call, including a size probe, and that build is most of the cost on
+    /// busy machines. Reading straight into last tick's buffer makes it one build per table.
+    /// </remarks>
+    public sealed class Reader
+    {
+        // Process start times are coarse; the margin keeps a process started during the read from passing.
+        private static readonly long CreationMarginTicks = TimeSpan.FromMilliseconds(100).Ticks;
+        private readonly byte[]?[] _buffers = new byte[]?[4];
+        private Dictionary<int, long> _previous = [];
+
+        public NetworkConnectionsFrame Capture()
+        {
+            var startedBefore = DateTime.UtcNow.ToFileTimeUtc() - CreationMarginTicks;
+            var connections = new List<NetworkConnection>();
+            var ipv4 = CaptureFamily(AddressFamilyIpv4, connections, ref _buffers[0], ref _buffers[1]);
+            var ipv6 = CaptureFamily(AddressFamilyIpv6, connections, ref _buffers[2], ref _buffers[3]);
+            var current = ProcessCreationTimes.Capture(connections.Select(connection => connection.ProcessId));
+            for (var index = 0; index < connections.Count; index++)
+            {
+                var connection = connections[index];
+                // The probed process owned the row if it existed before the read, or if it already held this PID
+                // at the previous tick's probe: one process lifetime cannot give a PID up and get it back.
+                if (current.TryGetValue(connection.ProcessId, out var started) &&
+                    (started < startedBefore ||
+                     (_previous.TryGetValue(connection.ProcessId, out var seen) && seen == started)))
+                    connections[index] = connection with { ProcessCreationTicks = started };
+            }
+
+            _previous = current;
+            return new NetworkConnectionsFrame(connections, ipv4, ipv6);
+        }
     }
 
-    private static NetworkAddressFamilyStatus CaptureFamily(int family, List<NetworkConnection> connections)
+    private static NetworkAddressFamilyStatus CaptureFamily(int family, List<NetworkConnection> connections,
+        ref byte[]? tcpBuffer, ref byte[]? udpBuffer)
     {
         var captured = new List<NetworkConnection>();
-        var tcp = ReadTable((IntPtr buffer, ref int size) => GetExtendedTcpTable(buffer, ref size, false, family,
-            TcpTableOwnerPidAll, 0));
+        var tcp = ReadInto(ref tcpBuffer, (IntPtr buffer, ref int size) => GetExtendedTcpTable(buffer, ref size,
+            false, family, TcpTableOwnerPidAll, 0));
         if (!tcp.Success) return new NetworkAddressFamilyStatus(false, tcp.ErrorCode);
-        var udp = ReadTable((IntPtr buffer, ref int size) => GetExtendedUdpTable(buffer, ref size, false, family,
-            UdpTableOwnerPid, 0));
+        var udp = ReadInto(ref udpBuffer, (IntPtr buffer, ref int size) => GetExtendedUdpTable(buffer, ref size,
+            false, family, UdpTableOwnerPid, 0));
         if (!udp.Success) return new NetworkAddressFamilyStatus(false, udp.ErrorCode);
         if (family == AddressFamilyIpv4)
         {
-            if (!IsWellFormed(tcp.Buffer!, Tcp4RowSize) || !IsWellFormed(udp.Buffer!, Udp4RowSize))
+            if (!IsWellFormed(tcp.Table, Tcp4RowSize) || !IsWellFormed(udp.Table, Udp4RowSize))
                 return new NetworkAddressFamilyStatus(false, ErrorInvalidData);
-            ParseTcp4(tcp.Buffer!, captured);
-            ParseUdp4(udp.Buffer!, captured);
+            ParseTcp4(tcp.Table, captured);
+            ParseUdp4(udp.Table, captured);
         }
         else
         {
-            if (!IsWellFormed(tcp.Buffer!, Tcp6RowSize) || !IsWellFormed(udp.Buffer!, Udp6RowSize))
+            if (!IsWellFormed(tcp.Table, Tcp6RowSize) || !IsWellFormed(udp.Table, Udp6RowSize))
                 return new NetworkAddressFamilyStatus(false, ErrorInvalidData);
-            ParseTcp6(tcp.Buffer!, captured);
-            ParseUdp6(udp.Buffer!, captured);
+            ParseTcp6(tcp.Table, captured);
+            ParseUdp6(udp.Table, captured);
         }
 
         connections.AddRange(captured);
         return NetworkAddressFamilyStatus.Success;
+    }
+
+    /// <summary>Reads straight into the previous buffer; only a first read or a grown table probes for its size.</summary>
+    internal static TableResult ReadInto(ref byte[]? buffer, TableReader read)
+    {
+        if (buffer is not null)
+        {
+            var handle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+            uint result;
+            var supplied = buffer.Length;
+            try
+            {
+                result = read(handle.AddrOfPinnedObject(), ref supplied);
+            }
+            finally
+            {
+                handle.Free();
+            }
+
+            if (result == ErrorSuccess)
+                return supplied >= HeaderSize && supplied <= buffer.Length
+                    ? new TableResult(buffer, null) { Length = supplied }
+                    : new TableResult(null, ErrorInvalidData);
+            if (result != ErrorInsufficientBuffer) return new TableResult(null, (int)result);
+        }
+
+        var table = ReadTable(read);
+        // Leave room to grow so the next tick reads straight into this buffer.
+        if (table.Buffer is { } bytes)
+            buffer = GC.AllocateUninitializedArray<byte>(Math.Min(MaxTableBytes, bytes.Length + bytes.Length / 4 + 4096));
+        return table;
     }
 
     internal delegate uint TableReader(IntPtr buffer, ref int size);
@@ -107,9 +155,9 @@ public static class WindowsConnections
         return new TableResult(null, ErrorInsufficientBuffer);
     }
 
-    internal static void ParseTcp4(byte[] table, List<NetworkConnection> connections)
+    internal static void ParseTcp4(ReadOnlySpan<byte> table, List<NetworkConnection> connections)
     {
-        foreach (var offset in RowOffsets(table, Tcp4RowSize))
+        for (var offset = HeaderSize; offset < RowsEnd(table, Tcp4RowSize); offset += Tcp4RowSize)
         {
             var remote = Ipv4Endpoint(table, offset + 12);
             var state = TcpStateFromTable(ReadUInt32(table, offset));
@@ -119,16 +167,16 @@ public static class WindowsConnections
         }
     }
 
-    internal static void ParseUdp4(byte[] table, List<NetworkConnection> connections)
+    internal static void ParseUdp4(ReadOnlySpan<byte> table, List<NetworkConnection> connections)
     {
-        foreach (var offset in RowOffsets(table, Udp4RowSize))
+        for (var offset = HeaderSize; offset < RowsEnd(table, Udp4RowSize); offset += Udp4RowSize)
             connections.Add(new NetworkConnection(unchecked((int)ReadUInt32(table, offset + 8)), null,
                 TransportProtocol.Udp, Ipv4Endpoint(table, offset)));
     }
 
-    internal static void ParseTcp6(byte[] table, List<NetworkConnection> connections)
+    internal static void ParseTcp6(ReadOnlySpan<byte> table, List<NetworkConnection> connections)
     {
-        foreach (var offset in RowOffsets(table, Tcp6RowSize))
+        for (var offset = HeaderSize; offset < RowsEnd(table, Tcp6RowSize); offset += Tcp6RowSize)
         {
             var remote = Ipv6Endpoint(table, offset + 24, offset + 40, offset + 44);
             var state = TcpStateFromTable(ReadUInt32(table, offset + 48));
@@ -138,22 +186,22 @@ public static class WindowsConnections
         }
     }
 
-    internal static void ParseUdp6(byte[] table, List<NetworkConnection> connections)
+    internal static void ParseUdp6(ReadOnlySpan<byte> table, List<NetworkConnection> connections)
     {
-        foreach (var offset in RowOffsets(table, Udp6RowSize))
+        for (var offset = HeaderSize; offset < RowsEnd(table, Udp6RowSize); offset += Udp6RowSize)
             connections.Add(new NetworkConnection(unchecked((int)ReadUInt32(table, offset + 24)), null,
                 TransportProtocol.Udp, Ipv6Endpoint(table, offset, offset + 16, offset + 20)));
     }
 
-    private static IEnumerable<int> RowOffsets(byte[] table, int rowSize)
+    /// <summary>The offset just past the last whole row the header claims and the bytes hold.</summary>
+    private static int RowsEnd(ReadOnlySpan<byte> table, int rowSize)
     {
-        if (table.Length < HeaderSize) yield break;
-        var count = ReadUInt32(table, 0);
-        var rows = Math.Min(count, (uint)((table.Length - HeaderSize) / rowSize));
-        for (var index = 0; index < rows; index++) yield return HeaderSize + checked((int)index * rowSize);
+        if (table.Length < HeaderSize) return 0;
+        var rows = Math.Min(ReadUInt32(table, 0), (uint)((table.Length - HeaderSize) / rowSize));
+        return HeaderSize + checked((int)rows * rowSize);
     }
 
-    internal static bool IsWellFormed(byte[] table, int rowSize)
+    internal static bool IsWellFormed(ReadOnlySpan<byte> table, int rowSize)
     {
         return table.Length >= HeaderSize &&
                ReadUInt32(table, 0) <= (uint)((table.Length - HeaderSize) / rowSize);
@@ -170,14 +218,14 @@ public static class WindowsConnections
                (endpoint.Address.Equals(IPAddress.Any) || endpoint.Address.Equals(IPAddress.IPv6Any));
     }
 
-    private static IPEndPoint Ipv4Endpoint(byte[] row, int offset)
+    private static IPEndPoint Ipv4Endpoint(ReadOnlySpan<byte> row, int offset)
     {
-        return new IPEndPoint(new IPAddress(row.AsSpan(offset, 4)), Port(ReadUInt32(row, offset + 4)));
+        return new IPEndPoint(new IPAddress(row.Slice(offset, 4)), Port(ReadUInt32(row, offset + 4)));
     }
 
-    private static IPEndPoint Ipv6Endpoint(byte[] row, int addressOffset, int scopeOffset, int portOffset)
+    private static IPEndPoint Ipv6Endpoint(ReadOnlySpan<byte> row, int addressOffset, int scopeOffset, int portOffset)
     {
-        return new IPEndPoint(new IPAddress(row.AsSpan(addressOffset, 16), ReadUInt32(row, scopeOffset)),
+        return new IPEndPoint(new IPAddress(row.Slice(addressOffset, 16), ReadUInt32(row, scopeOffset)),
             Port(ReadUInt32(row, portOffset)));
     }
 
@@ -186,14 +234,17 @@ public static class WindowsConnections
         return (ushort)IPAddress.NetworkToHostOrder(unchecked((short)networkOrder));
     }
 
-    private static uint ReadUInt32(byte[] bytes, int offset)
+    private static uint ReadUInt32(ReadOnlySpan<byte> bytes, int offset)
     {
-        return MemoryMarshal.Read<uint>(bytes.AsSpan(offset, sizeof(uint)));
+        return MemoryMarshal.Read<uint>(bytes.Slice(offset, sizeof(uint)));
     }
 
+    /// <summary>A table read; a reused <see cref="Buffer"/> can be longer than the table it holds.</summary>
     internal sealed record TableResult(byte[]? Buffer, int? ErrorCode)
     {
+        public int Length { get; init; } = Buffer?.Length ?? 0;
         public bool Success => Buffer is not null;
+        public ReadOnlySpan<byte> Table => Buffer.AsSpan(0, Length);
     }
 
     private static class ProcessCreationTimes
