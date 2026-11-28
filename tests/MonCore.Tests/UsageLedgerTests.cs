@@ -47,6 +47,38 @@ public sealed class UsageLedgerTests
         });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Add_RecoveredWindowsPathRoutesFutureUsageWithoutMovingSharedNameTotals(bool restore)
+    {
+        var ledger = new UsageLedger(Start);
+        var unresolved = Process(1, 10, "worker.exe", 10);
+        var sameName = Process(2, 20, "worker.exe", 20);
+        const string path = @"C:\apps\worker.exe";
+        var resolved = unresolved with { ImagePath = path, CpuPercent = 30 };
+        ledger.Add(Valid(1, [unresolved, sameName]));
+        if (restore)
+        {
+            var state = ledger.Export();
+            ledger = new UsageLedger(Start);
+            ledger.Restore(state);
+        }
+
+        ledger.Add(Valid(2, [resolved, sameName]));
+        ledger.Add(Valid(3, [unresolved]));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ledger.ContainsExecutable(resolved), Is.True);
+            Assert.That(App(ledger, path).CpuTicks, Is.EqualTo(400));
+            Assert.That(App(ledger, path).Lifetimes, Is.EqualTo(1));
+            Assert.That(App(ledger, path).Running, Is.EqualTo(1));
+            Assert.That(App(ledger, unresolved.Name).CpuTicks, Is.EqualTo(500));
+            Assert.That(App(ledger, unresolved.Name).Running, Is.Zero);
+            Assert.That(ledger.RememberedLifetimes, Is.EqualTo(2));
+        });
+    }
+
     [Test]
     public void Add_GapsAndBadDeltasNeitherCountNorEndLifetimes()
     {

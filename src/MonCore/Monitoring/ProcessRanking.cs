@@ -64,8 +64,9 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         var first = WindowStart(history, windowSeconds);
         for (var i = history.Count - 1; i >= first; i--) window.Add(history[i]);
         if (window.Count == 0) return new ProcessRanking([], null, 0);
+        var (duration, machineCpu) = WindowCpu(window);
         if (grouped && !ReferenceEquals(policy, ProcessIdentityPolicy.Windows))
-            return RankExecutableGroups(window, policy, sort, includeInactive);
+            return RankExecutableGroups(window, policy, sort, includeInactive, duration, machineCpu);
 
         // Reused on each thread: for ~1,000 processes, new collections would land on the large object heap on
         // every refresh. Cleared again on exit so they do not keep samples alive.
@@ -79,9 +80,9 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             // Memory and counts are point-in-time readings: exclude processes that exited earlier in the window.
             foreach (var process in window[0].Processes) newest.Add(process.Identity);
             AccumulateWindow(window, totals);
-            var (individual, measuredCpu) = CreateRows(window.Count, totals, newest, groups, policy, sort, includeInactive);
+            var (individual, measuredCpu) = CreateRows(window.Count, duration, totals, newest, groups, policy, sort, includeInactive);
             var ranked = OrderRows(individual, groups, sort, grouped, includeInactive);
-            return new ProcessRanking(ranked, window.Average(s => s.TotalCpuPercent), window.Count)
+            return new ProcessRanking(ranked, machineCpu, window.Count)
                 { MeasuredCpuPercent = measuredCpu };
         }
         finally
@@ -93,7 +94,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
     // exec changes the executable within a lifetime. Keep its old activity in the old group, while only the
     // newest executable contributes current memory/counts. Windows keeps its allocation-free scratch path.
     private static ProcessRanking RankExecutableGroups(List<MonitorSample> window, ProcessIdentityPolicy policy,
-        ProcessSort sort, bool includeInactive)
+        ProcessSort sort, bool includeInactive, double duration, double? machineCpu)
     {
         if (_scratchExecutableTotals?.Comparer is not ExecutableLifetimeComparer comparer ||
             !ReferenceEquals(comparer.Comparer, policy.Comparer))
@@ -112,24 +113,21 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             foreach (var process in window[0].Processes)
                 newest.Add(new ExecutableLifetime(process.Identity, ExecutableForRanking(process, policy)));
             foreach (var sample in window)
-            foreach (var process in sample.Processes)
             {
-                var key = new ExecutableLifetime(process.Identity, ExecutableForRanking(process, policy));
-                ref var total = ref CollectionsMarshal.GetValueRefOrAddDefault(totals, key, out _);
-                total = new WindowTotals(total.Latest ?? process,
-                    total.GpuLatest ?? (process.GpuPercent is not null ? process : null),
-                    total.Cpu + (process.CpuAvailable ? process.CpuPercent : 0),
-                    total.Io + (process.IoBytesPerSecond ?? 0), total.Gpu + (process.GpuPercent ?? 0),
-                    total.CpuUnavailable + (process.CpuAvailable ? 0 : 1),
-                    total.IoCount + (process.IoBytesPerSecond is null ? 0 : 1),
-                    total.GpuCount + (process.GpuPercent is null ? 0 : 1));
+                var seconds = IntervalWeight(sample);
+                foreach (var process in sample.Processes)
+                {
+                    var key = new ExecutableLifetime(process.Identity, ExecutableForRanking(process, policy));
+                    ref var total = ref CollectionsMarshal.GetValueRefOrAddDefault(totals, key, out _);
+                    total.Add(process, seconds);
+                }
             }
 
             var measuredCpu = 0d;
             foreach (var (key, total) in totals)
             {
-                var cpuCount = window.Count - total.CpuUnavailable;
-                var cpu = cpuCount > 0 ? total.Cpu / cpuCount : 0;
+                var cpuSeconds = duration - total.CpuUnavailableSeconds;
+                var cpu = cpuSeconds > 0 ? total.Cpu / cpuSeconds : 0;
                 measuredCpu += cpu;
                 var groupKey = ReferenceEquals(policy, ProcessIdentityPolicy.ExactPaths)
                     ? policy.ExecutableKey(total.Latest!) : key.Executable;
@@ -140,10 +138,10 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
                 }
                 members.Add(new Member(total.Latest!, cpu, total.IoCount > 0 ? total.Io / window.Count : null,
                     total.GpuCount > 0 ? total.Gpu / total.GpuCount : null,
-                    total.GpuLatest?.GpuId ?? "", total.GpuLatest?.GpuEngine ?? "", newest.Contains(key), cpuCount > 0));
+                    total.GpuLatest?.GpuId ?? "", total.GpuLatest?.GpuEngine ?? "", newest.Contains(key), cpuSeconds > 0));
             }
             return new ProcessRanking(OrderRows([], groups, sort, true, includeInactive),
-                window.Average(s => s.TotalCpuPercent), window.Count) { MeasuredCpuPercent = measuredCpu };
+                machineCpu, window.Count) { MeasuredCpuPercent = measuredCpu };
         }
         finally
         {
@@ -181,23 +179,37 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
     {
         // Newest first: the first entry seen for a process carries its latest name and memory.
         foreach (var sample in window)
-        foreach (var process in sample.Processes)
         {
-            var key = process.Identity;
-            // Update in place: a second hash lookup per process would magnify the identity checks' cost.
-            ref var total = ref CollectionsMarshal.GetValueRefOrAddDefault(totals, key, out _);
-            total = new WindowTotals(total.Latest ?? process,
-                total.GpuLatest ?? (process.GpuPercent is not null ? process : null),
-                total.Cpu + (process.CpuAvailable ? process.CpuPercent : 0),
-                total.Io + (process.IoBytesPerSecond ?? 0),
-                total.Gpu + (process.GpuPercent ?? 0),
-                total.CpuUnavailable + (process.CpuAvailable ? 0 : 1),
-                total.IoCount + (process.IoBytesPerSecond is null ? 0 : 1),
-                total.GpuCount + (process.GpuPercent is null ? 0 : 1));
+            var seconds = IntervalWeight(sample);
+            foreach (var process in sample.Processes)
+            {
+                // Update in place: a second hash lookup per process would magnify the identity checks' cost.
+                ref var total = ref CollectionsMarshal.GetValueRefOrAddDefault(totals, process.Identity, out _);
+                total.Add(process, seconds);
+            }
         }
     }
 
-    private static (List<ProcessUsage> Rows, double MeasuredCpu) CreateRows(int intervalCount, Dictionary<ProcessLifetimeIdentity, WindowTotals> totals,
+    private static (double Duration, double? Cpu) WindowCpu(List<MonitorSample> window)
+    {
+        double duration = 0, observed = 0, weighted = 0;
+        foreach (var sample in window)
+        {
+            var seconds = IntervalWeight(sample);
+            duration += seconds;
+            if (sample.TotalCpuPercent is not { } cpu) continue;
+            observed += seconds;
+            weighted += cpu * seconds;
+        }
+        return (duration, observed > 0 ? weighted / observed : null);
+    }
+
+    // Fixtures and callers without interval metadata retain the nominal one-second weight.
+    private static double IntervalWeight(MonitorSample sample) =>
+        sample.IntervalSeconds > 0 && double.IsFinite(sample.IntervalSeconds) ? sample.IntervalSeconds : 1;
+
+    private static (List<ProcessUsage> Rows, double MeasuredCpu) CreateRows(int intervalCount, double duration,
+        Dictionary<ProcessLifetimeIdentity, WindowTotals> totals,
         HashSet<ProcessLifetimeIdentity> newest, Dictionary<string, List<Member>>? groups, ProcessIdentityPolicy policy,
         ProcessSort sort, bool includeInactive)
     {
@@ -206,8 +218,8 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         foreach (var (key, total) in totals)
         {
             var latest = total.Latest!;
-            var cpuCount = intervalCount - total.CpuUnavailable;
-            var cpu = cpuCount > 0 ? total.Cpu / cpuCount : 0;
+            var cpuSeconds = duration - total.CpuUnavailableSeconds;
+            var cpu = cpuSeconds > 0 ? total.Cpu / cpuSeconds : 0;
             measuredCpu += cpu;
             // Like CPU, intervals without an entry are idle (compacted) and count as zero.
             double? io = total.IoCount > 0 ? total.Io / intervalCount : null;
@@ -215,18 +227,18 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             // Groups need every member, but only each group's busiest member becomes a row.
             if (groups is not null)
             {
-                AddGroupMember(groups, policy, newest, key, total, cpu, io, gpu, cpuCount > 0);
+                AddGroupMember(groups, policy, newest, key, total, cpu, io, gpu, cpuSeconds > 0);
                 continue;
             }
 
             // Individually, skip processes the sort drops before copying them.
-            if (!includeInactive && sort == ProcessSort.Cpu && cpuCount == 0) continue;
+            if (!includeInactive && sort == ProcessSort.Cpu && cpuSeconds <= 0) continue;
             if (!includeInactive && !Listed(sort, cpu, io, gpu, latest.WorkingSetBytes, newest.Contains(key),
                     latest.ThreadCount, latest.HandleCount)) continue;
             individual.Add(latest with
             {
                 CpuPercent = cpu,
-                CpuAvailable = cpuCount > 0,
+                CpuAvailable = cpuSeconds > 0,
                 IoBytesPerSecond = io,
                 GpuPercent = gpu,
                 GpuId = total.GpuLatest?.GpuId ?? "",
@@ -319,15 +331,36 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
     [ThreadStatic] private static HashSet<ProcessLifetimeIdentity>? _scratchNewest;
     [ThreadStatic] private static Dictionary<ProcessLifetimeIdentity, WindowTotals>? _scratchTotals;
 
-    private record struct WindowTotals(
-        ProcessUsage? Latest,
-        ProcessUsage? GpuLatest,
-        double Cpu,
-        double Io,
-        double Gpu,
-        int CpuUnavailable,
-        int IoCount,
-        int GpuCount);
+    private struct WindowTotals
+    {
+        public ProcessUsage? Latest;
+        public ProcessUsage? GpuLatest;
+        public double Cpu;
+        public double Io;
+        public double Gpu;
+        public double CpuUnavailableSeconds;
+        public int IoCount;
+        public int GpuCount;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Add(ProcessUsage process, double seconds)
+        {
+            Latest ??= process;
+            if (process.CpuAvailable) Cpu += process.CpuPercent * seconds;
+            else CpuUnavailableSeconds += seconds;
+            if (process.IoBytesPerSecond is { } io)
+            {
+                Io += io;
+                IoCount++;
+            }
+            if (process.GpuPercent is { } gpu)
+            {
+                GpuLatest ??= process;
+                Gpu += gpu;
+                GpuCount++;
+            }
+        }
+    }
 
     /// <summary>Whether a process or group has a reading in the sort column; missing readings never become zero.</summary>
     private static bool Listed(ProcessSort sort, double cpu, double? io, double? gpu, ulong? memory, bool current,

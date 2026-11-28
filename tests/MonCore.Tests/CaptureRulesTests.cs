@@ -77,6 +77,24 @@ public sealed class CaptureRulesTests
     }
 
     [Test]
+    public void Observe_MemoryCaptureUsesAvailableReadingsWhenCpuIsUnavailable()
+    {
+        var rules = Rules(Rule(CaptureMetric.Memory, 80, 2), Rule(CaptureMetric.Cpu, 80, 2));
+        var partial = new MonitorSample(Anchor, null, [], 0)
+        {
+            Resources = new ResourceSample { TotalMemoryBytes = 100, UsedMemoryBytes = 95 }
+        };
+        var gap = partial with { Timestamp = Anchor.AddSeconds(1), IsGap = true };
+
+        Assert.That(rules.Observe(partial), Is.Empty);
+        Assert.That(rules.Observe(gap), Is.Empty);
+        Assert.That(rules.Observe(partial with { Timestamp = Anchor.AddSeconds(2) }), Is.Empty);
+        var fired = rules.Observe(partial with { Timestamp = Anchor.AddSeconds(3) }).Single();
+        Assert.That(fired.Rule.Metric, Is.EqualTo(CaptureMetric.Memory));
+        Assert.That(fired.Run, Is.EqualTo(new[] { 95d, 95d }));
+    }
+
+    [Test]
     public void Observe_TheCooldownHoldsASecondFiring()
     {
         // Hysteresis is satisfied after one sample below 85, so only the cooldown can hold the second firing.

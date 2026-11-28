@@ -152,7 +152,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
                 if (!latency || identity.Length > 0) run.Identity = identity;
             }
             var value = rule.IsTargeted ? ScopedValue(rule, full, services, network) : Value(rule.Metric, full);
-            if (Step(state, run, (rule.IsTargeted || thermal || latency ? !full.IsGap : valid) ? value : null, full, moment) is { } result)
+            if (Step(state, run, full.IsGap ? null : value, full, moment) is { } result)
                 (fired ??= []).Add(result);
         }
 

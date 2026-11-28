@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using MonCore.Monitoring;
 using NUnit.Framework;
 
@@ -149,6 +150,43 @@ public sealed class UsageArchiveTests
             Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo(original));
         }
         finally { File.Delete(path); }
+    }
+
+    [Test]
+    public async Task Save_OversizedArchiveKeepsNewestCompleteDaysWithinTheFileLimit()
+    {
+        var end = new DateTimeOffset(2026, 11, 12, 12, 0, 0, TimeSpan.Zero);
+        var archive = new UsageArchive(TimeZoneInfo.Utc);
+        var processes = Enumerable.Range(1, 1000)
+            .Select(i => new ProcessUsage(i, i, $"worker{i}.exe", 0.01)
+            {
+                ImagePath = $@"C:\workspace\{new string('a', 600)}\worker{i}.exe"
+            }).ToArray();
+        for (var age = UsageArchive.RetainedDays - 1; age >= 0; age--)
+            archive.Add(Sample(end.AddDays(-age)) with { Processes = processes });
+        var state = archive.Export();
+        var file = Path.Combine(TestContext.CurrentContext.WorkDirectory, $"usage-{Guid.NewGuid():N}.json");
+        try
+        {
+            await UsageArchive.SaveAsync(file, state with { Days = [state.Days[0]] });
+            await UsageArchive.SaveAsync(file, state);
+            var saved = (await UsageArchive.LoadAsync(file)).Export();
+
+            Assert.That(saved.Days.Length, Is.InRange(1, state.Days.Length - 1));
+            var expected = state.Days[^saved.Days.Length..];
+            var savedBytes = new FileInfo(file).Length;
+            var previousDayBytes = JsonSerializer.SerializeToUtf8Bytes(state.Days[^(saved.Days.Length + 1)]).LongLength;
+            Assert.Multiple(() =>
+            {
+                Assert.That(savedBytes, Is.LessThanOrEqualTo(UsageArchive.MaximumFileBytes));
+                Assert.That(savedBytes + previousDayBytes + 1, Is.GreaterThan(UsageArchive.MaximumFileBytes));
+                Assert.That(saved.Days.Select(day => day.Day), Is.EqualTo(expected.Select(day => day.Day)));
+                Assert.That(saved.Days.Select(day => day.ObservedSeconds), Is.All.EqualTo(2));
+                Assert.That(saved.Days.Select(day => day.Totals.Apps.Count), Is.All.EqualTo(processes.Length));
+                Assert.That(saved.Days[^1].Totals.AttributedTicks, Is.EqualTo(expected[^1].Totals.AttributedTicks));
+            });
+        }
+        finally { File.Delete(file); }
     }
 
     [TestCase(0)]

@@ -124,17 +124,27 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
         _snapshot = null;
         var key = SampleKey.Of(full);
         _machineBusyTicks += (full.TotalCpuPercent ?? 0) / 100 * full.IntervalCpuTicks;
+        var windows = ReferenceEquals(_identityPolicy, ProcessIdentityPolicy.Windows);
         foreach (var process in full.Processes)
         {
             var id = process.Identity;
-            var executableKey = ReferenceEquals(_identityPolicy, ProcessIdentityPolicy.Windows)
-                ? null : _identityPolicy.ExecutableKey(process);
+            var executableKey = windows ? null : _identityPolicy.ExecutableKey(process);
             if (!_lifetimes.TryGetValue(id, out var lifetime))
             {
                 // Hash the path once per lifetime, not once per second.
                 lifetime = new Lifetime(EntryFor(process), executableKey);
                 _lifetimes.Add(id, lifetime);
                 lifetime.Entry.Lifetimes++;
+            }
+            else if (windows && lifetime.Entry.NameFallback && process.ImagePath.Length > 0)
+            {
+                // The old name-only row can contain other executables. Move this lifetime's future activity only.
+                var resolved = EntryFor(process);
+                if (!ReferenceEquals(resolved, lifetime.Entry))
+                {
+                    lifetime.Entry = resolved;
+                    resolved.Lifetimes++;
+                }
             }
 
             // exec can replace an executable without changing its PID/start identity. Portable policies must
@@ -228,19 +238,19 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
             return other;
         }
 
-        _apps.Add(key, entry = new Entry(key, false));
+        _apps.Add(key, entry = new Entry(key, false, process.ImagePath.Length == 0));
         return entry;
     }
 
     private sealed class Lifetime(Entry entry, string? executableKey)
     {
-        public Entry Entry { get; } = entry;
+        public Entry Entry { get; set; } = entry;
         public string? ExecutableKey { get; set; } = executableKey;
         public long Seen { get; set; }
         public int Absences { get; set; }
     }
 
-    private sealed class Entry(string key, bool other)
+    private sealed class Entry(string key, bool other, bool nameFallback = false)
     {
         private string _name = "";
         private string _imagePath = "";
@@ -255,12 +265,14 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
         private int _running;
 
         public string Key => key;
+        public bool NameFallback => nameFallback;
 
         public int Lifetimes { get; set; }
 
         public static Entry FromState(UsageAppState state)
         {
-            return new Entry(state.Key, state.Key == OtherAppsKey)
+            return new Entry(state.Key, state.Key == OtherAppsKey,
+                ProcessIdentityPolicy.Windows.Comparer.Equals(state.Key, state.Name))
             {
                 _name = state.Name, _imagePath = state.ImagePath, _appName = state.AppName,
                 _publisher = state.Publisher, _cpuTicks = state.CpuTicks, _ioBytes = state.IoBytes,

@@ -133,11 +133,50 @@ public sealed class UsageArchive
     public static async Task SaveAsync(string path, UsageArchiveState state, CancellationToken token = default)
     {
         Validate(state);
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(state);
-        if (bytes.LongLength > MaximumFileBytes) throw new InvalidDataException("Usage archive is too large.");
+        var days = EncodeNewestDays(state, token);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try { await File.WriteAllBytesAsync(temporary, bytes, token); token.ThrowIfCancellationRequested(); File.Move(temporary, path, true); }
+        try
+        {
+            await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                4096, FileOptions.Asynchronous))
+            using (var writer = new Utf8JsonWriter(stream))
+            {
+                writer.WriteStartObject();
+                writer.WriteNumber(nameof(state.SchemaVersion), state.SchemaVersion);
+                writer.WriteString(nameof(state.TimeZoneId), state.TimeZoneId);
+                writer.WriteStartArray(nameof(state.Days));
+                while (days.TryPop(out var day))
+                {
+                    writer.WriteRawValue(day, skipInputValidation: true);
+                    await writer.FlushAsync(token);
+                }
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+                await writer.FlushAsync(token);
+            }
+            token.ThrowIfCancellationRequested();
+            File.Move(temporary, path, true);
+        }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
+
+    private static Stack<byte[]> EncodeNewestDays(UsageArchiveState state, CancellationToken token)
+    {
+        // Count the JSON envelope and the exact encoded size of each complete day, including separators.
+        var remaining = MaximumFileBytes - JsonSerializer.SerializeToUtf8Bytes(state with { Days = [] }).Length;
+        var days = new Stack<byte[]>(state.Days.Length);
+        foreach (var day in state.Days.OrderByDescending(day => day.Day))
+        {
+            token.ThrowIfCancellationRequested();
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(day);
+            var size = bytes.LongLength + (days.Count == 0 ? 0 : 1);
+            if (size > remaining) break;
+            remaining -= size;
+            days.Push(bytes);
+        }
+        if (days.Count == 0 && state.Days.Length != 0)
+            throw new InvalidDataException("Newest usage day exceeds the archive size limit.");
+        return days;
     }
 }

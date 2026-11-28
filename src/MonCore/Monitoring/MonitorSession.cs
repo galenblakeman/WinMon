@@ -1,7 +1,6 @@
 // These tasks must start even during cancellation; the worker or bounded shutdown owns cancellation.
 // ReSharper disable MethodSupportsCancellation
 
-using System.Collections.Concurrent;
 using System.Diagnostics;
 
 // ReSharper disable GrammarMistakeInComment
@@ -73,8 +72,8 @@ public interface IFrameSource : IDisposable
 /// </summary>
 /// <remarks>
 /// Capture never waits for the UI: a stalled dispatcher would otherwise delay the next capture and stretch the
-/// sampling interval past the chart's gap threshold. Frames queue and are drained in order by at most one posted
-/// callback. History, the latest samples and <see cref="Error"/> change only inside that callback, on the thread
+/// sampling interval past the chart's gap threshold. The queue keeps a bounded backlog and records a gap if
+/// older pending frames were dropped. History, the latest samples and <see cref="Error"/> change on the thread
 /// <c>post</c> runs it on.
 /// </remarks>
 public sealed class MonitorSession(
@@ -91,11 +90,15 @@ public sealed class MonitorSession(
         _getTimestamp = getTimestamp;
     }
 
-    private readonly ConcurrentQueue<Pending> _pending = new();
+    internal const int PendingFrameLimit = 120;
+    internal const int DrainBatchSize = 24;
+    private readonly object _pendingLock = new();
+    private readonly Queue<Pending> _pending = new();
+    private (DateTimeOffset Timestamp, long MonotonicTimestamp)? _pendingGap;
     private readonly TimeSpan _interval = interval ?? TimeSpan.FromSeconds(1);
     private readonly Func<long> _getTimestamp = Stopwatch.GetTimestamp;
-    private int _drainScheduled;
-    private bool _closed;
+    private bool _drainScheduled;
+    private volatile bool _closed;
     private long _historyClockOffset;
     private readonly ProcessNetworkSession _network = new();
     private readonly Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, long SeenAt)> _networkOwners = [];
@@ -155,7 +158,8 @@ public sealed class MonitorSession(
 
     /// <summary>
     /// Raised for each live full sample as a drain records it, in order, before <see cref="Recorded"/>; a drain of
-    /// several frames raises it once per frame. Restored and synthetic samples recorded through
+    /// several frames raises it once per frame. Discarded pending frames are represented by one gap.
+    /// Restored and synthetic samples recorded through
     /// <see cref="Record"/> do not raise it.
     /// </summary>
     public event Action<MonitorSample>? LiveSampleRecorded;
@@ -171,7 +175,12 @@ public sealed class MonitorSession(
     /// <summary>Ignore captures that are still queued or arrive later, while the owner shuts down.</summary>
     public void Close()
     {
-        _closed = true;
+        lock (_pendingLock)
+        {
+            _closed = true;
+            _pending.Clear();
+            _pendingGap = null;
+        }
     }
 
     /// <summary>Align future live samples with history rebased onto this boot's clock.</summary>
@@ -260,7 +269,8 @@ public sealed class MonitorSession(
                     }
 
                     Deliver(new Pending(_getTimestamp(), null, SamplingError.ReadingsUnavailable,
-                        Network: current.ProcessNetwork, NetworkSessionId: current.ProcessNetworkSessionId));
+                        Network: current.ProcessNetwork, NetworkSessionId: current.ProcessNetworkSessionId,
+                        FailedAt: DateTimeOffset.Now));
                 }
                 var remaining = next - clock.Elapsed;
                 if (remaining < TimeSpan.Zero)
@@ -310,66 +320,128 @@ public sealed class MonitorSession(
 
     private void Deliver(Pending pending)
     {
-        _pending.Enqueue(pending);
-        if (Interlocked.Exchange(ref _drainScheduled, 1) == 0) post(Drain);
+        lock (_pendingLock)
+        {
+            if (_closed) return;
+            if (_pending.Count == PendingFrameLimit)
+            {
+                var dropped = _pending.Dequeue();
+                _pendingGap = dropped.Sample is { } sample
+                    ? (sample.Timestamp, sample.MonotonicTimestamp)
+                    : (dropped.FailedAt, dropped.ObservedAt);
+            }
+            _pending.Enqueue(pending);
+            if (_drainScheduled) return;
+            _drainScheduled = true;
+        }
+        PostDrain();
+    }
+
+    private void PostDrain()
+    {
+        try { post(Drain); }
+        catch
+        {
+            lock (_pendingLock) _drainScheduled = false;
+            throw;
+        }
     }
 
     private void Drain()
     {
-        // Clear the flag before draining so a capture enqueued meanwhile schedules another drain.
-        Volatile.Write(ref _drainScheduled, 0);
-        var changed = false;
-        while (_pending.TryDequeue(out var pending))
+        try
         {
-            if (_closed) continue;
-            try
+            var changed = false;
+            for (var i = 0; i < DrainBatchSize && TakePending(out var gap) is { } pending; i++)
             {
-                Error = pending.Error;
+                if (_closed) break;
+                if (gap is { } dropped)
+                {
+                    try
+                    {
+                        var sample = Shift(new MonitorSample(dropped.Timestamp, null, [], 0, true, dropped.MonotonicTimestamp));
+                        Record(sample, sample, new ServiceFrame(sample, [], Available: false));
+                        changed = true;
+                        LiveSampleRecorded?.Invoke(sample);
+                    }
+                    catch (Exception ex)
+                    {
+                        Trace.TraceError("WinMon could not record a sampling gap: {0}", ex);
+                    }
+                    if (_closed) break;
+                }
+
                 try
                 {
-                    if (_networkSessionId != pending.NetworkSessionId)
-                    {
-                        _network.Reset();
-                        _networkOwners.Clear();
-                        _networkSessionId = pending.NetworkSessionId;
-                    }
-
-                    if (_networkSessionId == Guid.Empty) ProcessNetwork = null;
-                    else if (pending.Network is { } network)
-                        // Queueing behind the UI does not make a recorded observation stale.
-                        ProcessNetwork = _network.Add(network, pending.ObservedAt);
-                    else
-                        ProcessNetwork = _network.Unavailable(pending.ObservedAt, Stopwatch.Frequency);
-                    if (ProcessNetwork is { } traffic)
-                        ProcessNetwork = AttachNetworkOwners(traffic, pending.Full);
+                    RecordPending(pending);
+                    changed = true;
                 }
-                catch (Exception networkError)
+                catch (Exception ex)
                 {
-                    Trace.TraceError("WinMon network accounting unavailable: {0}", networkError);
-                    ProcessNetwork = _network.Unavailable(pending.ObservedAt, Stopwatch.Frequency);
+                    Trace.TraceError("WinMon could not record a sample: {0}", ex);
                 }
-
-                if (pending.Sample is not null)
-                {
-                    var sample = Shift(pending.Sample);
-                    var full = pending.Full is null ? null : Shift(pending.Full);
-                    var services = pending.Services;
-                    if (services is not null && _historyClockOffset != 0)
-                        services = services with { Sample = Shift(services.Sample) };
-                    Record(sample, full, services, pending.Connections, ProcessNetwork);
-                    HasLiveSample = true;
-                    if (full is not null) LiveSampleRecorded?.Invoke(full);
-                }
-
-                changed = true;
             }
-            catch (Exception ex)
+
+            if (changed && !_closed) Recorded?.Invoke();
+        }
+        finally
+        {
+            bool schedule;
+            lock (_pendingLock)
             {
-                Trace.TraceError("WinMon could not record a sample: {0}", ex);
+                schedule = !_closed && _pending.Count > 0;
+                _drainScheduled = schedule;
             }
+            if (schedule) PostDrain();
+        }
+    }
+
+    private Pending? TakePending(out (DateTimeOffset Timestamp, long MonotonicTimestamp)? gap)
+    {
+        lock (_pendingLock)
+        {
+            gap = _pendingGap;
+            _pendingGap = null;
+            return _pending.TryDequeue(out var pending) ? pending : null;
+        }
+    }
+
+    private void RecordPending(Pending pending)
+    {
+        Error = pending.Error;
+        try
+        {
+            if (_networkSessionId != pending.NetworkSessionId)
+            {
+                _network.Reset();
+                _networkOwners.Clear();
+                _networkSessionId = pending.NetworkSessionId;
+            }
+
+            if (_networkSessionId == Guid.Empty) ProcessNetwork = null;
+            else if (pending.Network is { } network)
+                // Queueing behind the UI does not make a recorded observation stale.
+                ProcessNetwork = _network.Add(network, pending.ObservedAt);
+            else
+                ProcessNetwork = _network.Unavailable(pending.ObservedAt, Stopwatch.Frequency);
+            if (ProcessNetwork is { } traffic)
+                ProcessNetwork = AttachNetworkOwners(traffic, pending.Full);
+        }
+        catch (Exception networkError)
+        {
+            Trace.TraceError("WinMon network accounting unavailable: {0}", networkError);
+            ProcessNetwork = _network.Unavailable(pending.ObservedAt, Stopwatch.Frequency);
         }
 
-        if (changed) Recorded?.Invoke();
+        if (pending.Sample is null) return;
+        var sample = Shift(pending.Sample);
+        var full = pending.Full is null ? null : Shift(pending.Full);
+        var services = pending.Services;
+        if (services is not null && _historyClockOffset != 0)
+            services = services with { Sample = Shift(services.Sample) };
+        Record(sample, full, services, pending.Connections, ProcessNetwork);
+        HasLiveSample = true;
+        if (full is not null) LiveSampleRecorded?.Invoke(full);
     }
 
     private MonitorSample Shift(MonitorSample sample)
@@ -517,5 +589,6 @@ public sealed class MonitorSession(
         ServiceFrame? Services = null,
         ProcessNetworkSnapshot? Network = null,
         Guid NetworkSessionId = default,
-        NetworkConnectionsFrame? Connections = null);
+        NetworkConnectionsFrame? Connections = null,
+        DateTimeOffset FailedAt = default);
 }

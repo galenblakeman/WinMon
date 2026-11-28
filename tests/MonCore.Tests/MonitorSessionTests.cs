@@ -811,6 +811,40 @@ public sealed class MonitorSessionTests
         Assert.That(harness.Session.LatestFull!.Processes, Is.Empty);
     }
 
+    [Test]
+    public async Task Drain_OverflowKeepsNewestFramesAndPublishesOneGap()
+    {
+        const int discarded = 4;
+        var last = MonitorSession.PendingFrameLimit + discarded;
+        var harness = new Harness(Enumerable.Range(1, last).Select(Frame).ToArray());
+        var live = new List<MonitorSample>();
+        harness.Session.LiveSampleRecorded += live.Add;
+        await harness.RunToEnd();
+        Assert.That(harness.Posted, Has.Count.EqualTo(1));
+
+        Assert.That(harness.Posted.TryDequeue(out var firstBatch), Is.True);
+        firstBatch!();
+        Assert.Multiple(() =>
+        {
+            Assert.That(live, Has.Count.EqualTo(MonitorSession.DrainBatchSize + 1));
+            Assert.That(harness.Posted, Has.Count.EqualTo(1));
+        });
+        harness.Drain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(live.Select(sample => sample.Timestamp.ToUnixTimeSeconds()),
+                Is.EqualTo(Enumerable.Range(discarded, MonitorSession.PendingFrameLimit + 1).Select(second => (long)second)));
+            Assert.That(live.Where(sample => sample.IsGap), Is.EqualTo(new[] { live[0] }));
+            Assert.That(live[0].Processes, Is.Empty);
+            Assert.That(harness.Session.History.Samples[0].IsGap, Is.True);
+            Assert.That(harness.Session.Services.Frames[0].Available, Is.False);
+            Assert.That(harness.Session.LatestFull, Is.SameAs(live[^1]));
+            Assert.That(harness.RecordedCount, Is.EqualTo(
+                (MonitorSession.PendingFrameLimit + MonitorSession.DrainBatchSize - 1) / MonitorSession.DrainBatchSize));
+        });
+    }
+
     // Working sets rise with the PID, so compaction drops the ten smallest idle processes.
     private static Func<SamplingOptions, CapturedFrame> Frame(int second)
     {

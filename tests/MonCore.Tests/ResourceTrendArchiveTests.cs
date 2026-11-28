@@ -9,6 +9,23 @@ namespace MonCore.Tests;
 public sealed class ResourceTrendArchiveTests
 {
     [Test]
+    public void HistoricalReadsFilterTheirRangeWithoutDiscardingNewerBuckets()
+    {
+        var archive = new ResourceTrendArchive();
+        var anchor = DateTimeOffset.UnixEpoch.AddDays(1);
+        archive.Add(Sample(1, 10, anchor.AddSeconds(1)));
+        archive.Add(Sample(1, 90, anchor.AddHours(1).AddSeconds(1)));
+        var historicalEnd = anchor.AddMinutes(5);
+
+        Assert.That(archive.GetBuckets(historicalEnd, TimeSpan.FromMinutes(5)).Select(bucket => bucket.StartUtc),
+            Is.EqualTo(new[] { anchor }));
+        Assert.That(archive.Snapshot(historicalEnd).Buckets.Select(bucket => bucket.StartUtc),
+            Is.EqualTo(new[] { anchor }));
+        Assert.That(archive.Snapshot().Buckets.Select(bucket => bucket.StartUtc),
+            Is.EqualTo(new[] { anchor, anchor.AddHours(1) }));
+    }
+
+    [Test]
     public void DiskResponseTrendsKeepPerVolumeAveragesAndPeaksInMilliseconds()
     {
         var archive = new ResourceTrendArchive();

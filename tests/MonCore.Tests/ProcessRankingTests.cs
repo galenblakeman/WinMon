@@ -59,6 +59,29 @@ public sealed class ProcessRankingTests
         });
     }
 
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void Rank_WeightsCpuByElapsedTimeAndExcludesUnavailableIntervals(bool grouped, bool portable)
+    {
+        MonitorSample[] history =
+        [
+            Sample(1, 100, Usage(1, 100), Usage(2, 0), Usage(3, 10)) with { IntervalSeconds = 0.5 },
+            Sample(2.5, 40, Usage(1, 0), Usage(2, 40), Usage(3, 99) with { CpuAvailable = false })
+                with { IntervalSeconds = 1.5 }
+        ];
+
+        var ranking = ProcessRanking.Rank(history, grouped: grouped,
+            identityPolicy: portable ? ProcessIdentityPolicy.ExactPaths : ProcessIdentityPolicy.Windows);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ranking.Processes.Select(process => process.ProcessId), Is.EqualTo(new[] { 2, 1, 3 }));
+            Assert.That(ranking.Processes.Select(process => process.CpuPercent), Is.EqualTo(new[] { 30d, 25d, 10d }));
+            Assert.That(ranking.TotalCpuPercent, Is.EqualTo(55));
+        });
+    }
+
     [Test]
     public void Rank_StopsAtGapsAndLongIntervals()
     {

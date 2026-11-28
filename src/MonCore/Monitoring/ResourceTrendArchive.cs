@@ -171,8 +171,7 @@ public sealed class ResourceTrendArchive
     public ResourceTrendArchiveState Snapshot(DateTimeOffset? endUtc = null)
     {
         var end = (endUtc ?? _latestUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
-        Prune(end);
-        return new ResourceTrendArchiveState(3, end, _buckets.Values.Where(bucket => bucket.StartUtc < end).Select(bucket => bucket.Freeze(_devices)).ToArray());
+        return new ResourceTrendArchiveState(3, end, FindBuckets(end.UtcTicks - 7 * TimeSpan.TicksPerDay, end));
     }
 
     /// <summary>Gets retained UTC minute buckets intersecting the requested elapsed range.</summary>
@@ -180,9 +179,14 @@ public sealed class ResourceTrendArchive
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(duration, TimeSpan.Zero);
         var end = endUtc.ToUniversalTime();
-        Prune(end);
         var start = end - duration;
-        return _buckets.Values.Where(bucket => bucket.StartUtc < end && bucket.StartUtc.AddMinutes(1) > start)
+        return FindBuckets(start.UtcTicks, end);
+    }
+
+    private ResourceTrendBucket[] FindBuckets(long startTicks, DateTimeOffset end)
+    {
+        return _buckets.Values.Where(bucket => bucket.StartUtc < end &&
+                bucket.StartUtc.UtcTicks > startTicks - TimeSpan.TicksPerMinute)
             .Select(bucket => bucket.Freeze(_devices)).ToArray();
     }
 
