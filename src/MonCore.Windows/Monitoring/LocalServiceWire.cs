@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Text.Json;
 using MonCore.Monitoring;
@@ -30,16 +31,21 @@ internal static class LocalServiceWire
         var count = BinaryPrimitives.ReadInt32LittleEndian(length);
         if (count <= 0 || count > maximumBytes)
             throw new InvalidDataException("Local service message length is invalid.");
-        var bytes = GC.AllocateUninitializedArray<byte>(count);
-        await ReadExactlyAsync(stream, bytes, token).ConfigureAwait(false);
+        // A traffic snapshot arrives every second and can be megabytes; a fresh array each time forced full collections.
+        var bytes = ArrayPool<byte>.Shared.Rent(count);
         try
         {
-            return JsonSerializer.Deserialize<T>(bytes) ??
+            await ReadExactlyAsync(stream, bytes.AsMemory(0, count), token).ConfigureAwait(false);
+            return JsonSerializer.Deserialize<T>(bytes.AsSpan(0, count)) ??
                    throw new InvalidDataException("Local service message is invalid.");
         }
         catch (JsonException exception)
         {
             throw new InvalidDataException("Local service message is invalid.", exception);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(bytes);
         }
     }
 
