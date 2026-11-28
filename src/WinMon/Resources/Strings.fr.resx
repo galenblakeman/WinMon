@@ -1598,7 +1598,6 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Interface réseau</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>Interface indisponible ({0})</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>Automatique choisit une interface Ethernet ou Wi-Fi connectée. Une interface choisie reste sélectionnée si elle se déconnecte ; ses mesures sont indisponibles jusqu’à son retour.</value></data>
-  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>Afficher le trafic de tous les processus pour cette session (administrateur uniquement)</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>Surveillance réseau par processus</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>Surveiller le trafic réseau par processus</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>Collecte l’activité d’envoi et de réception en direct de vos processus. La première configuration installe un service Windows privilégié et demande l’autorisation d’un administrateur. Les lancements suivants ne le font pas. La désactivation arrête la collecte de cette application et laisse le service partagé installé.</value></data>
@@ -2230,7 +2229,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Affiche les mesures disponibles pour le processeur, la carte mère, le GPU et les disques. La configuration requiert une autorisation administrative et installe le pilote PawnIO au besoin.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon n’a pas pu installer PawnIO. Réessayez d’activer les capteurs matériels.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Redémarrez Windows, puis réactivez les capteurs matériels.</value></data>
-  <data name="ServicesNetworkNote" xml:space="preserve"><value>Activité d’envoi et de réception sur toutes les cartes réseau. La configuration initiale nécessite une autorisation administrateur. La désactivation arrête la collecte mais conserve le service partagé installé.</value></data>
+  <data name="ServicesNetworkNote" xml:space="preserve"><value>Activité d’envoi et de réception sur toutes les cartes réseau. La configuration initiale nécessite une autorisation administrateur. La désactivation arrête la collecte mais conserve le service partagé installé. Avec un service à jour, exécuter WinMon en tant qu’administrateur inclut le trafic de tous les comptes Windows.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>Réparer</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>Supprimer…</value></data>
   <data name="DetailNoPerformanceLimit" xml:space="preserve"><value>Aucune limitation de performance</value></data>

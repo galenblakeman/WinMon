@@ -1598,7 +1598,6 @@ Windows 상태: {2}</value>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>네트워크 인터페이스</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>사용할 수 없는 인터페이스 ({0})</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>자동은 연결된 이더넷 또는 Wi-Fi 인터페이스를 선택합니다. 직접 선택한 인터페이스는 연결이 끊겨도 선택이 유지되며 다시 연결될 때까지 측정값을 표시하지 않습니다.</value></data>
-  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>이 세션에서 모든 프로세스의 네트워크 트래픽 표시(관리자만)</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>프로세스별 네트워크 모니터링</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>프로세스별 네트워크 트래픽 모니터링</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>프로세스의 실시간 송수신 활동을 수집합니다. 처음 설정하면 관리자 승인이 필요한 권한 있는 Windows 서비스가 설치됩니다. 이후 시작에는 필요하지 않습니다. 사용하지 않도록 설정하면 이 앱의 수집은 중지되고 공유 서비스는 설치된 상태로 유지됩니다.</value></data>
@@ -2218,7 +2217,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="ServicesHardwareNote" xml:space="preserve"><value>CPU, 메인보드, GPU 및 드라이브에서 사용 가능한 측정값을 표시합니다. 설정하려면 관리자 승인이 필요하며, PawnIO 드라이버가 없으면 설치합니다.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon에서 PawnIO를 설치하지 못했습니다. 하드웨어 센서를 다시 켜 보세요.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Windows를 다시 시작한 후 하드웨어 센서를 다시 켜세요.</value></data>
-  <data name="ServicesNetworkNote" xml:space="preserve"><value>모든 네트워크 어댑터의 송수신 활동입니다. 최초 설정에는 관리자 승인이 필요합니다. 비활성화하면 수집이 중지되지만 공유 서비스는 설치된 상태로 유지됩니다.</value></data>
+  <data name="ServicesNetworkNote" xml:space="preserve"><value>모든 네트워크 어댑터의 송수신 활동입니다. 최초 설정에는 관리자 승인이 필요합니다. 비활성화하면 수집이 중지되지만 공유 서비스는 설치된 상태로 유지됩니다. 서비스가 최신 상태이면 WinMon을 관리자 권한으로 실행할 때 모든 Windows 계정의 트래픽이 포함됩니다.</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>복구</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>제거…</value></data>
   <data name="DetailNoPerformanceLimit" xml:space="preserve"><value>성능 제한 없음</value></data>

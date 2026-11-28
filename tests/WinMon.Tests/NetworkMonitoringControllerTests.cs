@@ -11,25 +11,48 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class NetworkMonitoringControllerTests
 {
-    [Test]
-    public async Task ScopeChanges_ReconnectAndStartANewLogicalTrafficSession()
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task EnabledMonitoringUsesTheProcessScopeOnSaveAndRestore(bool allProcesses, bool restoring)
     {
-        var connections = new Queue<FakeConnection>([new(), new(), new()]);
-        var original = connections.ToArray();
+        var connection = new FakeConnection();
+        await using var controller = new NetworkMonitoringController(
+            _ => Task.FromResult<INetworkMonitoringConnection>(connection),
+            (_, _, _) => throw new AssertionException("A current service should connect without setup."),
+            () => false, delay: (_, token) => Task.Delay(Timeout.Infinite, token), allProcessesByDefault: allProcesses);
+
+        var result = restoring ? await controller.RestoreAsync(true, default) : await controller.ChangeAsync(true, default);
+
+        Assert.That(result.Success, Is.True);
+        Assert.That(connection.Subscribed, Is.True);
+        Assert.That(connection.AllProcesses, Is.EqualTo(allProcesses));
+    }
+
+    [Test]
+    public async Task ElevatedRestoreFallsBackUntilTheServiceSupportsAllProcesses()
+    {
+        var unsupported = new FakeConnection { RejectAllProcesses = true };
+        var scoped = new FakeConnection();
+        var upgraded = new FakeConnection();
+        var connections = new Queue<FakeConnection>([unsupported, scoped, upgraded]);
         await using var controller = new NetworkMonitoringController(
             _ => Task.FromResult<INetworkMonitoringConnection>(connections.Dequeue()),
-            (_, _, _) => throw new AssertionException("Changing scope does not require setup on a current service."),
-            () => false, delay: (_, token) => Task.Delay(Timeout.Infinite, token));
+            (_, _, _) => throw new AssertionException("An installed service should connect without setup."),
+            () => true, delay: (_, token) => Task.Delay(Timeout.Infinite, token), allProcessesByDefault: true);
 
         Assert.That((await controller.RestoreAsync(true, default)).Success, Is.True);
-        var scoped = controller.Sample.SessionId;
-        Assert.That((await controller.ChangeAsync(true, true, default)).Success, Is.True);
-        var wide = controller.Sample.SessionId;
-        Assert.That((await controller.ChangeAsync(true, false, default)).Success, Is.True);
+        Assert.That(unsupported.AllProcesses, Is.True);
+        Assert.That(unsupported.Disposed, Is.True);
+        Assert.That(scoped.Subscribed, Is.True);
+        Assert.That(scoped.AllProcesses, Is.False);
+        var accountSession = controller.Sample.SessionId;
 
-        Assert.That(original.Select(connection => connection.AllProcesses), Is.EqualTo(new[] { false, true, false }));
-        Assert.That(original.Take(2).All(connection => connection.Disposed), Is.True);
-        Assert.That(new[] { scoped, wide, controller.Sample.SessionId }, Is.Unique);
+        Assert.That((await controller.RestoreAsync(true, default)).Success, Is.True);
+        Assert.That(scoped.Disposed, Is.True);
+        Assert.That(upgraded.AllProcesses, Is.True);
+        Assert.That(controller.Sample.SessionId, Is.Not.EqualTo(accountSession));
     }
 
     [TestCase(false)]
@@ -688,6 +711,7 @@ public sealed class NetworkMonitoringControllerTests
     {
         internal bool Subscribed;
         internal bool AllProcesses;
+        internal bool RejectAllProcesses;
         internal bool Disposed;
         internal int Reads;
         internal ProcessNetworkQuality Quality = ProcessNetworkQuality.WarmingUp;
@@ -696,8 +720,10 @@ public sealed class NetworkMonitoringControllerTests
 
         public Task SubscribeAsync(bool allProcesses, CancellationToken token)
         {
-            Subscribed = true;
             AllProcesses = allProcesses;
+            if (allProcesses && RejectAllProcesses)
+                return Task.FromException(new NetworkServiceScopeUnsupportedException());
+            Subscribed = true;
             return Task.CompletedTask;
         }
 

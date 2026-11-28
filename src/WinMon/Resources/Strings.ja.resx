@@ -1598,7 +1598,6 @@ Windows の正常性状態: {2}</value>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>ネットワーク インターフェイス</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>利用できないインターフェイス ({0})</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>自動では接続中の Ethernet または Wi-Fi を選びます。手動で選んだインターフェイスは切断後も選択されたままになり、再接続まで測定値を表示しません。</value></data>
-  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>このセッションですべてのプロセスの通信量を表示する（管理者のみ）</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>プロセスごとのネットワーク監視</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>プロセスごとにネットワーク トラフィックを監視する</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>プロセスのリアルタイムの送受信アクティビティを収集します。初回セットアップでは特権 Windows サービスをインストールするため、管理者の承認が必要です。以後の起動では不要です。無効にするとこのアプリの収集は停止しますが、共有サービスはインストールされたままです。</value></data>
@@ -2218,7 +2217,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ServicesHardwareNote" xml:space="preserve"><value>CPU、マザーボード、GPU、ドライブで利用可能な測定値を表示します。セットアップには管理者の承認が必要です。PawnIO ドライバーがなければインストールします。</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon は PawnIO をインストールできませんでした。ハードウェアセンサーをもう一度有効にしてください。</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Windows を再起動してから、ハードウェアセンサーをもう一度有効にしてください。</value></data>
-  <data name="ServicesNetworkNote" xml:space="preserve"><value>すべてのネットワークアダプターの送受信を記録します。初回設定には管理者の承認が必要です。無効にすると収集は停止しますが、共有サービスはインストールされたままです。</value></data>
+  <data name="ServicesNetworkNote" xml:space="preserve"><value>すべてのネットワークアダプターの送受信を記録します。初回設定には管理者の承認が必要です。無効にすると収集は停止しますが、共有サービスはインストールされたままです。サービスが最新の場合、WinMon を管理者として実行すると、すべての Windows アカウントの通信量を表示できます。</value></data>
   <data name="ServicesRepair" xml:space="preserve"><value>修復</value></data>
   <data name="ServicesRemove" xml:space="preserve"><value>削除…</value></data>
   <data name="DetailNoPerformanceLimit" xml:space="preserve"><value>性能制限なし</value></data>

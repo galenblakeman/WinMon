@@ -5,7 +5,6 @@
         <TextBlock x:Name="Description" Margin="0,0,0,12" FontSize="12" TextWrapping="Wrap"
                    Foreground="{DynamicResource Muted}" />
         <ContentPresenter x:Name="EnabledPresenter" />
-        <ContentPresenter x:Name="ScopePresenter" Margin="18,0,0,0" />
         <ContentPresenter x:Name="StatusPresenter" Margin="0,6,0,8" />
         <WrapPanel>
             <ContentPresenter x:Name="RepairPresenter" />

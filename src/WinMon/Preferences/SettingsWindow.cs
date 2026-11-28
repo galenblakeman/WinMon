@@ -123,8 +123,6 @@ public sealed partial class SettingsWindow : Window
     private readonly CheckBox _keepHistoryCheckBox;
     private readonly CheckBox _keepResourceTrendsCheckBox;
     private readonly CheckBox _processNetworkMonitoringCheckBox;
-    private readonly CheckBox _allProcessNetworkTrafficCheckBox;
-    private readonly bool _canMonitorAllProcesses;
     private readonly CheckBox _cpuTemperatureMonitoringCheckBox;
     private readonly TextBlock _cpuTemperatureMonitoringStatus = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
     private readonly Button _repairCpuTemperatureMonitoringButton;
@@ -141,14 +139,13 @@ public sealed partial class SettingsWindow : Window
 
     private readonly Button _repairNetworkMonitoringButton;
     private readonly Button _removeNetworkMonitoringServiceButton;
-    private readonly Func<bool, bool, CancellationToken, Task<NetworkMonitoringChangeResult>>? _changeNetworkMonitoring;
+    private readonly Func<bool, CancellationToken, Task<NetworkMonitoringChangeResult>>? _changeNetworkMonitoring;
     private readonly Func<CancellationToken, Task<NetworkMonitoringChangeResult>>? _removeNetworkService;
     private NetworkMonitoringState _networkMonitoringState;
     private CancellationTokenSource? _networkMonitoringCancellation;
     private bool _serviceSaveCancelled;
     private bool _networkMonitoringBusy;
     private bool _networkMonitoringEnabledAtOpen;
-    private bool _allProcessNetworkTrafficAtOpen;
     private readonly CheckBox _minimizeToTrayCheckBox;
     private readonly CheckBox _startupCheckBox;
     private readonly StartupAvailability _startupAvailability;
@@ -213,15 +210,12 @@ public sealed partial class SettingsWindow : Window
         NetworkMonitoringState networkMonitoringState = NetworkMonitoringState.Disabled,
         Func<bool, CancellationToken, Task<SensorMonitoringChangeResult>>? changeCpuTemperatureMonitoring = null,
         Func<CancellationToken, Task<SensorMonitoringChangeResult>>? removeCpuTemperatureService = null,
-        SensorMonitoringState cpuTemperatureMonitoringState = SensorMonitoringState.Disabled,
-        bool allProcessNetworkTraffic = false,
-        Func<bool, bool, CancellationToken, Task<NetworkMonitoringChangeResult>>? changeNetworkTrafficScope = null)
+        SensorMonitoringState cpuTemperatureMonitoringState = SensorMonitoringState.Disabled)
         : this(preferences, DiscoverDrives, isShortcutAvailable, shortcutStatus, checkForUpdates, captureFolder,
             lastUpdateCheck, currentNetworkName: currentNetworkName, changeNetworkMonitoring: changeNetworkMonitoring,
             removeNetworkService: removeNetworkService, networkMonitoringState: networkMonitoringState,
             changeCpuTemperatureMonitoring: changeCpuTemperatureMonitoring, removeCpuTemperatureService: removeCpuTemperatureService,
-            cpuTemperatureMonitoringState: cpuTemperatureMonitoringState, allProcessNetworkTraffic: allProcessNetworkTraffic,
-            changeNetworkTrafficScope: changeNetworkTrafficScope)
+            cpuTemperatureMonitoringState: cpuTemperatureMonitoringState)
     {
     }
 
@@ -236,8 +230,7 @@ public sealed partial class SettingsWindow : Window
         Func<bool, CancellationToken, Task<SensorMonitoringChangeResult>>? changeCpuTemperatureMonitoring = null,
         Func<CancellationToken, Task<SensorMonitoringChangeResult>>? removeCpuTemperatureService = null,
         SensorMonitoringState cpuTemperatureMonitoringState = SensorMonitoringState.Disabled,
-        Func<WindowsGpuDevice[]>? loadGpuDevices = null, bool allProcessNetworkTraffic = false,
-        Func<bool, bool, CancellationToken, Task<NetworkMonitoringChangeResult>>? changeNetworkTrafficScope = null)
+        Func<WindowsGpuDevice[]>? loadGpuDevices = null)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         _loadDrives = loadDrives;
@@ -249,11 +242,7 @@ public sealed partial class SettingsWindow : Window
         _cpuFanDraft = preferences.CpuFanChannel;
         _gpuFanDraft = new(preferences.GpuFanChannels, StringComparer.OrdinalIgnoreCase);
         _networkMonitoringEnabledAtOpen = preferences.ProcessNetworkMonitoringEnabled;
-        _canMonitorAllProcesses = NetworkSetupBroker.Supported && NetworkSetupBroker.IsAdministrator();
-        _allProcessNetworkTrafficAtOpen = _canMonitorAllProcesses && allProcessNetworkTraffic;
-        _changeNetworkMonitoring = changeNetworkTrafficScope ?? (changeNetworkMonitoring is null
-            ? null
-            : (enabled, _, token) => changeNetworkMonitoring(enabled, token));
+        _changeNetworkMonitoring = changeNetworkMonitoring;
         _removeNetworkService = removeNetworkService;
         _cpuTemperatureMonitoringEnabledAtOpen = preferences.CpuTemperatureMonitoringEnabled;
         _changeCpuTemperatureMonitoring = changeCpuTemperatureMonitoring;
@@ -388,18 +377,6 @@ public sealed partial class SettingsWindow : Window
         _keepResourceTrendsCheckBox = CreateCheckBox(Strings.KeepResourceTrends, preferences.KeepResourceTrends);
         _processNetworkMonitoringCheckBox = CreateCheckBox(Strings.NetworkProcessMonitoringEnabled,
             preferences.ProcessNetworkMonitoringEnabled);
-        _allProcessNetworkTrafficCheckBox = CreateCheckBox(Strings.NetworkMonitorAllProcesses,
-            _allProcessNetworkTrafficAtOpen);
-        _allProcessNetworkTrafficCheckBox.Content = new TextBlock
-        {
-            Text = Strings.NetworkMonitorAllProcesses,
-            TextWrapping = TextWrapping.Wrap
-        };
-        AutomationProperties.SetName(_allProcessNetworkTrafficCheckBox, Strings.NetworkMonitorAllProcesses);
-        _allProcessNetworkTrafficCheckBox.IsEnabled = _canMonitorAllProcesses && preferences.ProcessNetworkMonitoringEnabled;
-        _processNetworkMonitoringCheckBox.Checked += (_, _) =>
-            _allProcessNetworkTrafficCheckBox.IsEnabled = _canMonitorAllProcesses;
-        _processNetworkMonitoringCheckBox.Unchecked += (_, _) => _allProcessNetworkTrafficCheckBox.IsEnabled = false;
         _cpuTemperatureMonitoringCheckBox = CreateCheckBox(Strings.SensorEnableHardware,
             preferences.CpuTemperatureMonitoringEnabled);
         _cpuTemperatureMonitoringCheckBox.IsEnabled = SensorSetupBroker.Supported;
@@ -1189,7 +1166,7 @@ public sealed partial class SettingsWindow : Window
         var page = Page(Strings.SettingsProcessTraffic);
         page.Children.Add(new ServicesSettings(NetworkSetupBroker.Supported, Strings.ServicesNetworkNote,
             _processNetworkMonitoringCheckBox, _processNetworkMonitoringStatus,
-            _repairNetworkMonitoringButton, _removeNetworkMonitoringServiceButton, _allProcessNetworkTrafficCheckBox));
+            _repairNetworkMonitoringButton, _removeNetworkMonitoringServiceButton));
         return page;
     }
 
@@ -1440,12 +1417,9 @@ public sealed partial class SettingsWindow : Window
 
         _serviceSaveCancelled = false;
         var processNetworkMonitoringEnabled = _processNetworkMonitoringCheckBox.IsChecked == true;
-        var allProcessNetworkTraffic = processNetworkMonitoringEnabled && _canMonitorAllProcesses &&
-            _allProcessNetworkTrafficCheckBox.IsChecked == true;
         var cpuTemperatureMonitoringEnabled = _cpuTemperatureMonitoringCheckBox.IsChecked == true;
-        var networkApplied = (processNetworkMonitoringEnabled == _networkMonitoringEnabledAtOpen &&
-                              allProcessNetworkTraffic == _allProcessNetworkTrafficAtOpen) ||
-            await ChangeNetworkMonitoringAsync(processNetworkMonitoringEnabled, allProcessNetworkTraffic);
+        var networkApplied = processNetworkMonitoringEnabled == _networkMonitoringEnabledAtOpen ||
+            await ChangeNetworkMonitoringAsync(processNetworkMonitoringEnabled);
         if (_serviceSaveCancelled) return;
         var sensorsApplied = cpuTemperatureMonitoringEnabled == _cpuTemperatureMonitoringEnabledAtOpen ||
             await ChangeCpuTemperatureMonitoringAsync(cpuTemperatureMonitoringEnabled);
@@ -1519,7 +1493,7 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
-    private async Task<bool> ChangeNetworkMonitoringAsync(bool enabled, bool allProcesses)
+    private async Task<bool> ChangeNetworkMonitoringAsync(bool enabled)
     {
         ShowSection(SettingsSection.ProcessTraffic);
         if (!NetworkSetupBroker.Supported || _changeNetworkMonitoring is null)
@@ -1537,7 +1511,7 @@ public sealed partial class SettingsWindow : Window
             NetworkMonitoringChangeResult result;
             try
             {
-                result = await _changeNetworkMonitoring(enabled, allProcesses, _networkMonitoringCancellation!.Token);
+                result = await _changeNetworkMonitoring(enabled, _networkMonitoringCancellation!.Token);
                 if (_networkMonitoringCancellation!.IsCancellationRequested)
                     result = new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Cancelled);
             }
@@ -1556,13 +1530,11 @@ public sealed partial class SettingsWindow : Window
                     NetworkMonitoringState.Active or NetworkMonitoringState.Incomplete)))
             {
                 _processNetworkMonitoringCheckBox.IsChecked = _networkMonitoringEnabledAtOpen;
-                _allProcessNetworkTrafficCheckBox.IsChecked = _allProcessNetworkTrafficAtOpen;
                 _processNetworkMonitoringCheckBox.Focus();
                 return false;
             }
 
             _networkMonitoringEnabledAtOpen = enabled;
-            _allProcessNetworkTrafficAtOpen = allProcesses;
             return true;
         }
         finally
@@ -1602,8 +1574,6 @@ public sealed partial class SettingsWindow : Window
             {
                 _networkMonitoringEnabledAtOpen = false;
                 _processNetworkMonitoringCheckBox.IsChecked = false;
-                _allProcessNetworkTrafficAtOpen = false;
-                _allProcessNetworkTrafficCheckBox.IsChecked = false;
             }
             else
             {
@@ -1619,7 +1589,7 @@ public sealed partial class SettingsWindow : Window
     private async void RepairNetworkMonitoringButton_Click(object sender, RoutedEventArgs e)
     {
         if (_networkMonitoringBusy) return;
-        await ChangeNetworkMonitoringAsync(true, _canMonitorAllProcesses && _allProcessNetworkTrafficCheckBox.IsChecked == true);
+        await ChangeNetworkMonitoringAsync(true);
     }
 
     private void SetNetworkMonitoringBusy(bool busy)

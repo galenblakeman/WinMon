@@ -837,7 +837,6 @@ public static partial class Strings
     public static string NetworkAutomaticCurrent => Get(nameof(NetworkAutomaticCurrent));
     public static string NetworkInterfaceLabel => Get(nameof(NetworkInterfaceLabel));
     public static string NetworkInterfaceUnavailable => Get(nameof(NetworkInterfaceUnavailable));
-    public static string NetworkMonitorAllProcesses => Get(nameof(NetworkMonitorAllProcesses));
     public static string NetworkProcessMonitoringActive => Get(nameof(NetworkProcessMonitoringActive));
     public static string NetworkProcessMonitoringCancelled => Get(nameof(NetworkProcessMonitoringCancelled));
     public static string NetworkProcessMonitoringDisabled => Get(nameof(NetworkProcessMonitoringDisabled));
