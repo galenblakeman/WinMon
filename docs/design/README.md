@@ -28,6 +28,7 @@
 - [Service updates](SERVICE-UPDATES.md) sets separate automatic upgrade minimums for the sensor and network services and describes explicit enable and Repair.
 
 - [Network collector corrections](NETWORK-COLLECTOR-CORRECTIONS.md) bounds inferred process lifetimes by native verification and keeps queue batches from starving reconciliation.
+- [Network service audit fixes](NETWORK-SERVICE-AUDIT-FIXES.md) restores ownership verification after transient probe failures and bounds endpoint retention across long-running connections.
 
 - [CLI report corrections](CLI-REPORT-CORRECTIONS.md) gives archived activity an explicit date/time and bounds connection-report output work before formatting.
 

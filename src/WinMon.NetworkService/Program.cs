@@ -52,7 +52,7 @@ internal sealed class NetworkMonitoringService : ServiceBase
         try
         {
             var users = ServicePolicy.Load();
-            ServiceProcessSecurity.Apply(users);
+            ProtectedServiceProcess.ApplySecurity(ProtectedServiceEndpoints.Network, users);
             _lifetime = new CancellationTokenSource();
             _collectors = new NetworkCollectorManager(users, () => new EtwNetworkCollector(users));
             var server = new NetworkPipeServer(users, _collectors.SubscribeAsync, _collectors.Snapshot);

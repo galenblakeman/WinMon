@@ -1,5 +1,6 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
 namespace WinMon.NetworkService.Tests;
@@ -11,7 +12,7 @@ public sealed class ServiceProcessSecurityTests
     public void BuildSddl_GrantsOnlyQueryLimitedInformationToValidatedUsers()
     {
         var user = new SecurityIdentifier("S-1-5-21-1-2-3-1001");
-        var descriptor = new RawSecurityDescriptor(ServiceProcessSecurity.BuildSddl([user.Value]));
+        var descriptor = new RawSecurityDescriptor(ProtectedServiceProcess.BuildSddl([user.Value]));
         var rules = descriptor.DiscretionaryAcl!.Cast<CommonAce>().ToArray();
         Assert.Multiple(() =>
         {
@@ -29,8 +30,8 @@ public sealed class ServiceProcessSecurityTests
     [Test]
     public void BuildSddl_RejectsUntrustedOrExcessiveSidInput()
     {
-        Assert.Throws<InvalidDataException>(() => ServiceProcessSecurity.BuildSddl(["S-1-1-0"]));
-        Assert.Throws<InvalidDataException>(() => ServiceProcessSecurity.BuildSddl(
+        Assert.Throws<InvalidDataException>(() => ProtectedServiceProcess.BuildSddl(["S-1-1-0"]));
+        Assert.Throws<InvalidDataException>(() => ProtectedServiceProcess.BuildSddl(
             Enumerable.Repeat("S-1-5-21-1-2-3-1001", 65).ToArray()));
     }
 }

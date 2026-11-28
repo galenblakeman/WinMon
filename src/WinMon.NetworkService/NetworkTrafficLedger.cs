@@ -29,6 +29,7 @@ internal sealed class NetworkTrafficLedger
     private bool _capacityExceeded;
     private bool _discontinuity;
     private int _flowCount;
+    private long _flowCounterEpoch;
     private ProcessNetworkIncompleteReason _incompleteReasons;
 
     internal NetworkTrafficLedger(long frequency, long startedQpc, int maximumLifetimes = 8192)
@@ -41,6 +42,8 @@ internal sealed class NetworkTrafficLedger
         _maximumLifetimes = maximumLifetimes;
         _generation = Guid.NewGuid();
     }
+
+    internal long EarliestEventQpc { get; private set; }
 
     internal bool Register(int processId, long creationTicks, string ownerSid, long startedQpc)
     {
@@ -118,6 +121,7 @@ internal sealed class NetworkTrafficLedger
             MarkIncomplete(arrivalQpc, ProcessNetworkIncompleteReason.EventTimestamp);
             return false;
         }
+        if (eventQpc < EarliestEventQpc) return false;
 
         if (arrivalQpc - eventQpc > HoldbackTicks) _lateEvents++;
         var lifetime = Resolve(processId, eventQpc);
@@ -130,12 +134,16 @@ internal sealed class NetworkTrafficLedger
             return false;
 
         if (lifetime.Add(eventQpc / _frequency, send, bytes, protocol, localEndpoint, remoteEndpoint,
-                _flowCount < MaximumFlows))
+                _flowCount < MaximumFlows, _flowCounterEpoch))
+        {
             _flowCount++;
+            if (_flowCounterEpoch != 0) _flowCounterEpoch++;
+        }
         return true;
     }
 
-    internal void ReportLoss(long cumulativeEventsLost, long observedAtQpc)
+    /// <returns>Whether the counter reset cleared the process lifetimes.</returns>
+    internal bool ReportLoss(long cumulativeEventsLost, long observedAtQpc)
     {
         if (cumulativeEventsLost < 0 || observedAtQpc < 0)
             throw new ArgumentOutOfRangeException(cumulativeEventsLost < 0
@@ -146,14 +154,14 @@ internal sealed class NetworkTrafficLedger
             Discontinue(observedAtQpc, ProcessNetworkIncompleteReason.NativeLoss);
             _lastEventsLost = cumulativeEventsLost;
             _eventsLost = cumulativeEventsLost;
-            return;
+            return true;
         }
 
-        if (cumulativeEventsLost == _lastEventsLost) return;
+        if (cumulativeEventsLost == _lastEventsLost) return false;
         _eventsLost = cumulativeEventsLost;
         _lastEventsLost = cumulativeEventsLost;
         MarkIncomplete(observedAtQpc, ProcessNetworkIncompleteReason.NativeLoss);
-        _ratesUnavailableUntilQpc = Math.Max(_ratesUnavailableUntilQpc, observedAtQpc);
+        return false;
     }
 
     internal void MarkIncomplete(long observedAtQpc,
@@ -249,7 +257,6 @@ internal sealed class NetworkTrafficLedger
         for (var index = _lifetimes.Count - 1; index >= 0; index--)
         {
             var lifetime = _lifetimes[index];
-            if (pruneBuckets) lifetime.PruneBuckets(oldestBucket);
             if (lifetime.EndedQpc is { } ended && nowQpc - ended > RetentionTicks)
             {
                 _lifetimes.RemoveAt(index);
@@ -257,6 +264,13 @@ internal sealed class NetworkTrafficLedger
                 var processLifetimes = _lifetimesByProcess[lifetime.ProcessId];
                 processLifetimes.Remove(lifetime);
                 if (processLifetimes.Count == 0) _lifetimesByProcess.Remove(lifetime.ProcessId);
+            }
+            else if (pruneBuckets)
+            {
+                var removed = lifetime.PruneBuckets(oldestBucket);
+                _flowCount -= removed;
+                // Until the first idle eviction, a flow key cannot have been used before in this generation.
+                if (removed != 0 && _flowCounterEpoch == 0) _flowCounterEpoch = 1;
             }
         }
     }
@@ -291,7 +305,9 @@ internal sealed class NetworkTrafficLedger
         _lifetimesByProcess.Clear();
         _tombstones.Clear();
         _flowCount = 0;
+        _flowCounterEpoch = 0;
         _startedQpc = nowQpc;
+        EarliestEventQpc = nowQpc;
         _lastEventsLost = 0;
         _eventsLost = 0;
         _lateEvents = 0;
@@ -331,7 +347,7 @@ internal sealed class NetworkTrafficLedger
         }
 
         internal bool Add(long second, bool send, int bytes, TransportProtocol? protocol, string localEndpoint,
-            string remoteEndpoint, bool flowCapacityAvailable)
+            string remoteEndpoint, bool flowCapacityAvailable, long flowCounterEpoch)
         {
             if (!_buckets.TryGetValue(second, out var bucket))
             {
@@ -366,20 +382,23 @@ internal sealed class NetworkTrafficLedger
                 return false;
             }
 
-            flow = new Flow(key);
+            flow = new Flow(key, flowCounterEpoch);
             _flows.Add(key, flow);
             flow.Add(second, send, bytes);
             return true;
         }
 
-        internal void PruneBuckets(long oldestSecond)
+        internal int PruneBuckets(long oldestSecond)
         {
             // Dictionary allows Remove during enumeration since .NET Core 3.0.
             foreach (var second in _buckets.Keys)
                 if (second < oldestSecond)
                     _buckets.Remove(second);
-            foreach (var flow in _flows.Values) flow.PruneBuckets(oldestSecond);
-            // shortcut: retain flow keys until owning lifetime expires to preserve cumulative identity; recycle with per-flow epoch if sustained churn exhausts the cap.
+            var previousFlowCount = _flows.Count;
+            foreach (var (key, flow) in _flows)
+                if (flow.PruneBuckets(oldestSecond))
+                    _flows.Remove(key);
+            return previousFlowCount - _flows.Count;
         }
 
         internal ProcessNetworkReading Snapshot(long windowStartQpc, long windowEndQpc, bool ratesAvailable,
@@ -420,7 +439,7 @@ internal sealed class NetworkTrafficLedger
 
         private readonly record struct FlowKey(TransportProtocol Protocol, string LocalEndpoint, string RemoteEndpoint);
 
-        private sealed class Flow(FlowKey key)
+        private sealed class Flow(FlowKey key, long counterEpoch)
         {
             private readonly Dictionary<long, Bytes> _buckets = [];
             private long _received;
@@ -438,10 +457,11 @@ internal sealed class NetworkTrafficLedger
                 else { _received = checked(_received + bytes); bucket.Received = checked(bucket.Received + bytes); }
             }
 
-            internal void PruneBuckets(long oldestSecond)
+            internal bool PruneBuckets(long oldestSecond)
             {
                 foreach (var second in _buckets.Keys)
                     if (second < oldestSecond) _buckets.Remove(second);
+                return _buckets.Count == 0;
             }
 
             internal ProcessNetworkFlowReading Snapshot(int processId, long creationTicks, long windowStartQpc,
@@ -458,7 +478,10 @@ internal sealed class NetworkTrafficLedger
                 return new ProcessNetworkFlowReading(processId, creationTicks, key.Protocol, key.LocalEndpoint,
                     key.RemoteEndpoint, _received, _sent,
                     ratesAvailable ? received / (double)RateWindowSeconds : null,
-                    ratesAvailable ? sent / (double)RateWindowSeconds : null);
+                    ratesAvailable ? sent / (double)RateWindowSeconds : null)
+                {
+                    CounterEpoch = counterEpoch
+                };
             }
         }
     }

@@ -402,14 +402,15 @@ public sealed class ProcessNetworkSession
                 flow.RatesBlockedUntilQpc = snapshot.TimestampQpc;
             }
 
-            if (flow.Totals.HasBaseline &&
-                (reading.ReceivedBytes < flow.Totals.LastReceived || reading.SentBytes < flow.Totals.LastSent))
+            if (flow.Totals.HasBaseline && (reading.CounterEpoch != flow.CounterEpoch ||
+                reading.ReceivedBytes < flow.Totals.LastReceived || reading.SentBytes < flow.Totals.LastSent))
             {
                 flowQuality |= ProcessNetworkQuality.Incomplete;
                 flow.RatesBlockedUntilQpc = Math.Max(flow.RatesBlockedUntilQpc, snapshot.TimestampQpc);
                 flow.Totals.ResetGeneration();
             }
 
+            flow.CounterEpoch = reading.CounterEpoch;
             if (flow.Totals.Add(reading.ReceivedBytes, reading.SentBytes))
             {
                 flowQuality |= ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded;
@@ -462,6 +463,7 @@ public sealed class ProcessNetworkSession
     private sealed class FlowLifetime
     {
         internal Lifetime Totals { get; } = new();
+        internal long CounterEpoch { get; set; }
         internal long SeenAtQpc { get; set; }
         internal long RatesBlockedUntilQpc { get; set; }
     }

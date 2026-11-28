@@ -29,8 +29,7 @@ public sealed class CollectorOwnershipIntegrationTests
         {
             Assert.That(state.Cached(process.Id), Is.EqualTo(expected
                 ? new CachedOwner(creation.ToFileTimeUtc(), created, verified) : null));
-            Assert.That(state.Rejected(process.Id), Is.EqualTo(expected
-                ? null : new RejectedOwner(verified + Stopwatch.Frequency, false, 0)));
+            Assert.That(state.Rejected(process.Id), Is.Null);
             Assert.That(collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
         });
         if (!expected) return;

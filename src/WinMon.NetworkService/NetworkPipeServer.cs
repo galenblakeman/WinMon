@@ -183,8 +183,8 @@ internal sealed class NetworkPipeServer(
                     case "snapshot" when lease is not null:
                         stage = PipeStage.Snapshot;
                         if (allProcesses) RequireAdministrator(pipe, sid);
-                        var current = PrepareSnapshot(sid, allProcesses, subscriptionId, ref lastSnapshot, ref generation,
-                            ref sequence);
+                        var current = PrepareSnapshot(sid, allProcesses, request.SupportsFlowCounterEpochs,
+                            subscriptionId, ref lastSnapshot, ref generation, ref sequence);
                         stage = PipeStage.Write;
                         await NetworkServiceProtocol.WriteAsync(pipe,
                                 new NetworkServiceResponse(NetworkServiceProtocol.Version, "ok", current),
@@ -233,8 +233,8 @@ internal sealed class NetworkPipeServer(
         });
     }
 
-    private ProcessNetworkSnapshot PrepareSnapshot(string sid, bool allProcesses, Guid subscriptionId, ref long lastSnapshot,
-        ref Guid generation, ref long sequence)
+    private ProcessNetworkSnapshot PrepareSnapshot(string sid, bool allProcesses, bool supportsFlowCounterEpochs,
+        Guid subscriptionId, ref long lastSnapshot, ref Guid generation, ref long sequence)
     {
         var now = Stopwatch.GetTimestamp();
         if (lastSnapshot != 0 && Stopwatch.GetElapsedTime(lastSnapshot, now) < TimeSpan.FromSeconds(1))
@@ -246,6 +246,14 @@ internal sealed class NetworkPipeServer(
 
         lastSnapshot = now;
         var current = snapshot(sid, allProcesses);
+        if (!supportsFlowCounterEpochs && current.Flows.Any(flow => flow.CounterEpoch != 0))
+        {
+            current = current with
+            {
+                Flows = current.Flows.Where(flow => flow.CounterEpoch == 0).ToArray(),
+                FlowQuality = current.FlowQuality | ProcessNetworkQuality.Incomplete
+            };
+        }
         if (generation != current.Generation)
         {
             generation = current.Generation;

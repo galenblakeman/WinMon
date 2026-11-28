@@ -23,7 +23,11 @@ public static class NetworkServiceProtocol
     public static Task<T> ReadAsync<T>(Stream stream, CancellationToken token,
         int maximumBytes = MaximumMessageBytes) => LocalServiceWire.ReadAsync<T>(stream, token, maximumBytes);
 }
-public sealed record NetworkServiceRequest(int Version, string Operation);
+public sealed record NetworkServiceRequest(int Version, string Operation)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SupportsFlowCounterEpochs { get; init; }
+}
 
 public sealed record NetworkServiceResponse(int Version, string Status, ProcessNetworkSnapshot? Snapshot = null)
 {

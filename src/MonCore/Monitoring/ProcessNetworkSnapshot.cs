@@ -59,7 +59,12 @@ public sealed record ProcessNetworkFlowReading(
     long ReceivedBytes,
     long SentBytes,
     double? ReceiveBytesPerSecond,
-    double? SendBytesPerSecond);
+    double? SendBytesPerSecond)
+{
+    /// <summary>Collector-generation-local counter identity for a flow that may reuse an expired endpoint pair.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public long CounterEpoch { get; init; }
+}
 
 /// <summary>A delayed, provisional event-time window. QPC timestamps use <see cref="Frequency"/> ticks per second.</summary>
 public sealed record ProcessNetworkSnapshot(

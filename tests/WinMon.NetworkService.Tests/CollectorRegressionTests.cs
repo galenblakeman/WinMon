@@ -8,6 +8,79 @@ namespace WinMon.NetworkService.Tests;
 [TestFixture]
 public sealed class CollectorRegressionTests
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task CreationBoundaryEventDoesNotSuppressTheFirstValidPacket(bool reusedPid)
+    {
+        await using var f = new CollectorRuntimeFixture();
+        if (reusedPid)
+        {
+            f.Native.OwnerRead = pid => new(pid, Birth(1), "unprovisioned");
+            Assert.That(f.Register(), Is.False);
+            f.Clock.At(3);
+        }
+        f.Native.OwnerRead = pid => new(pid, Birth(2), Owner);
+        f.Queue.Lifecycle(true, 42, Tick(2));
+        f.Queue.Network(42, Tick(2) + 1, 17, false);
+        f.Queue.Batch();
+
+        var snapshot = f.Collector.Snapshot(Owner);
+        Assert.That(snapshot.Processes.Single().ReceivedBytes, Is.EqualTo(17));
+        Assert.That(snapshot.IncompleteReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
+    }
+
+    [Test]
+    public async Task TemporaryCreationQueryFailurePreservesTotalsWhenTheSameLifetimeIsVerified()
+    {
+        await using var f = new CollectorRuntimeFixture();
+        Assert.That(f.Register(), Is.True);
+        f.Queue.Network(42, Tick(2), 11, false);
+        f.Queue.Batch();
+
+        f.Native.CreationRead = _ => null;
+        f.Native.OwnerRead = _ => null;
+        f.Native.FailedCreationStatus = ProcessCreationStatus.Unknown;
+        f.Reconcile();
+        f.Queue.Network(42, Tick(5), 13, false);
+        f.Queue.Batch();
+        Assert.That(f.Collector.Snapshot(Owner).Processes.Single().ReceivedBytes, Is.EqualTo(11));
+
+        f.Clock.At(12);
+        f.Native.CreationRead = _ => Birth(1);
+        f.Reconcile();
+        f.Queue.Network(42, Tick(11), 17, false);
+        f.Queue.Batch();
+
+        var snapshot = f.Collector.Snapshot(Owner);
+        Assert.That(snapshot.Processes.Single().ReceivedBytes, Is.EqualTo(28));
+        Assert.That(snapshot.IncompleteReasons.HasFlag(ProcessNetworkIncompleteReason.AmbiguousLifetime), Is.True);
+    }
+
+    [Test]
+    public async Task PendingVerificationDoesNotAttributeAnInterveningLifetimeToEitherKnownOwner()
+    {
+        await using var f = new CollectorRuntimeFixture();
+        Assert.That(f.Register(), Is.True);
+        f.Native.CreationRead = _ => null;
+        f.Native.OwnerRead = _ => null;
+        f.Native.FailedCreationStatus = ProcessCreationStatus.Unknown;
+        f.Reconcile();
+
+        f.Queue.Lifecycle(false, 42, Tick(6));
+        f.Queue.Network(42, Tick(2), 11, false);
+        f.Queue.Network(42, Tick(5), 13, false);
+        f.Queue.Batch();
+
+        f.Clock.At(12);
+        f.Native.CreationRead = _ => Birth(7);
+        f.Native.OwnerRead = pid => new(pid, Birth(7), Other);
+        f.Queue.Network(42, Tick(8), 17, false);
+        f.Queue.Batch();
+
+        Assert.That(f.Collector.Snapshot(Owner).Processes.Single().ReceivedBytes, Is.EqualTo(11));
+        Assert.That(f.Collector.Snapshot(Other).Processes.Single().ReceivedBytes, Is.EqualTo(17));
+    }
+
     [TestCase("missing")]
     [TestCase("reconcile-reuse")]
     [TestCase("packet-reuse")]

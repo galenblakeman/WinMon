@@ -82,10 +82,12 @@ internal sealed class CollectorRuntimeFixture : IAsyncDisposable
     internal readonly EtwCallbackFixture Queue;
     internal readonly CollectorOwnershipState State;
     internal readonly Action Reconcile;
+    internal int EventsLost;
+    internal int LossReads;
 
     internal CollectorRuntimeFixture(bool source = true, bool ledger = true)
     {
-        Collector = new([Owner, Other], Native, Clock);
+        Collector = new([Owner, Other], Native, Clock, () => { LossReads++; return EventsLost; });
         Queue = new(Collector);
         State = new(Collector, CollectorTestClock.Epoch, offset: 0, attachLedger: ledger);
         Reconcile = typeof(EtwNetworkCollector).GetMethod("Reconcile", BindingFlags.NonPublic | BindingFlags.Instance)!
@@ -111,16 +113,18 @@ internal sealed class CollectorRuntimeFixture : IAsyncDisposable
         internal Func<int, ProcessOwner?> OwnerRead = pid => new(pid, Birth(1), Owner);
         internal Func<int, long?> CreationRead = _ => Birth(1);
         internal long FailedCreationValue;
+        internal ProcessCreationStatus FailedCreationStatus = ProcessCreationStatus.Gone;
         internal readonly List<string> Reads = [];
         internal Action? OnOwner, OnCreation;
         public bool TryRead(int pid, out ProcessOwner owner)
         {
             Reads.Add("owner:" + pid); OnOwner?.Invoke(); owner = OwnerRead(pid)!; return owner is not null;
         }
-        public bool TryReadCreation(int pid, out long creation)
+        public ProcessCreationStatus ReadCreation(int pid, out long creation)
         {
             Reads.Add("creation:" + pid); OnCreation?.Invoke(); var read = CreationRead(pid);
-            creation = read ?? FailedCreationValue; return read.HasValue;
+            creation = read ?? FailedCreationValue;
+            return read.HasValue ? ProcessCreationStatus.Running : FailedCreationStatus;
         }
     }
 }

@@ -29,6 +29,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     private readonly IProcessOwnerProbe _processOwners;
     // Null keeps production QPC reads on the original hot path, without virtual dispatch per packet.
     private readonly TimeProvider? _timeProvider;
+    private readonly Func<int>? _readEventsLost;
 
     private readonly Channel<CollectorEvent> _events = Channel.CreateBounded<CollectorEvent>(
         new BoundedChannelOptions(MaximumEvents)
@@ -67,7 +68,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         : this(allowedSids, processOwners, TimeProvider.System) { }
 
     internal EtwNetworkCollector(IReadOnlyCollection<string> allowedSids, IProcessOwnerProbe processOwners,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider, Func<int>? readEventsLost = null)
     {
         ArgumentNullException.ThrowIfNull(allowedSids);
         _allowedSids = new HashSet<string>(allowedSids.Where(sid => !string.IsNullOrWhiteSpace(sid)),
@@ -79,6 +80,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         if (timeProvider.TimestampFrequency != Stopwatch.Frequency)
             throw new ArgumentException("The collector clock must use Stopwatch timestamp units.", nameof(timeProvider));
         _timeProvider = ReferenceEquals(timeProvider, TimeProvider.System) ? null : timeProvider;
+        _readEventsLost = readEventsLost;
     }
 
     internal string? SessionName { get; private set; }
@@ -170,7 +172,6 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             if (Failed || _ledger is null || _source is null) return Unavailable();
             var now = Timestamp();
             DrainPendingQuality(now);
-            _ledger.ReportLoss(_session?.EventsLost ?? 0, now);
             var snapshot = (ownerSid is null ? _ledger.SnapshotAllProcesses(now) : _ledger.Snapshot(ownerSid, now)) with
             {
                 DroppedEvents = Interlocked.Read(ref _droppedEvents)
@@ -328,6 +329,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     private void Process(CollectorEvent item, NetworkTrafficLedger ledger)
     {
         DrainPendingQuality(Timestamp());
+        if (item.EventQpc < ledger.EarliestEventQpc) return;
         switch (item.Kind)
         {
             case CollectorEventKind.Start:
@@ -336,8 +338,13 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             case CollectorEventKind.Stop:
                 if (_owners.TryGetValue(item.ProcessId, out var current) && item.EventQpc > current.StartedQpc)
                 {
-                    ledger.End(item.ProcessId, item.EventQpc);
-                    _owners.Remove(item.ProcessId);
+                    if (current.VerificationPending)
+                        EndInferredLifetime(item.ProcessId, item.EventQpc);
+                    else
+                    {
+                        ledger.End(item.ProcessId, item.EventQpc);
+                        _owners.Remove(item.ProcessId);
+                    }
                 }
 
                 break;
@@ -357,7 +364,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         // A closed lifetime is safe for a delayed packet even when the PID has been reused.
         if (_ledger!.HasExitedLifetime(processId, eventQpc)) return true;
         if (_owners.TryGetValue(processId, out var cached) && eventQpc > cached.StartedQpc &&
-            eventQpc <= cached.ValidThroughQpc)
+            (eventQpc < cached.ValidThroughQpc || (!cached.VerificationPending && eventQpc == cached.ValidThroughQpc)))
             return true;
         if (_rejectedUntil.TryGetValue(processId, out var rejected))
         {
@@ -369,7 +376,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
 
             // Another account's process keeps its owner, so only PID reuse can change the verdict.
             if (rejected.OtherOwnerCreationTicks != 0 &&
-                _processOwners.TryReadCreation(processId, out var creation) &&
+                _processOwners.ReadCreation(processId, out var creation) == ProcessCreationStatus.Running &&
                 creation == rejected.OtherOwnerCreationTicks)
             {
                 _rejectedUntil[processId] = rejected with { UntilQpc = checked(verifiedQpc + Stopwatch.Frequency) };
@@ -385,9 +392,10 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     {
         // A process's token user never changes, so a known lifetime only needs its creation time rechecked.
         if (_ledger is not null && _owners.TryGetValue(processId, out var known) && eventQpc > known.StartedQpc &&
-            _processOwners.TryReadCreation(processId, out var knownCreation) && knownCreation == known.CreationTicks)
+            _processOwners.ReadCreation(processId, out var knownCreation) == ProcessCreationStatus.Running &&
+            knownCreation == known.CreationTicks)
         {
-            _owners[processId] = known with { ValidThroughQpc = verifiedQpc };
+            RefreshOwner(processId, known, verifiedQpc);
             return true;
         }
 
@@ -399,6 +407,8 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         if (TryRefreshKnownOwner(processId, eventQpc, verifiedQpc)) return true;
         if (_ledger is null || !_processOwners.TryRead(processId, out var owner))
         {
+            if (_owners.TryGetValue(processId, out var cached))
+                _owners[processId] = cached with { VerificationPending = true };
             Reject(processId, verifiedQpc, true);
             var retained = _ledger?.HasExitedLifetime(processId, eventQpc) == true;
             // A failed startup/process probe is not evidence that any traffic was missed.
@@ -408,11 +418,17 @@ internal sealed class EtwNetworkCollector : INetworkCollector
 
         var createdQpc = ToSessionQpc(DateTime.FromFileTimeUtc(owner.CreationTicks));
         var mayCollectOwner = eventQpc >= _allProcessesSince || _allowedSids.Contains(owner.Sid);
-        if (!mayCollectOwner || eventQpc <= createdQpc)
+        if (!mayCollectOwner)
         {
-            // Only an owner verdict is stable for the lifetime; an event before creation says nothing about it.
-            Reject(processId, verifiedQpc,
-                otherOwnerCreationTicks: _allProcessesSince == long.MaxValue && !mayCollectOwner ? owner.CreationTicks : 0);
+            if (_allProcessesSince == long.MaxValue)
+                Reject(processId, verifiedQpc, otherOwnerCreationTicks: owner.CreationTicks);
+            return _ledger.HasExitedLifetime(processId, eventQpc);
+        }
+
+        // Fresh owner evidence invalidates older rejections even when this event is too early.
+        if (eventQpc <= createdQpc)
+        {
+            _rejectedUntil.Remove(processId);
             return _ledger.HasExitedLifetime(processId, eventQpc);
         }
 
@@ -420,7 +436,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         {
             if (previous.CreationTicks == owner.CreationTicks)
             {
-                _owners[processId] = previous with { ValidThroughQpc = verifiedQpc };
+                RefreshOwner(processId, previous, verifiedQpc);
                 return true;
             }
 
@@ -460,6 +476,12 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             SignalIncomplete(ProcessNetworkIncompleteReason.AmbiguousLifetime);
     }
 
+    private void RefreshOwner(int processId, OwnerCache owner, long verifiedQpc)
+    {
+        _owners[processId] = owner with { ValidThroughQpc = verifiedQpc, VerificationPending = false };
+        if (owner.VerificationPending) _rejectedUntil.Remove(processId);
+    }
+
     private void Reconcile()
     {
         lock (_gate)
@@ -477,19 +499,36 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             }
 
             DrainPendingQuality(nowQpc);
-            _ledger.ReportLoss(_session?.EventsLost ?? 0, nowQpc);
+            // TraceEvent exposes the Windows unsigned loss counter as an int.
+            var lost = unchecked((uint)(_readEventsLost?.Invoke() ?? _session?.EventsLost ?? 0));
+            if (_ledger.ReportLoss(lost, nowQpc))
+            {
+                _owners.Clear();
+                _rejectedUntil.Clear();
+            }
             foreach (var processId in _owners.Keys.ToArray())
             {
-                if (!_processOwners.TryReadCreation(processId, out var creationTicks))
+                var status = _processOwners.ReadCreation(processId, out var creationTicks);
+                if (status == ProcessCreationStatus.Gone)
                 {
                     EndInferredLifetime(processId, nowQpc);
                     continue;
                 }
 
-                var createdQpc = ToSessionQpc(DateTime.FromFileTimeUtc(creationTicks));
-                if (_owners[processId].CreationTicks == creationTicks)
+                var owner = _owners[processId];
+                if (status == ProcessCreationStatus.Unknown)
                 {
-                    _owners[processId] = _owners[processId] with { ValidThroughQpc = nowQpc };
+                    // A query error leaves the lifetime open for re-verification at the old trusted boundary.
+                    _owners[processId] = owner with { VerificationPending = true };
+                    if (nowQpc > owner.ValidThroughQpc)
+                        SignalIncomplete(ProcessNetworkIncompleteReason.AmbiguousLifetime);
+                    continue;
+                }
+
+                var createdQpc = ToSessionQpc(DateTime.FromFileTimeUtc(creationTicks));
+                if (owner.CreationTicks == creationTicks)
+                {
+                    RefreshOwner(processId, owner, nowQpc);
                     continue;
                 }
 
@@ -606,14 +645,15 @@ internal sealed class EtwNetworkCollector : INetworkCollector
 
     internal interface IProcessOwnerProbe
     {
-        bool TryReadCreation(int processId, out long creationTicks);
+        ProcessCreationStatus ReadCreation(int processId, out long creationTicks);
         bool TryRead(int processId, out ProcessOwner owner);
     }
 
     private sealed class NativeProcessOwners : IProcessOwnerProbe
     {
         internal static NativeProcessOwners Instance { get; } = new();
-        public bool TryReadCreation(int processId, out long creationTicks) => ProcessOwnerProbe.TryReadCreation(processId, out creationTicks);
+        public ProcessCreationStatus ReadCreation(int processId, out long creationTicks) =>
+            ProcessOwnerProbe.ReadCreation(processId, out creationTicks);
         public bool TryRead(int processId, out ProcessOwner owner) => ProcessOwnerProbe.TryRead(processId, out owner);
     }
 
@@ -636,7 +676,8 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         IPAddress? RemoteAddress = null,
         int RemotePort = 0);
 
-    private readonly record struct OwnerCache(long CreationTicks, long StartedQpc, long ValidThroughQpc);
+    private readonly record struct OwnerCache(long CreationTicks, long StartedQpc, long ValidThroughQpc,
+        bool VerificationPending = false);
 
     private readonly record struct RejectedOwner(long UntilQpc, bool Unknown, long OtherOwnerCreationTicks);
 }

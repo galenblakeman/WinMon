@@ -7,6 +7,35 @@ namespace WinMon.NetworkService.Tests;
 [TestFixture]
 public sealed class CollectorSnapshotTests
 {
+    [Test]
+    public async Task SnapshotReadersShareReconciledLossAndAResetReverifiesExistingProcesses()
+    {
+        await using var f = new CollectorRuntimeFixture();
+        Assert.That(f.Register(), Is.True);
+        f.EventsLost = 3;
+        f.Reconcile();
+        var original = f.Collector.Snapshot(Owner);
+        Assert.That(f.Collector.SnapshotAllProcesses().EventsLost, Is.EqualTo(3));
+        Assert.That(f.LossReads, Is.EqualTo(1));
+
+        f.EventsLost = 1;
+        f.Clock.At(12);
+        f.Reconcile();
+        f.Clock.At(14);
+        f.Queue.Network(42, Tick(11), 13, false);
+        f.Queue.Network(42, Tick(13), 7, false);
+        f.Queue.Batch();
+
+        var restarted = f.Collector.Snapshot(Owner);
+        Assert.Multiple(() =>
+        {
+            Assert.That(f.LossReads, Is.EqualTo(2));
+            Assert.That(restarted.EventsLost, Is.EqualTo(1));
+            Assert.That(restarted.Generation, Is.Not.EqualTo(original.Generation));
+            Assert.That(restarted.Processes.Single().ReceivedBytes, Is.EqualTo(7));
+        });
+    }
+
     [TestCase("source")]
     [TestCase("ledger")]
     [TestCase("failed")]

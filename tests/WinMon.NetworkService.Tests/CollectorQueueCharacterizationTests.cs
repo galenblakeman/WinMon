@@ -138,7 +138,8 @@ public sealed class CollectorQueueCharacterizationTests
     {
         internal Action Read = () => throw new InvalidOperationException("Unexpected native probe");
         internal int Reads;
-        public bool TryReadCreation(int pid, out long creation) => throw new InvalidOperationException("Unexpected creation probe");
+        public ProcessCreationStatus ReadCreation(int pid, out long creation) =>
+            throw new InvalidOperationException("Unexpected creation probe");
         public bool TryRead(int pid, out ProcessOwner owner)
         {
             Reads++; Read(); owner = null!; return false;

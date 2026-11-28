@@ -10,14 +10,20 @@ internal static class ProcessOwnerProbe
 {
     private const uint ProcessQueryLimitedInformation = 0x1000;
     private const uint TokenQuery = 0x0008;
+    private const int ErrorInvalidParameter = 87;
 
-    internal static bool TryReadCreation(int processId, out long creationTicks)
+    internal static ProcessCreationStatus ReadCreation(int processId, out long creationTicks)
     {
         creationTicks = 0;
-        if (processId <= 0) return false;
+        if (processId <= 0) return ProcessCreationStatus.Gone;
         using var process = OpenProcess(ProcessQueryLimitedInformation, false, processId);
-        return !process.IsInvalid && GetProcessTimes(process, out creationTicks, out var exit, out _, out _) &&
-               exit == 0;
+        if (process.IsInvalid)
+            return Marshal.GetLastWin32Error() == ErrorInvalidParameter
+                ? ProcessCreationStatus.Gone
+                : ProcessCreationStatus.Unknown;
+        if (!GetProcessTimes(process, out creationTicks, out var exit, out _, out _))
+            return ProcessCreationStatus.Unknown;
+        return exit == 0 ? ProcessCreationStatus.Running : ProcessCreationStatus.Gone;
     }
 
     internal static bool TryRead(int processId, out ProcessOwner owner)
@@ -61,3 +67,10 @@ internal static class ProcessOwnerProbe
 }
 
 internal sealed record ProcessOwner(int ProcessId, long CreationTicks, string Sid);
+
+internal enum ProcessCreationStatus
+{
+    Unknown,
+    Running,
+    Gone
+}

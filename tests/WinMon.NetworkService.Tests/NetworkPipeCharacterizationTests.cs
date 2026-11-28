@@ -8,6 +8,39 @@ namespace WinMon.NetworkService.Tests;
 
 public sealed partial class NetworkPipeTests
 {
+    [Test]
+    [Category("Integration")]
+    public async Task RecycledFlowCountersAreSentOnlyToClientsThatCanRebaseThem()
+    {
+        var snapshot = EmptySnapshot() with
+        {
+            FlowTrafficSupported = true,
+            Processes = [new ProcessNetworkReading(42, 100, 30, 0, null, null)],
+            Flows =
+            [
+                new(42, 100, TransportProtocol.Tcp, "127.0.0.1:5000", "127.0.0.1:443", 10, 0, null, null),
+                new(42, 100, TransportProtocol.Tcp, "127.0.0.1:5001", "127.0.0.1:443", 20, 0, null, null)
+                { CounterEpoch = 7 }
+            ]
+        };
+        await using var server = new ServerScope([CurrentSid()], read: _ => snapshot);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var legacy = await server.ConnectAsync();
+        Assert.That((await ExchangeAsync(legacy, "subscribe", timeout.Token)).Status, Is.EqualTo("ok"));
+        var legacySnapshot = (await ExchangeAsync(legacy, "snapshot", timeout.Token)).Snapshot!;
+
+        await using var modern = new NetworkServiceClient(await server.ConnectAsync());
+        await modern.SubscribeAsync(timeout.Token);
+        var modernSnapshot = await modern.SnapshotAsync(timeout.Token);
+        Assert.Multiple(() =>
+        {
+            Assert.That(legacySnapshot.Flows.Single().CounterEpoch, Is.Zero);
+            Assert.That(legacySnapshot.FlowQuality.HasFlag(ProcessNetworkQuality.Incomplete), Is.True);
+            Assert.That(legacySnapshot.Processes.Single().ReceivedBytes, Is.EqualTo(30));
+            Assert.That(modernSnapshot.Flows.Select(flow => flow.CounterEpoch), Is.EqualTo(new long[] { 0, 7 }));
+        });
+    }
+
     [TestCase("same", 1, 2, 3)]
     [TestCase("change", 1, 1, 2)]
     [TestCase("return", 1, 1, 1)]

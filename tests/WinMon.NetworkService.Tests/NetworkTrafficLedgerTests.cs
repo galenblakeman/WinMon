@@ -13,6 +13,32 @@ public sealed class NetworkTrafficLedgerTests
     private const string Owner = "S-1-5-21-owner";
 
     [Test]
+    public void IdleFlowsFreeCapacityAndReusedEndpointsGetNewCounters()
+    {
+        var ledger = NewLedger();
+        Assert.That(ledger.Register(42, 100, Owner, 0), Is.True);
+        for (var port = 1; port <= 8192; port++)
+            Assert.That(ledger.Add(42, 10, 10, false, 1, TransportProtocol.Tcp,
+                $"127.0.0.1:{port}", "127.0.0.1:443"), Is.True);
+        var first = ledger.Snapshot(Owner, 310);
+        Assert.That(first.Flows, Has.Count.EqualTo(8192), "Oldest retained second is inclusive.");
+        Assert.That(ledger.Add(42, 315, 315, false, 2, TransportProtocol.Tcp, "127.0.0.1:2", "127.0.0.1:443"), Is.True);
+        Assert.That(ledger.Snapshot(Owner, 320).Flows.Single().LocalEndpoint, Is.EqualTo("127.0.0.1:2"));
+        Assert.That(ledger.Add(42, 321, 321, false, 3, TransportProtocol.Tcp, "127.0.0.1:1", "127.0.0.1:443"), Is.True);
+        Assert.That(ledger.Add(42, 322, 322, false, 4, TransportProtocol.Tcp, "127.0.0.1:8193", "127.0.0.1:443"), Is.True);
+
+        var current = ledger.Snapshot(Owner, 330);
+        Assert.Multiple(() =>
+        {
+            Assert.That(current.Flows, Has.Count.EqualTo(3));
+            Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:1").CounterEpoch, Is.Positive);
+            Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:2").ReceivedBytes, Is.EqualTo(3));
+            Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:8193").ReceivedBytes, Is.EqualTo(4));
+            Assert.That(current.Processes.Single().ReceivedBytes, Is.EqualTo(8201));
+        });
+    }
+
+    [Test]
     public void AllProcessesSnapshot_IncludesLocalSystemOnlyWithinTheCollectionScope()
     {
         var ledger = NewLedger();

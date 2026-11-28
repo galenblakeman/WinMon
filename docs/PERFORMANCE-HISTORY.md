@@ -1,5 +1,20 @@
 # WinMon performance history
 
+## Network service flow reclamation (November 28, 2026)
+
+A Release harness compared the pre-fix ledger with the updated ledger on .NET 10.0.15. Each run fed a single long-lived process 256 new endpoint pairs per simulated second and took one snapshot per second for 120 seconds. Four alternating before-and-after pairs each warmed up once and measured six trials. Times are medians across 24 trials per build.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Aggregate bytes accounted | 30,720 | 30,720 |
+| Latest second's endpoint pairs visible | 0 of 256 | 256 of 256 |
+| Endpoint pairs in final snapshot | 8,192 | 7,936 |
+| Time for 120 snapshots | 175.10 ms | 227.27 ms |
+| Time for events and snapshots | 179.82 ms | 233.74 ms |
+| Allocated bytes per trial | 130,416,656 | 141,526,048 |
+
+The old ledger filled up and emitted stale rows with empty traffic buckets. The new ledger continues building current rows, including rate calculations, as endpoints age out. In the existing 40,000-event fixture with no expired flows, the ledger median was 8.66 → 9.09 ms across four measured trials per build. Allocations rose by 131,072 B, or 16 B per flow and corresponding snapshot row for the counter epoch. The pre-reclamation wire payload stayed at 1,622,505 B because zero epochs are omitted. Raw results are under `artifacts/network-service-audit/`. Neither harness measured native ETW or end-to-end pipe latency.
+
 ## Sampling backlog and network trend rendering (November 28, 2026)
 
 An isolated Release harness ran four alternating baseline and candidate pairs with tiered compilation disabled. The sampling comparison used the original queue from `5a5c8e7`. The chart comparison used the pre-refactor chart from `d50be01`. The candidate was `c82f395`.

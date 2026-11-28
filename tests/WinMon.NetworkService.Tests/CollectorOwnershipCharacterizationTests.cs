@@ -22,13 +22,13 @@ public sealed class CollectorOwnershipCharacterizationTests
         internal readonly List<string> Calls = [];
         internal Exception? CreationError, OwnerError;
         internal long FailedCreationValue;
-        public bool TryReadCreation(int pid, out long creation)
+        public ProcessCreationStatus ReadCreation(int pid, out long creation)
         {
             Calls.Add("creation:" + pid);
             if (CreationError is not null) throw CreationError;
             var result = Creation(pid);
             creation = result ?? FailedCreationValue;
-            return result.HasValue;
+            return result.HasValue ? ProcessCreationStatus.Running : ProcessCreationStatus.Gone;
         }
         public bool TryRead(int pid, out ProcessOwner owner)
         {
@@ -162,7 +162,7 @@ public sealed class CollectorOwnershipCharacterizationTests
         {
             Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "owner:42" }));
             Assert.That(f.State.Cached(42), Is.EqualTo(expected ? new CachedOwner(Birth, Created, Created + 10) : null));
-            Assert.That(f.State.Rejected(42), Is.EqualTo(expected ? null : new RejectedOwner(Created + 10 + Stopwatch.Frequency, false, 0)));
+            Assert.That(f.State.Rejected(42), Is.Null);
             Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
         });
     }

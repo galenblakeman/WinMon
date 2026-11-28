@@ -155,7 +155,7 @@ public sealed class NetworkServiceClient : INetworkTrafficConnection
                                                (!double.IsFinite(send) || send < 0))) ||
             snapshot.Flows.Any(flow => flow is null || flow.ProcessId <= 0 || flow.CreationTicks <= 0 ||
                                        !Enum.IsDefined(flow.Protocol) || !ValidFlowEndpoints(flow) ||
-                                       flow.ReceivedBytes < 0 || flow.SentBytes < 0 ||
+                                       flow.ReceivedBytes < 0 || flow.SentBytes < 0 || flow.CounterEpoch < 0 ||
                                        (flow.ReceiveBytesPerSecond is { } receive &&
                                         (!double.IsFinite(receive) || receive < 0)) ||
                                        (flow.SendBytesPerSecond is { } send &&
@@ -180,7 +180,8 @@ public sealed class NetworkServiceClient : INetworkTrafficConnection
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromSeconds(10));
             await NetworkServiceProtocol.WriteAsync(_pipe,
-                    new NetworkServiceRequest(NetworkServiceProtocol.Version, operation), timeout.Token)
+                    new NetworkServiceRequest(NetworkServiceProtocol.Version, operation)
+                    { SupportsFlowCounterEpochs = operation == "snapshot" }, timeout.Token)
                 .ConfigureAwait(false);
             var response = await NetworkServiceProtocol.ReadAsync<NetworkServiceResponse>(_pipe, timeout.Token)
                 .ConfigureAwait(false);

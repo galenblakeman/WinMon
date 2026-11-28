@@ -23,6 +23,26 @@ public sealed class ProcessNetworkSessionTests
             $"127.0.0.1:{port}", received, sent, receiveRate, sendRate);
     }
 
+    [Test]
+    public void RecreatedFlowWithALargerRawCounterStartsANewBaseline()
+    {
+        var session = new ProcessNetworkSession();
+        var flows = Snapshot(1, 100, 100, 0) with { FlowTrafficSupported = true, Flows = [Flow(100, 0)] };
+        session.Add(flows, 100);
+        session.Add(flows with { Sequence = 2, TimestampQpc = 110, Flows = [Flow(125, 0)] }, 110);
+        var recreated = session.Add(flows with
+        {
+            Sequence = 3, TimestampQpc = 120, Flows = [Flow(200, 0) with { CounterEpoch = 1 }]
+        }, 120);
+        var later = session.Add(flows with
+        {
+            Sequence = 4, TimestampQpc = 130, Flows = [Flow(207, 0) with { CounterEpoch = 1 }]
+        }, 130);
+
+        Assert.That(recreated.Flows.Single().ReceivedBytes, Is.EqualTo(25));
+        Assert.That(later.Flows.Single().ReceivedBytes, Is.EqualTo(32));
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void Add_OneFlowsBaselineDoesNotSuppressOtherFlows(bool resetCounter)
