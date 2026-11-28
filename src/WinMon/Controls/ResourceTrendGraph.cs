@@ -93,16 +93,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
     private void DrawPrimarySeries(DrawingContext drawing, (ResourceTrendBucket Bucket, ResourceTrendValue? Value)[] values,
         Rect bounds, int width, double maximum, Brush accent)
     {
-        var columns = new TrendColumn?[width + 1];
-        ResourceTrendBucket? previous = null;
-        foreach (var (bucket, value) in values)
-        {
-            var x = Column(bucket.StartUtc, bounds, width);
-            var item = columns[x];
-            var breaks = value!.IsBreak || (previous is not null && bucket.StartUtc - previous.StartUtc > TimeSpan.FromMinutes(1));
-            columns[x] = item is null ? TrendColumn.From(value, breaks) : item.Value.Add(value, breaks);
-            previous = bucket;
-        }
+        var columns = BinColumns(values, bounds, width);
         var wash = SystemParameters.HighContrast ? null : new SolidColorBrush(Color.FromArgb(56,
             accent is SolidColorBrush solid ? solid.Color.R : (byte)30,
             accent is SolidColorBrush colored ? colored.Color.G : (byte)144,
@@ -234,16 +225,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
     private void DrawBinnedLine(DrawingContext drawing, (ResourceTrendBucket Bucket, ResourceTrendValue? Value)[] values,
         Rect bounds, int width, double maximum, Brush brush)
     {
-        var columns = new TrendColumn?[width + 1];
-        ResourceTrendBucket? previous = null;
-        foreach (var (bucket, value) in values)
-        {
-            var column = Column(bucket.StartUtc, bounds, width);
-            var prior = columns[column];
-            var breaks = value!.IsBreak || (previous is not null && bucket.StartUtc - previous.StartUtc > TimeSpan.FromMinutes(1));
-            columns[column] = prior?.Add(value, breaks) ?? TrendColumn.From(value, breaks);
-            previous = bucket;
-        }
+        var columns = BinColumns(values, bounds, width);
         var line = new StreamGeometry();
         using (var context = line.Open())
         {
@@ -265,6 +247,20 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         if (line.CanFreeze) line.Freeze();
         var pen = new Pen(brush, 1.2) { DashStyle = DashStyles.Dot };
         drawing.DrawGeometry(null, pen, line);
+    }
+
+    private TrendColumn?[] BinColumns((ResourceTrendBucket Bucket, ResourceTrendValue? Value)[] values, Rect bounds, int width)
+    {
+        var columns = new TrendColumn?[width + 1];
+        ResourceTrendBucket? previous = null;
+        foreach (var (bucket, value) in values)
+        {
+            var column = Column(bucket.StartUtc, bounds, width);
+            var breaks = value!.IsBreak || (previous is not null && bucket.StartUtc - previous.StartUtc > TimeSpan.FromMinutes(1));
+            columns[column] = columns[column]?.Add(value, breaks) ?? TrendColumn.From(value, breaks);
+            previous = bucket;
+        }
+        return columns;
     }
 
     private ResourceTrendValue? Value(ResourceTrendBucket bucket) => Value(bucket, _metric);
