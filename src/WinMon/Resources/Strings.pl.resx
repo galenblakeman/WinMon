@@ -1801,6 +1801,7 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="ExportServiceNote" xml:space="preserve"><value>Zachowane obserwacje usług. Usługi współdzielone powtarzają metryki hosta; nie należy ich sumować. Procesy robocze są pomijane.</value></data>
   <data name="ExportConnectionNote" xml:space="preserve"><value>Zachowane punkty końcowe TCP/UDP i ich właściciele. Bez liczników ruchu dla pojedynczych połączeń. Dostępność jest zapisywana dla każdej rodziny adresów.</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>Monitorowanie ruchu jest wyłączone</value></data>
+  <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>Ukryj komunikat o konfiguracji monitorowania ruchu</value></data>
   <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>Sprawdź szybkość pobierania i wysyłania dla każdej aplikacji.</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>Przechwyć, gdy odczyt przekroczy tę wartość ({0}).</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>Liczba kolejnych sekund powyżej progu, po których może nastąpić przechwycenie.</value></data>
@@ -2292,6 +2293,7 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Nie wykryto kanałów wentylatorów ani pomp dostępnych do wyboru.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Brak monitorowanego GPU. Wybierz GPU w sekcji {0}.</value></data>
   <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Czujniki sprzętowe są wyłączone</value></data>
+  <data name="DismissSensorSetupBanner" xml:space="preserve"><value>Ukryj komunikat o konfiguracji czujników sprzętowych</value></data>
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Wyświetl temperaturę procesora na tym wykresie.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Włącz czujniki</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Otwórz ustawienia czujników sprzętowych</value></data>

@@ -4,6 +4,6 @@ Replace the small footer hyperlink with a setup strip directly below the filters
 
 Keep the existing visibility rules: show only in supported desktop builds while monitoring is disabled and the view is live. Enabled monitoring, Capture history and Store builds reclaim the space. Collection recovery and setup progress continue to use the existing Network settings flow.
 
-The strip is 24 DIPs tall when the status and benefit fit on one line. The text wraps on narrower layouts and grows the strip while the 20-DIP button stays centered on the right. The button has a localized accessible name and help text and an inset keyboard focus outline.
+The strip has 4-DIP gaps above and below and is 28 DIPs tall when the status and benefit fit on one line. The text wraps on narrower layouts and grows the strip while the 24-DIP Enable and dismiss buttons stay centered on the right. Both buttons have localized accessible names and visible keyboard focus.
 
-The strip landed in ConnectionsView, with localized labels and the user's theme accent. Connections smoke checks the compact layout and wrapping. Setup progress appears in Process traffic settings.
+The strip landed in ConnectionsView, with localized labels and the user's theme accent. Connections smoke checks the compact layout and wrapping. Dismissal persists independently of the sensor banner and returns keyboard focus to the Connections search field. Setup remains available in Process traffic settings.

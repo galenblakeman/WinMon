@@ -1801,6 +1801,7 @@ GPU {11} · {12}
   <data name="ExportServiceNote" xml:space="preserve"><value>Сохранённые наблюдения служб. Общие службы повторяют показатели хоста; не суммируйте их. Рабочие процессы исключены.</value></data>
   <data name="ExportConnectionNote" xml:space="preserve"><value>Сохранённые конечные точки TCP/UDP и владельцы. Без счётчиков трафика отдельных соединений. Доступность записывается для каждого семейства адресов.</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>Мониторинг трафика отключён</value></data>
+  <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>Скрыть предложение настроить мониторинг трафика</value></data>
   <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>Просматривайте скорость загрузки и отправки для каждого приложения.</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>Создавать снимок, когда показание превышает это значение ({0}).</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>Число последовательных секунд выше порога, после которых может сработать снимок.</value></data>
@@ -2292,6 +2293,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Не обнаружено доступных для выбора каналов вентиляторов или помп.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>ГП не отслеживается. Выберите ГП в разделе «{0}».</value></data>
   <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Аппаратные датчики отключены</value></data>
+  <data name="DismissSensorSetupBanner" xml:space="preserve"><value>Скрыть предложение настроить аппаратные датчики</value></data>
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Показывайте температуру процессора на этом графике.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Включить датчики</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Открыть настройки аппаратных датчиков</value></data>

@@ -246,8 +246,14 @@ public sealed record MonitorPreferences
     /// <summary>Collect network send and receive throughput for individual processes when the optional service is active.</summary>
     public bool ProcessNetworkMonitoringEnabled { get; init; }
 
+    /// <summary>Hide the setup prompt in Connections.</summary>
+    public bool TrafficSetupBannerDismissed { get; init; }
+
     /// <summary>Read CPU temperature from the optional local sensor service; disabled unless the user enables it.</summary>
     public bool CpuTemperatureMonitoringEnabled { get; init; }
+
+    /// <summary>Hide the setup prompt above the live CPU chart.</summary>
+    public bool SensorSetupBannerDismissed { get; init; }
 
     internal bool TemperatureChartsEnabled => CpuTemperatureMonitoringEnabled && WinMon.Monitoring.SensorSetupBroker.Supported;
 

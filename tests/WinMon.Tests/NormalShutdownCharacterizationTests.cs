@@ -457,6 +457,37 @@ public sealed class NormalShutdownCharacterizationTests
         Assert.That(saved.Top, Is.EqualTo(67));
     }
 
+#if !WINMON_STORE
+    [TestCase(true)]
+    [TestCase(false)]
+    public void DismissingOneSetupBannerHidesItAndSavesOnlyThatDismissal(bool dismissSensors)
+    {
+        LoadWithoutSampling(_window);
+        _window.ConnectionsTab.IsChecked = true;
+        _window.Preferences = _window.Preferences with { ResourceChartType = Preferences.ResourceChartType.Focus };
+        _window.RefreshVisiblePresentation();
+        Assert.That(_window.SensorSetupBanner.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(_window.ConnectionView.TrafficPrompt.Visibility, Is.EqualTo(Visibility.Visible));
+
+        var dismiss = dismissSensors ? _window.DismissSensorSetupButton : _window.ConnectionView.DismissTrafficSetupButton;
+        dismiss.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.That(_window.SensorSetupBanner.Visibility, Is.EqualTo(dismissSensors ? Visibility.Collapsed : Visibility.Visible));
+        Assert.That(_window.ConnectionView.TrafficPrompt.Visibility, Is.EqualTo(dismissSensors ? Visibility.Visible : Visibility.Collapsed));
+        _window.RefreshVisiblePresentation();
+        Assert.That(_window.SensorSetupBanner.Visibility, Is.EqualTo(dismissSensors ? Visibility.Collapsed : Visibility.Visible));
+        Assert.That(_window.ConnectionView.TrafficPrompt.Visibility, Is.EqualTo(dismissSensors ? Visibility.Visible : Visibility.Collapsed));
+
+        CloseAfterCheckpoint();
+
+        var restored = Complete(new Preferences.PreferenceStore(SettingsPath).LoadAsync());
+        Assert.Multiple(() =>
+        {
+            Assert.That(restored.SensorSetupBannerDismissed, Is.EqualTo(dismissSensors));
+            Assert.That(restored.TrafficSetupBannerDismissed, Is.EqualTo(!dismissSensors));
+        });
+    }
+#endif
+
     private void SetCloseField(string name, object? value) =>
         (typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new AssertionException("Missing close state boundary: " + name)).SetValue(_window, value);

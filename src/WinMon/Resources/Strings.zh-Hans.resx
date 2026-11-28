@@ -1801,6 +1801,7 @@ Windows 健康状态：{2}</value>
   <data name="ExportServiceNote" xml:space="preserve"><value>保留的服务观测记录。共享服务会重复主机指标，请勿求和。不包含工作进程。</value></data>
   <data name="ExportConnectionNote" xml:space="preserve"><value>保留的 TCP/UDP 端点及所属进程。不包含每个连接的流量计数器。按地址族记录可用性。</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>流量监控已关闭</value></data>
+  <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>关闭流量监控设置横幅</value></data>
   <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>查看每个应用的下载和上传速率。</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>当读数超过此值时捕获（{0}）。</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>读数连续超过阈值多少秒后才可触发捕获。</value></data>
@@ -2292,6 +2293,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>未检测到可选的风扇或水泵通道。</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>当前没有受监控的 GPU。请在“{0}”中选择 GPU。</value></data>
   <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>硬件传感器已关闭</value></data>
+  <data name="DismissSensorSetupBanner" xml:space="preserve"><value>关闭硬件传感器设置横幅</value></data>
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>在此图表上显示 CPU 温度。</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>启用传感器</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>打开硬件传感器设置</value></data>

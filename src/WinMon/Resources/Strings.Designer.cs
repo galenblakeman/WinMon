@@ -454,6 +454,8 @@ public static partial class Strings
     public static string DiskMonitoring => Get(nameof(DiskMonitoring));
     public static string DiskRateSuffix => Get(nameof(DiskRateSuffix));
     public static string Dismiss => Get(nameof(Dismiss));
+    public static string DismissSensorSetupBanner => Get(nameof(DismissSensorSetupBanner));
+    public static string DismissTrafficSetupBanner => Get(nameof(DismissTrafficSetupBanner));
     public static string Dormant => Get(nameof(Dormant));
     public static string Down => Get(nameof(Down));
     public static string DownloadingUpdate => Get(nameof(DownloadingUpdate));

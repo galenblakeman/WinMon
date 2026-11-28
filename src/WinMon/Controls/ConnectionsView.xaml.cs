@@ -73,6 +73,7 @@ public partial class ConnectionsView
     internal event Action<ConnectionListSettings>? SettingsChanged;
     internal event Action<string, string>? PropertiesRequested;
     internal event Action? TrafficSettingsRequested;
+    internal event Action? TrafficSetupDismissRequested;
     internal Func<ProcessUsage, bool>? CanShowInProcesses { get; set; }
 
     internal bool ActionsHidden
@@ -125,7 +126,8 @@ public partial class ConnectionsView
     internal void Update(NetworkConnectionsFrame? frame, IReadOnlyList<ProcessUsage> processes, bool historical,
         ProcessNetworkFrame? network = null, bool networkEnabled = false,
         IReadOnlyList<ConnectionCapture>? history = null, ConnectionCapture? capture = null,
-        ConnectionTrafficTotals? trafficTotals = null, ProcessUsage? captureTrigger = null)
+        ConnectionTrafficTotals? trafficTotals = null, ProcessUsage? captureTrigger = null,
+        bool trafficSetupBannerDismissed = false)
     {
         _frame = frame;
         _processes = processes;
@@ -140,9 +142,16 @@ public partial class ConnectionsView
         _networkEnabled = networkEnabled;
         if (availabilityChanged || historicalChanged) Load(_settings);
         TopCount.IsEnabled = PinnedOnly.IsEnabled = !historical;
-        TrafficPrompt.Visibility = !networkEnabled && !historical && NetworkSetupBroker.Supported
+        var promptVisibility = !networkEnabled && !historical && NetworkSetupBroker.Supported &&
+                               !trafficSetupBannerDismissed
             ? Visibility.Visible
             : Visibility.Collapsed;
+        if (TrafficPrompt.Visibility != promptVisibility)
+        {
+            var moveFocus = TrafficPrompt.IsKeyboardFocusWithin;
+            TrafficPrompt.Visibility = promptVisibility;
+            if (moveFocus) Search.Focus();
+        }
         BuildNetworkMembers();
         ReceiveHeaderColumn.Width = networkEnabled ? new GridLength(80) : new GridLength(0);
         SendHeaderColumn.Width = networkEnabled ? new GridLength(80) : new GridLength(0);
@@ -309,6 +318,11 @@ public partial class ConnectionsView
     private void OnTrafficSettings(object sender, RoutedEventArgs e)
     {
         TrafficSettingsRequested?.Invoke();
+    }
+
+    private void OnDismissTrafficSetup(object sender, RoutedEventArgs e)
+    {
+        TrafficSetupDismissRequested?.Invoke();
     }
 
     private static bool IsTrafficSort(ConnectionSort sort)

@@ -1831,6 +1831,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ExportServiceNote" xml:space="preserve"><value>Retained service observations. Shared services repeat host metrics; do not sum them. Workers are excluded.</value></data>
   <data name="ExportConnectionNote" xml:space="preserve"><value>Retained TCP/UDP endpoints and owners. No per-connection traffic counters. Availability is recorded per address family.</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>Traffic monitoring is off</value></data>
+  <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>Dismiss traffic monitoring setup banner</value></data>
   <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>See download and upload rates for each app.</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>Capture when the reading exceeds this value ({0}).</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>Consecutive seconds above the threshold before a capture can fire.</value></data>
@@ -2329,6 +2330,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>No selectable fan or pump channels detected.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>No monitored GPU. Choose a GPU in {0}.</value></data>
   <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Hardware sensors are off</value></data>
+  <data name="DismissSensorSetupBanner" xml:space="preserve"><value>Dismiss hardware sensors setup banner</value></data>
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Show CPU temperature on this chart.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Enable sensors</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Open Hardware sensors settings</value></data>

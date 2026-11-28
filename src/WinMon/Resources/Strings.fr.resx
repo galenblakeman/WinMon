@@ -1810,6 +1810,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ExportServiceNote" xml:space="preserve"><value>Observations de services conservées. Les services partagés répètent les mesures de l’hôte ; ne pas les additionner. Les processus auxiliaires sont exclus.</value></data>
   <data name="ExportConnectionNote" xml:space="preserve"><value>Points de terminaison TCP/UDP et propriétaires conservés. Aucun compteur de trafic par connexion. Disponibilité indiquée par famille d’adresses.</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>Le suivi du trafic est désactivé</value></data>
+  <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>Masquer le message de configuration du suivi du trafic</value></data>
   <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>Consultez les débits de téléchargement et d’envoi de chaque application.</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>Capturer lorsque la mesure dépasse cette valeur ({0}).</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>Secondes consécutives au-dessus du seuil avant de pouvoir déclencher une capture.</value></data>
@@ -2304,6 +2305,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Aucun canal de ventilateur ou de pompe sélectionnable n’a été détecté.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Aucun GPU surveillé. Choisissez un GPU dans {0}.</value></data>
   <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Les capteurs matériels sont désactivés</value></data>
+  <data name="DismissSensorSetupBanner" xml:space="preserve"><value>Masquer le message de configuration des capteurs matériels</value></data>
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Affichez la température du processeur sur ce graphique.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Activer les capteurs</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Ouvrir les paramètres des capteurs matériels</value></data>

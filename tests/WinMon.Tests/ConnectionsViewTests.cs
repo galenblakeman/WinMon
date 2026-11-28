@@ -322,15 +322,20 @@ public sealed class ConnectionsViewTests
         }
 
         var button = view.EnableTrafficMonitoring;
+        var dismiss = view.DismissTrafficSetupButton;
         var origin = button.TranslatePoint(new Point(), view.TrafficPrompt);
+        var dismissOrigin = dismiss.TranslatePoint(new Point(), view.TrafficPrompt);
         Assert.Multiple(() =>
         {
-            Assert.That(button.ActualHeight, Is.EqualTo(20));
-            Assert.That(view.TrafficPrompt.ActualHeight, wraps ? Is.GreaterThan(24) : Is.EqualTo(24));
+            Assert.That(button.ActualHeight, Is.EqualTo(24));
+            Assert.That(view.TrafficPrompt.ActualHeight, wraps ? Is.GreaterThan(28) : Is.EqualTo(28));
             Assert.That(origin.X, Is.GreaterThanOrEqualTo(0));
             Assert.That(origin.Y, Is.GreaterThanOrEqualTo(0));
             Assert.That(origin.X + button.ActualWidth, Is.LessThanOrEqualTo(view.TrafficPrompt.ActualWidth));
             Assert.That(origin.Y + button.ActualHeight, Is.LessThanOrEqualTo(view.TrafficPrompt.ActualHeight));
+            Assert.That(dismissOrigin.X, Is.GreaterThanOrEqualTo(origin.X + button.ActualWidth));
+            Assert.That(dismissOrigin.X + dismiss.ActualWidth, Is.LessThanOrEqualTo(view.TrafficPrompt.ActualWidth));
+            Assert.That(AutomationProperties.GetName(dismiss), Is.EqualTo(Strings.DismissTrafficSetupBanner));
             Assert.That(Grid.GetRow(view.TrafficPrompt),
                 Is.LessThan(Grid.GetRow(view.HeaderScroller)));
             Assert.That(AutomationProperties.GetName(button),

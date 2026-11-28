@@ -1801,6 +1801,7 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="ExportServiceNote" xml:space="preserve"><value>Observações de serviços retidas. Serviços compartilhados repetem as métricas do host; não as some. Processos auxiliares são excluídos.</value></data>
   <data name="ExportConnectionNote" xml:space="preserve"><value>Pontos de extremidade TCP/UDP e proprietários retidos. Sem contadores de tráfego por conexão. A disponibilidade é registrada por família de endereços.</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>O monitoramento de tráfego está desativado</value></data>
+  <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>Ocultar o aviso de configuração do monitoramento de tráfego</value></data>
   <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>Veja as taxas de download e upload de cada aplicativo.</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>Capturar quando a leitura exceder este valor ({0}).</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>Segundos consecutivos acima do limite antes que uma captura possa ser acionada.</value></data>
@@ -2292,6 +2293,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Nenhum canal de ventoinha ou bomba disponível para seleção foi detectado.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Nenhuma GPU monitorada. Selecione uma GPU em {0}.</value></data>
   <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Os sensores de hardware estão desativados</value></data>
+  <data name="DismissSensorSetupBanner" xml:space="preserve"><value>Ocultar o aviso de configuração dos sensores de hardware</value></data>
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>Mostre a temperatura da CPU neste gráfico.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Ativar sensores</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Abrir configurações de sensores de hardware</value></data>

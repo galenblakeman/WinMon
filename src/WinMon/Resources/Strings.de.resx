@@ -1810,6 +1810,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="ExportServiceNote" xml:space="preserve"><value>Gespeicherte Dienstbeobachtungen. Gemeinsame Dienste wiederholen Host-Messwerte; nicht summieren. Arbeitsprozesse sind ausgeschlossen.</value></data>
   <data name="ExportConnectionNote" xml:space="preserve"><value>Gespeicherte TCP/UDP-Endpunkte und Besitzer. Keine Verkehrszähler pro Verbindung. Verfügbarkeit wird je Adressfamilie erfasst.</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>Die Datenverkehrsüberwachung ist aus</value></data>
+  <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>Hinweis zur Einrichtung der Datenverkehrsüberwachung ausblenden</value></data>
   <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>Sehen Sie die Download- und Uploadraten jeder App.</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>Aufzeichnen, wenn der Messwert diesen Wert überschreitet ({0}).</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>Aufeinanderfolgende Sekunden über dem Schwellenwert vor einer möglichen Aufzeichnung.</value></data>
@@ -2304,6 +2305,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="ExpandedFanNoChannels" xml:space="preserve"><value>Keine auswählbaren Lüfter- oder Pumpenkanäle erkannt.</value></data>
   <data name="ExpandedFanNoGpu" xml:space="preserve"><value>Keine überwachte GPU. Wählen Sie unter {0} eine GPU aus.</value></data>
   <data name="ChartHardwareSensorsOff" xml:space="preserve"><value>Hardwaresensoren sind deaktiviert</value></data>
+  <data name="DismissSensorSetupBanner" xml:space="preserve"><value>Hinweis zur Einrichtung der Hardwaresensoren ausblenden</value></data>
   <data name="ChartHardwareSensorsBenefit" xml:space="preserve"><value>CPU-Temperatur in diesem Diagramm anzeigen.</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Sensoren aktivieren</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Einstellungen für Hardwaresensoren öffnen</value></data>

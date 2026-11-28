@@ -28,6 +28,11 @@ public partial class MainWindow
             _lastSettingsSection = SettingsSection.ProcessTraffic;
             OnSettings(this, new RoutedEventArgs());
         };
+        ConnectionView.TrafficSetupDismissRequested += () =>
+        {
+            _preferences = _preferences with { TrafficSetupBannerDismissed = true };
+            RefreshConnections();
+        };
         ConnectionView.CanShowInProcesses = process =>
             (SelectedSample ?? Session.LatestFull)?.Processes.Any(current => current.Identity == process.Identity) ==
             true;
@@ -96,7 +101,7 @@ public partial class MainWindow
         UpdateConnectionTrafficStatus(frame, networkEnabled, totals);
         if (!_preferences.ActivityPanelCollapsed)
             ConnectionView.Update(frame, owners, SelectedSample is not null, network, networkEnabled,
-                history, end, totals, SelectedCapture()?.Fired.Process);
+                history, end, totals, SelectedCapture()?.Fired.Process, _preferences.TrafficSetupBannerDismissed);
     }
 
     private void UpdateConnectionEndpointCounts(NetworkConnectionsFrame? frame)

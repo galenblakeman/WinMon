@@ -57,7 +57,8 @@ public partial class MainWindow
         var focusCpu = _preferences.ResourceChartType == ResourceChartType.Focus && _preferences.FocusMetric == 0 &&
                        (_preferences.SeriesMask & 1) != 0;
         var visibility = focusCpu && !CompactMode && !_preferences.ChartPanelCollapsed && SelectedSample is null &&
-                         SensorSetupBroker.Supported && !_preferences.CpuTemperatureMonitoringEnabled
+                         SensorSetupBroker.Supported && !_preferences.CpuTemperatureMonitoringEnabled &&
+                         !_preferences.SensorSetupBannerDismissed
             ? Visibility.Visible
             : Visibility.Collapsed;
         if (SensorSetupBanner.Visibility != visibility)
@@ -73,6 +74,12 @@ public partial class MainWindow
     private void OnSensorSetupBannerSizeChanged(object sender, SizeChangedEventArgs e)
     {
         UpdateChartMinimumHeight();
+    }
+
+    private void OnDismissSensorSetup(object sender, RoutedEventArgs e)
+    {
+        _preferences = _preferences with { SensorSetupBannerDismissed = true };
+        UpdateChartControls();
     }
 
     // WPF requires a void event handler; ShowSettingsAsync handles operation failures.

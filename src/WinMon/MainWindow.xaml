@@ -533,14 +533,15 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <Border x:Name="SensorSetupBanner" Margin="8,4,8,8" MinHeight="24" CornerRadius="4"
+                            <Border x:Name="SensorSetupBanner" Margin="8,2,8,4" MinHeight="28" CornerRadius="4"
                                     Background="{DynamicResource SectionHeaderSurface}" Visibility="Collapsed"
                                     SizeChanged="OnSensorSetupBannerSizeChanged">
                                 <Grid>
                                     <Border Width="3" HorizontalAlignment="Left" Background="{DynamicResource Accent}" CornerRadius="4,0,0,4" />
-                                    <Grid Margin="17,2,14,2">
+                                    <Grid Margin="17,2,8,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Margin="0,0,16,0" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap">
@@ -548,7 +549,7 @@
                                             <Run Text="&#160;&#160; " />
                                             <Run FontSize="12" Foreground="{DynamicResource Muted}" Text="{Binding [ChartHardwareSensorsBenefit], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
                                         </TextBlock>
-                                        <Button x:Name="EnableSensorsButton" Grid.Column="1" Height="20" MinHeight="20" Margin="0" Padding="14,0"
+                                        <Button x:Name="EnableSensorsButton" Grid.Column="1" Height="24" MinHeight="24" Margin="0" Padding="14,2"
                                                 VerticalAlignment="Center" HorizontalAlignment="Right"
                                                 FontSize="13" FontWeight="SemiBold"
                                                 Click="OnEnableChartSensors"
@@ -568,6 +569,14 @@
                                             </Button.FocusVisualStyle>
                                             <TextBlock Foreground="{Binding Foreground, ElementName=EnableSensorsButton}"
                                                        Text="{Binding [ChartEnableSensors], Source={x:Static resources:Strings.Text}}" />
+                                        </Button>
+                                        <Button x:Name="DismissSensorSetupButton" Grid.Column="2" Width="24" Height="24" MinHeight="24"
+                                                Margin="4,0,0,0" Padding="0" VerticalAlignment="Center"
+                                                Background="Transparent" BorderBrush="Transparent" Click="OnDismissSensorSetup"
+                                                ToolTip="{Binding [DismissSensorSetupBanner], Source={x:Static resources:Strings.Text}}"
+                                                AutomationProperties.Name="{Binding [DismissSensorSetupBanner], Source={x:Static resources:Strings.Text}}">
+                                            <Path Data="{x:Static controls:ButtonIcon.Cancel}" Width="10" Height="10" Stretch="Uniform"
+                                                  Stroke="{DynamicResource Text}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                                         </Button>
                                     </Grid>
                                 </Grid>

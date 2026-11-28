@@ -87,7 +87,7 @@ internal sealed partial class WindowDiagnostics
         if (window.Preferences.ResourceChartType != chartType || window.OverallGraph.ChartType != chartType)
             throw new InvalidOperationException($"The {chartType} chart choice did not apply.");
         var expectBanner = chartType == ResourceChartType.Focus && SensorSetupBroker.Supported &&
-                           !window.Preferences.CpuTemperatureMonitoringEnabled;
+                           !window.Preferences.CpuTemperatureMonitoringEnabled && !window.Preferences.SensorSetupBannerDismissed;
         if (window.SensorSetupBanner.IsVisible != expectBanner)
             throw new InvalidOperationException($"The {chartType} sensor setup banner has the wrong visibility.");
         if (window.ChartResourcesToggle.IsVisible != (chartType != ResourceChartType.LogicalProcessors))
@@ -157,13 +157,14 @@ internal sealed partial class WindowDiagnostics
         await CaptureAsync(Path.Combine(outputDirectory, $"chart-{chartType.ToString().ToLowerInvariant()}.png"),
             1, cancellationToken);
         if (window.SensorSetupBanner.IsVisible)
-            VerifySetupBannerLayout(window.SensorSetupBanner, window.EnableSensorsButton);
+            VerifySetupBannerLayout(window.SensorSetupBanner, window.EnableSensorsButton, window.DismissSensorSetupButton);
     }
 
-    private static void VerifySetupBannerLayout(Border banner, Button button)
+    private static void VerifySetupBannerLayout(Border banner, Button button, Button dismiss)
     {
-        if (Math.Abs(banner.ActualHeight - 24) > 0.5 || Math.Abs(button.ActualHeight - 20) > 0.5)
-            throw new InvalidOperationException("The single-line setup banner and button must measure 24 and 20 DIPs.");
+        if (Math.Abs(banner.ActualHeight - 28) > 0.5 || Math.Abs(button.ActualHeight - 24) > 0.5 ||
+            Math.Abs(dismiss.ActualHeight - 24) > 0.5 || Math.Abs(dismiss.ActualWidth - 24) > 0.5)
+            throw new InvalidOperationException("The single-line setup banner must measure 28 DIPs with 24-DIP buttons.");
         if (!Equals(button.Background, button.FindResource("Raised")) ||
             !Equals(button.Foreground, button.FindResource("Text")))
             throw new InvalidOperationException("The setup button must use the standard button colors.");
@@ -173,8 +174,10 @@ internal sealed partial class WindowDiagnostics
             banner.Width = 320;
             banner.UpdateLayout();
             var buttonBounds = button.TransformToAncestor(banner).TransformBounds(new Rect(button.RenderSize));
-            if (banner.ActualHeight <= 24 || !new Rect(banner.RenderSize).Contains(buttonBounds))
-                throw new InvalidOperationException("The setup banner must grow for wrapped text and keep the button in bounds.");
+            var dismissBounds = dismiss.TransformToAncestor(banner).TransformBounds(new Rect(dismiss.RenderSize));
+            var bannerBounds = new Rect(banner.RenderSize);
+            if (banner.ActualHeight <= 28 || !bannerBounds.Contains(buttonBounds) || !bannerBounds.Contains(dismissBounds))
+                throw new InvalidOperationException("The setup banner must grow for wrapped text and keep both buttons in bounds.");
         }
         finally
         {

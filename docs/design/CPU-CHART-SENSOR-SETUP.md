@@ -6,12 +6,12 @@ Keep axes, scale labels, and series identifiers needed to read the plot, includi
 
 ## Focus: CPU setup banner
 
-The Full window's live **Focus: CPU** chart adds a banner between the toolbar and plot when hardware sensor monitoring is off and the edition supports setup. Match the Connections prompt with the status and benefit on one line and a button in the standard theme colors on the right. The banner is 24 DIPs tall when the text fits. At narrow widths, the text wraps and grows the banner while the 20-DIP button stays on the right. The banner collapses completely in other chart modes, frozen captures, History, and the Store edition.
+The Full window's live **Focus: CPU** chart adds a banner between the toolbar and plot when hardware sensor monitoring is off and the edition supports setup. Match the Connections prompt with the status and benefit on one line, a standard Enable button and a dismiss button on the right. The banner is 28 DIPs tall when the text fits, with 2 DIPs above and 4 DIPs below. At narrow widths, the text wraps and grows the banner while the 24-DIP buttons stay on the right. The banner collapses completely in other chart modes, frozen captures, History, and the Store edition.
 
 ```text
 Chart  [Focus: CPU ▾] [⚙]    [Live] [Capture] [Auto]    [2m] [10m] [30m]
 ┌────────────────────────────────────────────────────────────────────────────────────┐
-│ Hardware sensors are off   Show CPU temperature on this chart.    [Enable sensors] │
+│ Hardware sensors are off   Show CPU temperature on this chart. [Enable sensors] ×  │
 └────────────────────────────────────────────────────────────────────────────────────┘
                             CPU activity plot
 ```
@@ -29,3 +29,5 @@ Use the monitoring preference to decide whether the banner appears. If monitorin
 The Full chart uses an on-demand resource popover under the gear and shows the Connections-style setup banner only for live CPU Focus with monitoring off. Focus temperature labels identify the trace inside the chart. Exact values remain available in sample inspection. The banner opens Hardware sensors and focuses the monitoring checkbox.
 
 The gear popover starts closed on launch and opens on demand. Existing saved chart resource selections and time ranges carry forward.
+
+The hardware sensors dismissal persists independently of the Connections dismissal. Keyboard focus returns to the chart selector after dismissal, and Hardware sensors remains available in Settings.
