@@ -82,7 +82,7 @@ An administrator may revoke a provisioned account only with the installed helper
 & "$env:ProgramFiles\WinMon\NetworkMonitor\WinMon.NetworkSetup.exe" --revoke-user S-1-5-...
 ```
 
-The helper validates the owned service, protected installation, uninstall registration and current policy before mutation. Revoking one of several accounts stops the service, atomically replaces the protected policy, reapplies the exact service ACL, and restores the original policy/ACL/running state on failure. Revoking the final account uses the existing all-users removal path; it can return `3010` if Windows defers deletion of the running helper image until reboot.
+The helper validates the owned service, protected installation, uninstall registration and current policy before mutation. Revoking one of several accounts atomically replaces the protected policy and reapplies the service permissions before recycling the service. On failure, rollback restores the previous policy, permissions, and running state. Revoking the final account uses the all-users removal path and can return `3010` if Windows defers deletion of the running helper image until reboot.
 
 ## Remaining acceptance
 

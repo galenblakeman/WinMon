@@ -111,7 +111,8 @@ public sealed class InstallationRecoveryTests
         Directory.CreateDirectory(retired);
         try
         {
-            Assert.That(() => SetupService.RetireInstallation(root, retired, _ => Assert.Fail("Cleanup ran")),
+            Assert.That(() => SetupService.RetireInstallation(root, retired, _ => Assert.Fail("Cleanup ran"),
+                    () => Assert.Fail("Uninstall entry was removed")),
                 Throws.InstanceOf<IOException>());
             Assert.That(Directory.Exists(root), Is.True);
         }

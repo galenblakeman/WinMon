@@ -229,6 +229,16 @@ internal static partial class NativeService
     {
         token.ThrowIfCancellationRequested();
         var status = Status(service);
+        var started = Stopwatch.GetTimestamp();
+        // A process in a pending state can have an invalid PID. Wait for usable status before pinning it.
+        while (status.State is 2 or 3)
+        {
+            if (Stopwatch.GetElapsedTime(started) >= TimeSpan.FromSeconds(20))
+                throw new TimeoutException("Service did not settle before stopping.");
+            if (token.WaitHandle.WaitOne(50)) token.ThrowIfCancellationRequested();
+            status = Status(service);
+        }
+
         if (status.State == 1) return;
         // SCM's Stopped notification precedes process teardown. Pin the process while
         // its PID is valid so repair cannot swap files that are still mapped into it.

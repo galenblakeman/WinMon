@@ -46,11 +46,23 @@ internal static class SetupRegistration
 
     internal static void Restore(Dictionary<string, object>? values)
     {
-        Registry.LocalMachine.DeleteSubKeyTree(KeyName, false);
-        if (values is null) return;
+        if (values is null)
+        {
+            Registry.LocalMachine.DeleteSubKeyTree(KeyName, false);
+            return;
+        }
+
         using var key = CreateKey();
-        foreach (var (name, value) in values)
-            key.SetValue(name, value, value is int ? RegistryValueKind.DWord : RegistryValueKind.String);
+        RestoreValues(key, values);
+    }
+
+    internal static void RestoreValues(RegistryKey key, Dictionary<string, object> values)
+    {
+        foreach (var name in Names)
+            if (values.TryGetValue(name, out var value))
+                key.SetValue(name, value);
+            else
+                key.DeleteValue(name, false);
     }
 
     internal static RegistrySecurity Security()

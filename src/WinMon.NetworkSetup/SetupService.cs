@@ -25,6 +25,11 @@ internal static class SetupService
         try
         {
             host.EnsureOwnedOrAbsent();
+            if (operation == "install")
+            {
+                token.ThrowIfCancellationRequested();
+                RecoverPendingSwap(host.InstallDirectory);
+            }
 #if SENSOR_SETUP
             if (RequiresSensorPrerequisite(operation))
                 await host.EnsureSensorPrerequisite(host.InstallDirectory, token).ConfigureAwait(false);
@@ -94,9 +99,10 @@ internal static class SetupService
             var backup = StagingPath("revoke-backup", host.InstallDirectory);
             AuthorizationPolicy.Save(replacement, users);
             RevocationTransaction.Execute(state, replacement, policy, backup,
-                () => host.StopOwnedIfRunning(token),
                 () => host.CreateOrUpdateOwned(users),
+                () => host.StopOwnedIfRunning(token),
                 () => host.StartAndVerify(token),
+                () => host.StopOwnedIfRunning(CancellationToken.None),
                 () => host.RestoreService(state, CancellationToken.None),
                 (source, destination) => AuthorizationPolicy.Save(destination, AuthorizationPolicy.Load(source)));
         }
@@ -113,6 +119,7 @@ internal static class SetupService
         SetupHost host)
     {
         AuthorizationPolicy.ValidateSid(sid);
+        var existing = Directory.Exists(host.InstallDirectory);
         var serviceExecutable = Path.Combine(host.InstallDirectory, SetupPaths.ServiceExecutableName);
         if (File.Exists(serviceExecutable))
             ValidateUpgrade(FileVersionInfo.GetVersionInfo(serviceExecutable).FileVersion,
@@ -121,24 +128,30 @@ internal static class SetupService
             ValidateUpgrade(version, package.Manifest.Version);
         var stage = StagingPath("staging", host.InstallDirectory);
         if (Directory.Exists(stage) || File.Exists(stage)) throw new IOException("Staging path already exists.");
-        string? backup = null;
+        var backup = PendingSwapPath(host.InstallDirectory);
+        var backedUp = false;
         var swapped = false;
         var stopped = false;
         var serviceChanged = false;
+        var registrationChanged = false;
 
         void Rollback()
         {
             if (serviceChanged) host.StopOwnedIfRunning(CancellationToken.None);
             if (swapped) DeleteTree(host.InstallDirectory);
-            if (backup is not null && Directory.Exists(backup)) Directory.Move(backup, host.InstallDirectory);
+            if (backedUp) Directory.Move(backup, host.InstallDirectory);
             if (stopped || serviceChanged) host.RestoreService(state, CancellationToken.None);
-            host.RestoreRegistration(registration);
+            if (registrationChanged) host.RestoreRegistration(registration);
             DeleteTree(stage);
         }
 
         return SetupTransaction.Start(() =>
         {
             token.ThrowIfCancellationRequested();
+            var policy = Path.Combine(host.InstallDirectory, SetupPaths.PolicyFileName);
+            IReadOnlyCollection<string> users = [];
+            SetupFailure.At("policy", () => users = AuthorizationPolicy.AddAuthorizedUser(
+                existing ? AuthorizationPolicy.Load(policy) : [], sid));
             // The protected parent prevents an unelevated process from replacing staging paths during extraction.
             package.ArchiveStream.Position = 0;
             SetupFailure.At("archive", () => PackageExtraction.ExtractServiceArchive(package.ArchiveStream, stage));
@@ -151,24 +164,26 @@ internal static class SetupService
                 SetupFailure.At("helper", () => package.HelperStream.CopyTo(output));
             }
 
-            var policy = Path.Combine(host.InstallDirectory, SetupPaths.PolicyFileName);
-            var users = AuthorizationPolicy.AddAuthorizedUser(
-                File.Exists(policy) ? AuthorizationPolicy.Load(policy) : [], sid);
             SetupFailure.At("policy",
                 () => AuthorizationPolicy.Save(Path.Combine(stage, SetupPaths.PolicyFileName), users));
             SetupFailure.At("protect", () => ProtectTree(stage));
             SetupFailure.At("inventory", () => InstalledFiles.Write(stage));
-            SetupFailure.At("protect", () => ProtectTree(stage));
+            SetupFailure.At("inventory", () => InstalledFiles.Validate(stage));
             SetupFailure.At("verify",
                 () => host.VerifyPublisher(Path.Combine(stage, SetupPaths.ServiceExecutableName)));
             token.ThrowIfCancellationRequested();
             // Mark before the native call: it can stop successfully and then throw while waiting for status.
             stopped = true;
             SetupFailure.At("stop", () => host.StopOwnedIfRunning(token));
-            if (Directory.Exists(host.InstallDirectory))
+            if (existing)
             {
-                backup = StagingPath(preserveBackup ? "quarantine" : "backup", host.InstallDirectory);
-                SetupFailure.At("swap", () => Directory.Move(host.InstallDirectory, backup));
+                SetupFailure.At("swap", () =>
+                {
+                    // A previous interruption after the swap can leave a second copy. Keep it for diagnosis.
+                    QuarantinePendingSwap(host.InstallDirectory);
+                    Directory.Move(host.InstallDirectory, backup);
+                    backedUp = true;
+                });
             }
 
             SetupFailure.At("swap", () => Directory.Move(stage, host.InstallDirectory));
@@ -187,10 +202,13 @@ internal static class SetupService
             }
 
             SetupFailure.At("service", () => host.StartAndVerify(token));
+            registrationChanged = true;
             SetupFailure.At("registration", host.WriteRegistration);
         }, Rollback, () =>
         {
-            if (backup is not null && !preserveBackup) DeleteTree(backup);
+            if (backedUp)
+                FinishSwap(backup, StagingPath(preserveBackup ? "quarantine" : "backup", host.InstallDirectory),
+                    preserveBackup);
         }, lease);
     }
 
@@ -200,23 +218,61 @@ internal static class SetupService
         return SetupTransaction.Start(() => { }, () => { }, () =>
         {
             host.StopAndDeleteOwned(CancellationToken.None);
-            host.RestoreRegistration(null);
+            QuarantinePendingSwap(host.InstallDirectory);
             if (Directory.Exists(host.InstallDirectory))
             {
                 InstalledFiles.Validate(host.InstallDirectory, true, out _);
-                RetireInstallation(host.InstallDirectory, StagingPath("removed", host.InstallDirectory), DeleteInstallation);
+                RetireInstallation(host.InstallDirectory, StagingPath("removed", host.InstallDirectory),
+                    DeleteInstallation, () => host.RestoreRegistration(null));
             }
+            else host.RestoreRegistration(null);
         }, lease);
     }
 
     internal static string StagingPath(string kind, string? installDirectory = null)
     {
-        return Path.Combine(Path.GetDirectoryName(installDirectory ?? SetupPaths.InstallDirectory)!,
+        return SiblingPath(installDirectory ?? SetupPaths.InstallDirectory, $"{kind}-{Guid.NewGuid():N}");
+    }
+
+    internal static string PendingSwapPath(string installDirectory) => SiblingPath(installDirectory, "pending-swap");
+
+    private static string SiblingPath(string installDirectory, string suffix)
+    {
+        return Path.Combine(Path.GetDirectoryName(installDirectory)!,
 #if SENSOR_SETUP
-            $".SensorMonitor-{kind}-{Guid.NewGuid():N}");
+            $".SensorMonitor-{suffix}");
 #else
-            $".NetworkMonitor-{kind}-{Guid.NewGuid():N}");
+            $".NetworkMonitor-{suffix}");
 #endif
+    }
+
+    internal static void RecoverPendingSwap(string installDirectory)
+    {
+        var pending = PendingSwapPath(installDirectory);
+        if (Directory.Exists(installDirectory) || !Directory.Exists(pending)) return;
+        InstalledFiles.Validate(pending, true, out _);
+        Directory.Move(pending, installDirectory);
+    }
+
+    private static void QuarantinePendingSwap(string installDirectory)
+    {
+        var pending = PendingSwapPath(installDirectory);
+        if (!Directory.Exists(pending)) return;
+        InstalledFiles.Validate(pending, true, out _);
+        Directory.Move(pending, StagingPath("quarantine", installDirectory));
+    }
+
+    internal static void FinishSwap(string pending, string retired, bool preserve, Action<string>? cleanup = null)
+    {
+        try
+        {
+            Directory.Move(pending, retired);
+            if (!preserve) (cleanup ?? DeleteTree)(retired);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning("Network.InstallationBackupRetained: {0}", exception);
+        }
     }
 
 #if SENSOR_SETUP
@@ -304,10 +360,11 @@ internal static class SetupService
             else ((FileInfo)item).Delete();
     }
 
-    internal static void RetireInstallation(string root, string retired, Action<string> cleanup)
+    internal static void RetireInstallation(string root, string retired, Action<string> cleanup, Action? afterMove = null)
     {
         // Vacate the canonical path before cleanup can leave a partial inventory behind.
         Directory.Move(root, retired);
+        afterMove?.Invoke();
         try
         {
             cleanup(retired);
@@ -345,21 +402,19 @@ internal static class SetupService
 internal static class RevocationTransaction
 {
     internal static void Execute(NativeService.ServiceState state, string replacement, string policy, string backup,
-        Action stop, Action update, Action start, Action restore, Action<string, string> copyPolicy)
+        Action update, Action stop, Action start, Action stopForRollback, Action restore,
+        Action<string, string> copyPolicy)
     {
-        var stopped = false;
         var replaced = false;
-        var changed = false;
         var rolledBack = false;
         var committed = false;
         try
         {
-            stopped = true;
-            stop();
             File.Replace(replacement, policy, backup);
             replaced = true;
-            changed = true;
             update();
+            // Any process started from this point reads the replacement policy.
+            stop();
             if (state.WasRunning) start();
             committed = true;
         }
@@ -367,14 +422,13 @@ internal static class RevocationTransaction
         {
             try
             {
-                if (stopped || changed) stop();
-                if (replaced && File.Exists(backup))
+                if (replaced)
                 {
                     copyPolicy(backup, replacement);
                     File.Replace(replacement, policy, null);
+                    stopForRollback();
+                    restore();
                 }
-
-                if (stopped || changed) restore();
                 rolledBack = true;
             }
             catch (Exception rollbackFailure)

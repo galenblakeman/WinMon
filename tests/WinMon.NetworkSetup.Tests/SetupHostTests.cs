@@ -212,6 +212,41 @@ public sealed class SetupHostTests
     }
 
     [Test]
+    public async Task Install_RecoversInterruptedSwapAndPreservesPriorAccounts()
+    {
+        using var context = new Context(true);
+        var pending = SetupService.PendingSwapPath(context.Install);
+        Directory.Move(context.Install, pending);
+        context.Running = false;
+
+        await using var transaction = await SetupService.BeginAsync("install", User, context.Package, default,
+            context.Host);
+        await transaction.CommitAsync(default);
+
+        Assert.That(AuthorizationPolicy.Load(context.PolicyPath), Is.EquivalentTo(new[] { User, PreviousUser }));
+        Assert.That(context.AuthorizedUsers, Is.EquivalentTo(new[] { User, PreviousUser }));
+        Assert.That(Directory.Exists(pending), Is.False);
+    }
+
+    [Test]
+    public void Repair_RejectsMissingPolicyBeforeChangingServiceOrRegistration()
+    {
+        using var context = new Context(true);
+        var registration = context.Registration;
+        File.Delete(context.PolicyPath);
+
+        var error = Assert.ThrowsAsync<SetupFailure>(async () =>
+            await SetupService.BeginAsync("install", User, context.Package, default, context.Host));
+
+        Assert.That(error!.Phase, Is.EqualTo("policy"));
+        Assert.That(context.Running && context.ServiceExists, Is.True);
+        Assert.That(context.Registration, Is.SameAs(registration));
+        Assert.That(File.Exists(context.PolicyPath), Is.False);
+        Assert.That(File.ReadAllText(context.HelperPath), Is.EqualTo("old helper"));
+        context.AssertLeaseReleased();
+    }
+
+    [Test]
     public async Task CompetingSetup_CanBeCancelledWhileTheFirstHoldsTheLock()
     {
         using var context = new Context(false);

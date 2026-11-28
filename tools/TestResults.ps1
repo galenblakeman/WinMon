@@ -64,6 +64,7 @@ function Get-TestSummary([string]$Path, [bool]$Store = $false) {
             'InstallFailures_RestorePreviousFilesPolicyRegistrationAndService', 'LoggingFailure_DoesNotRollBackHealthyInstallation',
             'Removal_LeavesStateUntilAcknowledgedThenRetiresTheOwnedTree',
             'Revoke_PreservesOtherUsersThenRemovesTheLastUsersInstallation', 'RevokeRestartFailure_RestoresThePolicyAndPreviousService',
+            'Install_RecoversInterruptedSwapAndPreservesPriorAccounts', 'Repair_RejectsMissingPolicyBeforeChangingServiceOrRegistration',
             'ServiceWithoutOwnedInstallation_IsRejectedBeforeMutation', 'CompetingSetup_CanBeCancelledWhileTheFirstHoldsTheLock')) {
         $expectedSkips["WinMon.NetworkSetup.Tests/$name"] = 'OneTimeSetUp: Runs isolated protected-folder setup transactions with simulated OS service boundaries.'
     }

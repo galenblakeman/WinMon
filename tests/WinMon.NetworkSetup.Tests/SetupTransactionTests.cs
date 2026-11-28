@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -84,6 +85,31 @@ public sealed class SetupTransactionTests
         var writer = SetupRegistration.Security();
         writer.AddAccessRule(new RegistryAccessRule(user, RegistryRights.SetValue, AccessControlType.Allow));
         Assert.That(() => SetupRegistration.ValidateSecurity(writer), Throws.TypeOf<UnauthorizedAccessException>());
+    }
+
+    [Test]
+    public void RegistrationRollbackPreservesUnmanagedValues()
+    {
+        var path = @"Software\WinMon-setup-test-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(path);
+            key.SetValue("DisplayVersion", "new");
+            key.SetValue("NoRepair", 1);
+            key.SetValue("NoModify", 1);
+            key.SetValue("Custom", "preserved");
+
+            SetupRegistration.RestoreValues(key, new() { ["DisplayVersion"] = "old", ["NoModify"] = 0 });
+
+            Assert.That(key.GetValue("DisplayVersion"), Is.EqualTo("old"));
+            Assert.That(key.GetValue("NoModify"), Is.EqualTo(0));
+            Assert.That(key.GetValue("NoRepair"), Is.Null);
+            Assert.That(key.GetValue("Custom"), Is.EqualTo("preserved"));
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(path, false);
+        }
     }
 
     [Test]
@@ -174,14 +200,23 @@ public sealed class SetupTransactionTests
     [Test]
     public async Task FailureCleaningBackupAfterCommitDoesNotRollBackHealthyService()
     {
+        var root = Directory.CreateTempSubdirectory("WinMon-backup-").FullName;
+        var pending = Directory.CreateDirectory(Path.Combine(root, "pending")).FullName;
+        var retired = Path.Combine(root, "retired");
         var rolledBack = false;
-        await using (var transaction =
-                     SetupTransaction.Start(() => { }, () => rolledBack = true, () => throw new IOException()))
+        try
         {
-            Assert.That(() => transaction.CommitAsync(default), Throws.TypeOf<IOException>());
-        }
+            await using (var transaction = SetupTransaction.Start(() => { }, () => rolledBack = true,
+                             () => SetupService.FinishSwap(pending, retired, false, _ => throw new IOException())))
+                await transaction.CommitAsync(default);
 
-        Assert.That(rolledBack, Is.False);
+            Assert.That(rolledBack, Is.False);
+            Assert.That(Directory.Exists(retired), Is.True);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
     }
 
     [Test]
@@ -208,7 +243,7 @@ public sealed class SetupTransactionTests
 
     [Test]
     [NUnit.Framework.Category("Integration")]
-    public void RevocationTransaction_RollsBackAfterRestartFailureAndStopsCachedServiceFirst()
+    public void RevocationTransaction_RecyclesOnlyAfterPublishingPolicies()
     {
         var root = Path.Combine(Path.GetTempPath(), $"WinMon-network-setup-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
@@ -221,10 +256,12 @@ public sealed class SetupTransactionTests
         try
         {
             Assert.That(() => RevocationTransaction.Execute(new(true, true, []), replacement, policy, backup,
-                () => calls.Add("stop"), () => calls.Add("update"), () => throw new IOException("start"),
+                () => calls.Add("update:" + File.ReadAllText(policy)),
+                () => calls.Add("stop:" + File.ReadAllText(policy)), () => throw new IOException("start"),
+                () => calls.Add("rollback-stop:" + File.ReadAllText(policy)),
                 () => calls.Add("restore"), File.Copy), Throws.TypeOf<IOException>());
             Assert.That(File.ReadAllText(policy), Is.EqualTo("old"));
-            Assert.That(calls, Is.EqualTo(new[] { "stop", "update", "stop", "restore" }));
+            Assert.That(calls, Is.EqualTo(new[] { "update:new", "stop:new", "rollback-stop:old", "restore" }));
             Assert.That(File.Exists(backup), Is.False);
         }
         finally
@@ -235,7 +272,7 @@ public sealed class SetupTransactionTests
 
     [Test]
     [NUnit.Framework.Category("Integration")]
-    public void RevocationTransaction_RestoresStateWhenAtomicReplaceFails()
+    public void RevocationTransaction_LeavesServiceUntouchedWhenAtomicReplaceFails()
     {
         var root = Path.Combine(Path.GetTempPath(), $"WinMon-network-setup-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
@@ -246,10 +283,11 @@ public sealed class SetupTransactionTests
         {
             Assert.That(() => RevocationTransaction.Execute(new(true, true, []), Path.Combine(root, "missing.json"),
                 policy, Path.Combine(root, "backup.json"),
-                () => calls.Add("stop"), () => calls.Add("update"), () => calls.Add("start"),
+                () => calls.Add("update"), () => calls.Add("stop"), () => calls.Add("start"),
+                () => calls.Add("rollback-stop"),
                 () => calls.Add("restore"), File.Copy), Throws.InstanceOf<IOException>());
             Assert.That(File.ReadAllText(policy), Is.EqualTo("old"));
-            Assert.That(calls, Is.EqualTo(new[] { "stop", "stop", "restore" }));
+            Assert.That(calls, Is.Empty);
         }
         finally
         {
@@ -272,7 +310,7 @@ public sealed class SetupTransactionTests
         {
             var failure = Assert.Throws<AggregateException>(() => RevocationTransaction.Execute(new(true, true, []),
                 replacement, policy, backup, () => { }, () => { }, () => throw new IOException("start"),
-                () => throw new IOException("restore"), File.Copy));
+                () => { }, () => throw new IOException("restore"), File.Copy));
             Assert.That(failure!.InnerExceptions.Select(exception => exception.Message),
                 Is.EqualTo(new[] { "start", "restore" }));
             Assert.That(File.Exists(backup), Is.True);
@@ -300,7 +338,7 @@ public sealed class SetupTransactionTests
         try
         {
             Assert.DoesNotThrow(() => RevocationTransaction.Execute(new(true, false, []), replacement, policy, backup,
-                () => { }, () => { }, () => started = true, () => { }, File.Copy));
+                () => { }, () => { }, () => started = true, () => { }, () => { }, File.Copy));
             Assert.That(started, Is.False);
             Assert.That(File.ReadAllText(policy), Is.EqualTo("new"));
             Assert.That(File.Exists(backup), Is.False);

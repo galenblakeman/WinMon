@@ -70,7 +70,7 @@ public sealed class InstallPreparationCharacterizationTests
     [TestCase("equal")]
     [TestCase("older")]
     [TestCase("file-wins")]
-    public void PreCanceledPreparationRestoresTheOriginalRegistrationBeforeReleasingTheLease(string kind)
+    public void PreCanceledPreparationLeavesRegistrationUntouchedAndReleasesTheLease(string kind)
     {
         using var fixture = new Preparation();
         Dictionary<string, object>? registration = kind switch
@@ -91,30 +91,8 @@ public sealed class InstallPreparationCharacterizationTests
             preserveBackup: kind == "equal"));
 
         Assert.That(error!.CancellationToken, Is.EqualTo(fixture.Cancellation.Token));
-        Assert.That(fixture.Events, Is.EqualTo(new[] { "restore-registration", "dispose-lease" }));
-        Assert.That(fixture.RestoredRegistration, Is.SameAs(registration));
+        Assert.That(fixture.Events, Is.EqualTo(new[] { "dispose-lease" }));
         Assert.That(registration?.ToArray(), Is.EqualTo(originalValues));
-        Assert.That(fixture.Lease.DisposeCalls, Is.EqualTo(1));
-        fixture.AssertUnchanged(before);
-    }
-
-    [Test]
-    public void FailedCancellationRollbackReportsBothFailuresAndStillReleasesTheLease()
-    {
-        var restoreFailure = new IOException("Owned restore failure");
-        using var fixture = new Preparation(restoreFailure: restoreFailure);
-        var registration = new Dictionary<string, object> { ["DisplayVersion"] = fixture.Version };
-        var before = fixture.Snapshot();
-
-        var error = Assert.Throws<AggregateException>(() => fixture.Install(User, registration));
-
-        Assert.That(error!.InnerExceptions, Has.Count.EqualTo(2));
-        Assert.That(error.InnerExceptions[0], Is.TypeOf<OperationCanceledException>());
-        Assert.That(((OperationCanceledException)error.InnerExceptions[0]).CancellationToken,
-            Is.EqualTo(fixture.Cancellation.Token));
-        Assert.That(error.InnerExceptions[1], Is.SameAs(restoreFailure));
-        Assert.That(fixture.Events, Is.EqualTo(new[] { "restore-registration", "dispose-lease" }));
-        Assert.That(fixture.RestoredRegistration, Is.SameAs(registration));
         Assert.That(fixture.Lease.DisposeCalls, Is.EqualTo(1));
         fixture.AssertUnchanged(before);
     }
@@ -124,6 +102,21 @@ public sealed class InstallPreparationCharacterizationTests
         typeof(SetupService).GetMethod("Install", BindingFlags.Static | BindingFlags.NonPublic)!
             .CreateDelegate<Func<string, NetworkSetupPackage, NativeService.ServiceState,
                 Dictionary<string, object>?, IDisposable, CancellationToken, bool, SetupHost, SetupTransaction>>();
+
+    [Test]
+    public void MissingPolicyFailsBeforePackageAccessOrRegistrationWrites()
+    {
+        using var fixture = new Preparation(cancel: false);
+        fixture.CopyVersionedExecutable();
+        var before = fixture.Snapshot();
+
+        var error = Assert.Throws<SetupFailure>(() => fixture.Install(User, null));
+
+        Assert.That(error!.Phase, Is.EqualTo("policy"));
+        Assert.That(error.InnerException, Is.TypeOf<FileNotFoundException>());
+        Assert.That(fixture.Events, Is.EqualTo(new[] { "dispose-lease" }));
+        fixture.AssertUnchanged(before);
+    }
 
     private sealed class Preparation : IDisposable
     {
@@ -136,9 +129,7 @@ public sealed class InstallPreparationCharacterizationTests
         internal CancellationTokenSource Cancellation { get; } = new();
         internal List<string> Events { get; } = [];
         internal RecordingLease Lease { get; }
-        internal Dictionary<string, object>? RestoredRegistration { get; private set; }
-
-        internal Preparation(string? version = null, Exception? restoreFailure = null)
+        internal Preparation(string? version = null, bool cancel = true)
         {
             Version = version ?? typeof(SetupService).Assembly.GetName().Version!.ToString(3);
             var helper = Path.Combine(_root.FullName, "helper");
@@ -152,7 +143,7 @@ public sealed class InstallPreparationCharacterizationTests
                 .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic).Single()
                 .Invoke([manifest, File.OpenRead(helper), File.OpenRead(archive)]);
             Lease = new RecordingLease(Events);
-            Cancellation.Cancel();
+            if (cancel) Cancellation.Cancel();
             _host = new SetupHost
             {
                 InstallDirectory = _root.CreateSubdirectory("install").FullName,
@@ -166,12 +157,7 @@ public sealed class InstallPreparationCharacterizationTests
                 StopAndDeleteOwned = _ => throw Unexpected(),
                 CaptureRegistration = () => throw Unexpected(),
                 WriteRegistration = () => throw Unexpected(),
-                RestoreRegistration = value =>
-                {
-                    Events.Add("restore-registration");
-                    RestoredRegistration = value;
-                    if (restoreFailure is not null) throw restoreFailure;
-                },
+                RestoreRegistration = _ => throw Unexpected(),
                 VerifyPublisher = _ => throw Unexpected(),
                 ProvisionLogs = _ => throw Unexpected()
             };
