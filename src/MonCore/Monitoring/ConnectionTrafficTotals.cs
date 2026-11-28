@@ -20,7 +20,7 @@ public sealed record ConnectionTrafficTotals(
         var incomplete = (network.Quality & (ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded |
                                              ProcessNetworkQuality.Discontinuity | ProcessNetworkQuality.WarmingUp)) !=
                          0;
-        var start = FindStart(history, finish, seconds, ref incomplete);
+        var start = FindStart(history, finish, seconds, network.AllProcesses, ref incomplete);
         var covered = start is null ? 0 : Math.Max(0, finish - Moment(start.Sample));
         if (seconds > 0 && (start is null || covered < seconds - 1)) incomplete = true;
         if (seconds > 0 && start is null)
@@ -38,7 +38,7 @@ public sealed record ConnectionTrafficTotals(
     }
 
     private static ConnectionCapture? FindStart(IReadOnlyList<ConnectionCapture> history, double finish, int seconds,
-        ref bool incomplete)
+        bool allProcesses, ref bool incomplete)
     {
         ConnectionCapture? start = null;
         var lastMoment = double.NaN;
@@ -46,6 +46,12 @@ public sealed record ConnectionTrafficTotals(
         {
             var moment = Moment(capture.Sample);
             if (moment > finish || (seconds > 0 && moment < finish - seconds)) continue;
+            if (capture.Network is { } scoped && scoped.AllProcesses != allProcesses)
+            {
+                start = null;
+                incomplete = true;
+                continue;
+            }
             if (!double.IsNaN(lastMoment) && moment - lastMoment > 2) incomplete = true;
             lastMoment = moment;
             if (capture.Network is { } observed && (observed.Quality & (ProcessNetworkQuality.Incomplete |

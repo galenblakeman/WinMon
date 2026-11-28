@@ -11,6 +11,56 @@ namespace WinMon.NetworkService.Tests;
 public sealed partial class NetworkPipeTests
 {
     [Test]
+    [Category("Integration")]
+    public async Task AllProcessesSubscription_RequiresTheConnectedAdministratorToken()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var isAdministrator = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+        using var stop = new CancellationTokenSource();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var pipeName = $"WinMon-NetworkPipeTest-{Guid.NewGuid():N}";
+        var scopes = new List<bool>();
+        var server = new NetworkPipeServer([identity.User!.Value], (_, allProcesses, _) =>
+        {
+            scopes.Add(allProcesses);
+            return Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { }));
+        }, (_, allProcesses) => EmptySnapshot() with
+        {
+            Processes = allProcesses ? [new ProcessNetworkReading(42, 100, 123, 0, null, null)] : []
+        }, pipeName);
+        var running = server.RunAsync(stop.Token);
+        try
+        {
+            await using var scoped = new NetworkServiceClient(
+                await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token));
+            await scoped.SubscribeAsync(timeout.Token);
+            Assert.That((await scoped.SnapshotAsync(timeout.Token)).Processes, Is.Empty);
+
+            await using var wide = new NetworkServiceClient(
+                await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token));
+            if (isAdministrator)
+            {
+                await wide.SubscribeAsync(true, timeout.Token);
+                var snapshot = await wide.SnapshotAsync(timeout.Token);
+                Assert.That(snapshot.AllProcesses, Is.True);
+                Assert.That(snapshot.Processes.Single().ProcessId, Is.EqualTo(42));
+                Assert.That(scopes, Is.EqualTo(new[] { false, true }));
+            }
+            else
+            {
+                Assert.That(async () => await wide.SubscribeAsync(true, timeout.Token), Throws.InstanceOf<IOException>());
+                Assert.That(scopes, Is.EqualTo(new[] { false }));
+            }
+            Assert.That((await scoped.SnapshotAsync(timeout.Token)).Processes, Is.Empty);
+        }
+        finally
+        {
+            await stop.CancelAsync();
+            await running;
+        }
+    }
+
+    [Test]
     public void FitSnapshot_TruncatesFlowsDeterministicallyWithinProtocolLimit()
     {
         const string endpoint = "[ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff]:65535";

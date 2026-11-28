@@ -55,6 +55,8 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     private int _rateGapPending;
     private int _coverageReasons;
     private int _flowAmbiguous;
+    private long _allProcessesSince = long.MaxValue;
+    private bool _hasCollectedAllProcesses;
 
     internal EtwNetworkCollector(IReadOnlyCollection<string> allowedSids) : this(allowedSids, NativeProcessOwners.Instance) { }
 
@@ -142,13 +144,31 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     public ProcessNetworkSnapshot Snapshot(string ownerSid)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerSid);
+        return ReadSnapshot(ownerSid);
+    }
+
+    public ProcessNetworkSnapshot SnapshotAllProcesses() => ReadSnapshot(null);
+
+    public void SetCollectAllProcesses(bool enabled)
+    {
+        lock (_gate)
+        {
+            if (enabled == (_allProcessesSince != long.MaxValue)) return;
+            _allProcessesSince = enabled ? Timestamp() : long.MaxValue;
+            _hasCollectedAllProcesses |= enabled;
+            _rejectedUntil.Clear();
+        }
+    }
+
+    private ProcessNetworkSnapshot ReadSnapshot(string? ownerSid)
+    {
         lock (_gate)
         {
             if (Failed || _ledger is null || _source is null) return Unavailable();
             var now = Timestamp();
             DrainPendingQuality(now);
             _ledger.ReportLoss(_session?.EventsLost ?? 0, now);
-            var snapshot = _ledger.Snapshot(ownerSid, now) with
+            var snapshot = (ownerSid is null ? _ledger.SnapshotAllProcesses(now) : _ledger.Snapshot(ownerSid, now)) with
             {
                 DroppedEvents = Interlocked.Read(ref _droppedEvents)
             };
@@ -315,7 +335,8 @@ internal sealed class EtwNetworkCollector : INetworkCollector
                 if (EnsureKnown(item.ProcessId, item.EventQpc, verifiedQpc))
                     ledger.Add(item.ProcessId, item.EventQpc, verifiedQpc, item.Send, item.Bytes, item.Protocol,
                         item.LocalAddress is { } local ? Endpoint(local, item.LocalPort) : "",
-                        item.RemoteAddress is { } remote ? Endpoint(remote, item.RemotePort) : "");
+                        item.RemoteAddress is { } remote ? Endpoint(remote, item.RemotePort) : "",
+                        _hasCollectedAllProcesses ? _allowedSids : null, _allProcessesSince);
                 break;
         }
     }
@@ -375,11 +396,12 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         }
 
         var createdQpc = ToSessionQpc(DateTime.FromFileTimeUtc(owner.CreationTicks));
-        if (!_allowedSids.Contains(owner.Sid) || eventQpc <= createdQpc)
+        var mayCollectOwner = eventQpc >= _allProcessesSince || _allowedSids.Contains(owner.Sid);
+        if (!mayCollectOwner || eventQpc <= createdQpc)
         {
             // Only an owner verdict is stable for the lifetime; an event before creation says nothing about it.
             Reject(processId, verifiedQpc,
-                otherOwnerCreationTicks: _allowedSids.Contains(owner.Sid) ? 0 : owner.CreationTicks);
+                otherOwnerCreationTicks: _allProcessesSince == long.MaxValue && !mayCollectOwner ? owner.CreationTicks : 0);
             return _ledger.HasExitedLifetime(processId, eventQpc);
         }
 

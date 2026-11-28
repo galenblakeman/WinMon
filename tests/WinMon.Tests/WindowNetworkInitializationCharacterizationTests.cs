@@ -68,7 +68,8 @@ public sealed class WindowNetworkInitializationCharacterizationTests
             }
 
             var change = Method("ChangeNetworkMonitoringAsync")
-                .CreateDelegate<Func<bool, CancellationToken, Task<NetworkMonitoringChangeResult>>>(window)(false, CancellationToken.None);
+                .CreateDelegate<Func<bool, bool, CancellationToken, Task<NetworkMonitoringChangeResult>>>(window)(
+                    false, false, CancellationToken.None);
             Assert.That(change.IsCompletedSuccessfully, Is.True);
             var expected = diagnostic || !supported
                 ? new NetworkMonitoringChangeResult(false, supported ? NetworkMonitoringState.SetupUnavailable : NetworkMonitoringState.StoreUnavailable)

@@ -1598,6 +1598,7 @@ Windows 健康状态：{2}</value>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>网络接口</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>不可用的接口（{0}）</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>自动模式选择已连接的以太网或 Wi-Fi 接口。手动选择的接口断开后仍保持选中；重新连接前不会显示其读数。</value></data>
+  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>在本次会话中显示所有进程的流量（仅限管理员）</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>按进程监控网络</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>按进程监控网络流量</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>收集进程的实时发送和接收活动。首次设置会安装特权 Windows 服务，且需要管理员批准。以后启动不需要。禁用会停止此应用的收集，同时保留已安装的共享服务。</value></data>

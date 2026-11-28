@@ -63,6 +63,8 @@ public sealed class InvestigationHistory
             var key = SampleKey.Of(sample);
             services.TryGetValue(key, out var service);
             connections.TryGetValue(key, out var connection);
+            if (connection is { Network.AllProcesses: true })
+                connection = connection with { Network = null, Owners = [] };
             return new Frame(key, service?.Groups, service?.Available == true, connection?.Connections,
                 connection?.Owners, connection?.Network, usage.GetValueOrDefault(key));
         }));

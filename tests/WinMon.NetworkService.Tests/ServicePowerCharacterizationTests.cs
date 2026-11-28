@@ -261,6 +261,8 @@ public sealed class ServicePowerCharacterizationTests
         }
         public ProcessNetworkSnapshot Snapshot(string ownerSid) =>
             new(_generation, 1, 100, 1, 90, 95, ProcessNetworkQuality.Provisional, 0, 0, []);
+        public ProcessNetworkSnapshot SnapshotAllProcesses() => throw new NotSupportedException();
+        public void SetCollectAllProcesses(bool enabled) => throw new NotSupportedException();
         public ValueTask DisposeAsync() { Stops++; return StopGate is { } gate ? new(gate.Task) : ValueTask.CompletedTask; }
     }
 }

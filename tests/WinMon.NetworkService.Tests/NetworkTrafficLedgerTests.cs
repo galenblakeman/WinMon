@@ -13,6 +13,32 @@ public sealed class NetworkTrafficLedgerTests
     private const string Owner = "S-1-5-21-owner";
 
     [Test]
+    public void AllProcessesSnapshot_IncludesLocalSystemOnlyWithinTheCollectionScope()
+    {
+        var ledger = NewLedger();
+        HashSet<string> allowed = [Owner];
+        const string localSystem = "S-1-5-18";
+        Assert.That(ledger.Register(42, 100, Owner, 0), Is.True);
+        Assert.That(ledger.Register(43, 101, localSystem, 0), Is.True);
+
+        Assert.That(ledger.Add(43, 34, 40, false, 120, allowedOwners: allowed, allProcessesSince: 35), Is.False);
+        Assert.That(ledger.Add(43, 35, 40, false, 200, TransportProtocol.Tcp, "127.0.0.1:1234",
+            "127.0.0.1:443", allowed, 35), Is.True);
+        Assert.That(ledger.Add(43, 36, 40, false, 80, allowedOwners: allowed, allProcessesSince: long.MaxValue), Is.False);
+        Assert.That(ledger.Add(42, 36, 40, false, 100, allowedOwners: allowed, allProcessesSince: long.MaxValue), Is.True);
+
+        var scoped = ledger.Snapshot(Owner, 100);
+        var all = ledger.SnapshotAllProcesses(100);
+        Assert.Multiple(() =>
+        {
+            Assert.That(scoped.Processes.Single().ReceivedBytes, Is.EqualTo(100));
+            Assert.That(scoped.Flows, Is.Empty);
+            Assert.That(all.Processes.Select(process => process.ReceivedBytes), Is.EqualTo(new[] { 100L, 200 }));
+            Assert.That(all.Flows.Single().ProcessId, Is.EqualTo(43));
+        });
+    }
+
+    [Test]
     public void ManyFractionalFlowRates_AgreeWithExactProcessAccountingWithinRoundOff()
     {
         const int count = 1024;

@@ -10,6 +10,7 @@ public partial class MainWindow
     private NetworkMonitoringController? _networkMonitoring;
     private Task? _networkRestore;
     private ProcessNetworkFrame? _networkForFixture;
+    private bool _allProcessNetworkTraffic;
 
     private void InitializeNetworkMonitoring()
     {
@@ -28,7 +29,8 @@ public partial class MainWindow
             await controller.RestoreAsync(true, Lifetime.Token);
     }
 
-    private async Task<NetworkMonitoringChangeResult> ChangeNetworkMonitoringAsync(bool enabled, CancellationToken token)
+    private async Task<NetworkMonitoringChangeResult> ChangeNetworkMonitoringAsync(bool enabled, bool allProcesses,
+        CancellationToken token)
     {
         if (_networkMonitoring is not { } controller)
             return new NetworkMonitoringChangeResult(false,
@@ -36,8 +38,14 @@ public partial class MainWindow
                     ? NetworkMonitoringState.SetupUnavailable
                     : NetworkMonitoringState.StoreUnavailable);
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(token, Lifetime.Token);
-        var result = await controller.ChangeAsync(enabled, operation.Token);
-        if (result.Success && _preferences.ProcessNetworkMonitoringEnabled != enabled)
+        var result = await controller.ChangeAsync(enabled, allProcesses, operation.Token);
+        if (!result.Success)
+        {
+            if (allProcesses != _allProcessNetworkTraffic)
+                await RestoreNetworkMonitoringPreferenceAsync();
+            return result;
+        }
+        if (_preferences.ProcessNetworkMonitoringEnabled != enabled)
         {
             var preferences = _preferences with { ProcessNetworkMonitoringEnabled = enabled };
             try { await _preferenceStore.SaveAsync(preferences, operation.Token); }
@@ -48,6 +56,7 @@ public partial class MainWindow
             }
             _preferences = _preferences with { ProcessNetworkMonitoringEnabled = enabled };
         }
+        _allProcessNetworkTraffic = enabled && allProcesses;
         return result;
     }
 
@@ -58,6 +67,7 @@ public partial class MainWindow
         var result = await controller.RemoveAsync(token);
         if (result.Success)
         {
+            _allProcessNetworkTraffic = false;
             // Removal is independent of the Settings Save button and must survive cancelling the dialog.
             var preferences = _preferences with { ProcessNetworkMonitoringEnabled = false };
             await _preferenceStore.SaveAsync(preferences, Lifetime.Token);
@@ -87,7 +97,8 @@ public partial class MainWindow
     private async Task RestoreNetworkMonitoringPreferenceAsync()
     {
         if (_networkMonitoring is { } controller && !IsClosing)
-            await controller.RestoreAsync(_preferences.ProcessNetworkMonitoringEnabled, Lifetime.Token);
+            await controller.RestoreAsync(_preferences.ProcessNetworkMonitoringEnabled, _allProcessNetworkTraffic,
+                Lifetime.Token);
     }
 
     private async Task ShutdownNetworkMonitoringAsync()

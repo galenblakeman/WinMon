@@ -855,7 +855,7 @@ public partial class MainWindow
                     return UpdateStatusText.Text;
                 }, _preferenceStore.DefaultCaptureFolder, _lastUpdateCheck,
                 Session.History.Latest?.Resources.NetworkName,
-                ChangeNetworkMonitoringAsync,
+                null,
                 RemoveNetworkMonitoringAsync,
                 _networkMonitoring?.State ?? (NetworkSetupBroker.Supported
                     ? NetworkMonitoringState.Disabled
@@ -864,7 +864,9 @@ public partial class MainWindow
                 RemoveCpuTemperatureServiceAsync,
                 _cpuTemperature?.State ?? (SensorSetupBroker.Supported
                     ? SensorMonitoringState.Disabled
-                    : SensorMonitoringState.StoreUnavailable))
+                    : SensorMonitoringState.StoreUnavailable),
+                allProcessNetworkTraffic: _allProcessNetworkTraffic,
+                changeNetworkTrafficScope: ChangeNetworkMonitoringAsync)
             {
                 Owner = this,
                 GetGpuSample = () => Session.LatestFull?.Resources

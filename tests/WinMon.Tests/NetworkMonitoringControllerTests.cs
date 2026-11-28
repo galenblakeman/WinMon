@@ -11,6 +11,27 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class NetworkMonitoringControllerTests
 {
+    [Test]
+    public async Task ScopeChanges_ReconnectAndStartANewLogicalTrafficSession()
+    {
+        var connections = new Queue<FakeConnection>([new(), new(), new()]);
+        var original = connections.ToArray();
+        await using var controller = new NetworkMonitoringController(
+            _ => Task.FromResult<INetworkMonitoringConnection>(connections.Dequeue()),
+            (_, _, _) => throw new AssertionException("Changing scope does not require setup on a current service."),
+            () => false, delay: (_, token) => Task.Delay(Timeout.Infinite, token));
+
+        Assert.That((await controller.RestoreAsync(true, default)).Success, Is.True);
+        var scoped = controller.Sample.SessionId;
+        Assert.That((await controller.ChangeAsync(true, true, default)).Success, Is.True);
+        var wide = controller.Sample.SessionId;
+        Assert.That((await controller.ChangeAsync(true, false, default)).Success, Is.True);
+
+        Assert.That(original.Select(connection => connection.AllProcesses), Is.EqualTo(new[] { false, true, false }));
+        Assert.That(original.Take(2).All(connection => connection.Disposed), Is.True);
+        Assert.That(new[] { scoped, wide, controller.Sample.SessionId }, Is.Unique);
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     [Category("Integration")]
@@ -147,7 +168,7 @@ public sealed class NetworkMonitoringControllerTests
     {
         internal bool Unavailable { get; set; }
 
-        public Task SubscribeAsync(CancellationToken token)
+        public Task SubscribeAsync(bool allProcesses, CancellationToken token)
         {
             return Task.CompletedTask;
         }
@@ -666,15 +687,17 @@ public sealed class NetworkMonitoringControllerTests
     private sealed class FakeConnection : INetworkMonitoringConnection
     {
         internal bool Subscribed;
+        internal bool AllProcesses;
         internal bool Disposed;
         internal int Reads;
         internal ProcessNetworkQuality Quality = ProcessNetworkQuality.WarmingUp;
         internal ProcessNetworkQuality? QualityAfterInitialRead;
         internal Exception? FailureAfterInitialRead;
 
-        public Task SubscribeAsync(CancellationToken token)
+        public Task SubscribeAsync(bool allProcesses, CancellationToken token)
         {
             Subscribed = true;
+            AllProcesses = allProcesses;
             return Task.CompletedTask;
         }
 

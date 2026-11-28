@@ -18,6 +18,7 @@ public sealed class NetworkServiceClient : IAsyncDisposable
     private readonly SemaphoreSlim _requests = new(1, 1);
     private long _lastRequest;
     private bool _subscribed;
+    private bool _allProcesses;
     private int _disposed;
 
     internal NetworkServiceClient(NamedPipeClientStream pipe)
@@ -46,14 +47,20 @@ public sealed class NetworkServiceClient : IAsyncDisposable
         }
     }
 
-    public async Task SubscribeAsync(CancellationToken token)
+    public Task SubscribeAsync(CancellationToken token) => SubscribeAsync(false, token);
+
+    /// <summary>Requests a scoped subscription or administrator-authorized traffic for all processes.</summary>
+    public async Task SubscribeAsync(bool allProcesses, CancellationToken token)
     {
         await _requests.WaitAsync(token).ConfigureAwait(false);
         try
         {
             ThrowIfDisposed();
             if (_subscribed) return;
-            await SendCoreAsync("subscribe", token).ConfigureAwait(false);
+            if (allProcesses && !(await SendCoreAsync("status", token).ConfigureAwait(false)).SupportsAllProcesses)
+                throw new NetworkServiceScopeUnsupportedException();
+            await SendCoreAsync(allProcesses ? "subscribe-all" : "subscribe", token).ConfigureAwait(false);
+            _allProcesses = allProcesses;
             _subscribed = true;
         }
         finally
@@ -82,6 +89,8 @@ public sealed class NetworkServiceClient : IAsyncDisposable
             var response = await SendCoreAsync("snapshot", token).ConfigureAwait(false);
             _lastRequest = Stopwatch.GetTimestamp();
             var snapshot = response.Snapshot ?? throw new InvalidDataException("Network service returned no snapshot.");
+            if (snapshot.AllProcesses != _allProcesses)
+                throw new InvalidDataException("The network service returned a different traffic scope.");
             ValidateSnapshot(snapshot);
             return snapshot;
         }
@@ -186,7 +195,7 @@ public sealed class NetworkServiceClient : IAsyncDisposable
                 Trace.TraceWarning("Network.RequestFailed operation={0} elapsedMs={1}: {2}",
                     operation switch
                     {
-                        "subscribe" => RequestOperation.Subscribe, "snapshot" => RequestOperation.Snapshot,
+                        "subscribe" or "subscribe-all" => RequestOperation.Subscribe, "snapshot" => RequestOperation.Snapshot,
                         "unsubscribe" => RequestOperation.Unsubscribe, _ => RequestOperation.Unknown
                     },
                     Stopwatch.GetElapsedTime(started).TotalMilliseconds, exception);
@@ -271,3 +280,7 @@ public sealed class NetworkServiceProtocolMismatchException(int actualVersion, i
     public int ActualVersion { get; } = actualVersion;
     public int ExpectedVersion { get; } = expectedVersion;
 }
+
+/// <summary>The installed service cannot grant all-process traffic subscriptions.</summary>
+public sealed class NetworkServiceScopeUnsupportedException()
+    : InvalidOperationException("The network service does not support all-process traffic.");

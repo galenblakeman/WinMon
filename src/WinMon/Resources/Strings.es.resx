@@ -1598,6 +1598,7 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Interfaz de red</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>Interfaz no disponible ({0})</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>Automático elige una interfaz Ethernet o Wi-Fi conectada. Una interfaz elegida permanece seleccionada si se desconecta; sus lecturas no estarán disponibles hasta que vuelva.</value></data>
+  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>Mostrar el tráfico de todos los procesos en esta sesión (solo administradores)</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>Supervisión de red por proceso</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>Supervisar el tráfico de red por proceso</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>Recopila la actividad de envío y recepción en vivo de sus procesos. La primera configuración instala un servicio de Windows con privilegios y requiere aprobación de administrador. Los inicios posteriores no. Desactivarla detiene la recopilación de esta aplicación y mantiene instalado el servicio compartido.</value></data>

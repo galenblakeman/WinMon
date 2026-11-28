@@ -16,6 +16,7 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
     private INetworkCollector? _collector;
     private CancellationTokenSource? _idle;
     private int _subscribers;
+    private int _allProcessesSubscribers;
     private bool _disposed;
     private bool _suspended;
 
@@ -44,7 +45,10 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
         }
     }
 
-    internal async Task<IAsyncDisposable> SubscribeAsync(string sid, CancellationToken token)
+    internal Task<IAsyncDisposable> SubscribeAsync(string sid, CancellationToken token) =>
+        SubscribeAsync(sid, false, token);
+
+    internal async Task<IAsyncDisposable> SubscribeAsync(string sid, bool allProcesses, CancellationToken token)
     {
         if (!_allowedSids.Contains(sid)) throw new UnauthorizedAccessException();
         await _gate.WaitAsync(token).ConfigureAwait(false);
@@ -60,8 +64,13 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
             }
 
             if (_collector is null && !_suspended) await StartAsync(token).ConfigureAwait(false);
+            if (allProcesses)
+            {
+                if (_allProcessesSubscribers == 0) _collector?.SetCollectAllProcesses(true);
+                _allProcessesSubscribers++;
+            }
             _subscribers++;
-            return new Subscription(this);
+            return new Subscription(this, allProcesses);
         }
         finally
         {
@@ -69,14 +78,18 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
         }
     }
 
-    internal ProcessNetworkSnapshot Snapshot(string sid)
+    internal ProcessNetworkSnapshot Snapshot(string sid) => Snapshot(sid, false);
+
+    internal ProcessNetworkSnapshot Snapshot(string sid, bool allProcesses)
     {
         if (!_allowedSids.Contains(sid)) throw new UnauthorizedAccessException();
         _gate.Wait();
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!_suspended && _collector is not null && !_collector.Failed) return _collector.Snapshot(sid);
+            if (allProcesses && _allProcessesSubscribers == 0) throw new InvalidOperationException("No all-processes subscription.");
+            if (!_suspended && _collector is not null && !_collector.Failed)
+                return allProcesses ? _collector.SnapshotAllProcesses() : _collector.Snapshot(sid);
             return new ProcessNetworkSnapshot(Guid.Empty, 0, Stopwatch.GetTimestamp(), Stopwatch.Frequency, 0, 0,
                     ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Discontinuity, 0, 0, [])
                 { Failure = _collector?.Failure ?? ProcessNetworkFailure.None };
@@ -115,6 +128,7 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
         var candidate = _create();
         try
         {
+            if (_allProcessesSubscribers > 0) candidate.SetCollectAllProcesses(true);
             await candidate.StartAsync(token).ConfigureAwait(false);
         }
         catch (Exception exception)
@@ -129,12 +143,14 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
         Trace.TraceInformation("Network.CollectorStarted");
     }
 
-    private async ValueTask ReleaseAsync()
+    private async ValueTask ReleaseAsync(bool allProcesses)
     {
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (_disposed || --_subscribers != 0) return;
+            if (_disposed) return;
+            if (allProcesses && --_allProcessesSubscribers == 0) _collector?.SetCollectAllProcesses(false);
+            if (--_subscribers != 0) return;
             _idle?.Dispose();
             _idle = new CancellationTokenSource();
             _ = StopAfterIdleAsync(_idle.Token);
@@ -198,13 +214,13 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
         }
     }
 
-    private sealed class Subscription(NetworkCollectorManager manager) : IAsyncDisposable
+    private sealed class Subscription(NetworkCollectorManager manager, bool allProcesses) : IAsyncDisposable
     {
         private NetworkCollectorManager? _manager = manager;
 
         public ValueTask DisposeAsync()
         {
-            return Interlocked.Exchange(ref _manager, null)?.ReleaseAsync() ?? ValueTask.CompletedTask;
+            return Interlocked.Exchange(ref _manager, null)?.ReleaseAsync(allProcesses) ?? ValueTask.CompletedTask;
         }
     }
 }

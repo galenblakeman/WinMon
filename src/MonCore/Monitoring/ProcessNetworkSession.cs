@@ -12,6 +12,10 @@ public sealed record ProcessNetworkFrame(
     ProcessNetworkQuality Quality,
     IReadOnlyList<ProcessNetworkReading> Processes)
 {
+    /// <summary>Host-wide readings are held in memory and excluded from automatic disk history.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AllProcesses { get; init; }
+
     /// <summary>Observed endpoint-pair traffic; consult <see cref="FlowTrafficSupported"/> to distinguish unsupported from empty.</summary>
     public IReadOnlyList<ProcessNetworkFlowReading> Flows { get; init; } = [];
 
@@ -46,6 +50,7 @@ public sealed record ProcessNetworkFlowIdentity(int ProcessId, long CreationTick
 public sealed class ProcessNetworkSession
 {
     private const int MaximumLifetimes = 8192;
+    private bool _allProcesses;
     private const int FlowRetentionSeconds = 30;
 
     private static readonly IReadOnlySet<ProcessLifetimeIdentity> EmptyLifetimes =
@@ -252,6 +257,7 @@ public sealed class ProcessNetworkSession
         _lastQuality = snapshot.Quality;
         _hasSnapshot = true;
         _flowTrafficSupported = snapshot.FlowTrafficSupported;
+        _allProcesses = snapshot.AllProcesses;
     }
 
     /// <summary>Publishes retained session totals while the service has no usable snapshot.</summary>
@@ -275,6 +281,7 @@ public sealed class ProcessNetworkSession
             }).ToArray(),
             CurrentLifetimes = EmptyLifetimes,
             CurrentFlows = EmptyFlows,
+            AllProcesses = _allProcesses,
             FlowTrafficSupported = _flowTrafficSupported,
             FlowQuality = ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete
         };
@@ -283,6 +290,7 @@ public sealed class ProcessNetworkSession
     /// <summary>Starts a new client monitoring session without retaining observed traffic.</summary>
     public void Reset()
     {
+        _allProcesses = false;
         _lifetimes.Clear();
         _lastReadings.Clear();
         _flows.Clear();
@@ -340,6 +348,7 @@ public sealed class ProcessNetworkSession
             WindowEndQpc = snapshot.WindowEndQpc,
             CurrentLifetimes = currentLifetimes,
             CurrentFlows = currentFlows,
+            AllProcesses = snapshot.AllProcesses,
             FlowTrafficSupported = snapshot.FlowTrafficSupported,
             FlowQuality = snapshot.FlowTrafficSupported ? adjustedFlowQuality : ProcessNetworkQuality.None
         };

@@ -1598,6 +1598,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Netzwerkschnittstelle</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>Nicht verfügbare Schnittstelle ({0})</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>Automatisch wählt eine verbundene Ethernet- oder WLAN-Schnittstelle. Eine manuell gewählte Schnittstelle bleibt bei Trennung ausgewählt; ihre Messwerte sind bis zur Rückkehr nicht verfügbar.</value></data>
+  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>Datenverkehr aller Prozesse in dieser Sitzung anzeigen (nur Administratoren)</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>Netzwerküberwachung pro Prozess</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>Netzwerkverkehr nach Prozess überwachen</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>Erfasst die aktuelle Sende- und Empfangsaktivität Ihrer Prozesse. Die erstmalige Einrichtung installiert einen privilegierten Windows-Dienst und erfordert eine Administratorgenehmigung. Spätere Starts nicht. Das Deaktivieren beendet die Erfassung dieser App und behält den gemeinsamen Dienst installiert.</value></data>

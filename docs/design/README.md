@@ -154,6 +154,7 @@ This folder contains the current layout reference, feature design notes and edit
 - [Collapsible chart section](CHART-COLLAPSE.md), which keeps chart controls visible while giving the plot's space to the activity panel
 
 - [Optional per-process network monitoring](PER-PROCESS-NETWORK.md) proposes ETW collection through a Windows service, with elevation at first enable and ordinary unelevated launches afterward; its [implementation checklist](PER-PROCESS-NETWORK-IMPLEMENTATION.md) records the prototype, service/IPC, signed provisioning, Settings integration and outstanding native acceptance.
+- [Administrator network traffic scope](ADMIN-NETWORK-TRAFFIC.md) describes the session opt-in, pipe authorization and history behavior.
 
 - [App-first Connections and Capture](CONNECTIONS-APP-FIRST.md) adds app ranking, separate receive/send columns, Properties and recorded endpoint/traffic history.
 - [Connections display modes](CONNECTIONS-DISPLAY-MODES.md) adds executable grouping, endpoint summaries and activity-header totals.

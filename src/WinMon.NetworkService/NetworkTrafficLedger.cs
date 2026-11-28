@@ -104,7 +104,8 @@ internal sealed class NetworkTrafficLedger
     }
 
     internal bool Add(int processId, long eventQpc, long arrivalQpc, bool send, int bytes,
-        TransportProtocol? protocol = null, string localEndpoint = "", string remoteEndpoint = "")
+        TransportProtocol? protocol = null, string localEndpoint = "", string remoteEndpoint = "",
+        HashSet<string>? allowedOwners = null, long allProcessesSince = 0)
     {
         if (processId <= 0 || eventQpc < 0 || arrivalQpc < 0 || bytes <= 0)
         {
@@ -125,6 +126,8 @@ internal sealed class NetworkTrafficLedger
             MarkIncomplete(arrivalQpc);
             return false;
         }
+        if (allowedOwners is not null && eventQpc < allProcessesSince && !allowedOwners.Contains(lifetime.OwnerSid))
+            return false;
 
         var canTrackFlow = protocol is null || localEndpoint.Length == 0 || remoteEndpoint.Length == 0 ||
                            lifetime.HasFlow(protocol.Value, localEndpoint, remoteEndpoint) || _flowCount < MaximumFlows;
@@ -180,6 +183,13 @@ internal sealed class NetworkTrafficLedger
     internal ProcessNetworkSnapshot Snapshot(string ownerSid, long nowQpc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerSid);
+        return BuildSnapshot(ownerSid, nowQpc);
+    }
+
+    internal ProcessNetworkSnapshot SnapshotAllProcesses(long nowQpc) => BuildSnapshot(null, nowQpc);
+
+    private ProcessNetworkSnapshot BuildSnapshot(string? ownerSid, long nowQpc)
+    {
         if (nowQpc < 0) throw new ArgumentOutOfRangeException(nameof(nowQpc));
         if (_lastSnapshotQpc != long.MinValue && nowQpc < _lastSnapshotQpc) Discontinue(nowQpc);
         _lastSnapshotQpc = nowQpc;
@@ -190,7 +200,8 @@ internal sealed class NetworkTrafficLedger
         var ratesAvailable = windowEnd > _startedQpc + RateWindowTicks && windowStart >= _ratesUnavailableUntilQpc;
         var quality = SnapshotQuality(ratesAvailable);
 
-        var owned = _lifetimes.Where(lifetime => string.Equals(lifetime.OwnerSid, ownerSid, StringComparison.Ordinal)).ToArray();
+        var owned = ownerSid is null ? _lifetimes.ToArray() : _lifetimes
+            .Where(lifetime => string.Equals(lifetime.OwnerSid, ownerSid, StringComparison.Ordinal)).ToArray();
         var rows = owned.Where(lifetime => lifetime.ReceivedBytes != 0 || lifetime.SentBytes != 0)
             .Select(lifetime => lifetime.Snapshot(windowStart, windowEnd, ratesAvailable, _frequency))
             .OrderBy(row => row.ProcessId).ThenBy(row => row.CreationTicks).ToArray();

@@ -12,6 +12,22 @@ public sealed class InvestigationHistoryTests
     private static MonitorSession Session() => new(() => throw new InvalidOperationException(),
         () => new SamplingOptions(), action => action(), retainUsageHistory: true);
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void CaptureInvestigation_OmitsHostWideTrafficFromRestartHistory(bool allProcesses)
+    {
+        var session = Session();
+        var sample = new MonitorSample(DateTimeOffset.UtcNow, 10, [], 0,
+            MonotonicTimestamp: Stopwatch.GetTimestamp());
+        var network = new ProcessNetworkFrame(100, 10, ProcessNetworkQuality.Provisional,
+            [new ProcessNetworkReading(42, 100, 1_000, 200, 10, 2)]) { AllProcesses = allProcesses };
+        session.Record(sample, sample, network: network);
+
+        Assert.That(session.Connections.Latest?.Network, Is.SameAs(network));
+        Assert.That(session.CaptureInvestigation().Find(sample)?.Network,
+            Is.EqualTo(allProcesses ? null : network));
+    }
+
     [Test]
     public void DamagedOptionalObservationsDoNotDiscardResourceHistoryOrInventUsage()
     {

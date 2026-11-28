@@ -4,6 +4,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Security.Principal;
 using System.Text.Json;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -13,8 +14,8 @@ namespace WinMon.NetworkService;
 /// <summary>Bounded, local-only pipe server. Authentication always uses the connected token, never request data.</summary>
 internal sealed class NetworkPipeServer(
     IReadOnlyCollection<string> allowedSids,
-    Func<string, CancellationToken, Task<IAsyncDisposable>> subscribe,
-    Func<string, ProcessNetworkSnapshot> snapshot,
+    Func<string, bool, CancellationToken, Task<IAsyncDisposable>> subscribe,
+    Func<string, bool, ProcessNetworkSnapshot> snapshot,
     string pipeName = NetworkServiceProtocol.PipeName)
 {
     private const int MaximumClients = 8;
@@ -22,6 +23,13 @@ internal sealed class NetworkPipeServer(
     private readonly ConcurrentDictionary<Task, byte> _handlers = new();
     private int _firstInstance = 1;
     private readonly string _serverSid = ProtectedServicePipe.GetCurrentSid();
+
+    internal NetworkPipeServer(IReadOnlyCollection<string> allowedSids,
+        Func<string, CancellationToken, Task<IAsyncDisposable>> subscribe,
+        Func<string, ProcessNetworkSnapshot> snapshot, string pipeName)
+        : this(allowedSids, (sid, _, token) => subscribe(sid, token), (sid, _) => snapshot(sid), pipeName)
+    {
+    }
 
     internal async Task RunAsync(CancellationToken token)
     {
@@ -105,6 +113,7 @@ internal sealed class NetworkPipeServer(
     private async Task ServeAsync(NamedPipeServerStream pipe, string sid, CancellationToken stopping)
     {
         IAsyncDisposable? lease = null;
+        var allProcesses = false;
         var lastSnapshot = 0L;
         var subscriptionId = Guid.NewGuid();
         var generation = Guid.Empty;
@@ -126,7 +135,7 @@ internal sealed class NetworkPipeServer(
                     NetworkServiceProtocol.MaximumRequestBytes).ConfigureAwait(false);
                 operation = request.Operation switch
                 {
-                    "status" => PipeOperation.Status, "subscribe" => PipeOperation.Subscribe,
+                    "status" => PipeOperation.Status, "subscribe" or "subscribe-all" => PipeOperation.Subscribe,
                     "snapshot" => PipeOperation.Snapshot, "unsubscribe" => PipeOperation.Unsubscribe,
                     _ => PipeOperation.Unknown
                 };
@@ -157,12 +166,15 @@ internal sealed class NetworkPipeServer(
                 {
                     case "status":
                         await NetworkServiceProtocol.WriteAsync(pipe,
-                                new NetworkServiceResponse(NetworkServiceProtocol.Version, "ok"), timeout.Token)
+                                new NetworkServiceResponse(NetworkServiceProtocol.Version, "ok") { SupportsAllProcesses = true },
+                                timeout.Token)
                             .ConfigureAwait(false);
                         break;
-                    case "subscribe" when lease is null:
+                    case "subscribe" or "subscribe-all" when lease is null:
                         stage = PipeStage.Subscribe;
-                        lease = await subscribe(sid, timeout.Token).ConfigureAwait(false);
+                        allProcesses = request.Operation == "subscribe-all";
+                        if (allProcesses) RequireAdministrator(pipe, sid);
+                        lease = await subscribe(sid, allProcesses, timeout.Token).ConfigureAwait(false);
                         stage = PipeStage.Write;
                         await NetworkServiceProtocol.WriteAsync(pipe,
                                 new NetworkServiceResponse(NetworkServiceProtocol.Version, "ok"), timeout.Token)
@@ -170,7 +182,9 @@ internal sealed class NetworkPipeServer(
                         break;
                     case "snapshot" when lease is not null:
                         stage = PipeStage.Snapshot;
-                        var current = PrepareSnapshot(sid, subscriptionId, ref lastSnapshot, ref generation, ref sequence);
+                        if (allProcesses) RequireAdministrator(pipe, sid);
+                        var current = PrepareSnapshot(sid, allProcesses, subscriptionId, ref lastSnapshot, ref generation,
+                            ref sequence);
                         stage = PipeStage.Write;
                         await NetworkServiceProtocol.WriteAsync(pipe,
                                 new NetworkServiceResponse(NetworkServiceProtocol.Version, "ok", current),
@@ -208,7 +222,18 @@ internal sealed class NetworkPipeServer(
         }
     }
 
-    private ProcessNetworkSnapshot PrepareSnapshot(string sid, Guid subscriptionId, ref long lastSnapshot,
+    private static void RequireAdministrator(NamedPipeServerStream pipe, string sid)
+    {
+        pipe.RunAsClient(() =>
+        {
+            using var identity = WindowsIdentity.GetCurrent(ifImpersonating: true);
+            if (identity is null || !string.Equals(identity.User?.Value, sid, StringComparison.Ordinal) ||
+                !new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
+                throw new UnauthorizedAccessException("All-process traffic requires an elevated administrator.");
+        });
+    }
+
+    private ProcessNetworkSnapshot PrepareSnapshot(string sid, bool allProcesses, Guid subscriptionId, ref long lastSnapshot,
         ref Guid generation, ref long sequence)
     {
         var now = Stopwatch.GetTimestamp();
@@ -220,14 +245,17 @@ internal sealed class NetworkPipeServer(
         }
 
         lastSnapshot = now;
-        var current = snapshot(sid);
+        var current = snapshot(sid, allProcesses);
         if (generation != current.Generation)
         {
             generation = current.Generation;
             sequence = 0;
         }
 
-        return FitSnapshot(current with { SubscriptionId = subscriptionId, Sequence = checked(++sequence) });
+        return FitSnapshot(current with
+        {
+            SubscriptionId = subscriptionId, Sequence = checked(++sequence), AllProcesses = allProcesses
+        });
     }
 
     internal static ProcessNetworkSnapshot FitSnapshot(ProcessNetworkSnapshot snapshot)

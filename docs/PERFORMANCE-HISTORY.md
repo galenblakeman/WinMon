@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Administrator network traffic scope (November 28, 2026)
+
+The Release ledger comparison used .NET SDK 10.0.404, with tiered compilation disabled. Each run processed 500,000 TCP events and built a snapshot. Six warmups preceded 20 measurements per case, with the original `d3093ce` and account-scoped candidate alternating order. The same-account median was 24.655 ms before and 24.725 ms after, with 2,464 bytes allocated in both cases. A host-wide snapshot containing a second Windows owner took 24.655 ms and allocated 4,320 bytes. The same-account timing difference was within the observed run ranges. The benchmark covers ledger work only. Native ETW, pipe and installed-service costs were outside this measurement. Harness and data are in `artifacts/admin-network-traffic-perf/`.
+
 ## Focused WPF workflow checks (November 27, 2026)
 
 Full Desktop verification ran 11,630 tests on both baseline `6735a16` and the candidate. The `WinMon.Tests` step took 512.189 seconds before and 391.068 seconds after. The matched 88-case comparison saved 16.764 seconds in summed case durations. Untouched cases also ran faster in the full comparison, so the 121.121-second full-project difference includes run-to-run variation. Both the full and focused TRX inventories matched by case and outcome.

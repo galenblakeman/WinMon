@@ -1598,6 +1598,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Network interface</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>Unavailable interface ({0})</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>Automatic selects a connected Ethernet or Wi-Fi adapter. A chosen interface stays selected if it disconnects; its readings are unavailable until it returns.</value></data>
+  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>Show traffic for all processes this session (administrator only)</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>Per-process network monitoring</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>Monitor network traffic by process</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>Collects live send and receive activity for your processes. First-time setup installs a privileged Windows service and needs administrator approval. Future launches do not. Disabling stops this app’s collection and keeps the shared service installed.</value></data>

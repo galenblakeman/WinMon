@@ -86,7 +86,8 @@ public partial class MainWindow
         _captureRulesSource = settings;
 
         ArgumentNullException.ThrowIfNull(full);
-        foreach (var fired in _captureRules!.Observe(full, Session.Services.Frames.LastOrDefault(), Session.ProcessNetwork)) RecordCapture(fired, settings);
+        var network = Session.ProcessNetwork is { AllProcesses: false } scoped ? scoped : null;
+        foreach (var fired in _captureRules!.Observe(full, Session.Services.Frames.LastOrDefault(), network)) RecordCapture(fired, settings);
     }
 
     private void RecordCapture(CaptureFired fired, AutoCapturePreferences settings)
@@ -97,7 +98,7 @@ public partial class MainWindow
         var marker = new CaptureMarker(fired, Guid.NewGuid(), CaptureReportText.Rule(fired));
         _captureMarkers.Add(marker);
         var snapshot = CaptureReportText.Snapshot(fired, history, CaptureReportText.AppLimit, grouped: true);
-        var connections = Session.Connections.Captures;
+        var connections = Session.Connections.Captures.Where(capture => capture.Network?.AllProcesses != true).ToArray();
         var networkCapture = connections.FirstOrDefault(capture => marker.Peak.Matches(capture.Sample));
         var text = CaptureReportText.Report(fired, marker.ReportId, snapshot, networkCapture,
             CaptureReportText.AppLimit,

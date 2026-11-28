@@ -30,6 +30,12 @@ internal sealed class NetworkSetupBroker
     internal static bool ServiceBelowUpdateMinimum => IsAvailable &&
         ProtectedServiceEndpoints.Network.IsInstalledOlderThan(MinimumInstalledVersion);
 
+    internal static bool IsAdministrator()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
     internal static bool Supported
     {
         get

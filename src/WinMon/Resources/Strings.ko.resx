@@ -1598,6 +1598,7 @@ Windows 상태: {2}</value>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>네트워크 인터페이스</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>사용할 수 없는 인터페이스 ({0})</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>자동은 연결된 이더넷 또는 Wi-Fi 인터페이스를 선택합니다. 직접 선택한 인터페이스는 연결이 끊겨도 선택이 유지되며 다시 연결될 때까지 측정값을 표시하지 않습니다.</value></data>
+  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>이 세션에서 모든 프로세스의 네트워크 트래픽 표시(관리자만)</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>프로세스별 네트워크 모니터링</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>프로세스별 네트워크 트래픽 모니터링</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>프로세스의 실시간 송수신 활동을 수집합니다. 처음 설정하면 관리자 승인이 필요한 권한 있는 Windows 서비스가 설치됩니다. 이후 시작에는 필요하지 않습니다. 사용하지 않도록 설정하면 이 앱의 수집은 중지되고 공유 서비스는 설치된 상태로 유지됩니다.</value></data>

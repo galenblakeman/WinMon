@@ -8,13 +8,15 @@ namespace WinMon.Preferences;
 public sealed partial class ServicesSettings : UserControl
 {
     internal ServicesSettings(bool supported, string description,
-        CheckBox enabled, TextBlock status, Button repair, Button remove)
+        CheckBox enabled, TextBlock status, Button repair, Button remove, CheckBox? scope = null)
     {
         InitializeComponent();
         Description.Text = description;
         Description.Visibility = supported ? Visibility.Visible : Visibility.Collapsed;
         EnabledPresenter.Visibility = supported ? Visibility.Visible : Visibility.Collapsed;
         EnabledPresenter.Content = enabled;
+        ScopePresenter.Visibility = supported && scope is not null ? Visibility.Visible : Visibility.Collapsed;
+        ScopePresenter.Content = scope;
         StatusPresenter.Content = status;
         RepairPresenter.Content = repair;
         RemovePresenter.Content = remove;

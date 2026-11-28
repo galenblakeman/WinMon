@@ -1598,6 +1598,7 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Interfejs sieciowy</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>Niedostępny interfejs ({0})</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>Tryb automatyczny wybiera połączony interfejs Ethernet lub Wi-Fi. Ręcznie wybrany interfejs pozostaje wybrany po rozłączeniu; odczyty będą niedostępne do ponownego połączenia.</value></data>
+  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>Pokaż ruch wszystkich procesów w tej sesji (tylko administrator)</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>Monitorowanie sieci według procesu</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>Monitoruj ruch sieciowy według procesu</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>Zbiera bieżącą aktywność wysyłania i odbierania procesów. Pierwsza konfiguracja instaluje uprzywilejowaną usługę Windows i wymaga zgody administratora. Kolejne uruchomienia nie. Wyłączenie zatrzymuje zbieranie danych przez tę aplikację i pozostawia zainstalowaną usługę współdzieloną.</value></data>

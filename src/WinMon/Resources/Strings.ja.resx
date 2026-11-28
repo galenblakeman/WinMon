@@ -1598,6 +1598,7 @@ Windows の正常性状態: {2}</value>
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>ネットワーク インターフェイス</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>利用できないインターフェイス ({0})</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>自動では接続中の Ethernet または Wi-Fi を選びます。手動で選んだインターフェイスは切断後も選択されたままになり、再接続まで測定値を表示しません。</value></data>
+  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>このセッションですべてのプロセスの通信量を表示する（管理者のみ）</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>プロセスごとのネットワーク監視</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>プロセスごとにネットワーク トラフィックを監視する</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>プロセスのリアルタイムの送受信アクティビティを収集します。初回セットアップでは特権 Windows サービスをインストールするため、管理者の承認が必要です。以後の起動では不要です。無効にするとこのアプリの収集は停止しますが、共有サービスはインストールされたままです。</value></data>

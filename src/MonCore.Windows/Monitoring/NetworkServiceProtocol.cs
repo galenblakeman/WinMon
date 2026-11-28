@@ -25,4 +25,8 @@ public static class NetworkServiceProtocol
 }
 public sealed record NetworkServiceRequest(int Version, string Operation);
 
-public sealed record NetworkServiceResponse(int Version, string Status, ProcessNetworkSnapshot? Snapshot = null);
+public sealed record NetworkServiceResponse(int Version, string Status, ProcessNetworkSnapshot? Snapshot = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SupportsAllProcesses { get; init; }
+}

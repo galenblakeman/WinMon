@@ -9,6 +9,27 @@ public sealed class NetworkCollectorManagerTests
     private const string User = "S-1-5-21-1-2-3-1001";
 
     [Test]
+    public async Task AllProcessesCollection_FollowsTheLastWideLeaseWithoutStoppingScopedCollection()
+    {
+        var collector = new FakeCollector();
+        await using var manager = new NetworkCollectorManager([User], () => collector);
+        var token = CancellationToken.None;
+        await using var scoped = await manager.SubscribeAsync(User, token);
+        await using var first = await manager.SubscribeAsync(User, true, token);
+        await using var second = await manager.SubscribeAsync(User, true, token);
+
+        Assert.That(manager.Snapshot(User, true).Processes.Select(row => row.ProcessId), Is.EqualTo(new[] { 42 }));
+        Assert.That(manager.Snapshot(User).Processes, Is.Empty);
+        await first.DisposeAsync();
+        Assert.That(collector.ScopeChanges, Is.EqualTo(new[] { true }));
+        await second.DisposeAsync();
+        Assert.That(collector.ScopeChanges, Is.EqualTo(new[] { true, false }));
+        Assert.That(collector.Starts, Is.EqualTo(1));
+        Assert.That(manager.Snapshot(User).Processes, Is.Empty);
+        Assert.Throws<InvalidOperationException>(() => manager.Snapshot(User, true));
+    }
+
+    [Test]
     public async Task Subscriptions_ShareCollectorAndStopOnlyAfterLastLease()
     {
         var collector = new FakeCollector();
@@ -205,6 +226,7 @@ public sealed class NetworkCollectorManagerTests
         internal bool Disposed;
         internal bool FailStart;
         internal int Stops;
+        internal List<bool> ScopeChanges { get; } = [];
         internal CancellationTokenSource? CancelStart;
         internal readonly TaskCompletionSource Stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool Failed { get; set; }
@@ -226,6 +248,11 @@ public sealed class NetworkCollectorManagerTests
             return new ProcessNetworkSnapshot(_generation, 1, 100, 1, 90, 95,
                 ProcessNetworkQuality.Provisional, 0, 0, []);
         }
+
+        public ProcessNetworkSnapshot SnapshotAllProcesses() =>
+            Snapshot(User) with { Processes = [new ProcessNetworkReading(42, 100, 1, 1, null, null)] };
+
+        public void SetCollectAllProcesses(bool enabled) => ScopeChanges.Add(enabled);
 
         public ValueTask DisposeAsync()
         {

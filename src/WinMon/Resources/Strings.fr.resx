@@ -1598,6 +1598,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Interface réseau</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>Interface indisponible ({0})</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>Automatique choisit une interface Ethernet ou Wi-Fi connectée. Une interface choisie reste sélectionnée si elle se déconnecte ; ses mesures sont indisponibles jusqu’à son retour.</value></data>
+  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>Afficher le trafic de tous les processus pour cette session (administrateur uniquement)</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>Surveillance réseau par processus</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>Surveiller le trafic réseau par processus</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>Collecte l’activité d’envoi et de réception en direct de vos processus. La première configuration installe un service Windows privilégié et demande l’autorisation d’un administrateur. Les lancements suivants ne le font pas. La désactivation arrête la collecte de cette application et laisse le service partagé installé.</value></data>

@@ -20,6 +20,21 @@ public sealed class ConnectionTrafficTotalsTests
     }
 
     [Test]
+    public void IntervalStartsFreshWhenSwitchingBackToAccountTraffic()
+    {
+        var oldStart = Capture(1, Reading(100, 200));
+        var middle = Capture(2, Reading(900, 950));
+        middle = middle with { Network = middle.Network! with { AllProcesses = true } };
+        var start = Capture(3, Reading(10, 20));
+        var end = Capture(4, Reading(40, 70));
+        var totals = ConnectionTrafficTotals.Build([oldStart, middle, start, end], end, 60);
+
+        Assert.That(totals.Sum(), Is.EqualTo((30L, 50L)));
+        Assert.That(totals.CoveredSeconds, Is.EqualTo(1));
+        Assert.That(totals.Incomplete, Is.True);
+    }
+
+    [Test]
     public void IntervalUsesCounterDifferencesAndIgnoresFutureCapturesAndDuplicateLifetimes()
     {
         var start = Capture(1, Reading(100, 200));

@@ -1598,6 +1598,7 @@ GPU {11} · {12}
   <data name="NetworkInterfaceLabel" xml:space="preserve"><value>Сетевой интерфейс</value></data>
   <data name="NetworkInterfaceUnavailable" xml:space="preserve"><value>Недоступный интерфейс ({0})</value></data>
   <data name="NetworkSelectionNote" xml:space="preserve"><value>Автоматический режим выбирает подключённый интерфейс Ethernet или Wi-Fi. Выбранный вручную интерфейс остаётся выбранным при отключении; показания недоступны до его возвращения.</value></data>
+  <data name="NetworkMonitorAllProcesses" xml:space="preserve"><value>Показывать трафик всех процессов в этом сеансе (только для администратора)</value></data>
   <data name="NetworkProcessMonitoringHeading" xml:space="preserve"><value>Мониторинг сети по процессам</value></data>
   <data name="NetworkProcessMonitoringEnabled" xml:space="preserve"><value>Отслеживать сетевой трафик по процессам</value></data>
   <data name="NetworkProcessMonitoringNote" xml:space="preserve"><value>Собирает текущую активность отправки и получения ваших процессов. При первой настройке устанавливается привилегированная служба Windows и требуется одобрение администратора. При следующих запусках не требуется. Отключение прекращает сбор данных этим приложением и сохраняет установленную общую службу.</value></data>

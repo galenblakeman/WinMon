@@ -80,6 +80,10 @@ public sealed record ProcessNetworkSnapshot(
     /// <summary>Identifies a wire subscription; sequences are local to it, not shared across other clients.</summary>
     public Guid SubscriptionId { get; init; }
 
+    /// <summary>Whether the service authorized host-wide traffic for this snapshot.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AllProcesses { get; init; }
+
     /// <summary>First collector failure, retained until a fresh collector generation starts.</summary>
     public ProcessNetworkFailure Failure { get; init; }
 

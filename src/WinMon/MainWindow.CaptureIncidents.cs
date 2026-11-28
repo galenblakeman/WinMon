@@ -53,7 +53,7 @@ public partial class MainWindow
     private static ConnectionCapture[] CaptureTraffic(IReadOnlyList<ConnectionCapture> captures, double start,
         double end, int limit) => NewestFirst(captures)
         .TakeWhile(capture => SampleKey.Of(capture.Sample).Moment >= start)
-        .Where(capture => SampleKey.Of(capture.Sample).Moment <= end && capture.Network is not null)
+        .Where(capture => SampleKey.Of(capture.Sample).Moment <= end && capture.Network is { AllProcesses: false })
         .Take(limit).Select(capture => capture with { Connections = null, Network = capture.Network! with
             { Flows = [], CurrentFlows = null } }).ToArray();
 
