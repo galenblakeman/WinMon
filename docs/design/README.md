@@ -1,5 +1,6 @@
 # WinMon design assets
 
+- [Connections capture cost](CONNECTIONS-CAPTURE-COST.md) reads each endpoint table once per tick and removes per-packet endpoint formatting from the network service.
 - [Chart readouts and CPU sensor setup](CPU-CHART-SENSOR-SETUP.md) moves resource toggles into the chart gear and adds a setup banner to live Focus: CPU.
 
 - [Fan selection for expanded metrics](EXPANDED-METRIC-FANS.md) proposes choosing the motherboard and GPU fan channels shown in Full and Compact.

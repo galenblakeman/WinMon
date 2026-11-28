@@ -1,5 +1,34 @@
 # WinMon performance history
 
+## Connections capture and network service packets (November 28, 2026)
+
+A loopback load generator held 5,000, 10,000 and 20,000 TCP pairs, each pair being two TCP rows. A Release benchmark timed `WindowsConnections.Capture()` over 20 calls after 5 warm-ups. The after build used a long-lived `Reader`, as the sampler does.
+
+| Pairs | TCP rows | Capture before | Capture after | Allocated before | Allocated after |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 5,000 | 10,154 | 74.9 ms | 19.5 ms | 6.7 MiB | 3.2 MiB |
+| 10,000 | 20,157 | 164.5 ms | 49.2 ms | 13.2 MiB | 6.2 MiB |
+| 20,000 | 40,160 | 368.2 ms | 123.7 ms | 26.2 MiB | 12.4 MiB |
+
+At 10,000 pairs, a single call into a pre-sized buffer took 44.8 ms, so the new capture is at the cost of one Windows table build.
+
+Release `--profile-output` ran for 60 seconds after a 20-second warm-up, with the Connections tab hidden. Each build ran once per load.
+
+| | Idle before | Idle after | 10,000 pairs before | 10,000 pairs after |
+| --- | ---: | ---: | ---: | ---: |
+| CPU (ms/s) | 43.4 | 42.2 | 194.7 | 94.8 |
+| Allocated (KiB/s) | 986 | 812 | 14,175 | 7,004 |
+| Gen0 / Gen1 / Gen2 (60 s) | 11 / 3 / 1 | 9 / 3 / 1 | 127 / 76 / 26 | 76 / 45 / 15 |
+| Managed heap (MiB) | 17.5 | 17.6 | 73.8 | 62.3 |
+
+Sharing unchanged rows with the previous tick was then measured with the same profile at 10,000 pairs. CPU was 93.7 ms/s, against 94.8 without it. The managed heap fell from 62.3 to 44.5 MiB, private bytes from 109.1 to 93.1 MiB, and allocation from 7,004 to 6,732 KiB/s. Gen2 collections stayed level, at 16 against 15. The loopback connections never changed, so this is the best case for reuse.
+
+A harness ran the once-a-second traffic snapshot with the changed ledger and a verbatim copy of `FitSnapshot`. At 8,192 flows the 1,671 KiB response took 3.69 ms to snapshot, 7.43 ms to fit, 7.36 ms to serialize and 22.57 ms to decode. At 2,000 flows it was 412 KiB, and the four steps came to 8.2 ms. Decoding 60 copies of the 8,192-flow message from a fresh array per message caused 8–9 Gen2 collections. With a buffer rented from `ArrayPool`, as `LocalServiceWire.ReadAsync` now does, there were none, and each message took 5.4 ms instead of 6.4–7.5 ms, excluding the JSON warm-up.
+
+The new `--connections-scale` benchmark measured the Connections view at 4.42 ms per frame with 20,000 endpoints, against 4.67 ms for the Processes live frame. View code did not change.
+
+The service comparison linked the `HEAD` and changed ledgers into one harness. It replayed 1,000,000 TCP events over 2,000 flows, giving each event fresh `IPAddress` objects as TraceEvent does. Each run did 12 measured alternations after 4 warm-ups. Per-event time fell from a median of 110.9 to 59.7 ns, and allocation from 185 to 81 bytes. Before the change, the installed service used 69.3 ms/s at 74,240 loopback messages per second, about 470 ns per event. The managed saving is therefore about a tenth of service CPU. ETW delivery, TraceEvent parsing and the installed-service path after the change were not measured. Two unrelated WinMon.Mcp processes ran throughout; all figures are per process. Harnesses and raw output are in `artifacts/connections-perf/`.
+
 ## Simplified Memory Focus (November 28, 2026)
 
 A Release WPF fixture rendered Memory Focus at 830 × 280 with 120 synthetic observations and all resource lanes enabled. Each run warmed up 300 renders and measured seven batches of 60, in before/after/after/before order. Median time was 3.237–3.449 ms before and 2.953–3.095 ms after. Median UI-thread allocation fell from 43,499–43,536 to 32,392 bytes per render. These runs include layout and rendering into a fresh bitmap and exclude native sampling. Results are in `artifacts/memory-focus/results.txt`.
