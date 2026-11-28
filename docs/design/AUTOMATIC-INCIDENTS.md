@@ -7,3 +7,5 @@ Reuse `IncidentRecording` for validation, file size limits and atomic publicatio
 ## What landed
 
 The desktop writes the same format as manual History and uses the 200-report retention policy for companion incidents. The lead and follow-up are capped at 30 and 15 observations respectively, and the firing observation is always included. The background writer infers process starts and stops where adjacent retained inventories are complete. A forced exit before the follow-up is written can leave only the immediate text report.
+
+Rules that fire on the same sample share the retained observations and follow-up deadline. Each report still has its own companion file and metric. The pending limit counts distinct firing samples.

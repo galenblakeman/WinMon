@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using MonCore.Monitoring;
 using WinMon.Monitoring;
@@ -7,20 +8,28 @@ namespace WinMon;
 
 public partial class MainWindow
 {
-    private const int MaxPendingCaptureIncidents = 20;
-    private readonly List<PendingCaptureIncident> _pendingCaptureIncidents = [];
+    private const int MaxPendingCaptureWindows = 20;
+    private readonly List<PendingCaptureWindow> _pendingCaptureIncidents = [];
     private bool _captureIncidentErrorShown;
 
-    private sealed record PendingCaptureIncident(CaptureMarker Marker, string Folder, Task<string> Report,
-        MonitorSample[] Lead, ConnectionCapture[] Traffic)
+    private sealed record PendingCaptureIncident(CaptureMarker Marker, string Folder, Task<string> Report);
+
+    private sealed record PendingCaptureWindow(SampleKey Trigger, MonitorSample[] Lead, ConnectionCapture[] Traffic)
     {
-        internal double End => Marker.FiredKey.Moment + CaptureReports.IncidentTailSeconds;
+        internal List<PendingCaptureIncident> Incidents { get; } = [];
+        internal double End => Trigger.Moment + CaptureReports.IncidentTailSeconds;
     }
 
     private void QueueCaptureIncident(CaptureMarker marker, IReadOnlyList<MonitorSample> history,
         IReadOnlyList<ConnectionCapture> connections, string folder, Task<string> report)
     {
-        if (_pendingCaptureIncidents.Count == MaxPendingCaptureIncidents)
+        var incident = new PendingCaptureIncident(marker, folder, report);
+        if (_pendingCaptureIncidents.Count > 0 && _pendingCaptureIncidents[^1].Trigger == marker.FiredKey)
+        {
+            _pendingCaptureIncidents[^1].Incidents.Add(incident);
+            return;
+        }
+        if (_pendingCaptureIncidents.Count == MaxPendingCaptureWindows)
             FinishCaptureIncidents(_pendingCaptureIncidents[0].End);
 
         var trigger = marker.FiredKey.Moment;
@@ -28,7 +37,7 @@ public partial class MainWindow
         var lead = NewestFirst(history).TakeWhile(sample => SampleKey.Of(sample).Moment >= start)
             .Where(sample => SampleKey.Of(sample).Moment < trigger).Take(CaptureReports.IncidentLeadSeconds).Reverse().ToArray();
         var traffic = CaptureTraffic(connections, start, trigger, CaptureReports.IncidentLeadSeconds + 1);
-        _pendingCaptureIncidents.Add(new PendingCaptureIncident(marker, folder, report, lead, traffic));
+        _pendingCaptureIncidents.Add(new PendingCaptureWindow(marker.FiredKey, lead, traffic) { Incidents = { incident } });
     }
 
     private void FinishCaptureIncidents(double now)
@@ -37,15 +46,15 @@ public partial class MainWindow
         {
             var pending = _pendingCaptureIncidents[0];
             _pendingCaptureIncidents.RemoveAt(0);
-            var trigger = pending.Marker.FiredKey.Moment;
+            var trigger = pending.Trigger.Moment;
             var tail = NewestFirst(Session.History.Samples)
                 .TakeWhile(sample => SampleKey.Of(sample).Moment > trigger)
                 .Where(sample => SampleKey.Of(sample).Moment <= pending.End)
                 .Reverse().Take(CaptureReports.IncidentTailSeconds).ToArray();
             var traffic = CaptureTraffic(Session.Connections.Captures, Math.BitIncrement(trigger), pending.End,
                 CaptureReports.IncidentTailSeconds);
-            MonitorSample[] samples = [.. pending.Lead, pending.Marker.Fired.Fired, .. tail];
-            var write = Task.Run(() => SaveCaptureIncidentAsync(pending, samples, traffic));
+            MonitorSample[] samples = [.. pending.Lead, pending.Incidents[0].Marker.Fired.Fired, .. tail];
+            var write = Task.Run(() => SaveCaptureWindowAsync(pending, samples, traffic));
             _ = TrackCaptureIncidentAsync(write);
         }
     }
@@ -62,8 +71,32 @@ public partial class MainWindow
         for (var index = items.Count - 1; index >= 0; index--) yield return items[index];
     }
 
-    private static async Task SaveCaptureIncidentAsync(PendingCaptureIncident pending, MonitorSample[] samples,
+    private static async Task SaveCaptureWindowAsync(PendingCaptureWindow pending, MonitorSample[] samples,
         ConnectionCapture[] tailTraffic)
+    {
+        var traffic = pending.Traffic.Concat(tailTraffic).ToDictionary(capture => SampleKey.Of(capture.Sample));
+        var observations = samples.Select((sample, index) =>
+        {
+            var capture = traffic.GetValueOrDefault(SampleKey.Of(sample));
+            var changes = IncidentTimeline.Changes(index > 0 ? samples[index - 1] : null, sample);
+            return new IncidentObservation(sample, capture?.Network, capture?.Owners ?? [], changes?.Started,
+                changes?.Stopped);
+        }).ToArray();
+        Exception? firstFailure = null;
+        foreach (var incident in pending.Incidents)
+        {
+            try { await SaveCaptureIncidentAsync(incident, observations, pending.Lead.Length).ConfigureAwait(false); }
+            catch (Exception ex) when (IsIncidentWriteError(ex))
+            {
+                if (firstFailure is null) firstFailure = ex;
+                else Trace.TraceError("WinMon could not save an automatic incident: {0}", ex);
+            }
+        }
+        if (firstFailure is not null) ExceptionDispatchInfo.Throw(firstFailure);
+    }
+
+    private static async Task SaveCaptureIncidentAsync(PendingCaptureIncident pending, IncidentObservation[] observations,
+        int selectedIndex)
     {
         // The report reserves a unique name. Its failure is already handled by the report writer.
         await ((Task)pending.Report).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -74,14 +107,6 @@ public partial class MainWindow
         {
             if (CaptureReports.ReportId(report) != id) return;
             var path = CaptureReports.IncidentPath(report, id);
-            var traffic = pending.Traffic.Concat(tailTraffic).ToDictionary(capture => SampleKey.Of(capture.Sample));
-            var observations = samples.Select((sample, index) =>
-            {
-                var capture = traffic.GetValueOrDefault(SampleKey.Of(sample));
-                var changes = IncidentTimeline.Changes(index > 0 ? samples[index - 1] : null, sample);
-                return new IncidentObservation(sample, capture?.Network, capture?.Owners ?? [], changes?.Started,
-                    changes?.Stopped);
-            }).ToArray();
             var metric = pending.Marker.Fired.Rule.Metric switch
             {
                 CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => CaptureMetric.Memory,
@@ -90,7 +115,7 @@ public partial class MainWindow
                 var resource => resource
             };
             new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, metric,
-                pending.Lead.Length).Save(path, overwrite: false);
+                selectedIndex).Save(path, overwrite: false);
             // Another capture may have pruned this report while its incident was being serialized.
             if (CaptureReports.ReportId(report) != id) File.Delete(path);
         }
@@ -104,8 +129,7 @@ public partial class MainWindow
     {
         _captureWrites.Add(write);
         try { await write; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
-                                   NotSupportedException or JsonException or InvalidDataException)
+        catch (Exception ex) when (IsIncidentWriteError(ex))
         {
             Trace.TraceError("WinMon could not save an automatic incident: {0}", ex);
             if (!_captureIncidentErrorShown && !IsClosing)
@@ -116,4 +140,7 @@ public partial class MainWindow
         }
         finally { _captureWrites.Remove(write); }
     }
+
+    private static bool IsIncidentWriteError(Exception error) => error is IOException or UnauthorizedAccessException or
+        ArgumentException or NotSupportedException or JsonException or InvalidDataException;
 }

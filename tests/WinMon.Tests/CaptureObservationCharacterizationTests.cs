@@ -312,6 +312,44 @@ public sealed class CaptureObservationCharacterizationTests
         });
     }
 
+    [Test]
+    public void TwentyOneRulesFiringTogetherEachKeepTheFullFollowUp()
+    {
+        var names = Enumerable.Range(1, 8).Select(i => $"worker-{i}").ToArray();
+        CaptureMetric[] machineMetrics = [CaptureMetric.Cpu, CaptureMetric.Memory, CaptureMetric.PrimaryDisk,
+            CaptureMetric.SecondaryDisk, CaptureMetric.Gpu];
+        _window.Preferences = _window.Preferences with
+        {
+            AutoCapture = _window.Preferences.AutoCapture with
+            {
+                Rules = [.. machineMetrics.Select(metric => new CaptureRuleSetting(metric, true, 1, 1)),
+                    .. names.Select(name => new CaptureRuleSetting(CaptureMetric.ApplicationCpu, true, 1, 1) { Target = name }),
+                    .. names.Select(name => new CaptureRuleSetting(CaptureMetric.ApplicationMemory, true, 1, 1) { Target = name })]
+            }
+        };
+        var trigger = Sample(0) with
+        {
+            Processes = names.Select((name, i) => new ProcessUsage(i + 10, 42, name, 5) { PrivateBytes = 2 * 1024 * 1024 }).ToArray(),
+            Resources = new ResourceSample { TotalMemoryBytes = 100, UsedMemoryBytes = 95, DiskName = "C:",
+                DiskActivePercent = 90, SecondaryDiskName = "D:", SecondaryDiskActivePercent = 90, GpuPercent = 90 }
+        };
+        _window.Session.Record(trigger);
+        _window.ObserveForCaptures(trigger);
+        AssertReports(21);
+
+        for (var second = 1; second <= CaptureReports.IncidentTailSeconds; second++) Feed(second, cpu: 0);
+        var writes = _window.FinishCaptureWritesForFixtureAsync();
+        WaitForCaptureWork(() => writes.IsCompleted);
+        writes.GetAwaiter().GetResult();
+
+        foreach (var marker in _window.CaptureMarkers)
+        {
+            var incident = IncidentRecording.Load(CaptureReports.IncidentPath(marker.ReportPath!, marker.ReportId.ToString("N")));
+            Assert.That(incident.Observations.Select(observation => observation.Sample.Timestamp), Is.EqualTo(
+                Enumerable.Range(0, CaptureReports.IncidentTailSeconds + 1).Select(second => trigger.Timestamp.AddSeconds(second))));
+        }
+    }
+
     private string BlockFolder(string name)
     {
         var path = Path.Combine(_temporaryFolder!, name);
