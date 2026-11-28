@@ -442,6 +442,8 @@ The live-language Settings diagnostic keeps modal save/cancel orchestration in `
 
 ### Optional hardware sensor service
 
+The sensor service uses `packages.lock.json` for Desktop verification, `packages.store.lock.json` for Store verification, and `packages.win-x64.lock.json` for the self-contained Windows x64 release. When changing a sensor service dependency, restore all three configurations and review each lock-file diff.
+
 The desktop opt-in uses `CpuTemperatureClient` to poll an authenticated `WinMonSensorMonitor` connection in the background. Capture only reads its immutable, validated cache through `SamplingOptions.CpuTemperature`; sampling never waits for service I/O. Five-second pass and per-sensor QPC freshness, valid metadata, sequence and collector generation are checked before projection. Stale, partial, failed and retired-generation readings become null. The separate provider owns locked LibreHardwareMonitorLib 0.9.6; the app and portable core have no hardware-library dependency.
 
 CPU Details reads package watts directly from the same client cache. The service reads power during the existing CPU update and publishes an optional timestamped reading. Power expires five seconds after acquisition and can appear independently of CPU temperature. It is live-only and an older service can omit the field.
