@@ -151,7 +151,7 @@ internal static class ChartPalettes
     {
         var (dark, bright) = Normalize(name) switch
         {
-            "Classic" => ("#FFFFFF", "#3C3027"),
+            "Classic" => ("#B9C7D5", "#3C3027"),
             "Copper" or "Warm Earth Tones" or "Botanical" => ("#FCF1E5", "#332D26"),
             "Ocean" or "Cool Tech" or "Gunmetal" or "Vibrant Monochromatic Shift" => ("#F0F4FA", "#27313D"),
             "Candy" or "Wildberry" or "Sophisticated Pastel" => ("#FCF3F9", "#382C38"),
