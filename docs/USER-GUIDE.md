@@ -153,6 +153,28 @@ In watch, press **F5** or start with `watch --tab hardware`. Select one of seven
 
 The monitoring views do not terminate processes, change priority, control arbitrary services or create dumps. The explicit `network` commands manage only WinMon's network service. Process paths, publishers and endpoint details stay local unless you share the output.
 
+### Investigate and export from the CLI
+
+```powershell
+WinMon.Cli incident record slowdown.wmincident --duration 30
+WinMon.Cli incident record sustained-cpu.wmincident --metric Cpu --threshold 90 --for 10 --duration 300
+WinMon.Cli incident record service.wmincident --metric ServiceCpu --target wuauserv --threshold 75 --for 10
+WinMon.Cli incident inspect slowdown.wmincident --metric Cpu --peak --format json
+WinMon.Cli watch --keep-history --record-trends
+WinMon.Cli history trends --cli --days 7 --metric Cpu --format json
+WinMon.Cli history investigate --cli --at 2026-11-29T15:49:24Z --metric Cpu --format json
+WinMon.Cli history export --cli --kind traffic --seconds 300 --output traffic.csv
+WinMon.Cli traffic --duration 20 --sort received --top 15 --format json
+```
+
+- **Incidents** share the desktop's bounded `.wmincident` format. `incident record` takes 30 seconds by default, or 1–300 seconds with `--duration`. With `--threshold`, it waits for one firing and keeps up to 30 seconds of lead-in and 15 seconds of follow-up. The 1–3600 second collection deadline includes follow-up and defaults to 300 seconds. If a rule never fires, the command exits 1 without saving a file. If it fires near the deadline, the file contains the follow-up recorded so far. The destination must be new. Add `--network` to include available account-scoped app traffic. The incident includes selected Windows events from the recording span, with explicit log coverage.
+- **Thresholds** use the desktop rule engine and units. Machine CPU, memory, disk activity and GPU are percentages. `Process`, `ApplicationCpu` and `ServiceCpu` use percent of one logical processor. `ApplicationMemory` and `ServiceMemory` use private MiB. `Network` uses Mbps for the busier adapter direction. `ApplicationNetwork` and `ServiceNetwork` use MB/s for the busier app or service direction and automatically connect to the optional traffic service. `PrimaryDiskLatency` uses milliseconds. `PrimaryDiskTemperature` and `GpuTemperature` use Celsius when readings are available. Use an executable name or full path for an `Application*` rule and a service name for a `Service*` rule. CPU package temperature and secondary disk triggers require the desktop's device and sensor configuration.
+- **Inspection** starts at a saved incident's selected moment. Use `--index` for a zero-based observation or `--peak` to select the highest recorded value. Supplying `--metric` without an index also finds that metric's peak. The report shows contributors, observed before/during/after averages and mapped events. JSON includes raw units, observed process starts and stops, and event messages. Opening a saved incident uses the events in that file.
+- **Recent CLI history** is opt-in per launch with `watch --keep-history`. It restores up to 30 minutes, subject to memory limits and sample age, and saves on normal quit or Ctrl+C. Use the usual history keys to browse it. Live Usage and traffic totals start fresh after a restart. `watch --record-trends` checkpoints process-free resource trends about once a minute and on exit. Both flags can be used together. The files are independent of WPF, and only one CLI writer can hold each archive at a time.
+- **Longer trends** report 1 or 7 elapsed days of UTC minute buckets for a selected metric. JSON gives observed seconds, averages, peaks, peak timestamps and device or continuity information. Missing minutes have null readings. Temperature is in Celsius, disk latency in milliseconds, memory bytes in bytes, transfer rates in bytes per second and usage in percent. **Investigate** opens the nearest retained observation within two seconds of `--at`, or finds the resource peak if no timestamp is given. Copy a `peakUtc` value from a trend report into `--at` while the corresponding detailed history is still retained.
+- **Archive selection and CSV** use the desktop's `history.bin` or `resource-trends.json.gz` in Local App Data by default. Use `--cli` for the corresponding CLI file or `--file` to point to an archive beside a portable copy. With **Keep history across restarts** on, the desktop writes its recent-history file on normal exit and consumes it on the next launch. Export kinds are `resources`, `processes`, `usage`, `services`, `connections` and `traffic`. Set `--seconds` to trim the range ending at the newest retained sample. Usage exports the recorded period. CSV uses the same columns as desktop exports, and an existing destination is replaced on success.
+- **Traffic** collects its own 1–60 second window and groups process lifetimes by known executable path. The default 20-second window leaves time for the service to warm up. Sort by `received`, `sent`, `receive` or `send`, filter by name, path or PID, or use `--top 0` for all matches. JSON includes raw session bytes, delayed provisional byte rates, rate-member counts, observed seconds, service state and quality flags. Unknown owners remain separate by process lifetime. Unavailable traffic produces an empty report and exit code 1. An available report with limited coverage is marked incomplete. The command uses the installed service when available. `connections` continues to report endpoints.
+
 ### Read the desktop Usage archive
 
 ```powershell

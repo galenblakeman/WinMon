@@ -2330,4 +2330,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="PaletteHighContrastPreview" xml:space="preserve">
     <value>プレビューには Windows のハイコントラストの色が使われます。</value>
   </data>
+  <data name="CliRecordingArchiveFile" xml:space="preserve"><value>記録アーカイブのパス。</value></data>
+  <data name="CliIncidentDuration" xml:space="preserve"><value>記録時間（1～300 秒）またはしきい値指定時の待機と記録の時間（1～3600 秒）。</value></data>
+  <data name="CliRecordingFileExists" xml:space="preserve"><value>保存先は既に存在します: {0}</value></data>
+  <data name="CliIncidentNoTrigger" xml:space="preserve"><value>収集中にキャプチャルールは発動しませんでした。</value></data>
+  <data name="CliTrafficDuration" xml:space="preserve"><value>トラフィックの収集時間（1～60 秒）。</value></data>
+  <data name="CliRecordingSaveFailed" xml:space="preserve"><value>保持した記録を保存できませんでした。</value></data>
 </root>

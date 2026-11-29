@@ -217,6 +217,8 @@ public static partial class Strings
     public static string CliHardwareUnavailable => Get(nameof(CliHardwareUnavailable));
     public static string CliHistoryKeys => Get(nameof(CliHistoryKeys));
     public static string CliHistorySummary => Get(nameof(CliHistorySummary));
+    public static string CliIncidentDuration => Get(nameof(CliIncidentDuration));
+    public static string CliIncidentNoTrigger => Get(nameof(CliIncidentNoTrigger));
     public static string CliIncomplete => Get(nameof(CliIncomplete));
     public static string CliLive => Get(nameof(CliLive));
     public static string CliMetrics => Get(nameof(CliMetrics));
@@ -232,6 +234,9 @@ public static partial class Strings
     public static string CliPaused => Get(nameof(CliPaused));
     public static string CliPid => Get(nameof(CliPid));
     public static string CliRateHistory => Get(nameof(CliRateHistory));
+    public static string CliRecordingArchiveFile => Get(nameof(CliRecordingArchiveFile));
+    public static string CliRecordingFileExists => Get(nameof(CliRecordingFileExists));
+    public static string CliRecordingSaveFailed => Get(nameof(CliRecordingSaveFailed));
     public static string CliResourceHistory => Get(nameof(CliResourceHistory));
     public static string CliScaledHistory => Get(nameof(CliScaledHistory));
     public static string CliSettingsHeading => Get(nameof(CliSettingsHeading));
@@ -249,6 +254,7 @@ public static partial class Strings
     public static string CliTerminalSmall => Get(nameof(CliTerminalSmall));
     public static string CliTop => Get(nameof(CliTop));
     public static string CliTopRange => Get(nameof(CliTopRange));
+    public static string CliTrafficDuration => Get(nameof(CliTrafficDuration));
     public static string CliUsageHistory => Get(nameof(CliUsageHistory));
     public static string CliUsagePeriod => Get(nameof(CliUsagePeriod));
     public static string CliWarmingUp => Get(nameof(CliWarmingUp));

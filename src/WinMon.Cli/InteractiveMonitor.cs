@@ -13,7 +13,8 @@ public static class InteractiveMonitor
     public static int Run(IAnsiConsole console, Func<IFrameSource> createSource, int top,
         ProcessSort sort, string filter, CancellationToken token, bool grouped = false, bool appsOnly = false,
         TerminalTab tab = TerminalTab.Processes, bool network = false, int? initialSort = null,
-        InteractiveState? initialState = null, CliSettingsStore? settingsStore = null, bool noSave = false)
+        InteractiveState? initialState = null, CliSettingsStore? settingsStore = null, bool noSave = false,
+        bool keepHistory = false, bool recordTrends = false)
     {
         var deliveries = new ConcurrentQueue<Action>();
         var state = initialState ?? new InteractiveState(sort, filter);
@@ -29,8 +30,7 @@ public static class InteractiveMonitor
         var retention = state.RetentionOptions();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
         var stopToken = stop.Token;
-        var traffic = state.NetworkEnabled ? new NetworkTrafficClient() : null;
-        var trafficTask = traffic?.Run(stopToken) ?? Task.CompletedTask;
+        NetworkTrafficClient? traffic = null;
         SamplingOptions Options()
         {
             var sample = Volatile.Read(ref traffic)?.Sample;
@@ -48,7 +48,12 @@ public static class InteractiveMonitor
             hardwareTask = Task.Run(() => WindowsHardwareInventory.Read(cancellationToken: stopToken), stopToken);
         }
         session.History.Resize(1800);
+        using var recording = keepHistory || recordTrends
+            ? new WatchRecording(session, Path.GetDirectoryName((settingsStore ?? new CliSettingsStore()).Path)!, keepHistory, recordTrends)
+            : null;
         session.Recorded += () => state.ObserveSession(session);
+        traffic = state.NetworkEnabled ? new NetworkTrafficClient() : null;
+        var trafficTask = traffic?.Run(stopToken) ?? Task.CompletedTask;
         var sampling = session.Run(stopToken);
         try
         {
@@ -133,6 +138,7 @@ public static class InteractiveMonitor
             finally
             {
                 traffic?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                recording?.Save(session);
             }
         }
         return token.IsCancellationRequested ? 130 : 0;

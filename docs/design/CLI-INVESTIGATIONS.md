@@ -1,0 +1,23 @@
+# CLI investigations and retained recordings
+
+The terminal shares WinMon's portable monitoring and investigation types. It can record an incident for the desktop History window, inspect a desktop incident from a script, and query persisted trends and recent observations without launching WPF.
+
+## Incidents
+
+`incident record` drives the dedicated sampling worker through MonitorSession. A single channel consumer drains sample deliveries. Manual recording retains a bounded sample window and selects the peak for the requested resource. Threshold recording evaluates one shared CaptureRules rule on uncompacted observations, then saves a window around its first firing. The capture strips socket details and excludes host-wide traffic, matching the desktop automatic incident retention policy. A bounded Application and System event query adds observed event coverage before save. The incident writer validates, bounds, compresses and atomically publishes the file.
+
+`incident inspect` decodes a versioned recording with the shared reader. It uses IncidentTimeline for contributor ranking and observed comparisons and IncidentEventMapper for event placement and exact lifetime linkage. The report does not establish causation. JSON uses explicit raw units and represents unavailable observations with nulls.
+
+## History and trends
+
+The optional watch flags each acquire a separate writer lock. RestartHistory restores recent samples and investigation frames without restoring live network or Usage totals. ResourceTrendArchive continues the per-minute recording with a continuity break and checkpoints immutable snapshots off the terminal thread. Desktop and CLI write separate files. An independent reader can open either completed archive without deleting a live writer's temporary files.
+
+`history investigate` can use a UTC peak timestamp from `history trends` and correlates retained detail with the current Windows event logs. `history export` uses the desktop CSV writer with a retained time window. Trends preserve device changes, collection gaps and the available peak timestamp. The native detail window can expire before a seven-day trend bucket does.
+
+## Traffic
+
+`traffic` connects to the existing authorized network service and uses MonitorSession's process-lifetime accounting. Application groups use a known executable path, with unknown owners kept by lifetime. The output has a separate schema from `connections`. Reports carry the measured interval and quality flags, distinguish partial sums from fully observed app rates through member counts, and withhold readings when the final observation is unavailable.
+
+## What landed
+
+The CLI supports one incident per threshold command invocation and writes a reopenable incident directly. The WPF rule manager continues to handle multiple concurrent rules, notifications and companion text reports. The CLI can read either product's archives and keeps its own recordings when the corresponding watch flags are enabled. Headless CPU package and secondary disk capture would need the device and sensor configuration work separately.

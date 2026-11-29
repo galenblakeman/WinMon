@@ -136,6 +136,8 @@ See the [CLI user guide](docs/USER-GUIDE.md#command-line) for setup, keyboard sh
 
 Use `services`, `connections` or `usage` with `--format json` for scriptable activity reports. `--duration 1–60` collects a bounded window; Usage totals cover that command's collection rather than another running app's session.
 
+Use `traffic --format json` to rank executables by observed network bytes or rates through the optional network service. Use `incident record` to capture a system or scoped threshold, and `incident inspect` to analyze a saved `.wmincident` from either WinMon interface. `history trends`, `history investigate` and `history export` work with saved desktop or CLI recordings. Start `watch --keep-history --record-trends` to retain the CLI's own recent history and longer trends. [CLI investigation examples](docs/USER-GUIDE.md#investigate-and-export-from-the-cli)
+
 In interactive mode, `[` / `]` inspect earlier/later retained samples, Alt+Left/Right moves 60 observations, Space returns live, and U changes the historical Usage period. `usage-history --days 7 --format json` reads desktop daily totals without starting another collector. Rejected CLI settings fall back to defaults with a warning; automatic saves preserve the rejected file.
 
 An explicit `usage-history --file` must point to a readable archive. The CLI retries failed settings saves and clears the warning once the changes are saved.

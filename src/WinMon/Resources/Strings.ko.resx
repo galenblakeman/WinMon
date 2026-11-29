@@ -2330,4 +2330,10 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="PaletteHighContrastPreview" xml:space="preserve">
     <value>미리 보기에 Windows 고대비 색이 사용됩니다.</value>
   </data>
+  <data name="CliRecordingArchiveFile" xml:space="preserve"><value>기록 보관 파일 경로입니다.</value></data>
+  <data name="CliIncidentDuration" xml:space="preserve"><value>기록 시간(1~300초) 또는 임계값 사용 시 대기 및 캡처 시간(1~3600초)입니다.</value></data>
+  <data name="CliRecordingFileExists" xml:space="preserve"><value>대상이 이미 존재합니다: {0}</value></data>
+  <data name="CliIncidentNoTrigger" xml:space="preserve"><value>수집 중 캡처 규칙이 실행되지 않았습니다.</value></data>
+  <data name="CliTrafficDuration" xml:space="preserve"><value>트래픽 수집 시간(1~60초)입니다.</value></data>
+  <data name="CliRecordingSaveFailed" xml:space="preserve"><value>보존된 기록을 저장할 수 없습니다.</value></data>
 </root>

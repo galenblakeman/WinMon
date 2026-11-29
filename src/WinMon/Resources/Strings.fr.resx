@@ -2342,4 +2342,10 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="PaletteHighContrastPreview" xml:space="preserve">
     <value>Le contraste élevé de Windows définit les couleurs de l’aperçu.</value>
   </data>
+  <data name="CliRecordingArchiveFile" xml:space="preserve"><value>Chemin du fichier de données.</value></data>
+  <data name="CliIncidentDuration" xml:space="preserve"><value>Durée en secondes pour enregistrer (1–300) ou attendre et capturer avec un seuil (1–3600).</value></data>
+  <data name="CliRecordingFileExists" xml:space="preserve"><value>La destination existe déjà : {0}</value></data>
+  <data name="CliIncidentNoTrigger" xml:space="preserve"><value>La règle de capture ne s’est pas déclenchée pendant la collecte.</value></data>
+  <data name="CliTrafficDuration" xml:space="preserve"><value>Durée de collecte du trafic en secondes (1–60).</value></data>
+  <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Impossible de sauvegarder la session.</value></data>
 </root>

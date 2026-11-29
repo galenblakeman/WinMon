@@ -2330,4 +2330,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="PaletteHighContrastPreview" xml:space="preserve">
     <value>Цвета предпросмотра взяты из режима высокой контрастности Windows.</value>
   </data>
+  <data name="CliRecordingArchiveFile" xml:space="preserve"><value>Путь к архиву записей.</value></data>
+  <data name="CliIncidentDuration" xml:space="preserve"><value>Длительность записи (1–300 с) или ожидания и записи с порогом (1–3600 с).</value></data>
+  <data name="CliRecordingFileExists" xml:space="preserve"><value>Целевой файл уже существует: {0}</value></data>
+  <data name="CliIncidentNoTrigger" xml:space="preserve"><value>Правило захвата не сработало во время сбора данных.</value></data>
+  <data name="CliTrafficDuration" xml:space="preserve"><value>Длительность сбора данных о трафике в секундах (1–60 с).</value></data>
+  <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Не удалось сохранить накопленную запись.</value></data>
 </root>

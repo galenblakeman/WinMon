@@ -2367,4 +2367,10 @@ Restoring throttling also failed: {1}</value></data>
   <data name="PaletteHighContrastPreview" xml:space="preserve">
     <value>Windows high contrast supplies the preview colors.</value>
   </data>
+  <data name="CliRecordingArchiveFile" xml:space="preserve"><value>Path to the recording archive.</value></data>
+  <data name="CliIncidentDuration" xml:space="preserve"><value>Seconds to record (1–300) or to wait and capture with a threshold (1–3600).</value></data>
+  <data name="CliRecordingFileExists" xml:space="preserve"><value>The destination already exists: {0}</value></data>
+  <data name="CliIncidentNoTrigger" xml:space="preserve"><value>The capture rule did not trigger during collection.</value></data>
+  <data name="CliTrafficDuration" xml:space="preserve"><value>Traffic collection duration in seconds (1–60).</value></data>
+  <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Could not save the retained recording.</value></data>
 </root>

@@ -2342,4 +2342,10 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="PaletteHighContrastPreview" xml:space="preserve">
     <value>Die Vorschaufarben stammen aus dem Windows-Kontrastdesign.</value>
   </data>
+  <data name="CliRecordingArchiveFile" xml:space="preserve"><value>Pfad zum Aufzeichnungsarchiv.</value></data>
+  <data name="CliIncidentDuration" xml:space="preserve"><value>Aufzeichnungsdauer (1–300 s) oder Warte- und Aufzeichnungszeit mit Schwellenwert (1–3600 s).</value></data>
+  <data name="CliRecordingFileExists" xml:space="preserve"><value>Das Ziel ist bereits vorhanden: {0}</value></data>
+  <data name="CliIncidentNoTrigger" xml:space="preserve"><value>Die Aufzeichnungsregel wurde während der Erfassung nicht ausgelöst.</value></data>
+  <data name="CliTrafficDuration" xml:space="preserve"><value>Dauer der Datenverkehrserfassung in Sekunden (1–60).</value></data>
+  <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Die Verlaufsaufzeichnung konnte nicht gespeichert werden.</value></data>
 </root>

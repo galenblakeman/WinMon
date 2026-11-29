@@ -178,12 +178,18 @@ public static class RestartHistory
     /// <summary>Restore recent samples onto this process's clock, including after a reboot.</summary>
     /// <returns>Restored samples and the offset to apply to subsequent live samples.</returns>
     public static (IReadOnlyList<MonitorSample> Samples, long LiveOffset, InvestigationHistory? Investigation)? ReadNormal(
-        string path, RestartClock clock, DateTimeOffset now, int retentionSeconds)
+        string path, RestartClock clock, DateTimeOffset now, int retentionSeconds) =>
+        ReadNormal(path, clock, now, retentionSeconds, consume: true);
+
+    /// <summary>Read a normal-exit snapshot. A read-only caller leaves both the snapshot and temporary files intact.</summary>
+    public static (IReadOnlyList<MonitorSample> Samples, long LiveOffset, InvestigationHistory? Investigation)? ReadNormal(
+        string path, RestartClock clock, DateTimeOffset now, int retentionSeconds, bool consume)
     {
-        DeleteTemporaries(path);
+        if (consume) DeleteTemporaries(path);
         try
         {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
+            var sharing = consume ? FileShare.Read : FileShare.Read | FileShare.Delete;
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, sharing, 1 << 16);
             if (stream.Length > 64L * 1024 * 1024) return null;
             var contents = Read(stream, NormalToken, clock, false);
             if (contents is null || contents.Samples.Count == 0) return null;
@@ -207,7 +213,7 @@ public static class RestartHistory
         }
         finally
         {
-            TryDelete(path);
+            if (consume) TryDelete(path);
         }
     }
 

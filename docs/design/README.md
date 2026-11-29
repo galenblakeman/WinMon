@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [CLI investigations and retained recordings](CLI-INVESTIGATIONS.md) covers headless incident capture, retained history and trends, and structured per-app traffic.
+
 - [Ranked process row layout](RANKED-PROCESS-ROW-LAYOUT.md) keeps the same visual and automation elements attached as rankings update.
 
 - [Startup counter warm-up](STARTUP-COUNTER-WARMUP.md) prepares the Windows performance counter provider while the main window opens.

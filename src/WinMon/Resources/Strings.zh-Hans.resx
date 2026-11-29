@@ -2330,4 +2330,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="PaletteHighContrastPreview" xml:space="preserve">
     <value>预览使用 Windows 的高对比度颜色。</value>
   </data>
+  <data name="CliRecordingArchiveFile" xml:space="preserve"><value>记录存档的路径。</value></data>
+  <data name="CliIncidentDuration" xml:space="preserve"><value>记录时长为 1–300 秒，或在使用阈值时等待和捕获共 1–3600 秒。</value></data>
+  <data name="CliRecordingFileExists" xml:space="preserve"><value>目标文件已存在：{0}</value></data>
+  <data name="CliIncidentNoTrigger" xml:space="preserve"><value>采集期间未触发捕获规则。</value></data>
+  <data name="CliTrafficDuration" xml:space="preserve"><value>流量采集时长（1–60 秒）。</value></data>
+  <data name="CliRecordingSaveFailed" xml:space="preserve"><value>无法保存保留的记录。</value></data>
 </root>

@@ -122,9 +122,12 @@ public static class CliCommand
         var appsOnly = new Option<bool>("--apps-only") { Description = Strings.AppOnly };
         var network = new Option<bool>("--network") { Description = Strings.NetworkProcessMonitoringHeading };
         var noSave = new Option<bool>("--no-save") { Description = Strings.CliNoSave };
+        var keepHistory = new Option<bool>("--keep-history") { Description = Strings.KeepHistoryAcrossRestarts };
+        var recordTrends = new Option<bool>("--record-trends") { Description = Strings.KeepResourceTrends };
         var tab = new Option<string>("--tab") { Description = Strings.CliTabs, DefaultValueFactory = _ => "processes" };
         tab.AcceptOnlyFromAmong("processes", "services", "usage", "connections", "hardware");
-        var watch = new Command("watch", Strings.CliWatch) { watchTop, watchSort, watchFilter, watchNoColor, grouped, appsOnly, network, tab, noSave };
+        var watch = new Command("watch", Strings.CliWatch)
+            { watchTop, watchSort, watchFilter, watchNoColor, grouped, appsOnly, network, tab, noSave, keepHistory, recordTrends };
         watch.Validators.Add(result =>
         {
             string? tabName, sortName;
@@ -182,7 +185,8 @@ public static class CliCommand
                 if (runWatch is not null) return runWatch(state, result.GetValue(noSave));
                 var exit = InteractiveMonitor.Run(console, createSource ?? (() => new WindowsFrameSource()),
                     state.Active.Top, state.Sort, state.Filter, token,
-                    initialState: state, settingsStore: settingsStore, noSave: result.GetValue(noSave));
+                    initialState: state, settingsStore: settingsStore, noSave: result.GetValue(noSave),
+                    keepHistory: result.GetValue(keepHistory), recordTrends: result.GetValue(recordTrends));
                 if (state.SettingsSaveFailed) error.WriteLine(Strings.CliSettingsSaveFailed);
                 return exit;
             }
@@ -200,6 +204,9 @@ public static class CliCommand
             ActivityCommands.Create("connections", createSource, output, error, samplingClock),
             ActivityCommands.Create("usage", createSource, output, error, samplingClock),
             UsageArchiveCommand.Create(output, error),
+            IncidentCommands.Create(createSource ?? (() => new WindowsFrameSource()), output, error),
+            HistoryCommands.Create(output, error, samplingClock),
+            TrafficCommand.Create(createSource ?? (() => new WindowsFrameSource()), output, error),
             CrashCommand.Create(output, error, readCrashes)
         };
     }

@@ -2330,4 +2330,10 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="PaletteHighContrastPreview" xml:space="preserve">
     <value>Podgląd używa kolorów trybu wysokiego kontrastu systemu Windows.</value>
   </data>
+  <data name="CliRecordingArchiveFile" xml:space="preserve"><value>Ścieżka do archiwum nagrań.</value></data>
+  <data name="CliIncidentDuration" xml:space="preserve"><value>Czas nagrywania (1–300 s) lub oczekiwania i rejestracji z progiem (1–3600 s).</value></data>
+  <data name="CliRecordingFileExists" xml:space="preserve"><value>Miejsce docelowe już istnieje: {0}</value></data>
+  <data name="CliIncidentNoTrigger" xml:space="preserve"><value>Reguła przechwytywania nie zadziałała podczas zbierania danych.</value></data>
+  <data name="CliTrafficDuration" xml:space="preserve"><value>Czas zbierania danych o ruchu w sekundach (1–60).</value></data>
+  <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Nie udało się zapisać zachowanego nagrania.</value></data>
 </root>
