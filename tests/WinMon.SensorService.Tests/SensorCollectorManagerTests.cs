@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Threading.Channels;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
@@ -23,8 +24,11 @@ public sealed class SensorCollectorManagerTests
             ScriptedReadings = new Queue<SensorReading>(Enumerable.Repeat(missed, attemptCount - 1).Append(retried)),
             PackagePower = new(42.5, Stopwatch.GetTimestamp())
         };
-        await using var worker = new SensorCollectorWorker(provider, TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(2));
+        var clock = new SensorOperationClock();
+        await using var worker = new SensorCollectorWorker(provider, TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(2),
+            operationClock: clock);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        await CompleteRefreshRetriesAsync(clock, provider, attemptCount - 1, timeout.Token);
         while (worker.Snapshot.Sequence == 0)
             await Task.Delay(10, timeout.Token);
 
@@ -51,8 +55,11 @@ public sealed class SensorCollectorManagerTests
             ScriptedReadings = new([missed, missed, missed with { Celsius = 54, LastReadAt = now, AvailabilityReason = null }]),
             ScriptedPower = new([new(40, now - 1), newestPower, null])
         };
-        await using var worker = new SensorCollectorWorker(provider, TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(2));
+        var clock = new SensorOperationClock();
+        await using var worker = new SensorCollectorWorker(provider, TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(2),
+            operationClock: clock);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        await CompleteRefreshRetriesAsync(clock, provider, 2, timeout.Token);
         while (worker.Snapshot.Sequence == 0)
             await Task.Delay(10, timeout.Token);
 
@@ -61,6 +68,19 @@ public sealed class SensorCollectorManagerTests
             Assert.That(worker.Snapshot.CpuTemperature?.Celsius, Is.EqualTo(54));
             Assert.That(worker.Snapshot.CpuPackagePower, Is.EqualTo(newestPower));
         });
+    }
+
+    private static async Task CompleteRefreshRetriesAsync(SensorOperationClock clock, FakeProvider provider,
+        int retries, CancellationToken token)
+    {
+        var interval = TimeSpan.FromMilliseconds(200);
+        for (var attempt = 1; attempt <= retries; attempt++)
+        {
+            var timer = await clock.NextDelayAsync(interval, token);
+            Assert.That(provider.Reads, Is.EqualTo(attempt));
+            clock.Advance(interval);
+            timer.Fire();
+        }
     }
 
     [Test]
@@ -238,15 +258,23 @@ public sealed class SensorCollectorManagerTests
     public async Task RepeatedTimeouts_KeepRecoveryBudgetAnchoredToFirstTimeout(bool timeoutDuringOpen)
     {
         var provider = new RepeatedTimeoutProvider(timeoutDuringOpen);
-        await using var worker = new SensorCollectorWorker(provider, TimeSpan.Zero, TimeSpan.FromMilliseconds(100));
+        var clock = new SensorOperationClock();
+        var operationBudget = TimeSpan.FromMilliseconds(100);
+        await using var worker = new SensorCollectorWorker(provider, TimeSpan.Zero, operationBudget, operationClock: clock);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var recoveryBudget = TimeSpan.FromMilliseconds(500);
         try
         {
+            // The successful open in the update case leaves its watchdog scheduled.
+            if (!timeoutDuringOpen) await clock.NextDelayAsync(operationBudget, timeout.Token);
+            await ExpireOperationBudgetAsync();
             await WaitForTimeoutAsync(timeoutDuringOpen ? "open timed out" : "update timed out");
-            // Exhaust recovery from the first timeout before allowing cleanup to start.
-            await Task.Delay(recoveryBudget + TimeSpan.FromMilliseconds(100), timeout.Token);
+            clock.Advance(recoveryBudget);
+            Assert.That(worker.RequiresRestart(recoveryBudget), Is.False);
+            clock.Advance(TimeSpan.FromTicks(1));
+            Assert.That(worker.RequiresRestart(recoveryBudget), Is.True);
             provider.ReleaseOperation.TrySetResult();
+            await ExpireOperationBudgetAsync();
             await WaitForTimeoutAsync("close timed out");
             provider.ReleaseClose.TrySetResult();
             await worker.Completion.WaitAsync(timeout.Token);
@@ -265,6 +293,13 @@ public sealed class SensorCollectorManagerTests
             provider.ReleaseClose.TrySetResult();
         }
 
+        async Task ExpireOperationBudgetAsync()
+        {
+            var timer = await clock.NextDelayAsync(operationBudget, timeout.Token);
+            clock.Advance(operationBudget);
+            timer.Fire();
+        }
+
         async Task WaitForTimeoutAsync(string reason)
         {
             while (worker.Snapshot.FailureReason != reason)
@@ -275,6 +310,46 @@ public sealed class SensorCollectorManagerTests
     private static SensorCollectorManager Manager(Func<ISensorProvider> create, TimeSpan idleGrace,
         TimeSpan? budget = null, TimeSpan? retry = null) =>
         new([User], create, idleGrace, TimeSpan.FromMilliseconds(5), budget ?? TimeSpan.FromSeconds(1), retry ?? TimeSpan.Zero);
+
+    private sealed class SensorOperationClock : TimeProvider
+    {
+        private readonly Channel<PendingDelay> _delays = Channel.CreateUnbounded<PendingDelay>();
+        private long _ticks = 1;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => Interlocked.Read(ref _ticks);
+        internal void Advance(TimeSpan duration) => Interlocked.Add(ref _ticks, duration.Ticks);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            if (period != Timeout.InfiniteTimeSpan) throw new InvalidOperationException("Expected a one-shot delay.");
+            var delay = new PendingDelay(dueTime, () => callback(state));
+            _delays.Writer.TryWrite(delay);
+            return delay;
+        }
+
+        internal async Task<PendingDelay> NextDelayAsync(TimeSpan duration, CancellationToken token)
+        {
+            PendingDelay delay;
+            do { delay = await _delays.Reader.ReadAsync(token); }
+            while (delay.Duration != duration);
+            return delay;
+        }
+
+        internal sealed class PendingDelay(TimeSpan duration, Action callback) : ITimer
+        {
+            private Action? _callback = callback;
+            internal TimeSpan Duration { get; } = duration;
+            internal void Fire() => Interlocked.Exchange(ref _callback, null)?.Invoke();
+            public bool Change(TimeSpan dueTime, TimeSpan period) => throw new NotSupportedException();
+            public void Dispose() => Interlocked.Exchange(ref _callback, null);
+            public ValueTask DisposeAsync()
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
+        }
+    }
 
     private sealed class RepeatedTimeoutProvider(bool timeoutDuringOpen) : ISensorProvider
     {

@@ -15,6 +15,7 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
     private readonly TimeSpan _sampleInterval;
     private readonly TimeSpan _operationBudget;
     private readonly NvmeHealthSampler? _nvmeHealth;
+    private readonly TimeProvider _operationClock;
     private readonly CancellationTokenSource _stop = new();
     private readonly object _snapshotLock = new();
     private Guid _generation = Guid.NewGuid();
@@ -28,12 +29,13 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
     private long _cleanupCompletedAt;
 
     internal SensorCollectorWorker(ISensorProvider provider, TimeSpan sampleInterval, TimeSpan operationBudget,
-        NvmeHealthSampler? nvmeHealth = null)
+        NvmeHealthSampler? nvmeHealth = null, TimeProvider? operationClock = null)
     {
         _provider = provider;
         _sampleInterval = sampleInterval;
         _operationBudget = operationBudget;
         _nvmeHealth = nvmeHealth;
+        _operationClock = operationClock ?? TimeProvider.System;
         if (_sampleInterval < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(sampleInterval));
         if (_operationBudget <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(operationBudget));
         _snapshot = NewSnapshot(SensorCollectorQuality.Starting);
@@ -51,14 +53,14 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
         var timedOutAt = Volatile.Read(ref _timedOutAt);
         var completedAt = Volatile.Read(ref _cleanupCompletedAt);
         return timedOutAt != 0 &&
-            Stopwatch.GetElapsedTime(timedOutAt, completedAt == 0 ? Stopwatch.GetTimestamp() : completedAt) > budget;
+            _operationClock.GetElapsedTime(timedOutAt, completedAt == 0 ? _operationClock.GetTimestamp() : completedAt) > budget;
     }
 
     internal bool CleanupReturnedWithin(TimeSpan budget)
     {
         var timedOutAt = Volatile.Read(ref _timedOutAt);
         var completedAt = Volatile.Read(ref _cleanupCompletedAt);
-        return timedOutAt != 0 && completedAt != 0 && Stopwatch.GetElapsedTime(timedOutAt, completedAt) <= budget;
+        return timedOutAt != 0 && completedAt != 0 && _operationClock.GetElapsedTime(timedOutAt, completedAt) <= budget;
     }
 
     internal void RequestStop(bool invalidate = true)
@@ -123,7 +125,7 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
             }
             finally
             {
-                Volatile.Write(ref _cleanupCompletedAt, Stopwatch.GetTimestamp());
+                Volatile.Write(ref _cleanupCompletedAt, _operationClock.GetTimestamp());
             }
         }
     }
@@ -136,7 +138,7 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
              temperature?.AvailabilityReason == SensorReading.NotRefreshed; retry++)
         {
             // Give transient hardware contention time to clear within the same update budget.
-            await Task.Delay(CpuRefreshRetryDelay, token).ConfigureAwait(false);
+            await Task.Delay(CpuRefreshRetryDelay, _operationClock, token).ConfigureAwait(false);
             var next = await _provider.ReadCpuAsync(token).ConfigureAwait(false);
             temperature = next.Temperature;
             if (next.PackagePower is not null) packagePower = next.PackagePower;
@@ -169,11 +171,11 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
 
     private async Task<T> AwaitOperationAsync<T>(Task<T> task, string name)
     {
-        if (await Task.WhenAny(task, Task.Delay(_operationBudget, CancellationToken.None)).ConfigureAwait(false) != task)
+        if (await Task.WhenAny(task, Task.Delay(_operationBudget, _operationClock, CancellationToken.None)).ConfigureAwait(false) != task)
         {
             Interlocked.Exchange(ref _timedOut, 1);
             // Cleanup can time out too; recovery must remain anchored to the first timeout.
-            Interlocked.CompareExchange(ref _timedOutAt, Stopwatch.GetTimestamp(), 0);
+            Interlocked.CompareExchange(ref _timedOutAt, _operationClock.GetTimestamp(), 0);
             Publish(SensorCollectorQuality.Failed, null, name + " timed out");
             RequestStop(invalidate: false);
             // A native call may still own handles. Do not start another worker until this task returns.
@@ -184,11 +186,11 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
 
     private async Task AwaitOperationAsync(Task task, string name)
     {
-        if (await Task.WhenAny(task, Task.Delay(_operationBudget, CancellationToken.None)).ConfigureAwait(false) != task)
+        if (await Task.WhenAny(task, Task.Delay(_operationBudget, _operationClock, CancellationToken.None)).ConfigureAwait(false) != task)
         {
             Interlocked.Exchange(ref _timedOut, 1);
             // Cleanup can time out too; recovery must remain anchored to the first timeout.
-            Interlocked.CompareExchange(ref _timedOutAt, Stopwatch.GetTimestamp(), 0);
+            Interlocked.CompareExchange(ref _timedOutAt, _operationClock.GetTimestamp(), 0);
             Publish(SensorCollectorQuality.Failed, null, name + " timed out");
             RequestStop(invalidate: false);
         }

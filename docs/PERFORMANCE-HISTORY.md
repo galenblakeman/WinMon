@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Sensor worker retries and watchdog clocks (November 28, 2026)
+
+Six retry and recovery cases fell from 3.192 to 0.099 seconds of summed test duration in Desktop verification. The controlled clock checks the 200 ms retry interval and the restart decision at and just after the recovery budget. A cleanup timeout still must use the first timeout as its anchor. The sensor service project passed all 50 cases, including the real-clock watchdog cases. Its Desktop verification step fell from 5.567 to 2.497 seconds. Reports are in `artifacts/verify/20261128-232746-199-desktop/`, `20261128-233052-591-desktop/`, and `20261128-234028-398-desktop/`.
+
 ## Action drawer animation waits (November 28, 2026)
 
 The same 26 action-drawer cases took 13.553 seconds before the change, 8.213 seconds in focused verification, and 3.794 seconds in the next full run. The diagnostic waits for both phases of the actual WPF animation and then performs its existing layout checks. The combined focused test selection passed 27 cases, including Feature. Feature smoke produced 131 renders and Full smoke produced 248. The open and two collapsed drawer screenshots were inspected in both runs. Full Desktop verification passed 11,732 tests. The reports and images are under `artifacts/verify/20261128-231450-836-desktop/`, `20261128-232556-851-desktop/`, and `20261128-232746-199-desktop/`.
