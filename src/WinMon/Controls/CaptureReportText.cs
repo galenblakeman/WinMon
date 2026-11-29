@@ -36,8 +36,8 @@ internal static class CaptureReportText
     {
         return metric switch
         {
-            CaptureMetric.CpuTemperature => resources.CpuTemperature is { } cpu
-                ? Strings.DetailCpuTemperature + " · " + cpu.SensorName : Strings.DetailCpuTemperature,
+            CaptureMetric.CpuTemperature => Strings.CPU + " · " + Strings.DetailTemperature
+                + (resources.CpuTemperature is { } cpu ? " · " + cpu.SensorName : ""),
             CaptureMetric.GpuTemperature => Strings.GPU + " · " + Strings.DetailTemperature,
             CaptureMetric.PrimaryDiskTemperature => Strings.FlightRecorderTrendPrimaryDisk + " · " + Strings.DetailTemperature,
             CaptureMetric.SecondaryDiskTemperature => Strings.FlightRecorderTrendSecondaryDisk + " · " + Strings.DetailTemperature,
