@@ -1836,7 +1836,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
     <value>Préférences des graphiques</value>
   </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
-    <value>Chaque type de graphique mémorise ses ressources, sa période et ses commandes de ressources. La réinitialisation prend effet lors de la sauvegarde des paramètres.</value>
+    <value>Chaque vue du graphique mémorise les ressources sélectionnées et la période. La réinitialisation prend effet lors de la sauvegarde des paramètres.</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>Réinitialiser l’affichage des graphiques</value>

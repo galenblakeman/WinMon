@@ -72,7 +72,11 @@ public sealed class SettingsLayoutTests
         try
         {
             window.ResetChartPreferencesButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            var live = original.SelectChart(ResourceChartType.Heatmap) with
+            var customizedFocus = original.SelectChart(ResourceChartType.Focus, 4) with
+            {
+                VisibleMetrics = 1, ChartRangeSeconds = 600
+            };
+            var live = customizedFocus.SelectChart(ResourceChartType.Heatmap) with
             {
                 VisibleMetrics = 2, ShowGpu = false, ChartRangeSeconds = 1800, ChartResourcesCollapsed = false
             };
@@ -88,10 +92,14 @@ public sealed class SettingsLayoutTests
                 Assert.That(normal.VisibleMetrics, Is.EqualTo(2));
                 Assert.That(normal.ChartRangeSeconds, Is.EqualTo(1800));
                 Assert.That(normal.ChartResourcesCollapsed, Is.False);
+                Assert.That(normal.SelectChart(ResourceChartType.Focus, 4).SeriesMask, Is.EqualTo(17));
                 Assert.That(reset.ResourceChartType, Is.EqualTo(ResourceChartType.Overlay));
                 Assert.That(reset.ChartConfigurations.All(chart => chart.VisibleMetrics == 63 &&
                                                                    chart.RangeSeconds == 120 &&
                                                                    chart.ControlsCollapsed), Is.True);
+                Assert.That(reset.FocusChartConfigurations.Select(chart =>
+                    (chart.FocusMetric, chart.VisibleMetrics, chart.RangeSeconds)),
+                    Is.EqualTo(Enumerable.Range(0, 6).Select(metric => (metric, 0, 120))));
             });
         }
         finally

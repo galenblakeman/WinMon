@@ -61,11 +61,17 @@ public sealed class ChartPreferencesTests
             VisibleMetrics = 8, ShowGpu = false, ShowSecondaryDisk = false,
             ChartRangeSeconds = 3600, ChartResourcesCollapsed = false
         };
+        preferences = preferences.SelectChart(ResourceChartType.Focus, 4) with
+        {
+            VisibleMetrics = 2, ChartRangeSeconds = 600
+        };
+        preferences = preferences.SelectChart(ResourceChartType.Focus, 3);
         await new PreferenceStore(SettingsPath).SaveAsync(preferences);
         var restored = await new PreferenceStore(SettingsPath).LoadAsync();
         var overlay = restored.SelectChart(ResourceChartType.Overlay);
         var lanes = overlay.SelectChart(ResourceChartType.SmallMultiples);
         var focus = lanes.SelectChart(ResourceChartType.Focus);
+        var gpu = focus.SelectChart(ResourceChartType.Focus, 4);
         Assert.Multiple(() =>
         {
             Assert.That(restored.ResourceChartType, Is.EqualTo(ResourceChartType.Focus));
@@ -80,6 +86,9 @@ public sealed class ChartPreferencesTests
             Assert.That(focus.EffectiveChartRange, Is.EqualTo(3600));
             Assert.That(focus.FocusMetric, Is.EqualTo(3));
             Assert.That(focus.ChartResourcesCollapsed, Is.False);
+            Assert.That(gpu.SeriesMask, Is.EqualTo(18));
+            Assert.That(gpu.EffectiveChartRange, Is.EqualTo(600));
+            Assert.That(gpu.ChartResourcesCollapsed, Is.True);
         });
     }
 
@@ -128,6 +137,27 @@ public sealed class ChartPreferencesTests
             Assert.That((overlay with { RetentionSeconds = 3600 }).EffectiveChartRange, Is.EqualTo(3600));
             Assert.That(heatmap.ShowSecondaryDisk, Is.True);
             Assert.That(heatmap.SeriesMask & 32, Is.EqualTo(32));
+        });
+    }
+
+    [Test]
+    public void RemovingTheSecondDiskRestoresCpuFocusAndKeepsDiskFocusSettings()
+    {
+        var preferences = PreferenceStore.Validate(new MonitorPreferences { PrimaryDrive = "C:", SecondaryDrive = "D:" });
+        var diskFocus = preferences.SelectChart(ResourceChartType.Focus, 5) with
+        {
+            VisibleMetrics = 2, ChartRangeSeconds = 600
+        };
+        var cpuFocus = PreferenceStore.Validate(diskFocus with { SecondaryDrive = null });
+        var restored = (cpuFocus with { SecondaryDrive = "D:" }).SelectChart(ResourceChartType.Focus, 5);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cpuFocus.FocusMetric, Is.Zero);
+            Assert.That(cpuFocus.SeriesMask, Is.EqualTo(1));
+            Assert.That(cpuFocus.EffectiveChartRange, Is.EqualTo(120));
+            Assert.That(restored.SeriesMask, Is.EqualTo(34));
+            Assert.That(restored.EffectiveChartRange, Is.EqualTo(600));
         });
     }
 

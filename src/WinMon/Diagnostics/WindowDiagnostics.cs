@@ -168,14 +168,17 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             await CaptureChartScenarioAsync(chartType, outputDirectory, cancellationToken);
 
         window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Focus, 0);
-        window.NetworkMetric.Toggle.IsChecked = false;
+        window.MemoryMetric.Toggle.IsChecked = true;
         window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Focus, 3);
         if (window.NetworkMetric.Toggle.IsChecked != true || window.NetworkMetric.Toggle.IsEnabled ||
             !window.CpuMetric.Toggle.IsEnabled || window.Preferences.FocusMetric != 3 ||
             window.OverallGraph.FocusMetric != 3 ||
-            window.OverallGraph.VisibleMetrics != 31)
-            throw new InvalidOperationException("Selecting a hidden focus resource did not show it again.");
+            window.OverallGraph.VisibleMetrics != 8)
+            throw new InvalidOperationException("Network Focus did not show only its own resource by default.");
         await CaptureAsync(Path.Combine(outputDirectory, "chart-focus-network.png"), 1, cancellationToken);
+        window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Focus, 0);
+        if (window.OverallGraph.VisibleMetrics != 3)
+            throw new InvalidOperationException("CPU Focus did not restore its own resource selections.");
         window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Overlay);
         var legendPreferences = window.Preferences;
         var legendWidth = window.Width;

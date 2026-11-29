@@ -1827,7 +1827,7 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
     <value>Preferências dos gráficos</value>
   </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
-    <value>Cada tipo de gráfico lembra seus recursos, intervalo de tempo e controles de recursos. A redefinição é aplicada ao salvar as configurações.</value>
+    <value>Cada visualização do gráfico lembra os recursos selecionados e o intervalo de tempo. A redefinição é aplicada ao salvar as configurações.</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>Redefinir a exibição dos gráficos</value>

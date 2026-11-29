@@ -375,9 +375,11 @@ public partial class MainWindow
         for (var i = 0; i < Metrics.Length; i++)
             if (Metrics[i].Toggle.IsChecked == true)
                 mask |= 1 << i;
+        // Preserve the stored choice underneath the required Focus checkbox.
+        mask = (mask & ~required) | (_preferences.ConfiguredSeriesMask & required);
         // The hidden second-disk toggle has no series without a second drive, so it must not become the focus.
         if (_preferences.SecondaryDrive is null) mask &= ~32;
-        var focusMetric = mask != 0 && (mask & (1 << _preferences.FocusMetric)) == 0
+        var focusMetric = required == 0 && mask != 0 && (mask & (1 << _preferences.FocusMetric)) == 0
             ? Enumerable.Range(0, Metrics.Length).First(i => (mask & (1 << i)) != 0)
             : _preferences.FocusMetric;
         var focusChanged = focusMetric != _preferences.FocusMetric;

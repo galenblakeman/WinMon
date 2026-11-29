@@ -203,7 +203,7 @@ public sealed class PreferenceStore
                 ? preferences.GaugePeakWindowSeconds
                 : MonitorPreferences.ShortRangeSeconds,
             ResourceChartType = NormalizeEnum(preferences.ResourceChartType, ResourceChartType.Overlay),
-            FocusMetric = secondary is null && preferences.FocusMetric == 5
+            FocusMetric = preferences.ResourceChartType != ResourceChartType.Focus && secondary is null && preferences.FocusMetric == 5
                 ? 0
                 : Math.Clamp(preferences.FocusMetric, 0, 5),
             RetentionSeconds = Math.Clamp(preferences.RetentionSeconds, 600, 3600),
@@ -234,6 +234,9 @@ public sealed class PreferenceStore
             AutoCapture = (preferences.AutoCapture ?? new AutoCapturePreferences()).Normalized(),
             ShowShortcut = HotkeyGesture.Normalize(preferences.ShowShortcut)
         };
+        if (normalized is { ResourceChartType: ResourceChartType.Focus, FocusMetric: 5, SecondaryDrive: null })
+            normalized = normalized.SelectChart(ResourceChartType.Focus, 0);
+
         normalized = normalized.RememberChartConfiguration();
         return normalized.ResourceChartType == ResourceChartType.Temperature && !normalized.TemperatureChartsEnabled
             ? normalized.SelectChart(ResourceChartType.Overlay) : normalized;

@@ -1836,7 +1836,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
     <value>Diagrammeinstellungen</value>
   </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
-    <value>Jeder Diagrammtyp merkt sich Ressourcen, Zeitraum und Ressourcen-Steuerelemente. Das Zurücksetzen wird beim Speichern der Einstellungen wirksam.</value>
+    <value>Jede Diagrammansicht merkt sich die ausgewählten Ressourcen und den Zeitraum. Das Zurücksetzen wird beim Speichern der Einstellungen wirksam.</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>Diagrammansicht zurücksetzen</value>

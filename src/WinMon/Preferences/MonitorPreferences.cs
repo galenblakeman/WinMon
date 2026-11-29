@@ -56,8 +56,9 @@ public sealed record MonitorPreferences
     public IReadOnlyDictionary<string, FanChannelPreference> GpuFanChannels { get; init; } =
         new Dictionary<string, FanChannelPreference>(StringComparer.OrdinalIgnoreCase);
 
-    internal int SeriesMask => VisibleMetrics | (ShowGpu ? 16 : 0) |
-                               (SecondaryDrive is not null && ShowSecondaryDisk ? 32 : 0) | RequiredFocusSeries;
+    internal int ConfiguredSeriesMask => VisibleMetrics | (ShowGpu ? 16 : 0) | (ShowSecondaryDisk ? 32 : 0);
+
+    internal int SeriesMask => (ConfiguredSeriesMask & ~(SecondaryDrive is null ? 32 : 0)) | RequiredFocusSeries;
 
     internal int RequiredFocusSeries => ResourceChartType == ResourceChartType.Focus ? 1 << FocusMetric : 0;
 
@@ -158,6 +159,9 @@ public sealed record MonitorPreferences
 
     public ResourceChartPreferences[] ChartConfigurations { get; init; } = [];
 
+    /// <summary>Configurations for each focused resource, in chart metric order once normalized.</summary>
+    public ResourceChartPreferences[] FocusChartConfigurations { get; init; } = [];
+
     /// <summary>Snapshot the active chart, seeding missing types from the legacy shared settings.</summary>
     internal MonitorPreferences RememberChartConfiguration()
     {
@@ -165,19 +169,33 @@ public sealed record MonitorPreferences
         {
             Type = ResourceChartType,
             // Preserve the second disk's selection even while that disk is not configured.
-            VisibleMetrics = VisibleMetrics | (ShowGpu ? 16 : 0) | (ShowSecondaryDisk ? 32 : 0),
+            VisibleMetrics = ConfiguredSeriesMask,
             RangeSeconds = ChartRangeSeconds,
             ControlsCollapsed = ChartResourcesCollapsed,
             FocusMetric = FocusMetric
         }.Normalized();
         // Saved settings may contain a null array or null entries despite their annotations.
         // ReSharper disable ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
+        var sharedFocus = ResourceChartType != ResourceChartType.Focus && FocusChartConfigurations is null or { Length: 0 }
+            ? ChartConfigurations?.FirstOrDefault(item => item?.Type == ResourceChartType.Focus)?.Normalized()
+            : null;
+        var focusConfigurations = Enumerable.Range(0, 6).Select(metric =>
+        {
+            if (ResourceChartType == ResourceChartType.Focus && current.FocusMetric == metric) return current;
+            if (sharedFocus?.FocusMetric == metric) return sharedFocus;
+            var saved = FocusChartConfigurations?.FirstOrDefault(item =>
+                item is { Type: ResourceChartType.Focus } && item.FocusMetric == metric);
+            return saved?.Normalized() ?? new ResourceChartPreferences
+                { Type = ResourceChartType.Focus, FocusMetric = metric, VisibleMetrics = 0 };
+        }).ToArray();
         return this with
         {
             ChartConfigurations = Enum.GetValues<ResourceChartType>().Select(type => type == ResourceChartType
                 ? current
                 : (ChartConfigurations?.FirstOrDefault(item => item?.Type == type)
-                   ?? current with { Type = type, ControlsCollapsed = true }).Normalized()).ToArray()
+                   ?? current with { Type = type, ControlsCollapsed = true,
+                       FocusMetric = type == ResourceChartType.Focus ? 0 : current.FocusMetric }).Normalized()).ToArray(),
+            FocusChartConfigurations = focusConfigurations
         };
         // ReSharper restore ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
     }
@@ -187,16 +205,18 @@ public sealed record MonitorPreferences
         if (type == ResourceChartType.Temperature && !TemperatureChartsEnabled) type = ResourceChartType.Overlay;
         var remembered = RememberChartConfiguration();
         var chart = remembered.ChartConfigurations.Single(item => item.Type == type);
+        var focus = Math.Clamp(focusMetric ?? chart.FocusMetric, 0, 5);
+        if (SecondaryDrive is null && focus == 5) focus = 0;
+        if (type == ResourceChartType.Focus)
+            chart = remembered.FocusChartConfigurations[focus];
         var mask = chart.VisibleMetrics;
-        var focus = focusMetric ?? chart.FocusMetric;
         if (type == ResourceChartType.LogicalProcessors) mask |= 1;
-        if (type == ResourceChartType.Focus && focusMetric is not null) mask |= 1 << focus;
         return remembered with
         {
             ResourceChartType = type, VisibleMetrics = mask & 15,
             ShowGpu = (mask & 16) != 0, ShowSecondaryDisk = (mask & 32) != 0,
             ChartRangeSeconds = chart.RangeSeconds, ChartResourcesCollapsed = chart.ControlsCollapsed,
-            FocusMetric = SecondaryDrive is null && focus == 5 ? 0 : focus
+            FocusMetric = focus
         };
     }
 
@@ -206,7 +226,7 @@ public sealed record MonitorPreferences
         {
             ResourceChartType = ResourceChartType.Overlay, VisibleMetrics = 15, ShowGpu = true,
             ShowSecondaryDisk = true, ChartRangeSeconds = ShortRangeSeconds, ChartResourcesCollapsed = true,
-            FocusMetric = 0, ChartConfigurations = []
+            FocusMetric = 0, ChartConfigurations = [], FocusChartConfigurations = []
         }).RememberChartConfiguration();
     }
 

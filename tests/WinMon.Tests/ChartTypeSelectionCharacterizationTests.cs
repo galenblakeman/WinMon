@@ -77,10 +77,33 @@ public sealed class ChartTypeSelectionCharacterizationTests
 
         Choose(ResourceChartType.Focus, metric);
 
-        AssertChart(ResourceChartType.Focus, 4 | (1 << metric), 1800, metric, false);
+        AssertChart(ResourceChartType.Focus, 1 << metric, metric == 2 ? 1800 : 120, metric, metric != 2);
         Assert.That(_window.Preferences.SecondaryDrive, Is.EqualTo("D:"));
         Assert.That(_window.SelectedSample, Is.Not.Null);
         Assert.That(_window.SamplingTask, Is.Null);
+    }
+
+    [Test]
+    public void SwitchingFocusRestoresEachViewsResourcesAndRange()
+    {
+        Prepare();
+        Choose(ResourceChartType.Focus, 4);
+        AssertChart(ResourceChartType.Focus, 16, 120, 4, true);
+
+        _window.MemoryMetric.Toggle.IsChecked = true;
+        _window.RangeSelector.Children.OfType<RadioButton>().Single(chip => Equals(chip.Tag, 600)).IsChecked = true;
+        AssertChart(ResourceChartType.Focus, 18, 600, 4, true);
+
+        Choose(ResourceChartType.Focus, 3);
+        AssertChart(ResourceChartType.Focus, 8, 120, 3, true);
+        _window.CpuMetric.Toggle.IsChecked = true;
+
+        Choose(ResourceChartType.Overlay);
+        AssertChart(ResourceChartType.Overlay, 3, 120, 0, true);
+        Choose(ResourceChartType.Focus, 4);
+        AssertChart(ResourceChartType.Focus, 18, 600, 4, true);
+        Choose(ResourceChartType.Focus, 3);
+        AssertChart(ResourceChartType.Focus, 9, 120, 3, true);
     }
 
     [Test]
@@ -224,6 +247,7 @@ public sealed class ChartTypeSelectionCharacterizationTests
             ResourceChartType = ResourceChartType.Overlay, FocusMetric = 0,
             RetentionSeconds = 3600, ChartRangeSeconds = 120, ChartPanelCollapsed = true,
             ChartResourcesCollapsed = true,
+            FocusChartConfigurations = [],
             ChartConfigurations = Enum.GetValues<ResourceChartType>().Select(type => new ResourceChartPreferences
             {
                 Type = type, VisibleMetrics = type == ResourceChartType.Focus ? 4 : 12,

@@ -1836,7 +1836,7 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
     <value>Preferencias de gráficos</value>
   </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
-    <value>Cada tipo de gráfico recuerda sus recursos, intervalo de tiempo y controles de recursos. El restablecimiento se aplica al guardar la configuración.</value>
+    <value>Cada vista del gráfico recuerda los recursos seleccionados y el intervalo de tiempo. El restablecimiento se aplica al guardar la configuración.</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>Restablecer la vista de los gráficos</value>

@@ -1857,7 +1857,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
     <value>Chart preferences</value>
   </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
-    <value>Each chart type remembers its resources, time range and resource controls. Reset takes effect when you save Settings.</value>
+    <value>Each chart view remembers its selected resources and time range. Reset takes effect when you save Settings.</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>Reset chart view settings</value>

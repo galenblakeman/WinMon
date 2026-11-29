@@ -1827,7 +1827,7 @@ Windows の正常性状態: {2}</value>
     <value>グラフの設定</value>
   </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
-    <value>グラフの種類ごとにリソース、時間範囲、リソースコントロールを記憶します。リセットは設定の保存時に適用されます。</value>
+    <value>グラフのビューごとに、選択したリソースと時間範囲を記憶します。リセットは設定の保存時に適用されます。</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>グラフ表示設定をリセット</value>
