@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
@@ -10,7 +9,9 @@ internal static class SocketWorkload
     internal static readonly string[] Scenarios =
         ["tcp4-existing", "tcp6-existing", "tcp4-short", "tcp6-short", "udp4", "udp6", "tcp4-load", "tcp6-load", "udp4-load", "udp6-load"];
 
-    internal static async Task<int> RunAsync()
+    internal static Task<int> RunAsync() => RunAsync(TimeProvider.System);
+
+    internal static async Task<int> RunAsync(TimeProvider clock)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         var existing = new Dictionary<bool, (TcpClient Client, TcpClient Server, TcpListener Listener)>();
@@ -52,7 +53,7 @@ internal static class SocketWorkload
                 }
                 else if (scenario.EndsWith("load", StringComparison.Ordinal))
                 {
-                    var started = Stopwatch.GetTimestamp();
+                    var started = clock.GetTimestamp();
                     sent = 0;
                     do
                     {
@@ -67,7 +68,7 @@ internal static class SocketWorkload
                             await DatagramsAsync(ipv6, datagrams, datagramBytes, timeout.Token);
                             sent += datagrams * datagramBytes;
                         }
-                    } while (Stopwatch.GetElapsedTime(started).TotalSeconds < 3);
+                    } while (clock.GetElapsedTime(started) < TimeSpan.FromSeconds(3));
                 }
                 else
                 {

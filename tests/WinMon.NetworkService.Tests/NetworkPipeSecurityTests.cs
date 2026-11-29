@@ -281,24 +281,50 @@ public sealed partial class NetworkPipeTests
         using var log = new DiagnosticLog(folder, "Service");
         Trace.Listeners.Add(log);
         TestContext.AddTestAttachment(Path.Combine(folder, "winmon.log"));
-        await using var server = new ServerScope([CurrentSid()]);
-        await using var client = new NetworkServiceClient(await server.ConnectAsync());
+        using var clock = new CollectorTestClock();
+        await using var server = new ServerScope([CurrentSid()], snapshotClock: clock);
+        await using var client = new NetworkServiceClient(await server.ConnectAsync(), clock);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         await client.SubscribeAsync(timeout.Token);
-        var completed = 0L;
-        for (var index = 0; index < 8; index++)
+        var first = await client.SnapshotAsync(timeout.Token);
+        Assert.That(first.Sequence, Is.EqualTo(1));
+        for (var sequence = 2; sequence <= 8; sequence++)
         {
-            if (completed != 0)
-            {
-                await Task.Delay(985, timeout.Token);
-                // Leave a fractional millisecond: the old one-shot Task.Delay truncated it to zero.
-                while (Stopwatch.GetElapsedTime(completed).TotalMilliseconds < 999.1)
-                    Thread.SpinWait(32);
-            }
+            // Leave 0.9 ms so truncating the delay to zero sends an early request.
+            clock.AdvanceQpc(clock.TimestampFrequency * 9991 / 10000);
+            var pending = client.SnapshotAsync(timeout.Token);
+            await WaitForTimerAsync(pending, clock);
+            clock.FireNextTimerEarly();
+            // The client must re-read the clock when a timer completes before the deadline.
+            await WaitForTimerAsync(pending, clock);
+            Assert.That(pending.IsCompleted, Is.False);
+            clock.AdvanceQpc(clock.TimestampFrequency / 1000);
 
-            Assert.That((await client.SnapshotAsync(timeout.Token)).Sequence, Is.EqualTo(index + 1));
-            completed = Stopwatch.GetTimestamp();
+            var snapshot = await pending;
+            Assert.That(snapshot.Sequence, Is.EqualTo(sequence));
+            Assert.That(snapshot.SubscriptionId, Is.EqualTo(first.SubscriptionId));
         }
+
+        static async Task WaitForTimerAsync(Task pending, CollectorTestClock clock)
+        {
+            var scheduled = clock.NextTimer();
+            Assert.That(await Task.WhenAny(pending, scheduled), Is.SameAs(scheduled));
+            await scheduled;
+        }
+    }
+
+    [Test, NUnit.Framework.Category("Integration")]
+    public async Task ClientPolling_SystemClockAllowsConsecutiveSnapshotsOnOnePipe()
+    {
+        await using var server = new ServerScope([CurrentSid()]);
+        await using var client = new NetworkServiceClient(await server.ConnectAsync());
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await client.SubscribeAsync(timeout.Token);
+
+        var first = await client.SnapshotAsync(timeout.Token);
+        var second = await client.SnapshotAsync(timeout.Token);
+        Assert.That(second.Sequence, Is.EqualTo(first.Sequence + 1));
+        Assert.That(second.SubscriptionId, Is.EqualTo(first.SubscriptionId));
     }
 
     private static ProcessNetworkSnapshot EmptySnapshot()
@@ -314,12 +340,12 @@ public sealed partial class NetworkPipeTests
 
         internal ServerScope(IReadOnlyCollection<string> users,
             Func<string, CancellationToken, Task<IAsyncDisposable>>? subscribe = null,
-            Func<string, ProcessNetworkSnapshot>? read = null)
+            Func<string, ProcessNetworkSnapshot>? read = null, TimeProvider? snapshotClock = null)
         {
             var snapshot = EmptySnapshot();
             var server = new NetworkPipeServer(users,
                 subscribe ?? ((_, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { }))),
-                read ?? (_ => snapshot), Name);
+                read ?? (_ => snapshot), Name, snapshotClock);
             _running = server.RunAsync(_stop.Token);
         }
 

@@ -16,18 +16,20 @@ internal sealed class NetworkPipeServer(
     IReadOnlyCollection<string> allowedSids,
     Func<string, bool, CancellationToken, Task<IAsyncDisposable>> subscribe,
     Func<string, bool, ProcessNetworkSnapshot> snapshot,
-    string pipeName = NetworkServiceProtocol.PipeName)
+    string pipeName = NetworkServiceProtocol.PipeName,
+    TimeProvider? snapshotClock = null)
 {
     private const int MaximumClients = 8;
     private readonly SemaphoreSlim _clients = new(MaximumClients, MaximumClients);
     private readonly ConcurrentDictionary<Task, byte> _handlers = new();
     private int _firstInstance = 1;
     private readonly string _serverSid = ProtectedServicePipe.GetCurrentSid();
+    private readonly TimeProvider _snapshotClock = snapshotClock ?? TimeProvider.System;
 
     internal NetworkPipeServer(IReadOnlyCollection<string> allowedSids,
         Func<string, CancellationToken, Task<IAsyncDisposable>> subscribe,
-        Func<string, ProcessNetworkSnapshot> snapshot, string pipeName)
-        : this(allowedSids, (sid, _, token) => subscribe(sid, token), (sid, _) => snapshot(sid), pipeName)
+        Func<string, ProcessNetworkSnapshot> snapshot, string pipeName, TimeProvider? snapshotClock = null)
+        : this(allowedSids, (sid, _, token) => subscribe(sid, token), (sid, _) => snapshot(sid), pipeName, snapshotClock)
     {
     }
 
@@ -236,11 +238,11 @@ internal sealed class NetworkPipeServer(
     private ProcessNetworkSnapshot PrepareSnapshot(string sid, bool allProcesses, bool supportsFlowCounterEpochs,
         Guid subscriptionId, ref long lastSnapshot, ref Guid generation, ref long sequence)
     {
-        var now = Stopwatch.GetTimestamp();
-        if (lastSnapshot != 0 && Stopwatch.GetElapsedTime(lastSnapshot, now) < TimeSpan.FromSeconds(1))
+        var now = _snapshotClock.GetTimestamp();
+        if (lastSnapshot != 0 && _snapshotClock.GetElapsedTime(lastSnapshot, now) < TimeSpan.FromSeconds(1))
         {
             Trace.TraceWarning("Network.PipeSnapshotRateExceeded intervalMs={0}",
-                Stopwatch.GetElapsedTime(lastSnapshot, now).TotalMilliseconds);
+                _snapshotClock.GetElapsedTime(lastSnapshot, now).TotalMilliseconds);
             throw new InvalidDataException("Snapshot request rate exceeded.");
         }
 

@@ -20,7 +20,7 @@ public sealed class SocketWorkloadTests
         {
             Console.SetIn(commands);
             Console.SetOut(report);
-            Assert.That(await SocketWorkload.RunAsync(), Is.Zero);
+            Assert.That(await SocketWorkload.RunAsync(new LoadClock()), Is.Zero);
         }
         finally
         {
@@ -42,19 +42,26 @@ public sealed class SocketWorkloadTests
                 continue;
             }
 
-            var minimum = result.Scenario.EndsWith("existing", StringComparison.Ordinal) ||
-                          (result.Scenario.StartsWith("tcp", StringComparison.Ordinal) &&
-                           result.Scenario.EndsWith("load", StringComparison.Ordinal))
+            var load = result.Scenario.EndsWith("load", StringComparison.Ordinal);
+            var batchBytes = result.Scenario.EndsWith("existing", StringComparison.Ordinal) ||
+                             (load && result.Scenario.StartsWith("tcp", StringComparison.Ordinal))
                 ? 16 * 1024 * 1024
                 : result.Scenario.EndsWith("short", StringComparison.Ordinal) ? 32 * 4096 : 1024 * 1024;
             Assert.Multiple(() =>
             {
                 Assert.That(result.Skipped, Is.Null, result.Scenario);
-                Assert.That(result.PayloadSent, Is.GreaterThanOrEqualTo(minimum), result.Scenario);
-                Assert.That(result.PayloadSent % minimum, Is.Zero, result.Scenario);
+                Assert.That(result.PayloadSent, Is.EqualTo(load ? 2 * batchBytes : batchBytes), result.Scenario);
                 Assert.That(result.PayloadReceived, Is.EqualTo(result.PayloadSent), result.Scenario);
             });
         }
+    }
+
+    // Each load loop reads its start timestamp, then checks the clock after each real batch.
+    private sealed class LoadClock : TimeProvider
+    {
+        private long _timestamp;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => Interlocked.Add(ref _timestamp, TimeSpan.FromMilliseconds(1500).Ticks);
     }
 
     [Test]

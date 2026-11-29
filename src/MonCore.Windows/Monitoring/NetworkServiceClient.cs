@@ -15,15 +15,17 @@ namespace MonCore.Windows.Monitoring;
 public sealed class NetworkServiceClient : INetworkTrafficConnection
 {
     private readonly NamedPipeClientStream _pipe;
+    private readonly TimeProvider _snapshotClock;
     private readonly SemaphoreSlim _requests = new(1, 1);
     private long _lastRequest;
     private bool _subscribed;
     private bool _allProcesses;
     private int _disposed;
 
-    internal NetworkServiceClient(NamedPipeClientStream pipe)
+    internal NetworkServiceClient(NamedPipeClientStream pipe, TimeProvider? snapshotClock = null)
     {
         _pipe = pipe;
+        _snapshotClock = snapshotClock ?? TimeProvider.System;
     }
 
     public static async Task<NetworkServiceClient> ConnectAsync(CancellationToken token)
@@ -80,14 +82,14 @@ public sealed class NetworkServiceClient : INetworkTrafficConnection
                 // Timer delays can finish before the monotonic one-second server limit.
                 while (true)
                 {
-                    var wait = TimeSpan.FromSeconds(1) - Stopwatch.GetElapsedTime(_lastRequest);
+                    var wait = TimeSpan.FromSeconds(1) - _snapshotClock.GetElapsedTime(_lastRequest);
                     if (wait <= TimeSpan.Zero) break;
-                    await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(wait.TotalMilliseconds)), token)
+                    await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(wait.TotalMilliseconds)), _snapshotClock, token)
                         .ConfigureAwait(false);
                 }
 
             var response = await SendCoreAsync("snapshot", token).ConfigureAwait(false);
-            _lastRequest = Stopwatch.GetTimestamp();
+            _lastRequest = _snapshotClock.GetTimestamp();
             var snapshot = response.Snapshot ?? throw new InvalidDataException("Network service returned no snapshot.");
             if (snapshot.AllProcesses != _allProcesses)
                 throw new InvalidDataException("The network service returned a different traffic scope.");

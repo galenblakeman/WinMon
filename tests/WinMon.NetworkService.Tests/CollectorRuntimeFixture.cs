@@ -34,6 +34,16 @@ internal sealed class CollectorTestClock : TimeProvider, IDisposable
     }
     internal void At(int seconds) { Now = seconds * Stopwatch.Frequency; Utc = new(Epoch.AddSeconds(seconds)); }
     internal Task NextTimer() => _created.WaitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+    internal void FireNextTimerEarly()
+    {
+        ManualTimer timer;
+        lock (_timers)
+        {
+            timer = _timers.Single();
+            timer.Due = long.MaxValue;
+        }
+        timer.Fire();
+    }
     internal void AdvanceQpc(long elapsed)
     {
         List<ManualTimer> due;

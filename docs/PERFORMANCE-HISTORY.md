@@ -1,5 +1,13 @@
 # WinMon performance history
 
+## Network test timing (November 28, 2026)
+
+The probe's loopback scenario test took 12.257 seconds before and 0.532 seconds after. A controlled monotonic clock still exercises two full batches for each available load scenario and checks exact sent and received payloads. Ordinary worker invocations retain the three-second load interval.
+
+The protected named-pipe polling test took 8.013 seconds before and 1.027 seconds after. It still exchanges eight snapshots on one subscription, now at deterministic fractional-millisecond boundaries. The test completes the timer early and checks that the client schedules another delay before sending. A separate 1.014-second test exercises consecutive snapshots with the real system clock. Client and server defaults retain the one-second interval.
+
+The focused candidate runs passed 54 probe tests and 394 network service tests. Full Desktop verification passed 11,731 tests. NuGet vulnerability audit endpoints were unreachable during restore. Baseline and candidate TRX reports are in `artifacts/verify/20261128-221253-540-desktop/`, `20261128-224612-493-desktop/`, `20261128-224650-381-desktop/`, `20261128-224747-473-desktop/`, and `20261128-224835-423-desktop/`.
+
 ## WPF process ranking layout and automation (November 28, 2026)
 
 The Release desktop benchmark on .NET 10.0.15 used 850 synthetic processes, 400 warm-up frames and seven batches of 60 measured frames. Three alternating launch pairs at each row count compared the desktop's ambient UI Automation state with an extra client attached directly to WinMon. The client enumerated the process rows and subscribed to name, bounds and structure notifications. Each frame measured UI-thread cycles and allocations during refresh, layout and rendering.
