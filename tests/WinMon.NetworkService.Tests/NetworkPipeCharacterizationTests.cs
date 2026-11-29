@@ -63,16 +63,21 @@ public sealed partial class NetworkPipeTests
             DroppedEvents = 7, EventsLost = 3, LateEvents = 2
         }).ToArray();
         var reads = 0; var sid = CurrentSid();
+        using var clock = new CollectorTestClock();
         await using var server = new ServerScope([sid], read: actual =>
         {
             Assert.That(actual, Is.EqualTo(sid));
             return originals[reads++];
-        });
-        await using var client = new NetworkServiceClient(await server.ConnectAsync());
+        }, snapshotClock: clock);
+        await using var client = new NetworkServiceClient(await server.ConnectAsync(), clock);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         await client.SubscribeAsync(timeout.Token);
-        var frames = new List<ProcessNetworkSnapshot>();
-        for (var i = 0; i < 3; i++) frames.Add(await client.SnapshotAsync(timeout.Token));
+        var frames = new List<ProcessNetworkSnapshot> { await client.SnapshotAsync(timeout.Token) };
+        for (var i = 1; i < originals.Length; i++)
+        {
+            clock.AdvanceQpc(clock.TimestampFrequency);
+            frames.Add(await client.SnapshotAsync(timeout.Token));
+        }
         Assert.That(frames.Select(frame => frame.Sequence), Is.EqualTo(new[] { first, second, third }));
         Assert.That(frames.Select(frame => frame.Generation), Is.EqualTo(generations));
         Assert.That(frames[0].SubscriptionId, Is.Not.EqualTo(Guid.Empty));

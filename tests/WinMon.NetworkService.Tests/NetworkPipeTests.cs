@@ -18,6 +18,7 @@ public sealed partial class NetworkPipeTests
         var isAdministrator = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
         using var stop = new CancellationTokenSource();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var clock = new CollectorTestClock();
         var pipeName = $"WinMon-NetworkPipeTest-{Guid.NewGuid():N}";
         var scopes = new List<bool>();
         var server = new NetworkPipeServer([identity.User!.Value], (_, allProcesses, _) =>
@@ -27,17 +28,17 @@ public sealed partial class NetworkPipeTests
         }, (_, allProcesses) => EmptySnapshot() with
         {
             Processes = allProcesses ? [new ProcessNetworkReading(42, 100, 123, 0, null, null)] : []
-        }, pipeName);
+        }, pipeName, clock);
         var running = server.RunAsync(stop.Token);
         try
         {
             await using var scoped = new NetworkServiceClient(
-                await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token));
+                await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token), clock);
             await scoped.SubscribeAsync(timeout.Token);
             Assert.That((await scoped.SnapshotAsync(timeout.Token)).Processes, Is.Empty);
 
             await using var wide = new NetworkServiceClient(
-                await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token));
+                await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token), clock);
             if (isAdministrator)
             {
                 await wide.SubscribeAsync(true, timeout.Token);
@@ -51,6 +52,7 @@ public sealed partial class NetworkPipeTests
                 Assert.That(async () => await wide.SubscribeAsync(true, timeout.Token), Throws.InstanceOf<IOException>());
                 Assert.That(scopes, Is.EqualTo(new[] { false }));
             }
+            clock.AdvanceQpc(clock.TimestampFrequency);
             Assert.That((await scoped.SnapshotAsync(timeout.Token)).Processes, Is.Empty);
         }
         finally
@@ -173,10 +175,11 @@ public sealed partial class NetworkPipeTests
         var pipeName = $"WinMon-NetworkPipeSequence-{Guid.NewGuid():N}";
         var globalSequence = 100L;
         var generation = Guid.NewGuid();
+        using var clock = new CollectorTestClock();
         var server = new NetworkPipeServer([sid],
             (_, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { })),
             _ => new ProcessNetworkSnapshot(generation, Interlocked.Increment(ref globalSequence), 20, 10, 0, 10,
-                ProcessNetworkQuality.Provisional, 0, 0, []), pipeName);
+                ProcessNetworkQuality.Provisional, 0, 0, []), pipeName, clock);
         var running = server.RunAsync(stop.Token);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         try
@@ -199,7 +202,7 @@ public sealed partial class NetworkPipeTests
 
             var one = await SubscribeAndRead(first);
             var two = await SubscribeAndRead(second);
-            await Task.Delay(1100, timeout.Token);
+            clock.AdvanceQpc(clock.TimestampFrequency);
             var next = await Read(first);
             Assert.Multiple(() =>
             {

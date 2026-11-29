@@ -1,5 +1,13 @@
 # WinMon performance history
 
+## Pipe and CLI characterization clocks (November 28, 2026)
+
+Six pipe sequence and administrator-token cases fell from 10.213 to 0.053 seconds of summed test duration across the two Desktop verification runs. The cases use the existing controlled clock with protected Windows pipes and preserve their assertions. The dedicated real-clock polling and rate-limit rejection cases still run.
+
+The interactive-settings isolation check for CLI snapshots fell from 1.036 to 0.020 seconds in the same runs. The controlled sampling clock checks the one-second interval and baseline capture. The test still reads the real settings file and compares its contents. The CLI and network service inventories and outcomes matched across `artifacts/verify/20261128-230225-489-desktop/` and `20261128-231450-836-desktop/`.
+
+Full Desktop verification passed all 11,731 selected tests. NuGet vulnerability audit endpoints were unreachable during restore.
+
 ## Service policy boundary test setup (November 28, 2026)
 
 The focused verifier step for the 4,095-, 4,096-, and 4,097-entry installation cases fell from 10.584 to 4.715 seconds, including fixture cleanup. The cases reuse a real directory containing the policy and 4,094 empty files. Each case adds and removes any entries above that common count and keeps its own outcome and protection-check assertions. The full network service test inventory and outcomes matched the previous run. The focused TRX reports are in `artifacts/verify/20261128-230122-075-desktop/` and `20261128-230208-443-desktop/`.

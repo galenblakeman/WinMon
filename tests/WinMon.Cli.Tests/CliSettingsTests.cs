@@ -595,8 +595,11 @@ public sealed class CliSettingsTests
         var before = File.ReadAllText(_store.Path);
         using var output = new StringWriter();
         using var error = new StringWriter();
-        var command = CliCommand.Create(() => new SnapshotSource(), output, error, settingsStore: _store);
-        Assert.That(await command.Parse(["snapshot", "--format", "json"]).InvokeAsync(), Is.Zero);
+        var source = new SnapshotSource();
+        var clock = new SamplingClock();
+        var command = CliCommand.Create(clock, () => source, output, error, settingsStore: _store)
+            .Parse(["snapshot", "--format", "json"]).InvokeAsync();
+        Assert.That(await clock.CompleteSampleAsync(command, () => source.Captures), Is.Zero);
         using var json = JsonDocument.Parse(output.ToString());
         Assert.That(json.RootElement.GetProperty("sort").GetString(), Is.EqualTo("cpu"));
         Assert.That(json.RootElement.GetProperty("processes").GetArrayLength(), Is.EqualTo(1));
@@ -606,8 +609,14 @@ public sealed class CliSettingsTests
 
     private sealed class SnapshotSource : IFrameSource
     {
-        public CapturedFrame Capture(SamplingOptions options) => new(new MonitorSample(DateTimeOffset.UnixEpoch,
-            10, [new ProcessUsage(42, 1, "first", 10, 1024)], 0));
+        internal int Captures { get; private set; }
+        public CapturedFrame Capture(SamplingOptions options)
+        {
+            Captures++;
+            return new CapturedFrame(new MonitorSample(DateTimeOffset.UnixEpoch,
+                10, [new ProcessUsage(42, 1, "first", 10, 1024)], 0));
+        }
+
         public void Reset() { }
         public void Dispose() { }
     }
