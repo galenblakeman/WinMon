@@ -28,8 +28,9 @@ public static class InteractiveMonitor
             ? new CliSettingsSession(settingsStore, state, () => state.SettingsSaveFailed = true) : null;
         var retention = state.RetentionOptions();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var stopToken = stop.Token;
         var traffic = state.NetworkEnabled ? new NetworkTrafficClient() : null;
-        var trafficTask = traffic?.Run(stop.Token) ?? Task.CompletedTask;
+        var trafficTask = traffic?.Run(stopToken) ?? Task.CompletedTask;
         SamplingOptions Options()
         {
             var sample = Volatile.Read(ref traffic)?.Sample;
@@ -44,11 +45,11 @@ public static class InteractiveMonitor
             state.HardwareLoading = true;
             state.HardwareReadAttempted = true;
             state.HardwareReadFailed = false;
-            hardwareTask = Task.Run(() => WindowsHardwareInventory.Read(cancellationToken: stop.Token), stop.Token);
+            hardwareTask = Task.Run(() => WindowsHardwareInventory.Read(cancellationToken: stopToken), stopToken);
         }
         session.History.Resize(1800);
         session.Recorded += () => state.ObserveSession(session);
-        var sampling = session.Run(stop.Token);
+        var sampling = session.Run(stopToken);
         try
         {
             console.AlternateScreen(() => console.Live(new Text(Strings.CliWarmingUp))
@@ -98,7 +99,7 @@ public static class InteractiveMonitor
                                 if (state.NetworkEnabled)
                                 {
                                     var next = new NetworkTrafficClient();
-                                    trafficTask = next.Run(stop.Token);
+                                    trafficTask = next.Run(stopToken);
                                     Volatile.Write(ref traffic, next);
                                 }
                                 else trafficTask = Task.CompletedTask;

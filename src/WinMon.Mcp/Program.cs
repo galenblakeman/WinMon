@@ -18,10 +18,15 @@ if (args.Length > 0)
         else
         {
             using var cancellation = new CancellationTokenSource();
+            var handlerLock = new Lock();
+            var commandFinished = false;
             ConsoleCancelEventHandler handler = (_, eventArgs) =>
             {
                 eventArgs.Cancel = true;
-                cancellation.Cancel();
+                lock (handlerLock)
+                {
+                    if (!commandFinished) cancellation.Cancel();
+                }
             };
             Console.CancelKeyPress += handler;
             try
@@ -32,6 +37,8 @@ if (args.Length > 0)
             finally
             {
                 Console.CancelKeyPress -= handler;
+                // A console signal may have already captured the handler.
+                lock (handlerLock) commandFinished = true;
             }
         }
     }
