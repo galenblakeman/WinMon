@@ -145,14 +145,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             });
             scope.AssertOwnerAvailable();
             var names = Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName).ToArray();
-            foreach (var theme in new[] { "dark", "light" })
-            foreach (var target in new[] { "header", "selector" })
-                Assert.That(names, Does.Contain($"chart-help-{target}-{theme}.png"));
-            foreach (var type in Enum.GetValues<ResourceChartType>().Where(type => type != ResourceChartType.Temperature))
-                Assert.That(names, Does.Contain($"chart-{type.ToString().ToLowerInvariant()}.png"));
-            foreach (var name in new[] { "chart-menu.png", "chart-focus-network.png", "chart-legend-narrow-german.png" })
-                Assert.That(names, Does.Contain(name));
-            Assert.That(names, Has.Length.EqualTo(12));
+            var helpNames = from theme in new[] { "dark", "light" }
+                from target in new[] { "header", "selector" }
+                select $"chart-help-{target}-{theme}.png";
+            var chartNames = Enum.GetValues<ResourceChartType>().Where(type => type != ResourceChartType.Temperature)
+                .Select(type => $"chart-{type.ToString().ToLowerInvariant()}.png");
+            string[] expected = [.. helpNames, .. chartNames, "chart-menu.png", "chart-focus-network.png",
+                "chart-focus-cpu-only.png", "chart-focus-resources.png", "chart-legend-narrow-german.png"];
+            Assert.That(names, Is.EquivalentTo(expected));
             foreach (var path in Directory.GetFiles(_directory, "*.png"))
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);

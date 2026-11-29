@@ -497,6 +497,10 @@ public sealed class SettingsLayoutTests
             }
 
             window.PaletteSelector.SelectedValue = "Classic";
+            Assert.That(window.PaletteFocusPreview.IsChecked, Is.True);
+            Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Focus));
+            Assert.That(window.CombinedPreview.ChartPreview.TemperatureAxis, Is.Not.EqualTo((0, 150)));
+            window.PaletteFocusPreview.IsChecked = false;
             Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Overlay));
             var saved = SettingsWindow.ApplySettings(new MonitorPreferences(), new MonitorPreferences
             {
