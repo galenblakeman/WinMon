@@ -174,6 +174,7 @@ public sealed class PreferenceStore
         ArgumentNullException.ThrowIfNull(preferences);
         var primary = NormalizeDrive(preferences.PrimaryDrive) ?? new MonitorPreferences().PrimaryDrive;
         var secondary = NormalizeDrive(preferences.SecondaryDrive);
+        var customPalette = preferences.CustomPalette?.Normalize();
         var normalized = preferences with
         {
             PrimaryDrive = primary,
@@ -195,7 +196,8 @@ public sealed class PreferenceStore
             Theme = NormalizeTheme(preferences.Theme),
             Language = AppLanguages.Normalize(preferences.Language),
             TemperatureUnit = NormalizeEnum(preferences.TemperatureUnit, TemperatureUnit.Celsius),
-            ChartPalette = ChartPalettes.Normalize(preferences.ChartPalette),
+            ChartPalette = ChartPalettes.NormalizeSelection(preferences.ChartPalette, customPalette),
+            CustomPalette = customPalette,
             GaugeStyle = NormalizeEnum(preferences.GaugeStyle, GaugeStyle.Bowl),
             GaugePeakWindowSeconds = preferences.GaugePeakWindowSeconds is 60 or 120 or 300 or 600
                 ? preferences.GaugePeakWindowSeconds

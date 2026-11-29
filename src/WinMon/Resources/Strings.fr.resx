@@ -2311,4 +2311,34 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Activer les capteurs</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Ouvrir les paramètres des capteurs matériels</value></data>
   <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>L’installation de PawnIO est toujours en cours. Attendez qu’elle se termine avant de réessayer.</value></data>
+  <data name="PaletteCustom" xml:space="preserve">
+    <value>Personnalisée</value>
+  </data>
+  <data name="PaletteCustomTab" xml:space="preserve">
+    <value>Palette personnalisée</value>
+  </data>
+  <data name="PaletteCopyFrom" xml:space="preserve">
+    <value>Copier depuis une palette…</value>
+  </data>
+  <data name="PaletteUndoCopy" xml:space="preserve">
+    <value>Annuler la copie de la palette</value>
+  </data>
+  <data name="PaletteHexError" xml:space="preserve">
+    <value>Saisissez une couleur au format #RRGGBB.</value>
+  </data>
+  <data name="PaletteChooseColor" xml:space="preserve">
+    <value>Choisir la couleur de {0}</value>
+  </data>
+  <data name="PaletteEffectiveChartReadout" xml:space="preserve">
+    <value>Graphique : {0} · Indicateur : {1}</value>
+  </data>
+  <data name="PaletteEffectiveColor" xml:space="preserve">
+    <value>Couleur affichée : {0}</value>
+  </data>
+  <data name="PalettePreviewCpuFocus" xml:space="preserve">
+    <value>Aperçu du focus sur le processeur</value>
+  </data>
+  <data name="PaletteHighContrastPreview" xml:space="preserve">
+    <value>Le contraste élevé de Windows définit les couleurs de l’aperçu.</value>
+  </data>
 </root>

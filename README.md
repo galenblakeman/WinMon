@@ -158,7 +158,7 @@ Select **Compact** in the title bar to keep resource readings visible in a slim 
 
 ![WinMon Compact view with live CPU, memory, disk, network and GPU readings](docs/example/example_compact.png)
 
-Choose light, dark or additional appearances, independent chart palettes and seven gauge options, including None. Settings previews the combination before you save. A Colorblind palette adds distinct line patterns. The interface is available in ten languages.
+Choose light, dark or additional appearances, independent chart palettes and seven gauge options, including None. Create a custom palette for the six resources and the Focus temperature trace. WinMon adjusts its colors for contrast and previews the combination before you save. A Colorblind palette adds distinct line patterns. The interface is available in ten languages.
 
 Resource readouts stay centered in their columns in full and compact views.
 

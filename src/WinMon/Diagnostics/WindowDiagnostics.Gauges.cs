@@ -142,6 +142,7 @@ internal sealed partial class WindowDiagnostics
             }
         }
 
+        await CaptureCustomPaletteSettingsAsync(fixture.Preferences, output, cancellationToken);
         var gaugePreferences = fixture.Preferences;
         fixture.Show();
         try { await CaptureExpandedGaugeDetailsAsync(fixture, visual, output, cancellationToken); }
@@ -437,6 +438,45 @@ internal sealed partial class WindowDiagnostics
             // Gauges draw at their arranged size, so refresh once more as a live tick would.
             fixture.RefreshVisiblePresentation();
             visual.UpdateLayout();
+        }
+    }
+
+    private static async Task CaptureCustomPaletteSettingsAsync(MonitorPreferences preferences, string output,
+        CancellationToken cancellationToken)
+    {
+        var settings = new SettingsWindow(preferences with
+        {
+            Theme = "Porcelain", ChartPalette = "Ocean", GaugeStyle = GaugeStyle.Needle
+        }, () => [], captureFolder: Path.Combine(output, "Captures")) { Left = 40, Top = 40 };
+        try
+        {
+            settings.Width = settings.MinWidth;
+            settings.Show();
+            settings.ShowCustomPaletteSettings();
+            var editor = settings.CustomPaletteEditor;
+            var temperature = editor.ColorField(6) ?? throw new InvalidOperationException(
+                "The palette editor did not show the temperature field.");
+            temperature.SetCurrentValue(TextBox.TextProperty, "#FFFFFF");
+            settings.ScrollSettingsPageToTop();
+            await CaptureVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "settings-custom-palette-tab.png"), 1, cancellationToken);
+
+            settings.AppearanceTabs.SelectedIndex = 0;
+            settings.PaletteSelector.SelectedValue = ChartPalettes.Custom;
+            settings.PaletteFocusPreview.IsChecked = true;
+            if (settings.PaletteSelector.SelectedValue is not ChartPalettes.Custom ||
+                editor.Palette.Temperature != "#FFFFFF" ||
+                settings.CombinedPreview.ChartPreview.TemperatureAxis == (0, 150))
+                throw new InvalidOperationException("Settings did not update the Custom palette and Focus preview.");
+
+            await CaptureVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "settings-appearance-general-palette.png"), 1, cancellationToken);
+            await CaptureVisualAsync(settings.CombinedPreview, Path.Combine(output, "settings-custom-palette-focus.png"),
+                1, cancellationToken);
+        }
+        finally
+        {
+            settings.Close();
         }
     }
 

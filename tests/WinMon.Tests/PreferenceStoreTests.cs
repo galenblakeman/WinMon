@@ -9,6 +9,40 @@ public sealed class PreferenceStoreTests
 {
     [Test]
     [Category("Integration")]
+    public async Task CustomPaletteRoundTripsWithOriginalColorsEvenWhenBuiltInIsSelected()
+    {
+        var palette = ChartPalettes.Copy("Ocean", false) with { Cpu = "#abcdef", Temperature = "#123456" };
+        var store = new PreferenceStore(settingsPath);
+        await store.SaveAsync(new MonitorPreferences { ChartPalette = "Ocean", CustomPalette = palette });
+        var builtIn = await new PreferenceStore(settingsPath).LoadAsync();
+        Assert.That(builtIn.ChartPalette, Is.EqualTo("Ocean"));
+        Assert.That(builtIn.CustomPalette, Is.EqualTo(palette with { Cpu = "#ABCDEF" }));
+
+        await store.SaveAsync(builtIn with { ChartPalette = " custom " });
+        var custom = await new PreferenceStore(settingsPath).LoadAsync();
+        Assert.That(custom.ChartPalette, Is.EqualTo("Custom"));
+        Assert.That(custom.CustomPalette, Is.EqualTo(builtIn.CustomPalette));
+    }
+
+    [TestCase("null", TestName = "CustomPaletteNullFallsBackWithoutDiscardingOtherPreferences")]
+    [TestCase("[]", TestName = "CustomPaletteArrayFallsBackWithoutDiscardingOtherPreferences")]
+    [TestCase("{\"Cpu\":42}", TestName = "CustomPaletteNonStringColorFallsBackWithoutDiscardingOtherPreferences")]
+    [TestCase("{\"Cpu\":\"#ABCDEF\",\"Memory\":\"#123\"}",
+        TestName = "CustomPaletteIncompleteColorsFallBackWithoutDiscardingOtherPreferences")]
+    [Category("Integration")]
+    public async Task MalformedCustomPaletteFallsBackWithoutDiscardingOtherPreferences(string malformed)
+    {
+        Directory.CreateDirectory(testDirectory);
+        await File.WriteAllTextAsync(settingsPath,
+            $$"""{"ChartPalette":"Custom","Theme":"Light","CustomPalette":{{malformed}}}""");
+        var loaded = await new PreferenceStore(settingsPath).LoadAsync();
+        Assert.That(loaded.ChartPalette, Is.EqualTo("Classic"));
+        Assert.That(loaded.CustomPalette, Is.Null);
+        Assert.That(loaded.Theme, Is.EqualTo("Light"));
+    }
+
+    [Test]
+    [Category("Integration")]
     public async Task GpuDeviceChoiceRoundTripsAndLegacySettingsDefaultToAutomatic()
     {
         Directory.CreateDirectory(testDirectory);

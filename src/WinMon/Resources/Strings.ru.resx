@@ -2299,4 +2299,34 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ChartEnableSensors" xml:space="preserve"><value>Включить датчики</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Открыть настройки аппаратных датчиков</value></data>
   <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>Установка PawnIO ещё выполняется. Дождитесь её завершения и повторите попытку.</value></data>
+  <data name="PaletteCustom" xml:space="preserve">
+    <value>Пользовательская</value>
+  </data>
+  <data name="PaletteCustomTab" xml:space="preserve">
+    <value>Пользовательская палитра</value>
+  </data>
+  <data name="PaletteCopyFrom" xml:space="preserve">
+    <value>Скопировать из палитры…</value>
+  </data>
+  <data name="PaletteUndoCopy" xml:space="preserve">
+    <value>Отменить копирование палитры</value>
+  </data>
+  <data name="PaletteHexError" xml:space="preserve">
+    <value>Введите цвет в формате #RRGGBB.</value>
+  </data>
+  <data name="PaletteChooseColor" xml:space="preserve">
+    <value>Выбрать цвет для «{0}»</value>
+  </data>
+  <data name="PaletteEffectiveChartReadout" xml:space="preserve">
+    <value>График: {0} · Индикатор: {1}</value>
+  </data>
+  <data name="PaletteEffectiveColor" xml:space="preserve">
+    <value>Цвет на экране: {0}</value>
+  </data>
+  <data name="PalettePreviewCpuFocus" xml:space="preserve">
+    <value>Предпросмотр графика ЦП</value>
+  </data>
+  <data name="PaletteHighContrastPreview" xml:space="preserve">
+    <value>Цвета предпросмотра взяты из режима высокой контрастности Windows.</value>
+  </data>
 </root>

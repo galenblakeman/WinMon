@@ -7,6 +7,36 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class ChartPaletteTests
 {
+    [Test]
+    public void CustomPaletteAdjustsAllSevenColorsForEachAppearanceAndKeepsOriginalValues()
+    {
+        var palette = new CustomChartPalette("#FFFFFF", "#000000", "#818181", "#FFF100", "#0000FF", "#FF00FF",
+            "#777777");
+        foreach (var theme in new[] { "Dark", "Light" }.Concat(ThemeFinishes.Names))
+        {
+            var finish = ThemeFinishes.IsFinish(theme) ? ThemeFinishes.For(theme) : null;
+            var light = theme == "Light" || finish?.Light == true;
+            var panel = ColorOf(finish?.Surface ?? (light ? "#F0F5FA" : "#15191E"));
+            var plot = ColorOf(finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
+            var strokes = ChartPalettes.ChartColorsForTheme("Custom", light, finish, palette);
+            var readouts = ChartPalettes.ColorsForTheme("Custom", light, finish, palette);
+            var temperature = ChartPalettes.TemperatureOverlayColor("Custom", light, finish, palette);
+            Assert.That(strokes, Has.Length.EqualTo(6));
+            Assert.That(readouts, Has.Length.EqualTo(6));
+            foreach (var stroke in strokes)
+                Assert.That(ChartPalettes.ContrastRatio(ColorOf(stroke), plot), Is.GreaterThanOrEqualTo(3.5), theme);
+            foreach (var readout in readouts)
+                Assert.That(ChartPalettes.ContrastRatio(ColorOf(readout), panel), Is.GreaterThanOrEqualTo(4.75), theme);
+            Assert.That(ChartPalettes.ContrastRatio(ColorOf(temperature), plot), Is.GreaterThanOrEqualTo(4.75), theme);
+        }
+
+        Assert.That(ChartPalettes.Colors("Custom", true, palette), Is.EqualTo(palette.ResourceColors()));
+        Assert.That(ChartPalettes.Colors("Custom", false, palette), Is.EqualTo(palette.ResourceColors()));
+        Assert.That(palette.Temperature, Is.EqualTo("#777777"));
+        Assert.That(ChartPalettes.InterfaceAccent("Custom", false, null, "#FFFFFF"),
+            Is.EqualTo(ChartPalettes.ColorsForTheme("Classic", false, null)[0]));
+    }
+
     [TestCase(null, "Classic")]
     [TestCase("unknown", "Classic")]
     [TestCase(" ocean ", "Ocean")]

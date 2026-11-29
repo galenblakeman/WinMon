@@ -3,54 +3,22 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:r="clr-namespace:WinMon.Resources">
     <UserControl.Resources>
-        <Style x:Key="CaptureTab" TargetType="TabItem">
-            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-            <Setter Property="Padding" Value="10,7" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="Underline" BorderThickness="0,0,0,2" BorderBrush="Transparent"
-                                Background="Transparent" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Underline" Property="Background" Value="{DynamicResource Raised}" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Underline" Property="BorderBrush" Value="{DynamicResource Accent}" />
-                                <Setter Property="Foreground" Value="{DynamicResource Text}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Underline" Property="Background" Value="{DynamicResource Raised}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="EditorLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-            <Setter Property="Margin" Value="0,0,0,4" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SettingsTabs.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="EditorLabel" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+                <Setter Property="Margin" Value="0,0,0,4" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+        </ResourceDictionary>
     </UserControl.Resources>
     <StackPanel>
         <TextBlock Text="{x:Static r:Strings.CaptureSettingsIntro}" Foreground="{DynamicResource Muted}"
                    FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
-        <TabControl x:Name="CaptureTabs" ItemContainerStyle="{StaticResource CaptureTab}" SelectedIndex="0"
+        <TabControl x:Name="CaptureTabs" Style="{StaticResource SettingsTabs}" SelectedIndex="0"
                     AutomationProperties.Name="{x:Static r:Strings.AutoCaptureHeading}">
-            <TabControl.Template>
-                <ControlTemplate TargetType="TabControl">
-                    <StackPanel>
-                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Margin="0,0,0,12">
-                            <WrapPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Once" />
-                        </Border>
-                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
-                    </StackPanel>
-                </ControlTemplate>
-            </TabControl.Template>
             <TabItem x:Name="BuiltInTab" Header="{x:Static r:Strings.CaptureBuiltInTab}">
                 <ContentControl x:Name="BuiltInHost" Focusable="False" />
             </TabItem>

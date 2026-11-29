@@ -2336,4 +2336,34 @@ Restoring throttling also failed: {1}</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Enable sensors</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Open Hardware sensors settings</value></data>
   <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>PawnIO setup is still running. Wait for it to finish before trying again.</value></data>
+  <data name="PaletteCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="PaletteCustomTab" xml:space="preserve">
+    <value>Custom palette</value>
+  </data>
+  <data name="PaletteCopyFrom" xml:space="preserve">
+    <value>Copy from palette…</value>
+  </data>
+  <data name="PaletteUndoCopy" xml:space="preserve">
+    <value>Undo palette copy</value>
+  </data>
+  <data name="PaletteHexError" xml:space="preserve">
+    <value>Enter a color as #RRGGBB.</value>
+  </data>
+  <data name="PaletteChooseColor" xml:space="preserve">
+    <value>Choose {0} color</value>
+  </data>
+  <data name="PaletteEffectiveChartReadout" xml:space="preserve">
+    <value>Chart: {0} · Readout: {1}</value>
+  </data>
+  <data name="PaletteEffectiveColor" xml:space="preserve">
+    <value>Displayed: {0}</value>
+  </data>
+  <data name="PalettePreviewCpuFocus" xml:space="preserve">
+    <value>Preview CPU Focus</value>
+  </data>
+  <data name="PaletteHighContrastPreview" xml:space="preserve">
+    <value>Windows high contrast supplies the preview colors.</value>
+  </data>
 </root>

@@ -15,9 +15,11 @@ internal sealed class PaletteChoice(string name) : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    internal void UpdateTheme(bool light, ThemeFinishes.Finish? finish = null)
+    internal void UpdateTheme(bool light, ThemeFinishes.Finish? finish = null, CustomChartPalette? custom = null)
     {
-        Colors = ChartPalettes.ChartColorsForTheme(Name, light, finish);
+        Colors = ChartPalettes.ChartColorsForTheme(Name, light, finish, custom);
+        if (Name == ChartPalettes.Custom)
+            Colors = [.. Colors, ChartPalettes.TemperatureOverlayColor(Name, light, finish, custom)];
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Colors)));
     }
 

@@ -2311,4 +2311,34 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Sensoren aktivieren</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Einstellungen für Hardwaresensoren öffnen</value></data>
   <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>Die PawnIO-Installation läuft noch. Warten Sie, bis sie abgeschlossen ist, bevor Sie es erneut versuchen.</value></data>
+  <data name="PaletteCustom" xml:space="preserve">
+    <value>Benutzerdefiniert</value>
+  </data>
+  <data name="PaletteCustomTab" xml:space="preserve">
+    <value>Benutzerdefinierte Palette</value>
+  </data>
+  <data name="PaletteCopyFrom" xml:space="preserve">
+    <value>Aus Palette kopieren…</value>
+  </data>
+  <data name="PaletteUndoCopy" xml:space="preserve">
+    <value>Kopieren rückgängig machen</value>
+  </data>
+  <data name="PaletteHexError" xml:space="preserve">
+    <value>Geben Sie eine Farbe als #RRGGBB ein.</value>
+  </data>
+  <data name="PaletteChooseColor" xml:space="preserve">
+    <value>Farbe für {0} auswählen</value>
+  </data>
+  <data name="PaletteEffectiveChartReadout" xml:space="preserve">
+    <value>Diagramm: {0} · Anzeige: {1}</value>
+  </data>
+  <data name="PaletteEffectiveColor" xml:space="preserve">
+    <value>Angezeigt: {0}</value>
+  </data>
+  <data name="PalettePreviewCpuFocus" xml:space="preserve">
+    <value>CPU-Fokus als Vorschau anzeigen</value>
+  </data>
+  <data name="PaletteHighContrastPreview" xml:space="preserve">
+    <value>Die Vorschaufarben stammen aus dem Windows-Kontrastdesign.</value>
+  </data>
 </root>

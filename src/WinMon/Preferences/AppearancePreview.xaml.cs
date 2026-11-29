@@ -17,6 +17,8 @@ public sealed partial class AppearancePreview : UserControl
 
     internal CpuGraph ChartPreview => Chart;
 
+    private readonly MonitorSample[] _samples = Samples();
+
     internal AppearancePreview()
     {
         InitializeComponent();
@@ -35,22 +37,30 @@ public sealed partial class AppearancePreview : UserControl
             Strings.CPU, Strings.Memory, Strings.Format(Strings.DiskLabel, "C:"),
             Strings.Network, Strings.GPU, Strings.Format(Strings.DiskLabel, "D:")
         ];
-        Chart.SetData(Samples(), 120, null);
+        Chart.SetData(_samples, 120, null);
     }
 
-    internal void Update(string theme, string palette, GaugeStyle style)
+    internal void Update(string theme, string palette, GaugeStyle style, CustomChartPalette? custom = null,
+        bool cpuFocus = false, TemperatureUnit unit = TemperatureUnit.Celsius)
     {
         var finish = ThemeFinishes.IsFinish(theme) ? ThemeFinishes.For(theme) : null;
         var light = theme == "Light" || (theme == "System" && MainWindow.IsSystemLight()) ||
                     finish?.Light == true;
-        if (SystemParameters.HighContrast)
+        var highContrast = SystemParameters.HighContrast;
+        if (highContrast)
         {
             ApplyHighContrastTheme();
         }
         else
         {
-            ApplyNormalTheme(finish, light, palette);
+            ApplyNormalTheme(finish, light, palette, custom);
         }
+
+        if (cpuFocus)
+            Resources["TemperatureOverlayAccent"] = highContrast ? SystemColors.WindowTextBrush :
+                Brush(ChartPalettes.TemperatureOverlayColor(palette, light, finish, custom));
+        else
+            Resources.Remove("TemperatureOverlayAccent");
 
         foreach (var (readout, value) in new[]
                  {
@@ -63,6 +73,16 @@ public sealed partial class AppearancePreview : UserControl
         }
 
         Chart.UseSeriesPatterns = palette == "Colorblind";
+        Chart.VisibleMetrics = cpuFocus ? 1 : palette == ChartPalettes.Custom ? 63 : 31;
+        Chart.UseSparseTimeLabels = cpuFocus;
+        ChartRow.Height = new GridLength(cpuFocus ? 132 : 104);
+        Chart.TemperatureUnit = unit;
+        var chartType = cpuFocus ? ResourceChartType.Focus : ResourceChartType.Overlay;
+        if (Chart.ChartType != chartType)
+        {
+            Chart.ChartType = chartType;
+            Chart.SetData(_samples, 120, null);
+        }
         Chart.InvalidateVisual();
     }
 
@@ -102,7 +122,9 @@ public sealed partial class AppearancePreview : UserControl
                     SecondaryDiskName = "D:", SecondaryDiskActivePercent = 12 + 48 * pulse,
                     NetworkId = "preview", ReceiveBytesPerSecond = 100_000 + 5_000_000 * pulse,
                     SendBytesPerSecond = 80_000,
-                    GpuId = "preview", GpuPercent = 9 + 55 * pulse
+                    GpuId = "preview", GpuPercent = 9 + 55 * pulse,
+                    CpuTemperature = new CpuTemperatureReading(Guid.Empty, "preview", "CPU", "preview", "CPU",
+                        47 + 23 * Math.Exp(-Math.Pow((i - 94) / 13d, 2)), "preview")
                 }
             };
         }).ToArray();
@@ -127,7 +149,7 @@ public sealed partial class AppearancePreview : UserControl
         Resources["Accent"] = SystemColors.HighlightBrush;
     }
 
-    private void ApplyNormalTheme(ThemeFinishes.Finish? finish, bool light, string palette)
+    private void ApplyNormalTheme(ThemeFinishes.Finish? finish, bool light, string palette, CustomChartPalette? custom)
     {
         ApplySurfaces(finish, light);
         Resources["PlotSurface"] = Brush(finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
@@ -135,8 +157,8 @@ public sealed partial class AppearancePreview : UserControl
         Resources["Muted"] = Brush(finish?.Muted ?? (light ? "#465D78" : "#B3BDC8"));
         Resources["Line"] = Brush(finish?.Line ?? (light ? "#CCD9E5" : "#35404B"));
         Resources["GaugeTrack"] = Brush(finish?.GaugeTrack ?? (light ? "#CCD9E5" : "#35404B"));
-        var colors = ChartPalettes.ColorsForTheme(palette, light, finish);
-        var chartColors = ChartPalettes.ChartColorsForTheme(palette, light, finish);
+        var colors = ChartPalettes.ColorsForTheme(palette, light, finish, custom);
+        var chartColors = ChartPalettes.ChartColorsForTheme(palette, light, finish, custom);
         for (var i = 0; i < AccentKeys.Length; i++)
         {
             Resources[AccentKeys[i]] = Brush(colors[i]);
@@ -144,7 +166,7 @@ public sealed partial class AppearancePreview : UserControl
                 Brush(chartColors[i]);
         }
 
-        Resources["Accent"] = Brush(finish?.UiAccent ?? (light ? "#1469B5" : colors[0]));
+        Resources["Accent"] = Brush(ChartPalettes.InterfaceAccent(palette, light, finish, colors[0]));
     }
 
     private void ApplySurfaces(ThemeFinishes.Finish? finish, bool light)

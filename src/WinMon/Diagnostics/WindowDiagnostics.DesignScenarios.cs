@@ -517,6 +517,27 @@ internal sealed partial class WindowDiagnostics
             var file = focus == 1 ? $"chart-design-focus-{name}.png" : $"chart-design-focus-{name}-temperature.png";
             await CaptureVisualAsync(visual, Path.Combine(outputDirectory, file), 1, cancellationToken);
         }
+
+        var original = fixture.Preferences;
+        try
+        {
+            var palette = ChartPalettes.Copy("Classic", false) with { Temperature = "#F691EB" };
+            fixture.Preferences = original with
+            {
+                ChartPalette = ChartPalettes.Custom, CustomPalette = palette, FocusMetric = 0
+            };
+            fixture.ApplyTheme();
+            fixture.BuildChartSelectors();
+            fixture.RefreshVisiblePresentation();
+            visual.UpdateLayout();
+            await CaptureVisualAsync(visual, Path.Combine(outputDirectory, "chart-design-focus-custom-temperature.png"),
+                1, cancellationToken);
+        }
+        finally
+        {
+            fixture.Preferences = original;
+            fixture.ApplyTheme();
+        }
     }
 
     private static void ArrangeDesignSnapshot(FrameworkElement visual, double width, double height)

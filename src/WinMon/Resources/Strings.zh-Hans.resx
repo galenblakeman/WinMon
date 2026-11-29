@@ -2299,4 +2299,34 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="ChartEnableSensors" xml:space="preserve"><value>启用传感器</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>打开硬件传感器设置</value></data>
   <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>PawnIO 仍在安装。请等待安装完成后再试。</value></data>
+  <data name="PaletteCustom" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="PaletteCustomTab" xml:space="preserve">
+    <value>自定义配色</value>
+  </data>
+  <data name="PaletteCopyFrom" xml:space="preserve">
+    <value>从配色方案复制…</value>
+  </data>
+  <data name="PaletteUndoCopy" xml:space="preserve">
+    <value>撤销复制配色</value>
+  </data>
+  <data name="PaletteHexError" xml:space="preserve">
+    <value>请输入 #RRGGBB 格式的颜色。</value>
+  </data>
+  <data name="PaletteChooseColor" xml:space="preserve">
+    <value>选择{0}的颜色</value>
+  </data>
+  <data name="PaletteEffectiveChartReadout" xml:space="preserve">
+    <value>图表：{0} · 仪表：{1}</value>
+  </data>
+  <data name="PaletteEffectiveColor" xml:space="preserve">
+    <value>显示颜色：{0}</value>
+  </data>
+  <data name="PalettePreviewCpuFocus" xml:space="preserve">
+    <value>预览 CPU 聚焦视图</value>
+  </data>
+  <data name="PaletteHighContrastPreview" xml:space="preserve">
+    <value>预览使用 Windows 的高对比度颜色。</value>
+  </data>
 </root>

@@ -86,6 +86,9 @@ public sealed partial class CpuGraph : FrameworkElement
     /// <summary>Get or set whether to draw percentage and time guides.</summary>
     public bool ShowGrid { get; set; }
 
+    /// <summary>Keep the ends and midpoint labels in a narrow preview.</summary>
+    internal bool UseSparseTimeLabels { get; set; }
+
     /// <summary>Full-view chart presentation; process and compact sparklines ignore this choice.</summary>
     public ResourceChartType ChartType { get; set; }
 
@@ -298,6 +301,7 @@ public sealed partial class CpuGraph : FrameworkElement
         {
             var x = plot.Left + plot.Width * i / 4;
             drawingContext.DrawLine(CachedPen(line, VerticalGuideThickness), new Point(x, plot.Top), new Point(x, plot.Bottom));
+            if (UseSparseTimeLabels && i is 1 or 3) continue;
             var text = i == 0 ? Strings.Format(Strings.MinAgo, _seconds / 60d) :
                 i == 4 ? Strings.Now : Ago(_seconds * (4 - i) / 4d);
             Label(drawingContext, text, new Point(x, plot.Bottom + 5), muted, i == 0 ? 0 : i == 4 ? 1 : 0.5);

@@ -214,6 +214,7 @@ These records describe the individual feature increments and their validation at
 - [Palette accessibility and pairing](PALETTE-ACCESSIBILITY.md), which tests color-blind separation, keeps darkened yellows gold, merges the neon palettes and pairs Candy and Wildberry with their palettes
 - [Copper and Gunmetal palettes](COPPER-GUNMETAL-PALETTES.md), which add palettes made for the two metal themes
 - [Theme palette pairing](THEME-PALETTE-PAIRING.md), which pairs every appearance with a palette and follows it until the user picks their own
+- [Custom chart palette](CUSTOM-CHART-PALETTE.md), which adds seven editable monitoring colors with automatic contrast adjustment
 - [Store sign-in startup](STORE-STARTUP.md), which starts the Store build at sign-in through its MSIX startup task
 - [Startup view and network interface settings](STARTUP-VIEW-AND-NETWORK-INTERFACE.md), which add fixed startup view choices and a persistent adapter choice
 - [Automatic capture button label](AUTO-CAPTURE-BUTTON.md), which shortens the chart toolbar status while keeping its full accessible description

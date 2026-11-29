@@ -145,7 +145,8 @@ public sealed class SettingsLayoutTests
         {
             var general = Descendants(window).ToArray();
             window.ShowSection(SettingsSection.Appearance);
-            var appearance = Descendants(window).ToArray();
+            var appearance = Descendants((TabItem)window.AppearanceTabs.Items[0]).ToArray();
+            var palette = Descendants((TabItem)window.AppearanceTabs.Items[1]).ToArray();
             window.ShowSection(SettingsSection.Monitoring);
             window.GaugePeakWindowSelector.SelectedIndex = 2;
             var pendingPeakWindow = window.GaugePeakWindowSelector.SelectedItem;
@@ -174,6 +175,12 @@ public sealed class SettingsLayoutTests
                 Assert.That(appearance, Does.Not.Contain(window.StartupViewSelector));
                 Assert.That(appearance, Does.Contain(window.ThemeSelector));
                 Assert.That(appearance, Does.Contain(window.PaletteSelector));
+                Assert.That(appearance, Does.Contain(window.PaletteFocusPreview));
+                Assert.That(appearance, Does.Not.Contain(window.CustomPaletteEditor));
+                Assert.That(palette, Does.Not.Contain(window.PaletteSelector));
+                Assert.That(palette, Does.Not.Contain(window.PaletteFocusPreview));
+                Assert.That(palette, Does.Contain(window.CustomPaletteEditor));
+                Assert.That(palette, Does.Not.Contain(window.ThemeSelector));
                 Assert.That(appearance, Does.Contain(window.GaugeSelector));
                 Assert.That(appearance, Does.Contain(window.GaugePeakWindowSelector));
                 Assert.That(appearance, Does.Contain(window.TemperatureUnitSelector));
@@ -408,6 +415,67 @@ public sealed class SettingsLayoutTests
                             ChartPalettes.ColorsForTheme("Classic", false, ThemeFinishes.For("Gunmetal"))[1])));
                 }
             });
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Test]
+    public async Task CustomPaletteEditsUseLastValidPreviewAndSurviveSelectingABuiltInPalette()
+    {
+        var window = Settings(new MonitorPreferences { Theme = "Dark", ChartPalette = "Ocean" });
+        window.Resources["Surface"] = Brushes.Black;
+        window.Resources["Text"] = Brushes.White;
+        try
+        {
+            window.Show();
+            window.ShowCustomPaletteSettings();
+            var editor = window.CustomPaletteEditor;
+            var field = editor.ColorField(6)!;
+            var original = ChartPalettes.Copy("Ocean", false);
+            Assert.That(editor.Palette, Is.EqualTo(original));
+            Assert.That(window.PaletteSelector.SelectedValue, Is.EqualTo("Ocean"));
+            Assert.That(window.PaletteSelector.Items.Cast<PaletteChoice>().Select(choice => choice.Name),
+                Does.Not.Contain("Custom"));
+
+            field.SetCurrentValue(TextBox.TextProperty, "#12");
+            window.AppearanceTabs.SelectedIndex = 0;
+            Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Overlay));
+            await window.SaveAsync();
+            Assert.That(window.Result, Is.Null);
+            Assert.That(window.AppearanceTabs.SelectedIndex, Is.EqualTo(1));
+            Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Overlay));
+            Assert.That(editor.Palette, Is.EqualTo(original));
+            Assert.That(AutomationProperties.GetHelpText(field), Is.EqualTo(Strings.PaletteHexError));
+
+            field.SetCurrentValue(TextBox.TextProperty, "#123abc");
+            Assert.That(window.PaletteSelector.SelectedValue, Is.EqualTo("Ocean"));
+            window.AppearanceTabs.SelectedIndex = 0;
+            window.PaletteSelector.SelectedValue = "Custom";
+            window.PaletteFocusPreview.IsChecked = true;
+            Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Focus));
+            Assert.That(window.CombinedPreview.ChartPreview.TemperatureAxis, Is.Not.EqualTo((0, 150)));
+            window.ThemeSelector.SelectedValue = "Porcelain";
+            Assert.That(window.PaletteSelector.SelectedValue, Is.EqualTo("Custom"));
+            if (!SystemParameters.HighContrast)
+            {
+                var brush = (SolidColorBrush)window.CombinedPreview.Resources["TemperatureOverlayAccent"];
+                var expected = ChartPalettes.TemperatureOverlayColor("Custom", true, ThemeFinishes.For("Porcelain"),
+                    original with { Temperature = "#123ABC" });
+                Assert.That(brush.Color, Is.EqualTo((Color)ColorConverter.ConvertFromString(expected)));
+            }
+
+            window.PaletteSelector.SelectedValue = "Classic";
+            Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Overlay));
+            var saved = SettingsWindow.ApplySettings(new MonitorPreferences(), new MonitorPreferences
+            {
+                ChartPalette = "Classic", CustomPalette = editor.Palette
+            }, resetChartPreferences: true);
+            Assert.That(saved.ChartPalette, Is.EqualTo("Classic"));
+            Assert.That(saved.CustomPalette, Is.EqualTo(original with { Temperature = "#123ABC" }));
+            Assert.That(window.Result, Is.Null);
         }
         finally
         {

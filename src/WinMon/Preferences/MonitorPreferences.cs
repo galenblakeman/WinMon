@@ -228,6 +228,11 @@ public sealed record MonitorPreferences
     /// <summary>Resource chart colors, independent of the light/dark appearance.</summary>
     public string ChartPalette { get; init; } = "Classic";
 
+    /// <summary>The saved custom chart colors, including when a built-in palette is active.</summary>
+    [JsonConverter(typeof(CustomChartPaletteConverter))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CustomChartPalette? CustomPalette { get; init; }
+
     /// <summary>Full-view resource gauge drawing; settings saved before the choice existed load as the bowl.</summary>
     public GaugeStyle GaugeStyle { get; init; }
 

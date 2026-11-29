@@ -2299,4 +2299,34 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="ChartEnableSensors" xml:space="preserve"><value>Ativar sensores</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>Abrir configurações de sensores de hardware</value></data>
   <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>A instalação do PawnIO ainda está em andamento. Aguarde a conclusão antes de tentar novamente.</value></data>
+  <data name="PaletteCustom" xml:space="preserve">
+    <value>Personalizada</value>
+  </data>
+  <data name="PaletteCustomTab" xml:space="preserve">
+    <value>Paleta personalizada</value>
+  </data>
+  <data name="PaletteCopyFrom" xml:space="preserve">
+    <value>Copiar de uma paleta…</value>
+  </data>
+  <data name="PaletteUndoCopy" xml:space="preserve">
+    <value>Desfazer cópia da paleta</value>
+  </data>
+  <data name="PaletteHexError" xml:space="preserve">
+    <value>Digite uma cor no formato #RRGGBB.</value>
+  </data>
+  <data name="PaletteChooseColor" xml:space="preserve">
+    <value>Escolher a cor de {0}</value>
+  </data>
+  <data name="PaletteEffectiveChartReadout" xml:space="preserve">
+    <value>Gráfico: {0} · Indicador: {1}</value>
+  </data>
+  <data name="PaletteEffectiveColor" xml:space="preserve">
+    <value>Cor exibida: {0}</value>
+  </data>
+  <data name="PalettePreviewCpuFocus" xml:space="preserve">
+    <value>Prévia do foco na CPU</value>
+  </data>
+  <data name="PaletteHighContrastPreview" xml:space="preserve">
+    <value>O alto contraste do Windows define as cores da prévia.</value>
+  </data>
 </root>

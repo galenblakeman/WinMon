@@ -1116,8 +1116,10 @@ public partial class MainWindow
 
     private void ApplyThemeAccents(bool light, ThemeFinishes.Finish? finish)
     {
-        var colors = ChartPalettes.ColorsForTheme(_preferences.ChartPalette, light, finish);
-        var chartColors = ChartPalettes.ChartColorsForTheme(_preferences.ChartPalette, light, finish);
+        var palette = _preferences.ChartPalette;
+        var custom = _preferences.CustomPalette;
+        var colors = ChartPalettes.ColorsForTheme(palette, light, finish, custom);
+        var chartColors = ChartPalettes.ChartColorsForTheme(palette, light, finish, custom);
         var keys = new[]
             { "CpuAccent", "MemoryAccent", "DiskAccent", "NetworkAccent", "GpuAccent", "SecondaryDiskAccent" };
         for (var i = 0; i < keys.Length; i++)
@@ -1125,9 +1127,9 @@ public partial class MainWindow
             SetBrush(keys[i], colors[i]);
             SetBrush(keys[i].Replace("Accent", "ChartAccent", StringComparison.Ordinal), chartColors[i]);
         }
-        SetBrush("TemperatureOverlayAccent", ChartPalettes.TemperatureOverlayColor(_preferences.ChartPalette, light, finish));
+        SetBrush("TemperatureOverlayAccent", ChartPalettes.TemperatureOverlayColor(palette, light, finish, custom));
 
-        var uiAccent = finish?.UiAccent ?? (light ? "#1469B5" : colors[0]);
+        var uiAccent = ChartPalettes.InterfaceAccent(palette, light, finish, colors[0]);
         SetBrush("Accent", uiAccent);
         SetBrush("AccentButtonText", ChartPalettes.ContrastRatio(
             (Color)ColorConverter.ConvertFromString(uiAccent), Colors.Black) >= 4.5

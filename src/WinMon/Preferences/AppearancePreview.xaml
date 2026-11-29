@@ -17,7 +17,7 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="104" />
+                <RowDefinition x:Name="ChartRow" Height="104" />
             </Grid.RowDefinitions>
             <UniformGrid
                 Background="{DynamicResource SectionHeaderSurface}"

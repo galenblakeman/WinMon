@@ -361,9 +361,11 @@ With a service that supports endpoint traffic, reports also include receive/send
 
 ## Make it yours
 
-Choose System, Light, Dark or an additional appearance in Settings → Appearance, then pick a chart palette independently. Changing appearance selects its matching palette while you are using Classic or the previous appearance's matching palette; once you choose another palette, it stays selected through appearance changes.
+On the **General** tab under **Settings → Appearance**, choose System, Light, Dark or an additional appearance and select a chart palette. Changing appearance selects its matching palette while you are using Classic or the previous appearance's matching palette. Once you choose another palette, it stays selected through appearance changes.
 
 The preview combines theme, palette and gauge style before you save. Palettes adapt their lightness for readable charts and labels. Colorblind, Signal, high-contrast, Copper and Gunmetal distinguish resources under simulated red-green and blue-yellow color blindness; Colorblind also uses distinct line patterns. See the gallery to compare Neon, Arcade and Tropical.
+
+Open **Settings → Appearance → Custom palette** to edit the six resource colors and the Focus temperature trace. **Copy from palette…** starts from a preset, and **Undo palette copy** restores your previous draft. Use the swatches or `#RRGGBB` fields to change individual colors. The editor shows adjusted colors when the current appearance needs them. On **General**, select **Custom** under **Chart palette** to use the draft and turn on **Preview CPU Focus** to see the temperature trace. **Save** keeps the custom palette available even when you choose a built-in palette. **Cancel** discards the draft.
 
 Candy and Porcelain offer warm light surfaces; Midnight, Evergreen and Wildberry offer darker colors. Copper and Gunmetal add a fine brushed finish. Additional translucent appearances are described below.
 **Frost**, **Sapphire**, **Crystal**, **Slate** and **Prism** add translucent window finishes. Frost is light glass; Sapphire is deep blue glass. The title bar finish also fills the space beneath the native window buttons. Crystal uses bright cool edges, Slate has the strongest frosted panels, and Prism has a subtle blue-violet sheen. Charts and process data keep dark, readable surfaces. On Windows 11 build 22621 or later, WinMon uses the system Acrylic or Mica backdrop when available; elsewhere these themes keep their colors with opaque surfaces. Windows high contrast always uses system colors.

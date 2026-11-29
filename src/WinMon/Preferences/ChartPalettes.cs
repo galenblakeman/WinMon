@@ -8,9 +8,11 @@ namespace WinMon.Preferences;
 /// <summary>Curated resource colors, in CPU, memory, disk, network, GPU, second-disk order.</summary>
 internal static class ChartPalettes
 {
+    internal const string Custom = "Custom";
+
     internal static string DisplayName(string name)
     {
-        return Normalize(name) switch
+        return name == Custom ? Strings.PaletteCustom : Normalize(name) switch
         {
             "Ocean" => Strings.PaletteOcean,
             "Colorblind" => Strings.PaletteColorblind,
@@ -83,8 +85,17 @@ internal static class ChartPalettes
             string.Equals(n, value?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "Classic";
     }
 
-    internal static string[] Colors(string? name, bool light)
+    internal static string NormalizeSelection(string? name, CustomChartPalette? custom) =>
+        custom is not null && string.Equals(name?.Trim(), Custom, StringComparison.OrdinalIgnoreCase)
+            ? Custom
+            : Normalize(name);
+
+    internal static CustomChartPalette Copy(string? name, bool light) =>
+        CustomChartPalette.FromColors([.. Colors(name, light), BaseTemperatureColor(name, light)]);
+
+    internal static string[] Colors(string? name, bool light, CustomChartPalette? custom = null)
     {
+        if (name == Custom && custom is not null) return custom.ResourceColors();
         return (Normalize(name), light) switch
         {
             // Fixed hues in both themes. Order is CPU, memory, primary disk, network, GPU, secondary disk.
@@ -131,23 +142,38 @@ internal static class ChartPalettes
 
     // The same accent is used for a fine chart trace and small text inside a gauge.
     // Leave recognizable palette colors alone when they already clear both surfaces.
-    internal static string[] ColorsForTheme(string? name, bool light, ThemeFinishes.Finish? finish)
+    internal static string[] ColorsForTheme(string? name, bool light, ThemeFinishes.Finish? finish,
+        CustomChartPalette? custom = null)
     {
         var surface = (Color)ColorConverter.ConvertFromString(finish?.Surface ?? (light ? "#F0F5FA" : "#15191E"));
         var plot = (Color)ColorConverter.ConvertFromString(finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
-        return Colors(name, light).Select(hex => EnsureContrast(
+        return Colors(name, light, custom).Select(hex => EnsureContrast(
             (Color)ColorConverter.ConvertFromString(hex), surface, plot, light, 4.75, 3.5)).ToArray();
     }
 
     // Chart strokes only need to clear the plot. Gauge readouts keep the stronger text threshold.
-    internal static string[] ChartColorsForTheme(string? name, bool light, ThemeFinishes.Finish? finish)
+    internal static string[] ChartColorsForTheme(string? name, bool light, ThemeFinishes.Finish? finish,
+        CustomChartPalette? custom = null)
     {
         var plot = (Color)ColorConverter.ConvertFromString(finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
-        return Colors(name, light).Select(hex => EnsureContrast(
+        return Colors(name, light, custom).Select(hex => EnsureContrast(
             (Color)ColorConverter.ConvertFromString(hex), plot, plot, light, 3.5, 3.5)).ToArray();
     }
 
-    internal static string TemperatureOverlayColor(string? name, bool light, ThemeFinishes.Finish? finish)
+    internal static string TemperatureOverlayColor(string? name, bool light, ThemeFinishes.Finish? finish,
+        CustomChartPalette? custom = null)
+    {
+        var hex = name == Custom && custom is not null ? custom.Temperature : BaseTemperatureColor(name, light);
+        var color = (Color)ColorConverter.ConvertFromString(hex);
+        var plot = (Color)ColorConverter.ConvertFromString(finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
+        // The overlay also supplies the small legend text.
+        return EnsureContrast(color, plot, plot, light, 4.75, 3.5);
+    }
+
+    internal static string InterfaceAccent(string? name, bool light, ThemeFinishes.Finish? finish, string cpuColor) =>
+        finish?.UiAccent ?? (light ? "#1469B5" : name == Custom ? ColorsForTheme("Classic", false, null)[0] : cpuColor);
+
+    private static string BaseTemperatureColor(string? name, bool light)
     {
         var (dark, bright) = Normalize(name) switch
         {
@@ -157,10 +183,7 @@ internal static class ChartPalettes
             "Candy" or "Wildberry" or "Sophisticated Pastel" => ("#FCF3F9", "#382C38"),
             _ => ("#F5F5F5", "#303030")
         };
-        var color = (Color)ColorConverter.ConvertFromString(light ? bright : dark);
-        var plot = (Color)ColorConverter.ConvertFromString(finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
-        // The overlay also supplies the small legend text.
-        return EnsureContrast(color, plot, plot, light, 4.75, 3.5);
+        return light ? bright : dark;
     }
 
     internal static double ContrastRatio(Color first, Color second)

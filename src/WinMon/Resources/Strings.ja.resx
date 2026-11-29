@@ -2299,4 +2299,34 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ChartEnableSensors" xml:space="preserve"><value>センサーを有効にする</value></data>
   <data name="OpenHardwareSensorsSettings" xml:space="preserve"><value>ハードウェア センサーの設定を開く</value></data>
   <data name="SensorPawnIoSetupPending" xml:space="preserve"><value>PawnIO のセットアップはまだ実行中です。完了してから再試行してください。</value></data>
+  <data name="PaletteCustom" xml:space="preserve">
+    <value>カスタム</value>
+  </data>
+  <data name="PaletteCustomTab" xml:space="preserve">
+    <value>カスタムパレット</value>
+  </data>
+  <data name="PaletteCopyFrom" xml:space="preserve">
+    <value>パレットからコピー…</value>
+  </data>
+  <data name="PaletteUndoCopy" xml:space="preserve">
+    <value>パレットのコピーを元に戻す</value>
+  </data>
+  <data name="PaletteHexError" xml:space="preserve">
+    <value>色を #RRGGBB 形式で入力してください。</value>
+  </data>
+  <data name="PaletteChooseColor" xml:space="preserve">
+    <value>{0} の色を選択</value>
+  </data>
+  <data name="PaletteEffectiveChartReadout" xml:space="preserve">
+    <value>グラフ: {0} · ゲージ: {1}</value>
+  </data>
+  <data name="PaletteEffectiveColor" xml:space="preserve">
+    <value>表示色: {0}</value>
+  </data>
+  <data name="PalettePreviewCpuFocus" xml:space="preserve">
+    <value>CPU フォーカスをプレビュー</value>
+  </data>
+  <data name="PaletteHighContrastPreview" xml:space="preserve">
+    <value>プレビューには Windows のハイコントラストの色が使われます。</value>
+  </data>
 </root>
