@@ -1,5 +1,11 @@
 # WinMon performance history
 
+## Service policy boundary test setup (November 28, 2026)
+
+The focused verifier step for the 4,095-, 4,096-, and 4,097-entry installation cases fell from 10.584 to 4.715 seconds, including fixture cleanup. The cases reuse a real directory containing the policy and 4,094 empty files. Each case adds and removes any entries above that common count and keeps its own outcome and protection-check assertions. The full network service test inventory and outcomes matched the previous run. The focused TRX reports are in `artifacts/verify/20261128-230122-075-desktop/` and `20261128-230208-443-desktop/`.
+
+Full Desktop verification passed 11,731 tests. In that run the network service test step took 18.384 seconds, down from 24.726 seconds in the preceding full run. The full reports are under `artifacts/verify/20261128-230225-489-desktop/`. NuGet vulnerability audit endpoints were unreachable during restore.
+
 ## Network test timing (November 28, 2026)
 
 The probe's loopback scenario test took 12.257 seconds before and 0.532 seconds after. A controlled monotonic clock still exercises two full batches for each available load scenario and checks exact sent and received payloads. Ordinary worker invocations retain the three-second load interval.

@@ -8,7 +8,12 @@ namespace WinMon.NetworkService.Tests;
 public sealed class ServicePolicyInstallationTests
 {
     private const string Account = ServicePolicyOriginalTests.Account;
+    private const int BelowEntryLimit = 4095;
     private static readonly string Valid = JsonSerializer.Serialize(new[] { Account });
+    private PolicyDirectory? _entryLimitTree;
+
+    [OneTimeTearDown]
+    public void RemoveEntryLimitTree() => _entryLimitTree?.Dispose();
 
     [Test]
     public void AncestorsAreValidatedBeforeEveryNestedEntryAndBeforePolicyDeserialization()
@@ -78,22 +83,30 @@ public sealed class ServicePolicyInstallationTests
         if (point == "ancestor") Assert.That(seen, Has.Count.EqualTo(2));
     }
 
-    [TestCase(4095, true)]
+    [NonParallelizable]
+    [TestCase(BelowEntryLimit, true)]
     [TestCase(4096, true)]
     [TestCase(4097, false)]
     public void EntryLimitIncludesFilesAndStopsBeforeCheckingThe4097thEntry(int entries, bool accepted)
     {
-        using var tree = new PolicyDirectory();
-        File.WriteAllText(tree.Policy, Valid);
-        for (var i = 1; i < entries; i++) File.WriteAllText(Path.Combine(tree.Root.FullName, "entry-" + i), "");
-        var checks = 0;
-        if (accepted)
-            Assert.That(ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++), Is.EqualTo(new[] { Account }));
-        else
-            Assert.That(Assert.Throws<InvalidDataException>(() =>
-                ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++))!.Message,
-                Is.EqualTo("Service installation contains too many entries."));
-        Assert.That(checks, Is.EqualTo(1 + Math.Min(entries, 4096)));
+        var tree = _entryLimitTree ??= CreateEntryLimitTree();
+        try
+        {
+            for (var i = BelowEntryLimit; i < entries; i++) File.WriteAllText(EntryPath(tree, i), "");
+
+            var checks = 0;
+            if (accepted)
+                Assert.That(ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++), Is.EqualTo(new[] { Account }));
+            else
+                Assert.That(Assert.Throws<InvalidDataException>(() =>
+                    ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++))!.Message,
+                    Is.EqualTo("Service installation contains too many entries."));
+            Assert.That(checks, Is.EqualTo(1 + Math.Min(entries, 4096)));
+        }
+        finally
+        {
+            for (var i = BelowEntryLimit; i < entries; i++) File.Delete(EntryPath(tree, i));
+        }
     }
 
     [TestCase(0, false)]
@@ -167,4 +180,23 @@ public sealed class ServicePolicyInstallationTests
 
     private static IReadOnlyCollection<string> Read(PolicyDirectory tree) =>
         ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => { });
+
+    private static PolicyDirectory CreateEntryLimitTree()
+    {
+        var tree = new PolicyDirectory();
+        try
+        {
+            File.WriteAllText(tree.Policy, Valid);
+            for (var i = 1; i < BelowEntryLimit; i++) File.WriteAllText(EntryPath(tree, i), "");
+            return tree;
+        }
+        catch
+        {
+            tree.Dispose();
+            throw;
+        }
+    }
+
+    private static string EntryPath(PolicyDirectory tree, int index) =>
+        Path.Combine(tree.Root.FullName, "entry-" + index);
 }
