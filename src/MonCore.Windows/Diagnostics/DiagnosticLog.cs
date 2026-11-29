@@ -27,6 +27,7 @@ public sealed class DiagnosticLog : TraceListener
     private readonly string _session = Guid.NewGuid().ToString("N");
     private readonly string _component;
     private readonly int _fileLimit;
+    private readonly PeriodicTimer _flushTimer;
     private readonly Task _writer;
     private FileStream? _file;
     private long _lost;
@@ -43,7 +44,7 @@ public sealed class DiagnosticLog : TraceListener
     /// <inheritdoc/>
     public override bool IsThreadSafe => true;
 
-    internal DiagnosticLog(string folder, string component, int fileLimit = FileLimit)
+    internal DiagnosticLog(string folder, string component, int fileLimit = FileLimit, TimeProvider? flushClock = null)
     {
         Folder = folder;
         _component = component;
@@ -54,9 +55,11 @@ public sealed class DiagnosticLog : TraceListener
         try
         {
             Open();
+            _flushTimer = new PeriodicTimer(TimeSpan.FromSeconds(1), flushClock ?? TimeProvider.System);
         }
         catch
         {
+            CloseFile();
             _lease.Dispose();
             throw;
         }
@@ -237,6 +240,7 @@ public sealed class DiagnosticLog : TraceListener
         var now = DateTimeOffset.UtcNow;
         lock (_gate)
         {
+            if (_stopped != 0) return;
             if (level is TraceEventType.Error or TraceEventType.Warning)
             {
                 if (_repetitions.TryGetValue(template, out var repetition))
@@ -274,10 +278,10 @@ public sealed class DiagnosticLog : TraceListener
 
     private async Task WriteAsync()
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        using var timer = _flushTimer;
         try
         {
-            do
+            while (true)
             {
                 lock (_gate)
                 {
@@ -293,7 +297,11 @@ public sealed class DiagnosticLog : TraceListener
                     break;
                 }
                 if (_queue.Reader.Completion.IsCompleted) break;
-            } while (await timer.WaitForNextTickAsync().ConfigureAwait(false));
+
+                // Stop can complete the timer wait. Keep the final disk drain on the writer thread pool.
+                if (!await timer.WaitForNextTickAsync().ConfigureAwait(false))
+                    await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+            }
         }
         finally
         {
@@ -392,6 +400,7 @@ public sealed class DiagnosticLog : TraceListener
         }
 
         _queue.Writer.TryComplete();
+        _flushTimer.Dispose();
         try
         {
             _writer.Wait(TimeSpan.FromSeconds(2));

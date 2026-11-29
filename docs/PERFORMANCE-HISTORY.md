@@ -1,5 +1,11 @@
 # WinMon performance history
 
+## Diagnostic log shutdown (November 28, 2026)
+
+The log tests fell from 7.179 seconds for nine cases to 1.211 seconds for ten in the Desktop verification reports. Shutdown wakes a writer that is waiting for its next tick, drains queued events and releases the folder lease. The once-per-second flush cadence and two-second shutdown budget remain in place. A new test drives one flush and verifies shutdown with no subsequent tick. Temporarily removing the wake reproduced the failure. The native rotation failure and recovery test still uses the system clock.
+
+Full Desktop verification passed 11,732 tests. Its inventory added one case, with all other outcomes matching the preceding run. The focused Store logger fixture passed all ten cases. The Desktop comparison is in `artifacts/verify/20261128-231450-836-desktop/` and `20261128-232746-199-desktop/`. The focused Store report is in `20261128-232207-961-store/`.
+
 ## Pipe and CLI characterization clocks (November 28, 2026)
 
 Six pipe sequence and administrator-token cases fell from 10.213 to 0.053 seconds of summed test duration across the two Desktop verification runs. The cases use the existing controlled clock with protected Windows pipes and preserve their assertions. The dedicated real-clock polling and rate-limit rejection cases still run.

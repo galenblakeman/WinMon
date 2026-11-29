@@ -54,6 +54,25 @@ public sealed class DiagnosticLogTests
     }
 
     [Test]
+    public async Task Stop_DrainsQueuedEventsWithoutAnotherFlushTick()
+    {
+        var clock = new ManualFlushClock();
+        var path = Path.Combine(_folder, "winmon.log");
+        using var log = new DiagnosticLog(_folder, "App", flushClock: clock);
+        log.TraceEvent(null, "source", TraceEventType.Information, 0, "Writer.FirstFlush");
+        clock.Tick();
+        await WaitUntil(() => new FileInfo(path).Length > 0);
+
+        log.TraceEvent(null, "source", TraceEventType.Information, 0, "Writer.FinalFlush");
+        log.Stop();
+
+        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var reader = new StreamReader(stream))
+            Assert.That(reader.ReadToEnd(), Does.Contain("Writer.FirstFlush").And.Contain("Writer.FinalFlush"));
+        using var reopened = new DiagnosticLog(_folder, "App");
+    }
+
+    [Test]
     public void RepeatedFailures_AreSummarizedAndOtherEventsRemainVisible()
     {
         using (var log = new DiagnosticLog(_folder, "App"))
@@ -180,5 +199,20 @@ public sealed class DiagnosticLogTests
         File.WriteAllText(path, "keep");
         Assert.Throws<IOException>(() => new DiagnosticLog(path, "App"));
         Assert.That(File.ReadAllText(path), Is.EqualTo("keep"));
+    }
+
+    private sealed class ManualFlushClock : TimeProvider
+    {
+        private Action _tick = null!;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            Assert.That(dueTime, Is.EqualTo(TimeSpan.FromSeconds(1)));
+            Assert.That(period, Is.EqualTo(dueTime));
+            _tick = () => callback(state);
+            return TimeProvider.System.CreateTimer(callback, state, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        }
+
+        internal void Tick() => _tick();
     }
 }
