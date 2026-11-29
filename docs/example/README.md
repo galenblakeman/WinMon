@@ -11,6 +11,8 @@
 - [Keep an app in view as rankings change](#keep-an-app-in-view-as-rankings-change)
 - [Keep live readings visible in less space](#keep-live-readings-visible-in-less-space)
 - [Show a cooling pump or fan under a meter](#show-a-cooling-pump-or-fan-under-a-meter)
+- [Record a slowdown from the command line](#record-a-slowdown-from-the-command-line)
+- [Investigate an incident with a coding agent](#investigate-an-incident-with-a-coding-agent)
 - [Appearance examples](#appearance-examples)
 
 ## Investigate
@@ -48,6 +50,8 @@ To catch sustained heat instead, configure a temperature rule under **Built-in t
 [![Connections showing WinMon's send rate, five-minute sent total, and the Properties button](example_connections.png)](example_connections.png)
 
 Choose [Focus: Network](example_focus_network.png) from the **Chart** menu to compare the selected adapter's download and upload over time. The per-app numbers in Connections cover all adapters. [Connection and traffic measurements](../USER-GUIDE.md#see-which-apps-have-network-connections).
+
+From a terminal, use `WinMon.Cli traffic --duration 20 --sort sent --top 10 --format json` to rank apps by observed bytes sent during a new collection. The report includes the monitoring service state and traffic coverage.
 
 To revisit an earlier upload spike, open **History → Longer trends**, choose **Network**, and click the send peak on the chart. **Open detailed history** jumps to that reading while it is retained. **Find saved incident** looks for an automatic capture that includes the same reading.
 
@@ -103,11 +107,26 @@ In Full view, use the [live dashboard](example_individual.png) to compare the cu
 2. Under **Hardware sensors → Expanded metrics**, select an available pump or fan for the CPU or GPU meter and save. For a shared liquid cooling loop, you can show the same motherboard pump under both meters. WinMon remembers the GPU selection per adapter.
 3. Drag the divider below the meters down to see RPM in Full or Compact. The row shows a dash if the selected channel goes offline.
 
+## Record a slowdown from the command line
+
+Run these commands in a writable folder with the CLI installed. The first command records 30 seconds to a new file. The second finds the CPU peak and reports which processes were busy around it.
+
+```powershell
+WinMon.Cli incident record slowdown.wmincident --duration 30
+WinMon.Cli incident inspect slowdown.wmincident --metric Cpu --peak
+```
+
+Open the same file in the desktop app through **History → Open incident…**. To wait for a sustained spike and retain readings around the trigger, add a threshold to the recording command. [CLI investigation examples](../USER-GUIDE.md#investigate-and-export-from-the-cli).
+
+## Investigate an incident with a coding agent
+
+With WinMon MCP registered, ask the agent to use `read_incident_bundle` with the saved incident's absolute path and summarize the process readings around the selected time. To put the incident in context, ask it to use `get_resource_trends` for the matching resource and time window. Longer trends come from the desktop's saved archive. [MCP setup and tool reference](../MCP.md#available-tools).
+
 ## About these examples
 
 Click any preview to open the full-size image. The windows show illustrative identities and measurements. The process dashboard, History, chart and Compact views share one recording. Services, Usage and Connections use separate fixtures. Connections uses synthetic traffic. The captures include the Windows-composed caption buttons and use installed app icons where available.
 
-Captured November 27, 2026, with **WinMon 5.2.0** on Windows build **26300.10075**, x64. The main examples use the desktop build. The Store Settings image comes from an unpackaged build with `StoreBuild=true`.
+Captured November 29, 2026, with **WinMon 5.3.0** on Windows build **26300.10075**, x64. The main examples use the desktop build. The Store Settings image comes from an unpackaged build with `StoreBuild=true`.
 
 [Regenerate and verify the examples](REGENERATING.md).
 
@@ -118,9 +137,9 @@ Captured November 27, 2026, with **WinMon 5.2.0** on Windows build **26300.10075
 <details>
 <summary>Show themes, palettes, and window variants</summary>
 
-Open **Settings → Appearance** to preview a theme, chart palette, and gauge style together. [Customize WinMon](../USER-GUIDE.md#make-it-yours).
+Open **Settings → Appearance → Theme & Charts** to pick a theme and customize the chart palette. Turn on **Preview CPU Focus** to check the temperature trace against the CPU series. Switch to **Gauges** to preview a gauge style, then save. [Customize WinMon](../USER-GUIDE.md#make-it-yours).
 
-[![Appearance settings previewing Dark, Neon, and Bowl gauges](example_settings.png)](example_settings.png)
+[![Appearance settings previewing the Dark theme and Neon chart palette](example_settings.png)](example_settings.png)
 
 **Themes and palettes**
 
