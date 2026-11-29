@@ -27,7 +27,7 @@ public abstract class ToolUpdateTests
     public async Task Check_NewSignedCliOffer_ReportsItWithoutWritingFiles()
     {
         RequireGitHubUpdates();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var responses = Responses(key, Product, "9.0.0", "installer");
         var output = new StringWriter();
 
@@ -45,7 +45,7 @@ public abstract class ToolUpdateTests
     public async Task Check_StaleRelease_ReportsCurrentVersion()
     {
         RequireGitHubUpdates();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var output = new StringWriter();
         var result = await Run(ToolUpdateAction.Check, Responses(key, Product, "1.0.0", "installer"), key, output);
 
@@ -61,7 +61,7 @@ public abstract class ToolUpdateTests
     public async Task Check_RejectsTamperedSignatureAndProductMismatch()
     {
         RequireGitHubUpdates();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var tampered = Responses(key, Product, "9.0.0", "installer") with { Signature = "invalid" };
         var error = new StringWriter();
         Assert.That(await Run(ToolUpdateAction.Check, tampered, key, new StringWriter(), error), Is.EqualTo(1));
@@ -76,7 +76,7 @@ public abstract class ToolUpdateTests
     public async Task Check_RejectsRedirectOutsideGitHubOrigins()
     {
         RequireGitHubUpdates();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var responses = Responses(key, Product, "9.0.0", "installer");
         responses.RedirectManifestTo = new Uri("https://example.test/manifest");
 
@@ -87,7 +87,7 @@ public abstract class ToolUpdateTests
     public async Task Check_Cancellation_ReturnsFailureWithoutMutation()
     {
         RequireGitHubUpdates();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
 
@@ -102,7 +102,7 @@ public abstract class ToolUpdateTests
     public async Task Install_InstalledCopy_VerifiesAndLaunchesMatchingInstaller()
     {
         RequireGitHubUpdates();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var responses = Responses(key, Product, "9.0.0", "installer bytes");
         string? launched = null;
         var dependencies = new ToolUpdateDependencies
@@ -127,7 +127,7 @@ public abstract class ToolUpdateTests
     public async Task Install_CleansOnlyOldProductInstallers()
     {
         RequireGitHubUpdates();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var responses = Responses(key, Product, "1.0.0", "installer");
         var old = Stage($"{Product.AssetStem}-1.0.0-Setup-x64.exe", old: true);
         var recent = Stage($"{Product.AssetStem}-2.0.0-Setup-x64.exe", old: false);
@@ -167,7 +167,7 @@ public abstract class ToolUpdateTests
     public async Task Install_PortableCopy_VerifiesMatchingArchiveWithoutLaunchingInstaller()
     {
         RequireGitHubUpdates();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var responses = Responses(key, Product, "9.0.0", "installer");
         var output = new StringWriter();
         var result = await Run(ToolUpdateAction.Install, responses, key, output);
@@ -184,7 +184,7 @@ public abstract class ToolUpdateTests
     public async Task Install_CorruptPayload_DoesNotLaunchAndCleansStaging()
     {
         RequireGitHubUpdates();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var responses = Responses(key, Product, "9.0.0", "expected installer") with
         {
             Installer = Encoding.UTF8.GetBytes("tampered installer")
@@ -208,7 +208,7 @@ public abstract class ToolUpdateTests
     public async Task Install_StalledPayload_TimesOutWithoutLaunching()
     {
         RequireGitHubUpdates();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var responses = Responses(key, Product, "9.0.0", "installer") with { BlockInstaller = true };
         var launched = false;
         var dependencies = new ToolUpdateDependencies
@@ -230,7 +230,7 @@ public abstract class ToolUpdateTests
     public async Task Install_OversizedChunkedPayload_DoesNotLaunchOrRetainIt()
     {
         RequireGitHubUpdates();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var responses = Responses(key, Product, "9.0.0", "installer") with { OversizedInstaller = true };
         var launched = false;
         var dependencies = new ToolUpdateDependencies

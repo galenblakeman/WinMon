@@ -17,5 +17,6 @@
     <Compile Include="../Shared/ToolUpdateTests.cs" Link="Shared/ToolUpdateTests.cs" />
     <Compile Include="../Shared/UpdateManifestCharacterizationTests.cs" Link="Shared/UpdateManifestCharacterizationTests.cs" />
     <Compile Include="../Shared/ToolInstallationDetectionTestsBase.cs" Link="Shared/ToolInstallationDetectionTestsBase.cs" />
+    <Compile Include="../Shared/TestUpdateSigningKey.cs" Link="Shared/TestUpdateSigningKey.cs" />
   </ItemGroup>
 </Project>

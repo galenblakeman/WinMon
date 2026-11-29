@@ -225,7 +225,7 @@ public abstract class ToolInstallationDetectionTestsBase
         internal string AssetName(bool installed) => _product.AssetStem + "-" + Version + (installed ? "-Setup-x64.exe" : "-win-x64.zip");
         internal async Task<int> Run(ToolUpdateAction action, bool? detectionOverride = null, CancellationToken cancellationToken = default)
         {
-            using var key = RSA.Create(2048);
+            using var key = TestUpdateSigningKey.Create();
             var portable = _product.AssetStem + "-" + Version + "-win-x64.zip";
             var installer = _product.AssetStem + "-" + Version + "-Setup-x64.exe";
             var manifest = JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, version = Version, runtime = "win-x64", portable = Asset(portable), installer = Asset(installer) });

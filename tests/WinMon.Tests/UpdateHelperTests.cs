@@ -505,7 +505,7 @@ public sealed class UpdateHelperTests
             Download = Path.Combine(Directory, installed ? manifest.Installer.Name : manifest.Portable.Name);
             File.WriteAllBytes(Download, installed ? Executable : portable);
             var bytes = JsonSerializer.SerializeToUtf8Bytes(manifest);
-            using var key = RSA.Create(2048);
+            using var key = TestUpdateSigningKey.Create();
             File.WriteAllBytes(Path.Combine(Directory, "update-manifest.json"), bytes);
             File.WriteAllText(Path.Combine(Directory, "update-manifest.sig"),
                 Convert.ToBase64String(key.SignData(bytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)));

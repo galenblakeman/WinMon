@@ -53,7 +53,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateTextRefreshReformatsTheRetainedOfferWithoutChangingActionVisibility(bool captureNotice)
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         const string version = "99999.1.1";
         using var client = WindowReleaseClient(key, () => version);
         ui.Attach(client);
@@ -76,7 +76,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateTextApplyLanguageReplacesACaptureNoticeWhileLeavingUpdateActionsHidden()
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         const string version = "99999.1.1";
         using var client = WindowReleaseClient(key, () => version);
         ui.Attach(client);

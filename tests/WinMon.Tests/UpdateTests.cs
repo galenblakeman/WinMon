@@ -48,7 +48,7 @@ public sealed partial class UpdateTests
     [Test]
     public void Verify_AcceptsExactlySignedExpectedManifest()
     {
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var (bytes, signature) = SignedManifest(key, "1.2.3");
 
         var manifest = UpdateManifest.Verify(bytes, signature, key.ExportSubjectPublicKeyInfoPem(), "1.2.3");
@@ -64,7 +64,7 @@ public sealed partial class UpdateTests
     [Test]
     public void Verify_RejectsTamperingWrongKeyAndWrongExpectedVersion()
     {
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         using var wrongKey = RSA.Create(2048);
         var (bytes, signature) = SignedManifest(key, "1.2.3");
         var tampered = bytes.ToArray();
@@ -92,7 +92,7 @@ public sealed partial class UpdateTests
     [TestCase("installer.size", 536870913)]
     public void Verify_RejectsUnsupportedOrUnsafeFields(string path, object value)
     {
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var document = ManifestDocument("1.2.3");
         Set(document, path, value);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(document);
@@ -767,7 +767,7 @@ public sealed partial class UpdateTests
     [Test]
     public async Task CheckAsync_ReturnsOnlySignedNewerEligibleRelease_AndUsesEtagCache()
     {
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var (manifest, signature) = SignedManifest(key, "1.2.3");
         var calls = new List<HttpRequestMessage>();
         using var client = new UpdateClient(new HttpClient(new DelegateHandler(request =>

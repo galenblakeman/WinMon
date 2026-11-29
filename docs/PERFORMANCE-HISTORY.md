@@ -1,5 +1,36 @@
 # WinMon performance history
 
+## Reuse update signing fixtures (November 28, 2026)
+
+The update tests generate one ephemeral 2,048-bit signing key per test assembly and import it into a separate RSA instance for each case. The tests still sign and verify real manifests, and the wrong-key and weak-key cases retain independent keys.
+
+Matched Desktop results fell from 23.356 to 16.783 seconds for 303 WPF cases, 4.652 to 0.579 seconds for 123 CLI results, and 4.587 to 0.584 seconds for 123 MCP results. Test names and outcomes matched within each selection. The baseline is in `artifacts/verify/20261128-232746-199-desktop/`. The focused reports are in `20261128-233917-600-desktop/`, `20261128-233440-689-desktop/`, and `20261128-233446-829-desktop/`.
+
+### Desktop timing and coverage audit
+
+The full Desktop run passed 11,736 tests in 11m 00.361s, with 9m 45.085s in the test phase. All ten project reports matched the preceding Desktop inventory and outcomes apart from four additional passing tests from concurrent CPU sampler work. The reports are in `artifacts/verify/20261128-234028-398-desktop/`. NuGet vulnerability audit endpoints were unreachable during restore.
+
+| Test project | Passed | Verification step |
+|---|---:|---:|
+| WinMon.Tests | 5,703 | 8m 55.168s |
+| WinMon.Mcp.Tests | 1,280 | 11.898s |
+| MonCore.Tests | 1,475 | 8.553s |
+| WinMon.NetworkService.Tests | 394 | 6.422s |
+| WinMon.Cli.Tests | 1,556 | 6.152s |
+| MonCore.Windows.Tests | 905 | 6.022s |
+| WinMon.NetworkSetup.Tests | 311 | 4.952s |
+| WinMon.SensorService.Tests | 50 | 2.497s |
+| WinMon.NetworkProbe.Tests | 54 | 2.090s |
+| WinMon.SensorSetup.Tests | 8 | 1.320s |
+
+In the full runs, the same 303 WPF update cases fell from 23.356 to 19.587 seconds. The rest of the WPF results took 511.934 seconds, up from 482.275 seconds, so the whole WPF step took longer despite the targeted improvement. The CLI signing group fell to 0.476 seconds and the MCP group to 0.485 seconds in full verification.
+
+The largest remaining WPF fixtures were `MainWindowWorkflowCharacterizationTests` (951 cases, 366.31 seconds), `WindowKeyboardCharacterizationTests` (147 cases, 35.90 seconds), and `SettingsSaveCharacterizationTests` (56 cases, 18.22 seconds). The slowest individual WPF cases were Main (19.25 seconds), Feature (18.36 seconds), and native position recovery (7.39 seconds). They exercise the real UI stall and recording cadence, complete gallery workflow, and real dispatcher timer respectively. The keyboard and modal workflows still exercise native focus and owner relationships.
+
+The remaining non-WPF outliers include the real MCP subprocess over stdio (2.16 seconds), the 4,095-entry filesystem boundary (1.96 seconds), the live GPU sample (1.39 seconds), archive pruning (1.28 seconds), real log rotation recovery (1.04 seconds), and real-clock protected-pipe polling (1.01 seconds). Those scenarios retain their process, filesystem, hardware, or elapsed-time checks. Default test selection and CI workflow files match the start of this audit.
+
+Full Store verification passed 11,560 tests, with 9m 13.919s in the test phase and 10m 58.309s total. The reports are in `artifacts/verify/20261128-235128-754-store/`.
+
 ## MCP retention test cadence (November 28, 2026)
 
 The two retention cases fell from 1.292 to 0.029 seconds of summed test duration in Desktop verification. The performance-history case still publishes through the real sampling owner and supplies each frame on demand. The owner case blocks the next capture after 125 publications and checks all 120 retained sequence numbers. The MCP project passed 1,280 selected cases in focused and full verification, with the same inventory and outcomes as the baseline. Reports are in `artifacts/verify/20261128-232746-199-desktop/`, `20261128-233209-122-desktop/`, and `20261128-234028-398-desktop/`.

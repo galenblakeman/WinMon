@@ -17,6 +17,7 @@
     <Compile Include="../Shared/ToolUpdateTests.cs" Link="Shared/ToolUpdateTests.cs" />
     <Compile Include="../Shared/UpdateManifestCharacterizationTests.cs" Link="Shared/UpdateManifestCharacterizationTests.cs" />
     <Compile Include="../Shared/ToolInstallationDetectionTestsBase.cs" Link="Shared/ToolInstallationDetectionTestsBase.cs" />
+    <Compile Include="../Shared/TestUpdateSigningKey.cs" Link="Shared/TestUpdateSigningKey.cs" />
     <Compile Include="../Shared/NetworkSetupReplyCharacterizationTests.cs" Link="Shared/NetworkSetupReplyCharacterizationTests.cs" />
     <Compile Include="../Shared/NetworkSetupAvailabilityCharacterizationTests.cs" Link="Shared/NetworkSetupAvailabilityCharacterizationTests.cs" />
     <Compile Include="../Shared/NetworkSetupExtractionCharacterizationTests.cs" Link="Shared/NetworkSetupExtractionCharacterizationTests.cs" Condition="'$(StoreBuild)' != 'true'" />

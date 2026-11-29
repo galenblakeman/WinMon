@@ -164,7 +164,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateCheckPreservesDismissalForTheSameVersionAndShowsChangedOrRequestedOffers()
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var version = "99999.1.1";
         using var client = WindowReleaseClient(key, () => version);
         ui.Attach(client);
@@ -189,7 +189,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateCheckWithdrawsAnOfferWithoutHidingAnUnrelatedCaptureNotice(bool captureNotice)
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         string? version = "99999.1.1";
         using var client = WindowReleaseClient(key, () => version);
         ui.Attach(client);
@@ -324,7 +324,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateCheckFailureKeepsTheExistingSignedOfferActionsAvailableForRetry()
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var fail = false;
         using var client = WindowReleaseClient(key, () => fail ? throw new HttpRequestException("private endpoint") : "99999.1.1");
         ui.Attach(client);

@@ -36,7 +36,7 @@ public sealed class UpdateDownloadTests
     public async Task DownloadAsync_StagesSignedInstallerAfterAnAllowedRedirect()
     {
         var bytes = "signed installer"u8.ToArray();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var offer = Offer(key, bytes);
         var untrustedCachedManifest = offer.Manifest with
         {
@@ -84,7 +84,7 @@ public sealed class UpdateDownloadTests
     {
         var expected = "expected installer"u8.ToArray();
         var received = wrongLength ? expected : "untrusted installer"u8.ToArray();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var offer = Offer(key, expected);
         using var client = Client(key, _ => Bytes(received, wrongLength ? received.Length + 1 : null));
 
@@ -101,7 +101,7 @@ public sealed class UpdateDownloadTests
     [Test]
     public async Task DownloadAsync_RejectsAnInvalidSignatureBeforeRequestingTheAsset()
     {
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var offer = Offer(key, "installer"u8.ToArray());
         var requests = 0;
         using var client = Client(key, _ =>
@@ -125,7 +125,7 @@ public sealed class UpdateDownloadTests
     [Test]
     public async Task DownloadAsync_PropagatesCancellationAndCleansTheTransaction()
     {
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var offer = Offer(key, "installer"u8.ToArray());
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -153,7 +153,7 @@ public sealed class UpdateDownloadTests
         Assert.That(FileVersionInfo.GetVersionInfo(typeof(UpdateClient).Assembly.Location).ProductVersion,
             Is.EqualTo(AppInfo.Version));
         var archive = Archive(executable);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var offer = Offer(key, "installer"u8.ToArray(), archive, AppInfo.Version);
         var progress = new List<int>();
         using var client = Client(key, _ => Bytes(archive), installed: false);
@@ -184,7 +184,7 @@ public sealed class UpdateDownloadTests
         Type expectedException)
     {
         var expected = "expected installer"u8.ToArray();
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var offer = Offer(key, expected);
         var redirects = 0;
         using var client = Client(key, _ => kind switch
@@ -213,7 +213,7 @@ public sealed class UpdateDownloadTests
     [Test]
     public async Task DownloadAsync_RejectsMissingOrUnpublishedProcessBeforeNetworkAccess()
     {
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var offer = Offer(key, "installer"u8.ToArray());
         var requests = 0;
         using var missing = Client(key, _ =>
@@ -237,7 +237,7 @@ public sealed class UpdateDownloadTests
     [Test]
     public async Task DownloadAsync_RejectsLowSpaceAndAStalledDownloadWithoutLeavingATransaction()
     {
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var offer = Offer(key, "installer"u8.ToArray());
         using var lowSpace = Client(key, _ => throw new AssertionException("No download with low space."),
             availableFreeSpace: _ => 0);
@@ -258,7 +258,7 @@ public sealed class UpdateDownloadTests
     [Category("Integration")]
     public void DownloadAsync_CleanupFailurePreservesTheOriginalErrorAndTarget()
     {
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var offer = Offer(key, "installer"u8.ToArray());
         var failure = new HttpRequestException("original download failure");
         FileStream? retained = null;
@@ -293,7 +293,7 @@ public sealed class UpdateDownloadTests
     [Test]
     public void DownloadAsync_RejectsLowStagingSpaceAfterAcceptingDestinationSpaceBeforeHttp()
     {
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var bytes = "installer"u8.ToArray();
         var offer = Offer(key, bytes);
         var queried = new List<string>();

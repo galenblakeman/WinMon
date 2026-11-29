@@ -64,7 +64,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateNowClosingOrPendingGuardsKeepTheExistingActionsAndTask(bool pending)
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var reads = 0;
         using var client = WindowPreStagingClient(ui, key, () => { reads++; return "99999.1.1"; });
         ui.Attach(client);
@@ -94,7 +94,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateNowQueuedWithdrawalBlocksReentryThenRestoresActionsWithoutStaging()
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         string? version = "99999.1.1";
         var reads = 0;
         using var client = WindowPreStagingClient(ui, key, () => { reads++; return version; });
@@ -131,7 +131,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateNowPreStagingFailuresStayGenericAndCompletedAttemptsCanBeRetried(bool foreignCancellation)
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var targetReads = 0;
         using var client = WindowPreStagingClient(ui, key, () => "99999.1.1", () =>
         {
@@ -160,7 +160,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateNowRecheckFailureUsesTheRetainedSignedOfferBeforeThePublicationGuard()
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var fail = false;
         var targetReads = 0;
         using var client = WindowPreStagingClient(ui, key,
@@ -183,7 +183,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateNowRetainsTheNewerSignedVersionReturnedByItsImmediateRecheck()
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var version = "99999.1.1";
         var targetReads = 0;
         using var client = WindowPreStagingClient(ui, key, () => version,
@@ -207,7 +207,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateNowDistinguishesCancelButtonFromForeignRecheckCancellation(bool foreignCancellation)
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         using var initial = WindowPreStagingClient(ui, key, () => "99999.1.1");
         ui.Attach(initial);
         FinishWindowCheck(ui.Check(false, default));
@@ -253,7 +253,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateNowClosingWhileQueuedStopsBeforeRecheckingAndKeepsClosingButtonsDisabled()
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         var reads = 0;
         using var client = WindowPreStagingClient(ui, key, () => { reads++; return "99999.1.1"; });
         ui.Attach(client);
@@ -281,7 +281,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateNowLifetimeCancellationBeforeTheGateKeepsTheCallerLeaseAndExistingFailurePolicy()
     {
         using var ui = new UpdateUi(_directory);
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         using var client = WindowPreStagingClient(ui, key, () => "99999.1.1");
         ui.Attach(client);
         FinishWindowCheck(ui.Check(false, default));

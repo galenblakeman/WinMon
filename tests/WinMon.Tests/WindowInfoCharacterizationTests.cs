@@ -123,7 +123,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 #if !WINMON_STORE
     private UpdateOffer InfoSignedOffer()
     {
-        using var key = RSA.Create(2048);
+        using var key = TestUpdateSigningKey.Create();
         using var client = WindowReleaseClient(key, () => "99999.1.1");
         var task = client.CheckAsync("1.0.0", default);
         FinishWindowCheck(task);
