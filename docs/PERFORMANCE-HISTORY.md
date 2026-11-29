@@ -1,5 +1,19 @@
 # WinMon performance history
 
+## Windows performance counter warm-up (November 28, 2026)
+
+An instrumented WinMon 5.2.4 Release build launched 24 fresh processes on Windows build 26300 and .NET 10.0.15, after a priming launch for each arm. The 12 pairs alternated launch order and used one executable with the production warm-up toggled in the diagnostic startup path. Both arms attempted the same 11 counter registrations in the sampler. The harness used a monotonic clock from process launch through the first live UI refresh with available memory or with both CPU and process readings. Windows file caches remained in their normal state.
+
+| Milestone | Baseline median | Warm-up median | Median paired change |
+| --- | ---: | ---: | ---: |
+| Window shown | 904 ms | 939 ms | +67 ms |
+| First capture duration | 317 ms | 106 ms | −211 ms |
+| PDH registration in the sampler | 218 ms | 1.2 ms | −216 ms |
+| First memory readings in the UI | 1,153 ms | 1,009 ms | −130 ms |
+| First CPU and process readings in the UI | 1,976 ms | 1,984 ms | +52 ms |
+
+The sampler's registration and first capture improved in all 12 pairs. The first memory readings improved in 9 pairs. Approximate 95% paired bootstrap intervals were −223 to −16 ms for first memory, −37 to +152 ms for window show, and −30 to +127 ms for CPU and process readings. The latter two outcomes remain uncertain on this host. A separate prototype using the same below-normal thread priority and one executable also improved first memory readings, with a −212 ms paired median and 9 of 12 pairs faster. Paired runs and probe source are under `artifacts/startup-perf-20261128/`.
+
 ## Network traffic compatibility after flow eviction (November 28, 2026)
 
 The Release churn harness ran 24 trials per build with tiered compilation disabled, alternating before and after builds. Each trial sent 256 new connection pairs per simulated second for 120 seconds. Median event-plus-snapshot time was 170.85 → 171.46 ms, and snapshot time was 167.16 → 167.46 ms. Allocations were 141,526,008 → 142,106,224 bytes per trial, including the bounded history of evicted keys. Both builds accounted for 30,720 bytes and retained all 256 pairs from the final second. Raw runs are under `artifacts/legacy-flow-compatibility/`. The harness measures ledger work in isolation.

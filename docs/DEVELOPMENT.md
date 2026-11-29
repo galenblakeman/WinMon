@@ -219,6 +219,8 @@ Elevated app/helper launches use administrator/System-protected `%PROGRAMDATA%\W
 
 `MonCore.Windows/Diagnostics/DiagnosticLog` installs a bounded rolling `TraceListener` in each app/service process. App startup attaches it before preferences are read; the service attaches before its SCM startup callback. Network setup provisions protected ProgramData folders and per-account permissions. The app falls back to LocalAppData if its ProgramData folder is unavailable, including Store/portable launches. See [the logging design](design/DIAGNOSTIC-LOGGING.md) for paths, limits, permissions and failure behavior.
 
+Normal desktop startup registers one PDH memory counter in a temporary query on a below-normal priority thread while WPF opens the window. The sampling thread opens its own query on the first capture and uses its usual error recovery. See [Startup counter warm-up](design/STARTUP-COUNTER-WARMUP.md).
+
 Use constant, code-owned Trace templates. String values and exception messages are omitted; pass exception objects to preserve types, HRESULT/native codes and method stacks. Never interpolate process names, paths, account names, endpoints or secrets into the template itself. Repeated warning/error templates are summarized once per minute and during bounded shutdown. The writer performs a final summary and drain before releasing its file lease, including when it observes shutdown before the caller queues the summaries. A 512-entry queue, five 2 MiB files per set and bounded shutdown keep logging off the sampling/rendering disk path. `DiagnosticLogTests`, `LogDirectoriesTests` and the Info tests cover the writer, fallback, permissions and action layout; the `feature` smoke renders Info/About.
 
 ### Smoke modes

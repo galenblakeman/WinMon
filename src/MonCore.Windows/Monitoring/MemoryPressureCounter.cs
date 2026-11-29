@@ -38,6 +38,8 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
     private bool _hasBaseline;
     private long _previousTimestamp;
 
+    internal static void WarmUpNativeCounters() => NativeMemoryPressurePdh.WarmUp();
+
     public MemoryPressureReading Read()
     {
         var raw = _pdh.Collect();
@@ -103,11 +105,29 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
 
     private sealed class NativeMemoryPressurePdh : IMemoryPressurePdh
     {
+        private const string PagingReadsPath = @"\Memory\Page Reads/sec";
         private static readonly long RetryDelay = 30 * Stopwatch.Frequency;
         private SafeMemoryPdhQuery? _query;
         private IntPtr _pagingReads, _standbyCore, _standbyNormal, _standbyReserve, _modified, _free, _performance,
             _performanceLimit, _performanceLimitFlags, _thermalHigh, _thermalCoarse;
         private long _retryAfter;
+
+        internal static void WarmUp()
+        {
+            try
+            {
+                var status = Native.PdhOpenQueryW(null, UIntPtr.Zero, out var query);
+                using (query)
+                {
+                    if (status == 0)
+                        _ = Native.PdhAddEnglishCounterW(query, PagingReadsPath, UIntPtr.Zero, out _);
+                }
+            }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
+            {
+                Trace.TraceWarning("PDH warm-up unavailable: {0}", ex.Message);
+            }
+        }
 
         public MemoryPressureRaw Collect()
         {
@@ -151,7 +171,7 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
             }
 
             _query = query;
-            _pagingReads = AddOptional(query, @"\Memory\Page Reads/sec");
+            _pagingReads = AddOptional(query, PagingReadsPath);
             _standbyCore = AddOptional(query, @"\Memory\Standby Cache Core Bytes");
             _standbyNormal = AddOptional(query, @"\Memory\Standby Cache Normal Priority Bytes");
             _standbyReserve = AddOptional(query, @"\Memory\Standby Cache Reserve Bytes");

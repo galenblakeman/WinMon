@@ -192,6 +192,12 @@ public partial class App
 
         _activation =
             InstanceActivation.Listen(() => Dispatcher.BeginInvoke(() => (MainWindow as MainWindow)?.ShowRequested()));
+        // Load the PDH provider alongside window startup so the first capture can use the warmed provider.
+        new Thread(WindowsFrameSource.WarmUpMemoryCounters)
+        {
+            IsBackground = true,
+            Priority = ThreadPriority.BelowNormal
+        }.Start();
         base.OnStartup(e);
         MainWindow = new MainWindow(false, preferences, preferenceStore);
         MainWindow.Show();

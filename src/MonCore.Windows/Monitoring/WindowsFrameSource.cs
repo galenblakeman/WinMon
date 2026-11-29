@@ -24,6 +24,10 @@ public sealed class WindowsFrameSource : IFrameSource
     private readonly ServiceTree _serviceTree = new();
     private readonly WindowsConnections.Reader _connections = new();
 
+    /// <summary>Prepare the native performance counter provider before the first capture.</summary>
+    /// <remarks>Call on a background thread. Each sampler opens and owns its own query.</remarks>
+    public static void WarmUpMemoryCounters() => MemoryPressureCounter.WarmUpNativeCounters();
+
     public CapturedFrame Capture(SamplingOptions options)
     {
         ServiceCatalog? catalog = null;
