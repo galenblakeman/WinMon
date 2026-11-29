@@ -28,6 +28,11 @@ public sealed class WindowsFrameSource : IFrameSource
     /// <remarks>Call on a background thread. Each sampler opens and owns its own query.</remarks>
     public static void WarmUpMemoryCounters() => MemoryPressureCounter.WarmUpNativeCounters();
 
+    /// <summary>Read one volume's response time and mapped physical disk temperature without changing the frame sampler.</summary>
+    public static Task<(double? LatencyMilliseconds, DateTimeOffset? LatencyUtc, double? TemperatureCelsius)>
+        ReadVolumeHealthAsync(string volume, CancellationToken token = default) =>
+        WindowsResourceSampler.ReadVolumeHealthAsync(volume, token);
+
     public CapturedFrame Capture(SamplingOptions options)
     {
         ServiceCatalog? catalog = null;

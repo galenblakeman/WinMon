@@ -148,6 +148,8 @@ Archived Usage tables show the recorded local date and time for last activity, i
 
 `WinMon.Mcp.exe` is a separately installed local read-only MCP server for hardware inventory, system snapshots, process details, bounded performance trends, connection observations and per-process traffic from an already-installed network service. Its installer offers unchecked Codex and Claude Code registration options; a separate Claude Code plugin adds a diagnostics skill. Command lines and executable paths are excluded. Network addresses/ports and hardware identifiers require explicit opt-in. See [MCP setup and privacy](docs/MCP.md) for downloads and registration.
 
+An agent can also inspect saved `.wmincident` bundles, query the desktop's 24-hour and 7-day resource trends, and read live volume response times and available CPU, GPU and disk temperatures. Incident queries include captured Windows event metadata with event messages omitted. Live CPU package temperature uses the optional installed sensor service.
+
 MCP also provides service groups, session app Usage and the server's last 120 recorded frames for retrospective spike analysis. Saved desktop automatic-capture reports can be listed from an explicit folder and read with explicit consent to disclose their contents. See [the tool reference](docs/MCP.md#available-tools).
 
 MCP withholds live process and service rows when they become stale during a request. Usage waits for collector warm-up, and network traffic results report the service state recorded with the reading.

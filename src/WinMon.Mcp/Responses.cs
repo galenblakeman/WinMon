@@ -114,6 +114,8 @@ internal static class Responses
             {
                 UsageResult usage => (usage with { Apps = usage.Apps.Take(usage.Apps.Length / 2).ToArray() }, usage.Apps.Length / 2),
                 ArchivedUsageResult usage => (usage with { Apps = usage.Apps.Take(usage.Apps.Length / 2).ToArray() }, usage.Apps.Length / 2),
+                ResourceTrendsResult trends when trends.Points.Length > 1 => TrimTrends(trends),
+                IncidentBundleResult incident when incident.Points.Length > 0 || incident.Events.Length > 0 => TrimIncident(incident),
                 HistoryResult history => (history with { Points = history.Points.TakeLast(history.Points.Length / 2).ToArray() }, history.Points.Length / 2),
                 PerformanceResult performance => (performance with { Trend = performance.Trend.Take(performance.Trend.Length / 2).ToArray() }, performance.Trend.Length / 2),
                 ConnectionResult connections => (connections with { Connections = connections.Connections.Take(connections.Connections.Length / 2).ToArray() }, connections.Connections.Length / 2),
@@ -124,6 +126,28 @@ internal static class Responses
             };
             response = response with { Data = trimmed.Data, ReturnedCount = trimmed.Count, Truncated = true };
         }
+    }
+
+    private static (ResourceTrendsResult Data, int Count) TrimTrends(ResourceTrendsResult source)
+    {
+        var points = source.Points.TakeLast(source.Points.Length / 2).ToArray();
+        return (source with { Points = points, NextBeforeUtc = points[0].MinuteUtc }, points.Length);
+    }
+
+    private static (IncidentBundleResult Data, int Count) TrimIncident(IncidentBundleResult source)
+    {
+        if (source.Points.Length > 1)
+        {
+            var points = source.Points.Take(source.Points.Length / 2).ToArray();
+            return (source with { Points = points }, points.Length);
+        }
+        if (source.Events.Length > 0)
+            return (source with { Events = source.Events.Take(source.Events.Length / 2).ToArray() }, source.Points.Length);
+        // Keep the page cursor moving even when one unusually large observation exceeds the budget.
+        var point = source.Points[0];
+        return (source with { Points = [point with { Processes = [], Started = point.Started is null ? null : [],
+            Stopped = point.Stopped is null ? null : [], Traffic = point.Traffic is null ? null : [],
+            MoreProcesses = point.MoreProcesses || point.Processes.Length > 0 }] }, 1);
     }
 
     internal static CallToolResult HardwareResult(HardwareResponse response)

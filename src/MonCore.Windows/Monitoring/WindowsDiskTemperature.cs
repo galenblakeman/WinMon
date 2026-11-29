@@ -50,7 +50,7 @@ internal sealed class WindowsDiskTemperature
         _discardPending = _pending is not null;
     }
 
-    private static double? Query(string volume)
+    internal static double? Query(string volume)
     {
         const int storageDeviceTemperatureProperty = 52;
         if (DiskNumber(volume) is not { } diskNumber) return null;

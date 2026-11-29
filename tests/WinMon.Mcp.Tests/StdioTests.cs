@@ -31,7 +31,8 @@ public sealed class StdioTests
         {
             "get_system_snapshot", "list_processes", "get_process_details", "sample_performance", "get_network_connections",
             "get_process_network_traffic", "get_hardware_info", "list_crashes", "list_services", "get_usage", "get_performance_history",
-            "list_capture_reports", "read_capture_report", "get_usage_history"
+            "list_capture_reports", "read_capture_report", "get_usage_history", "list_incident_bundles", "read_incident_bundle",
+            "get_resource_trends", "get_live_resource_health"
         }));
         Assert.That(tools.All(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint == true), Is.True);
         Assert.That(tools.All(tool => tool.ProtocolTool.OutputSchema is not null), Is.True);
@@ -76,6 +77,14 @@ public sealed class StdioTests
         }, cancellationToken: timeout.Token);
         Assert.That(lifetimeHistory.IsError, Is.Not.True);
         Assert.That(lifetimeHistory.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("notObserved"));
+        var health = await client.CallToolAsync("get_live_resource_health", new Dictionary<string, object?>
+        {
+            ["includeSensorService"] = false
+        }, cancellationToken: timeout.Token);
+        Assert.That(health.IsError, Is.Not.True);
+        var healthData = health.StructuredContent!.Value.GetProperty("data");
+        Assert.That(healthData.GetProperty("volume").GetString(), Does.Match("^[A-Z]:$"));
+        Assert.That(healthData.GetProperty("sensorServiceState").GetString(), Is.EqualTo("notRequested"));
         var hardware = await client.CallToolAsync("get_hardware_info", cancellationToken: timeout.Token);
         Assert.Multiple(() =>
         {

@@ -79,6 +79,7 @@
 - [What just happened?](FLIGHT-RECORDER.md) adds a frozen resource timeline, resource peak navigation, ranked process contributors and coverage-aware process changes.
 
 - [Read-only MCP Usage and lifetime history](MCP-USAGE-AND-LIFETIME-HISTORY.md) adds calendar archive queries, process GPU/thread/handle trends and exact-lifetime retained-history filters.
+- [MCP incidents, resource trends and live health](MCP-INCIDENTS-TRENDS-AND-HEALTH.md) adds saved incident and trend queries, live volume latency and thermal observations.
 
 - [Capture information](CAPTURE-INFO.md) limits capture views and reports to 10 apps and five connections per app, preserving the trigger and adding paths and observed period traffic totals.
 

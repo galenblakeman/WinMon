@@ -48,6 +48,39 @@ internal sealed class WindowsResourceSampler : IDisposable
     private NetworkObservation? _networkStart;
     private string? _networkInterfaceId;
 
+    internal static async Task<(double? LatencyMilliseconds, DateTimeOffset? LatencyUtc, double? TemperatureCelsius)>
+        ReadVolumeHealthAsync(string volume, CancellationToken token)
+    {
+        if (volume is not { Length: 2 } || !char.IsAsciiLetter(volume[0]) || volume[1] != ':')
+            throw new ArgumentException("Expected a drive letter followed by a colon.", nameof(volume));
+        token.ThrowIfCancellationRequested();
+        var temperature = Task.Run(() => WindowsDiskTemperature.Query(volume), token);
+        var latency = ReadVolumeLatencyAsync(volume, token);
+        await Task.WhenAll(latency, temperature).ConfigureAwait(false);
+        var (milliseconds, timestamp) = await latency.ConfigureAwait(false);
+        return (milliseconds, timestamp, await temperature.ConfigureAwait(false));
+    }
+
+    private static async Task<(double? Milliseconds, DateTimeOffset? TimestampUtc)> ReadVolumeLatencyAsync(
+        string volume, CancellationToken token)
+    {
+        try
+        {
+            Check(Native.PdhOpenQueryW(null, UIntPtr.Zero, out var opened));
+            using var query = opened;
+            var counter = AddDiskResponseCounter(query, volume);
+            if (counter == IntPtr.Zero) return (null, null);
+            Check(Native.PdhCollectQueryData(query));
+            var start = Stopwatch.GetTimestamp();
+            await Task.Delay(TimeSpan.FromSeconds(1), token).ConfigureAwait(false);
+            Check(Native.PdhCollectQueryData(query));
+            var value = ReadCounter(counter) * 1000;
+            return Stopwatch.GetElapsedTime(start) <= TimeSpan.FromSeconds(5) &&
+                value is >= 0 and < double.PositiveInfinity ? (value, DateTimeOffset.UtcNow) : (null, null);
+        }
+        catch (Win32Exception) { return (null, null); }
+    }
+
     public MonitorSample Sample(MonitorSample cpu, string? primaryDrive = null, string? secondaryDrive = null,
         string? networkInterfaceId = null, CpuTemperatureReading? cpuTemperature = null,
         IReadOnlyList<HardwareFanReading>? hardwareFans = null, bool includeDiskTemperatures = false,
@@ -193,7 +226,7 @@ internal sealed class WindowsResourceSampler : IDisposable
                         out _bytesCounter));
                     _readCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Disk Read Bytes/sec");
                     _writeCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Disk Write Bytes/sec");
-                    _responseCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Avg. Disk sec/Transfer");
+                    _responseCounter = AddDiskResponseCounter(_query, name);
                     _queueCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Current Disk Queue Length");
                 }
 
@@ -414,6 +447,9 @@ internal sealed class WindowsResourceSampler : IDisposable
         Trace.TraceWarning("Optional disk counter unavailable ({0}): 0x{1:X8}", path, status);
         return IntPtr.Zero;
     }
+
+    private static IntPtr AddDiskResponseCounter(SafePdhQuery query, string volume) =>
+        AddOptionalCounter(query, $@"\LogicalDisk({volume})\Avg. Disk sec/Transfer");
 
     private static void Check(uint status)
     {

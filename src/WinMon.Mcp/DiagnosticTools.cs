@@ -12,7 +12,9 @@ namespace WinMon.Mcp;
 internal sealed partial class DiagnosticTools(SamplingOwner owner,
     Func<bool, CancellationToken, HardwareInventorySnapshot>? readHardware = null,
     Func<string, CancellationToken, Task<UsageArchive>>? readUsageArchive = null,
-    Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null)
+    Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null,
+    Func<string, CancellationToken, Task<(double? LatencyMilliseconds, DateTimeOffset? LatencyUtc, double? TemperatureCelsius)>>? readVolumeHealth = null,
+    Func<CancellationToken, Task<ISensorTemperatureConnection>>? connectSensors = null)
 {
     private readonly SemaphoreSlim _samplingSlots = new(4, 4);
     private readonly SemaphoreSlim _hardwareSlot = new(1, 1);
