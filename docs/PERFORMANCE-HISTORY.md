@@ -1,5 +1,18 @@
 # WinMon performance history
 
+## WPF process ranking layout and automation (November 28, 2026)
+
+The Release desktop benchmark on .NET 10.0.15 used 850 synthetic processes, 400 warm-up frames and seven batches of 60 measured frames. Three alternating launch pairs at each row count compared the desktop's ambient UI Automation state with an extra client attached directly to WinMon. The client enumerated the process rows and subscribed to name, bounds and structure notifications. Each frame measured UI-thread cycles and allocations during refresh, layout and rendering.
+
+| Ranked rows | Ambient UI-thread time | With an attached client |
+| --- | ---: | ---: |
+| 5 | 4.37 ms/frame | 8.11 ms/frame |
+| 50 | 17.64 ms/frame | 31.40 ms/frame |
+
+Layout update counts and rendered pixel hashes matched for each row count. In the 50-row thread-time profile with the client, about 11.0 seconds of UI-thread frame stacks passed through WPF's layout automation update, including 10.3 seconds delivering property notifications. TextBlock measurement accounted for 5.3 seconds with the client and 5.5 seconds in the ambient profile. This benchmark holds the frame workload constant at a faster cadence than the desktop's one-second sampling loop. It measures the UI thread and does not measure a screen reader's application-level behavior. The reports and trace files are under `artifacts/wpf-automation-perf/`.
+
+The final layout keeps ranked rows attached while their positions change and skips rebuilding the rank map when the visible order already matches. Against `659e87b`, four alternating pairs at five rows with the ambient automation state had a +0.03 ms median paired difference and indistinguishable allocations. Two alternating pairs at 50 rows with the extra client reduced the median of the run medians from 32.60 to 29.98 ms/frame and UI-thread allocation from 5,457,453 to 5,027,821 bytes/frame. The 50-row improvement was 1.96–3.28 ms/frame across the two pairs. Pixel hashes matched in all six pairs. Both 50-row pairs matched in UI Automation row order, names, roles, help text, and offscreen state. The final measurements are in `stable-top5/` and `stable-top50/` under the artifact folder.
+
 ## Windows performance counter warm-up (November 28, 2026)
 
 An instrumented WinMon 5.2.4 Release build launched 24 fresh processes on Windows build 26300 and .NET 10.0.15, after a priming launch for each arm. The 12 pairs alternated launch order and used one executable with the production warm-up toggled in the diagnostic startup path. Both arms attempted the same 11 counter registrations in the sampler. The harness used a monotonic clock from process launch through the first live UI refresh with available memory or with both CPU and process readings. Windows file caches remained in their normal state.

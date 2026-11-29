@@ -85,7 +85,7 @@ The **Crashes** summary groups recurring application crashes and hangs in the fr
 For an investigation within the dashboard:
 
 1. **Click a spike in the chart** to inspect that recorded moment. WinMon keeps recording while you look back.
-2. **Inspect the process rankings** to see which apps were busy. Group related processes, search, or pin an app to follow it. Use the process More menu to open its Connections or Usage.
+2. **Inspect the process rankings** to see which apps were busy. Group related processes, search, or pin an app to follow it. Keyboard focus stays with the same process as the rankings change. Use the process More menu to open its Connections or Usage.
 3. **Choose Copy capture** to share the timestamp, resource readings, top 10 executable groups and recorded connection details as plain text. Captures include up to five connections per app, executable paths and observed traffic totals for the selected period. A triggering app outside the top 10 stays included. Reports append the active Services or Usage view when selected.
 
 ![Capture mode showing an earlier CPU spike and Chrome's increased CPU activity](docs/example/example_snapshot.png)

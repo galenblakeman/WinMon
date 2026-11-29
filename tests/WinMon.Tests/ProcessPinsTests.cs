@@ -189,15 +189,6 @@ public sealed class ProcessPinsTests
         });
     }
 
-    [TestCase(new int[0], new bool[0])]
-    [TestCase(new[] { 0, 1, 2 }, new[] { true, true, true })]
-    [TestCase(new[] { 2, 0, 1 }, new[] { false, true, true })]
-    [TestCase(new[] { 1, 0, 3, 2, 4 }, new[] { false, true, false, true, true })]
-    public void LongestIncreasingRun_KeepsTheMostRowsInPlace(int[] positions, bool[] staying)
-    {
-        Assert.That(ProcessesView.LongestIncreasingRun(positions), Is.EqualTo(staying));
-    }
-
     [Test]
     public void SnapshotExport_MarksMissingPinnedRowsUnavailable()
     {

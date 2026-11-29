@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Ranked process row layout](RANKED-PROCESS-ROW-LAYOUT.md) keeps the same visual and automation elements attached as rankings update.
+
 - [Startup counter warm-up](STARTUP-COUNTER-WARMUP.md) prepares the Windows performance counter provider while the main window opens.
 
 - [MonCore audit fixes](MONCORE-AUDIT-FIXES.md) covers sampling backlogs, process ranking, automatic capture rules, and Usage and trend history.

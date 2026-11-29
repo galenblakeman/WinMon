@@ -319,22 +319,24 @@
             Grid.Row="2"
             Padding="0,0,0,0"
             Focusable="False"
+            CanContentScroll="False"
             HorizontalScrollBarVisibility="Disabled"
             VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="ProcessRows">
-                <StackPanel x:Name="PinnedProcessRows" />
+            <controls:RankedProcessRowsPanel x:Name="ProcessRows">
+                <StackPanel x:Name="PinnedProcessRows" Panel.ZIndex="-2" />
                 <Border
                     x:Name="RankedDivider"
                     Padding="0,5"
                     BorderBrush="{DynamicResource Line}"
                     BorderThickness="0,1,0,0"
+                    Panel.ZIndex="-1"
                     Visibility="Collapsed">
                     <TextBlock
                         x:Name="RankedDividerText"
                         FontSize="11"
                         Foreground="{DynamicResource Muted}" />
                 </Border>
-            </StackPanel>
+            </controls:RankedProcessRowsPanel>
         </ScrollViewer>
         <controls:ActionDrawer Grid.Column="1" x:Name="ProcessActionDrawer" Grid.Row="3">
             <controls:ProcessActionBar x:Name="ProcessActions" />

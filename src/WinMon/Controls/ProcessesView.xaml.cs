@@ -118,6 +118,7 @@ public partial class ProcessesView
         }
 
         UpdateSortHeaderToolTips();
+        Panel.SetZIndex(OtherRow, int.MaxValue);
         ProcessRows.Children.Add(OtherRow);
     }
 
@@ -476,31 +477,6 @@ public partial class ProcessesView
         RefreshRequested?.Invoke();
     }
 
-    internal static bool[] LongestIncreasingRun(int[] values)
-    {
-        // Patience sorting: tails[k] is the index ending the best run of length k + 1.
-        var tails = new List<int>();
-        var previous = new int[values.Length];
-        for (var i = 0; i < values.Length; i++)
-        {
-            int low = 0, high = tails.Count;
-            while (low < high)
-            {
-                var middle = (low + high) / 2;
-                if (values[tails[middle]] < values[i]) low = middle + 1;
-                else high = middle;
-            }
-
-            previous[i] = low > 0 ? tails[low - 1] : -1;
-            if (low == tails.Count) tails.Add(i);
-            else tails[low] = i;
-        }
-
-        var result = new bool[values.Length];
-        for (var i = tails.Count > 0 ? tails[^1] : -1; i >= 0; i = previous[i]) result[i] = true;
-        return result;
-    }
-
     internal void UpdateRetention()
     {
         var pins = Pins.RetentionSnapshot();
@@ -695,6 +671,7 @@ public partial class ProcessesView
         {
             var row = new ProcessRow { Visibility = Visibility.Collapsed };
             EnableRowActions(row);
+            Panel.SetZIndex(row, _rows.Count);
             _rows.Add(row);
             ProcessRows.Children.Insert(ProcessRows.Children.IndexOf(OtherRow), row);
         }
@@ -707,12 +684,15 @@ public partial class ProcessesView
         }
     }
 
-    // Keep each process on the row that last showed it and move rows to the new ranking. Rebinding rows in place
-    // renamed almost every row (and its pin button) for screen readers, and moved keyboard focus to another process,
-    // whenever the ranking reordered.
+    // Keep each process on the row that last showed it so its automation peer and keyboard focus follow it.
     private void ArrangeProcessRows(IReadOnlyList<ProcessUsage> top, bool grouped)
     {
         EnsureProcessRows(top.Count);
+        var unchanged = 0;
+        while (unchanged < top.Count && _rows[unchanged].Identity == ProcessRow.IdentityOf(top[unchanged], grouped))
+            unchanged++;
+        if (unchanged == top.Count) return;
+
         var byIdentity = new Dictionary<(int, long, string?), ProcessRow>();
         foreach (var row in _rows)
             if (row.Identity is { } identity)
@@ -734,32 +714,13 @@ public partial class ProcessesView
         }
 
         var order = arranged.Select(row => row!).ToArray();
-        if (!order.SequenceEqual(_rows)) MoveProcessRows(order);
+        if (order.SequenceEqual(_rows)) return;
+        for (var i = 0; i < order.Length; i++)
+            if (Panel.GetZIndex(order[i]) != i)
+                Panel.SetZIndex(order[i], i);
         _rows.Clear();
         _rows.AddRange(order);
-    }
-
-    // Moves only the rows outside the longest run already in the new order, so most rows keep their visuals.
-    private void MoveProcessRows(ProcessRow[] order)
-    {
-        var current = new Dictionary<ProcessRow, int>(_rows.Count);
-        for (var i = 0; i < _rows.Count; i++) current[_rows[i]] = i;
-        var staying = LongestIncreasingRun([.. order.Select(row => current[row])]);
-        var focused = Keyboard.FocusedElement;
-        IInputElement? refocus = null;
-        for (var i = 0; i < order.Length; i++)
-        {
-            if (staying[i]) continue;
-            if (order[i].IsKeyboardFocusWithin)
-                refocus = focused;
-            ProcessRows.Children.Remove(order[i]);
-        }
-
-        var start = ProcessRows.Children.IndexOf(OtherRow) - staying.Count(stays => stays);
-        for (var i = 0; i < order.Length; i++)
-            if (!staying[i])
-                ProcessRows.Children.Insert(start + i, order[i]);
-        if (refocus is not null && !ReferenceEquals(Keyboard.FocusedElement, refocus)) Keyboard.Focus(refocus);
+        ProcessRows.InvalidateArrange();
     }
 
     private void RefreshProcessActions(IReadOnlyList<MonitorSample> samples, bool grouped,

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
@@ -21,7 +22,7 @@ public sealed class ProcessRowFocusTests
 
     [TestCase(true)]
     [TestCase(false)]
-    public void RankingChange_PreservesFocusOnHyperlinkOrMovedRow(bool focusHyperlink)
+    public void RankingChange_UpdatesVisualAndTabOrderWhilePreservingFocus(bool focusHyperlink)
     {
         var view = new ProcessesView();
         var window = new Window { Content = view, Width = 1000, Height = 900 };
@@ -46,10 +47,10 @@ public sealed class ProcessRowFocusTests
             window.Show();
             window.Activate();
             window.UpdateLayout();
-            var rows = (StackPanel)view.FindName("ProcessRows");
+            var rows = (RankedProcessRowsPanel)view.FindName("ProcessRows");
             var first = rows.Children.OfType<ProcessRow>().First();
-            IInputElement target = first.Children.OfType<Panel>().SelectMany(panel => panel.Children.OfType<Button>())
-                .Single();
+            var second = rows.Children.OfType<ProcessRow>().Skip(1).First();
+            IInputElement target = Pin(first);
             if (focusHyperlink)
             {
                 dialog.Owner = window;
@@ -61,13 +62,24 @@ public sealed class ProcessRowFocusTests
             Assert.That(Keyboard.Focus(target), Is.SameAs(target), "The regression requires actual keyboard focus");
 
             Assert.DoesNotThrow(() => Update(true));
+            window.UpdateLayout();
 
             Assert.Multiple(() =>
             {
-                Assert.That(rows.Children.OfType<ProcessRow>().Skip(1).First(), Is.SameAs(first),
-                    "The focused process row must actually move");
+                Assert.That(rows.Children.OfType<ProcessRow>().First(), Is.SameAs(first));
+                Assert.That(VisualTreeHelper.GetChild(rows, 2), Is.SameAs(second));
+                Assert.That(VisualTreeHelper.GetChild(rows, 3), Is.SameAs(first));
+                Assert.That(second.TranslatePoint(new Point(), rows).Y, Is.LessThan(first.TranslatePoint(new Point(), rows).Y));
                 Assert.That(Keyboard.FocusedElement, Is.SameAs(target));
             });
+
+            if (!focusHyperlink)
+            {
+                var topPin = Pin(second);
+                Assert.That(Keyboard.Focus(topPin), Is.SameAs(topPin));
+                Assert.That(topPin.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)), Is.True);
+                Assert.That(first.IsKeyboardFocusWithin, Is.True, "Tab should reach the next row in rank order");
+            }
         }
         finally
         {
@@ -75,4 +87,7 @@ public sealed class ProcessRowFocusTests
             window.Close();
         }
     }
+
+    private static Button Pin(ProcessRow row) =>
+        row.Children.OfType<Panel>().SelectMany(panel => panel.Children.OfType<Button>()).Single();
 }
