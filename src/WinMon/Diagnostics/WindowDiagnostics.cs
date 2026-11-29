@@ -401,8 +401,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                     $"The hide chevron is not usable inside the action bar: {hideBounds}.");
             await CaptureAsync(Path.Combine(output, "action-drawer-open.png"), 1, cancellationToken);
             ActionDrawer.CollapseCommand.Execute(null, hide);
-            // The slide and the strip's rise take 240 ms.
-            await Task.Delay(500, cancellationToken);
+            await WaitForActionDrawerMotionAsync(drawer, cancellationToken);
             window.UpdateLayout();
             if (!window.Preferences.ProcessActionsHidden || !window.ServiceView.ActionsHidden ||
                 !window.UsageView.ActionsHidden || drawer.Peek.Visibility != Visibility.Visible ||
@@ -418,7 +417,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             }
 
             drawer.ShowButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            await Task.Delay(500, cancellationToken);
+            await WaitForActionDrawerMotionAsync(drawer, cancellationToken);
             window.UpdateLayout();
             if (window.Preferences.ProcessActionsHidden || window.ServiceView.ActionsHidden ||
                 drawer.Peek.Visibility == Visibility.Visible || Math.Abs(drawer.ActualHeight - open) > 0.5)
@@ -441,6 +440,12 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 foreach (var nested in Descendants(child)) yield return nested;
             }
         }
+    }
+
+    private static Task WaitForActionDrawerMotionAsync(ActionDrawer drawer, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return drawer.MotionCompletion.WaitAsync(TimeSpan.FromSeconds(2), cancellationToken);
     }
 
     private async Task CaptureUpdateDiagnosticsAsync(string output, CancellationToken cancellationToken)

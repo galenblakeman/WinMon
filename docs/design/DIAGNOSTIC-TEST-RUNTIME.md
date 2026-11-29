@@ -26,3 +26,5 @@ The follow-up kept the full native galleries in smoke and made the normal conten
 - The session-end deadline test expires the wait at the existing three-second budget while its predecessor remains pending. The real preference and trend writes still run. Production retains the synchronous wait.
 
 The Ctrl+F profile found the cost in showing the window. Preparing collapsed state before showing it failed the native focus assertions, so the original setup and all 32 cases remain.
+
+The action-drawer diagnostic waits for the final phase of each real WPF animation. When Windows disables animations, the layout settles immediately. The diagnostic still checks both layouts and captures the open drawer and the collapsed drawer in Dark and Light.

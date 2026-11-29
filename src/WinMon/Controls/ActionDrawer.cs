@@ -49,6 +49,7 @@ public sealed class ActionDrawer : Grid
 
     // Each move takes a new number, so a superseded animation's completion does nothing.
     private int _motion;
+    private TaskCompletionSource? _motionCompletion;
 
     // Set when the control that had keyboard focus is about to be hidden.
     private bool _refocus;
@@ -66,6 +67,7 @@ public sealed class ActionDrawer : Grid
     internal event Action<bool>? CollapsedChanged;
 
     internal bool Collapsed { get; private set; }
+    internal Task MotionCompletion => _motionCompletion?.Task ?? Task.CompletedTask;
     internal Button ShowButton => _show;
     internal Border Peek => _peek;
     internal string PeekTitle => _peekTitle.Text;
@@ -151,18 +153,22 @@ public sealed class ActionDrawer : Grid
     {
         Collapsed = collapsed;
         var motion = ++_motion;
+        _motionCompletion?.TrySetResult();
+        _motionCompletion = null;
         if (_bar is not { } bar || !animate)
         {
             Settle();
             return;
         }
 
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _motionCompletion = completion;
         if (collapsed)
             Animate(_barShift, bar.RenderSize.Height, Slide, () =>
             {
                 Settle();
                 _peekShift.Y = PeekHeight;
-                Animate(_peekShift, 0, Rise);
+                Animate(_peekShift, 0, Rise, Complete);
             });
         else
             Animate(_peekShift, PeekHeight, Rise, () =>
@@ -170,10 +176,16 @@ public sealed class ActionDrawer : Grid
                 Settle();
                 bar.Measure(new Size(_body.ActualWidth, double.PositiveInfinity));
                 _barShift.Y = bar.DesiredSize.Height;
-                Animate(_barShift, 0, Slide);
+                Animate(_barShift, 0, Slide, Complete);
             });
 
-        void Animate(TranslateTransform shift, double to, Duration duration, Action? then = null)
+        void Complete()
+        {
+            if (ReferenceEquals(_motionCompletion, completion)) _motionCompletion = null;
+            completion.TrySetResult();
+        }
+
+        void Animate(TranslateTransform shift, double to, Duration duration, Action then)
         {
             var animation = new DoubleAnimation(to, duration) { EasingFunction = Ease };
             animation.Completed += (_, _) =>
@@ -181,7 +193,7 @@ public sealed class ActionDrawer : Grid
                 if (motion != _motion) return;
                 shift.BeginAnimation(TranslateTransform.YProperty, null);
                 shift.Y = to;
-                then?.Invoke();
+                then();
             };
             shift.BeginAnimation(TranslateTransform.YProperty, animation);
         }

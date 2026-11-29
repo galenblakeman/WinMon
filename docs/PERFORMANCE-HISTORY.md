@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Action drawer animation waits (November 28, 2026)
+
+The same 26 action-drawer cases took 13.553 seconds before the change, 8.213 seconds in focused verification, and 3.794 seconds in the next full run. The diagnostic waits for both phases of the actual WPF animation and then performs its existing layout checks. The combined focused test selection passed 27 cases, including Feature. Feature smoke produced 131 renders and Full smoke produced 248. The open and two collapsed drawer screenshots were inspected in both runs. Full Desktop verification passed 11,732 tests. The reports and images are under `artifacts/verify/20261128-231450-836-desktop/`, `20261128-232556-851-desktop/`, and `20261128-232746-199-desktop/`.
+
 ## Diagnostic log shutdown (November 28, 2026)
 
 The log tests fell from 7.179 seconds for nine cases to 1.211 seconds for ten in the Desktop verification reports. Shutdown wakes a writer that is waiting for its next tick, drains queued events and releases the folder lease. The once-per-second flush cadence and two-second shutdown budget remain in place. A new test drives one flush and verifies shutdown with no subsequent tick. Temporarily removing the wake reproduced the failure. The native rotation failure and recovery test still uses the system clock.
