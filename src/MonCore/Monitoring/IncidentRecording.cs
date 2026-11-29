@@ -1,12 +1,17 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MonCore.Monitoring;
 
 /// <summary>One frozen History observation, without socket endpoints or live session state.</summary>
 public sealed record IncidentObservation(MonitorSample Sample, ProcessNetworkFrame? Network,
     IReadOnlyList<ProcessUsage> Owners, IReadOnlyList<ProcessUsage>? Started, IReadOnlyList<ProcessUsage>? Stopped);
+
+/// <summary>The rule and measured reading that fired at the recording's saved selection.</summary>
+public sealed record IncidentTrigger(CaptureMetric Metric, double Threshold, int HoldSeconds, double Value,
+    string Target, ProcessLifetimeIdentity? Process, string? ProcessName);
 
 /// <summary>A bounded, versioned investigation. Loading never restores a live session.</summary>
 public sealed record IncidentRecording(int Version, long Frequency, IncidentObservation[] Observations,
@@ -16,6 +21,8 @@ public sealed record IncidentRecording(int Version, long Frequency, IncidentObse
     public const long MaximumDecodedBytes = 256L * 1024 * 1024;
     public const int CurrentVersion = 3;
     public IncidentEventResult WindowsEvents { get; init; } = IncidentEventResult.Unknown;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IncidentTrigger? Trigger { get; init; }
 
     public void Save(string path) => Save(path, overwrite: true);
 
@@ -75,6 +82,7 @@ public sealed record IncidentRecording(int Version, long Frequency, IncidentObse
     private void Validate()
     {
         ValidateHeader();
+        ValidateTrigger();
         ValidateEvents();
         long entries = 0;
         MonitorSample? previous = null;
@@ -102,6 +110,17 @@ public sealed record IncidentRecording(int Version, long Frequency, IncidentObse
             SelectedIndex < -1 || SelectedIndex >= Observations.Length ||
             (Observations.Length > 0 && SelectedIndex < 0))
             throw new InvalidDataException("Invalid incident header or unsupported version.");
+    }
+
+    private void ValidateTrigger()
+    {
+        if (Trigger is not { } trigger) return;
+        if (SelectedIndex < 0 || !Enum.IsDefined(trigger.Metric) || !double.IsFinite(trigger.Threshold) ||
+            !double.IsFinite(trigger.Value) || trigger.HoldSeconds is < 1 or > 300 ||
+            trigger.Target is not { Length: <= 512 } || trigger.ProcessName is { Length: > 1024 } ||
+            (trigger.Process is { } process &&
+                (process.ProcessId < 0 || process.StartToken < 0 || !Enum.IsDefined(process.Domain))))
+            throw new InvalidDataException("Invalid incident trigger.");
     }
 
     private static MonitorSample ValidateObservation(IncidentObservation frame)

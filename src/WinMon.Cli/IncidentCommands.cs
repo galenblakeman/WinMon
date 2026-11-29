@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Diagnostics;
+using System.Globalization;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 
@@ -55,6 +56,7 @@ internal static class IncidentCommands
             .Where(row => row.Value.HasValue).Take(10).ToArray();
         var events = IncidentEventMapper.Map(recording.WindowsEvents, samples,
             recording.Observations.SelectMany(frame => frame.Owners));
+        var trigger = recording.Trigger;
         if (format == "json")
         {
             await ReportCommand.Json(output, new
@@ -63,6 +65,18 @@ internal static class IncidentCommands
                 start = samples[0].Timestamp, end = samples[^1].Timestamp, observationCount = samples.Length,
                 selectedIndex = index, sample.Timestamp, sample.IsGap, value = selectedValue,
                 resourceUnit = ResourceUnit(metric), contributorUnit = ContributorUnit(metric),
+                trigger = trigger is null ? null : new
+                {
+                    metric = trigger.Metric.ToString(), trigger.Target, trigger.Threshold, trigger.HoldSeconds,
+                    trigger.Value, unit = TriggerUnit(trigger.Metric), observationIndex = recording.SelectedIndex,
+                    timestamp = samples[recording.SelectedIndex].Timestamp,
+                    process = trigger.Process is { } process ? new
+                    {
+                        pid = process.ProcessId, startToken = process.StartToken.ToString(CultureInfo.InvariantCulture),
+                        domain = process.Domain.ToString(),
+                        name = trigger.ProcessName
+                    } : null
+                },
                 comparison = new { comparison.Before, comparison.During, comparison.After,
                     processes = comparison.Processes.Select(row => new
                     {
@@ -79,6 +93,15 @@ internal static class IncidentCommands
         }
 
         await output.WriteLineAsync($"{sample.Timestamp:O}  {metric}  {ReportCommand.Number(selectedValue)} {ResourceUnit(metric)}");
+        if (trigger is not null)
+        {
+            var target = trigger.Process is { } process
+                ? $"{SnapshotReport.SafeText(trigger.ProcessName ?? "")} ({process.ProcessId})"
+                : SnapshotReport.SafeText(trigger.Target);
+            await output.WriteLineAsync($"{samples[recording.SelectedIndex].Timestamp:O}  {trigger.Metric} {target}  " +
+                $"{ReportCommand.Number(trigger.Value)} {TriggerUnit(trigger.Metric)}  " +
+                $"(--threshold {ReportCommand.Number(trigger.Threshold)}, --for {trigger.HoldSeconds})");
+        }
         TerminalRow Row(string name, IncidentTimeline.Reading before, IncidentTimeline.Reading during, IncidentTimeline.Reading after) =>
             new(name, [name, Reading(before), Reading(during), Reading(after)], "");
         ActivityCommands.Render(new TerminalTable(
@@ -118,6 +141,14 @@ internal static class IncidentCommands
         _ when CaptureRules.IsDiskLatency(metric) => "B/s",
         _ when ThermalMetrics.IsThermal(metric) => null,
         _ => "%"
+    };
+
+    private static string TriggerUnit(CaptureMetric metric) => metric switch
+    {
+        CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => "Mbps",
+        CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => "MiB",
+        CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => Strings.AutoCapturePercentOfCore,
+        _ => ResourceUnit(metric)
     };
 
     private static Command Record(Func<IFrameSource> source, TextWriter output, TextWriter error)
@@ -176,6 +207,7 @@ internal static class IncidentCommands
         var rules = triggered ? new CaptureRules([rule], TimeSpan.Zero, Environment.ProcessorCount) : null;
         MonitorSample? previous = null;
         SampleKey? fired = null;
+        IncidentTrigger? trigger = null;
         double? firstMoment = null;
         var metric = ResourceMetric(rule.Metric);
         await ReportSampling.Run(source, network, 2, TimeSpan.FromSeconds(seconds + (triggered ? 0 : 1)),
@@ -193,12 +225,17 @@ internal static class IncidentCommands
                 if (triggered && fired is null)
                     while (frames.TryPeek(out var oldest) && moment.Moment - SampleKey.Of(oldest.Sample).Moment > lead)
                         frames.Dequeue();
-                if (fired is null && rules?.Observe(full, session.Services.Find(full), capture?.Network).Count > 0)
+                if (fired is null && rules?.Observe(full, session.Services.Find(full), capture?.Network).FirstOrDefault() is { } hit)
+                {
                     fired = moment;
+                    trigger = new IncidentTrigger(hit.Rule.Metric, hit.Rule.Threshold, hit.Rule.Seconds, hit.Run[^1],
+                        hit.Rule.Target, hit.Process?.Identity, hit.Process?.Name);
+                }
                 frames.Enqueue(new IncidentObservation(sample, traffic, traffic?.Owners ?? [], changes?.Started, changes?.Stopped));
                 var limit = triggered ? window : seconds + 1;
                 while (frames.Count > limit) frames.Dequeue();
-                return triggered ? fired is { } hit && moment.Moment >= hit.Moment + tail : moment.Moment - firstMoment.Value >= seconds - 0.1;
+                return triggered ? fired is { } completed && moment.Moment >= completed.Moment + tail :
+                    moment.Moment - firstMoment.Value >= seconds - 0.1;
             }, token, diskTemperatures: rule.Metric == CaptureMetric.PrimaryDiskTemperature);
         if (frames.Count == 0 || (triggered && fired is null)) return null;
         var observations = frames.ToArray();
@@ -207,7 +244,7 @@ internal static class IncidentCommands
             ? Array.FindIndex(observations, frame => key.Matches(frame.Sample))
             : Array.FindIndex(observations, frame => ReferenceEquals(frame.Sample, peak));
         return new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations,
-            metric, selected >= 0 ? selected : observations.Length - 1);
+            metric, selected >= 0 ? selected : observations.Length - 1) { Trigger = trigger };
     }
 
     private static CaptureMetric ResourceMetric(CaptureMetric metric) => metric switch

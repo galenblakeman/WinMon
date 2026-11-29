@@ -36,6 +36,18 @@ public sealed class IncidentRecordingTests
     }
 
     [Test]
+    public void SaveLoad_PreservesTriggeringProcessLifetime()
+    {
+        var source = Recording();
+        var process = source.Observations[0].Sample.Processes.Single();
+        var trigger = new IncidentTrigger(CaptureMetric.Process, 70, 5, 92, "", process.Identity, process.Name);
+        source = source with { Metric = CaptureMetric.Cpu, SelectedIndex = 0, Trigger = trigger };
+        source.Save(FilePath);
+
+        Assert.That(IncidentRecording.Load(FilePath).Trigger, Is.EqualTo(trigger));
+    }
+
+    [Test]
     public void SaveLoad_PreservesDiskLatencySelectionAndReadings()
     {
         var source = Recording();

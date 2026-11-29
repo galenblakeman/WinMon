@@ -7,6 +7,21 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class CaptureRulesTests
 {
+    [Test]
+    public void ApplicationNetworkThresholdUsesMegabitsPerSecond()
+    {
+        var process = new ProcessUsage(42, 100, "worker", 0);
+        var rules = Rules(Rule(CaptureMetric.ApplicationNetwork, 50, 1) with { Target = "worker" });
+        IReadOnlyList<CaptureFired> Observe(int second, double bytesPerSecond) => rules.Observe(
+            new MonitorSample(Anchor.AddSeconds(second), 10, [process], 0), network:
+            new ProcessNetworkFrame(second, 1, ProcessNetworkQuality.Provisional,
+                [new(process.ProcessId, process.CreationTicks, 0, 0, bytesPerSecond, 0)]));
+
+        Assert.That(Observe(0, 6_000_000), Is.Empty);
+        Assert.That(Observe(1, 6_250_000), Is.Empty);
+        Assert.That(Observe(2, 6_375_000).Single().Run, Is.EqualTo(new[] { 51d }));
+    }
+
     [TestCase(CaptureMetric.PrimaryDiskLatency, false)]
     [TestCase(CaptureMetric.SecondaryDiskLatency, true)]
     public void DiskLatencyRuleRequiresConsecutiveReadingsFromTheSameVolume(CaptureMetric metric, bool secondary)

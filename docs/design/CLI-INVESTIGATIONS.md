@@ -6,7 +6,7 @@ The terminal shares WinMon's portable monitoring and investigation types. It can
 
 `incident record` drives the dedicated sampling worker through MonitorSession. A single channel consumer drains sample deliveries. Manual recording retains a bounded sample window and selects the peak for the requested resource. Threshold recording evaluates one shared CaptureRules rule on uncompacted observations, then saves a window around its first firing. The capture strips socket details and excludes host-wide traffic, matching the desktop automatic incident retention policy. A bounded Application and System event query adds observed event coverage before save. The incident writer validates, bounds, compresses and atomically publishes the file.
 
-`incident inspect` decodes a versioned recording with the shared reader. It uses IncidentTimeline for contributor ranking and observed comparisons and IncidentEventMapper for event placement and exact lifetime linkage. The report does not establish causation. JSON uses explicit raw units and represents unavailable observations with nulls.
+`incident inspect` decodes a versioned recording with the shared reader. It uses IncidentTimeline for contributor ranking and observed comparisons and IncidentEventMapper for event placement and exact lifetime linkage. CLI threshold recordings carry optional trigger metadata with the metric, threshold, hold time, measured firing value and target or process identity. Inspection retains those details when the reader selects another observation. Scoped network thresholds are expressed in Mbps, matching the shared evaluator. JSON uses explicit raw units and represents unavailable observations with nulls.
 
 ## History and trends
 

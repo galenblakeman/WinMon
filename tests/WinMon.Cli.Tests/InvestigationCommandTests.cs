@@ -61,6 +61,41 @@ public sealed class InvestigationCommandTests
         });
     }
 
+    [Test]
+    public async Task IncidentInspectKeepsScopedTriggerWhenViewingAnotherObservation()
+    {
+        using var directory = new FixtureDirectory();
+        var path = directory.File("worker.wmincident");
+        var start = DateTimeOffset.UtcNow;
+        MonitorSample At(int second, ulong privateBytes) => Sample(start.AddSeconds(second), 20) with
+        {
+            Processes = [new ProcessUsage(42, 100, "worker", 10) { PrivateBytes = privateBytes }]
+        };
+        using var source = new SequenceSource([At(0, 512 * 1024), At(1, 2 * 1024 * 1024), At(16, 0)]);
+        var record = await IncidentCommands.Collect(() => source,
+            new CaptureRuleSetting(CaptureMetric.ApplicationMemory, true, 1, 1) { Target = "worker" },
+            true, 10, false, CancellationToken.None);
+        Assert.That(record, Is.Not.Null);
+        record!.Save(path);
+
+        using var json = await InvokeJson(["incident", "inspect", path, "--index", "0", "--format", "json"]);
+        var report = json.RootElement;
+        var trigger = report.GetProperty("trigger");
+        Assert.Multiple(() =>
+        {
+            Assert.That(report.GetProperty("metric").GetString(), Is.EqualTo("Memory"));
+            Assert.That(report.GetProperty("selectedIndex").GetInt32(), Is.Zero);
+            Assert.That(trigger.GetProperty("observationIndex").GetInt32(), Is.EqualTo(1));
+            Assert.That(trigger.GetProperty("timestamp").GetDateTimeOffset(), Is.EqualTo(start.AddSeconds(1)));
+            Assert.That(trigger.GetProperty("metric").GetString(), Is.EqualTo("ApplicationMemory"));
+            Assert.That(trigger.GetProperty("target").GetString(), Is.EqualTo("worker"));
+            Assert.That(trigger.GetProperty("threshold").GetDouble(), Is.EqualTo(1));
+            Assert.That(trigger.GetProperty("holdSeconds").GetInt32(), Is.EqualTo(1));
+            Assert.That(trigger.GetProperty("value").GetDouble(), Is.EqualTo(2));
+            Assert.That(trigger.GetProperty("unit").GetString(), Is.EqualTo("MiB"));
+        });
+    }
+
     [Test, Category("Integration")]
     public async Task HistoryExportReadsNormalSnapshotAndLeavesPendingWriterFileAlone()
     {
