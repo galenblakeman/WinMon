@@ -42,7 +42,7 @@ Memory details show paging reads per second, standby, modified, free/zero memory
 
 ## Download and requirements
 
-**WinMon 5.2.3** reorganizes Settings, adds fan and pump selection for expanded CPU and GPU meters, and refines the Focus charts. When per-process network monitoring is enabled, running WinMon as administrator automatically includes traffic from service accounts. [See the walkthroughs](docs/example/README.md).
+**WinMon 5.2.4** reduces the cost of collecting connections and per-process network traffic, keeps the dashboard responsive when sampling falls behind, and opens the selected receive or send peak from Longer trends. The desktop setup banners for hardware sensors and process traffic can now be dismissed independently. [See the walkthroughs](docs/example/README.md).
 
 [Download the latest release](https://github.com/galenblakeman/WinMon/releases/latest), then choose:
 

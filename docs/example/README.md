@@ -43,11 +43,13 @@ To catch sustained heat instead, configure a temperature rule under **Built-in t
 
 1. Open **Connections**. If you see **Enable monitoring**, select it to open **Settings → Process traffic**. Enable **Monitor network traffic by process** and choose **Save**. With monitoring running, choose **Send/s** to rank apps by recent upload rate.
 2. Compare **Send/s** with **Sent** for the selected traffic period. In the example, WinMon's illustrative row shows 107.5 KB/s and about 18.7 MB sent over the last five minutes.
-3. Select an app and choose **Properties** to see its TCP connections and UDP endpoints. You can inspect endpoints with the monitoring service off.
+3. Select an app and choose **Properties** to see its TCP connections and UDP endpoints. You can inspect endpoints with the monitoring service off. If you only need endpoint lists, dismiss the banner with its close button. You can enable traffic monitoring later in **Settings → Process traffic**.
 
 [![Connections showing WinMon's send rate, five-minute sent total, and the Properties button](example_connections.png)](example_connections.png)
 
 Choose [Focus: Network](example_focus_network.png) from the **Chart** menu to compare the selected adapter's download and upload over time. The per-app numbers in Connections cover all adapters. [Connection and traffic measurements](../USER-GUIDE.md#see-which-apps-have-network-connections).
+
+To revisit an earlier upload spike, open **History → Longer trends**, choose **Network**, and click the send peak on the chart. **Open detailed history** jumps to that reading while it is retained. **Find saved incident** looks for an automatic capture that includes the same reading.
 
 To investigate traffic from LocalSystem or another service account, run WinMon as administrator with per-process monitoring enabled. If an older service limits collection to your Windows account, update it with **Settings → Process traffic → Repair**.
 
@@ -73,7 +75,7 @@ Services sharing a host appear under a combined host total. [How WinMon identifi
 
 [![Session Usage ranked by CPU time with Example Setup at 0:02:38 and zero running processes](example_usage.png)](example_usage.png)
 
-Use **Day** or **7 days** for recorded activity across launches. [Daily and weekly Usage](../USER-GUIDE.md#daily-and-weekly-usage).
+Use **Day** or **7 days** for recorded activity across launches. Pick an ending date in the archive's time zone to compare the same days even if Windows has changed time zones. [Daily and weekly Usage](../USER-GUIDE.md#daily-and-weekly-usage).
 
 ## Keep an app in view as rankings change
 
@@ -97,7 +99,7 @@ In Full view, use the [live dashboard](example_individual.png) to compare the cu
 
 ## Show a cooling pump or fan under a meter
 
-1. In Full view, choose **Focus: CPU**. If **Enable sensors** appears, use it to open **Settings → Hardware sensors**, enable hardware sensors, and choose **Save**. WinMon requests administrator approval if it needs to install the service.
+1. In Full view, choose **Focus: CPU**. If **Enable sensors** appears, use it to open **Settings → Hardware sensors**, enable hardware sensors, and choose **Save**. WinMon requests administrator approval if it needs to install the service. If you want to skip setup, dismiss the banner with its close button and return to **Settings → Hardware sensors** later.
 2. Under **Hardware sensors → Expanded metrics**, select an available pump or fan for the CPU or GPU meter and save. For a shared liquid cooling loop, you can show the same motherboard pump under both meters. WinMon remembers the GPU selection per adapter.
 3. Drag the divider below the meters down to see RPM in Full or Compact. The row shows a dash if the selected channel goes offline.
 
