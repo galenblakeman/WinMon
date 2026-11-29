@@ -21,12 +21,12 @@ public sealed partial class SessionEndCharacterizationTests
     private static readonly FieldInfo DailyWriteField = typeof(MainWindow).GetField("_usageArchiveWrite",
         BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidOperationException("Missing tracked archive write");
 
-    private Action<MonitorSample> DailyRecorder(MainWindow? window = null)
+    private Action<MonitorSample?> DailyRecorder(MainWindow? window = null)
     {
         var root = Path.GetFullPath(_temporaryFolder!) + Path.DirectorySeparatorChar;
         Assert.That(Path.GetFullPath(_store.UsageArchivePath), Does.StartWith(root).IgnoreCase);
         Assert.That(Path.GetFileName(_temporaryFolder), Does.StartWith("WinMon.SessionEnd."));
-        return DailyRecordMethod.CreateDelegate<Action<MonitorSample>>(window ?? _window);
+        return DailyRecordMethod.CreateDelegate<Action<MonitorSample?>>(window ?? _window);
     }
 
     private Task DailyCheckpoint => (Task)DailyWriteField.GetValue(_window)!;
@@ -64,23 +64,35 @@ public sealed partial class SessionEndCharacterizationTests
             try
             {
                 diagnostic.DailyUsageArchive = new UsageArchive(TimeZoneInfo.Utc);
-                Assert.DoesNotThrow(() => DailyRecorder(diagnostic)(null!));
+                Assert.DoesNotThrow(() => DailyRecorder(diagnostic)(null));
                 Assert.That(diagnostic.DailyUsageArchive.Export().Days, Is.Empty);
             }
             finally { CloseOwnedWindow(diagnostic); }
         }
-        else Assert.DoesNotThrow(() => DailyRecorder()(null!));
+        else Assert.DoesNotThrow(() => DailyRecorder()(null));
         Assert.That(File.ReadAllText(_store.UsageArchivePath), Is.EqualTo("owned archive sentinel"));
         Assert.That(File.Exists(_store.UsageArchivePath + ".lock"), Is.False);
     }
 
     [Test]
-    public void DailyUsageWithAnArchivePreservesTheNullSampleExceptionWithoutWriting()
+    public void DailyUsageIgnoresNullWithoutStartingOrDelayingACheckpoint()
     {
         LoadOwnedDailyArchive();
-        Assert.Throws<NullReferenceException>(() => DailyRecorder()(null!));
+        _window.UsageArchiveClock = new UsageClock();
+        var record = DailyRecorder();
+        var previous = DailyCheckpoint;
+
+        record(null);
+        var afterNull = DailyCheckpoint;
+        Complete(afterNull);
+
+        Assert.That(afterNull, Is.SameAs(previous));
         Assert.That(RecordedDailySeconds(), Is.Zero);
         Assert.That(File.Exists(_store.UsageArchivePath), Is.False);
+
+        record(DailySample(DailyStart));
+        Complete(DailyCheckpoint);
+        Assert.That(PersistedDailySeconds(), Is.EqualTo(1));
     }
 
     [TestCase(-1L)]

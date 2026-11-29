@@ -32,9 +32,9 @@ public partial class MainWindow
         }
     }
 
-    private void RecordDailyUsage(MonitorSample sample)
+    private void RecordDailyUsage(MonitorSample? sample)
     {
-        if (_diagnosticMode || _usageArchive is null) return;
+        if (_diagnosticMode || _usageArchive is null || sample is null) return;
         _usageArchive.Add(sample);
         var now = UsageArchiveClock.GetTimestamp();
         if ((_lastUsageArchiveWrite is { } last && UsageArchiveClock.GetElapsedTime(last, now) < TimeSpan.FromMinutes(1)) ||
