@@ -96,9 +96,10 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("Incident saves must participate in the owner's export shutdown tracking.");
         recorder.Update([]);
         await recorder.OpenRecordingAsync(incidentPath);
+        var contributor = recorder.Processes.Items.Count > 0 ? recorder.Processes.Items[0] : null;
         if (recorder.Selection?.Timestamp != comparisonSamples[15].Timestamp || recorder.Metric.SelectedIndex != 4 ||
             !recorder.Source.Text.Contains("history-roundtrip.wmincident", StringComparison.Ordinal) ||
-            recorder.Processes.Items[0].GetType().GetProperty("Name")?.GetValue(recorder.Processes.Items[0]) as string != "incident-download" ||
+            contributor?.GetType().GetProperty("Name")?.GetValue(contributor) as string != "incident-download" ||
             recorder.ComparisonProcesses.Items.Count == 0 || !recorder.SaveButton.IsEnabled)
             throw new InvalidOperationException("Saved incidents must reopen at the selected network observation with actual traffic leaders and comparison data.");
         var loadedSelection = recorder.Selection;
