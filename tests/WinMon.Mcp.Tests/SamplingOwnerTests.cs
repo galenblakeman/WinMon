@@ -60,19 +60,25 @@ public sealed class SamplingOwnerTests
     [Test]
     public async Task RetainsOnlyTheMostRecent120Frames()
     {
-        var source = new Source();
-        await using var owner = new SamplingOwner(() => source, TimeProvider.System, TimeSpan.FromMilliseconds(1));
+        const int published = 125;
+        const int retained = 120;
+        var source = new Source(blockOn: published + 1);
+        await using var owner = new SamplingOwner(() => source, TimeProvider.System, TimeSpan.FromTicks(1));
         await owner.StartAsync(default);
         await using var request = await owner.AcquireAsync(default);
-        await WaitForFrameAsync(owner, frame => frame.Sequence >= 125);
-
-        var frames = owner.ReadAfter(0);
-
-        Assert.Multiple(() =>
+        try
         {
-            Assert.That(frames, Has.Length.EqualTo(120));
-            Assert.That(frames[0].Sequence, Is.EqualTo(frames[^1].Sequence - 119));
-        });
+            await source.Entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            var frames = owner.ReadAfter(0);
+            var expected = Enumerable.Range(published - retained + 1, retained).Select(sequence => (long)sequence);
+            Assert.That(frames.Select(frame => frame.Sequence), Is.EqualTo(expected));
+        }
+        finally
+        {
+            var stop = owner.StopAsync(default);
+            source.Release.TrySetResult();
+            await stop.WaitAsync(TimeSpan.FromSeconds(3));
+        }
     }
 
     [Test]

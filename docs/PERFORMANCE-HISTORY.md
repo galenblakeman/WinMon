@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## MCP retention test cadence (November 28, 2026)
+
+The two retention cases fell from 1.292 to 0.029 seconds of summed test duration in Desktop verification. The performance-history case still publishes through the real sampling owner and supplies each frame on demand. The owner case blocks the next capture after 125 publications and checks all 120 retained sequence numbers. The MCP project passed 1,280 selected cases in focused and full verification, with the same inventory and outcomes as the baseline. Reports are in `artifacts/verify/20261128-232746-199-desktop/`, `20261128-233209-122-desktop/`, and `20261128-234028-398-desktop/`.
+
 ## Sensor worker retries and watchdog clocks (November 28, 2026)
 
 Six retry and recovery cases fell from 3.192 to 0.099 seconds of summed test duration in Desktop verification. The controlled clock checks the 200 ms retry interval and the restart decision at and just after the recovery budget. A cleanup timeout still must use the first timeout as its anchor. The sensor service project passed all 50 cases, including the real-clock watchdog cases. Its Desktop verification step fell from 5.567 to 2.497 seconds. Reports are in `artifacts/verify/20261128-232746-199-desktop/`, `20261128-233052-591-desktop/`, and `20261128-234028-398-desktop/`.

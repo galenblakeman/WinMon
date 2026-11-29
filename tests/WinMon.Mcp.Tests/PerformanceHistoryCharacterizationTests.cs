@@ -295,7 +295,7 @@ public sealed class PerformanceHistoryCharacterizationTests
         internal DiagnosticTools Tools { get; }
         private Harness()
         {
-            Owner = new SamplingOwner(() => _source, _clock, TimeSpan.FromMilliseconds(1));
+            Owner = new SamplingOwner(() => _source, _clock, TimeSpan.FromTicks(1));
             Tools = new DiagnosticTools(Owner);
         }
         internal static async Task<Harness> Create()
