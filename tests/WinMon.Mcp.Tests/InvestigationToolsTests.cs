@@ -273,6 +273,42 @@ public sealed class InvestigationToolsTests
         });
     }
 
+    [Test]
+    public async Task LiveResourceHealthReturnsPartialResultsWhileOneDiskQueryIsStalled()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var pending = new TaskCompletionSource<(double?, DateTimeOffset?, double?)>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var requests = 0;
+        await using var owner = new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
+        var tools = new DiagnosticTools(owner, readVolumeHealth: (_, _) =>
+        {
+            Interlocked.Increment(ref requests);
+            return pending.Task;
+        });
+        try
+        {
+            var c = Json(await tools.GetLiveResourceHealth("C:", false, deadline.Token));
+            var d = Json(await tools.GetLiveResourceHealth("D:", false, deadline.Token));
+            Assert.Multiple(() =>
+            {
+                Assert.That(requests, Is.EqualTo(1));
+                Assert.That(pending.Task.IsCompleted, Is.False);
+                Assert.That(d.GetProperty("data").GetProperty("volume").GetString(), Is.EqualTo("D:"));
+                foreach (var result in new[] { c, d })
+                {
+                    var data = result.GetProperty("data");
+                    Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("partial"));
+                    Assert.That(data.GetProperty("diskLatencyMilliseconds").ValueKind, Is.EqualTo(JsonValueKind.Null));
+                    Assert.That(data.GetProperty("diskTemperatureCelsius").ValueKind, Is.EqualTo(JsonValueKind.Null));
+                    Assert.That(data.GetProperty("cpuPerformanceLimitPercent").GetDouble(), Is.EqualTo(80));
+                    Assert.That(data.GetProperty("gpus")[0].GetProperty("temperatureCelsius").GetDouble(), Is.EqualTo(92));
+                }
+            });
+        }
+        finally { pending.TrySetResult(default); }
+    }
+
     private static SamplingOwner OfflineOwner() =>
         new(() => throw new AssertionException("Saved evidence must not start live sampling"), TimeProvider.System);
 

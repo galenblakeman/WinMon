@@ -11,6 +11,7 @@ namespace WinMon.Mcp;
 internal sealed partial class DiagnosticTools
 {
     private readonly SemaphoreSlim _resourceHealthSlot = new(1, 1);
+    private readonly SemaphoreSlim _volumeHealthSlot = new(1, 1);
     private readonly Func<string, CancellationToken, Task<(double? LatencyMilliseconds, DateTimeOffset? LatencyUtc, double? TemperatureCelsius)>>
         _readVolumeHealth = readVolumeHealth ?? WindowsFrameSource.ReadVolumeHealthAsync;
     private readonly Func<CancellationToken, Task<ISensorTemperatureConnection>> _connectSensors = connectSensors ??
@@ -32,19 +33,20 @@ internal sealed partial class DiagnosticTools
             return Responses.Result(Responses.Envelope(owner, null, null, "busy"));
 
         var selected = volume;
-        var worker = Task.Run(() => ReadResourceHealthAsync(selected, includeSensorService, cancellationToken));
-        _ = worker.ContinueWith(completed =>
+        var worker = Task.Run(async () =>
         {
-            _ = completed.Exception;
-            _resourceHealthSlot.Release();
-        }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            try { return await ReadResourceHealthAsync(selected, includeSensorService, cancellationToken); }
+            finally { _resourceHealthSlot.Release(); }
+        });
+        _ = worker.ContinueWith(completed => _ = completed.Exception, CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         return await worker.WaitAsync(cancellationToken);
     }
 
     private async Task<CallToolResult> ReadResourceHealthAsync(string volume, bool includeSensorService, CancellationToken token)
     {
         await using var request = await owner.AcquireAsync(token);
-        var disk = _readVolumeHealth(volume, token);
+        var disk = ReadDiskHealthAsync(volume, token);
         var cpu = includeSensorService ? ReadCpuSensorsAsync(token) : Task.FromResult(new LiveCpuSensors("notRequested", null));
         await Task.WhenAll(disk, cpu);
         var (latency, latencyUtc, diskTemperature) = await disk;
@@ -73,6 +75,26 @@ internal sealed partial class DiagnosticTools
         return Responses.Result(new DiagnosticResponse(1, observedUtc, status, available > 0 ? "current" : "unavailable",
             frame?.Frame.Full.IntervalSeconds ?? 0, available == 0, 0, frame?.Frame.Error?.ToString(), result,
             (resources?.GpuThermals.Count ?? 0) > gpus.Length, gpus.Length));
+    }
+
+    private async Task<(double? Latency, DateTimeOffset? LatencyUtc, double? Temperature)> ReadDiskHealthAsync(
+        string volume, CancellationToken token)
+    {
+        if (!await _volumeHealthSlot.WaitAsync(0, token)) return default;
+        // A synchronous storage call can outlive the request. Keep its own slot until it returns.
+        var read = Task.Run(async () =>
+        {
+            try { return await _readVolumeHealth(volume, token).ConfigureAwait(false); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
+            {
+                return default;
+            }
+            finally { _volumeHealthSlot.Release(); }
+        });
+        _ = read.ContinueWith(task => _ = task.Exception, CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        try { return await read.WaitAsync(TimeSpan.FromSeconds(3), owner.Clock, token); }
+        catch (TimeoutException) { return default; }
     }
 
     private async Task<LiveCpuSensors> ReadCpuSensorsAsync(CancellationToken token)
