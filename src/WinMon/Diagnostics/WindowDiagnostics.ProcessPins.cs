@@ -181,7 +181,7 @@ internal sealed partial class WindowDiagnostics
         await CaptureVisualAsync(visual, System.IO.Path.Combine(output, "divider-chart-minimum.png"), 1,
             cancellationToken);
         DragDivider(10_000);
-        if (Math.Abs(fixture.ProcessesAreaRow.ActualHeight - fixture.ProcessesAreaRow.MinHeight) > 1 ||
+        if (Math.Abs(fixture.ProcessesAreaRow.ActualHeight - 280) > 1 ||
             fixture.Processes.ProcessScroll.ActualHeight < 108)
             throw new InvalidOperationException(
                 "The divider did not protect the process section and scrolling list minimums.");

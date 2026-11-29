@@ -118,6 +118,8 @@ With the hardware sensor service enabled, choose **Temperature** in the dashboar
 
 [See feature examples](docs/example/README.md#investigate) · [Read the user guide](docs/USER-GUIDE.md)
 
+In Full view, drag the divider under the chart to resize the Activity pane. It can shrink to 280 device-independent pixels while expanded.
+
 ## Command line
 
 Run `WinMon.Cli` for a keyboard-driven monitor with Processes, Services, Connections, Usage and Hardware tabs. Use `snapshot` for a one-time performance report or `hardware` for the inventory shown in desktop Info. Both commands support table and JSON output. The CLI has its own installer and portable ZIP.
