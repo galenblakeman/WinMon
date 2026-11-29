@@ -42,7 +42,7 @@ Memory details show paging reads per second, standby, modified, free/zero memory
 
 ## Download and requirements
 
-**WinMon 5.3.0** adds command-line incident recording, history investigation, and per-app traffic reports. Coding agents can inspect saved incidents, query longer trends, and read live temperatures and disk response times through MCP. The desktop adds custom chart palettes and keeps the selected resource visible in Focus charts. [See the walkthroughs](docs/example/README.md).
+**WinMon 5.3.1** gives each Focus chart its own time range and visible resources. Each view starts with the focused resource and remembers the extra resources you choose. Capture reports label CPU temperature consistently with other temperature readings. [See the walkthroughs](docs/example/README.md).
 
 [Download the latest release](https://github.com/galenblakeman/WinMon/releases/latest), then choose:
 

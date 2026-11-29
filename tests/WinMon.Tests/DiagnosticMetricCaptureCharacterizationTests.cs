@@ -60,7 +60,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(false), TestCase(true)]
     public void MetricCaptureDiagnosticPreservesNullMetricFailureBeforeOpeningAPopup(bool compact)
     {
-        using var fixture = new MetricCaptureDiagnostic(_directory);
+        using var fixture = new MetricCaptureDiagnostic(_directory, showWindow: false);
         var error = Assert.Catch(() => FinishWindowCheck(fixture.Capture(compact, null!)));
         Assert.That(error, compact ? Is.TypeOf<InvalidOperationException>() : Is.TypeOf<NullReferenceException>());
         Assert.That(fixture.Opened, Is.Empty);
@@ -86,7 +86,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase("model-type"), TestCase("keyboard"), TestCase("toggle-model")]
     public void MetricCaptureDiagnosticWorkflowPreservesFullTooltipValidation(string partition)
     {
-        using var fixture = new MetricCaptureDiagnostic(_directory);
+        using var fixture = new MetricCaptureDiagnostic(_directory, showWindow: false);
         var metric = fixture.Window.CpuMetric;
         if (partition == "model-type") metric.ToolTip = new object();
         if (partition == "keyboard") ToolTipService.SetShowsToolTipOnKeyboardFocus(metric.Toggle, false);
@@ -168,7 +168,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly string _output;
         internal MainWindow Window => _ui.Window;
         internal List<ToolTip> Opened { get; } = [];
-        internal MetricCaptureDiagnostic(string directory, string? output = null, bool activate = false)
+        internal MetricCaptureDiagnostic(string directory, string? output = null, bool activate = false,
+            bool showWindow = true)
         {
             _ui = new UpdateUi(directory, true);
             try
@@ -187,6 +188,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Window.Title = "Owned metric capture diagnostic fixture";
                 Window.Width = 1000;
                 Window.Height = 840;
+                if (!showWindow) return;
                 Window.Show();
                 if (activate) Window.Activate();
                 FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);

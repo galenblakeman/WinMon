@@ -1,5 +1,30 @@
 # WinMon performance history
 
+## Feature language and Main stall diagnostics (November 29, 2026)
+
+The focused Feature characterization runs one real English-to-German Settings save and checks language restoration, screenshot output, and report ordering. The dedicated localization test and native Feature and Full smoke still run the complete language sweep. Main retains the real 3.5-second dispatcher stall, cadence limit, and no-gap assertion. It drains queued samples and waits for sufficient recordings, including a publication after the dispatcher resumes, within the original 1.5-second post-stall budget.
+
+In matching focused runs, Feature fell from 12.766 to 9.532 seconds and Main from 16.099 to 15.073 seconds. The all-language test passed in both runs. The same 23 test IDs and outcomes matched, with summed duration falling from 42.630 to 38.294 seconds. The reports are in `artifacts/verify/20261129-152051-612-desktop/` and `20261129-152218-734-desktop/`.
+
+Full Desktop verification passed 11,760 tests with the same IDs and outcomes as the preceding setup-only run. In these full runs, Feature fell from 12.206 to 8.457 seconds and Main from 16.643 to 16.004 seconds. Full smoke produced 252 renders and Feature smoke produced 131. Both wrote all four expected language screenshots, and representative language and post-stall renders were inspected. The report and images are in `artifacts/verify/20261129-152329-882-desktop/`.
+
+Full Store verification passed 11,584 tests. Its report is in `artifacts/verify/20261129-153151-373-store/`.
+
+## Repeated WPF test setup (November 29, 2026)
+
+Profiling real WPF setup in the language and metric fixtures found about 6.34 seconds across 53 calls to show the window and drain the dispatcher. The service toolbar now hosts its real ServicesView directly, and connection-pin searches build only the controls they inspect. Metric cases that fail before a popup opens and selected export cancellation and shutdown cases keep the window hidden. Tests that exercise focus, dialog ownership, capture, or native geometry retain their real windows. Starting the title-bar fixture at its final width measured slower and was dropped.
+
+| Matched focused cases | Cases | Before | After |
+|---|---:|---:|---:|
+| Service toolbar | 57 | 5.945s | 5.283s |
+| Connection-pin search | 14 | 0.777s | 0.147s |
+| Early metric guards | 5 | 1.149s | 0.124s |
+| Export cancellation and shutdown | 6 | 0.687s | 0.363s |
+
+The 82 targeted cases took 8.558 seconds before and 5.917 seconds after. Across the 180 matched results, all names and outcomes matched. The full focused selection took 33.181 seconds before and 35.076 seconds after because the other cases varied between runs. The reports are in `artifacts/verify/20261129-150604-911-desktop/`, `20261129-150755-213-desktop/`, `20261129-151042-510-desktop/`, and `20261129-151110-428-desktop/`.
+
+Full Desktop verification passed 11,760 tests. WinMon.Tests passed 5,707 in 6m 24.747s. The same 82 targeted results took 6.428 seconds and the 180 compared outcomes still matched. The complete workflow fixture took 245.985 seconds across 951 cases. The full report is in `artifacts/verify/20261129-151154-118-desktop/`.
+
 ## Reuse update signing fixtures (November 28, 2026)
 
 The update tests generate one ephemeral 2,048-bit signing key per test assembly and import it into a separate RSA instance for each case. The tests still sign and verify real manifests, and the wrong-key and weak-key cases retain independent keys.

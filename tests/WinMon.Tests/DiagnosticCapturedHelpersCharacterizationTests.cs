@@ -66,7 +66,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void ConnectionPinDiagnosticReturnsNullForAnEmptyVisualTree()
     {
-        using var ui = new UpdateUi(_directory, true);
         var find = ConnectionsScenarioPinFinder(PinOwner());
         var root = new Grid();
         Assert.That(find(root), Is.Null);
@@ -77,7 +76,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase("no-owner"), TestCase("different-pid"), TestCase("different-lifetime")]
     public void ConnectionPinDiagnosticRejectsNonOwnersAndDifferentProcessLifetimes(string partition)
     {
-        using var ui = new UpdateUi(_directory, true);
         var owner = PinOwner();
         var find = ConnectionsScenarioPinFinder(owner);
         var candidateOwner = partition switch
@@ -102,7 +100,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase("same"), TestCase("renamed"), TestCase("hidden"), TestCase("disabled"), TestCase("other-button-name")]
     public void ConnectionPinDiagnosticMatchesIdentityWithoutAddingNameVisibilityOrEnabledRules(string partition)
     {
-        using var ui = new UpdateUi(_directory, true);
         var owner = PinOwner();
         var find = ConnectionsScenarioPinFinder(owner);
         var candidate = new Button
@@ -123,7 +120,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void ConnectionPinDiagnosticKeepsDepthFirstOrderAndFallsBackToTheNextMatchingBranch()
     {
-        using var ui = new UpdateUi(_directory, true);
         var owner = PinOwner();
         var find = ConnectionsScenarioPinFinder(owner);
         var first = new Button { DataContext = PinRow(owner) };
@@ -144,7 +140,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void ConnectionPinDiagnosticPreservesTheOriginalNullTreeFailure()
     {
-        using var ui = new UpdateUi(_directory, true);
         var find = ConnectionsScenarioPinFinder(PinOwner());
         Assert.Throws<ArgumentNullException>(() => find(null!));
     }

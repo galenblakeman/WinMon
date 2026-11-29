@@ -74,7 +74,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Action<IReadOnlyList<Exception>>? verifyErrors = null, Action? onNotice = null, bool showParent = true)
     {
         expectedNotices ??= [];
-        ui.Window.ApplyTheme(false, false);
+        if (showParent || expectedNotices.Length > 0) ui.Window.ApplyTheme(false, false);
         if (showParent && !ui.Window.IsClosing && !ui.Window.IsVisible)
         {
             ui.Window.ShowActivated = false;
@@ -259,7 +259,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             if (condition == "closing-after-save") { ui.Window.IsClosing = true; return true; }
             return condition == "false" ? false : null;
         };
-        InvokeExportWorkflow(ui, operations);
+        InvokeExportWorkflow(ui, operations, showParent: condition == "false");
         Assert.That(operations.Writes, Is.Empty);
         Assert.That(operations.Saves.Count, Is.EqualTo(condition == "closing-after-choice" ? 0 : 1));
     }
@@ -336,7 +336,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             FinishWindowCheck(operations.Entered.Task);
             ui.Window.IsClosing = true;
-        });
+        }, showParent: fail);
         Assert.That(operations.Writes.Count, Is.EqualTo(1));
     }
 

@@ -20,7 +20,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(620), TestCase(900), TestCase(1400), Category("Integration")]
     public void ServiceToolbarDiagnosticAcceptsOriginalResponsiveLayoutsWithoutChangingThem(double width)
     {
-        using var fixture = new ServiceToolbarDiagnostic(_directory, width);
+        using var fixture = new ServiceToolbarDiagnostic(width);
         var before = fixture.Snapshot();
         Assert.DoesNotThrow(() => fixture.Check(fixture.View));
         Assert.That(fixture.Snapshot(), Is.EqualTo(before));
@@ -33,7 +33,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesFilterOrderTolerance(string part, double offset, bool rejected)
     {
-        using var fixture = new ServiceToolbarDiagnostic(_directory);
+        using var fixture = new ServiceToolbarDiagnostic();
         var previous = part == "worker" ? fixture.View.SearchBorder : part == "pinned" ? (FrameworkElement)fixture.View.Workers : fixture.View.PinnedOnlyCheckBox;
         var control = part == "worker" ? fixture.View.Workers : part == "pinned" ? (FrameworkElement)fixture.View.PinnedOnlyCheckBox : fixture.View.StatusFilter;
         fixture.Move(control, fixture.Bounds(previous).Right + offset - fixture.Bounds(control).Left, 0);
@@ -47,7 +47,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesPinMinimumWidthAndContainment(string edge, double value, bool rejected)
     {
-        using var fixture = new ServiceToolbarDiagnostic(_directory);
+        using var fixture = new ServiceToolbarDiagnostic();
         if (edge == "width")
         {
             fixture.Pin.Width = value;
@@ -72,7 +72,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesToolbarBoundsAndOverlapTolerance(string edge, double value, bool rejected)
     {
-        using var fixture = new ServiceToolbarDiagnostic(_directory);
+        using var fixture = new ServiceToolbarDiagnostic();
         var control = edge == "right" ? fixture.View.ServiceFilters : fixture.View.RankingControls;
         var bounds = fixture.Bounds(control);
         if (edge == "left") fixture.Move(control, value - bounds.Left, 0);
@@ -99,7 +99,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesIdentitySummaryAndActionBoundaries(string rule, double value, bool rejected)
     {
-        using var fixture = new ServiceToolbarDiagnostic(_directory);
+        using var fixture = new ServiceToolbarDiagnostic();
         var identity = fixture.View.SelectionIdentity;
         var bounds = fixture.Bounds(identity);
         switch (rule)
@@ -138,7 +138,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test, Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesTheOriginalFailureWhenNoPinIsVisible()
     {
-        using var fixture = new ServiceToolbarDiagnostic(_directory);
+        using var fixture = new ServiceToolbarDiagnostic();
         fixture.Pin.Visibility = Visibility.Collapsed;
         fixture.Flush();
         Assert.That(fixture.Pin.IsVisible, Is.False);
@@ -149,7 +149,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test, Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesTheOriginalDetachedFilterFailure()
     {
-        using var fixture = new ServiceToolbarDiagnostic(_directory);
+        using var fixture = new ServiceToolbarDiagnostic();
         fixture.View.ServiceFilters.Children.Remove(fixture.View.StatusFilter);
         var error = Assert.Throws<InvalidOperationException>(() => fixture.Check(fixture.View));
         Assert.That(error!.Message, Is.EqualTo("The specified Visual is not an ancestor of this Visual."));
@@ -158,24 +158,28 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test, Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesTheOriginalNullViewFailure()
     {
-        using var fixture = new ServiceToolbarDiagnostic(_directory);
+        using var fixture = new ServiceToolbarDiagnostic();
         Assert.Throws<NullReferenceException>(() => fixture.Check(null!));
     }
 
     private sealed class ServiceToolbarDiagnostic : IDisposable
     {
-        private readonly UpdateUi _ui;
+        private readonly Application _application;
+        private readonly bool _addedCaptionStyle;
+        private readonly SynchronizationContext? _context = SynchronizationContext.Current;
         private readonly Window? _window;
         internal ServicesView View { get; }
         internal Button Pin { get; }
         internal Action<ServicesView> Check { get; }
 
-        internal ServiceToolbarDiagnostic(string directory, double width = 1400)
+        internal ServiceToolbarDiagnostic(double width = 1400)
         {
-            _ui = new UpdateUi(directory, true);
+            _application = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            _addedCaptionStyle = !_application.Resources.Contains("CaptionButton");
             try
             {
-                _ui.Window.ApplyTheme(false, false);
+                if (_addedCaptionStyle) _application.Resources["CaptionButton"] = new Style(typeof(Button));
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(_application.Dispatcher));
                 View = new ServicesView();
                 View.ActionRequested += (_, _, _) => throw new AssertionException("Diagnostic geometry must never request a service action.");
                 var group = new ServiceGroup("service:owned", [new("owned", "Owned fixture service", 1, 0, 1)], null, []);
@@ -197,9 +201,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             }
             catch
             {
-                _window?.Close();
-                View?.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-                _ui.Dispose();
+                Dispose();
                 throw;
             }
         }
@@ -238,10 +240,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
         public void Dispose()
         {
-            _window?.Close();
-            View.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            Assert.That(_ui.Window.Session.HasLiveSample, Is.False);
-            _ui.Dispose();
+            try
+            {
+                _window?.Close();
+                View?.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+            }
+            finally
+            {
+                if (_addedCaptionStyle) _application.Resources.Remove("CaptionButton");
+                SynchronizationContext.SetSynchronizationContext(_context);
+            }
         }
     }
 }

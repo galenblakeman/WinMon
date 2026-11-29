@@ -22,11 +22,37 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         typeof(MainWindow).GetField("_preferencesLoaded", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(window, true);
         window.Width = 1400;
+        window.Preferences = window.Preferences with { Language = "en" };
+        window.ApplyLanguage();
         window.UpdateLayout();
         var preferences = window.Preferences;
         var originalWindows = Application.Current.Windows.Cast<Window>().ToArray();
-        scope.Run((output, token) => new WindowDiagnostics(window).CaptureFeatureDiagnosticsAsync(output, token));
-        using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "features.json")));
+        var reportPath = Path.Combine(_directory, "features.json");
+        var observedGerman = false;
+        var observedRestoration = false;
+        var reportWrittenDuringLanguageStage = false;
+        void ObserveLanguage(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+        {
+            if (window.Preferences.Language == "de") observedGerman = true;
+            if (!observedGerman) return;
+            observedRestoration |= window.Preferences.Language != "de";
+            reportWrittenDuringLanguageStage |= File.Exists(reportPath);
+        }
+
+        Strings.Text.PropertyChanged += ObserveLanguage;
+        try
+        {
+            scope.Run((output, token) => new WindowDiagnostics(window)
+                { FeatureDiagnosticLanguages = ["de"] }.CaptureFeatureDiagnosticsAsync(output, token));
+        }
+        finally { Strings.Text.PropertyChanged -= ObserveLanguage; }
+
+        Assert.That(observedGerman, Is.True);
+        Assert.That(observedRestoration, Is.True);
+        Assert.That(reportWrittenDuringLanguageStage, Is.False);
+        Assert.That(Directory.GetFiles(_directory, "live-language-*.png").Select(Path.GetFileName),
+            Is.EqualTo(new[] { "live-language-de.png" }));
+        using var report = JsonDocument.Parse(File.ReadAllText(reportPath));
         foreach (var name in new[] { "HardwareInfo", "PaletteRenders", "ProcessContextMenu", "CsvExportDialog",
                      "HistoricalActionsDisabled", "GroupTerminationOffered", "ThemedProcessDialogs", "ActionDrawer",
                      "SystemCounts", "LanguageSelection", "LiveLanguageSwitching", "RecordingStatePreserved" })

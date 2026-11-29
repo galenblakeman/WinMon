@@ -309,6 +309,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }), cancellationToken);
     }
 
+    internal IReadOnlyList<string>? FeatureDiagnosticLanguages { get; init; }
+
     internal async Task CaptureFeatureDiagnosticsAsync(string output, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(output);
@@ -341,7 +343,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         }
 
         await CaptureUpdateDiagnosticsAsync(output, cancellationToken);
-        await CaptureLanguageSettingsDiagnosticsAsync(output, cancellationToken);
+        await CaptureLanguageSettingsDiagnosticsAsync(output, cancellationToken, FeatureDiagnosticLanguages);
         await File.WriteAllTextAsync(Path.Combine(output, "features.json"),
             JsonSerializer.Serialize(new
             {

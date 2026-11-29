@@ -149,7 +149,8 @@ internal sealed partial class WindowDiagnostics
     // The synthetic diagnostic test publishes through its own session before mirroring into the window.
     internal MonitorSession? DiagnosticRecording { get; init; }
 
-    private async Task WaitForDiagnosticRecordingAsync(int previousCount, CancellationToken cancellationToken)
+    private async Task WaitForDiagnosticRecordingAsync(int previousCount, CancellationToken cancellationToken,
+        TimeSpan? timeout = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (window.Session.History.Samples.Count > previousCount) return;
@@ -161,7 +162,7 @@ internal sealed partial class WindowDiagnostics
         }
 
         recording.LiveSampleRecorded += Observe;
-        try { await advanced.Task.WaitAsync(TimeSpan.FromSeconds(2), cancellationToken); }
+        try { await advanced.Task.WaitAsync(timeout ?? TimeSpan.FromSeconds(2), cancellationToken); }
         catch (TimeoutException) { /* The surrounding check reports the state that did not advance. */ }
         finally { recording.LiveSampleRecorded -= Observe; }
     }
@@ -171,13 +172,16 @@ internal sealed partial class WindowDiagnostics
         // A stalled UI thread must not delay capture: intervals stay on schedule and the chart draws no gap.
         var stallCount = window.Session.History.Samples.Count;
         Thread.Sleep(3500);
-        await Task.Delay(1500, cancellationToken);
+        // Drain the captures queued during the stall, then require a fresh publication as well.
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle, cancellationToken);
+        var minimumCount = Math.Max(stallCount + 4, window.Session.History.Samples.Count + 1);
+        await WaitForDiagnosticRecordingAsync(minimumCount - 1, cancellationToken, TimeSpan.FromMilliseconds(1500));
         var stalled = window.Session.History.Samples.Skip(stallCount - 1).ToArray();
         var longestInterval = stalled
             .Zip(stalled.Skip(1), (a, b) => (b.MonotonicTimestamp - a.MonotonicTimestamp) / (double)Stopwatch.Frequency)
             .DefaultIfEmpty().Max();
-        if (stalled.Length < 5 || longestInterval > 2.5 || stalled.Skip(1).Any(s => s.IsGap))
+        if (window.Session.History.Samples.Count < minimumCount || longestInterval > 2.5 ||
+            stalled.Skip(1).Any(s => s.IsGap))
             throw new InvalidOperationException(
                 $"A UI stall delayed sampling: {stalled.Length - 1} samples, longest interval {longestInterval:0.00}s.");
     }
