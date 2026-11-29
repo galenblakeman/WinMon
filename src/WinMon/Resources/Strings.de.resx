@@ -798,8 +798,8 @@ Gemeldetes Maximum: {3}</value>
   <data name="ResidentWorkingSetIncludingSharedPagesDoesNotSumTo" xml:space="preserve">
     <value>Residenter Arbeitssatz einschließlich geteilter Seiten. Die Summe entspricht nicht dem gesamten belegten physischen Speicher.</value>
   </data>
-  <data name="ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk" xml:space="preserve">
-    <value>Farben: CPU, Speicher, primärer Datenträger, Netzwerk, GPU, zweiter Datenträger. Hoher Kontrast nutzt Windows-Farben.</value>
+  <data name="PaletteSwatchOrder" xml:space="preserve">
+    <value>Farben in dieser Reihenfolge: CPU, Speicher, Datenträger 1, Datenträger 2, Netzwerk, GPU, Temperatur. Hoher Kontrast nutzt Windows-Farben.</value>
   </data>
   <data name="RestoreTheDefaultShortcut" xml:space="preserve">
     <value>Standardkürzel wiederherstellen</value>
@@ -2295,7 +2295,6 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>Ziehen Sie den Trenner nach oben oder unten, um Messdetails auszublenden oder einzublenden. Verwenden Sie bei fokussiertem Trenner die Pfeiltasten nach oben oder unten.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>Prozesse</value></data>
   <data name="SettingsRecentHistory" xml:space="preserve"><value>Letzter Verlauf</value></data>
-  <data name="SettingsCharts" xml:space="preserve"><value>Diagramme</value></data>
   <data name="SettingsGauges" xml:space="preserve"><value>Anzeigen</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Anzeigestil</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Prozessverkehr</value></data>
@@ -2314,6 +2313,8 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="PaletteCustom" xml:space="preserve">
     <value>Benutzerdefiniert</value>
   </data>
+  <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>Design und Diagramme</value></data>
+  <data name="PaletteDiskNumber" xml:space="preserve"><value>Datenträger #{0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
     <value>Benutzerdefinierte Palette</value>
   </data>

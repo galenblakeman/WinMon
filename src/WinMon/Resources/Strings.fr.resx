@@ -798,8 +798,8 @@ Maximum déclaré : {3}</value>
   <data name="ResidentWorkingSetIncludingSharedPagesDoesNotSumTo" xml:space="preserve">
     <value>Jeu de travail résident, pages partagées incluses. La somme ne correspond pas à la mémoire physique totale utilisée.</value>
   </data>
-  <data name="ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk" xml:space="preserve">
-    <value>Couleurs : CPU, mémoire, disque principal, réseau, GPU, second disque. Le contraste élevé utilise les couleurs Windows.</value>
+  <data name="PaletteSwatchOrder" xml:space="preserve">
+    <value>Ordre des couleurs : CPU, mémoire, disque 1, disque 2, réseau, GPU, température. Le contraste élevé utilise les couleurs Windows.</value>
   </data>
   <data name="RestoreTheDefaultShortcut" xml:space="preserve">
     <value>Rétablir le raccourci par défaut</value>
@@ -2295,7 +2295,6 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>Faites glisser le séparateur vers le haut ou le bas pour masquer ou afficher les détails. Lorsque le séparateur a le focus, utilisez les flèches haut ou bas.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>Processus</value></data>
   <data name="SettingsRecentHistory" xml:space="preserve"><value>Historique récent</value></data>
-  <data name="SettingsCharts" xml:space="preserve"><value>Graphiques</value></data>
   <data name="SettingsGauges" xml:space="preserve"><value>Jauges</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Style des jauges</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Trafic par processus</value></data>
@@ -2314,6 +2313,8 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="PaletteCustom" xml:space="preserve">
     <value>Personnalisée</value>
   </data>
+  <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>Thème et graphiques</value></data>
+  <data name="PaletteDiskNumber" xml:space="preserve"><value>Disque n° {0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
     <value>Palette personnalisée</value>
   </data>

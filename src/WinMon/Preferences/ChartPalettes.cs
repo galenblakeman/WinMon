@@ -10,6 +10,10 @@ internal static class ChartPalettes
 {
     internal const string Custom = "Custom";
 
+    // Keep the disks together in Settings while preserving the chart resource indices.
+    internal static T[] InDisplayOrder<T>(IReadOnlyList<T> colors) =>
+        [colors[0], colors[1], colors[2], colors[5], colors[3], colors[4], colors[6]];
+
     internal static string DisplayName(string name)
     {
         return name == Custom ? Strings.PaletteCustom : Normalize(name) switch

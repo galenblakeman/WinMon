@@ -336,7 +336,7 @@ public sealed partial class SettingsWindow : Window
             UpdatePalettePreviews();
             UpdateAppearancePreview();
         };
-        _paletteSelector.ToolTip = Strings.ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk;
+        _paletteSelector.ToolTip = Strings.PaletteSwatchOrder;
         _gaugeSelector = CreateSelector([], "");
         _gaugeSelector.ItemsSource = new[]
         {
@@ -1043,28 +1043,22 @@ public sealed partial class SettingsWindow : Window
     {
         var page = Page(Strings.Appearance);
         page.Margin = new Thickness(26, 4, 26, 4);
-        var general = new StackPanel();
-        general.Children.Add(Field(Strings.Theme, _themeSelector));
-        ResetChartPreferencesButton.Content = Strings.ResetChartPreferences;
-        ResetChartPreferencesButton.ToolTip = Strings.ChartPreferencesNote;
-        ToolTipService.SetShowOnDisabled(ResetChartPreferencesButton, true);
-        AutomationProperties.SetHelpText(ResetChartPreferencesButton, Strings.ChartPreferencesNote);
-        ResetChartPreferencesButton.Click += (_, _) =>
+        var themeAndCharts = new StackPanel();
+        foreach (var (label, selector) in new[]
+                 {
+                     (Strings.Theme, _themeSelector), (Strings.ChartPalette, _paletteSelector),
+                     (Strings.TemperatureUnit, _temperatureUnitSelector)
+                 })
         {
-            ResetChartPreferencesRequested = true;
-            ResetChartPreferencesButton.IsEnabled = false;
-        };
-        var charts = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
-        DockPanel.SetDock(ResetChartPreferencesButton, Dock.Right);
-        charts.Children.Add(ResetChartPreferencesButton);
-        charts.Children.Add(CreateHeading(Strings.SettingsCharts, true));
-        general.Children.Add(charts);
-        general.Children.Add(DeviceField(Strings.ChartPalette, _paletteSelector));
-        general.Children.Add(CreateHeading(Strings.SettingsGauges));
-        general.Children.Add(Field(Strings.SettingsGaugeStyle, _gaugeSelector));
-        general.Children.Add(Field(Strings.GaugePeakWindow, _gaugePeakWindowSelector));
-        general.Children.Add(Field(Strings.TemperatureUnit, _temperatureUnitSelector));
-        page.Children.Add(CreateAppearanceTabs(general));
+            var field = Field(label, selector);
+            field.ColumnDefinitions[1].Width = new GridLength(2, GridUnitType.Star);
+            themeAndCharts.Children.Add(field);
+        }
+
+        var gauges = new StackPanel();
+        gauges.Children.Add(Field(Strings.SettingsGaugeStyle, _gaugeSelector));
+        gauges.Children.Add(Field(Strings.GaugePeakWindow, _gaugePeakWindowSelector));
+        page.Children.Add(CreateAppearanceTabs(themeAndCharts, gauges));
         return page;
     }
 

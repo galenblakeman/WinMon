@@ -798,8 +798,8 @@ Máximo declarado: {3}</value>
   <data name="ResidentWorkingSetIncludingSharedPagesDoesNotSumTo" xml:space="preserve">
     <value>Conjunto de trabajo residente con páginas compartidas. Su suma no equivale a la memoria física total usada.</value>
   </data>
-  <data name="ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk" xml:space="preserve">
-    <value>Colores: CPU, memoria, disco principal, red, GPU y segundo disco. El contraste alto usa colores de Windows.</value>
+  <data name="PaletteSwatchOrder" xml:space="preserve">
+    <value>Orden de los colores: CPU, memoria, disco 1, disco 2, red, GPU y temperatura. El contraste alto usa colores de Windows.</value>
   </data>
   <data name="RestoreTheDefaultShortcut" xml:space="preserve">
     <value>Restaurar el atajo predeterminado</value>
@@ -2295,7 +2295,6 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>Arrastra el separador hacia arriba o abajo para ocultar o mostrar los detalles. Con el separador enfocado, usa las flechas arriba o abajo.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>Procesos</value></data>
   <data name="SettingsRecentHistory" xml:space="preserve"><value>Historial reciente</value></data>
-  <data name="SettingsCharts" xml:space="preserve"><value>Gráficos</value></data>
   <data name="SettingsGauges" xml:space="preserve"><value>Indicadores</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Estilo de indicador</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Tráfico por proceso</value></data>
@@ -2314,6 +2313,8 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="PaletteCustom" xml:space="preserve">
     <value>Personalizada</value>
   </data>
+  <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>Tema y gráficos</value></data>
+  <data name="PaletteDiskNumber" xml:space="preserve"><value>Disco n.º {0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
     <value>Paleta personalizada</value>
   </data>

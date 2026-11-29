@@ -20,6 +20,7 @@
                 <RowDefinition x:Name="ChartRow" Height="104" />
             </Grid.RowDefinitions>
             <UniformGrid
+                x:Name="GaugeGrid"
                 Background="{DynamicResource SectionHeaderSurface}"
                 Columns="3"
                 Rows="2">

@@ -145,8 +145,10 @@ public sealed class SettingsLayoutTests
         {
             var general = Descendants(window).ToArray();
             window.ShowSection(SettingsSection.Appearance);
-            var appearance = Descendants((TabItem)window.AppearanceTabs.Items[0]).ToArray();
-            var palette = Descendants((TabItem)window.AppearanceTabs.Items[1]).ToArray();
+            var appearanceTab = (TabItem)window.AppearanceTabs.Items[0];
+            var appearance = Descendants(appearanceTab).ToArray();
+            var gauges = Descendants((TabItem)window.AppearanceTabs.Items[1]).ToArray();
+            var palette = Descendants((TabItem)window.AppearanceTabs.Items[2]).ToArray();
             window.ShowSection(SettingsSection.Monitoring);
             window.GaugePeakWindowSelector.SelectedIndex = 2;
             var pendingPeakWindow = window.GaugePeakWindowSelector.SelectedItem;
@@ -175,16 +177,23 @@ public sealed class SettingsLayoutTests
                 Assert.That(appearance, Does.Not.Contain(window.StartupViewSelector));
                 Assert.That(appearance, Does.Contain(window.ThemeSelector));
                 Assert.That(appearance, Does.Contain(window.PaletteSelector));
+                Assert.That(Grid.GetRow(window.PaletteSelector),
+                    Is.EqualTo(Grid.GetRow(AutomationProperties.GetLabeledBy(window.PaletteSelector))));
                 Assert.That(appearance, Does.Contain(window.PaletteFocusPreview));
                 Assert.That(appearance, Does.Not.Contain(window.CustomPaletteEditor));
                 Assert.That(palette, Does.Not.Contain(window.PaletteSelector));
                 Assert.That(palette, Does.Not.Contain(window.PaletteFocusPreview));
                 Assert.That(palette, Does.Contain(window.CustomPaletteEditor));
                 Assert.That(palette, Does.Not.Contain(window.ThemeSelector));
-                Assert.That(appearance, Does.Contain(window.GaugeSelector));
-                Assert.That(appearance, Does.Contain(window.GaugePeakWindowSelector));
+                Assert.That(appearance, Does.Not.Contain(window.GaugeSelector));
+                Assert.That(appearance, Does.Not.Contain(window.GaugePeakWindowSelector));
+                Assert.That(gauges, Does.Contain(window.GaugeSelector));
+                Assert.That(gauges, Does.Contain(window.GaugePeakWindowSelector));
+                Assert.That(gauges, Does.Not.Contain(window.TemperatureUnitSelector));
+                Assert.That(gauges, Does.Not.Contain(window.PaletteSelector));
                 Assert.That(appearance, Does.Contain(window.TemperatureUnitSelector));
-                Assert.That(appearance, Does.Contain(window.ResetChartPreferencesButton));
+                Assert.That(((StackPanel)appearanceTab.Content).Children.Cast<UIElement>().Last(),
+                    Is.SameAs(window.ResetChartPreferencesButton));
                 Assert.That(monitoring, Does.Not.Contain(window.GaugePeakWindowSelector));
                 Assert.That(monitoring, Does.Not.Contain(window.TemperatureUnitSelector));
                 Assert.That(monitoring, Does.Not.Contain(window.ResetChartPreferencesButton));
@@ -370,13 +379,17 @@ public sealed class SettingsLayoutTests
     }
 
     [Test]
-    public void AppearancePreview_CombinesUnsavedThemePaletteAndGaugeChoices()
+    public void AppearancePreview_UsesDraftChoicesOnBothTabs()
     {
         var window = Settings(new MonitorPreferences
             { Theme = "Porcelain", ChartPalette = "Ocean", GaugeStyle = GaugeStyle.Needle });
         try
         {
             var preview = window.CombinedPreview;
+            window.ShowSection(SettingsSection.Appearance);
+            Assert.That(preview.ChartPreview.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(preview.GaugeGrid.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(preview.ChartRow.Height.Value, Is.EqualTo(300));
             var appMemoryBrush = Application.Current?.Resources["MemoryAccent"];
             Assert.That(preview.GaugePreview.GaugeStyle, Is.EqualTo(GaugeStyle.Needle));
             Assert.That(preview.ChartPreview.ShowGrid, Is.True);
@@ -398,11 +411,18 @@ public sealed class SettingsLayoutTests
 
             window.ThemeSelector.SelectedValue = "Gunmetal";
             window.PaletteSelector.SelectedValue = "Classic";
+            window.AppearanceTabs.SelectedIndex = 1;
             window.GaugeSelector.SelectedValue = GaugeStyle.BottomBar;
+            Assert.That(preview.ChartPreview.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(preview.GaugeGrid.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(preview.GaugePreview.GaugeStyle, Is.EqualTo(GaugeStyle.BottomBar));
+            window.AppearanceTabs.SelectedIndex = 0;
 
             Assert.Multiple(() =>
             {
                 Assert.That(preview.GaugePreview.GaugeStyle, Is.EqualTo(GaugeStyle.BottomBar));
+                Assert.That(preview.ChartPreview.Visibility, Is.EqualTo(Visibility.Visible));
+                Assert.That(preview.GaugeGrid.Visibility, Is.EqualTo(Visibility.Collapsed));
                 if (Application.Current is not null)
                     Assert.That(Application.Current.Resources["MemoryAccent"], Is.SameAs(appMemoryBrush),
                         "The unsaved preview must not recolor the main window.");
@@ -445,12 +465,21 @@ public sealed class SettingsLayoutTests
             Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Overlay));
             await window.SaveAsync();
             Assert.That(window.Result, Is.Null);
-            Assert.That(window.AppearanceTabs.SelectedIndex, Is.EqualTo(1));
+            Assert.That(window.AppearanceTabs.SelectedIndex, Is.EqualTo(2));
             Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Overlay));
             Assert.That(editor.Palette, Is.EqualTo(original));
             Assert.That(AutomationProperties.GetHelpText(field), Is.EqualTo(Strings.PaletteHexError));
 
+            var firstDisk = editor.ColorField(2)!;
+            var secondDisk = editor.ColorField(3)!;
+            Assert.That((AutomationProperties.GetLabeledBy(firstDisk) as TextBlock)?.Text,
+                Is.EqualTo(Strings.Format(Strings.PaletteDiskNumber, 1)));
+            Assert.That((AutomationProperties.GetLabeledBy(secondDisk) as TextBlock)?.Text,
+                Is.EqualTo(Strings.Format(Strings.PaletteDiskNumber, 2)));
+            secondDisk.SetCurrentValue(TextBox.TextProperty, "#7853AB");
             field.SetCurrentValue(TextBox.TextProperty, "#123abc");
+            var edited = original with { SecondDisk = "#7853AB", Temperature = "#123ABC" };
+            Assert.That(editor.Palette, Is.EqualTo(edited));
             Assert.That(window.PaletteSelector.SelectedValue, Is.EqualTo("Ocean"));
             window.AppearanceTabs.SelectedIndex = 0;
             window.PaletteSelector.SelectedValue = "Custom";
@@ -463,7 +492,7 @@ public sealed class SettingsLayoutTests
             {
                 var brush = (SolidColorBrush)window.CombinedPreview.Resources["TemperatureOverlayAccent"];
                 var expected = ChartPalettes.TemperatureOverlayColor("Custom", true, ThemeFinishes.For("Porcelain"),
-                    original with { Temperature = "#123ABC" });
+                    edited);
                 Assert.That(brush.Color, Is.EqualTo((Color)ColorConverter.ConvertFromString(expected)));
             }
 
@@ -474,7 +503,7 @@ public sealed class SettingsLayoutTests
                 ChartPalette = "Classic", CustomPalette = editor.Palette
             }, resetChartPreferences: true);
             Assert.That(saved.ChartPalette, Is.EqualTo("Classic"));
-            Assert.That(saved.CustomPalette, Is.EqualTo(original with { Temperature = "#123ABC" }));
+            Assert.That(saved.CustomPalette, Is.EqualTo(edited));
             Assert.That(window.Result, Is.Null);
         }
         finally

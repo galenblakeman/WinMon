@@ -798,8 +798,8 @@ Windows からモジュールの詳細を取得できません。</value>
   <data name="ResidentWorkingSetIncludingSharedPagesDoesNotSumTo" xml:space="preserve">
     <value>共有ページを含む常駐ワーキングセットです。合計は物理メモリの総使用量と一致しません。</value>
   </data>
-  <data name="ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk" xml:space="preserve">
-    <value>リソースの色: CPU、メモリ、プライマリディスク、ネットワーク、GPU、セカンダリディスク。ハイコントラストでは Windows の色を使用します。</value>
+  <data name="PaletteSwatchOrder" xml:space="preserve">
+    <value>色の順序: CPU、メモリ、ディスク 1、ディスク 2、ネットワーク、GPU、温度。ハイコントラストでは Windows の色を使用します。</value>
   </data>
   <data name="RestoreTheDefaultShortcut" xml:space="preserve">
     <value>既定のショートカットに戻す</value>
@@ -2283,7 +2283,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>仕切りを上下にドラッグすると、メーターの詳細を表示または非表示にできます。仕切りにフォーカスがあるときは上下の矢印キーを使えます。</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>プロセス</value></data>
   <data name="SettingsRecentHistory" xml:space="preserve"><value>最近の履歴</value></data>
-  <data name="SettingsCharts" xml:space="preserve"><value>グラフ</value></data>
   <data name="SettingsGauges" xml:space="preserve"><value>メーター</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>メーターのスタイル</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>プロセス別通信</value></data>
@@ -2302,6 +2301,8 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="PaletteCustom" xml:space="preserve">
     <value>カスタム</value>
   </data>
+  <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>テーマとグラフ</value></data>
+  <data name="PaletteDiskNumber" xml:space="preserve"><value>ディスク #{0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
     <value>カスタムパレット</value>
   </data>

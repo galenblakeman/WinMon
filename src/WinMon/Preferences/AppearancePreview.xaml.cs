@@ -41,7 +41,8 @@ public sealed partial class AppearancePreview : UserControl
     }
 
     internal void Update(string theme, string palette, GaugeStyle style, CustomChartPalette? custom = null,
-        bool cpuFocus = false, TemperatureUnit unit = TemperatureUnit.Celsius)
+        bool cpuFocus = false, TemperatureUnit unit = TemperatureUnit.Celsius, bool showChart = true,
+        bool showGauges = true)
     {
         var finish = ThemeFinishes.IsFinish(theme) ? ThemeFinishes.For(theme) : null;
         var light = theme == "Light" || (theme == "System" && MainWindow.IsSystemLight()) ||
@@ -73,9 +74,12 @@ public sealed partial class AppearancePreview : UserControl
         }
 
         Chart.UseSeriesPatterns = palette == "Colorblind";
-        Chart.VisibleMetrics = cpuFocus ? 1 : palette == ChartPalettes.Custom ? 63 : 31;
+        Chart.VisibleMetrics = cpuFocus && showGauges ? 1 : palette == ChartPalettes.Custom ? 63 : 31;
         Chart.UseSparseTimeLabels = cpuFocus;
-        ChartRow.Height = new GridLength(cpuFocus ? 132 : 104);
+        GaugeGrid.Visibility = showGauges ? Visibility.Visible : Visibility.Collapsed;
+        Chart.Visibility = showChart ? Visibility.Visible : Visibility.Collapsed;
+        Chart.Margin = new Thickness(0, showGauges ? 6 : 0, 0, 0);
+        ChartRow.Height = new GridLength(showChart ? (showGauges ? (cpuFocus ? 132 : 104) : 300) : 0);
         Chart.TemperatureUnit = unit;
         var chartType = cpuFocus ? ResourceChartType.Focus : ResourceChartType.Overlay;
         if (Chart.ChartType != chartType)

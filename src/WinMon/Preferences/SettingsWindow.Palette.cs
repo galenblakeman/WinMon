@@ -17,6 +17,7 @@ public sealed partial class SettingsWindow
     private readonly ObservableCollection<PaletteChoice> _paletteChoices;
     private PaletteChoice? _customPaletteChoice;
     private readonly TabControl _appearanceTabs = new();
+    private readonly TabItem _gaugesTab = new();
     private readonly TabItem _customPaletteTab = new();
     private bool _customPaletteDraftInitialized;
 
@@ -30,7 +31,7 @@ public sealed partial class SettingsWindow
         _appearanceTabs.SelectedItem = _customPaletteTab;
     }
 
-    private TabControl CreateAppearanceTabs(StackPanel general)
+    private TabControl CreateAppearanceTabs(StackPanel themeAndCharts, StackPanel gauges)
     {
         var resources = new ResourceDictionary
         {
@@ -38,17 +39,46 @@ public sealed partial class SettingsWindow
         };
         _appearanceTabs.Style = (Style)resources["SettingsTabs"];
         AutomationProperties.SetName(_appearanceTabs, Strings.Appearance);
-        general.Children.Add(_paletteFocusPreview);
-        general.Children.Add(new PreviewHost { Child = _appearancePreview, Margin = new Thickness(0, 8, 0, 4) });
+        var chartsPreview = new PreviewHost { Child = _appearancePreview, Margin = new Thickness(0, 8, 0, 4) };
+        var gaugesPreview = new PreviewHost { Margin = chartsPreview.Margin };
+        themeAndCharts.Children.Add(_paletteFocusPreview);
+        themeAndCharts.Children.Add(chartsPreview);
+        ResetChartPreferencesButton.Content = Strings.ResetChartPreferences;
+        ResetChartPreferencesButton.HorizontalAlignment = HorizontalAlignment.Right;
+        ResetChartPreferencesButton.Margin = new Thickness(0, 6, 0, 0);
+        ResetChartPreferencesButton.ToolTip = Strings.ChartPreferencesNote;
+        ToolTipService.SetShowOnDisabled(ResetChartPreferencesButton, true);
+        AutomationProperties.SetHelpText(ResetChartPreferencesButton, Strings.ChartPreferencesNote);
+        ResetChartPreferencesButton.Click += (_, _) =>
+        {
+            ResetChartPreferencesRequested = true;
+            ResetChartPreferencesButton.IsEnabled = false;
+        };
+        themeAndCharts.Children.Add(ResetChartPreferencesButton);
+        gauges.Children.Add(gaugesPreview);
+        _gaugesTab.Header = Strings.SettingsGauges;
+        _gaugesTab.Content = gauges;
         _customPaletteTab.Header = Strings.PaletteCustomTab;
         _customPaletteTab.Content = _customPaletteEditor;
-        _appearanceTabs.Items.Add(new TabItem { Header = Strings.SettingsGeneral, Content = general });
+        _appearanceTabs.Items.Add(new TabItem { Header = Strings.AppearanceThemeAndCharts, Content = themeAndCharts });
+        _appearanceTabs.Items.Add(_gaugesTab);
         _appearanceTabs.Items.Add(_customPaletteTab);
         _appearanceTabs.SelectedIndex = 0;
         _appearanceTabs.SelectionChanged += (_, e) =>
         {
             if (!ReferenceEquals(e.Source, _appearanceTabs)) return;
-            if (ReferenceEquals(_appearanceTabs.SelectedItem, _customPaletteTab) && !_customPaletteDraftInitialized)
+            if (!ReferenceEquals(_appearanceTabs.SelectedItem, _customPaletteTab))
+            {
+                var target = ReferenceEquals(_appearanceTabs.SelectedItem, _gaugesTab) ? gaugesPreview : chartsPreview;
+                if (target.Child is null)
+                {
+                    chartsPreview.Child = null;
+                    gaugesPreview.Child = null;
+                    target.Child = _appearancePreview;
+                }
+                UpdateAppearancePreview();
+            }
+            else if (!_customPaletteDraftInitialized)
             {
                 var (light, finish) = PaletteAppearance();
                 _customPaletteEditor.SetPalette(ChartPalettes.Copy(_paletteSelector.SelectedValue as string, light));
@@ -114,9 +144,11 @@ public sealed partial class SettingsWindow
     {
         var palette = _paletteSelector.SelectedValue as string ?? "Classic";
         var unit = _temperatureUnitSelector.SelectedValue as TemperatureUnit? ?? TemperatureUnit.Celsius;
+        var showGauges = ReferenceEquals(_appearanceTabs.SelectedItem, _gaugesTab);
         _appearancePreview.Update(_themeSelector.SelectedValue as string ?? "Dark", palette, SelectedGaugeStyle,
             palette == ChartPalettes.Custom ? _customPaletteEditor.Palette : null,
-            palette == ChartPalettes.Custom && _paletteFocusPreview.IsChecked == true, unit);
+            !showGauges && palette == ChartPalettes.Custom && _paletteFocusPreview.IsChecked == true, unit,
+            showChart: !showGauges, showGauges: showGauges);
     }
 
     private void UpdatePaletteSelection()

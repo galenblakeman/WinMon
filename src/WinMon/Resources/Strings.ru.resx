@@ -798,8 +798,8 @@ GPU {11} · {12}
   <data name="ResidentWorkingSetIncludingSharedPagesDoesNotSumTo" xml:space="preserve">
     <value>Резидентный рабочий набор, включая общие страницы. Сумма не равна общему использованию физической памяти.</value>
   </data>
-  <data name="ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk" xml:space="preserve">
-    <value>Цвета ресурсов: CPU, память, основной диск, сеть, GPU, второй диск. Высокая контрастность использует цвета Windows.</value>
+  <data name="PaletteSwatchOrder" xml:space="preserve">
+    <value>Порядок цветов: CPU, память, диск 1, диск 2, сеть, GPU, температура. Высокая контрастность использует цвета Windows.</value>
   </data>
   <data name="RestoreTheDefaultShortcut" xml:space="preserve">
     <value>Восстановить сочетание по умолчанию</value>
@@ -2283,7 +2283,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>Перетащите разделитель вверх или вниз, чтобы скрыть или показать подробности. Когда разделитель в фокусе, используйте клавиши со стрелками вверх или вниз.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>Процессы</value></data>
   <data name="SettingsRecentHistory" xml:space="preserve"><value>Недавняя история</value></data>
-  <data name="SettingsCharts" xml:space="preserve"><value>Графики</value></data>
   <data name="SettingsGauges" xml:space="preserve"><value>Индикаторы</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Стиль индикаторов</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Трафик процессов</value></data>
@@ -2302,6 +2301,8 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="PaletteCustom" xml:space="preserve">
     <value>Пользовательская</value>
   </data>
+  <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>Тема и графики</value></data>
+  <data name="PaletteDiskNumber" xml:space="preserve"><value>Диск № {0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
     <value>Пользовательская палитра</value>
   </data>

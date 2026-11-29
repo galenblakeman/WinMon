@@ -798,8 +798,8 @@ Zgłoszone maksimum: {3}</value>
   <data name="ResidentWorkingSetIncludingSharedPagesDoesNotSumTo" xml:space="preserve">
     <value>Rezydentny zestaw roboczy ze stronami współdzielonymi. Suma nie odpowiada całkowitemu użyciu pamięci fizycznej.</value>
   </data>
-  <data name="ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk" xml:space="preserve">
-    <value>Kolory: CPU, pamięć, dysk główny, sieć, GPU, drugi dysk. Wysoki kontrast używa kolorów Windows.</value>
+  <data name="PaletteSwatchOrder" xml:space="preserve">
+    <value>Kolejność kolorów: CPU, pamięć, dysk 1, dysk 2, sieć, GPU, temperatura. Wysoki kontrast używa kolorów Windows.</value>
   </data>
   <data name="RestoreTheDefaultShortcut" xml:space="preserve">
     <value>Przywróć domyślny skrót</value>
@@ -2283,7 +2283,6 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>Przeciągnij separator w górę lub w dół, aby ukryć lub pokazać szczegóły mierników. Gdy separator ma fokus, użyj klawiszy strzałek w górę lub w dół.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>Procesy</value></data>
   <data name="SettingsRecentHistory" xml:space="preserve"><value>Ostatnia historia</value></data>
-  <data name="SettingsCharts" xml:space="preserve"><value>Wykresy</value></data>
   <data name="SettingsGauges" xml:space="preserve"><value>Wskaźniki</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Styl wskaźników</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Ruch procesów</value></data>
@@ -2302,6 +2301,8 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="PaletteCustom" xml:space="preserve">
     <value>Niestandardowa</value>
   </data>
+  <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>Motyw i wykresy</value></data>
+  <data name="PaletteDiskNumber" xml:space="preserve"><value>Dysk nr {0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
     <value>Paleta niestandardowa</value>
   </data>

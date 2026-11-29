@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using MonCore.Monitoring;
@@ -466,13 +467,35 @@ internal sealed partial class WindowDiagnostics
             settings.PaletteFocusPreview.IsChecked = true;
             if (settings.PaletteSelector.SelectedValue is not ChartPalettes.Custom ||
                 editor.Palette.Temperature != "#FFFFFF" ||
+                settings.CombinedPreview.GaugeGrid.Visibility != Visibility.Collapsed ||
                 settings.CombinedPreview.ChartPreview.TemperatureAxis == (0, 150))
                 throw new InvalidOperationException("Settings did not update the Custom palette and Focus preview.");
 
             await CaptureVisualAsync((FrameworkElement)settings.Content,
-                Path.Combine(output, "settings-appearance-general-palette.png"), 1, cancellationToken);
+                Path.Combine(output, "settings-appearance-theme-and-charts.png"), 1, cancellationToken);
             await CaptureVisualAsync(settings.CombinedPreview, Path.Combine(output, "settings-custom-palette-focus.png"),
                 1, cancellationToken);
+
+            var selector = settings.PaletteSelector;
+            selector.IsDropDownOpen = true;
+            try
+            {
+                if (selector.Template.FindName("PART_Popup", selector) is Popup { Child: FrameworkElement dropdown })
+                    await CaptureVisualAsync(dropdown, Path.Combine(output, "settings-palette-dropdown.png"),
+                        1, cancellationToken);
+            }
+            finally
+            {
+                selector.IsDropDownOpen = false;
+            }
+
+            settings.AppearanceTabs.SelectedIndex = 1;
+            if (settings.CombinedPreview.ChartPreview.Visibility != Visibility.Collapsed ||
+                settings.CombinedPreview.GaugeGrid.Visibility != Visibility.Visible ||
+                settings.GaugePreview.GaugeStyle != GaugeStyle.Needle)
+                throw new InvalidOperationException("The Gauges tab did not show the gauge-only preview.");
+            await CaptureVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "settings-appearance-gauges.png"), 1, cancellationToken);
         }
         finally
         {

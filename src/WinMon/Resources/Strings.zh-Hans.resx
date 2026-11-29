@@ -798,8 +798,8 @@ GPU 利用率 0–{1:0.0}%</value>
   <data name="ResidentWorkingSetIncludingSharedPagesDoesNotSumTo" xml:space="preserve">
     <value>驻留工作集，包含共享页。不能相加得到已用物理内存总量。</value>
   </data>
-  <data name="ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk" xml:space="preserve">
-    <value>资源颜色：CPU、内存、主磁盘、网络、GPU、第二磁盘。高对比度使用 Windows 颜色。</value>
+  <data name="PaletteSwatchOrder" xml:space="preserve">
+    <value>颜色顺序：CPU、内存、磁盘 1、磁盘 2、网络、GPU、温度。高对比度使用 Windows 颜色。</value>
   </data>
   <data name="RestoreTheDefaultShortcut" xml:space="preserve">
     <value>恢复默认快捷键</value>
@@ -2283,7 +2283,6 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>向上或向下拖动分隔条可隐藏或显示仪表详情。分隔条获得焦点后，可使用向上或向下箭头键。</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>进程</value></data>
   <data name="SettingsRecentHistory" xml:space="preserve"><value>近期记录</value></data>
-  <data name="SettingsCharts" xml:space="preserve"><value>图表</value></data>
   <data name="SettingsGauges" xml:space="preserve"><value>仪表</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>仪表样式</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>进程流量</value></data>
@@ -2302,6 +2301,8 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="PaletteCustom" xml:space="preserve">
     <value>自定义</value>
   </data>
+  <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>主题和图表</value></data>
+  <data name="PaletteDiskNumber" xml:space="preserve"><value>磁盘 #{0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
     <value>自定义配色</value>
   </data>

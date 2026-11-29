@@ -798,8 +798,8 @@ Windows에서 모듈 세부 정보를 가져올 수 없습니다.</value>
   <data name="ResidentWorkingSetIncludingSharedPagesDoesNotSumTo" xml:space="preserve">
     <value>공유 페이지를 포함한 상주 작업 집합입니다. 합계는 전체 물리 메모리 사용량과 일치하지 않습니다.</value>
   </data>
-  <data name="ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk" xml:space="preserve">
-    <value>리소스 색상: CPU, 메모리, 기본 디스크, 네트워크, GPU, 보조 디스크. 고대비에서는 Windows 색상을 사용합니다.</value>
+  <data name="PaletteSwatchOrder" xml:space="preserve">
+    <value>색상 순서: CPU, 메모리, 디스크 1, 디스크 2, 네트워크, GPU, 온도. 고대비에서는 Windows 색상을 사용합니다.</value>
   </data>
   <data name="RestoreTheDefaultShortcut" xml:space="preserve">
     <value>기본 단축키 복원</value>
@@ -2283,7 +2283,6 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>구분선을 위아래로 끌어 미터 세부 정보를 숨기거나 표시합니다. 구분선에 포커스가 있을 때는 위쪽 또는 아래쪽 화살표 키를 사용하세요.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>프로세스</value></data>
   <data name="SettingsRecentHistory" xml:space="preserve"><value>최근 기록</value></data>
-  <data name="SettingsCharts" xml:space="preserve"><value>차트</value></data>
   <data name="SettingsGauges" xml:space="preserve"><value>게이지</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>게이지 스타일</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>프로세스별 트래픽</value></data>
@@ -2302,6 +2301,8 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="PaletteCustom" xml:space="preserve">
     <value>사용자 지정</value>
   </data>
+  <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>테마 및 차트</value></data>
+  <data name="PaletteDiskNumber" xml:space="preserve"><value>디스크 #{0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
     <value>사용자 지정 팔레트</value>
   </data>

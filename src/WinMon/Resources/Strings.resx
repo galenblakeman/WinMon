@@ -798,8 +798,8 @@ Reported maximum: {3}</value>
   <data name="ResidentWorkingSetIncludingSharedPagesDoesNotSumTo" xml:space="preserve">
     <value>Resident working set, including shared pages. Does not sum to total physical memory used.</value>
   </data>
-  <data name="ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk" xml:space="preserve">
-    <value>Resource colors: CPU, memory, primary disk, network, GPU, second disk. High contrast uses Windows colors.</value>
+  <data name="PaletteSwatchOrder" xml:space="preserve">
+    <value>Colors in order: CPU, Memory, Disk #1, Disk #2, Network, GPU, Temperature. High contrast uses Windows colors.</value>
   </data>
   <data name="RestoreTheDefaultShortcut" xml:space="preserve">
     <value>Restore the default shortcut</value>
@@ -2320,7 +2320,6 @@ Restoring throttling also failed: {1}</value></data>
   <data name="GaugeDetailsDividerHelp" xml:space="preserve"><value>Drag the divider up or down to hide or show meter details. With focus on the divider, use the Up or Down arrow keys.</value></data>
   <data name="GaugeDetailsProcesses" xml:space="preserve"><value>Processes</value></data>
   <data name="SettingsRecentHistory" xml:space="preserve"><value>Recent history</value></data>
-  <data name="SettingsCharts" xml:space="preserve"><value>Charts</value></data>
   <data name="SettingsGauges" xml:space="preserve"><value>Gauges</value></data>
   <data name="SettingsGaugeStyle" xml:space="preserve"><value>Gauge style</value></data>
   <data name="SettingsProcessTraffic" xml:space="preserve"><value>Process traffic</value></data>
@@ -2339,8 +2338,10 @@ Restoring throttling also failed: {1}</value></data>
   <data name="PaletteCustom" xml:space="preserve">
     <value>Custom</value>
   </data>
+  <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>Theme &amp; Charts</value></data>
+  <data name="PaletteDiskNumber" xml:space="preserve"><value>Disk #{0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
-    <value>Custom palette</value>
+    <value>Custom Palette</value>
   </data>
   <data name="PaletteCopyFrom" xml:space="preserve">
     <value>Copy from palette…</value>

@@ -12,16 +12,18 @@ namespace WinMon.Preferences;
 public sealed partial class CustomPaletteEditor : UserControl
 {
     private readonly ColorRow[] _rows;
+    private readonly ColorRow[] _displayRows;
     private (CustomChartPalette Palette, string[] Text)? _beforeCopy;
 
     internal CustomPaletteEditor()
     {
         InitializeComponent();
-        string[] labels = [Strings.CPU, Strings.Memory, Strings.Disk, Strings.Network, Strings.GPU,
-            Strings.FlightRecorderTrendSecondaryDisk, Strings.DetailTemperature];
+        string[] labels = [Strings.CPU, Strings.Memory, Strings.Format(Strings.PaletteDiskNumber, 1),
+            Strings.Network, Strings.GPU, Strings.Format(Strings.PaletteDiskNumber, 2), Strings.DetailTemperature];
         _rows = labels.Select(label => new ColorRow(label, OnColorChanged)).ToArray();
+        _displayRows = ChartPalettes.InDisplayOrder(_rows);
         SetPalette(ChartPalettes.Copy("Classic", false));
-        Colors.ItemsSource = _rows;
+        Colors.ItemsSource = _displayRows;
     }
 
     internal event EventHandler? PaletteChanged;
@@ -41,8 +43,8 @@ public sealed partial class CustomPaletteEditor : UserControl
     internal int ValidateColors()
     {
         var firstInvalid = -1;
-        for (var index = 0; index < _rows.Length; index++)
-            if (!_rows[index].Commit() && firstInvalid == -1) firstInvalid = index;
+        for (var index = 0; index < _displayRows.Length; index++)
+            if (!_displayRows[index].Commit() && firstInvalid == -1) firstInvalid = index;
         return firstInvalid;
     }
 

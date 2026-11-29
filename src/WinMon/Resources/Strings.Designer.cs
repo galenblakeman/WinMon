@@ -26,6 +26,7 @@ public static partial class Strings
     public static string AnotherAppIsUsingChooseAnother => Get(nameof(AnotherAppIsUsingChooseAnother));
     public static string AnotherAppIsUsingThisShortcutChooseAnother => Get(nameof(AnotherAppIsUsingThisShortcutChooseAnother));
     public static string Appearance => Get(nameof(Appearance));
+    public static string AppearanceThemeAndCharts => Get(nameof(AppearanceThemeAndCharts));
     public static string ApplicationDescription => Get(nameof(ApplicationDescription));
     public static string AppliesWhenYouSaveIfACombinationDoesnTAppear => Get(nameof(AppliesWhenYouSaveIfACombinationDoesnTAppear));
     public static string AppOnly => Get(nameof(AppOnly));
@@ -919,6 +920,7 @@ public static partial class Strings
     public static string PaletteCopyFrom => Get(nameof(PaletteCopyFrom));
     public static string PaletteCustom => Get(nameof(PaletteCustom));
     public static string PaletteCustomTab => Get(nameof(PaletteCustomTab));
+    public static string PaletteDiskNumber => Get(nameof(PaletteDiskNumber));
     public static string PaletteEarth => Get(nameof(PaletteEarth));
     public static string PaletteEffectiveChartReadout => Get(nameof(PaletteEffectiveChartReadout));
     public static string PaletteEffectiveColor => Get(nameof(PaletteEffectiveColor));
@@ -936,6 +938,7 @@ public static partial class Strings
     public static string PaletteSignal => Get(nameof(PaletteSignal));
     public static string PaletteSpectrum => Get(nameof(PaletteSpectrum));
     public static string PaletteStudio => Get(nameof(PaletteStudio));
+    public static string PaletteSwatchOrder => Get(nameof(PaletteSwatchOrder));
     public static string PaletteTech => Get(nameof(PaletteTech));
     public static string PaletteTropical => Get(nameof(PaletteTropical));
     public static string PaletteTropicalDescription => Get(nameof(PaletteTropicalDescription));
@@ -1054,7 +1057,6 @@ public static partial class Strings
     public static string ResidentWorkingSetIncludingSharedPages => Get(nameof(ResidentWorkingSetIncludingSharedPages));
     public static string ResidentWorkingSetIncludingSharedPagesDoesNotSumTo => Get(nameof(ResidentWorkingSetIncludingSharedPagesDoesNotSumTo));
     public static string ResizeChartAndProcesses => Get(nameof(ResizeChartAndProcesses));
-    public static string ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk => Get(nameof(ResourceColorsCPUMemoryPrimaryDiskNetworkGPUSecondDisk));
     public static string ResourceGauges => Get(nameof(ResourceGauges));
     public static string ResourceTrends => Get(nameof(ResourceTrends));
     public static string ResourceTrendsClearError => Get(nameof(ResourceTrendsClearError));
@@ -1137,7 +1139,6 @@ public static partial class Strings
     public static string SetPriority => Get(nameof(SetPriority));
     public static string Settings => Get(nameof(Settings));
     public static string SettingsAutomaticChecks => Get(nameof(SettingsAutomaticChecks));
-    public static string SettingsCharts => Get(nameof(SettingsCharts));
     public static string SettingsCheckedAt => Get(nameof(SettingsCheckedAt));
     public static string SettingsCouldNotBeSavedCheckAccessToYourLocal => Get(nameof(SettingsCouldNotBeSavedCheckAccessToYourLocal));
     public static string SettingsDevices => Get(nameof(SettingsDevices));
