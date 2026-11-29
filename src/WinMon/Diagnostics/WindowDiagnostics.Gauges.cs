@@ -23,6 +23,8 @@ internal sealed partial class WindowDiagnostics
             Left = 40, Top = 40, Width = 1000, Height = 840,
             Preferences = new MonitorPreferences { PrimaryDrive = "C:", SecondaryDrive = "D:" }
         };
+        // Showing the fixture must preserve its synthetic history and in-memory preferences.
+        fixture.Loaded -= fixture.OnLoaded;
         var now = DateTimeOffset.Now;
         for (var i = 0; i < 120; i++)
         {
@@ -173,9 +175,11 @@ internal sealed partial class WindowDiagnostics
             fixture.CloseDetails(fixture.MemoryMetric);
             fixture.OpenDetails(fixture.NetworkMetric);
             var networkDetails = (MetricDetails)fixture.NetworkMetric.ToolTip;
-            if (!networkDetails.Peak.Contains(Strings.Format(Strings.NetworkScale0, RateText.Format(100_000_000)),
-                    StringComparison.Ordinal))
-                throw new InvalidOperationException("Network peak tooltip did not retain its gauge scale.");
+            // The fixture peaks just over 8 MB/s, so byte-rate rounding gives a 10 MB/s scale.
+            var expectedScale = Strings.Format(Strings.NetworkScale0, RateText.Format(80_000_000));
+            if (!networkDetails.Peak.Split('\n').Contains(expectedScale, StringComparer.Ordinal))
+                throw new InvalidOperationException(
+                    $"Network peak tooltip did not retain its gauge scale '{expectedScale}': {networkDetails.Peak}");
             fixture.CloseDetails(fixture.NetworkMetric);
             var disk = fixture.DiskMetric.ScaleLabel.Text;
             var expectedDisk = TableMetricText.IoRate(200_000);
@@ -201,7 +205,6 @@ internal sealed partial class WindowDiagnostics
         }
 
         // RenderTargetBitmap cannot include the DWM backdrop. Capture the composed window as well.
-        fixture.Loaded -= fixture.OnLoaded;
         fixture.Left = SystemParameters.WorkArea.Left + 20;
         fixture.Top = SystemParameters.WorkArea.Top + 20;
         fixture.Width = 1000;
