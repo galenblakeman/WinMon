@@ -521,6 +521,20 @@ internal sealed partial class WindowDiagnostics
         var original = fixture.Preferences;
         try
         {
+            foreach (var (theme, file) in new[]
+            {
+                ("Dark", "chart-design-focus-colorblind-temperature.png"),
+                ("Light", "chart-design-focus-colorblind-light-temperature.png")
+            })
+            {
+                fixture.Preferences = original with { Theme = theme, ChartPalette = "Colorblind", FocusMetric = 0 };
+                fixture.ApplyTheme();
+                fixture.BuildChartSelectors();
+                fixture.RefreshVisiblePresentation();
+                visual.UpdateLayout();
+                await CaptureVisualAsync(visual, Path.Combine(outputDirectory, file), 1, cancellationToken);
+            }
+
             var palette = ChartPalettes.Copy("Classic", false) with { Temperature = "#F691EB" };
             fixture.Preferences = original with
             {

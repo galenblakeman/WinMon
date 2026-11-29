@@ -367,7 +367,7 @@ public sealed partial class SettingsWindow : Window
         AutomationProperties.SetHelpText(_gaugePeakWindowSelector, Strings.GaugePeakWindowExplanation);
         _appearancePreview = new AppearancePreview();
         UpdateAppearancePreview();
-        _paletteSelector.SelectionChanged += (_, _) => UpdatePaletteSelection();
+        _paletteSelector.SelectionChanged += (_, _) => UpdateAppearancePreview();
         _gaugeSelector.SelectionChanged += (_, _) => UpdateAppearancePreview();
         _temperatureUnitSelector.SelectionChanged += (_, _) => UpdateAppearancePreview();
         InitializePaletteEditor();

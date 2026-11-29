@@ -136,7 +136,7 @@ public sealed partial class CpuGraph
 
     /// <summary>Draw a line or swatch sample and its text, skipping items that would pass the right edge.</summary>
     private void LegendItem(DrawingContext dc, ref Point origin, double right, string text, Brush color, Brush textBrush,
-        DashStyle? dash = null, double fill = 0)
+        DashStyle? dash = null, double fill = 0, double lineThickness = 1.7)
     {
         var width = 22 + LabelWidth(text);
         if (origin.X + width > right)
@@ -148,7 +148,8 @@ public sealed partial class CpuGraph
         if (fill > 0)
             dc.DrawRectangle(CachedFill(color, fill), CachedPen(color, 0.6), new Rect(origin.X, origin.Y + 3, 16, 10));
         else
-            dc.DrawLine(CachedPen(color, 1.7, dash), new Point(origin.X, origin.Y + 8), new Point(origin.X + 16, origin.Y + 8));
+            dc.DrawLine(CachedPen(color, lineThickness, dash), new Point(origin.X, origin.Y + 8),
+                new Point(origin.X + 16, origin.Y + 8));
         Label(dc, text, new Point(origin.X + 19, origin.Y), textBrush);
         origin.X += width + 10;
     }

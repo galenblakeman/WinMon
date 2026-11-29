@@ -21,6 +21,8 @@ public sealed partial class CpuGraph
                                         _focusTemperatureMetric.HasValue && _temperatureAxis.HasValue;
     // Thinner than the 1.7 activity trace, with a separate palette color.
     private const double FocusTemperatureThickness = 1;
+    private static readonly DashStyle FocusTemperaturePattern = Frozen(new DashStyle([4d, 3d], 0));
+    private DashStyle FocusTemperatureDash => UseSeriesPatterns ? FocusTemperaturePattern : DashStyles.Solid;
     internal (int Minimum, int Maximum) TemperatureAxis => _temperatureAxis ?? (0, 150);
     private static readonly (CaptureMetric Metric, int Resource)[] TemperatureSeries =
     [
@@ -223,7 +225,8 @@ public sealed partial class CpuGraph
         var legendRight = plot.Right - 5;
         var legend = new Point(legendRight - LabelWidth(Strings.DetailTemperature) - 26, plot.Top + 4);
         if (legend.X > plot.Left + plot.Width / 2)
-            LegendItem(dc, ref legend, legendRight, Strings.DetailTemperature, brush, brush, DashStyles.Solid);
+            LegendItem(dc, ref legend, legendRight, Strings.DetailTemperature, brush, brush, FocusTemperatureDash,
+                lineThickness: FocusTemperatureThickness);
     }
 
     private string FocusTemperatureText(MonitorSample sample, CaptureMetric metric)

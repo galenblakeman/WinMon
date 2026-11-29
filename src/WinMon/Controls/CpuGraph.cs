@@ -510,7 +510,7 @@ public sealed partial class CpuGraph : FrameworkElement
                     dashOverride: HasFocusTemperature ? DashStyles.Solid : null);
                 if (HasFocusTemperature)
                     DrawTemperatureTrace(dc, main, FocusTemperatureBrush(accent), _focusTemperatureMetric!.Value,
-                        focus, DashStyles.Solid, FocusTemperatureThickness);
+                        focus, FocusTemperatureDash, FocusTemperatureThickness);
                 Label(dc, MetricName(focus), new Point(plot.Left + 5, plot.Top + 4), MetricTextBrush(focus, accent));
             }
             var others = metrics.Where(i => i != focus).ToArray();

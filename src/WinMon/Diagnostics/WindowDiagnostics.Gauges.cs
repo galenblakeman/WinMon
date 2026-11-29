@@ -463,8 +463,16 @@ internal sealed partial class WindowDiagnostics
                 Path.Combine(output, "settings-custom-palette-tab.png"), 1, cancellationToken);
 
             settings.AppearanceTabs.SelectedIndex = 0;
-            settings.PaletteSelector.SelectedValue = ChartPalettes.Custom;
+            settings.UpdateLayout();
+            if (!settings.PaletteFocusPreview.IsVisible || settings.PaletteSelector.SelectedValue is not "Ocean")
+                throw new InvalidOperationException("The built-in palette did not show the CPU Focus preview option.");
             settings.PaletteFocusPreview.IsChecked = true;
+            if (settings.CombinedPreview.ChartPreview.TemperatureAxis == (0, 150))
+                throw new InvalidOperationException("The built-in palette did not show a Focus temperature trace.");
+            await CaptureVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "settings-built-in-palette-focus.png"), 1, cancellationToken);
+
+            settings.PaletteSelector.SelectedValue = ChartPalettes.Custom;
             if (settings.PaletteSelector.SelectedValue is not ChartPalettes.Custom ||
                 editor.Palette.Temperature != "#FFFFFF" ||
                 settings.CombinedPreview.GaugeGrid.Visibility != Visibility.Collapsed ||

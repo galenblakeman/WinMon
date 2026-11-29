@@ -181,11 +181,25 @@ internal static class ChartPalettes
     {
         var (dark, bright) = Normalize(name) switch
         {
-            "Classic" => ("#B9C7D5", "#3C3027"),
-            "Copper" or "Warm Earth Tones" or "Botanical" => ("#FCF1E5", "#332D26"),
-            "Ocean" or "Cool Tech" or "Gunmetal" or "Vibrant Monochromatic Shift" => ("#F0F4FA", "#27313D"),
-            "Candy" or "Wildberry" or "Sophisticated Pastel" => ("#FCF3F9", "#382C38"),
-            _ => ("#F5F5F5", "#303030")
+            "Ocean" => ("#B779FF", "#8C3A9B"),
+            "Colorblind" => ("#D8A3FF", "#8C3A9B"),
+            "High-Contrast & Inclusive" => ("#FF83CA", "#A33878"),
+            "Sophisticated Pastel" => ("#91A0FF", "#664EB8"),
+            "Vibrant Monochromatic Shift" => ("#FF83CA", "#A33878"),
+            "Warm Earth Tones" => ("#7EA9FF", "#3956B8"),
+            "Cool Tech" => ("#FFC266", "#895B09"),
+            "Studio" => ("#D28DFF", "#7439B3"),
+            "Signal" => ("#FF83CA", "#9A387E"),
+            "Botanical" => ("#CC9CFF", "#7439B3"),
+            "Spectrum" => ("#F9A17C", "#B4365A"),
+            "Neon" => ("#FF86A5", "#AD3C61"),
+            "Arcade" => ("#6DD0FF", "#2562B7"),
+            "Tropical" => ("#A6ADFF", "#6941C6"),
+            "Candy" => ("#A18CFF", "#7439B3"),
+            "Wildberry" => ("#6DD0FF", "#17668D"),
+            "Copper" => ("#FF9478", "#B4365A"),
+            "Gunmetal" => ("#6DD0FF", "#17668D"),
+            _ => ("#A18CFF", "#7439B3") // Classic
         };
         return light ? bright : dark;
     }

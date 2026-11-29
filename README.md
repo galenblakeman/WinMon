@@ -98,7 +98,7 @@ Open **Auto → Automatic capture settings…** to configure rules for disk late
 
 For slowdowns that build over hours, choose **History → Longer trends**. The **Last 24 hours** and **Last 7 days** views show one-minute averages and mark brief peaks. Select a minute to see when its peak was recorded and open the exact detailed reading or find a saved automatic incident that contains it. Trends are saved locally across restarts, with gaps for sleep, closed-app time and unavailable readings. Settings → History groups recent history and longer trends. Under Longer trends, you can stop recording or clear the archive.
 
-CPU, Disk and GPU Focus charts show a thin temperature trace and a right-hand temperature axis when the focused device has readings in the visible time range. The trace and legend use a dedicated color from the active palette, with blue-gray in Classic Dark. The right-hand axis uses the same styling as the left, with labels in the selected temperature unit.
+CPU, Disk and GPU Focus charts show a thin temperature trace and a right-hand temperature axis when the focused device has readings in the visible time range. The trace and legend use a dedicated palette color tuned for the current light or dark appearance. The Colorblind palette uses a dashed temperature trace and a matching legend sample so you can follow it by pattern. The right-hand axis uses the same styling as the left, with labels in the selected temperature unit.
 
 In the desktop edition, live **Focus: CPU** shows a compact **Enable sensors** banner while hardware sensor monitoring is off. The button opens **Settings → Hardware sensors**. Use the gear beside the chart selector to show or hide individual plot series. Select **×** on either setup banner to hide that banner across restarts. Both features remain available in Settings.
 
@@ -158,7 +158,7 @@ Select **Compact** in the title bar to keep resource readings visible in a slim 
 
 ![WinMon Compact view with live CPU, memory, disk, network and GPU readings](docs/example/example_compact.png)
 
-Choose light, dark or additional appearances, independent chart palettes and seven gauge options, including None. Create a custom palette for the six resources and the Focus temperature trace. WinMon adjusts its colors for contrast. Preview the chart in Theme & Charts and the selected gauge style in Gauges before you save. A Colorblind palette adds distinct line patterns. The interface is available in ten languages.
+Choose light, dark or additional appearances, independent chart palettes and seven gauge options, including None. Create a custom palette for the six resources and the Focus temperature trace. WinMon adjusts its colors for contrast. Use **Preview CPU Focus** in Theme & Charts to see the selected palette's temperature trace. Preview the selected gauge style in Gauges before you save. A Colorblind palette adds distinct line patterns. The interface is available in ten languages.
 
 Resource readouts stay centered in their columns in full and compact views.
 

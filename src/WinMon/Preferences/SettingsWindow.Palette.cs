@@ -103,7 +103,7 @@ public sealed partial class SettingsWindow
             _customPaletteEditor.ShowEffectiveColors(light, finish, SystemParameters.HighContrast);
             UpdateAppearancePreview();
         };
-        UpdatePaletteSelection();
+        UpdateAppearancePreview();
 
         Loaded += (_, _) => SystemEvents.UserPreferenceChanged += PaletteSystemPreferenceChanged;
         Unloaded += (_, _) => SystemEvents.UserPreferenceChanged -= PaletteSystemPreferenceChanged;
@@ -142,14 +142,7 @@ public sealed partial class SettingsWindow
         var showGauges = ReferenceEquals(_appearanceTabs.SelectedItem, _gaugesTab);
         _appearancePreview.Update(_themeSelector.SelectedValue as string ?? "Dark", palette, SelectedGaugeStyle,
             palette == ChartPalettes.Custom ? _customPaletteEditor.Palette : null,
-            !showGauges && palette == ChartPalettes.Custom && _paletteFocusPreview.IsChecked == true, unit,
+            !showGauges && _paletteFocusPreview.IsChecked == true, unit,
             showChart: !showGauges, showGauges: showGauges);
-    }
-
-    private void UpdatePaletteSelection()
-    {
-        var customSelected = _paletteSelector.SelectedValue is ChartPalettes.Custom;
-        _paletteFocusPreview.Visibility = customSelected ? Visibility.Visible : Visibility.Collapsed;
-        UpdateAppearancePreview();
     }
 }
