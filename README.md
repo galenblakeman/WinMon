@@ -26,7 +26,7 @@ Per-app network history retains rates collected while the interface is busy. Aft
 
 Opening a new connection keeps established connections' traffic rates available while the new connection establishes its own baseline.
 
-For a live individual process, **Properties** and **Copy details** read its command line, user/session/elevation and the signer of its executable file on disk. These details are read only on demand; command lines can contain secrets, so review copied text before sharing it.
+For a live individual process, **Properties** and **Copy details** read its command line, user/session/elevation and the signer of its executable file on disk. **Copy details** still copies the captured process data if the live lookup fails. These details are read only on demand. Command lines can contain secrets, so review copied text before sharing it.
 
 The process **More** menu offers suspend/resume, CPU affinity and Efficiency mode for eligible live processes. Changes last for that process lifetime. WinMon asks before suspension and offers to resume its outstanding suspensions before closing or updating.
 

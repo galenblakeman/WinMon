@@ -882,9 +882,17 @@ public partial class ProcessesView
             return;
         }
 
-        var inspection = await Task.Run(() =>
-            WindowsProcessDetailsReader.Read(snapshot.Process.ProcessId, snapshot.Process.CreationTicks));
-        if (!_closing) Copy((snapshot with { Inspection = inspection }).Format());
+        try
+        {
+            var inspection = await Task.Run(() =>
+                WindowsProcessDetailsReader.Read(snapshot.Process.ProcessId, snapshot.Process.CreationTicks));
+            snapshot = snapshot with { Inspection = inspection };
+        }
+        catch (Exception error)
+        {
+            Trace.TraceWarning("Process.CopyInspectionFailed: {0}", error);
+        }
+        if (!_closing) Copy(snapshot.Format());
     }
 
     private ProcessUsage[] CaptureEndTargets(ProcessUsage process)
