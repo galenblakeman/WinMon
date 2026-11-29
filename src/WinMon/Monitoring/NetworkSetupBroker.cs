@@ -10,7 +10,7 @@ namespace WinMon.Monitoring;
 
 internal sealed class NetworkSetupBroker
 {
-    private static readonly Version MinimumInstalledVersion = new(5, 2, 3);
+    private static readonly Version MinimumInstalledVersion = new(5, 2, 4);
 
     private static readonly (string Resource, string File)[] Assets =
     [
