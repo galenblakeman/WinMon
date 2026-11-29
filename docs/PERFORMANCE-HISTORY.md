@@ -49,6 +49,14 @@ The log tests fell from 7.179 seconds for nine cases to 1.211 seconds for ten in
 
 Full Desktop verification passed 11,732 tests. Its inventory added one case, with all other outcomes matching the preceding run. The focused Store logger fixture passed all ten cases. The Desktop comparison is in `artifacts/verify/20261128-231450-836-desktop/` and `20261128-232746-199-desktop/`. The focused Store report is in `20261128-232207-961-store/`.
 
+## GPU counter result storage reuse (November 28, 2026)
+
+The GPU Engine sampler already retained the native PDH buffer. An isolated candidate also retained the managed array used to decode formatted counter values. In six alternating Release launch pairs on real Windows counters, the median allocation fell from 49,848 to 28,864 bytes per `WindowsGpuSampler.Sample` call. Every pair saved 20,984 bytes (42%). The benchmark warmed for ten calls, measured 24 calls per launch at 250 ms intervals, and returned a GPU observation on every measured call. Median paired elapsed time fell 57 µs, with one slower pair and substantial run-to-run variation. This measures the GPU sampler, outside the WPF and native process-enumeration paths.
+
+The live check matched all 875 counter names, values and statuses, including after forcing the native buffer to grow. A separate decode check verified that a smaller or empty result clears unused managed entries and that subsequent results can reuse the same array. Both build outputs, measurements and the verification script are under `artifacts/gpu-managed-counter-storage/`.
+
+The first full run on the isolated `8b18855` build passed 11,734 of 11,735 executed tests, including all 904 Windows adapter tests. Full-window smoke passed with 248 renders. One Connections keyboard-focus case failed in the WPF suite. All 32 keyboard-focus cases passed on the focused retry, and the second full `Verify.ps1` run passed all 11,735 executed tests. The working tree now contains the exact tested GPU sampler source.
+
 ## Pipe and CLI characterization clocks (November 28, 2026)
 
 Six pipe sequence and administrator-token cases fell from 10.213 to 0.053 seconds of summed test duration across the two Desktop verification runs. The cases use the existing controlled clock with protected Windows pipes and preserve their assertions. The dedicated real-clock polling and rate-limit rejection cases still run.
@@ -90,6 +98,32 @@ Two 55-second EventPipe allocation traces attached after 25 seconds to the Relea
 `WindowsCpuSampler.CreateProcessUsages` accounted for 18.0% and 17.7% of sampled allocation weight through `ProcessUsage` records. The GPU counter result arrays accounted for 4.9% and 2.8%. A further 34.9% and 33.9% had no application frame below `WinMon.App.Main`; the largest types in that portion were WPF text-formatting objects. These are sampled allocation weights, and the trace started before the two-minute chart filled. The traces and per-stack rankings are under `artifacts/steady-allocation/`.
 
 A separate instrumented Release launch compared each raw CPU process record with the preceding observation for the same lifetime. Across 45 warmed ticks with 519–528 raw process records per tick, 19,528 of 23,493 records were value-identical (83.1%). All but eight identical records had both CPU and I/O at zero. This measured reuse eligibility and did not measure cache cost or allocation savings. The counts and aggregate summary are in `stability/` under the same artifact directory.
+
+## Process sparkline PID filter experiment (November 28, 2026)
+
+An isolated Release benchmark compared the 64-bit PID prefilter in `c4e5854` with a 256-bit stack buffer. Each of four alternating launch pairs built CPU sparklines from 121-sample windows with 850 synthetic processes and Windows-style PIDs. The cases used five or 50 rows and either a fresh build or the sliding history cache. Each case warmed up for 400 builds and measured nine batches of 72. Graph values and scale hashes matched across all pairs. Measured managed allocations matched at 12,168 bytes/build with five rows and 108,648 with 50.
+
+The wider filter used more thread cycles in every pair and case, ranging from 34% to 212% more across the 16 comparisons. The result rejects this implementation before WPF or UI Automation measurement. Production retains the 64-bit filter. The harness and paired results are under `artifacts/wpf-sparkline-filter/`.
+
+## Process-row history tooltip cache experiment (November 28, 2026)
+
+Two alternating Release launch pairs per workload compared `c4e5854` with a row-level cache for the formatted history tooltip. Both builds used the same 850-process synthetic workload, 400 warm-up frames and seven measured batches of 60. With 50 ranked rows and an attached UI Automation client, the cache saved about 22 KiB per frame (0.45%). Paired UI-thread time changed by −1.42 and +0.41 ms/frame. At five ranked rows in the ambient desktop automation state, each pair saved at most 65 bytes/frame and UI-thread time rose by 0.19 and 1.00 ms/frame.
+
+All four pairs matched rendered pixel hashes, layout update counts, and tooltip text before and after switching to grouped memory ranking and a ten-minute chart range. Both 50-row pairs also matched UI Automation row names, roles, help text, offscreen state and visual order. The cache stayed in the isolated experiment because the allocation gain was confined to the 50-row workload and timing did not support retaining it. Results are under `artifacts/wpf-row-tooltip/`.
+
+## GPU engine counter buffer reuse (November 28, 2026)
+
+Against `c4e5854`, six alternating Release launch pairs called `WindowsGpuSampler.Sample` with the real Windows GPU counters every 250 ms. Each launch used ten warm-up calls and 24 measured calls. Both builds ran the same benchmark binary and returned a GPU reading on every measured call. The median of the run medians was 1.627 → 1.548 ms elapsed and 6.78 → 6.25 million thread cycles per call. The median paired change was −149 µs and −0.676 million cycles. Elapsed time improved in six pairs and cycles improved in five. The allocation median stayed at 51,088 managed bytes/call in every pair. This measures the GPU sampler only. The regular native process query, UI refresh, and render thread were outside the measurement.
+
+The GPU Engine wildcard query retains its native output buffer. It starts with one formatting call and uses a fresh size query when the retained capacity is insufficient. The GPU memory readers keep their per-call buffers. On this host, a live check against the same collection matched all 900 names, value bits and statuses, including after forced growth, and verified disposal on reset. The retained capacity was 131,830 bytes on this workload and can increase with the number of instances, up to the existing 16 MiB collection limit. All 11,730 tests in the isolated Release verification passed. Full-window smoke produced 248 PNGs. Gauges smoke stopped at the same network peak tooltip assertion in both the baseline and candidate. The benchmark, paired runs, live check and smoke outputs are under `artifacts/gpu-counter-buffer/`.
+
+## Warmed desktop sampling and GPU counter buffer probe (November 28, 2026)
+
+The Release diagnostic window at `c4e5854` sampled once per second with five ranked rows and Narrator off. A 45-second dotTrace Timeline started after a 25-second warm-up. In a separate unprofiled 60-second run on the same 24-logical-processor desktop, WinMon retained 81 samples including warm-up, observed 125 processes in the last sample, and averaged 34.9 CPU ms/s and 737 KiB/s of managed allocation.
+
+Separate warmed dotTrace ThreadTime and ThreadCycleTime samples put the native process snapshot query at the top of the identifiable sampling work. In the cycle-based capture its stack appeared in 60 of 145 samples under `WindowsFrameSource.Capture`. Visible presentation and WPF layout appeared in 8 and 17 stack samples respectively. The five-row runs did not attach the benchmark's UI Automation client. These counts show which paths were observed and do not establish UI stall latency or a before-and-after comparison. The Timeline, sampled call trees, stack counts and unprofiled report are under `artifacts/wpf-automation-perf/live-20261128-220641/`.
+
+An isolated read of the live `GPU Engine` PDH counter compared the existing size-then-read sequence with a retained caller buffer. After 12 warm-up collections, 80 pairs alternated read order against the same collection at 250 ms intervals. All 900 item names, statuses and value bits matched in every pair. The retained buffer skipped the sizing call in all measured pairs and was faster in 77 of 80. The median paired reduction was 205 µs overall and 88 µs when the retained buffer was read first. The probe measured formatting and allocation of the native buffer through the successful read. It excluded collection, item conversion and subsequent processing. The required size stayed at 131,830 bytes. A separate 12-pair check deliberately halved the retained capacity and matched all 900 items after retrying through a fresh size query each time. The probe, timing summary and growth results are in `Measure-GpuBuffer.ps1`, `gpu-buffer-summary.json` and `gpu-buffer-growth.csv` in the same folder.
 
 ## WPF process ranking layout and automation (November 28, 2026)
 

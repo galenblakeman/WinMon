@@ -15,6 +15,7 @@ internal sealed class WindowsGpuSampler : IDisposable
 {
     private SafeQuery? _query;
     private IntPtr _counter;
+    private CounterBuffer? _engineBuffer;
     private readonly WindowsGpuMemory _memory = new();
     private readonly WindowsGpuThermals _thermals;
     private readonly Func<uint> _collectEngineData;
@@ -69,7 +70,7 @@ internal sealed class WindowsGpuSampler : IDisposable
             // Formatting a rate before its second collection can fail. Keep the query
             // alive so that failure cannot turn every pass into another first sample.
             if (!validInterval) return sample;
-            var readings = Parse(ReadCounters(_counter, _instances), _instances, _nextInstances);
+            var readings = Parse(ReadCounters(_counter, _instances, _engineBuffer ??= new()), _instances, _nextInstances);
             (_instances, _nextInstances) = (_nextInstances, _instances);
             if (deviceId is not null || includeGpuDeviceIdentity) RefreshDevices(deviceId);
             var device = deviceId is null ? null : _devices.FirstOrDefault(candidate =>
@@ -284,45 +285,109 @@ internal sealed class WindowsGpuSampler : IDisposable
 
     /// <param name="counter">The wildcard counter to read.</param>
     /// <param name="known">Names from the last pass; recurring instance names reuse those strings.</param>
-    public static EngineCounter[] ReadCounters(IntPtr counter, Dictionary<string, EngineInstance?>? known = null)
+    public static EngineCounter[] ReadCounters(IntPtr counter, Dictionary<string, EngineInstance?>? known = null) =>
+        ReadCounters(counter, known, null).Array!;
+
+    private const uint CounterFormat = 0x200 | 0x8000;
+    private const uint MoreData = 0x800007D2;
+    private const uint InvalidArgument = 0xC0000BBD;
+
+    private static ArraySegment<EngineCounter> ReadCounters(IntPtr counter, Dictionary<string, EngineInstance?>? known,
+        CounterBuffer? reusable)
     {
+        if (reusable is { Capacity: > 0 })
+        {
+            var bytes = reusable.Capacity;
+            var buffer = reusable.DangerousGetHandle();
+            var status = Native.PdhGetFormattedCounterArrayW(counter, CounterFormat, ref bytes, out var count, buffer);
+            if (status == 0)
+            {
+                var result = DecodeCounters(buffer, Math.Min(bytes, reusable.Capacity), count, known, reusable);
+                GC.KeepAlive(reusable);
+                return result;
+            }
+            // An undersized non-null buffer can return either status. Ask for the size with a null buffer.
+            if (status is not (MoreData or InvalidArgument)) Check(status);
+        }
+
         // Instance counts can change between sizing and reading. Bound retries and allocation.
         for (var attempt = 0; attempt < 3; attempt++)
         {
             uint bytes = 0;
-            var status = Native.PdhGetFormattedCounterArrayW(counter, 0x200 | 0x8000, ref bytes, out _, IntPtr.Zero);
-            if (status == 0 && bytes == 0) return [];
-            if (status != 0x800007D2) Check(status); // PDH_MORE_DATA
+            var status = Native.PdhGetFormattedCounterArrayW(counter, CounterFormat, ref bytes, out _, IntPtr.Zero);
+            if (status == 0 && bytes == 0) return DecodeCounters(IntPtr.Zero, 0, 0, known, reusable);
+            if (status != MoreData) Check(status);
             if (bytes is 0 or > 16 * 1024 * 1024)
                 throw new Win32Exception("GPU counter data exceeds the collection limit.");
-            var allocated = bytes;
-            var buffer = Marshal.AllocHGlobal(checked((int)bytes));
+            var buffer = reusable?.Reserve(bytes) ?? Marshal.AllocHGlobal(checked((int)bytes));
+            var allocated = reusable?.Capacity ?? bytes;
+            bytes = allocated;
             try
             {
-                status = Native.PdhGetFormattedCounterArrayW(counter, 0x200 | 0x8000, ref bytes, out var count, buffer);
-                if (status == 0x800007D2) continue;
+                status = Native.PdhGetFormattedCounterArrayW(counter, CounterFormat, ref bytes, out var count, buffer);
+                if (status == MoreData) continue;
                 Check(status);
-                var stride = Marshal.SizeOf<CounterItem>();
-                if ((ulong)count * (uint)stride > allocated) throw new Win32Exception("Invalid GPU counter array.");
-                var result = new EngineCounter[count];
-                for (var i = 0; i < result.Length; i++)
-                {
-                    // Read fields in place; PtrToStructure would box every item.
-                    var item = IntPtr.Add(buffer, i * stride);
-                    result[i] = new EngineCounter(InstanceName(Marshal.ReadIntPtr(item), known),
-                        BitConverter.Int64BitsToDouble(Marshal.ReadInt64(item, ValueOffset + 8)),
-                        unchecked((uint)Marshal.ReadInt32(item, ValueOffset)));
-                }
-
-                return result;
+                return DecodeCounters(buffer, Math.Min(bytes, allocated), count, known, reusable);
             }
             finally
             {
-                Marshal.FreeHGlobal(buffer);
+                if (reusable is null) Marshal.FreeHGlobal(buffer);
+                GC.KeepAlive(reusable);
             }
         }
 
         throw new Win32Exception("GPU counter instances changed during collection.");
+    }
+
+    private static ArraySegment<EngineCounter> DecodeCounters(IntPtr buffer, uint bytes, uint count,
+        Dictionary<string, EngineInstance?>? known, CounterBuffer? reusable)
+    {
+        var stride = Marshal.SizeOf<CounterItem>();
+        if ((ulong)count * (uint)stride > bytes) throw new Win32Exception("Invalid GPU counter array.");
+        var itemCount = (int)count;
+        var result = reusable?.GetItems(itemCount) ?? (itemCount == 0 ? [] : new EngineCounter[itemCount]);
+        for (var i = 0; i < itemCount; i++)
+        {
+            // Read fields in place; PtrToStructure would box every item.
+            var item = IntPtr.Add(buffer, i * stride);
+            result[i] = new EngineCounter(InstanceName(Marshal.ReadIntPtr(item), known),
+                BitConverter.Int64BitsToDouble(Marshal.ReadInt64(item, ValueOffset + 8)),
+                unchecked((uint)Marshal.ReadInt32(item, ValueOffset)));
+        }
+        return new ArraySegment<EngineCounter>(result, 0, itemCount);
+    }
+
+    // The engine query and its buffer are owned by the sequential sampler.
+    private sealed class CounterBuffer() : SafeHandleZeroOrMinusOneIsInvalid(true)
+    {
+        private EngineCounter[] _items = [];
+        private int _itemCount;
+
+        public uint Capacity { get; private set; }
+
+        public EngineCounter[] GetItems(int count)
+        {
+            if (count > _items.Length) _items = new EngineCounter[count];
+            if (count < _itemCount) Array.Clear(_items, count, _itemCount - count);
+            _itemCount = count;
+            return _items;
+        }
+
+        public IntPtr Reserve(uint bytes)
+        {
+            if (bytes <= Capacity) return handle;
+            var next = Marshal.AllocHGlobal(checked((int)bytes));
+            Marshal.FreeHGlobal(handle);
+            SetHandle(next);
+            Capacity = bytes;
+            return next;
+        }
+
+        protected override bool ReleaseHandle()
+        {
+            Marshal.FreeHGlobal(handle);
+            return true;
+        }
     }
 
     // Instance names recur every second, one per process engine; copying each again was most of the sampler's allocation.
@@ -350,6 +415,8 @@ internal sealed class WindowsGpuSampler : IDisposable
     private void ResetEngineQuery()
     {
         _query?.Dispose();
+        _engineBuffer?.Dispose();
+        _engineBuffer = null;
         _query = null;
         _counter = IntPtr.Zero;
         _timestamp = 0;
