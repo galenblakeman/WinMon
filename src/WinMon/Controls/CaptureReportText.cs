@@ -97,6 +97,9 @@ internal static class CaptureReportText
     /// <param name="fired">The rule trigger and its peak reading.</param>
     /// <param name="id">The capture identifier written into the report header.</param>
     /// <param name="snapshot">The peak's <see cref="Snapshot"/>, shared with <see cref="Notification"/>.</param>
+    /// <param name="networkCapture">The captured connections and traffic at the peak, when available.</param>
+    /// <param name="topConnectionCount">The maximum number of connections to include.</param>
+    /// <param name="connectionHistory">The observations used to calculate connection rates, when available.</param>
     internal static string Report(CaptureFired fired, Guid id, SnapshotReport snapshot,
         ConnectionCapture? networkCapture = null, int topConnectionCount = AppLimit,
         IReadOnlyList<ConnectionCapture>? connectionHistory = null)

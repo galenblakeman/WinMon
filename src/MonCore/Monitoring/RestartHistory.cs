@@ -78,6 +78,7 @@ public static class RestartHistory
     /// <param name="clock">Clock used to enforce the save deadline.</param>
     /// <param name="createTemporary">Opens the temporary file; tests pass a slow stream.</param>
     /// <param name="maxBytes">Maximum encoded history size, including its header.</param>
+    /// <param name="investigation">Optional investigation data to restore with the history.</param>
     /// <returns>Whether the final file now exists.</returns>
     public static bool Save(string path, string token, string appVersion, IReadOnlyList<MonitorSample> samples,
         UsageLedgerState? usage, RestartClock clock, Func<string, Stream>? createTemporary = null,

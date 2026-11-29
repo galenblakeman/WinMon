@@ -13,13 +13,15 @@ using WinMon.Preferences;
 
 namespace WinMon.Controls;
 
+internal enum ChartMarkerPattern { Triangle, Diamond, Square }
+
 /// <summary>An automatic capture on the chart's top edge, drawn at the sample that completed its rule.</summary>
 /// <param name="Moment">Where it is drawn, in <see cref="CpuGraph.Moment"/> seconds.</param>
 /// <param name="BrushKey">The resource color, so the marker matches that resource's trace.</param>
+/// <param name="Tooltip">The text shown when the pointer hovers over the marker.</param>
 /// <param name="Selected">Whether the selected sample is this capture's peak.</param>
 /// <param name="Tag">The host's own capture record.</param>
-internal enum ChartMarkerPattern { Triangle, Diamond, Square }
-
+/// <param name="Pattern">The shape used to draw the marker.</param>
 internal sealed record ChartMarker(double Moment, string BrushKey, string Tooltip, bool Selected, object Tag,
     ChartMarkerPattern Pattern = ChartMarkerPattern.Triangle);
 
