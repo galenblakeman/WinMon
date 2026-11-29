@@ -118,7 +118,7 @@ With the hardware sensor service enabled, choose **Temperature** in the dashboar
 
 [See feature examples](docs/example/README.md#investigate) · [Read the user guide](docs/USER-GUIDE.md)
 
-In Full view, drag the divider under the chart to resize the Activity pane. It can shrink to 280 device-independent pixels while expanded.
+In Full view, drag the divider under the chart to resize the Activity pane. It can shrink to 200 device-independent pixels while expanded.
 
 ## Command line
 

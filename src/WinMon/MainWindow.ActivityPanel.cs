@@ -142,7 +142,7 @@ public partial class MainWindow
         ChartBody.Visibility = chartCollapsed ? Visibility.Collapsed : Visibility.Visible;
         ChartProcessDivider.Visibility = collapsed || chartCollapsed ? Visibility.Collapsed : Visibility.Visible;
         UpdateChartControls();
-        ProcessesAreaRow.MinHeight = collapsed ? 0 : 280;
+        ProcessesAreaRow.MinHeight = collapsed ? 0 : 200;
         ChartAreaRow.Height = chartCollapsed ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
         ProcessesAreaRow.Height =
             collapsed ? GridLength.Auto : new GridLength(_preferences.ActivityPanelRatio, GridUnitType.Star);

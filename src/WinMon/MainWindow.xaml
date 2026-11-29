@@ -253,7 +253,7 @@
                             <RowDefinition
                                 x:Name="ProcessesAreaRow"
                                 Height="1.25*"
-                                MinHeight="280" />
+                                MinHeight="200" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <Grid Grid.Row="0">

@@ -213,7 +213,7 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("Compact view changed the saved activity-panel state or split.");
             Click(window.ActivityPanelToggle);
             window.UpdateLayout();
-            if (window.ProcessesAreaRow.ActualHeight < 280 || window.ChartAreaRow.ActualHeight < 160)
+            if (window.ProcessesAreaRow.ActualHeight < 200 || window.ChartAreaRow.ActualHeight < 160)
                 throw new InvalidOperationException("Expanding after a resize violated the chart or activity minimum.");
             window.Width = 1000;
             window.Height = 1000;
