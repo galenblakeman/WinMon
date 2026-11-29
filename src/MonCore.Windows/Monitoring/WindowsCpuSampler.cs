@@ -14,9 +14,10 @@ public sealed class WindowsCpuSampler : IDisposable
 
     private CpuSnapshot? _previous;
 
-    // The previous snapshot's processes by lifetime, refilled in place: a new dictionary for ~1,000 processes
-    // would land on the large object heap every second and force a full collection every few seconds.
-    private readonly Dictionary<(int, long), ProcessCpuTimes> _baselines = [];
+    // Process lifetimes map to their slots in the previous snapshot and its idle-record buffer.
+    private readonly Dictionary<(int, long), int> _baselineSlots = [];
+    private ProcessUsage?[] _idleUsages = [];
+    private ProcessUsage?[] _nextIdleUsages = [];
     private bool _disposed;
 
     /// <summary>
@@ -65,7 +66,7 @@ public sealed class WindowsCpuSampler : IDisposable
         }
 
         var elapsedSeconds = (current.MonotonicTimestamp - prior.MonotonicTimestamp) / (double)Stopwatch.Frequency;
-        var usages = CreateProcessUsages(_baselines, current.Processes, totalDelta, elapsedSeconds);
+        var usages = CreateProcessUsages(prior.Processes, current.Processes, totalDelta, elapsedSeconds);
         Rebaseline(current);
         var kernelDelta = current.SystemTimes.KernelTicks - prior.SystemTimes.KernelTicks - idleDelta;
         return new MonitorSample(
@@ -96,7 +97,8 @@ public sealed class WindowsCpuSampler : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         _previous = null;
-        _baselines.Clear();
+        _baselineSlots.Clear();
+        ClearIdleUsages();
     }
 
     /// <summary>
@@ -106,19 +108,34 @@ public sealed class WindowsCpuSampler : IDisposable
     {
         _disposed = true;
         _previous = null;
-        _baselines.Clear();
+        _baselineSlots.Clear();
+        ClearIdleUsages();
     }
 
     private void Rebaseline(CpuSnapshot snapshot, bool refreshMetadata = false)
     {
-        _previous = snapshot;
+        var previous = _previous;
         if (refreshMetadata)
+        {
+            ClearIdleUsages();
             foreach (var process in snapshot.Processes)
-                if (!_baselines.TryGetValue((process.ProcessId, process.CreationTicks), out var prior) ||
-                    !string.Equals(process.ImagePath, prior.ImagePath, StringComparison.OrdinalIgnoreCase))
+                if (previous is null || !_baselineSlots.TryGetValue((process.ProcessId, process.CreationTicks), out var slot) ||
+                    !string.Equals(process.ImagePath, previous.Processes[slot].ImagePath, StringComparison.OrdinalIgnoreCase))
                     _appNames.Invalidate(process.ImagePath);
-        _baselines.Clear();
-        foreach (var process in snapshot.Processes) _baselines[(process.ProcessId, process.CreationTicks)] = process;
+        }
+        _baselineSlots.Clear();
+        for (var slot = 0; slot < snapshot.Processes.Count; slot++)
+        {
+            var process = snapshot.Processes[slot];
+            _baselineSlots[(process.ProcessId, process.CreationTicks)] = slot;
+        }
+        _previous = snapshot;
+    }
+
+    private void ClearIdleUsages()
+    {
+        Array.Clear(_idleUsages);
+        Array.Clear(_nextIdleUsages);
     }
 
     /// <summary>
@@ -166,19 +183,25 @@ public sealed class WindowsCpuSampler : IDisposable
     }
 
     private IReadOnlyList<ProcessUsage> CreateProcessUsages(
-        Dictionary<(int, long), ProcessCpuTimes> baselines,
+        IReadOnlyList<ProcessCpuTimes> previousProcesses,
         IReadOnlyList<ProcessCpuTimes> currentProcesses,
         long totalDelta, double elapsedSeconds)
     {
         var usages = new List<ProcessUsage>(currentProcesses.Count);
+        if (_nextIdleUsages.Length < currentProcesses.Count)
+            Array.Resize(ref _nextIdleUsages, Math.Max(currentProcesses.Count, _nextIdleUsages.Length * 2));
+        Array.Clear(_nextIdleUsages);
 
-        foreach (var process in currentProcesses)
+        for (var slot = 0; slot < currentProcesses.Count; slot++)
         {
-            if (!baselines.TryGetValue((process.ProcessId, process.CreationTicks), out var priorCpuTicks))
+            var process = currentProcesses[slot];
+            var key = (process.ProcessId, process.CreationTicks);
+            if (!_baselineSlots.TryGetValue(key, out var previousSlot))
             {
                 _appNames.Invalidate(process.ImagePath);
                 continue;
             }
+            var priorCpuTicks = previousProcesses[previousSlot];
 
             if (!string.Equals(process.ImagePath, priorCpuTicks.ImagePath, StringComparison.OrdinalIgnoreCase))
                 _appNames.Invalidate(process.ImagePath);
@@ -187,34 +210,47 @@ public sealed class WindowsCpuSampler : IDisposable
             if (processDelta < 0) continue;
 
             var appNames = _appNames.Get(process.ImagePath ?? "");
-            usages.Add(new ProcessUsage(
-                process.ProcessId,
-                process.CreationTicks,
-                process.Name,
-                Math.Clamp(100d * processDelta / totalDelta, 0d, 100d),
-                process.WorkingSetBytes,
-                ResourceRates.PerSecond(priorCpuTicks.ReadBytes, process.ReadBytes, elapsedSeconds) +
-                ResourceRates.PerSecond(priorCpuTicks.WriteBytes, process.WriteBytes, elapsedSeconds))
-            {
-                ParentProcessId = process.ParentProcessId,
-                PrivateBytes = process.PrivateBytes,
-                ThreadCount = process.ThreadCount,
-                HandleCount = process.HandleCount,
-                ImagePath = process.ImagePath ?? "",
-                AppName = appNames.Description,
-                ProductName = appNames.Product,
-                Publisher = appNames.Publisher,
-                FileVersion = appNames.FileVersion,
-                ProductVersion = appNames.ProductVersion,
-                HasAppWindow = process.HasAppWindow,
-                HasHadAppWindow = process.HasHadAppWindow
-            });
+            var cpu = Math.Clamp(100d * processDelta / totalDelta, 0d, 100d);
+            var io = ResourceRates.PerSecond(priorCpuTicks.ReadBytes, process.ReadBytes, elapsedSeconds) +
+                     ResourceRates.PerSecond(priorCpuTicks.WriteBytes, process.WriteBytes, elapsedSeconds);
+            var idle = cpu == 0 && io == 0;
+            var usage = idle && previousSlot < _idleUsages.Length && _idleUsages[previousSlot] is { } previous &&
+                        SameProcessDetails(previous, process) &&
+                        (previous.AppName, previous.ProductName, previous.Publisher, previous.FileVersion,
+                            previous.ProductVersion) == appNames
+                ? previous
+                : new ProcessUsage(process.ProcessId, process.CreationTicks, process.Name, cpu, process.WorkingSetBytes, io)
+                {
+                    ParentProcessId = process.ParentProcessId,
+                    PrivateBytes = process.PrivateBytes,
+                    ThreadCount = process.ThreadCount,
+                    HandleCount = process.HandleCount,
+                    ImagePath = process.ImagePath ?? "",
+                    AppName = appNames.Description,
+                    ProductName = appNames.Product,
+                    Publisher = appNames.Publisher,
+                    FileVersion = appNames.FileVersion,
+                    ProductVersion = appNames.ProductVersion,
+                    HasAppWindow = process.HasAppWindow,
+                    HasHadAppWindow = process.HasHadAppWindow
+                };
+            usages.Add(usage);
+            if (idle) _nextIdleUsages[slot] = usage;
         }
 
         // Sorted in place: the keys form a total order (PIDs are unique in a snapshot), so this matches a stable sort.
         usages.Sort(BusiestFirst);
+        (_idleUsages, _nextIdleUsages) = (_nextIdleUsages, _idleUsages);
+        Array.Clear(_nextIdleUsages);
         return usages;
     }
+
+    private static bool SameProcessDetails(ProcessUsage previous, in ProcessCpuTimes current) =>
+        previous.Name == current.Name && previous.WorkingSetBytes == current.WorkingSetBytes &&
+        previous.ParentProcessId == current.ParentProcessId && previous.PrivateBytes == current.PrivateBytes &&
+        previous.ThreadCount == current.ThreadCount && previous.HandleCount == current.HandleCount &&
+        previous.ImagePath == (current.ImagePath ?? "") && previous.HasAppWindow == current.HasAppWindow &&
+        previous.HasHadAppWindow == current.HasHadAppWindow;
 
     private static readonly Comparison<ProcessUsage> BusiestFirst = (left, right) =>
     {

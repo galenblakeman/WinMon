@@ -10,6 +10,97 @@ namespace MonCore.Windows.Tests;
 public sealed class WindowsCpuSamplerTests
 {
     [Test]
+    public void Sample_ReusesIdenticalIdleReadingAndReplacesChangedMemory()
+    {
+        var process = new ProcessCpuTimes(12, 100, "idle", 50, WorkingSetBytes: 100, ReadBytes: 0, WriteBytes: 0);
+        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
+            Snapshot(1, 1000, 500, [process]), Snapshot(2, 2000, 1000, [process]),
+            Snapshot(3, 3000, 1500, [process]), Snapshot(4, 4000, 2000, [process with { WorkingSetBytes = 200 }])));
+
+        _ = sampler.Sample();
+        var before = sampler.Sample().Processes.Single();
+        var same = sampler.Sample().Processes.Single();
+        var changed = sampler.Sample().Processes.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(same, Is.SameAs(before));
+            Assert.That(before.WorkingSetBytes, Is.EqualTo(100UL));
+            Assert.That(changed.WorkingSetBytes, Is.EqualTo(200UL));
+        });
+    }
+
+    [Test]
+    public void Sample_ReusesIdleReadingsWhenSnapshotOrderChanges()
+    {
+        var first = new ProcessCpuTimes(12, 100, "alpha", 50, ReadBytes: 0, WriteBytes: 0);
+        var second = new ProcessCpuTimes(16, 100, "beta", 50, ReadBytes: 0, WriteBytes: 0);
+        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
+            Snapshot(1, 1000, 500, [first, second]), Snapshot(2, 2000, 1000, [first, second]),
+            Snapshot(3, 3000, 1500, [second, first]), Snapshot(4, 4000, 2000, [second, first])));
+
+        _ = sampler.Sample();
+        var before = sampler.Sample().Processes;
+        var reordered = sampler.Sample().Processes;
+        var next = sampler.Sample().Processes;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reordered[0], Is.SameAs(before[0]));
+            Assert.That(reordered[1], Is.SameAs(before[1]));
+            Assert.That(next[0], Is.SameAs(before[0]));
+            Assert.That(next[1], Is.SameAs(before[1]));
+        });
+    }
+
+    [Test]
+    public void Sample_ReplacesIdleReadingWhenExecutableMetadataChanges()
+    {
+        var process = new ProcessCpuTimes(12, 100, "idle", 50, ReadBytes: 0, WriteBytes: 0, ImagePath: @"C:\idle.exe");
+        var version = "1";
+        var metadata = new ProcessAppNameProvider(_ => ("Idle", "Product", "Publisher", version, version));
+        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
+            Snapshot(1, 1000, 500, [process]), Snapshot(2, 2000, 1000, [process]),
+            Snapshot(3, 3000, 1500, [process])), metadata);
+
+        _ = sampler.Sample();
+        var before = sampler.Sample().Processes.Single();
+        version = "2";
+        metadata.Invalidate(process.ImagePath);
+        var after = sampler.Sample().Processes.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before.FileVersion, Is.EqualTo("1"));
+            Assert.That(after.FileVersion, Is.EqualTo("2"));
+            Assert.That(after.ProductVersion, Is.EqualTo("2"));
+        });
+    }
+
+    [Test]
+    public void Sample_DoesNotReuseIdleReadingAcrossGapOrUnavailableIo()
+    {
+        var process = new ProcessCpuTimes(12, 100, "idle", 50, ReadBytes: 10, WriteBytes: 0);
+        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
+            Snapshot(1, 1000, 500, [process]), Snapshot(2, 2000, 1000, [process]),
+            Snapshot(10, 3000, 1500, [process]), Snapshot(11, 4000, 2000, [process]),
+            Snapshot(12, 5000, 2500, [process with { ReadBytes = 0 }])));
+
+        _ = sampler.Sample();
+        var before = sampler.Sample().Processes.Single();
+        var gap = sampler.Sample();
+        var recovered = sampler.Sample().Processes.Single();
+        var reset = sampler.Sample().Processes.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(gap.IsGap, Is.True);
+            Assert.That(recovered, Is.EqualTo(before).And.Not.SameAs(before));
+            Assert.That(reset.IoBytesPerSecond, Is.Null);
+        });
+    }
+
+    [Test]
     [NUnit.Framework.Category("Integration")]
     public void Provider_CapturesLogicalProcessorCounters()
     {
