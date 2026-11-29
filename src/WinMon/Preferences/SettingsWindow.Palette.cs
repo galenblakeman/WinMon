@@ -9,11 +9,7 @@ namespace WinMon.Preferences;
 public sealed partial class SettingsWindow
 {
     private readonly CustomPaletteEditor _customPaletteEditor = new();
-    private readonly CheckBox _paletteFocusPreview = new()
-    {
-        Visibility = Visibility.Collapsed,
-        Margin = new Thickness(0, 6, 0, 0)
-    };
+    private readonly CheckBox _paletteFocusPreview = CreateCheckBox(Strings.PalettePreviewCpuFocus, false);
     private readonly ObservableCollection<PaletteChoice> _paletteChoices;
     private PaletteChoice? _customPaletteChoice;
     private readonly TabControl _appearanceTabs = new();
@@ -92,7 +88,6 @@ public sealed partial class SettingsWindow
 
     private void InitializePaletteEditor()
     {
-        _paletteFocusPreview.Content = Strings.PalettePreviewCpuFocus;
         _paletteFocusPreview.Checked += (_, _) => UpdateAppearancePreview();
         _paletteFocusPreview.Unchecked += (_, _) => UpdateAppearancePreview();
         _customPaletteEditor.PaletteChanged += (_, _) =>
