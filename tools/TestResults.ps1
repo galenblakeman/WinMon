@@ -83,6 +83,9 @@ function Get-TestSummary([string]$Path, [bool]$Store = $false) {
         $expectedSkips['WinMon.Mcp.Tests/StoreBuild_RejectsBeforeContactingGitHub'] = 'This assertion only applies to the Store build.'
     }
     else {
+        foreach ($save in @('True', 'False')) {
+            $expectedSkips["WinMon.Tests/SharedFanSelectionFollowsDraftGpuAndAppliesOnlyOnSave($save)"] = 'Optional sensors require the desktop build.'
+        }
         foreach ($name in @('Check_Cancellation_ReturnsFailureWithoutMutation', 'Check_NewSignedCliOffer_ReportsItWithoutWritingFiles',
                 'Check_RejectsRedirectOutsideGitHubOrigins', 'Check_RejectsTamperedSignatureAndProductMismatch',
                 'Check_StaleRelease_ReportsCurrentVersion', 'Install_CleansOnlyOldProductInstallers',
