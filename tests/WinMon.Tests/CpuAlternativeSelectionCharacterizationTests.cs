@@ -141,8 +141,8 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
         AssertMarkers(Render(graph), (2, 0.1375, 0), (3, 0.59 + 0.41 * 9 / 10, 0));
     }
 
-    [TestCase(-20, 0.55)]
-    [TestCase(0, 0.55)]
+    [TestCase(-20, 1)]
+    [TestCase(0, 1)]
     [TestCase(100, 0)]
     [TestCase(150, 0)]
     public void SingleMetricFocusClampsPercentagesWithoutRequiringOtherLanes(double cpu, double expectedFraction)
@@ -187,7 +187,7 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
         graph.SetData([Sample(0) with { Resources = huge }, selected,
             Sample(17) with { IsGap = true, Resources = huge }, peak], 10, selected);
         // A 250 KB/s peak rounds to a 500 KB/s scale: receive 50 KB/s is 10% and send 25 KB/s is 5%.
-        AssertMarkers(Render(graph), (3, 0.55 * 0.9, 0), (3, 0.55 * 0.95, 0));
+        AssertMarkers(Render(graph), (3, 0.9, 0), (3, 0.95, 0));
     }
 
     [TestCase(ResourceChartType.Focus, "none")]

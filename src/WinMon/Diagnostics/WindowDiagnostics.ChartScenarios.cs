@@ -126,13 +126,40 @@ internal sealed partial class WindowDiagnostics
         ConfigureChartScenario(chartType);
         if (chartType == ResourceChartType.Focus)
         {
+            if (window.CpuMetric.Toggle.IsEnabled || window.CpuMetric.Toggle.IsChecked != true)
+                throw new InvalidOperationException("The focused resource must be checked and disabled.");
             window.CpuMetric.Toggle.IsChecked = false;
-            if (window.Preferences.FocusMetric != 1 || window.OverallGraph.FocusMetric != 1 ||
-                !ReferenceEquals(window.ChartTypeSelector.SelectedItem,
-                    ChartChoiceItem(window, ResourceChartType.Focus, 1)))
-                throw new InvalidOperationException("Hiding the focused resource did not choose a visible one.");
-            window.CpuMetric.Toggle.IsChecked = true;
-            window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, chartType, 0);
+            if (window.CpuMetric.Toggle.IsChecked != true || window.OverallGraph.FocusMetric != 0)
+                throw new InvalidOperationException("The focused resource did not stay visible.");
+            CheckBox[] context = [window.MemoryMetric.Toggle, window.DiskMetric.Toggle, window.NetworkMetric.Toggle,
+                window.GpuMetric.Toggle, window.SecondaryDiskMetric.Toggle];
+            var checks = context.Select(toggle => toggle.IsChecked).ToArray();
+            try
+            {
+                foreach (var toggle in context) toggle.IsChecked = false;
+                if (window.OverallGraph.VisibleMetrics != 1)
+                    throw new InvalidOperationException("Disabling the context series did not leave only CPU.");
+                await CaptureAsync(Path.Combine(outputDirectory, "chart-focus-cpu-only.png"), 1, cancellationToken);
+                window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                try
+                {
+                    await window.Dispatcher.InvokeAsync(window.ChartLegend.UpdateLayout, DispatcherPriority.Render, cancellationToken);
+                    var cpuHost = window.ChartLegend.Children.OfType<ContentControl>()
+                        .Single(host => ReferenceEquals(host.Content, window.CpuMetric.Toggle));
+                    if (cpuHost.Opacity >= 1)
+                        throw new InvalidOperationException("The focused checkbox must look disabled.");
+                    await CaptureVisualAsync((FrameworkElement)window.ChartResourcesPopup.Child,
+                        Path.Combine(outputDirectory, "chart-focus-resources.png"), 1, cancellationToken);
+                }
+                finally
+                {
+                    window.ChartResourcesPopup.IsOpen = false;
+                }
+            }
+            finally
+            {
+                for (var i = 0; i < context.Length; i++) context[i].IsChecked = checks[i];
+            }
         }
 
         if (chartType == ResourceChartType.LogicalProcessors)

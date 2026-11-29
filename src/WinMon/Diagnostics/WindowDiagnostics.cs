@@ -167,12 +167,12 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                      type != ResourceChartType.Temperature || window.Preferences.TemperatureChartsEnabled))
             await CaptureChartScenarioAsync(chartType, outputDirectory, cancellationToken);
 
-        window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Focus, 3);
-        if (window.Preferences.FocusMetric != 3 || window.OverallGraph.FocusMetric != 3)
-            throw new InvalidOperationException("The focus resource choice did not apply.");
+        window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Focus, 0);
         window.NetworkMetric.Toggle.IsChecked = false;
         window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Focus, 3);
-        if (window.NetworkMetric.Toggle.IsChecked != true || window.Preferences.FocusMetric != 3 ||
+        if (window.NetworkMetric.Toggle.IsChecked != true || window.NetworkMetric.Toggle.IsEnabled ||
+            !window.CpuMetric.Toggle.IsEnabled || window.Preferences.FocusMetric != 3 ||
+            window.OverallGraph.FocusMetric != 3 ||
             window.OverallGraph.VisibleMetrics != 31)
             throw new InvalidOperationException("Selecting a hidden focus resource did not show it again.");
         await CaptureAsync(Path.Combine(outputDirectory, "chart-focus-network.png"), 1, cancellationToken);

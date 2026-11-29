@@ -365,6 +365,12 @@ public partial class MainWindow
     private void OnSeriesChanged(object sender, RoutedEventArgs e)
     {
         if (_restoringSeries) return;
+        var required = _preferences.RequiredFocusSeries;
+        if (required != 0 && Metrics[_preferences.FocusMetric].Toggle.IsChecked != true)
+        {
+            RestoreChartControls();
+            return;
+        }
         var mask = 0;
         for (var i = 0; i < Metrics.Length; i++)
             if (Metrics[i].Toggle.IsChecked == true)
@@ -635,7 +641,12 @@ public partial class MainWindow
         try
         {
             var mask = _preferences.SeriesMask;
-            for (var i = 0; i < Metrics.Length; i++) Metrics[i].Toggle.IsChecked = (mask & (1 << i)) != 0;
+            var required = _preferences.RequiredFocusSeries;
+            for (var i = 0; i < Metrics.Length; i++)
+            {
+                Metrics[i].Toggle.IsChecked = (mask & (1 << i)) != 0;
+                Metrics[i].Toggle.IsEnabled = (required & (1 << i)) == 0;
+            }
             OverallGraph.VisibleMetrics = mask;
         }
         finally

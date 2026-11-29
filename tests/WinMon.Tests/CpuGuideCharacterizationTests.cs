@@ -114,9 +114,11 @@ public sealed class CpuGuideCharacterizationTests
     }
 
     [TestCase(ResourceChartType.Overlay, 1, 0, 5, 1)]
-    [TestCase(ResourceChartType.Focus, 1, 0, 5, 0.55)]
-    [TestCase(ResourceChartType.Focus, 8, 3, 5, 0.55)]
-    [TestCase(ResourceChartType.Focus, 1, 3, 5, 0.55)]
+    [TestCase(ResourceChartType.Focus, 1, 0, 5, 1)]
+    [TestCase(ResourceChartType.Focus, 4, 2, 5, 0.55)]
+    [TestCase(ResourceChartType.Focus, 8, 3, 5, 1)]
+    [TestCase(ResourceChartType.Focus, 1, 3, 5, 1)]
+    [TestCase(ResourceChartType.Focus, 3, 0, 5, 0.55)]
     [TestCase(ResourceChartType.SmallMultiples, 1, 0, 0, 1)]
     [TestCase(ResourceChartType.Heatmap, 1, 0, 0, 1)]
     public void EachModeKeepsItsGlobalValueAndTimeGuides(ResourceChartType type, int visible, int focus,
@@ -154,7 +156,7 @@ public sealed class CpuGuideCharacterizationTests
     [Test]
     public void ChangingModesReplacesTheAxesWithoutMutatingEarlierDrawings()
     {
-        var graph = Graph();
+        var graph = Graph(visible: 3);
         AssertGuides(graph, 5, 1);
         var original = Render(graph).Horizontal[4];
         var start = original.StartPoint;

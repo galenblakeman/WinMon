@@ -257,6 +257,8 @@ public sealed class ChartTypeSelectionCharacterizationTests
             Assert.That(_window.OverallGraph.VisibleMetrics, Is.EqualTo(mask));
             Assert.That(toggles.Select(toggle => toggle.Toggle.IsChecked == true),
                 Is.EqualTo(Enumerable.Range(0, 6).Select(i => (mask & (1 << i)) != 0)));
+            Assert.That(toggles.Select(toggle => toggle.Toggle.IsEnabled),
+                Is.EqualTo(Enumerable.Range(0, 6).Select(i => type != ResourceChartType.Focus || i != focus)));
             Assert.That(_window.RangeSelector.Children.OfType<RadioButton>().Single(chip => chip.IsChecked == true).Tag,
                 Is.EqualTo(range));
             Assert.That(((ComboBoxItem)_window.ChartTypeSelector.SelectedItem).Tag,

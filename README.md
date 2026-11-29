@@ -102,6 +102,8 @@ CPU, Disk and GPU Focus charts show a thin temperature trace and a right-hand te
 
 In the desktop edition, live **Focus: CPU** shows a compact **Enable sensors** banner while hardware sensor monitoring is off. The button opens **Settings → Hardware sensors**. Use the gear beside the chart selector to show or hide individual plot series. Select **×** on either setup banner to hide that banner across restarts. Both features remain available in Settings.
 
+The selected Focus resource stays visible. Hide the other resources in the gear menu to give the focused chart the full plot height. Disk Focus keeps its throughput and response-time lanes.
+
 With the hardware sensor service enabled, choose **Temperature** in the dashboard chart selector or select a temperature series in History. The temperature chart fits the visible readings with rounded bounds and extra room. The scale expands as soon as a reading needs more room and tightens gradually as extreme readings leave the time window. Saved incidents retain available CPU, GPU and drive readings and reported performance limits. Longer trends keeps each minute's temperature peak. Under Settings → Automatic captures, you can save a report when a selected temperature stays above or at its threshold, or when a reported performance limit persists. Enter temperature thresholds in Celsius, regardless of the display unit. [Temperature history and captures](docs/design/TEMPERATURE-HISTORY.md).
 
 ## Explore your system

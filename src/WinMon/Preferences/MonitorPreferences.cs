@@ -57,7 +57,9 @@ public sealed record MonitorPreferences
         new Dictionary<string, FanChannelPreference>(StringComparer.OrdinalIgnoreCase);
 
     internal int SeriesMask => VisibleMetrics | (ShowGpu ? 16 : 0) |
-                               (SecondaryDrive is not null && ShowSecondaryDisk ? 32 : 0);
+                               (SecondaryDrive is not null && ShowSecondaryDisk ? 32 : 0) | RequiredFocusSeries;
+
+    internal int RequiredFocusSeries => ResourceChartType == ResourceChartType.Focus ? 1 << FocusMetric : 0;
 
     /// <summary>Maximum ranked processes to display; zero shows all available entries.</summary>
     public int TopProcessCount { get; init; } = 5;

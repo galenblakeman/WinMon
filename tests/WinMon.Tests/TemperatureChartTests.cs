@@ -96,7 +96,7 @@ public sealed class TemperatureChartTests
         var red = Render(samples, focus: 0, temperatureOverlayBrush: Brushes.Red);
         var blue = Render(samples, focus: 0, temperatureOverlayBrush: Brushes.Blue);
         var plot = red.Graph.PlotBounds;
-        var y = (int)Math.Floor(plot.Top + plot.Height * 0.55 / 2);
+        var y = (int)Math.Floor(plot.Top + plot.Height / 2);
         // A 1-DIP line can straddle two pixel rows, so each column checks a three-row band.
         int ColoredPixels((CpuGraph Graph, byte[] Pixels) render, bool redTint) =>
             Enumerable.Range((int)plot.Left + 120, 160).Count(x => Enumerable.Range(y - 1, 3).Any(row =>

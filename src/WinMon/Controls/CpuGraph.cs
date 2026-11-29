@@ -556,7 +556,9 @@ public sealed partial class CpuGraph : FrameworkElement
         return -1;
     }
 
-    private static Rect FocusPlot(Rect plot) => new(plot.Left, plot.Top, plot.Width, plot.Height * 0.55);
+    private Rect FocusPlot(Rect plot) => BitOperations.PopCount((uint)(VisibleMetrics & 63)) > 1 || FocusesDisk
+        ? new Rect(plot.Left, plot.Top, plot.Width, plot.Height * 0.55)
+        : plot;
 
     private void DrawAlternativeSelection(DrawingContext dc, Rect plot, double x, MonitorSample sample,
         Brush fallback)

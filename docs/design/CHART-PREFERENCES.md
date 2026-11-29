@@ -2,6 +2,8 @@
 
 Each chart type remembers its own checked resources, time range and resource-control visibility. Focus has one configuration shared by its resource choices and remembers the last focused resource. The selected chart type also returns after restart. Controls default to collapsed until opened for that type. Logical processors always enables CPU and has no resource controls.
 
+Focus keeps the selected resource checked and disables its checkbox. When the chart has no lower lanes, the focused resource uses the full plot height. Disk Focus always includes its throughput and response-time lanes.
+
 Switching chart types snapshots the outgoing configuration and restores the incoming one without changing sampling or history. The existing preference save lifecycle persists the configuration on Settings save, normal close, update restart and Windows session end; this does not add crash recovery or a new background writer. A range longer than the current retention falls back to two minutes without discarding the saved longer choice. An unconfigured second disk retains its checked state independently in every chart.
 
 Settings → Monitoring → Chart preferences explains the behavior and offers Reset chart preferences. Reset is deferred until Save; Cancel discards it. Reset restores Overlay, all resource selections, two minutes, CPU focus and collapsed controls for every chart. Ordinary Settings changes preserve chart choices made while saving.
