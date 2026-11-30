@@ -333,7 +333,7 @@
                                 Foreground="{DynamicResource Muted}"
                                 Text="{Binding RankedLabel}"
                                 Visibility="{Binding RankedVisibility}" />
-                            <Grid MinHeight="46" Margin="0,0,18,0">
+                            <Grid MinHeight="46">
                                 <Grid.Style>
                                     <Style TargetType="Grid">
                                         <Style.Triggers>
@@ -350,6 +350,8 @@
                                     <ColumnDefinition Width="72" />
                                     <ColumnDefinition Width="95" />
                                     <ColumnDefinition Width="95" />
+                                    <!--  Match the header's trailing gutter inside the pinned background.  -->
+                                    <ColumnDefinition Width="18" />
                                 </Grid.ColumnDefinitions>
                                 <DockPanel
                                     Margin="{Binding Indent}"
@@ -453,7 +455,7 @@
                                     Text="{Binding Io}" />
                                 <Border
                                     Grid.Column="0"
-                                    Grid.ColumnSpan="6"
+                                    Grid.ColumnSpan="7"
                                     BorderBrush="{DynamicResource ProcessPinAccent}"
                                     BorderThickness="3,0,0,0"
                                     IsHitTestVisible="False">

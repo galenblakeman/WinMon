@@ -44,3 +44,5 @@ Native API references (Windows desktop APIs; app targets .NET 10 WPF, SDK 10.0.4
 - https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-controlservice
 
 Parent PID is read from the existing x64 native process snapshot layout at offset 0x58. This layout is version-sensitive, like the existing sampler; validate against live process ancestry.
+
+The pinned service highlight fills the row through the trailing gutter. The I/O values retain their inset and stay aligned with the heading as the list resizes or scrolls.
