@@ -882,7 +882,7 @@ Temps d’activité et débit de lecture/écriture.</value>
     <value>Occupation des emplacements indisponible</value>
   </data>
   <data name="Snapshot" xml:space="preserve">
-    <value>Capture · {0:HH:mm:ss}</value>
+    <value>Consultation · {0:HH:mm:ss}</value>
   </data>
   <data name="ExportSnapshotTime" xml:space="preserve">
     <value>Capture : {0:yyyy-MM-dd HH:mm:ss zzz}</value>
@@ -2082,7 +2082,7 @@ Arrêtés depuis la dernière observation : {1}</value>
     <value>Historique des ressources. Sélectionnez un point ou utilisez les flèches.</value>
   </data>
   <data name="FlightRecorderTitle" xml:space="preserve">
-    <value>Que vient-il de se passer ?</value>
+    <value>Historique</value>
   </data>
   <data name="FlightRecorderCompare" xml:space="preserve"><value>Comparer les périodes</value></data>
   <data name="FlightRecorderBefore" xml:space="preserve"><value>Avant</value></data>

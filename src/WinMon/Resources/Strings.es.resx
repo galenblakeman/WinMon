@@ -882,7 +882,7 @@ Tiempo activo y velocidad de lectura y escritura.</value>
     <value>Uso de ranuras no disponible</value>
   </data>
   <data name="Snapshot" xml:space="preserve">
-    <value>Captura · {0:HH:mm:ss}</value>
+    <value>Revisando · {0:HH:mm:ss}</value>
   </data>
   <data name="ExportSnapshotTime" xml:space="preserve">
     <value>Captura: {0:yyyy-MM-dd HH:mm:ss zzz}</value>
@@ -2082,7 +2082,7 @@ Finalizados desde la observación anterior: {1}</value>
     <value>Historial de recursos. Seleccione un punto o use las flechas.</value>
   </data>
   <data name="FlightRecorderTitle" xml:space="preserve">
-    <value>¿Qué acaba de pasar?</value>
+    <value>Historial</value>
   </data>
   <data name="FlightRecorderCompare" xml:space="preserve"><value>Comparar períodos</value></data>
   <data name="FlightRecorderBefore" xml:space="preserve"><value>Antes</value></data>

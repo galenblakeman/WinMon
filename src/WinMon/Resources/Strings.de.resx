@@ -882,7 +882,7 @@ Aktive Zeit und Lese-/Schreibdurchsatz.</value>
     <value>Steckplatzbelegung nicht verfügbar</value>
   </data>
   <data name="Snapshot" xml:space="preserve">
-    <value>Aufnahme · {0:HH:mm:ss}</value>
+    <value>Ansicht · {0:HH:mm:ss}</value>
   </data>
   <data name="ExportSnapshotTime" xml:space="preserve">
     <value>Aufnahme: {0:yyyy-MM-dd HH:mm:ss zzz}</value>
@@ -2082,7 +2082,7 @@ Seit letzter Beobachtung beendet: {1}</value>
     <value>Aufgezeichneter Ressourcenverlauf. Punkt wählen oder Pfeiltasten verwenden.</value>
   </data>
   <data name="FlightRecorderTitle" xml:space="preserve">
-    <value>Was ist gerade passiert?</value>
+    <value>Verlauf</value>
   </data>
   <data name="FlightRecorderCompare" xml:space="preserve"><value>Zeiträume vergleichen</value></data>
   <data name="FlightRecorderBefore" xml:space="preserve"><value>Vorher</value></data>

@@ -1,4 +1,4 @@
-# What just happened?
+# History window
 
 Current extensions: [network contributors](HISTORY-NETWORK.md) replaces the initial CPU fallback with retained app traffic, and [incident files](HISTORY-INCIDENTS.md) adds explicit save/reopen support. The implementation record below describes the original increment.
 

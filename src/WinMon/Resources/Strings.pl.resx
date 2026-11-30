@@ -882,7 +882,7 @@ Czas aktywności i szybkość odczytu/zapisu.</value>
     <value>Użycie gniazd niedostępne</value>
   </data>
   <data name="Snapshot" xml:space="preserve">
-    <value>Przechwycenie · {0:HH:mm:ss}</value>
+    <value>Podgląd · {0:HH:mm:ss}</value>
   </data>
   <data name="ExportSnapshotTime" xml:space="preserve">
     <value>Przechwycenie: {0:yyyy-MM-dd HH:mm:ss zzz}</value>
@@ -2073,7 +2073,7 @@ Zakończone od poprzedniej obserwacji: {1}</value>
     <value>Historia zasobów. Wybierz punkt lub użyj strzałek.</value>
   </data>
   <data name="FlightRecorderTitle" xml:space="preserve">
-    <value>Co się właśnie stało?</value>
+    <value>Historia</value>
   </data>
   <data name="FlightRecorderCompare" xml:space="preserve"><value>Porównaj okresy</value></data>
   <data name="FlightRecorderBefore" xml:space="preserve"><value>Przed</value></data>

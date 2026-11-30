@@ -70,7 +70,7 @@ Under **Settings → Hardware sensors → Expanded metrics**, choose which fan o
 
 ## Investigate a spike
 
-Click **History** in the title bar or choose **View → History** to open **What just happened?**. It freezes the retained recording and selects the CPU peak, with process contributors for that moment. Choose a resource and use **Find peak**, click the timeline or step through observations with the keyboard. WinMon keeps sampling; **Refresh** loads the latest recording in the same window. History tables use theme-aware row highlights and a separate keyboard focus outline to keep selected rows readable. The Events sidebar starts collapsed on the right, giving Compare periods and Selected moment more room. Expand it using the chevron, then drag its divider to resize it. WinMon remembers its width and collapsed state.
+Click **History** in the title bar or choose **View → History** to open the History window. It freezes the retained recording and selects the CPU peak, with process contributors for that moment. Choose a resource and use **Find peak**, click the timeline or step through observations with the keyboard. WinMon keeps sampling; **Refresh** loads the latest recording in the same window. History tables use theme-aware row highlights and a separate keyboard focus outline to keep selected rows readable. The Events sidebar starts collapsed on the right, giving Compare periods and Selected moment more room. Expand it using the chevron, then drag its divider to resize it. WinMon remembers its width and collapsed state.
 
 **Compare periods** shows observed averages for three adjacent 10-second windows around the selected moment, with sample counts and the 10 processes with the largest absolute change from before to during. **Selected moment** keeps the original process readings. Missing observations remain unavailable rather than zero; network process comparisons use retained received + sent rates, and process I/O does not identify a physical disk.
 
@@ -88,7 +88,7 @@ For an investigation within the dashboard:
 2. **Inspect the process rankings** to see which apps were busy. Group related processes, search, or pin an app to follow it. Keyboard focus stays with the same process as the rankings change. Use the process More menu to open its Connections or Usage.
 3. **Choose Copy capture** to share the timestamp, resource readings, top 10 executable groups and recorded connection details as plain text. Captures include up to five connections per app, executable paths and observed traffic totals for the selected period. A triggering app outside the top 10 stays included. Reports append the active Services or Usage view when selected.
 
-![Capture mode showing an earlier CPU spike and Chrome's increased CPU activity](docs/example/example_snapshot.png)
+![Reviewing an earlier CPU spike and Chrome's increased CPU activity](docs/example/example_snapshot.png)
 
 *In this illustrative workload, Chrome's CPU activity rises during the selected spike and falls afterward. Resource readings describe the selected interval. Process CPU uses a five-second average weighted by the duration of each reading. The gauges at the top remain live.*
 

@@ -882,7 +882,7 @@ GPU 利用率 0–{1:0.0}%</value>
     <value>插槽使用情况不可用</value>
   </data>
   <data name="Snapshot" xml:space="preserve">
-    <value>捕获 · {0:HH:mm:ss}</value>
+    <value>正在查看 · {0:HH:mm:ss}</value>
   </data>
   <data name="ExportSnapshotTime" xml:space="preserve">
     <value>捕获：{0:yyyy-MM-dd HH:mm:ss zzz}</value>
@@ -2073,7 +2073,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
     <value>资源时间线。选择一个点或使用方向键。</value>
   </data>
   <data name="FlightRecorderTitle" xml:space="preserve">
-    <value>刚才发生了什么？</value>
+    <value>历史</value>
   </data>
   <data name="FlightRecorderCompare" xml:space="preserve"><value>比较时段</value></data>
   <data name="FlightRecorderBefore" xml:space="preserve"><value>之前</value></data>

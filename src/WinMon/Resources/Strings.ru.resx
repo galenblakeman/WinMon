@@ -882,7 +882,7 @@ GPU {11} · {12}
     <value>Использование слотов недоступно</value>
   </data>
   <data name="Snapshot" xml:space="preserve">
-    <value>Захват · {0:HH:mm:ss}</value>
+    <value>Просмотр · {0:HH:mm:ss}</value>
   </data>
   <data name="ExportSnapshotTime" xml:space="preserve">
     <value>Захват: {0:yyyy-MM-dd HH:mm:ss zzz}</value>
@@ -2073,7 +2073,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
     <value>История ресурсов. Выберите точку или используйте стрелки.</value>
   </data>
   <data name="FlightRecorderTitle" xml:space="preserve">
-    <value>Что только что произошло?</value>
+    <value>История</value>
   </data>
   <data name="FlightRecorderCompare" xml:space="preserve"><value>Сравнить периоды</value></data>
   <data name="FlightRecorderBefore" xml:space="preserve"><value>До</value></data>

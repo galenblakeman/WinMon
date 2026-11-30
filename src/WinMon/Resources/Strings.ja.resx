@@ -882,7 +882,7 @@ Windows からモジュールの詳細を取得できません。</value>
     <value>スロット使用状況不明</value>
   </data>
   <data name="Snapshot" xml:space="preserve">
-    <value>キャプチャ · {0:HH:mm:ss}</value>
+    <value>確認中 · {0:HH:mm:ss}</value>
   </data>
   <data name="ExportSnapshotTime" xml:space="preserve">
     <value>キャプチャ: {0:yyyy-MM-dd HH:mm:ss zzz}</value>
@@ -2073,7 +2073,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
     <value>リソースの記録。点を選択するか矢印キーを使用します。</value>
   </data>
   <data name="FlightRecorderTitle" xml:space="preserve">
-    <value>何が起きた？</value>
+    <value>履歴</value>
   </data>
   <data name="FlightRecorderCompare" xml:space="preserve"><value>期間を比較</value></data>
   <data name="FlightRecorderBefore" xml:space="preserve"><value>前</value></data>

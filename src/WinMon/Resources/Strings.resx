@@ -882,7 +882,7 @@ Active time and read/write throughput.</value>
     <value>Slot usage unavailable</value>
   </data>
   <data name="Snapshot" xml:space="preserve">
-    <value>Capture · {0:HH:mm:ss}</value>
+    <value>Reviewing · {0:HH:mm:ss}</value>
   </data>
   <data name="ExportSnapshotTime" xml:space="preserve">
     <value>Capture: {0:yyyy-MM-dd HH:mm:ss zzz}</value>
@@ -2103,7 +2103,7 @@ Stopped since previous observation: {1}</value>
     <value>Recorded resource timeline. Select a point or use the arrow keys.</value>
   </data>
   <data name="FlightRecorderTitle" xml:space="preserve">
-    <value>What just happened?</value>
+    <value>History</value>
   </data>
   <data name="FlightRecorderCompare" xml:space="preserve"><value>Compare periods</value></data>
   <data name="FlightRecorderBefore" xml:space="preserve"><value>Before</value></data>

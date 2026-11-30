@@ -882,7 +882,7 @@ Tempo ativo e taxa de leitura e gravação.</value>
     <value>Uso dos slots indisponível</value>
   </data>
   <data name="Snapshot" xml:space="preserve">
-    <value>Captura · {0:HH:mm:ss}</value>
+    <value>Revisando · {0:HH:mm:ss}</value>
   </data>
   <data name="ExportSnapshotTime" xml:space="preserve">
     <value>Captura: {0:yyyy-MM-dd HH:mm:ss zzz}</value>
@@ -2073,7 +2073,7 @@ Encerrados desde a observação anterior: {1}</value>
     <value>Histórico de recursos. Selecione um ponto ou use as setas.</value>
   </data>
   <data name="FlightRecorderTitle" xml:space="preserve">
-    <value>O que acabou de acontecer?</value>
+    <value>Histórico</value>
   </data>
   <data name="FlightRecorderCompare" xml:space="preserve"><value>Comparar períodos</value></data>
   <data name="FlightRecorderBefore" xml:space="preserve"><value>Antes</value></data>
