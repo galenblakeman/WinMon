@@ -2402,17 +2402,40 @@ Restoring throttling also failed: {1}</value></data>
   <data name="MenuHelp" xml:space="preserve"><value>_Help</value></data>
   <data name="MenuHardwareInfo" xml:space="preserve"><value>Hardware Info</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Keep on top</value></data>
-  <data name="StressTestTitle" xml:space="preserve"><value>Stress Test</value></data>
-  <data name="StressTestNote" xml:space="preserve"><value>Apply a CPU load for a fixed duration while WinMon continues monitoring.</value></data>
-  <data name="StressTestWorkers" xml:space="preserve"><value>CPU workers</value></data>
-  <data name="StressTestDuration" xml:space="preserve"><value>Duration (seconds)</value></data>
-  <data name="StressTestStart" xml:space="preserve"><value>Start</value></data>
-  <data name="StressTestStop" xml:space="preserve"><value>Stop</value></data>
-  <data name="StressTestRunning" xml:space="preserve"><value>CPU stress test running.</value></data>
-  <data name="StressTestStopped" xml:space="preserve"><value>CPU stress test stopped.</value></data>
-  <data name="StressTestCompleted" xml:space="preserve"><value>CPU stress test completed.</value></data>
-  <data name="StressTestFailed" xml:space="preserve"><value>The CPU stress test failed. Try again with fewer workers.</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Settings…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Export CSV…</value></data>
   <data name="MenuStressTest" xml:space="preserve"><value>Stress Test…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — Stress Test</value></data>
+  <data name="StressWorkload" xml:space="preserve"><value>Workload</value></data>
+  <data name="StressWorkers" xml:space="preserve"><value>CPU workers</value></data>
+  <data name="StressDuration" xml:space="preserve"><value>Duration</value></data>
+  <data name="StressBoth" xml:space="preserve"><value>CPU + GPU</value></data>
+  <data name="StressTemperatureLimits" xml:space="preserve"><value>Temperature limits</value></data>
+  <data name="StressLimitsHelp" xml:space="preserve"><value>Enter a temperature to stop at. Leave blank to skip the limit.</value></data>
+  <data name="StressTemperature" xml:space="preserve"><value>Temperature</value></data>
+  <data name="StressPeakTemperature" xml:space="preserve"><value>Peak temperature</value></data>
+  <data name="StressUtilization" xml:space="preserve"><value>Utilization</value></data>
+  <data name="StressPeakUtilization" xml:space="preserve"><value>Peak utilization</value></data>
+  <data name="StressGpu3D" xml:space="preserve"><value>GPU (3D)</value></data>
+  <data name="StressEmptyChart" xml:space="preserve"><value>The chart starts with the test</value></data>
+  <data name="StressStart" xml:space="preserve"><value>Start test</value></data>
+  <data name="StressStop" xml:space="preserve"><value>Stop test</value></data>
+  <data name="StressAgain" xml:space="preserve"><value>Run again</value></data>
+  <data name="StressReady" xml:space="preserve"><value>Ready</value></data>
+  <data name="StressStarting" xml:space="preserve"><value>Starting test…</value></data>
+  <data name="StressStopping" xml:space="preserve"><value>Stopping test…</value></data>
+  <data name="StressRunning" xml:space="preserve"><value>Running · {0} elapsed · {1} remaining</value></data>
+  <data name="StressWorkerCount" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="StressMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="StressLimitLabel" xml:space="preserve"><value>{0} limit ({1})</value></data>
+  <data name="StressEndStatus" xml:space="preserve"><value>{0} · {1} elapsed</value></data>
+  <data name="StressCompleted" xml:space="preserve"><value>Completed</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>Stopped by user</value></data>
+  <data name="StressLimitReached" xml:space="preserve"><value>Temperature limit reached</value></data>
+  <data name="StressSensorLost" xml:space="preserve"><value>Temperature sensor lost</value></data>
+  <data name="StressSensorRequired" xml:space="preserve"><value>This limit requires a live temperature reading.</value></data>
+  <data name="StressInvalidLimit" xml:space="preserve"><value>Enter a limit between 0 and 150 °C (32 and 302 °F).</value></data>
+  <data name="StressGpuUnavailable" xml:space="preserve"><value>Hardware GPU unavailable</value></data>
+  <data name="StressGpuLost" xml:space="preserve"><value>GPU stopped responding</value></data>
+  <data name="StressFailed" xml:space="preserve"><value>Stress test failed</value></data>
 </root>

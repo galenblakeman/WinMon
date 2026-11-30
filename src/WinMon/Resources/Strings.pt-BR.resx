@@ -2365,17 +2365,40 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="MenuHelp" xml:space="preserve"><value>Aj_uda</value></data>
   <data name="MenuHardwareInfo" xml:space="preserve"><value>Informações de hardware</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Manter no topo</value></data>
-  <data name="StressTestTitle" xml:space="preserve"><value>Teste de estresse</value></data>
-  <data name="StressTestNote" xml:space="preserve"><value>Aplica uma carga à CPU por um tempo definido enquanto o WinMon continua monitorando.</value></data>
-  <data name="StressTestWorkers" xml:space="preserve"><value>Threads da CPU</value></data>
-  <data name="StressTestDuration" xml:space="preserve"><value>Duração (segundos)</value></data>
-  <data name="StressTestStart" xml:space="preserve"><value>Iniciar</value></data>
-  <data name="StressTestStop" xml:space="preserve"><value>Parar</value></data>
-  <data name="StressTestRunning" xml:space="preserve"><value>Teste de estresse da CPU em andamento.</value></data>
-  <data name="StressTestStopped" xml:space="preserve"><value>Teste de estresse da CPU interrompido.</value></data>
-  <data name="StressTestCompleted" xml:space="preserve"><value>Teste de estresse da CPU concluído.</value></data>
-  <data name="StressTestFailed" xml:space="preserve"><value>O teste de estresse da CPU falhou. Tente novamente com menos threads.</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Configurações…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Exportar CSV…</value></data>
   <data name="MenuStressTest" xml:space="preserve"><value>Teste de estresse…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — Teste de estresse</value></data>
+  <data name="StressWorkload" xml:space="preserve"><value>Carga</value></data>
+  <data name="StressWorkers" xml:space="preserve"><value>Threads de CPU</value></data>
+  <data name="StressDuration" xml:space="preserve"><value>Duração</value></data>
+  <data name="StressBoth" xml:space="preserve"><value>CPU + GPU</value></data>
+  <data name="StressTemperatureLimits" xml:space="preserve"><value>Limites de temperatura</value></data>
+  <data name="StressLimitsHelp" xml:space="preserve"><value>Informe a temperatura de parada. Deixe em branco para ignorar o limite.</value></data>
+  <data name="StressTemperature" xml:space="preserve"><value>Temperatura</value></data>
+  <data name="StressPeakTemperature" xml:space="preserve"><value>Temperatura máxima</value></data>
+  <data name="StressUtilization" xml:space="preserve"><value>Utilização</value></data>
+  <data name="StressPeakUtilization" xml:space="preserve"><value>Utilização máxima</value></data>
+  <data name="StressGpu3D" xml:space="preserve"><value>GPU (3D)</value></data>
+  <data name="StressEmptyChart" xml:space="preserve"><value>O gráfico começa com o teste</value></data>
+  <data name="StressStart" xml:space="preserve"><value>Iniciar teste</value></data>
+  <data name="StressStop" xml:space="preserve"><value>Parar teste</value></data>
+  <data name="StressAgain" xml:space="preserve"><value>Executar novamente</value></data>
+  <data name="StressReady" xml:space="preserve"><value>Pronto</value></data>
+  <data name="StressStarting" xml:space="preserve"><value>Iniciando teste…</value></data>
+  <data name="StressStopping" xml:space="preserve"><value>Parando teste…</value></data>
+  <data name="StressRunning" xml:space="preserve"><value>Em execução · {0} decorridos · {1} restantes</value></data>
+  <data name="StressWorkerCount" xml:space="preserve"><value>{0} de {1}</value></data>
+  <data name="StressMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="StressLimitLabel" xml:space="preserve"><value>Limite de {0} ({1})</value></data>
+  <data name="StressEndStatus" xml:space="preserve"><value>{0} · {1} decorridos</value></data>
+  <data name="StressCompleted" xml:space="preserve"><value>Concluído</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>Interrompido pelo usuário</value></data>
+  <data name="StressLimitReached" xml:space="preserve"><value>Limite de temperatura atingido</value></data>
+  <data name="StressSensorLost" xml:space="preserve"><value>Sensor de temperatura desconectado</value></data>
+  <data name="StressSensorRequired" xml:space="preserve"><value>Este limite exige uma leitura atual de temperatura.</value></data>
+  <data name="StressInvalidLimit" xml:space="preserve"><value>Informe um limite entre 0 e 150 °C (32 e 302 °F).</value></data>
+  <data name="StressGpuUnavailable" xml:space="preserve"><value>GPU de hardware indisponível</value></data>
+  <data name="StressGpuLost" xml:space="preserve"><value>A GPU parou de responder</value></data>
+  <data name="StressFailed" xml:space="preserve"><value>Falha no teste de estresse</value></data>
 </root>

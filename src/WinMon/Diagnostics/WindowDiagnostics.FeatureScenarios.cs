@@ -42,22 +42,6 @@ internal sealed partial class WindowDiagnostics
             await CaptureGalleryVisualAsync(popup, Path.Combine(output, "tools-menu.png"), 1, cancellationToken);
         }
         finally { expand.Collapse(); }
-
-        window.StressTestMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        var test = window.OwnedWindows.OfType<StressTestWindow>().Single();
-        try
-        {
-            await CaptureGalleryWindowAsync(test, Path.Combine(output, "stress-test.png"), cancellationToken);
-            test.StartButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            if (!test.StopButton.IsEnabled || test.StartButton.IsEnabled || test.Status.Text != Strings.StressTestRunning)
-                throw new InvalidOperationException("Starting the CPU stress test did not expose its running state.");
-            test.StopButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            while (!test.StartButton.IsEnabled)
-                await Task.Delay(20, cancellationToken);
-            if (test.StopButton.IsEnabled || test.Status.Text != Strings.StressTestStopped)
-                throw new InvalidOperationException("Stopping the CPU stress test did not restore its controls.");
-        }
-        finally { test.Close(); }
     }
 
     private async Task CaptureFeatureTabHelpAsync(string output, CancellationToken cancellationToken)

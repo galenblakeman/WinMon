@@ -427,9 +427,15 @@ Choose **Windows display language** or select English, Simplified Chinese, Russi
 
 Choose **Help → WinMon Guide** in Full view or press **F1** in either view. Start with **Common tasks** to investigate a spike in History, find a busy app in Processes or save a shareable incident. **Feature reference** covers the dashboard controls and includes an illustrated chart walkthrough. Select a topic to see its steps. The topic list moves above the instructions in a narrow window.
 
-**Tools → Stress Test…** opens a CPU load tool. Choose a worker count and a duration, then select **Start**. The test window stays usable alongside the dashboard, so you can watch the live readings. Select **Stop** or close the test window to stop early.
-
 **Open History** closes the Guide and opens the History window. Actions such as **Show Processes**, **Show Capture** and **Show Export** point out the named control in the dashboard. Reopening the Guide during the same session restores the selected topic and its scroll position.
+
+## Stress test
+
+Open **Tools → Stress Test…** in the full WinMon window or create a shortcut that runs `WinMon.exe --stress-test`. The window has its own taskbar entry. Closing the main monitor leaves the test running. Closing the stress-test window ends it.
+
+Choose **CPU**, **GPU**, or **CPU + GPU**. Set the CPU worker count, choose a graphics adapter and select the duration as applicable. Expand **Temperature limits** to set an optional stop temperature for a device that has a live sensor reading. Select **Start test**. The utilization chart, temperatures and time remaining update during the run. Select **Stop test** to end early. The final chart stays visible with peak readings and the reason the run ended.
+
+The window uses the saved WinMon appearance and temperature unit. If the appearance is **System**, the window follows Windows light and dark mode. CPU temperature needs the optional hardware sensor service. GPU temperature depends on the selected device and driver.
 
 ## Monitoring overhead
 

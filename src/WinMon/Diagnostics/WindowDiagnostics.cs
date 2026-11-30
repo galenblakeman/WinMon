@@ -994,7 +994,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         await CaptureGalleryVisualAsync(visual, path, scale, cancellationToken);
     }
 
-    private static async Task CaptureVisualAsync(FrameworkElement visual, string path, double scale,
+    internal static async Task CaptureVisualAsync(FrameworkElement visual, string path, double scale,
         CancellationToken cancellationToken)
     {
         visual.UpdateLayout();

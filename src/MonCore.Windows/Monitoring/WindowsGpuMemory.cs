@@ -128,6 +128,34 @@ internal sealed class WindowsGpuMemory : IDisposable
         return result;
     }
 
+    internal static void WithStressAdapter(string adapterId, Action<IntPtr> use)
+    {
+        var iid = new Guid("770AAE78-F26F-4DBA-A829-253C83D1B387");
+        Marshal.ThrowExceptionForHR(CreateDXGIFactory1(ref iid, out var factory));
+        try
+        {
+            var enumerate = Method<EnumAdapters>(factory, 12);
+            for (uint index = 0;; index++)
+            {
+                var result = enumerate(factory, index, out var adapter);
+                if (result == unchecked((int)0x887A0002)) break;
+                Marshal.ThrowExceptionForHR(result);
+                try
+                {
+                    Marshal.ThrowExceptionForHR(Method<GetDesc>(adapter, 10)(adapter, out var description));
+                    var id = $"0x{description.LuidHigh:x8}_0x{description.LuidLow:x8}/0";
+                    if ((description.Flags & 2) != 0 || !string.Equals(id, adapterId, StringComparison.Ordinal))
+                        continue;
+                    use(adapter);
+                    return;
+                }
+                finally { Marshal.Release(adapter); }
+            }
+        }
+        finally { Marshal.Release(factory); }
+        throw new InvalidOperationException("The selected hardware graphics adapter is unavailable.");
+    }
+
     private static T Method<T>(IntPtr instance, int slot) where T : Delegate
     {
         return Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(Marshal.ReadIntPtr(instance),

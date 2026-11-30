@@ -1,13 +1,14 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using WinMon.Controls;
+using WinMon.Stress;
 
 namespace WinMon;
 
 public partial class MainWindow
 {
-    private StressTestWindow? _stressTest;
-
     private async void OnOpenIncident(object sender, RoutedEventArgs e)
     {
         if (IsClosing) return;
@@ -28,16 +29,14 @@ public partial class MainWindow
     private void OnStressTest(object sender, RoutedEventArgs e)
     {
         if (IsClosing) return;
-        if (_stressTest is { } existing)
+        try
         {
-            if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
-            existing.Activate();
-            return;
+            using var process = Process.Start(StressWorker.LaunchInfo("--stress-test"));
         }
-
-        var window = new StressTestWindow { Owner = this };
-        window.Closed += (_, _) => _stressTest = null;
-        _stressTest = window;
-        window.Show();
+        catch (Win32Exception ex)
+        {
+            Trace.TraceWarning("Could not launch WinMon Stress Test: {0}", ex.Message);
+            MessageDialog.ShowNotice(this, Strings.StressFailed, Strings.StressTitle);
+        }
     }
 }

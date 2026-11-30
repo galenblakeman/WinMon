@@ -2365,17 +2365,40 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="MenuHelp" xml:space="preserve"><value>Pomo_c</value></data>
   <data name="MenuHardwareInfo" xml:space="preserve"><value>Informacje o sprzęcie</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Zawsze na wierzchu</value></data>
-  <data name="StressTestTitle" xml:space="preserve"><value>Test obciążeniowy</value></data>
-  <data name="StressTestNote" xml:space="preserve"><value>Obciąża procesor przez określony czas, podczas gdy WinMon kontynuuje monitorowanie.</value></data>
-  <data name="StressTestWorkers" xml:space="preserve"><value>Wątki procesora</value></data>
-  <data name="StressTestDuration" xml:space="preserve"><value>Czas trwania (sekundy)</value></data>
-  <data name="StressTestStart" xml:space="preserve"><value>Rozpocznij</value></data>
-  <data name="StressTestStop" xml:space="preserve"><value>Zatrzymaj</value></data>
-  <data name="StressTestRunning" xml:space="preserve"><value>Trwa test obciążeniowy procesora.</value></data>
-  <data name="StressTestStopped" xml:space="preserve"><value>Test obciążeniowy procesora zatrzymany.</value></data>
-  <data name="StressTestCompleted" xml:space="preserve"><value>Test obciążeniowy procesora zakończony.</value></data>
-  <data name="StressTestFailed" xml:space="preserve"><value>Test obciążeniowy procesora nie powiódł się. Spróbuj ponownie z mniejszą liczbą wątków.</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Ustawienia…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Eksportuj CSV…</value></data>
   <data name="MenuStressTest" xml:space="preserve"><value>Test obciążeniowy…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — Test obciążeniowy</value></data>
+  <data name="StressWorkload" xml:space="preserve"><value>Obciążenie</value></data>
+  <data name="StressWorkers" xml:space="preserve"><value>Wątki CPU</value></data>
+  <data name="StressDuration" xml:space="preserve"><value>Czas trwania</value></data>
+  <data name="StressBoth" xml:space="preserve"><value>CPU + GPU</value></data>
+  <data name="StressTemperatureLimits" xml:space="preserve"><value>Limity temperatury</value></data>
+  <data name="StressLimitsHelp" xml:space="preserve"><value>Wpisz temperaturę zatrzymania. Pozostaw pole puste, aby pominąć limit.</value></data>
+  <data name="StressTemperature" xml:space="preserve"><value>Temperatura</value></data>
+  <data name="StressPeakTemperature" xml:space="preserve"><value>Temperatura maksymalna</value></data>
+  <data name="StressUtilization" xml:space="preserve"><value>Wykorzystanie</value></data>
+  <data name="StressPeakUtilization" xml:space="preserve"><value>Maks. wykorzystanie</value></data>
+  <data name="StressGpu3D" xml:space="preserve"><value>GPU (3D)</value></data>
+  <data name="StressEmptyChart" xml:space="preserve"><value>Wykres pojawi się po rozpoczęciu testu</value></data>
+  <data name="StressStart" xml:space="preserve"><value>Rozpocznij test</value></data>
+  <data name="StressStop" xml:space="preserve"><value>Zatrzymaj test</value></data>
+  <data name="StressAgain" xml:space="preserve"><value>Uruchom ponownie</value></data>
+  <data name="StressReady" xml:space="preserve"><value>Gotowe</value></data>
+  <data name="StressStarting" xml:space="preserve"><value>Uruchamianie testu…</value></data>
+  <data name="StressStopping" xml:space="preserve"><value>Zatrzymywanie testu…</value></data>
+  <data name="StressRunning" xml:space="preserve"><value>W toku · upłynęło {0} · pozostało {1}</value></data>
+  <data name="StressWorkerCount" xml:space="preserve"><value>{0} z {1}</value></data>
+  <data name="StressMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="StressLimitLabel" xml:space="preserve"><value>Limit {0} ({1})</value></data>
+  <data name="StressEndStatus" xml:space="preserve"><value>{0} · upłynęło {1}</value></data>
+  <data name="StressCompleted" xml:space="preserve"><value>Zakończono</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>Zatrzymano przez użytkownika</value></data>
+  <data name="StressLimitReached" xml:space="preserve"><value>Osiągnięto limit temperatury</value></data>
+  <data name="StressSensorLost" xml:space="preserve"><value>Utracono czujnik temperatury</value></data>
+  <data name="StressSensorRequired" xml:space="preserve"><value>Limit wymaga aktualnego odczytu temperatury.</value></data>
+  <data name="StressInvalidLimit" xml:space="preserve"><value>Wpisz limit od 0 do 150 °C (od 32 do 302 °F).</value></data>
+  <data name="StressGpuUnavailable" xml:space="preserve"><value>Sprzętowy GPU niedostępny</value></data>
+  <data name="StressGpuLost" xml:space="preserve"><value>GPU przestał odpowiadać</value></data>
+  <data name="StressFailed" xml:space="preserve"><value>Test obciążeniowy nie powiódł się</value></data>
 </root>

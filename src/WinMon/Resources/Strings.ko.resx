@@ -2365,17 +2365,40 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="MenuHelp" xml:space="preserve"><value>도움말(_H)</value></data>
   <data name="MenuHardwareInfo" xml:space="preserve"><value>하드웨어 정보</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>항상 위에 표시</value></data>
-  <data name="StressTestTitle" xml:space="preserve"><value>스트레스 테스트</value></data>
-  <data name="StressTestNote" xml:space="preserve"><value>WinMon이 모니터링을 계속하는 동안 일정 시간 CPU에 부하를 줍니다.</value></data>
-  <data name="StressTestWorkers" xml:space="preserve"><value>CPU 작업자 수</value></data>
-  <data name="StressTestDuration" xml:space="preserve"><value>지속 시간(초)</value></data>
-  <data name="StressTestStart" xml:space="preserve"><value>시작</value></data>
-  <data name="StressTestStop" xml:space="preserve"><value>중지</value></data>
-  <data name="StressTestRunning" xml:space="preserve"><value>CPU 스트레스 테스트 실행 중입니다.</value></data>
-  <data name="StressTestStopped" xml:space="preserve"><value>CPU 스트레스 테스트가 중지되었습니다.</value></data>
-  <data name="StressTestCompleted" xml:space="preserve"><value>CPU 스트레스 테스트가 완료되었습니다.</value></data>
-  <data name="StressTestFailed" xml:space="preserve"><value>CPU 스트레스 테스트에 실패했습니다. 작업자 수를 줄여 다시 시도하세요.</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>설정…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>CSV 내보내기…</value></data>
   <data name="MenuStressTest" xml:space="preserve"><value>스트레스 테스트…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — 스트레스 테스트</value></data>
+  <data name="StressWorkload" xml:space="preserve"><value>부하 유형</value></data>
+  <data name="StressWorkers" xml:space="preserve"><value>CPU 스레드 수</value></data>
+  <data name="StressDuration" xml:space="preserve"><value>실행 시간</value></data>
+  <data name="StressBoth" xml:space="preserve"><value>CPU + GPU</value></data>
+  <data name="StressTemperatureLimits" xml:space="preserve"><value>온도 제한</value></data>
+  <data name="StressLimitsHelp" xml:space="preserve"><value>테스트를 중지할 온도를 입력하세요. 제한을 끄려면 비워 두세요.</value></data>
+  <data name="StressTemperature" xml:space="preserve"><value>온도</value></data>
+  <data name="StressPeakTemperature" xml:space="preserve"><value>최고 온도</value></data>
+  <data name="StressUtilization" xml:space="preserve"><value>사용률</value></data>
+  <data name="StressPeakUtilization" xml:space="preserve"><value>최대 사용률</value></data>
+  <data name="StressGpu3D" xml:space="preserve"><value>GPU(3D)</value></data>
+  <data name="StressEmptyChart" xml:space="preserve"><value>테스트가 시작되면 차트가 표시됩니다</value></data>
+  <data name="StressStart" xml:space="preserve"><value>테스트 시작</value></data>
+  <data name="StressStop" xml:space="preserve"><value>테스트 중지</value></data>
+  <data name="StressAgain" xml:space="preserve"><value>다시 실행</value></data>
+  <data name="StressReady" xml:space="preserve"><value>준비됨</value></data>
+  <data name="StressStarting" xml:space="preserve"><value>테스트 시작 중…</value></data>
+  <data name="StressStopping" xml:space="preserve"><value>테스트 중지 중…</value></data>
+  <data name="StressRunning" xml:space="preserve"><value>실행 중 · {0} 경과 · {1} 남음</value></data>
+  <data name="StressWorkerCount" xml:space="preserve"><value>{1}개 중 {0}개</value></data>
+  <data name="StressMinutes" xml:space="preserve"><value>{0}분</value></data>
+  <data name="StressLimitLabel" xml:space="preserve"><value>{0} 제한({1})</value></data>
+  <data name="StressEndStatus" xml:space="preserve"><value>{0} · {1} 경과</value></data>
+  <data name="StressCompleted" xml:space="preserve"><value>완료</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>사용자가 중지함</value></data>
+  <data name="StressLimitReached" xml:space="preserve"><value>온도 제한에 도달함</value></data>
+  <data name="StressSensorLost" xml:space="preserve"><value>온도 센서 연결이 끊어짐</value></data>
+  <data name="StressSensorRequired" xml:space="preserve"><value>실시간 온도 측정값이 필요합니다.</value></data>
+  <data name="StressInvalidLimit" xml:space="preserve"><value>0~150 °C(32~302 °F) 사이의 제한을 입력하세요.</value></data>
+  <data name="StressGpuUnavailable" xml:space="preserve"><value>하드웨어 GPU를 사용할 수 없음</value></data>
+  <data name="StressGpuLost" xml:space="preserve"><value>GPU가 응답하지 않음</value></data>
+  <data name="StressFailed" xml:space="preserve"><value>스트레스 테스트 실패</value></data>
 </root>

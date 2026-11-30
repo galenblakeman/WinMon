@@ -2365,17 +2365,40 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="MenuHelp" xml:space="preserve"><value>ヘルプ(_H)</value></data>
   <data name="MenuHardwareInfo" xml:space="preserve"><value>ハードウェア情報</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>常に手前に表示</value></data>
-  <data name="StressTestTitle" xml:space="preserve"><value>ストレステスト</value></data>
-  <data name="StressTestNote" xml:space="preserve"><value>WinMon が監視を続けながら、一定時間 CPU に負荷をかけます。</value></data>
-  <data name="StressTestWorkers" xml:space="preserve"><value>CPU ワーカー数</value></data>
-  <data name="StressTestDuration" xml:space="preserve"><value>実行時間（秒）</value></data>
-  <data name="StressTestStart" xml:space="preserve"><value>開始</value></data>
-  <data name="StressTestStop" xml:space="preserve"><value>停止</value></data>
-  <data name="StressTestRunning" xml:space="preserve"><value>CPU ストレステストを実行中です。</value></data>
-  <data name="StressTestStopped" xml:space="preserve"><value>CPU ストレステストを停止しました。</value></data>
-  <data name="StressTestCompleted" xml:space="preserve"><value>CPU ストレステストが完了しました。</value></data>
-  <data name="StressTestFailed" xml:space="preserve"><value>CPU ストレステストに失敗しました。ワーカー数を減らして再試行してください。</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>設定…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>CSV をエクスポート…</value></data>
   <data name="MenuStressTest" xml:space="preserve"><value>ストレステスト…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — ストレステスト</value></data>
+  <data name="StressWorkload" xml:space="preserve"><value>負荷の種類</value></data>
+  <data name="StressWorkers" xml:space="preserve"><value>CPU スレッド数</value></data>
+  <data name="StressDuration" xml:space="preserve"><value>実行時間</value></data>
+  <data name="StressBoth" xml:space="preserve"><value>CPU + GPU</value></data>
+  <data name="StressTemperatureLimits" xml:space="preserve"><value>温度制限</value></data>
+  <data name="StressLimitsHelp" xml:space="preserve"><value>停止する温度を入力します。制限しない場合は空欄にします。</value></data>
+  <data name="StressTemperature" xml:space="preserve"><value>温度</value></data>
+  <data name="StressPeakTemperature" xml:space="preserve"><value>最高温度</value></data>
+  <data name="StressUtilization" xml:space="preserve"><value>使用率</value></data>
+  <data name="StressPeakUtilization" xml:space="preserve"><value>最大使用率</value></data>
+  <data name="StressGpu3D" xml:space="preserve"><value>GPU（3D）</value></data>
+  <data name="StressEmptyChart" xml:space="preserve"><value>開始するとグラフが表示されます</value></data>
+  <data name="StressStart" xml:space="preserve"><value>テストを開始</value></data>
+  <data name="StressStop" xml:space="preserve"><value>テストを停止</value></data>
+  <data name="StressAgain" xml:space="preserve"><value>再実行</value></data>
+  <data name="StressReady" xml:space="preserve"><value>準備完了</value></data>
+  <data name="StressStarting" xml:space="preserve"><value>開始しています…</value></data>
+  <data name="StressStopping" xml:space="preserve"><value>停止しています…</value></data>
+  <data name="StressRunning" xml:space="preserve"><value>実行中 · 経過 {0} · 残り {1}</value></data>
+  <data name="StressWorkerCount" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="StressMinutes" xml:space="preserve"><value>{0} 分</value></data>
+  <data name="StressLimitLabel" xml:space="preserve"><value>{0} の上限（{1}）</value></data>
+  <data name="StressEndStatus" xml:space="preserve"><value>{0} · 経過 {1}</value></data>
+  <data name="StressCompleted" xml:space="preserve"><value>完了</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>ユーザーが停止</value></data>
+  <data name="StressLimitReached" xml:space="preserve"><value>温度制限に到達</value></data>
+  <data name="StressSensorLost" xml:space="preserve"><value>温度センサーとの通信が切れました</value></data>
+  <data name="StressSensorRequired" xml:space="preserve"><value>この制限には有効な温度測定値が必要です。</value></data>
+  <data name="StressInvalidLimit" xml:space="preserve"><value>0～150 °C（32～302 °F）の範囲で上限を入力してください。</value></data>
+  <data name="StressGpuUnavailable" xml:space="preserve"><value>使用可能なハードウェア GPU がありません</value></data>
+  <data name="StressGpuLost" xml:space="preserve"><value>GPU が応答しなくなりました</value></data>
+  <data name="StressFailed" xml:space="preserve"><value>ストレステストに失敗しました</value></data>
 </root>

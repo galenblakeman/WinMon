@@ -2365,17 +2365,40 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="MenuHelp" xml:space="preserve"><value>帮助(_H)</value></data>
   <data name="MenuHardwareInfo" xml:space="preserve"><value>硬件信息</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>始终置顶</value></data>
-  <data name="StressTestTitle" xml:space="preserve"><value>压力测试</value></data>
-  <data name="StressTestNote" xml:space="preserve"><value>在 WinMon 持续监控的同时，为 CPU 施加指定时长的负载。</value></data>
-  <data name="StressTestWorkers" xml:space="preserve"><value>CPU 工作线程数</value></data>
-  <data name="StressTestDuration" xml:space="preserve"><value>持续时间（秒）</value></data>
-  <data name="StressTestStart" xml:space="preserve"><value>开始</value></data>
-  <data name="StressTestStop" xml:space="preserve"><value>停止</value></data>
-  <data name="StressTestRunning" xml:space="preserve"><value>正在运行 CPU 压力测试。</value></data>
-  <data name="StressTestStopped" xml:space="preserve"><value>CPU 压力测试已停止。</value></data>
-  <data name="StressTestCompleted" xml:space="preserve"><value>CPU 压力测试已完成。</value></data>
-  <data name="StressTestFailed" xml:space="preserve"><value>CPU 压力测试失败。请减少线程数后重试。</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>设置…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>导出 CSV…</value></data>
   <data name="MenuStressTest" xml:space="preserve"><value>压力测试…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — 压力测试</value></data>
+  <data name="StressWorkload" xml:space="preserve"><value>负载</value></data>
+  <data name="StressWorkers" xml:space="preserve"><value>CPU 工作线程</value></data>
+  <data name="StressDuration" xml:space="preserve"><value>时长</value></data>
+  <data name="StressBoth" xml:space="preserve"><value>CPU + GPU</value></data>
+  <data name="StressTemperatureLimits" xml:space="preserve"><value>温度限制</value></data>
+  <data name="StressLimitsHelp" xml:space="preserve"><value>输入停止测试的温度。留空则不设限制。</value></data>
+  <data name="StressTemperature" xml:space="preserve"><value>温度</value></data>
+  <data name="StressPeakTemperature" xml:space="preserve"><value>峰值温度</value></data>
+  <data name="StressUtilization" xml:space="preserve"><value>利用率</value></data>
+  <data name="StressPeakUtilization" xml:space="preserve"><value>峰值利用率</value></data>
+  <data name="StressGpu3D" xml:space="preserve"><value>GPU（3D）</value></data>
+  <data name="StressEmptyChart" xml:space="preserve"><value>图表将在测试开始后显示</value></data>
+  <data name="StressStart" xml:space="preserve"><value>开始测试</value></data>
+  <data name="StressStop" xml:space="preserve"><value>停止测试</value></data>
+  <data name="StressAgain" xml:space="preserve"><value>再次运行</value></data>
+  <data name="StressReady" xml:space="preserve"><value>就绪</value></data>
+  <data name="StressStarting" xml:space="preserve"><value>正在启动测试…</value></data>
+  <data name="StressStopping" xml:space="preserve"><value>正在停止测试…</value></data>
+  <data name="StressRunning" xml:space="preserve"><value>运行中 · 已用 {0} · 剩余 {1}</value></data>
+  <data name="StressWorkerCount" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="StressMinutes" xml:space="preserve"><value>{0} 分钟</value></data>
+  <data name="StressLimitLabel" xml:space="preserve"><value>{0} 限制（{1}）</value></data>
+  <data name="StressEndStatus" xml:space="preserve"><value>{0} · 已用 {1}</value></data>
+  <data name="StressCompleted" xml:space="preserve"><value>已完成</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>用户已停止测试</value></data>
+  <data name="StressLimitReached" xml:space="preserve"><value>已达到温度限制</value></data>
+  <data name="StressSensorLost" xml:space="preserve"><value>温度传感器失去连接</value></data>
+  <data name="StressSensorRequired" xml:space="preserve"><value>此限制需要实时温度读数。</value></data>
+  <data name="StressInvalidLimit" xml:space="preserve"><value>请输入 0 至 150 °C（32 至 302 °F）的温度限制。</value></data>
+  <data name="StressGpuUnavailable" xml:space="preserve"><value>硬件 GPU 不可用</value></data>
+  <data name="StressGpuLost" xml:space="preserve"><value>GPU 已停止响应</value></data>
+  <data name="StressFailed" xml:space="preserve"><value>压力测试失败</value></data>
 </root>

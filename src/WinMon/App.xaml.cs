@@ -9,6 +9,7 @@ using WinMon.Diagnostics;
 using WinMon.Monitoring;
 using WinMon.Preferences;
 using WinMon.Shortcuts;
+using WinMon.Stress;
 using WinMon.Updates;
 
 // ReSharper disable ConvertIfStatementToSwitchStatement
@@ -29,6 +30,13 @@ public partial class App
     // ReSharper disable once AsyncVoidEventHandlerMethod
     protected override async void OnStartup(StartupEventArgs e)
     {
+        if (e.Args is [StressWorker.Argument, ..])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Shutdown(await Task.Run(() => StressWorker.Run(e.Args)));
+            return;
+        }
+
         _log = DiagnosticLog.StartApp();
         DispatcherUnhandledException += (_, failure) => _log?.Fatal(failure.Exception);
         Trace.TraceInformation("App.Start version={0} runtime={1} windows={2} store={3}",
@@ -124,11 +132,58 @@ public partial class App
             return;
         }
 
+        if (e.Args is ["--stress-smoke-output", var stressOutput])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            base.OnStartup(e);
+            var smokePreferences = new MonitorPreferences { Theme = "Dark" };
+            ApplicationTheme.Apply(smokePreferences);
+            var stress = new StressTestWindow(smokePreferences);
+            MainWindow = stress;
+            stress.Show();
+            var output = Path.GetFullPath(stressOutput);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            try
+            {
+                await stress.RunSmokeAsync(output, timeout.Token);
+                Shutdown();
+            }
+            catch (Exception ex)
+            {
+                Directory.CreateDirectory(output);
+                await File.WriteAllTextAsync(Path.Combine(output, "failure.txt"), ex.ToString());
+                Shutdown(1);
+            }
+            return;
+        }
+
         // Read once before any localized windows are created.
         var preferenceStore = new PreferenceStore();
         var preferences = await preferenceStore.LoadAsync();
         Trace.TraceInformation("Startup.PreferencesLoaded elapsedMs={0}", _startupTime.ElapsedMilliseconds);
         AppLanguages.Apply(preferences.Language);
+        if (e.Args is ["--stress-test"])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _instance = new Mutex(true, @"Local\WinMon.StressTest", out _ownsInstance);
+            if (!_ownsInstance)
+            {
+                await Task.Run(() => InstanceActivation.SignalRunningInstance(StressTestWindow.ActivationEvent));
+                Shutdown();
+                return;
+            }
+
+            base.OnStartup(e);
+            ApplicationTheme.Apply(preferences);
+            var stress = new StressTestWindow(preferences);
+            MainWindow = stress;
+            _activation = InstanceActivation.Listen(() => stress.Dispatcher.BeginInvoke(stress.Restore),
+                StressTestWindow.ActivationEvent);
+            stress.Closed += (_, _) => Shutdown();
+            stress.Show();
+            return;
+        }
+
         UpdateRuntime.AcceptResultArguments(e.Args);
         if (UpdateRuntime.IsUpdating() && !UpdateRuntime.IsExpectedRestart)
         {

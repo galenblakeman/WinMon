@@ -2365,17 +2365,40 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="MenuHelp" xml:space="preserve"><value>_Справка</value></data>
   <data name="MenuHardwareInfo" xml:space="preserve"><value>Сведения об оборудовании</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Поверх всех окон</value></data>
-  <data name="StressTestTitle" xml:space="preserve"><value>Стресс-тест</value></data>
-  <data name="StressTestNote" xml:space="preserve"><value>Нагружает процессор в течение заданного времени, пока WinMon продолжает мониторинг.</value></data>
-  <data name="StressTestWorkers" xml:space="preserve"><value>Потоки процессора</value></data>
-  <data name="StressTestDuration" xml:space="preserve"><value>Длительность (с)</value></data>
-  <data name="StressTestStart" xml:space="preserve"><value>Начать</value></data>
-  <data name="StressTestStop" xml:space="preserve"><value>Остановить</value></data>
-  <data name="StressTestRunning" xml:space="preserve"><value>Выполняется стресс-тест процессора.</value></data>
-  <data name="StressTestStopped" xml:space="preserve"><value>Стресс-тест процессора остановлен.</value></data>
-  <data name="StressTestCompleted" xml:space="preserve"><value>Стресс-тест процессора завершён.</value></data>
-  <data name="StressTestFailed" xml:space="preserve"><value>Ошибка стресс-теста процессора. Повторите попытку с меньшим числом потоков.</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Настройки…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Экспорт CSV…</value></data>
   <data name="MenuStressTest" xml:space="preserve"><value>Стресс-тест…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — Стресс-тест</value></data>
+  <data name="StressWorkload" xml:space="preserve"><value>Нагрузка</value></data>
+  <data name="StressWorkers" xml:space="preserve"><value>Потоки ЦП</value></data>
+  <data name="StressDuration" xml:space="preserve"><value>Длительность</value></data>
+  <data name="StressBoth" xml:space="preserve"><value>ЦП + ГП</value></data>
+  <data name="StressTemperatureLimits" xml:space="preserve"><value>Пределы температуры</value></data>
+  <data name="StressLimitsHelp" xml:space="preserve"><value>Введите температуру остановки. Оставьте поле пустым, чтобы не задавать предел.</value></data>
+  <data name="StressTemperature" xml:space="preserve"><value>Температура</value></data>
+  <data name="StressPeakTemperature" xml:space="preserve"><value>Макс. температура</value></data>
+  <data name="StressUtilization" xml:space="preserve"><value>Загрузка</value></data>
+  <data name="StressPeakUtilization" xml:space="preserve"><value>Макс. загрузка</value></data>
+  <data name="StressGpu3D" xml:space="preserve"><value>ГП (3D)</value></data>
+  <data name="StressEmptyChart" xml:space="preserve"><value>График появится после запуска теста</value></data>
+  <data name="StressStart" xml:space="preserve"><value>Запустить тест</value></data>
+  <data name="StressStop" xml:space="preserve"><value>Остановить тест</value></data>
+  <data name="StressAgain" xml:space="preserve"><value>Повторить</value></data>
+  <data name="StressReady" xml:space="preserve"><value>Готово</value></data>
+  <data name="StressStarting" xml:space="preserve"><value>Запуск теста…</value></data>
+  <data name="StressStopping" xml:space="preserve"><value>Остановка теста…</value></data>
+  <data name="StressRunning" xml:space="preserve"><value>Выполняется · прошло {0} · осталось {1}</value></data>
+  <data name="StressWorkerCount" xml:space="preserve"><value>{0} из {1}</value></data>
+  <data name="StressMinutes" xml:space="preserve"><value>{0} мин</value></data>
+  <data name="StressLimitLabel" xml:space="preserve"><value>Предел {0} ({1})</value></data>
+  <data name="StressEndStatus" xml:space="preserve"><value>{0} · прошло {1}</value></data>
+  <data name="StressCompleted" xml:space="preserve"><value>Завершено</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>Остановлено пользователем</value></data>
+  <data name="StressLimitReached" xml:space="preserve"><value>Достигнут предел температуры</value></data>
+  <data name="StressSensorLost" xml:space="preserve"><value>Потеряна связь с датчиком температуры</value></data>
+  <data name="StressSensorRequired" xml:space="preserve"><value>Требуется текущее показание температуры.</value></data>
+  <data name="StressInvalidLimit" xml:space="preserve"><value>Введите предел от 0 до 150 °C (от 32 до 302 °F).</value></data>
+  <data name="StressGpuUnavailable" xml:space="preserve"><value>Аппаратный ГП недоступен</value></data>
+  <data name="StressGpuLost" xml:space="preserve"><value>ГП перестал отвечать</value></data>
+  <data name="StressFailed" xml:space="preserve"><value>Сбой стресс-теста</value></data>
 </root>

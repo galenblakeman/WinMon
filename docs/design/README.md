@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Standalone stress test](STRESS-TEST.md) covers CPU and GPU workloads, telemetry, theming and worker lifetime.
+
 - [CLI investigations and retained recordings](CLI-INVESTIGATIONS.md) covers headless incident capture, retained history and trends, and structured per-app traffic.
 
 - [Ranked process row layout](RANKED-PROCESS-ROW-LAYOUT.md) keeps the same visual and automation elements attached as rankings update.
@@ -253,4 +255,4 @@ The [visual QA record](../design-qa.md) retains dated implementation checks. Ref
 - [Helpful tooltips](HELPFUL-TOOLTIPS.md) explains Settings and activity filter choices.
 
 - [Temperature history and captures](TEMPERATURE-HISTORY.md): temperature chart, versioned persistence, minute peaks and sensor capture rules.
-- [Desktop menus and CPU stress test](DESKTOP-MENUS-AND-STRESS-TEST.md) documents the title-bar menu layout, direct History action and modeless CPU load tool.
+- [Desktop menus](DESKTOP-MENUS-AND-STRESS-TEST.md) documents the title-bar menu layout and direct History action.
