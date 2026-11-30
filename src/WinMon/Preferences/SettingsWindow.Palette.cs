@@ -140,7 +140,8 @@ public sealed partial class SettingsWindow
         var palette = _paletteSelector.SelectedValue as string ?? "Classic";
         var unit = _temperatureUnitSelector.SelectedValue as TemperatureUnit? ?? TemperatureUnit.Celsius;
         var showGauges = ReferenceEquals(_appearanceTabs.SelectedItem, _gaugesTab);
-        _appearancePreview.Update(_themeSelector.SelectedValue as string ?? "Dark", palette, SelectedGaugeStyle,
+        var theme = showGauges ? _initialPreferences.Theme : _themeSelector.SelectedValue as string ?? "Dark";
+        _appearancePreview.Update(theme, palette, SelectedGaugeStyle,
             palette == ChartPalettes.Custom ? _customPaletteEditor.Palette : null,
             !showGauges && _paletteFocusPreview.IsChecked == true, unit,
             showChart: !showGauges, showGauges: showGauges);

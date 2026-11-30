@@ -78,6 +78,10 @@ public sealed partial class AppearancePreview : UserControl
         Chart.UseSparseTimeLabels = cpuFocus;
         GaugeGrid.Visibility = showGauges ? Visibility.Visible : Visibility.Collapsed;
         Chart.Visibility = showChart ? Visibility.Visible : Visibility.Collapsed;
+        if (showChart)
+            PreviewSurface.SetResourceReference(Border.BackgroundProperty, "PanelSurface");
+        else
+            PreviewSurface.ClearValue(Border.BackgroundProperty);
         Chart.Margin = new Thickness(0, showGauges ? 6 : 0, 0, 0);
         ChartRow.Height = new GridLength(showChart ? (showGauges ? (cpuFocus ? 132 : 104) : 300) : 0);
         Chart.TemperatureUnit = unit;
@@ -137,7 +141,6 @@ public sealed partial class AppearancePreview : UserControl
     private void ApplyHighContrastTheme()
     {
         Resources["PanelSurface"] = SystemColors.WindowBrush;
-        Resources["SectionHeaderSurface"] = SystemColors.WindowBrush;
         Resources["PlotSurface"] = SystemColors.WindowBrush;
         Resources["Text"] = SystemColors.WindowTextBrush;
         Resources["Muted"] = SystemColors.WindowTextBrush;
@@ -155,7 +158,9 @@ public sealed partial class AppearancePreview : UserControl
 
     private void ApplyNormalTheme(ThemeFinishes.Finish? finish, bool light, string palette, CustomChartPalette? custom)
     {
-        ApplySurfaces(finish, light);
+        Resources["PanelSurface"] = finish is { Brushed: true }
+            ? ThemeFinishes.PanelBrush(finish)
+            : Brush(finish?.Surface ?? (light ? "#F0F5FA" : "#15191E"), finish?.PanelOpacity ?? byte.MaxValue);
         Resources["PlotSurface"] = Brush(finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
         Resources["Text"] = Brush(finish?.Text ?? (light ? "#20334A" : "#EDF2F6"));
         Resources["Muted"] = Brush(finish?.Muted ?? (light ? "#465D78" : "#B3BDC8"));
@@ -171,18 +176,5 @@ public sealed partial class AppearancePreview : UserControl
         }
 
         Resources["Accent"] = Brush(ChartPalettes.InterfaceAccent(palette, light, finish, colors[0]));
-    }
-
-    private void ApplySurfaces(ThemeFinishes.Finish? finish, bool light)
-    {
-        Resources["PanelSurface"] = finish is { Brushed: true }
-            ? ThemeFinishes.PanelBrush(finish)
-            : Brush(finish?.Surface ?? (light ? "#F0F5FA" : "#15191E"), finish?.PanelOpacity ?? byte.MaxValue);
-        Resources["SectionHeaderSurface"] = finish is { Brushed: true }
-            ? ThemeFinishes.ChromeBrush(finish, true)
-            : finish is { GlassSheen: true }
-                ? ThemeFinishes.GlassHeaderBrush(finish, finish.HeaderOpacity)
-                : Brush(finish?.Header ?? (light ? "#E5EEF7" : "#252A31"),
-                    finish?.HeaderOpacity ?? byte.MaxValue);
     }
 }

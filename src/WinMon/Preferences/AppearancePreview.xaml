@@ -10,7 +10,6 @@
     <Border
         x:Name="PreviewSurface"
         Padding="8"
-        Background="{DynamicResource PanelSurface}"
         BorderBrush="{DynamicResource Line}"
         BorderThickness="1"
         CornerRadius="4">
@@ -21,7 +20,6 @@
             </Grid.RowDefinitions>
             <UniformGrid
                 x:Name="GaugeGrid"
-                Background="{DynamicResource SectionHeaderSurface}"
                 Columns="3"
                 Rows="2">
                 <controls:MetricReadout x:Name="CpuReadout" Margin="7,4" />

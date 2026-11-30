@@ -171,7 +171,7 @@ public sealed class AppearancePreviewCharacterizationTests
             Assert.That(Application.Current.Resources.Keys.Cast<object>(), Is.EquivalentTo(global.Keys));
             foreach (var (key, value) in global) Assert.That(Application.Current.Resources[key], Is.SameAs(value), key.ToString());
         });
-        var expectedKeys = new[] { "PanelSurface", "SectionHeaderSurface", "PlotSurface", "Text", "Muted", "Line", "GaugeTrack", "Accent" }
+        var expectedKeys = new[] { "PanelSurface", "PlotSurface", "Text", "Muted", "Line", "GaugeTrack", "Accent" }
             .Concat(Accents).Concat(Accents.Select(key => key.Replace("Accent", "ChartAccent", StringComparison.Ordinal))).ToArray();
         var brushes = ResourceBrushes(preview);
         Assert.That(brushes.Keys, Is.EquivalentTo(expectedKeys));
@@ -182,7 +182,7 @@ public sealed class AppearancePreviewCharacterizationTests
         }
         if (highContrast)
         {
-            foreach (var key in new[] { "PanelSurface", "SectionHeaderSurface", "PlotSurface" })
+            foreach (var key in new[] { "PanelSurface", "PlotSurface" })
                 Assert.That(brushes[key], Is.SameAs(SystemColors.WindowBrush), key);
             foreach (var key in new[] { "Text", "Muted", "Line" }.Concat(Accents)
                          .Concat(Accents.Select(key => key.Replace("Accent", "ChartAccent", StringComparison.Ordinal))))
@@ -194,17 +194,9 @@ public sealed class AppearancePreviewCharacterizationTests
         var finish = ThemeFinishes.IsFinish(theme) ? ThemeFinishes.For(theme!) : null;
         var light = theme == "Light" || systemLight || finish?.Light == true;
         if (finish?.Brushed == true)
-        {
             Assert.That(XamlWriter.Save(brushes["PanelSurface"]), Is.EqualTo(XamlWriter.Save(ThemeFinishes.PanelBrush(finish))));
-            Assert.That(XamlWriter.Save(brushes["SectionHeaderSurface"]), Is.EqualTo(XamlWriter.Save(ThemeFinishes.ChromeBrush(finish, true))));
-        }
         else
-        {
             AssertColor(brushes["PanelSurface"], finish?.Surface ?? (light ? "#F0F5FA" : "#15191E"), finish?.PanelOpacity ?? 255);
-            if (finish?.GlassSheen == true)
-                Assert.That(XamlWriter.Save(brushes["SectionHeaderSurface"]), Is.EqualTo(XamlWriter.Save(ThemeFinishes.GlassHeaderBrush(finish, finish.HeaderOpacity))));
-            else AssertColor(brushes["SectionHeaderSurface"], finish?.Header ?? (light ? "#E5EEF7" : "#252A31"), finish?.HeaderOpacity ?? 255);
-        }
         AssertColor(brushes["PlotSurface"], finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
         AssertColor(brushes["Text"], finish?.Text ?? (light ? "#20334A" : "#EDF2F6"));
         AssertColor(brushes["Muted"], finish?.Muted ?? (light ? "#465D78" : "#B3BDC8"));

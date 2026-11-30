@@ -105,7 +105,6 @@ internal sealed partial class AutoCaptureSection : UserControl
             Child = table, Padding = new Thickness(12, 6, 12, 6), BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 0, 10)
         };
-        frame.SetResourceReference(Border.BackgroundProperty, "SectionHeaderSurface");
         frame.SetResourceReference(Border.BorderBrushProperty, "Line");
         AutomationProperties.SetName(table, Strings.AutoCaptureHeading);
         BuiltInHost.Content = frame;

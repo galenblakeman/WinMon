@@ -649,17 +649,38 @@ public sealed class SettingsLayoutTests
         }
     }
 
-    [TestCase("Crystal", true)]
-    [TestCase("Slate", false)]
-    [TestCase("Prism", true)]
-    public void GlassVariantPreview_UsesTheSelectedHeaderTreatment(string theme, bool sheen)
+    [TestCase("Crystal")]
+    [TestCase("Slate")]
+    [TestCase("Prism")]
+    public void GaugesPreview_UsesPageBackgroundAndRestoresChartSurfaceWhenSwitchingTabs(string theme)
     {
         var window = Settings(new MonitorPreferences { Theme = theme });
         try
         {
-            if (SystemParameters.HighContrast) return;
-            var header = window.CombinedPreview.TryFindResource("SectionHeaderSurface");
-            Assert.That(header, sheen ? Is.TypeOf<LinearGradientBrush>() : Is.TypeOf<SolidColorBrush>());
+            var preview = window.CombinedPreview;
+            Assert.That(preview.PreviewSurface.Background, Is.SameAs(preview.Resources["PanelSurface"]));
+
+            window.AppearanceTabs.SelectedIndex = 1;
+            Assert.That(preview.PreviewSurface.Background, Is.Null);
+            Assert.That(preview.GaugeGrid.Background, Is.Null);
+
+            window.AppearanceTabs.SelectedIndex = 0;
+            Assert.That(preview.PreviewSurface.Background, Is.SameAs(preview.Resources["PanelSurface"]));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Test]
+    public void BuiltInCaptureTriggers_UsePageBackground()
+    {
+        var window = Settings(new MonitorPreferences());
+        try
+        {
+            var frame = (Border)window.AutoCapture.BuiltInHost.Content;
+            Assert.That(frame.Background, Is.Null);
         }
         finally
         {

@@ -94,7 +94,7 @@ For an investigation within the dashboard:
 
 History defaults to **30 minutes**, with retention configurable up to **60 minutes**, subject to memory limits. If the monitor falls more than 120 samples behind, it keeps the newest pending samples and shows a gap for the ones it dropped. Capture mode reports the retained span and selected-moment availability for each activity view. Optional **Automatic captures** mark threshold events and save text reports while you are away, including app receive/send leaders when network traffic was recorded. A missing CPU reading still allows rules for available resource readings to fire. [Learn about history and captures](docs/USER-GUIDE.md#catch-the-spikeeven-after-it-passes).
 
-Open **Auto → Automatic capture settings…** to configure rules for disk latency, specific executables, or Windows services. Each scoped rule has its own threshold and duration. Automatic captures save a `.wmincident` beside each report with up to 30 seconds before and 15 seconds after the trigger. Use **History → Open incident…** to revisit it after the live recording rolls over or WinMon restarts.
+Open **Auto → Automatic capture settings…** to configure rules for disk latency, specific executables, or Windows services. The **Built-in triggers** table uses the Settings page background. Each scoped rule has its own threshold and duration. Automatic captures save a `.wmincident` beside each report with up to 30 seconds before and 15 seconds after the trigger. Use **History → Open incident…** to revisit it after the live recording rolls over or WinMon restarts.
 
 For slowdowns that build over hours, choose **History → Longer trends**. The **Last 24 hours** and **Last 7 days** views show one-minute averages and mark brief peaks. Select a minute to see when its peak was recorded and open the exact detailed reading or find a saved automatic incident that contains it. Trends are saved locally across restarts, with gaps for sleep, closed-app time and unavailable readings. Settings → History groups recent history and longer trends. Under Longer trends, you can stop recording or clear the archive.
 
@@ -164,7 +164,7 @@ Select **Compact** in the title bar to keep resource readings visible in a slim 
 
 ![WinMon Compact view with live CPU, memory, disk, network and GPU readings](docs/example/example_compact.png)
 
-Choose light, dark or additional appearances, independent chart palettes and seven gauge options, including None. Create a custom palette for the six resources and the Focus temperature trace. WinMon adjusts its colors for contrast. Use **Preview CPU Focus** in Theme & Charts to see the selected palette's temperature trace. Preview the selected gauge style in Gauges before you save. A Colorblind palette adds distinct line patterns. The interface is available in ten languages.
+Choose light, dark or additional appearances, independent chart palettes and seven gauge options, including None. Create a custom palette for the six resources and the Focus temperature trace. WinMon adjusts its colors for contrast. Use **Preview CPU Focus** in Theme & Charts to see the selected palette's temperature trace. Preview the selected gauge style in Gauges against the Settings page background before you save. A Colorblind palette adds distinct line patterns. The interface is available in ten languages.
 
 Resource readouts stay centered in their columns in full and compact views.
 
