@@ -65,7 +65,7 @@ public partial class MainWindow
         catch (Win32Exception ex)
         {
             Trace.TraceWarning("Could not launch WinMon Stress Test: {0}", ex.Message);
-            MessageDialog.ShowNotice(this, Strings.StressFailed, Strings.StressTitle);
+            MessageDialog.ShowNotice(this, Strings.StressLaunchFailed, Strings.StressTitle);
         }
     }
 }

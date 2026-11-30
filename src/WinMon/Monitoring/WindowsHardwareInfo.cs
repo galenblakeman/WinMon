@@ -75,7 +75,7 @@ internal static class WindowsHardwareInfo
         var slotText = data.SlotCount is { } total && data.ModuleCount is { } used && used <= total
             ? Strings.Format(Strings.OfSlotsUsedFirmwareReported, used, total) : Strings.SlotUsageUnavailable;
         var summary = Strings.Format(Strings.InstalledOSUsable, Capacity(data.InstalledBytes), Capacity(data.UsableBytes),
-            data.ModuleCount is { } count ? Strings.Format(Strings.MemoryModules, count) : Strings.ModuleCountUnavailable, slotText);
+            data.ModuleCount is 1 ? Strings.MemoryModule : data.ModuleCount is { } count ? Strings.Format(Strings.MemoryModules, count) : Strings.ModuleCountUnavailable, slotText);
         summary += data.Modules.Length == 0 ? Strings.ModuleDetailsUnavailableFromWindows : "\n\n" +
             string.Join("\n\n", data.Modules.Select((module, index) =>
                 (module.DeviceLocator ?? Strings.Format(Strings.Module, index + 1)) + "\n" +

@@ -132,8 +132,8 @@ public partial class MainWindow
     private async void RunServiceAction(ServiceObservation service, ProcessUsage? host, string action)
     {
         if (_serviceActionBusy || IsClosing || SelectedSample is not null || _diagnosticMode) return;
-        if (action != "start" && !MessageDialog.Confirm(this, Strings.Format(Strings.ConfirmServiceAction,
-                    action == "stop" ? Strings.StopService : Strings.RestartService, service.DisplayName),
+        if (action != "start" && !MessageDialog.Confirm(this, Strings.Format(
+                    action == "stop" ? Strings.ConfirmStopService : Strings.ConfirmRestartService, service.DisplayName),
                 Strings.Services,
                 action == "stop" ? Strings.StopService : Strings.RestartService)) return;
         if (IsClosing || SelectedSample is not null) return;

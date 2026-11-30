@@ -65,7 +65,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                         Assert.That(dialog.Title, Is.EqualTo(Strings.Services));
                         var label = action == "stop" ? Strings.StopService : Strings.RestartService;
                         Assert.That(SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<TextBlock>().Select(text => text.Text),
-                            Is.EqualTo(new[] { Strings.Format(Strings.ConfirmServiceAction, label, OwnedService.DisplayName) }));
+                            Is.EqualTo(new[] { Strings.Format(action == "stop" ? Strings.ConfirmStopService : Strings.ConfirmRestartService,
+                                OwnedService.DisplayName) }));
                         Assert.That(SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<Button>().Select(button => button.Content),
                             Is.EqualTo(new object[] { label, Strings.Cancel }));
                         confirm!(dialog);

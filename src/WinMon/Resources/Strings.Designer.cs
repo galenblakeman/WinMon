@@ -23,7 +23,6 @@ public static partial class Strings
     public static string AllServiceStatuses => Get(nameof(AllServiceStatuses));
     public static string Alpha => Get(nameof(Alpha));
     public static string Alt => Get(nameof(Alt));
-    public static string AlwaysOnTop => Get(nameof(AlwaysOnTop));
     public static string AnotherAppIsUsingChooseAnother => Get(nameof(AnotherAppIsUsingChooseAnother));
     public static string AnotherAppIsUsingThisShortcutChooseAnother => Get(nameof(AnotherAppIsUsingThisShortcutChooseAnother));
     public static string Appearance => Get(nameof(Appearance));
@@ -234,6 +233,7 @@ public static partial class Strings
     public static string CliNetworkReady => Get(nameof(CliNetworkReady));
     public static string CliNetworkSetupHint => Get(nameof(CliNetworkSetupHint));
     public static string CliNetworkStart => Get(nameof(CliNetworkStart));
+    public static string CliNetworkUpdateRequired => Get(nameof(CliNetworkUpdateRequired));
     public static string CliNoColor => Get(nameof(CliNoColor));
     public static string CliNoMatches => Get(nameof(CliNoMatches));
     public static string CliNoSave => Get(nameof(CliNoSave));
@@ -278,7 +278,8 @@ public static partial class Strings
     public static string CompactView => Get(nameof(CompactView));
     public static string CompactViewButtonLabel => Get(nameof(CompactViewButtonLabel));
     public static string ConfiguredSpeedReportedSpeed => Get(nameof(ConfiguredSpeedReportedSpeed));
-    public static string ConfirmServiceAction => Get(nameof(ConfirmServiceAction));
+    public static string ConfirmRestartService => Get(nameof(ConfirmRestartService));
+    public static string ConfirmStopService => Get(nameof(ConfirmStopService));
     public static string ConnectionsAddressesPorts => Get(nameof(ConnectionsAddressesPorts));
     public static string ConnectionsAddressesSinglePort => Get(nameof(ConnectionsAddressesSinglePort));
     public static string ConnectionsAddressPorts => Get(nameof(ConnectionsAddressPorts));
@@ -372,6 +373,7 @@ public static partial class Strings
     public static string CpuTemperatureMonitoringNote => Get(nameof(CpuTemperatureMonitoringNote));
     public static string CpuTemperatureMonitoringRemove => Get(nameof(CpuTemperatureMonitoringRemove));
     public static string CpuTemperatureMonitoringRemoveConfirm => Get(nameof(CpuTemperatureMonitoringRemoveConfirm));
+    public static string CpuTemperatureMonitoringRemoveTitle => Get(nameof(CpuTemperatureMonitoringRemoveTitle));
     public static string CpuTemperatureMonitoringRepair => Get(nameof(CpuTemperatureMonitoringRepair));
     public static string CpuTemperatureMonitoringSetupUnavailable => Get(nameof(CpuTemperatureMonitoringSetupUnavailable));
     public static string CpuTemperatureMonitoringStarting => Get(nameof(CpuTemperatureMonitoringStarting));
@@ -536,6 +538,7 @@ public static partial class Strings
     public static string FlightRecorderCoverage => Get(nameof(FlightRecorderCoverage));
     public static string FlightRecorderCrashAccessViolation => Get(nameof(FlightRecorderCrashAccessViolation));
     public static string FlightRecorderCrashCompactDetails => Get(nameof(FlightRecorderCrashCompactDetails));
+    public static string FlightRecorderCrashDetail => Get(nameof(FlightRecorderCrashDetail));
     public static string FlightRecorderCrashDetails => Get(nameof(FlightRecorderCrashDetails));
     public static string FlightRecorderCrashes => Get(nameof(FlightRecorderCrashes));
     public static string FlightRecorderCrashNotResponding => Get(nameof(FlightRecorderCrashNotResponding));
@@ -854,6 +857,7 @@ public static partial class Strings
     public static string MegabytesPerSecond => Get(nameof(MegabytesPerSecond));
     public static string Memory => Get(nameof(Memory));
     public static string MemoryLowercase => Get(nameof(MemoryLowercase));
+    public static string MemoryModule => Get(nameof(MemoryModule));
     public static string MemoryModules => Get(nameof(MemoryModules));
     public static string MemorySpecificationsAndSlotCountsReflectFirmwareReports => Get(nameof(MemorySpecificationsAndSlotCountsReflectFirmwareReports));
     public static string MenuExportCsv => Get(nameof(MenuExportCsv));
@@ -1056,6 +1060,7 @@ public static partial class Strings
     public static string ProcessMembersLabel => Get(nameof(ProcessMembersLabel));
     public static string ProcessMetricsNote => Get(nameof(ProcessMetricsNote));
     public static string ProcessNameLabel => Get(nameof(ProcessNameLabel));
+    public static string ProcessNeedsAdministratorAccess => Get(nameof(ProcessNeedsAdministratorAccess));
     public static string ProcessNotElevated => Get(nameof(ProcessNotElevated));
     public static string ProcessNotRecorded => Get(nameof(ProcessNotRecorded));
     public static string ProcessObservationLabel => Get(nameof(ProcessObservationLabel));
@@ -1152,6 +1157,7 @@ public static partial class Strings
     public static string ServiceDedicatedHost => Get(nameof(ServiceDedicatedHost));
     public static string ServiceHistoryExpired => Get(nameof(ServiceHistoryExpired));
     public static string ServiceHostOnly => Get(nameof(ServiceHostOnly));
+    public static string ServiceHostWorker => Get(nameof(ServiceHostWorker));
     public static string ServiceHostWorkers => Get(nameof(ServiceHostWorkers));
     public static string ServiceName => Get(nameof(ServiceName));
     public static string ServicePaused => Get(nameof(ServicePaused));
@@ -1269,6 +1275,7 @@ public static partial class Strings
     public static string StressGpuLost => Get(nameof(StressGpuLost));
     public static string StressGpuUnavailable => Get(nameof(StressGpuUnavailable));
     public static string StressInvalidLimit => Get(nameof(StressInvalidLimit));
+    public static string StressLaunchFailed => Get(nameof(StressLaunchFailed));
     public static string StressLimitLabel => Get(nameof(StressLimitLabel));
     public static string StressLimitReached => Get(nameof(StressLimitReached));
     public static string StressLimitsHelp => Get(nameof(StressLimitsHelp));
@@ -1422,6 +1429,7 @@ public static partial class Strings
     public static string UsageReportView => Get(nameof(UsageReportView));
     public static string UsageReset => Get(nameof(UsageReset));
     public static string UsageResetConfirm => Get(nameof(UsageResetConfirm));
+    public static string UsageResetTotals => Get(nameof(UsageResetTotals));
     public static string UsageSearch => Get(nameof(UsageSearch));
     public static string UsageSessionScope => Get(nameof(UsageSessionScope));
     public static string UsageShare => Get(nameof(UsageShare));

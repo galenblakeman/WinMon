@@ -481,7 +481,8 @@ public partial class ProcessesView
     /// <summary>Summarize CPU that the measured processes do not cover, without inventing a process for it.</summary>
     private static string Coverage(int unavailableProcesses, double? totalCpu, double measuredCpu)
     {
-        var unread = unavailableProcesses > 0
+        var unread = unavailableProcesses == 1 ? Strings.ProcessNeedsAdministratorAccess
+            : unavailableProcesses > 0
             ? Strings.Format(Strings.ProcessesNeedAdministratorAccess, unavailableProcesses)
             : "";
         if (totalCpu is not { } total) return unread;

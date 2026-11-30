@@ -355,7 +355,7 @@ Utilisation GPU 0–{1:0.0}%</value>
     <value>Historique expiré. Cet échantillon est sorti de la période d’enregistrement.</value>
   </data>
   <data name="HistoryExpiredThisSampleHasLeftTheRecordingWindowReturn" xml:space="preserve">
-    <value>Historique expiré. Cet échantillon est sorti de la période d’enregistrement. Revenez au direct.</value>
+    <value>Historique expiré. Cet échantillon est sorti de la période d’enregistrement. Sélectionnez Reprendre le direct.</value>
   </data>
   <data name="HistoryOnOneScaleSharedByEveryRowHoverA" xml:space="preserve">
     <value>Historique {0} avec une échelle commune à toutes les lignes. Survolez une ligne pour afficher l’échelle.</value>
@@ -811,7 +811,7 @@ Maximum déclaré : {3}</value>
     <value>Reprendre le direct</value>
   </data>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
-    <value>Revenez au direct pour inspecter l’activité actuelle.</value>
+    <value>Sélectionnez Reprendre le direct pour inspecter l’activité actuelle.</value>
   </data>
   <data name="RxTxMbps" xml:space="preserve">
     <value>
@@ -888,13 +888,13 @@ Temps d’activité et débit de lecture/écriture.</value>
     <value>Capture : {0:yyyy-MM-dd HH:mm:ss zzz}</value>
   </data>
   <data name="HardwareSnapshotTime" xml:space="preserve">
-    <value>Capture : {0:HH:mm:ss zzz}</value>
+    <value>Collecté : {0:HH:mm:ss zzz}</value>
   </data>
   <data name="SnapshotTakenWhenOpenedOrRefreshed" xml:space="preserve">
-    <value>Capture effectuée à l’ouverture ou à l’actualisation.</value>
+    <value>Collecté à l’ouverture ou à l’actualisation.</value>
   </data>
   <data name="SnapshotUnavailableTryRefresh" xml:space="preserve">
-    <value>Capture indisponible. Essayez d’actualiser.</value>
+    <value>Informations matérielles indisponibles. Essayez d’actualiser.</value>
   </data>
   <data name="Socket" xml:space="preserve">
     <value>socket</value>
@@ -957,7 +957,7 @@ Temps d’activité et débit de lecture/écriture.</value>
     <value>Graphique</value>
   </data>
   <data name="SystemResourcesInspectingSnapshot" xml:space="preserve">
-    <value>Graphique · inspection d’une capture</value>
+    <value>Graphique · consultation</value>
   </data>
   <data name="SystemResourcesUnavailable" xml:space="preserve">
     <value>Graphique · indisponible</value>
@@ -1229,19 +1229,19 @@ Fabricant : {1}
     <value>Langue d’affichage Windows</value>
   </data>
   <data name="ProcessKindApp" xml:space="preserve">
-    <value>Application</value>
+    <value>Avec fenêtre</value>
   </data>
   <data name="ProcessKindBackground" xml:space="preserve">
     <value>Arrière-plan</value>
   </data>
   <data name="ProcessKindExplanation" xml:space="preserve">
-    <value>Application : une fenêtre visible de premier niveau sans propriétaire a été observée (même réduite). Arrière-plan : aucune observée. Un groupe indique Application si un membre actuel en possède une. Inconnu : énumération des fenêtres indisponible. Les libellés historiques utilisent un état enregistré.</value>
+    <value>Avec fenêtre : une fenêtre visible de premier niveau sans propriétaire a été observée (même réduite). Arrière-plan : aucune observée. Un groupe indique Avec fenêtre si un membre actuel en possède une. Inconnu : énumération des fenêtres indisponible. Les libellés historiques utilisent un état enregistré.</value>
   </data>
   <data name="AppOnly" xml:space="preserve">
-    <value>Applications seules</value>
+    <value>Avec fenêtre uniquement</value>
   </data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
-    <value>Aucune application ne correspond à la recherche et au classement actuels.</value>
+    <value>Aucun processus avec fenêtre ne correspond à la recherche et au classement actuels.</value>
   </data>
   <data name="LiveMode" xml:space="preserve">
     <value>Direct</value>
@@ -1307,7 +1307,7 @@ Fabricant : {1}
     <value>WinMon {0} est disponible</value>
   </data>
   <data name="UpdateChecking" xml:space="preserve">
-    <value>Recherche de mises à jour...</value>
+    <value>Recherche de mises à jour…</value>
   </data>
   <data name="UpdateFailed" xml:space="preserve">
     <value>Impossible de rechercher les mises à jour. Réessayez plus tard.</value>
@@ -1328,10 +1328,10 @@ Fabricant : {1}
     <value>Nouveautés</value>
   </data>
   <data name="DownloadingUpdate" xml:space="preserve">
-    <value>Téléchargement de la mise à jour... {0}%</value>
+    <value>Téléchargement de la mise à jour… {0}%</value>
   </data>
   <data name="RestartingToUpdate" xml:space="preserve">
-    <value>Redémarrage pour la mise à jour...</value>
+    <value>Redémarrage pour la mise à jour…</value>
   </data>
   <data name="UpToDate" xml:space="preserve">
     <value>WinMon est à jour.</value>
@@ -1340,7 +1340,7 @@ Fabricant : {1}
     <value>Mise à jour annulée.</value>
   </data>
   <data name="UpdateNowHelp" xml:space="preserve">
-    <value>Télécharge la mise à jour et redémarre WinMon. La surveillance actuelle sera effacée.</value>
+    <value>Télécharge la mise à jour et redémarre WinMon.</value>
   </data>
   <data name="AvailableForLiveProcesses" xml:space="preserve"><value>Disponible pour les processus et groupes en direct. Les terminer peut entraîner la perte du travail non enregistré.</value></data>
   <data name="EndGroupConfirmation" xml:space="preserve"><value>Terminer les {0} processus de {1} ?
@@ -1369,7 +1369,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="UnpinProcess" xml:space="preserve"><value>Désépingler le processus</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>Épinglés uniquement</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>{0} épinglés</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Les lignes épinglées restent au-dessus du classement et ne comptent pas dans le Top N. La recherche et le filtre des applications restent actifs. Les épingles individuelles et groupées sont distinctes et durent cette session.</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Les lignes épinglées restent au-dessus du classement et ne comptent pas dans le Top N. La recherche et Avec fenêtre uniquement restent actifs. Les épingles individuelles et groupées sont distinctes et durent cette session.</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>Classés par {0}</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>Terminé</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>Non enregistré à cet instant</value></data>
@@ -1398,16 +1398,15 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ProcessPrivateMemoryLabel" xml:space="preserve"><value>Private memory</value></data>
   <data name="ProcessIoLabel" xml:space="preserve"><value>Read/write I/O</value></data>
   <data name="ProcessMetricsNote" xml:space="preserve"><value>Details are captured when the menu opens. Resource values use the same averaging window as the process row. Unavailable readings are shown as a dash.</value></data>
-  <data name="ProcessDumpUnavailable" xml:space="preserve"><value>Dump creation requires a live, available process other than WinMon. A grouped row must contain exactly one process. Return to Live if needed.</value></data>
+  <data name="ProcessDumpUnavailable" xml:space="preserve"><value>Dump creation requires a live, available process other than WinMon. A grouped row must contain exactly one process. Select Resume live if needed.</value></data>
   <data name="ProcessDumpNote" xml:space="preserve"><value>A minidump captures thread stacks and diagnostic information. Select full memory for heap analysis; this can create a very large file. Both types can contain passwords and other private data. Keep dump files secure.</value></data>
   <data name="ProcessFullDump" xml:space="preserve"><value>Include full process memory</value></data>
   <data name="ProcessDumpFilter" xml:space="preserve"><value>Process dump (*.dmp)|*.dmp</value></data>
-  <data name="ProcessDumpWriting" xml:space="preserve"><value>Creating dump file. Please wait…</value></data>
+  <data name="ProcessDumpWriting" xml:space="preserve"><value>Creating dump file…</value></data>
   <data name="ProcessDumpSaved" xml:space="preserve"><value>Dump saved to {0}</value></data>
   <data name="ProcessDumpFailed" xml:space="preserve"><value>Could not create the dump: {0}</value></data>
   <data name="ProcessFileMissing" xml:space="preserve"><value>The recorded executable no longer exists at this location.</value></data>
   <data name="ProcessApplicationLabel" xml:space="preserve"><value>Application</value></data>
-  <data name="AlwaysOnTop" xml:space="preserve"><value>Épingler</value></data>
   <data name="CpuClockDescription" xml:space="preserve"><value>Fréquence actuelle du processeur indiquée par Windows, moyenne des processeurs logiques.</value></data>
   <data name="ResizeChartAndProcesses" xml:space="preserve"><value>Faire glisser pour redimensionner le graphique et les processus</value></data>
   <data name="ProcessesTab" xml:space="preserve"><value>Processus</value></data>
@@ -1426,7 +1425,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="StopService" xml:space="preserve"><value>Arrêter</value></data>
   <data name="RestartService" xml:space="preserve"><value>Redémarrer</value></data>
   <data name="ServiceActionInProgress" xml:space="preserve"><value>Action de service en cours…</value></data>
-  <data name="ServiceHistoryExpired" xml:space="preserve"><value>Aucune observation de service pour cette capture. La rétention et le budget mémoire limitent cet historique. Revenez au direct pour voir les services actuels.</value></data>
+  <data name="ServiceHistoryExpired" xml:space="preserve"><value>Aucune observation de service pour cette capture. La rétention suit le réglage Historique des Paramètres et le budget mémoire des services. Sélectionnez Reprendre le direct pour voir les services actuels.</value></data>
   <data name="ServicesCollecting" xml:space="preserve"><value>Collecte des services et des métriques de processus…</value></data>
   <data name="ServicesUnavailable" xml:space="preserve"><value>Lectures de service indisponibles. Nouvelle tentative chaque seconde.</value></data>
   <data name="NoServicesMatch" xml:space="preserve"><value>Aucun service ne correspond à cette recherche et à ce filtre d'état.</value></data>
@@ -1444,8 +1443,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ServiceContinuing" xml:space="preserve"><value>Reprise</value></data>
   <data name="ServicePausing" xml:space="preserve"><value>Mise en pause</value></data>
   <data name="ServicePaused" xml:space="preserve"><value>En pause</value></data>
-  <data name="ConfirmServiceAction" xml:space="preserve"><value>{0} {1} ? Cela peut interrompre les applications utilisant ce service. Windows peut demander une approbation administrateur.</value></data>
-  <data name="ServiceActionFailed" xml:space="preserve"><value>Échec de l'action de service : {0}</value></data>
+  <data name="ServiceActionFailed" xml:space="preserve"><value>Échec de l'action de service : {0} Réessayez ou gérez le service dans Services Windows.</value></data>
   <data name="ServicesBy" xml:space="preserve"><value>services par</value></data>
   <data name="NumberOfTopServices" xml:space="preserve"><value>Nombre de processus hôtes de services affichés</value></data>
   <data name="ServiceWorkers" xml:space="preserve"><value>Processus auxiliaires</value></data>
@@ -1573,7 +1571,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="AutoCaptureGone" xml:space="preserve"><value>Cette capture n’est plus dans l’historique et son rapport est introuvable.</value></data>
   <data name="AutoCaptureOpenReport" xml:space="preserve"><value>Ouvrir le rapport</value></data>
   <data name="AutoCaptureReportMissing" xml:space="preserve"><value>Le fichier du rapport est introuvable. Il a peut-être été déplacé ou supprimé.</value></data>
-  <data name="AutoCaptureReportFailed" xml:space="preserve"><value>Le rapport n’a pas pu être enregistré.</value></data>
+  <data name="AutoCaptureReportFailed" xml:space="preserve"><value>Le rapport n’a pas pu être enregistré. Vérifiez que WinMon peut écrire dans le dossier de rapports.</value></data>
   <data name="AutoCaptureReportPending" xml:space="preserve"><value>Le rapport est en cours d’enregistrement.</value></data>
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>Déclenchée {0:T} · pic {1} à {2:T}</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>Cliquez pour ouvrir le pic · Ctrl+Gauche / Ctrl+Droite pour les autres captures</value></data>
@@ -1614,10 +1612,10 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="NetworkProcessMonitoringActive" xml:space="preserve"><value>La surveillance réseau par processus est active.</value></data>
   <data name="NetworkProcessMonitoringIncomplete" xml:space="preserve"><value>La surveillance réseau par processus a des relevés incomplets.</value></data>
   <data name="NetworkProcessMonitoringUnavailable" xml:space="preserve"><value>La surveillance réseau par processus est indisponible.</value></data>
-  <data name="NetworkProcessMonitoringUpdateRequired" xml:space="preserve"><value>Une mise à jour du service réseau est requise.</value></data>
-  <data name="NetworkProcessMonitoringSetupUnavailable" xml:space="preserve"><value>La configuration signée de surveillance réseau est indisponible.</value></data>
+  <data name="NetworkProcessMonitoringUpdateRequired" xml:space="preserve"><value>Une mise à jour du service réseau est requise. Sélectionnez Réparer.</value></data>
+  <data name="NetworkProcessMonitoringSetupUnavailable" xml:space="preserve"><value>La configuration signée de surveillance réseau est manquante. Réinstallez WinMon pour la restaurer.</value></data>
   <data name="NetworkProcessMonitoringCancelled" xml:space="preserve"><value>La surveillance réseau par processus n’a pas été activée.</value></data>
-  <data name="NetworkProcessMonitoringFailed" xml:space="preserve"><value>Impossible d’activer la surveillance réseau par processus.</value></data>
+  <data name="NetworkProcessMonitoringFailed" xml:space="preserve"><value>Impossible d’activer la surveillance réseau par processus. Réessayez ou consultez les journaux de WinMon.</value></data>
   <data name="NetworkProcessMonitoringStoreUnavailable" xml:space="preserve"><value>La surveillance réseau par processus est indisponible dans la version Microsoft Store.</value></data>
   <data name="NetworkProcessMonitoringRemove" xml:space="preserve"><value>Supprimer le service de surveillance réseau…</value></data>
   <data name="NetworkProcessMonitoringRepair" xml:space="preserve"><value>Réparer la surveillance réseau</value></data>
@@ -1651,7 +1649,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>Pic · {0} min</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>À {0:T} · il y a {1} secondes</value></data>
   <data name="GaugePeakNativeAtPeak" xml:space="preserve"><value>{0} au pic d’utilisation : {1}</value></data>
-  <data name="GaugePeakDownload" xml:space="preserve"><value>Téléchargement</value></data>
+  <data name="GaugePeakDownload" xml:space="preserve"><value>Réception</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Débit du disque</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>RAM utilisée</value></data>
   <data name="GaugePeakGpuMemoryUsed" xml:space="preserve"><value>Mémoire GPU utilisée</value></data>
@@ -1703,7 +1701,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ClearResourceTrendsConfirm" xml:space="preserve"><value>Supprimer de cet appareil toutes les tendances des ressources enregistrées ? Cette opération est irréversible.</value></data>
   <data name="ResourceTrendsLoadError" xml:space="preserve"><value>Les tendances des ressources enregistrées n&apos;ont pas pu être lues. Le fichier existant est conservé ; les relevés de la session en cours restent disponibles. Effacez les tendances pour réactiver l&apos;enregistrement.</value></data>
   <data name="ResourceTrendsLocked" xml:space="preserve"><value>Une autre instance de WinMon enregistre des tendances de ressources. Seuls les relevés de la session en cours sont disponibles ici.</value></data>
-  <data name="ResourceTrendsSaveError" xml:space="preserve"><value>Les tendances des ressources sont disponibles en mémoire, mais les derniers relevés n&apos;ont pas pu être enregistrés.</value></data>
+  <data name="ResourceTrendsSaveError" xml:space="preserve"><value>Les tendances des ressources sont disponibles en mémoire, mais les derniers relevés n&amp;apos;ont pas pu être enregistrés. Vérifiez l'accès au fichier d'historique local.</value></data>
   <data name="ResourceTrendsOff" xml:space="preserve"><value>L&apos;enregistrement est désactivé. Les tendances déjà enregistrées restent disponibles.</value></data>
   <data name="ResourceTrendsClearError" xml:space="preserve"><value>Les tendances des ressources n&apos;ont pas pu être effacées. Vérifiez l&apos;accès au fichier d&apos;historique local.</value></data>
   <data name="FlightRecorderView" xml:space="preserve"><value>Vue de l&apos;historique</value></data><data name="FlightRecorderDetailedHistory" xml:space="preserve"><value>Historique détaillé</value></data><data name="FlightRecorderLongerTrends" xml:space="preserve"><value>Tendances longues</value></data><data name="FlightRecorderTrendRange" xml:space="preserve"><value>Plage de tendance</value></data><data name="FlightRecorderOpenDetailed" xml:space="preserve"><value>Ouvrir l&apos;historique détaillé</value></data><data name="FlightRecorderTrend24Hours" xml:space="preserve"><value>Dernières 24 heures</value></data><data name="FlightRecorderTrend7Days" xml:space="preserve"><value>7 derniers jours</value></data><data name="FlightRecorderTrendEmpty" xml:space="preserve"><value>Les tendances longues commencent lorsque WinMon enregistre de nouvelles mesures. Laissez WinMon en cours d&apos;exécution pour créer un historique.</value></data><data name="FlightRecorderTrendCoverage" xml:space="preserve"><value>{0:G} – {1:G} · moyennes d&apos;une minute ; {2} minutes observées sur {3}. Les lacunes signifient qu&apos;il n&apos;y a pas de mesure.</value></data><data name="FlightRecorderTrendSelected" xml:space="preserve"><value>{0:G} · {1} · {2:N0} s observées</value></data><data name="FlightRecorderTrendNoReading" xml:space="preserve"><value>Aucune mesure pour cette minute.</value></data><data name="FlightRecorderTrendInProgress" xml:space="preserve"><value>En cours</value></data><data name="FlightRecorderTrendDetailedUnavailable" xml:space="preserve"><value>Les mesures détaillées ne sont plus disponibles pour cette minute.</value></data><data name="FlightRecorderTrendDeviceChanged" xml:space="preserve"><value>Ressource modifiée.</value></data>
@@ -1816,7 +1814,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ExportConnectionNote" xml:space="preserve"><value>Points de terminaison TCP/UDP et propriétaires conservés. Aucun compteur de trafic par connexion. Disponibilité indiquée par famille d’adresses.</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>Le suivi du trafic est désactivé</value></data>
   <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>Masquer le message de configuration du suivi du trafic</value></data>
-  <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>Consultez les débits de téléchargement et d’envoi de chaque application.</value></data>
+  <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>Consultez les débits de réception et d’envoi de chaque application.</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>Capturer lorsque la mesure dépasse cette valeur ({0}).</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>Secondes consécutives au-dessus du seuil avant de pouvoir déclencher une capture.</value></data>
   <data name="ServiceWorkersHelp" xml:space="preserve"><value>Inclure les processus de travail dans les totaux de ressources du groupe de services.</value></data>
@@ -1878,7 +1876,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Processus et épingles</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Repérez les apps actives et gardez les processus importants visibles.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Triez par ressource, recherchez par nom ou PID, ou choisissez Groupés.</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>Épinglez une ligne ou utilisez Épinglés uniquement. La recherche et Applications seules restent actifs. Sélectionnez une ligne pour les actions du processus.</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>Épinglez une ligne ou utilisez Épinglés uniquement. La recherche et Avec fenêtre uniquement restent actifs. Sélectionnez une ligne pour les actions du processus.</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>Services</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Examinez les services Windows et leurs processus de travail.</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>Ouvrez Services, filtrez par état et développez un service pour voir ses processus.</value></data>
@@ -1898,11 +1896,11 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>Captures automatiques</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>Enregistrez les pics pendant votre absence.</value></data>
   <data name="GuideAutomaticStep1" xml:space="preserve"><value>Dans Paramètres → Captures automatiques, activez les règles, réglez les seuils et durées, puis enregistrez.</value></data>
-  <data name="GuideAutomaticStep2" xml:space="preserve"><value>Utilisez Auto dans la barre du graphique pour consulter les captures. Les règles déclenchées sauvegardent des rapports texte locaux ; le délai évite les captures répétées.</value></data>
+  <data name="GuideAutomaticStep2" xml:space="preserve"><value>Utilisez Captures auto dans la barre du graphique pour consulter les captures. Les règles déclenchées sauvegardent des rapports texte locaux ; le délai évite les captures répétées.</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>Vue compacte et raccourcis</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>Gardez la surveillance à portée de main.</value></data>
   <data name="GuideCompactStep1" xml:space="preserve"><value>Choisissez Affichage → Vue compacte pour les jauges ; Complète rétablit le tableau de bord.</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>Utilisez Toujours au premier plan ou configurez le raccourci afficher/masquer et la vue au démarrage dans Fichier → Paramètres → Général.</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>Utilisez Toujours au premier plan ou configurez le raccourci afficher/masquer et Vue au démarrage dans Fichier → Paramètres → Général.</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>À essayer : examiner un pic CPU</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Remontez du pic dans le graphique à l’app concernée.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Sélectionnez le pic dans le graphique, ouvrez Processus et triez par CPU.</value></data>
@@ -1944,7 +1942,7 @@ F1-F5 : changer de rubrique; les réglages sont conservés.
 / : filtre. Enter applique; Esc annule ou efface.
 Flèches, Page haut/bas, Début/Fin : sélectionner une ligne.
 Enter : détails. P : épingler/retirer. N : épinglés seuls.
-G : grouper les processus. A : applications seules. T : Top/Tous.
+G : grouper les processus. A : avec fenêtre uniquement. T : Top/Tous.
 Services : S état; W processus enfants.
 Connexions : R période (0 = depuis le début).
 Espace fige la vue; la collecte continue.
@@ -2034,7 +2032,7 @@ L’actualisation du matériel est indépendante de la mise en pause de l’hist
   <data name="CliArchiveFile" xml:space="preserve"><value>Chemin de usage-history.json ; les copies portables le placent près de settings.json.</value></data>
   <data name="UsageArchiveDate" xml:space="preserve"><value>Période se terminant le</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>Exécutable · Privée</value></data>
-  <data name="UsageArchiveError" xml:space="preserve"><value>Impossible de charger ou enregistrer l&apos;utilisation quotidienne. L&apos;historique existant est conservé.</value></data>
+  <data name="UsageArchiveError" xml:space="preserve"><value>Impossible de charger ou enregistrer l&amp;apos;utilisation quotidienne. L&amp;apos;historique existant est conservé. Vérifiez l'accès au fichier d'historique local.</value></data>
   <data name="UsageArchiveObserved" xml:space="preserve"><value>{0:N0} s enregistrées. Les périodes manquantes sont exclues ; les processus hebdomadaires additionnent les observations quotidiennes.</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] Avant / après  Space Direct  U Période  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>Jour</value></data>
@@ -2174,8 +2172,8 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="FlightRecorderEventUnreadable" xml:space="preserve"><value>Indisponible</value></data>
   <data name="FlightRecorderEventComplete" xml:space="preserve"><value>Complet</value></data>
   <data name="FlightRecorderEventReading" xml:space="preserve"><value>Lecture…</value></data>
-  <data name="FlightRecorderTrendReceive" xml:space="preserve"><value>Réseau · téléchargement</value></data><data name="FlightRecorderTrendSend" xml:space="preserve"><value>Réseau · envoi</value></data><data name="FlightRecorderTrendClockChanged" xml:space="preserve"><value>L&apos;horloge a changé : cette minute est ambiguë.</value></data><data name="FlightRecorderTrendRestart" xml:space="preserve"><value>WinMon a redémarré : les mesures reprennent après cette lacune.</value></data><data name="FlightRecorderTrendDevice" xml:space="preserve"><value>{0}</value></data>
-  <data name="FlightRecorderTrendPrimaryDisk" xml:space="preserve"><value>Disque principal</value></data><data name="FlightRecorderTrendSecondaryDisk" xml:space="preserve"><value>Second disque</value></data><data name="FlightRecorderTrendNetworkLegend" xml:space="preserve"><value>Plein : téléchargement · pointillé : envoi</value></data>
+  <data name="FlightRecorderTrendReceive" xml:space="preserve"><value>Réseau · réception</value></data><data name="FlightRecorderTrendSend" xml:space="preserve"><value>Réseau · envoi</value></data><data name="FlightRecorderTrendClockChanged" xml:space="preserve"><value>L&apos;horloge a changé : cette minute est ambiguë.</value></data><data name="FlightRecorderTrendRestart" xml:space="preserve"><value>WinMon a redémarré : les mesures reprennent après cette lacune.</value></data><data name="FlightRecorderTrendDevice" xml:space="preserve"><value>{0}</value></data>
+  <data name="FlightRecorderTrendPrimaryDisk" xml:space="preserve"><value>Disque principal</value></data><data name="FlightRecorderTrendSecondaryDisk" xml:space="preserve"><value>Second disque</value></data><data name="FlightRecorderTrendNetworkLegend" xml:space="preserve"><value>Plein : réception · pointillé : envoi</value></data>
   <data name="FlightRecorderCrashes" xml:space="preserve"><value>Plantages</value></data>
   <data name="FlightRecorderCrashNotResponding" xml:space="preserve"><value>Ne répond pas</value></data>
   <data name="FlightRecorderCrashDetails" xml:space="preserve"><value>{0} plantages · Dernier : {1}</value></data>
@@ -2231,10 +2229,10 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="CpuTemperatureMonitoringStarting" xml:space="preserve"><value>La surveillance de la température du processeur démarre.</value></data>
   <data name="CpuTemperatureMonitoringActive" xml:space="preserve"><value>La surveillance de la température du processeur est active.</value></data>
   <data name="CpuTemperatureMonitoringUnavailable" xml:space="preserve"><value>La surveillance de la température du processeur est indisponible.</value></data>
-  <data name="CpuTemperatureMonitoringUpdateRequired" xml:space="preserve"><value>Une mise à jour du service de capteurs est requise.</value></data>
-  <data name="CpuTemperatureMonitoringSetupUnavailable" xml:space="preserve"><value>La configuration signée du capteur de processeur est indisponible.</value></data>
+  <data name="CpuTemperatureMonitoringUpdateRequired" xml:space="preserve"><value>Une mise à jour du service de capteurs est requise. Sélectionnez Réparer.</value></data>
+  <data name="CpuTemperatureMonitoringSetupUnavailable" xml:space="preserve"><value>La configuration signée du capteur de processeur est manquante. Réinstallez WinMon pour la restaurer.</value></data>
   <data name="CpuTemperatureMonitoringCancelled" xml:space="preserve"><value>La modification de la surveillance de la température du processeur a été annulée.</value></data>
-  <data name="CpuTemperatureMonitoringFailed" xml:space="preserve"><value>Impossible d’activer la surveillance de la température du processeur.</value></data>
+  <data name="CpuTemperatureMonitoringFailed" xml:space="preserve"><value>Impossible d’activer la surveillance de la température du processeur. Réessayez ou consultez les journaux de WinMon.</value></data>
   <data name="CpuTemperatureMonitoringStoreUnavailable" xml:space="preserve"><value>La surveillance de la température du processeur est indisponible dans la version Microsoft Store.</value></data>
   <data name="CpuTemperatureMonitoringRemove" xml:space="preserve"><value>Supprimer le service de capteurs du processeur…</value></data>
   <data name="CpuTemperatureMonitoringRemoveConfirm" xml:space="preserve"><value>Supprimer le service de capteurs du processeur pour tous les utilisateurs Windows de cet ordinateur ? L’autorisation d’un administrateur est requise. La surveillance de la température du processeur s’arrêtera pour tous les utilisateurs.</value></data>
@@ -2411,7 +2409,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="StressLimitLabel" xml:space="preserve"><value>Limite {0} ({1})</value></data>
   <data name="StressEndStatus" xml:space="preserve"><value>{0} · {1} écoulé</value></data>
   <data name="StressCompleted" xml:space="preserve"><value>Terminé</value></data>
-  <data name="StressStopped" xml:space="preserve"><value>Arrêté par l’utilisateur</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>Arrêté</value></data>
   <data name="StressLimitReached" xml:space="preserve"><value>Limite de température atteinte</value></data>
   <data name="StressSensorLost" xml:space="preserve"><value>Capteur de température perdu</value></data>
   <data name="StressSensorRequired" xml:space="preserve"><value>Cette limite nécessite une mesure actuelle.</value></data>
@@ -2430,7 +2428,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="ShortcutClearSearch" xml:space="preserve"><value>Effacer la recherche d’activité quand elle a le focus</value></data>
   <data name="ShortcutNextActivityTab" xml:space="preserve"><value>Passer à l’onglet d’activité suivant</value></data>
   <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>Passer à l’onglet d’activité précédent</value></data>
-  <data name="ShortcutReturnToLive" xml:space="preserve"><value>Revenir au direct depuis un point sélectionné</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>Reprendre le direct depuis un point sélectionné</value></data>
   <data name="ShortcutStepSamples" xml:space="preserve"><value>Sélectionner le point précédent ou suivant</value></data>
   <data name="ShortcutFirstSample" xml:space="preserve"><value>Aller au premier point visible</value></data>
   <data name="ShortcutStepMarkers" xml:space="preserve"><value>Aller au marqueur précédent ou suivant</value></data>
@@ -2439,4 +2437,14 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>Passer à la section précédente</value></data>
   <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
   <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
+  <data name="StressLaunchFailed" xml:space="preserve"><value>Impossible de démarrer le test de charge. Réessayez ou consultez les journaux de WinMon.</value></data>
+  <data name="CliNetworkUpdateRequired" xml:space="preserve"><value>Une mise à jour du service réseau est requise. Exécutez : WinMon.Cli network install</value></data>
+  <data name="UsageResetTotals" xml:space="preserve"><value>Réinitialiser les totaux d’utilisation</value></data>
+  <data name="CpuTemperatureMonitoringRemoveTitle" xml:space="preserve"><value>Supprimer le service de capteurs du processeur</value></data>
+  <data name="ConfirmStopService" xml:space="preserve"><value>Arrêter {0} ? Cela peut interrompre les applications utilisant ce service. Windows peut demander une approbation administrateur.</value></data>
+  <data name="ConfirmRestartService" xml:space="preserve"><value>Redémarrer {0} ? Cela peut interrompre les applications utilisant ce service. Windows peut demander une approbation administrateur.</value></data>
+  <data name="ServiceHostWorker" xml:space="preserve"><value>Hôte + 1 processus de travail</value></data>
+  <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 plantage · Dernier : {0}</value></data>
+  <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>1 processus nécessite les droits administrateur</value></data>
+  <data name="MemoryModule" xml:space="preserve"><value>1 module mémoire</value></data>
 </root>

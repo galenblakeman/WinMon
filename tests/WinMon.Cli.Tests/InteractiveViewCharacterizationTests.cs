@@ -133,7 +133,7 @@ public sealed class InteractiveViewCharacterizationTests
                 (NetworkTrafficState.Active, "63;185;80", "NetworkProcessMonitoringActive"),
                 (NetworkTrafficState.Incomplete, "210;153;34", "NetworkProcessMonitoringIncomplete"),
                 (NetworkTrafficState.Unavailable, "255;123;114", "CliNetworkSetupHint"),
-                (NetworkTrafficState.UpdateRequired, "255;123;114", "CliNetworkSetupHint")
+                (NetworkTrafficState.UpdateRequired, "255;123;114", "CliNetworkUpdateRequired")
             ];
             foreach (var (state, color, key) in cases)
                 foreach (var failed in new[] { false, true })

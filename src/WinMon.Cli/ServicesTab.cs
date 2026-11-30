@@ -116,7 +116,8 @@ public static class ServicesTab
                   " · " + Strings.Unavailable
                 : Strings.Unavailable;
         var membership = workers && group.Processes.Count > 1
-            ? string.Format(CultureInfo.CurrentCulture, Strings.ServiceHostWorkers, group.Processes.Count - 1)
+            ? group.Processes.Count == 2 ? Strings.ServiceHostWorker
+                : string.Format(CultureInfo.CurrentCulture, Strings.ServiceHostWorkers, group.Processes.Count - 1)
             : Strings.ServiceDedicatedHost;
         var grouping = group.Shared
             ? string.Format(CultureInfo.CurrentCulture, Strings.SharedServiceCount, group.Services.Count)

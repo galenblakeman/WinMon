@@ -355,7 +355,7 @@ GPU 使用率 0–{1:0.0}%</value>
     <value>履歴の保持期限が切れました。このサンプルは記録範囲外です。</value>
   </data>
   <data name="HistoryExpiredThisSampleHasLeftTheRecordingWindowReturn" xml:space="preserve">
-    <value>履歴の保持期限が切れました。このサンプルは記録範囲外です。リアルタイムに戻ってください。</value>
+    <value>履歴の保持期限が切れました。このサンプルは記録範囲外です。「ライブに戻る」を選択してください。</value>
   </data>
   <data name="HistoryOnOneScaleSharedByEveryRowHoverA" xml:space="preserve">
     <value>全行共通のスケールで表示する {0} の履歴です。行にポインターを合わせるとスケールを確認できます。</value>
@@ -410,10 +410,10 @@ GPU 使用率 0–{1:0.0}%</value>
     <value>Itanium</value>
   </data>
   <data name="KeepOnTopOff" xml:space="preserve">
-    <value>最前面表示、オフ</value>
+    <value>常に手前に表示、オフ</value>
   </data>
   <data name="KeepOnTopOn" xml:space="preserve">
-    <value>最前面表示、オン</value>
+    <value>常に手前に表示、オン</value>
   </data>
   <data name="KeepThisWindowOnTopOfOtherWindows" xml:space="preserve">
     <value>このウィンドウを最前面に表示</value>
@@ -533,7 +533,7 @@ GPU 使用率 0–{1:0.0}%</value>
     <value>{0:0.#} 分前</value>
   </data>
   <data name="MinimizeToTheNotificationArea" xml:space="preserve">
-    <value>システム トレイに最小化</value>
+    <value>通知領域に最小化</value>
   </data>
   <data name="MIPS" xml:space="preserve">
     <value>MIPS</value>
@@ -811,7 +811,7 @@ Windows からモジュールの詳細を取得できません。</value>
     <value>ライブに戻る</value>
   </data>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
-    <value>現在の動作を確認するにはリアルタイムに戻ってください。</value>
+    <value>現在の動作を確認するには「ライブに戻る」を選択してください。</value>
   </data>
   <data name="RxTxMbps" xml:space="preserve">
     <value>
@@ -888,13 +888,13 @@ Windows からモジュールの詳細を取得できません。</value>
     <value>キャプチャ: {0:yyyy-MM-dd HH:mm:ss zzz}</value>
   </data>
   <data name="HardwareSnapshotTime" xml:space="preserve">
-    <value>キャプチャ: {0:HH:mm:ss zzz}</value>
+    <value>取得: {0:HH:mm:ss zzz}</value>
   </data>
   <data name="SnapshotTakenWhenOpenedOrRefreshed" xml:space="preserve">
-    <value>開いたとき、または更新時に取得したキャプチャ。</value>
+    <value>開いたとき、または更新時に取得します。</value>
   </data>
   <data name="SnapshotUnavailableTryRefresh" xml:space="preserve">
-    <value>キャプチャを取得できません。更新を試してください。</value>
+    <value>ハードウェア情報を取得できません。更新を試してください。</value>
   </data>
   <data name="Socket" xml:space="preserve">
     <value>ソケット</value>
@@ -957,7 +957,7 @@ Windows からモジュールの詳細を取得できません。</value>
     <value>チャート</value>
   </data>
   <data name="SystemResourcesInspectingSnapshot" xml:space="preserve">
-    <value>チャート · キャプチャ確認中</value>
+    <value>チャート · 確認中</value>
   </data>
   <data name="SystemResourcesUnavailable" xml:space="preserve">
     <value>チャート · 利用不可</value>
@@ -1229,19 +1229,19 @@ Windows の正常性状態: {2}</value>
     <value>Windows の表示言語</value>
   </data>
   <data name="ProcessKindApp" xml:space="preserve">
-    <value>アプリ</value>
+    <value>ウィンドウあり</value>
   </data>
   <data name="ProcessKindBackground" xml:space="preserve">
     <value>バックグラウンド</value>
   </data>
   <data name="ProcessKindExplanation" xml:space="preserve">
-    <value>アプリ: 所有者のない表示状態のトップレベルウィンドウを検出（最小化を含む）。バックグラウンド: 該当するウィンドウなし。グループは現在のメンバーのいずれかが該当すればアプリと表示。不明: ウィンドウ列挙が利用不可。履歴には記録時の状態を表示。</value>
+    <value>ウィンドウあり: 所有者のない表示状態のトップレベルウィンドウを検出（最小化を含む）。バックグラウンド: 該当するウィンドウなし。グループは現在のメンバーのいずれかが該当すればウィンドウありと表示。不明: ウィンドウ列挙が利用不可。履歴には記録時の状態を表示。</value>
   </data>
   <data name="AppOnly" xml:space="preserve">
-    <value>アプリのみ</value>
+    <value>ウィンドウありのみ</value>
   </data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
-    <value>現在の検索とランキングに一致するアプリはありません。</value>
+    <value>現在の検索とランキングに一致するウィンドウありのプロセスはありません。</value>
   </data>
   <data name="LiveMode" xml:space="preserve">
     <value>ライブ</value>
@@ -1307,7 +1307,7 @@ Windows の正常性状態: {2}</value>
     <value>WinMon {0} を利用できます</value>
   </data>
   <data name="UpdateChecking" xml:space="preserve">
-    <value>更新プログラムを確認中...</value>
+    <value>更新プログラムを確認中…</value>
   </data>
   <data name="UpdateFailed" xml:space="preserve">
     <value>更新プログラムを確認できませんでした。後でもう一度お試しください。</value>
@@ -1328,10 +1328,10 @@ Windows の正常性状態: {2}</value>
     <value>新機能</value>
   </data>
   <data name="DownloadingUpdate" xml:space="preserve">
-    <value>更新プログラムをダウンロード中... {0}%</value>
+    <value>更新プログラムをダウンロード中… {0}%</value>
   </data>
   <data name="RestartingToUpdate" xml:space="preserve">
-    <value>更新のため再起動中...</value>
+    <value>更新のため再起動中…</value>
   </data>
   <data name="UpToDate" xml:space="preserve">
     <value>WinMon は最新です。</value>
@@ -1340,7 +1340,7 @@ Windows の正常性状態: {2}</value>
     <value>更新をキャンセルしました。</value>
   </data>
   <data name="UpdateNowHelp" xml:space="preserve">
-    <value>更新をダウンロードして WinMon を再起動します。現在の監視履歴は消去されます。</value>
+    <value>更新をダウンロードして WinMon を再起動します。</value>
   </data>
   <data name="AvailableForLiveProcesses" xml:space="preserve"><value>ライブのプロセスとグループで利用できます。終了すると未保存の作業が失われる可能性があります。</value></data>
   <data name="EndGroupConfirmation" xml:space="preserve"><value>{1} の {0} 個のプロセスをすべて終了しますか？
@@ -1369,7 +1369,7 @@ Windows の正常性状態: {2}</value>
   <data name="UnpinProcess" xml:space="preserve"><value>プロセスの固定を解除</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>固定のみ</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>{0} 件を固定</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>固定した行はランキングの上に表示され、上位 N 件には含まれません。検索とアプリフィルターは適用されます。個別とグループの固定は別々で、このセッションのみ有効です。</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>固定した行はランキングの上に表示され、上位 N 件には含まれません。検索とウィンドウありのみは適用されます。個別とグループの固定は別々で、このセッションのみ有効です。</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>{0} 順</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>終了</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>このサンプルには記録なし</value></data>
@@ -1398,16 +1398,15 @@ Windows の正常性状態: {2}</value>
   <data name="ProcessPrivateMemoryLabel" xml:space="preserve"><value>Private memory</value></data>
   <data name="ProcessIoLabel" xml:space="preserve"><value>Read/write I/O</value></data>
   <data name="ProcessMetricsNote" xml:space="preserve"><value>Details are captured when the menu opens. Resource values use the same averaging window as the process row. Unavailable readings are shown as a dash.</value></data>
-  <data name="ProcessDumpUnavailable" xml:space="preserve"><value>Dump creation requires a live, available process other than WinMon. A grouped row must contain exactly one process. Return to Live if needed.</value></data>
+  <data name="ProcessDumpUnavailable" xml:space="preserve"><value>Dump creation requires a live, available process other than WinMon. A grouped row must contain exactly one process. Select Resume live if needed.</value></data>
   <data name="ProcessDumpNote" xml:space="preserve"><value>A minidump captures thread stacks and diagnostic information. Select full memory for heap analysis; this can create a very large file. Both types can contain passwords and other private data. Keep dump files secure.</value></data>
   <data name="ProcessFullDump" xml:space="preserve"><value>Include full process memory</value></data>
   <data name="ProcessDumpFilter" xml:space="preserve"><value>Process dump (*.dmp)|*.dmp</value></data>
-  <data name="ProcessDumpWriting" xml:space="preserve"><value>Creating dump file. Please wait…</value></data>
+  <data name="ProcessDumpWriting" xml:space="preserve"><value>Creating dump file…</value></data>
   <data name="ProcessDumpSaved" xml:space="preserve"><value>Dump saved to {0}</value></data>
   <data name="ProcessDumpFailed" xml:space="preserve"><value>Could not create the dump: {0}</value></data>
   <data name="ProcessFileMissing" xml:space="preserve"><value>The recorded executable no longer exists at this location.</value></data>
   <data name="ProcessApplicationLabel" xml:space="preserve"><value>アプリケーション</value></data>
-  <data name="AlwaysOnTop" xml:space="preserve"><value>最前面</value></data>
   <data name="CpuClockDescription" xml:space="preserve"><value>Windows が報告する現在の CPU クロック（論理プロセッサの平均）。</value></data>
   <data name="ResizeChartAndProcesses" xml:space="preserve"><value>ドラッグしてグラフとプロセスの高さを調整</value></data>
   <data name="ProcessesTab" xml:space="preserve"><value>プロセス</value></data>
@@ -1426,7 +1425,7 @@ Windows の正常性状態: {2}</value>
   <data name="StopService" xml:space="preserve"><value>停止</value></data>
   <data name="RestartService" xml:space="preserve"><value>再起動</value></data>
   <data name="ServiceActionInProgress" xml:space="preserve"><value>サービス操作を実行しています…</value></data>
-  <data name="ServiceHistoryExpired" xml:space="preserve"><value>このキャプチャのサービス観測は利用できません。履歴は保持期間とメモリ上限に制限されます。現在のサービスを確認するにはライブに戻ってください。</value></data>
+  <data name="ServiceHistoryExpired" xml:space="preserve"><value>このキャプチャのサービス観測は利用できません。保持期間は設定の「履歴」とサービスのメモリ上限に従います。現在のサービスを確認するには「ライブに戻る」を選択してください。</value></data>
   <data name="ServicesCollecting" xml:space="preserve"><value>サービスとプロセスのメトリックを収集しています…</value></data>
   <data name="ServicesUnavailable" xml:space="preserve"><value>サービスの測定値を利用できません。毎秒再試行します。</value></data>
   <data name="NoServicesMatch" xml:space="preserve"><value>この検索と状態フィルターに一致するサービスはありません。</value></data>
@@ -1444,8 +1443,7 @@ Windows の正常性状態: {2}</value>
   <data name="ServiceContinuing" xml:space="preserve"><value>再開中</value></data>
   <data name="ServicePausing" xml:space="preserve"><value>一時停止中</value></data>
   <data name="ServicePaused" xml:space="preserve"><value>一時停止</value></data>
-  <data name="ConfirmServiceAction" xml:space="preserve"><value>{0} {1}？ このサービスを使用するアプリケーションが中断される可能性があります。Windows で管理者の承認を求められる場合があります。</value></data>
-  <data name="ServiceActionFailed" xml:space="preserve"><value>サービス操作に失敗しました: {0}</value></data>
+  <data name="ServiceActionFailed" xml:space="preserve"><value>サービス操作に失敗しました: {0} もう一度試すか、Windows の「サービス」で管理してください。</value></data>
   <data name="ServicesBy" xml:space="preserve"><value>サービス、並べ替え</value></data>
   <data name="NumberOfTopServices" xml:space="preserve"><value>表示するサービスホストの数</value></data>
   <data name="ServiceWorkers" xml:space="preserve"><value>ワーカー</value></data>
@@ -1573,7 +1571,7 @@ Windows の正常性状態: {2}</value>
   <data name="AutoCaptureGone" xml:space="preserve"><value>このキャプチャは履歴になく、レポートも見つかりませんでした。</value></data>
   <data name="AutoCaptureOpenReport" xml:space="preserve"><value>レポートを開く</value></data>
   <data name="AutoCaptureReportMissing" xml:space="preserve"><value>レポート ファイルが見つかりません。移動または削除された可能性があります。</value></data>
-  <data name="AutoCaptureReportFailed" xml:space="preserve"><value>レポートを保存できませんでした。</value></data>
+  <data name="AutoCaptureReportFailed" xml:space="preserve"><value>レポートを保存できませんでした。WinMon がレポート フォルダーに書き込めるか確認してください。</value></data>
   <data name="AutoCaptureReportPending" xml:space="preserve"><value>レポートを保存しています。</value></data>
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>{0:T} に発生 · ピーク {1} ({2:T})</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>クリックしてピークを開く · Ctrl+← / Ctrl+→ で他のキャプチャ</value></data>
@@ -1614,10 +1612,10 @@ Windows の正常性状態: {2}</value>
   <data name="NetworkProcessMonitoringActive" xml:space="preserve"><value>プロセスごとのネットワーク監視は有効です。</value></data>
   <data name="NetworkProcessMonitoringIncomplete" xml:space="preserve"><value>プロセスごとのネットワーク監視に不完全な読み取りがあります。</value></data>
   <data name="NetworkProcessMonitoringUnavailable" xml:space="preserve"><value>プロセスごとのネットワーク監視は利用できません。</value></data>
-  <data name="NetworkProcessMonitoringUpdateRequired" xml:space="preserve"><value>ネットワーク サービスの更新が必要です。</value></data>
-  <data name="NetworkProcessMonitoringSetupUnavailable" xml:space="preserve"><value>署名済みネットワーク監視セットアップは利用できません。</value></data>
+  <data name="NetworkProcessMonitoringUpdateRequired" xml:space="preserve"><value>ネットワーク サービスの更新が必要です。「修復」を選択してください。</value></data>
+  <data name="NetworkProcessMonitoringSetupUnavailable" xml:space="preserve"><value>署名済みネットワーク監視セットアップが見つかりません。WinMon を再インストールして復元してください。</value></data>
   <data name="NetworkProcessMonitoringCancelled" xml:space="preserve"><value>プロセスごとのネットワーク監視は有効になりませんでした。</value></data>
-  <data name="NetworkProcessMonitoringFailed" xml:space="preserve"><value>プロセスごとのネットワーク監視を有効にできませんでした。</value></data>
+  <data name="NetworkProcessMonitoringFailed" xml:space="preserve"><value>プロセスごとのネットワーク監視を有効にできませんでした。もう一度試すか、WinMon のログで詳細を確認してください。</value></data>
   <data name="NetworkProcessMonitoringStoreUnavailable" xml:space="preserve"><value>プロセスごとのネットワーク監視は Microsoft Store 版では利用できません。</value></data>
   <data name="NetworkProcessMonitoringRemove" xml:space="preserve"><value>ネットワーク監視サービスを削除…</value></data>
   <data name="NetworkProcessMonitoringRepair" xml:space="preserve"><value>ネットワーク監視を修復</value></data>
@@ -1651,7 +1649,7 @@ Windows の正常性状態: {2}</value>
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>ピーク · 過去 {0} 分</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>{0:T} · {1} 秒前</value></data>
   <data name="GaugePeakNativeAtPeak" xml:space="preserve"><value>使用率ピーク時の {0}: {1}</value></data>
-  <data name="GaugePeakDownload" xml:space="preserve"><value>ダウンロード</value></data>
+  <data name="GaugePeakDownload" xml:space="preserve"><value>受信</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>ディスク スループット</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>使用中の RAM</value></data>
   <data name="GaugePeakGpuMemoryUsed" xml:space="preserve"><value>使用中の GPU メモリ</value></data>
@@ -1696,7 +1694,7 @@ Windows の正常性状態: {2}</value>
   <data name="ExportFailed" xml:space="preserve"><value>CSV を保存できませんでした: {0}</value></data>
   <data name="KeepHistoryAcrossRestarts" xml:space="preserve"><value>再起動後も履歴を保持する</value></data>
   <data name="KeepHistoryAcrossRestartsNote" xml:space="preserve"><value>最近のプロセス名、パス、サービス詳細、ネットワークアドレス、通信量、期間別使用量をこのデバイスに保存します。選択した保持期間を過ぎると履歴は失効します。</value></data>
-  <data name="ResourceTrends" xml:space="preserve"><value>リソースの傾向</value></data><data name="KeepResourceTrends" xml:space="preserve"><value>リソースの傾向を 7 日間保持する</value></data><data name="KeepResourceTrendsNote" xml:space="preserve"><value>WinMon の実行中に、1 分ごとのリソース平均とデバイス名をローカルに保存します。オフにしても既存の傾向は保持されますが、新しい記録は停止します。</value></data><data name="ClearResourceTrends" xml:space="preserve"><value>リソースの傾向を消去</value></data><data name="ClearResourceTrendsConfirm" xml:space="preserve"><value>このデバイスから保存済みのリソースの傾向をすべて削除しますか？元に戻すことはできません。</value></data><data name="ResourceTrendsLoadError" xml:space="preserve"><value>保存済みのリソースの傾向を読み取れませんでした。既存のファイルは保持され、現在のセッションの測定値は引き続き使用できます。保存を再び有効にするにはリソースの傾向を消去してください。</value></data><data name="ResourceTrendsLocked" xml:space="preserve"><value>別の WinMon インスタンスがリソースの傾向を保存しています。ここでは現在のセッションの測定値だけを使用できます。</value></data><data name="ResourceTrendsSaveError" xml:space="preserve"><value>リソースの傾向はメモリ内で使用できますが、最新の測定値を保存できませんでした。</value></data><data name="ResourceTrendsOff" xml:space="preserve"><value>記録はオフです。すでに記録された傾向は使用できます。</value></data><data name="ResourceTrendsClearError" xml:space="preserve"><value>リソースの傾向を消去できませんでした。ローカル履歴ファイルへのアクセスを確認してください。</value></data>
+  <data name="ResourceTrends" xml:space="preserve"><value>リソースの傾向</value></data><data name="KeepResourceTrends" xml:space="preserve"><value>リソースの傾向を 7 日間保持する</value></data><data name="KeepResourceTrendsNote" xml:space="preserve"><value>WinMon の実行中に、1 分ごとのリソース平均とデバイス名をローカルに保存します。オフにしても既存の傾向は保持されますが、新しい記録は停止します。</value></data><data name="ClearResourceTrends" xml:space="preserve"><value>リソースの傾向を消去</value></data><data name="ClearResourceTrendsConfirm" xml:space="preserve"><value>このデバイスから保存済みのリソースの傾向をすべて削除しますか？元に戻すことはできません。</value></data><data name="ResourceTrendsLoadError" xml:space="preserve"><value>保存済みのリソースの傾向を読み取れませんでした。既存のファイルは保持され、現在のセッションの測定値は引き続き使用できます。保存を再び有効にするにはリソースの傾向を消去してください。</value></data><data name="ResourceTrendsLocked" xml:space="preserve"><value>別の WinMon インスタンスがリソースの傾向を保存しています。ここでは現在のセッションの測定値だけを使用できます。</value></data><data name="ResourceTrendsSaveError" xml:space="preserve"><value>リソースの傾向はメモリ内で使用できますが、最新の測定値を保存できませんでした。ローカル履歴ファイルへのアクセスを確認してください。</value></data><data name="ResourceTrendsOff" xml:space="preserve"><value>記録はオフです。すでに記録された傾向は使用できます。</value></data><data name="ResourceTrendsClearError" xml:space="preserve"><value>リソースの傾向を消去できませんでした。ローカル履歴ファイルへのアクセスを確認してください。</value></data>
   <data name="FlightRecorderView" xml:space="preserve"><value>履歴ビュー</value></data><data name="FlightRecorderDetailedHistory" xml:space="preserve"><value>詳細な履歴</value></data><data name="FlightRecorderLongerTrends" xml:space="preserve"><value>長期的な傾向</value></data><data name="FlightRecorderTrendRange" xml:space="preserve"><value>傾向の範囲</value></data><data name="FlightRecorderOpenDetailed" xml:space="preserve"><value>詳細な履歴を開く</value></data><data name="FlightRecorderTrend24Hours" xml:space="preserve"><value>過去 24 時間</value></data><data name="FlightRecorderTrend7Days" xml:space="preserve"><value>過去 7 日間</value></data><data name="FlightRecorderTrendEmpty" xml:space="preserve"><value>長期的な傾向は WinMon が新しい測定値を記録すると開始されます。履歴を作成するには WinMon を実行し続けてください。</value></data><data name="FlightRecorderTrendCoverage" xml:space="preserve"><value>{0:G} – {1:G} · 1 分平均; {3} 分中 {2} 分を観測。ギャップは測定値がないことを示します。</value></data><data name="FlightRecorderTrendSelected" xml:space="preserve"><value>{0:G} · {1} · {2:N0} 秒を観測</value></data><data name="FlightRecorderTrendNoReading" xml:space="preserve"><value>この 1 分には測定値がありません。</value></data><data name="FlightRecorderTrendInProgress" xml:space="preserve"><value>進行中</value></data><data name="FlightRecorderTrendDetailedUnavailable" xml:space="preserve"><value>この 1 分の詳細な測定値は利用できなくなりました。</value></data><data name="FlightRecorderTrendDeviceChanged" xml:space="preserve"><value>リソースが変更されました。</value></data>
   <data name="ActivityTotal" xml:space="preserve"><value>合計</value></data>
   <data name="ActivityActive" xml:space="preserve"><value>稼働中</value></data>
@@ -1807,7 +1805,7 @@ Windows の正常性状態: {2}</value>
   <data name="ExportConnectionNote" xml:space="preserve"><value>保持されたTCP/UDPエンドポイントと所有プロセス。接続単位の通信量は含まれません。アドレスファミリごとの可用性を記録します。</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>通信量の監視はオフです</value></data>
   <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>通信量の監視の設定バナーを閉じる</value></data>
-  <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>アプリごとのダウンロード速度とアップロード速度を表示します。</value></data>
+  <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>アプリごとの受信速度と送信速度を表示します。</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>測定値がこの値を超えるとキャプチャします（{0}）。</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>キャプチャが可能になるまで、しきい値を連続して超える秒数。</value></data>
   <data name="ServiceWorkersHelp" xml:space="preserve"><value>サービスグループのリソース合計にワーカープロセスを含めます。</value></data>
@@ -1869,7 +1867,7 @@ Windows の正常性状態: {2}</value>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>プロセスとピン留め</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>負荷の高いアプリを探し、重要なプロセスを表示し続けます。</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>リソースで並べ替え、名前や PID で検索するか、集約を選びます。</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>行をピン留めするか、固定のみを使います。検索とアプリのみも適用されます。行を選ぶとプロセス操作が表示されます。</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>行をピン留めするか、固定のみを使います。検索とウィンドウありのみも適用されます。行を選ぶとプロセス操作が表示されます。</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>サービス</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Windows サービスとワーカープロセスを確認します。</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>サービスを開き、状態で絞り込み、サービスを展開してプロセスを確認します。</value></data>
@@ -1889,11 +1887,11 @@ Windows の正常性状態: {2}</value>
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>自動キャプチャ</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>離席中のスパイクレポートを保存します。</value></data>
   <data name="GuideAutomaticStep1" xml:space="preserve"><value>設定 → 自動キャプチャでルールを有効にし、しきい値と継続時間を設定して保存します。</value></data>
-  <data name="GuideAutomaticStep2" xml:space="preserve"><value>グラフのツールバーの自動からキャプチャを確認します。条件を満たすとローカルにテキストレポートを保存し、クールダウンで連続キャプチャを防ぎます。</value></data>
+  <data name="GuideAutomaticStep2" xml:space="preserve"><value>グラフのツールバーの「自動キャプチャ」からキャプチャを確認します。条件を満たすとローカルにテキストレポートを保存し、クールダウンで連続キャプチャを防ぎます。</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>コンパクト表示とショートカット</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>監視画面をすぐ使える状態にします。</value></data>
   <data name="GuideCompactStep1" xml:space="preserve"><value>表示 → コンパクト表示を選ぶとゲージを表示し、全体でダッシュボードに戻ります。</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>常に手前に表示を使うか、ファイル → 設定 → 全般で表示・非表示のショートカットと起動時の表示を設定します。</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>常に手前に表示を使うか、ファイル → 設定 → 全般で表示・非表示のショートカットと「起動時の表示」を設定します。</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>試してみる：CPU スパイクの調査</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>グラフのスパイクから原因のアプリをたどります。</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>グラフのスパイクを選び、プロセスを開いて CPU 順に並べ替えます。</value></data>
@@ -1935,7 +1933,7 @@ F1-F5: タブ切替。設定は各タブで保持します。
 /: フィルター編集。Enter 適用、Esc 取消・解除。
 上下、PageUp/PageDown、Home/End: 行選択。
 Enter: 詳細。P: ピン切替。N: ピンのみ。
-G: グループ化。A: アプリのみ。T: 上位/すべて。
+G: グループ化。A: ウィンドウありのみ。T: 上位/すべて。
 サービス: S 状態、W ワーカー。
 接続: R 期間（0 = 開始から）。
 Space: 表示停止。収集は継続します。
@@ -2025,7 +2023,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CliArchiveFile" xml:space="preserve"><value>usage-history.json のパス。ポータブル版では settings.json の隣にあります。</value></data>
   <data name="UsageArchiveDate" xml:space="preserve"><value>期間の終了日</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>実行ファイル · プライベート</value></data>
-  <data name="UsageArchiveError" xml:space="preserve"><value>日別使用量を保存または読み込めませんでした。既存の履歴は保持されます。</value></data>
+  <data name="UsageArchiveError" xml:space="preserve"><value>日別使用量を保存または読み込めませんでした。既存の履歴は保持されます。ローカル履歴ファイルへのアクセスを確認してください。</value></data>
   <data name="UsageArchiveObserved" xml:space="preserve"><value>記録済み {0:N0} 秒。未記録時間は除外され、週のプロセス数は日別観測の合計です。</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] 前 / 次  Space ライブ  U 使用期間  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>日</value></data>
@@ -2165,8 +2163,8 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="FlightRecorderEventUnreadable" xml:space="preserve"><value>利用不可</value></data>
   <data name="FlightRecorderEventComplete" xml:space="preserve"><value>完了</value></data>
   <data name="FlightRecorderEventReading" xml:space="preserve"><value>読み取り中…</value></data>
-  <data name="FlightRecorderTrendReceive" xml:space="preserve"><value>ネットワーク · ダウンロード</value></data><data name="FlightRecorderTrendSend" xml:space="preserve"><value>ネットワーク · アップロード</value></data><data name="FlightRecorderTrendClockChanged" xml:space="preserve"><value>時計が変更されたため、この 1 分はあいまいです。</value></data><data name="FlightRecorderTrendRestart" xml:space="preserve"><value>WinMon が再起動されました。このギャップの後に測定値が再開します。</value></data><data name="FlightRecorderTrendDevice" xml:space="preserve"><value>{0}</value></data>
-  <data name="FlightRecorderTrendPrimaryDisk" xml:space="preserve"><value>プライマリ ディスク</value></data><data name="FlightRecorderTrendSecondaryDisk" xml:space="preserve"><value>2 台目のディスク</value></data><data name="FlightRecorderTrendNetworkLegend" xml:space="preserve"><value>実線: ダウンロード · 点線: アップロード</value></data>
+  <data name="FlightRecorderTrendReceive" xml:space="preserve"><value>ネットワーク · 受信</value></data><data name="FlightRecorderTrendSend" xml:space="preserve"><value>ネットワーク · 送信</value></data><data name="FlightRecorderTrendClockChanged" xml:space="preserve"><value>時計が変更されたため、この 1 分はあいまいです。</value></data><data name="FlightRecorderTrendRestart" xml:space="preserve"><value>WinMon が再起動されました。このギャップの後に測定値が再開します。</value></data><data name="FlightRecorderTrendDevice" xml:space="preserve"><value>{0}</value></data>
+  <data name="FlightRecorderTrendPrimaryDisk" xml:space="preserve"><value>プライマリ ディスク</value></data><data name="FlightRecorderTrendSecondaryDisk" xml:space="preserve"><value>2 台目のディスク</value></data><data name="FlightRecorderTrendNetworkLegend" xml:space="preserve"><value>実線: 受信 · 点線: 送信</value></data>
   <data name="FlightRecorderCrashes" xml:space="preserve"><value>クラッシュ</value></data>
   <data name="FlightRecorderCrashNotResponding" xml:space="preserve"><value>応答なし</value></data>
   <data name="FlightRecorderCrashDetails" xml:space="preserve"><value>{0} 件のクラッシュ · 最新: {1}</value></data>
@@ -2219,10 +2217,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CpuTemperatureMonitoringStarting" xml:space="preserve"><value>CPU 温度監視を開始しています。</value></data>
   <data name="CpuTemperatureMonitoringActive" xml:space="preserve"><value>CPU 温度監視は有効です。</value></data>
   <data name="CpuTemperatureMonitoringUnavailable" xml:space="preserve"><value>CPU 温度監視は利用できません。</value></data>
-  <data name="CpuTemperatureMonitoringUpdateRequired" xml:space="preserve"><value>センサー サービスの更新が必要です。</value></data>
-  <data name="CpuTemperatureMonitoringSetupUnavailable" xml:space="preserve"><value>署名済み CPU センサー セットアップは利用できません。</value></data>
+  <data name="CpuTemperatureMonitoringUpdateRequired" xml:space="preserve"><value>センサー サービスの更新が必要です。「修復」を選択してください。</value></data>
+  <data name="CpuTemperatureMonitoringSetupUnavailable" xml:space="preserve"><value>署名済み CPU センサー セットアップが見つかりません。WinMon を再インストールして復元してください。</value></data>
   <data name="CpuTemperatureMonitoringCancelled" xml:space="preserve"><value>CPU 温度監視の変更をキャンセルしました。</value></data>
-  <data name="CpuTemperatureMonitoringFailed" xml:space="preserve"><value>CPU 温度監視を有効にできませんでした。</value></data>
+  <data name="CpuTemperatureMonitoringFailed" xml:space="preserve"><value>CPU 温度監視を有効にできませんでした。もう一度試すか、WinMon のログで詳細を確認してください。</value></data>
   <data name="CpuTemperatureMonitoringStoreUnavailable" xml:space="preserve"><value>CPU 温度監視は Microsoft Store 版では利用できません。</value></data>
   <data name="CpuTemperatureMonitoringRemove" xml:space="preserve"><value>CPU センサー サービスを削除…</value></data>
   <data name="CpuTemperatureMonitoringRemoveConfirm" xml:space="preserve"><value>このコンピューターのすべての Windows ユーザー用に CPU センサー サービスを削除しますか？ 管理者の承認が必要です。すべてのユーザーで CPU 温度の監視が停止します。</value></data>
@@ -2399,7 +2397,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="StressLimitLabel" xml:space="preserve"><value>{0} の上限（{1}）</value></data>
   <data name="StressEndStatus" xml:space="preserve"><value>{0} · 経過 {1}</value></data>
   <data name="StressCompleted" xml:space="preserve"><value>完了</value></data>
-  <data name="StressStopped" xml:space="preserve"><value>ユーザーが停止</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>停止しました</value></data>
   <data name="StressLimitReached" xml:space="preserve"><value>温度制限に到達</value></data>
   <data name="StressSensorLost" xml:space="preserve"><value>温度センサーとの通信が切れました</value></data>
   <data name="StressSensorRequired" xml:space="preserve"><value>この制限には有効な温度測定値が必要です。</value></data>
@@ -2418,7 +2416,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ShortcutClearSearch" xml:space="preserve"><value>フォーカス中のアクティビティ検索をクリア</value></data>
   <data name="ShortcutNextActivityTab" xml:space="preserve"><value>次のアクティビティ タブへ移動</value></data>
   <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>前のアクティビティ タブへ移動</value></data>
-  <data name="ShortcutReturnToLive" xml:space="preserve"><value>選択したサンプルからライブ表示へ戻る</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>選択したサンプルからライブに戻る</value></data>
   <data name="ShortcutStepSamples" xml:space="preserve"><value>前または次のサンプルを選択</value></data>
   <data name="ShortcutFirstSample" xml:space="preserve"><value>表示範囲の先頭サンプルへ移動</value></data>
   <data name="ShortcutStepMarkers" xml:space="preserve"><value>前または次のマーカーへ移動</value></data>
@@ -2427,4 +2425,14 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>前のセクションへ移動</value></data>
   <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
   <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
+  <data name="StressLaunchFailed" xml:space="preserve"><value>ストレステストを開始できませんでした。もう一度試すか、WinMon のログで詳細を確認してください。</value></data>
+  <data name="CliNetworkUpdateRequired" xml:space="preserve"><value>ネットワーク サービスの更新が必要です。実行: WinMon.Cli network install</value></data>
+  <data name="UsageResetTotals" xml:space="preserve"><value>使用状況の合計をリセット</value></data>
+  <data name="CpuTemperatureMonitoringRemoveTitle" xml:space="preserve"><value>CPU センサー サービスを削除</value></data>
+  <data name="ConfirmStopService" xml:space="preserve"><value>{0} を停止しますか？ このサービスを使用するアプリケーションが中断される可能性があります。Windows で管理者の承認を求められる場合があります。</value></data>
+  <data name="ConfirmRestartService" xml:space="preserve"><value>{0} を再起動しますか？ このサービスを使用するアプリケーションが中断される可能性があります。Windows で管理者の承認を求められる場合があります。</value></data>
+  <data name="ServiceHostWorker" xml:space="preserve"><value>ホスト + ワーカー 1 個</value></data>
+  <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 件のクラッシュ · 最新: {0}</value></data>
+  <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>1 個のプロセスに管理者権限が必要</value></data>
+  <data name="MemoryModule" xml:space="preserve"><value>メモリモジュール数: 1</value></data>
 </root>

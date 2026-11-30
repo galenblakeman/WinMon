@@ -355,7 +355,7 @@ GPU {11} · {12}
     <value>История истекла. Этот образец вышел за пределы окна записи.</value>
   </data>
   <data name="HistoryExpiredThisSampleHasLeftTheRecordingWindowReturn" xml:space="preserve">
-    <value>История истекла. Этот образец вышел за пределы окна записи. Вернитесь к текущим данным.</value>
+    <value>История истекла. Этот образец вышел за пределы окна записи. Выберите «Вернуться к текущим».</value>
   </data>
   <data name="HistoryOnOneScaleSharedByEveryRowHoverA" xml:space="preserve">
     <value>История {0} с общей шкалой для всех строк. Наведите указатель на строку, чтобы увидеть шкалу.</value>
@@ -410,10 +410,10 @@ GPU {11} · {12}
     <value>Itanium</value>
   </data>
   <data name="KeepOnTopOff" xml:space="preserve">
-    <value>Поверх окон: выкл.</value>
+    <value>Поверх всех окон: выкл.</value>
   </data>
   <data name="KeepOnTopOn" xml:space="preserve">
-    <value>Поверх окон: вкл.</value>
+    <value>Поверх всех окон: вкл.</value>
   </data>
   <data name="KeepThisWindowOnTopOfOtherWindows" xml:space="preserve">
     <value>Держать это окно поверх остальных</value>
@@ -533,7 +533,7 @@ GPU {11} · {12}
     <value>{0:0.#} мин назад</value>
   </data>
   <data name="MinimizeToTheNotificationArea" xml:space="preserve">
-    <value>Сворачивать в системный трей</value>
+    <value>Сворачивать в область уведомлений</value>
   </data>
   <data name="MIPS" xml:space="preserve">
     <value>MIPS</value>
@@ -811,7 +811,7 @@ GPU {11} · {12}
     <value>Вернуться к текущим</value>
   </data>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
-    <value>Вернитесь к текущим данным для просмотра активности.</value>
+    <value>Выберите «Вернуться к текущим», чтобы посмотреть активность.</value>
   </data>
   <data name="RxTxMbps" xml:space="preserve">
     <value>
@@ -888,13 +888,13 @@ GPU {11} · {12}
     <value>Захват: {0:yyyy-MM-dd HH:mm:ss zzz}</value>
   </data>
   <data name="HardwareSnapshotTime" xml:space="preserve">
-    <value>Захват: {0:HH:mm:ss zzz}</value>
+    <value>Собрано: {0:HH:mm:ss zzz}</value>
   </data>
   <data name="SnapshotTakenWhenOpenedOrRefreshed" xml:space="preserve">
-    <value>Захват создаётся при открытии или обновлении.</value>
+    <value>Собирается при открытии или обновлении.</value>
   </data>
   <data name="SnapshotUnavailableTryRefresh" xml:space="preserve">
-    <value>Захват недоступен. Обновите данные.</value>
+    <value>Сведения об оборудовании недоступны. Обновите данные.</value>
   </data>
   <data name="Socket" xml:space="preserve">
     <value>сокет</value>
@@ -957,7 +957,7 @@ GPU {11} · {12}
     <value>График</value>
   </data>
   <data name="SystemResourcesInspectingSnapshot" xml:space="preserve">
-    <value>График · просмотр захвата</value>
+    <value>График · просмотр</value>
   </data>
   <data name="SystemResourcesUnavailable" xml:space="preserve">
     <value>График · недоступен</value>
@@ -1229,19 +1229,19 @@ GPU {11} · {12}
     <value>Язык интерфейса Windows</value>
   </data>
   <data name="ProcessKindApp" xml:space="preserve">
-    <value>Приложение</value>
+    <value>С окном</value>
   </data>
   <data name="ProcessKindBackground" xml:space="preserve">
     <value>Фоновый</value>
   </data>
   <data name="ProcessKindExplanation" xml:space="preserve">
-    <value>Приложение: обнаружено видимое окно верхнего уровня без владельца (включая свёрнутое). Фоновый: такое окно не обнаружено. Группа отмечается как приложение, если такое окно есть у любого текущего участника. Неизвестно: перечисление окон недоступно. История использует записанное состояние.</value>
+    <value>С окном: обнаружено видимое окно верхнего уровня без владельца (включая свёрнутое). Фоновый: такое окно не обнаружено. Группа отмечается как «С окном», если такое окно есть у любого текущего участника. Неизвестно: перечисление окон недоступно. История использует записанное состояние.</value>
   </data>
   <data name="AppOnly" xml:space="preserve">
-    <value>Только приложения</value>
+    <value>Только с окном</value>
   </data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
-    <value>Нет приложений, соответствующих текущему поиску и ранжированию.</value>
+    <value>Нет процессов с окном, соответствующих текущему поиску и ранжированию.</value>
   </data>
   <data name="LiveMode" xml:space="preserve">
     <value>Онлайн</value>
@@ -1307,7 +1307,7 @@ GPU {11} · {12}
     <value>Доступна версия WinMon {0}</value>
   </data>
   <data name="UpdateChecking" xml:space="preserve">
-    <value>Проверка обновлений...</value>
+    <value>Проверка обновлений…</value>
   </data>
   <data name="UpdateFailed" xml:space="preserve">
     <value>Не удалось проверить обновления. Повторите попытку позже.</value>
@@ -1328,10 +1328,10 @@ GPU {11} · {12}
     <value>Что нового</value>
   </data>
   <data name="DownloadingUpdate" xml:space="preserve">
-    <value>Загрузка обновления... {0}%</value>
+    <value>Загрузка обновления… {0}%</value>
   </data>
   <data name="RestartingToUpdate" xml:space="preserve">
-    <value>Перезапуск для обновления...</value>
+    <value>Перезапуск для обновления…</value>
   </data>
   <data name="UpToDate" xml:space="preserve">
     <value>Установлена последняя версия WinMon.</value>
@@ -1340,7 +1340,7 @@ GPU {11} · {12}
     <value>Обновление отменено.</value>
   </data>
   <data name="UpdateNowHelp" xml:space="preserve">
-    <value>Загружает обновление и перезапускает WinMon. Текущая история мониторинга будет очищена.</value>
+    <value>Загружает обновление и перезапускает WinMon.</value>
   </data>
   <data name="AvailableForLiveProcesses" xml:space="preserve"><value>Доступно для текущих процессов и групп. Завершение может привести к потере несохранённых данных.</value></data>
   <data name="EndGroupConfirmation" xml:space="preserve"><value>Завершить все процессы ({0}) в {1}?
@@ -1369,7 +1369,7 @@ GPU {11} · {12}
   <data name="UnpinProcess" xml:space="preserve"><value>Открепить процесс</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>Только закреплённые</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>Закреплено: {0}</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Закреплённые строки остаются над рейтингом и не входят в Top N. Поиск и фильтр приложений действуют. Закрепления отдельных процессов и групп независимы и сохраняются до конца сеанса.</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Закреплённые строки остаются над рейтингом и не входят в Top N. Поиск и фильтр «Только с окном» действуют. Закрепления отдельных процессов и групп независимы и сохраняются до конца сеанса.</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>Рейтинг по {0}</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>Завершён</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>Не записан в этом замере</value></data>
@@ -1398,16 +1398,15 @@ GPU {11} · {12}
   <data name="ProcessPrivateMemoryLabel" xml:space="preserve"><value>Private memory</value></data>
   <data name="ProcessIoLabel" xml:space="preserve"><value>Read/write I/O</value></data>
   <data name="ProcessMetricsNote" xml:space="preserve"><value>Details are captured when the menu opens. Resource values use the same averaging window as the process row. Unavailable readings are shown as a dash.</value></data>
-  <data name="ProcessDumpUnavailable" xml:space="preserve"><value>Dump creation requires a live, available process other than WinMon. A grouped row must contain exactly one process. Return to Live if needed.</value></data>
+  <data name="ProcessDumpUnavailable" xml:space="preserve"><value>Dump creation requires a live, available process other than WinMon. A grouped row must contain exactly one process. Select Resume live if needed.</value></data>
   <data name="ProcessDumpNote" xml:space="preserve"><value>A minidump captures thread stacks and diagnostic information. Select full memory for heap analysis; this can create a very large file. Both types can contain passwords and other private data. Keep dump files secure.</value></data>
   <data name="ProcessFullDump" xml:space="preserve"><value>Include full process memory</value></data>
   <data name="ProcessDumpFilter" xml:space="preserve"><value>Process dump (*.dmp)|*.dmp</value></data>
-  <data name="ProcessDumpWriting" xml:space="preserve"><value>Creating dump file. Please wait…</value></data>
+  <data name="ProcessDumpWriting" xml:space="preserve"><value>Creating dump file…</value></data>
   <data name="ProcessDumpSaved" xml:space="preserve"><value>Dump saved to {0}</value></data>
   <data name="ProcessDumpFailed" xml:space="preserve"><value>Could not create the dump: {0}</value></data>
   <data name="ProcessFileMissing" xml:space="preserve"><value>The recorded executable no longer exists at this location.</value></data>
   <data name="ProcessApplicationLabel" xml:space="preserve"><value>Приложение</value></data>
-  <data name="AlwaysOnTop" xml:space="preserve"><value>Поверх окон</value></data>
   <data name="CpuClockDescription" xml:space="preserve"><value>Текущая частота ЦП по данным Windows, среднее по логическим процессорам.</value></data>
   <data name="ResizeChartAndProcesses" xml:space="preserve"><value>Перетащите для изменения высоты графика и процессов</value></data>
   <data name="ProcessesTab" xml:space="preserve"><value>Процессы</value></data>
@@ -1426,7 +1425,7 @@ GPU {11} · {12}
   <data name="StopService" xml:space="preserve"><value>Остановить</value></data>
   <data name="RestartService" xml:space="preserve"><value>Перезапустить</value></data>
   <data name="ServiceActionInProgress" xml:space="preserve"><value>Выполняется действие со службой…</value></data>
-  <data name="ServiceHistoryExpired" xml:space="preserve"><value>Наблюдения служб для этого снимка недоступны. История ограничена сроком хранения и объёмом памяти. Вернитесь к текущим данным для просмотра служб.</value></data>
+  <data name="ServiceHistoryExpired" xml:space="preserve"><value>Наблюдения служб для этого снимка недоступны. Срок хранения задаётся параметром «История» в настройках и лимитом памяти для служб. Выберите «Вернуться к текущим», чтобы посмотреть службы.</value></data>
   <data name="ServicesCollecting" xml:space="preserve"><value>Сбор данных о службах и метрик процессов…</value></data>
   <data name="ServicesUnavailable" xml:space="preserve"><value>Показания служб недоступны. Повторная попытка каждую секунду.</value></data>
   <data name="NoServicesMatch" xml:space="preserve"><value>Нет служб, соответствующих этому поиску и фильтру состояния.</value></data>
@@ -1444,8 +1443,7 @@ GPU {11} · {12}
   <data name="ServiceContinuing" xml:space="preserve"><value>Возобновляется</value></data>
   <data name="ServicePausing" xml:space="preserve"><value>Приостанавливается</value></data>
   <data name="ServicePaused" xml:space="preserve"><value>Приостановлена</value></data>
-  <data name="ConfirmServiceAction" xml:space="preserve"><value>{0} {1}? Это может прервать работу приложений, использующих эту службу. Windows может запросить разрешение администратора.</value></data>
-  <data name="ServiceActionFailed" xml:space="preserve"><value>Сбой действия со службой: {0}</value></data>
+  <data name="ServiceActionFailed" xml:space="preserve"><value>Сбой действия со службой: {0} Повторите попытку или управляйте службой в оснастке «Службы» Windows.</value></data>
   <data name="ServicesBy" xml:space="preserve"><value>служб по</value></data>
   <data name="NumberOfTopServices" xml:space="preserve"><value>Количество ведущих процессов служб</value></data>
   <data name="ServiceWorkers" xml:space="preserve"><value>Рабочие процессы</value></data>
@@ -1573,7 +1571,7 @@ GPU {11} · {12}
   <data name="AutoCaptureGone" xml:space="preserve"><value>Этого захвата больше нет в истории, и его отчёт не найден.</value></data>
   <data name="AutoCaptureOpenReport" xml:space="preserve"><value>Открыть отчёт</value></data>
   <data name="AutoCaptureReportMissing" xml:space="preserve"><value>Файл отчёта не найден. Возможно, он был перемещён или удалён.</value></data>
-  <data name="AutoCaptureReportFailed" xml:space="preserve"><value>Не удалось сохранить отчёт.</value></data>
+  <data name="AutoCaptureReportFailed" xml:space="preserve"><value>Не удалось сохранить отчёт. Проверьте, может ли WinMon записывать в папку отчётов.</value></data>
   <data name="AutoCaptureReportPending" xml:space="preserve"><value>Отчёт ещё сохраняется.</value></data>
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>Сработало {0:T} · пик {1} в {2:T}</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>Щёлкните, чтобы открыть пик · Ctrl+Влево / Ctrl+Вправо — другие захваты</value></data>
@@ -1614,10 +1612,10 @@ GPU {11} · {12}
   <data name="NetworkProcessMonitoringActive" xml:space="preserve"><value>Мониторинг сети по процессам активен.</value></data>
   <data name="NetworkProcessMonitoringIncomplete" xml:space="preserve"><value>В мониторинге сети по процессам есть неполные показания.</value></data>
   <data name="NetworkProcessMonitoringUnavailable" xml:space="preserve"><value>Мониторинг сети по процессам недоступен.</value></data>
-  <data name="NetworkProcessMonitoringUpdateRequired" xml:space="preserve"><value>Требуется обновление сетевой службы.</value></data>
-  <data name="NetworkProcessMonitoringSetupUnavailable" xml:space="preserve"><value>Подписанная настройка мониторинга сети недоступна.</value></data>
+  <data name="NetworkProcessMonitoringUpdateRequired" xml:space="preserve"><value>Требуется обновление сетевой службы. Выберите «Восстановить».</value></data>
+  <data name="NetworkProcessMonitoringSetupUnavailable" xml:space="preserve"><value>Подписанная настройка мониторинга сети отсутствует. Переустановите WinMon, чтобы восстановить её.</value></data>
   <data name="NetworkProcessMonitoringCancelled" xml:space="preserve"><value>Мониторинг сети по процессам не был включён.</value></data>
-  <data name="NetworkProcessMonitoringFailed" xml:space="preserve"><value>Не удалось включить мониторинг сети по процессам.</value></data>
+  <data name="NetworkProcessMonitoringFailed" xml:space="preserve"><value>Не удалось включить мониторинг сети по процессам. Повторите попытку или проверьте журналы WinMon.</value></data>
   <data name="NetworkProcessMonitoringStoreUnavailable" xml:space="preserve"><value>Мониторинг сети по процессам недоступен в версии Microsoft Store.</value></data>
   <data name="NetworkProcessMonitoringRemove" xml:space="preserve"><value>Удалить службу мониторинга сети…</value></data>
   <data name="NetworkProcessMonitoringRepair" xml:space="preserve"><value>Восстановить мониторинг сети</value></data>
@@ -1651,7 +1649,7 @@ GPU {11} · {12}
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>Пик · последние {0} мин.</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>В {0:T} · {1} с назад</value></data>
   <data name="GaugePeakNativeAtPeak" xml:space="preserve"><value>{0} при пиковой загрузке: {1}</value></data>
-  <data name="GaugePeakDownload" xml:space="preserve"><value>Загрузка</value></data>
+  <data name="GaugePeakDownload" xml:space="preserve"><value>Получение</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Пропускная способность диска</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>Используемая ОЗУ</value></data>
   <data name="GaugePeakGpuMemoryUsed" xml:space="preserve"><value>Используемая память GPU</value></data>
@@ -1696,7 +1694,7 @@ GPU {11} · {12}
   <data name="ExportFailed" xml:space="preserve"><value>Не удалось сохранить CSV: {0}</value></data>
   <data name="KeepHistoryAcrossRestarts" xml:space="preserve"><value>Сохранять историю после перезапуска</value></data>
   <data name="KeepHistoryAcrossRestartsNote" xml:space="preserve"><value>Сохраняет на этом устройстве недавние имена и пути процессов, сведения о службах, сетевые адреса, трафик и использование за период. История удаляется по истечении выбранного срока хранения.</value></data>
-  <data name="ResourceTrends" xml:space="preserve"><value>Тренды ресурсов</value></data><data name="KeepResourceTrends" xml:space="preserve"><value>Хранить тренды ресурсов 7 дней</value></data><data name="KeepResourceTrendsNote" xml:space="preserve"><value>Локально сохраняет минутные средние ресурсов и метки устройств во время работы WinMon. Отключение сохраняет существующие тренды, но останавливает новые записи.</value></data><data name="ClearResourceTrends" xml:space="preserve"><value>Очистить тренды ресурсов</value></data><data name="ClearResourceTrendsConfirm" xml:space="preserve"><value>Удалить с этого устройства все сохранённые тренды ресурсов? Это действие нельзя отменить.</value></data><data name="ResourceTrendsLoadError" xml:space="preserve"><value>Не удалось прочитать сохранённые тренды ресурсов. Существующий файл сохранён; показания текущего сеанса доступны. Очистите тренды, чтобы снова включить сохранение.</value></data><data name="ResourceTrendsLocked" xml:space="preserve"><value>Другой экземпляр WinMon сохраняет тренды ресурсов. Здесь доступны только показания текущего сеанса.</value></data><data name="ResourceTrendsSaveError" xml:space="preserve"><value>Тренды ресурсов доступны в памяти, но последние показания не удалось сохранить.</value></data><data name="ResourceTrendsOff" xml:space="preserve"><value>Запись отключена. Ранее записанные тренды остаются доступны.</value></data><data name="ResourceTrendsClearError" xml:space="preserve"><value>Не удалось очистить тренды ресурсов. Проверьте доступ к локальному файлу истории.</value></data>
+  <data name="ResourceTrends" xml:space="preserve"><value>Тренды ресурсов</value></data><data name="KeepResourceTrends" xml:space="preserve"><value>Хранить тренды ресурсов 7 дней</value></data><data name="KeepResourceTrendsNote" xml:space="preserve"><value>Локально сохраняет минутные средние ресурсов и метки устройств во время работы WinMon. Отключение сохраняет существующие тренды, но останавливает новые записи.</value></data><data name="ClearResourceTrends" xml:space="preserve"><value>Очистить тренды ресурсов</value></data><data name="ClearResourceTrendsConfirm" xml:space="preserve"><value>Удалить с этого устройства все сохранённые тренды ресурсов? Это действие нельзя отменить.</value></data><data name="ResourceTrendsLoadError" xml:space="preserve"><value>Не удалось прочитать сохранённые тренды ресурсов. Существующий файл сохранён; показания текущего сеанса доступны. Очистите тренды, чтобы снова включить сохранение.</value></data><data name="ResourceTrendsLocked" xml:space="preserve"><value>Другой экземпляр WinMon сохраняет тренды ресурсов. Здесь доступны только показания текущего сеанса.</value></data><data name="ResourceTrendsSaveError" xml:space="preserve"><value>Тренды ресурсов доступны в памяти, но последние показания не удалось сохранить. Проверьте доступ к локальному файлу истории.</value></data><data name="ResourceTrendsOff" xml:space="preserve"><value>Запись отключена. Ранее записанные тренды остаются доступны.</value></data><data name="ResourceTrendsClearError" xml:space="preserve"><value>Не удалось очистить тренды ресурсов. Проверьте доступ к локальному файлу истории.</value></data>
   <data name="FlightRecorderView" xml:space="preserve"><value>Просмотр истории</value></data><data name="FlightRecorderDetailedHistory" xml:space="preserve"><value>Подробная история</value></data><data name="FlightRecorderLongerTrends" xml:space="preserve"><value>Длительные тренды</value></data><data name="FlightRecorderTrendRange" xml:space="preserve"><value>Диапазон тренда</value></data><data name="FlightRecorderOpenDetailed" xml:space="preserve"><value>Открыть подробную историю</value></data><data name="FlightRecorderTrend24Hours" xml:space="preserve"><value>Последние 24 часа</value></data><data name="FlightRecorderTrend7Days" xml:space="preserve"><value>Последние 7 дней</value></data><data name="FlightRecorderTrendEmpty" xml:space="preserve"><value>Длительные тренды начинаются, когда WinMon записывает новые показания. Не закрывайте WinMon, чтобы создать историю.</value></data><data name="FlightRecorderTrendCoverage" xml:space="preserve"><value>{0:G} – {1:G} · одноминутные средние; наблюдалось {2} из {3} минут. Пропуски означают отсутствие показаний.</value></data><data name="FlightRecorderTrendSelected" xml:space="preserve"><value>{0:G} · {1} · наблюдалось {2:N0} с</value></data><data name="FlightRecorderTrendNoReading" xml:space="preserve"><value>Нет показаний за эту минуту.</value></data><data name="FlightRecorderTrendInProgress" xml:space="preserve"><value>Выполняется</value></data><data name="FlightRecorderTrendDetailedUnavailable" xml:space="preserve"><value>Подробные показания больше недоступны для этой минуты.</value></data><data name="FlightRecorderTrendDeviceChanged" xml:space="preserve"><value>Ресурс изменён.</value></data>
   <data name="ActivityTotal" xml:space="preserve"><value>Всего</value></data>
   <data name="ActivityActive" xml:space="preserve"><value>Активных</value></data>
@@ -1807,7 +1805,7 @@ GPU {11} · {12}
   <data name="ExportConnectionNote" xml:space="preserve"><value>Сохранённые конечные точки TCP/UDP и владельцы. Без счётчиков трафика отдельных соединений. Доступность записывается для каждого семейства адресов.</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>Мониторинг трафика отключён</value></data>
   <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>Скрыть предложение настроить мониторинг трафика</value></data>
-  <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>Просматривайте скорость загрузки и отправки для каждого приложения.</value></data>
+  <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>Просматривайте скорость получения и отправки для каждого приложения.</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>Создавать снимок, когда показание превышает это значение ({0}).</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>Число последовательных секунд выше порога, после которых может сработать снимок.</value></data>
   <data name="ServiceWorkersHelp" xml:space="preserve"><value>Включать рабочие процессы в суммарное использование ресурсов группы служб.</value></data>
@@ -1869,7 +1867,7 @@ GPU {11} · {12}
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Процессы и закрепление</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Находите активные приложения и держите важные процессы на виду.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Сортируйте по ресурсу, ищите по имени или PID либо выберите Группы.</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>Закрепите строку или включите Только закреплённые. Поиск и Только приложения действуют и здесь. Выберите строку для действий с процессом.</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>Закрепите строку или включите Только закреплённые. Поиск и Только с окном действуют и здесь. Выберите строку для действий с процессом.</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>Службы</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Изучайте службы Windows и их рабочие процессы.</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>Откройте Службы, отфильтруйте по состоянию и разверните службу, чтобы увидеть процессы.</value></data>
@@ -1889,11 +1887,11 @@ GPU {11} · {12}
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>Автоматические захваты</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>Сохраняйте отчёты о пиках в ваше отсутствие.</value></data>
   <data name="GuideAutomaticStep1" xml:space="preserve"><value>В Настройки → Автоматические захваты включите правила, задайте пороги и длительность, затем сохраните.</value></data>
-  <data name="GuideAutomaticStep2" xml:space="preserve"><value>Используйте Авто на панели графика для просмотра снимков. Сработавшие правила сохраняют локальные текстовые отчёты; пауза предотвращает повторные снимки.</value></data>
+  <data name="GuideAutomaticStep2" xml:space="preserve"><value>Используйте «Автоснимки» на панели графика для просмотра снимков. Сработавшие правила сохраняют локальные текстовые отчёты; пауза предотвращает повторные снимки.</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>Компактный вид и сочетания клавиш</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>Держите мониторинг под рукой.</value></data>
   <data name="GuideCompactStep1" xml:space="preserve"><value>Выберите Вид → Компактный вид для индикаторов; Полный восстанавливает панель.</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>Используйте Поверх всех окон или настройте сочетание показа/скрытия и вид при запуске в Файл → Настройки → Общие.</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>Используйте Поверх всех окон или настройте сочетание показа/скрытия и «Вид при запуске» в Файл → Настройки → Общие.</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Попробуйте: исследуйте пик ЦП</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Проследите пик от графика до вызвавшего его приложения.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Выберите пик на графике, откройте Процессы и сортируйте по ЦП.</value></data>
@@ -1935,7 +1933,7 @@ F1-F5: смена вкладки; настройки сохраняются дл
 /: фильтр. Enter применяет; Esc отменяет или очищает.
 Стрелки, PageUp/PageDown, Home/End: выбор строки.
 Enter: подробности. P: закрепить/открепить. N: закреплённые.
-G: группы процессов. A: приложения. T: Top/Все.
+G: группы процессов. A: только с окном. T: Top/Все.
 Службы: S состояние; W рабочие процессы.
 Соединения: R период (0 = с начала).
 Пробел останавливает экран; сбор продолжается.
@@ -2025,7 +2023,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="CliArchiveFile" xml:space="preserve"><value>Путь к usage-history.json; переносные копии хранят его рядом с settings.json.</value></data>
   <data name="UsageArchiveDate" xml:space="preserve"><value>Конец периода</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>Исполняемый файл · Частная</value></data>
-  <data name="UsageArchiveError" xml:space="preserve"><value>Не удалось сохранить или загрузить ежедневное использование. Существующая история сохранена.</value></data>
+  <data name="UsageArchiveError" xml:space="preserve"><value>Не удалось сохранить или загрузить ежедневное использование. Существующая история сохранена. Проверьте доступ к локальному файлу истории.</value></data>
   <data name="UsageArchiveObserved" xml:space="preserve"><value>Записано {0:N0} с. Пропуски исключены; недельное число процессов суммирует дневные наблюдения.</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] Раньше / позже  Space Сейчас  U Период  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>День</value></data>
@@ -2165,8 +2163,8 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="FlightRecorderEventUnreadable" xml:space="preserve"><value>Недоступно</value></data>
   <data name="FlightRecorderEventComplete" xml:space="preserve"><value>Полное</value></data>
   <data name="FlightRecorderEventReading" xml:space="preserve"><value>Чтение…</value></data>
-  <data name="FlightRecorderTrendReceive" xml:space="preserve"><value>Сеть · загрузка</value></data><data name="FlightRecorderTrendSend" xml:space="preserve"><value>Сеть · отправка</value></data><data name="FlightRecorderTrendClockChanged" xml:space="preserve"><value>Часы изменились — эта минута неоднозначна.</value></data><data name="FlightRecorderTrendRestart" xml:space="preserve"><value>WinMon перезапущен — показания продолжатся после этого пробела.</value></data><data name="FlightRecorderTrendDevice" xml:space="preserve"><value>{0}</value></data>
-  <data name="FlightRecorderTrendPrimaryDisk" xml:space="preserve"><value>Основной диск</value></data><data name="FlightRecorderTrendSecondaryDisk" xml:space="preserve"><value>Второй диск</value></data><data name="FlightRecorderTrendNetworkLegend" xml:space="preserve"><value>Сплошная: загрузка · пунктирная: отправка</value></data>
+  <data name="FlightRecorderTrendReceive" xml:space="preserve"><value>Сеть · получение</value></data><data name="FlightRecorderTrendSend" xml:space="preserve"><value>Сеть · отправка</value></data><data name="FlightRecorderTrendClockChanged" xml:space="preserve"><value>Часы изменились — эта минута неоднозначна.</value></data><data name="FlightRecorderTrendRestart" xml:space="preserve"><value>WinMon перезапущен — показания продолжатся после этого пробела.</value></data><data name="FlightRecorderTrendDevice" xml:space="preserve"><value>{0}</value></data>
+  <data name="FlightRecorderTrendPrimaryDisk" xml:space="preserve"><value>Основной диск</value></data><data name="FlightRecorderTrendSecondaryDisk" xml:space="preserve"><value>Второй диск</value></data><data name="FlightRecorderTrendNetworkLegend" xml:space="preserve"><value>Сплошная: получение · пунктирная: отправка</value></data>
   <data name="FlightRecorderCrashes" xml:space="preserve"><value>Сбои</value></data>
   <data name="FlightRecorderCrashNotResponding" xml:space="preserve"><value>Не отвечает</value></data>
   <data name="FlightRecorderCrashDetails" xml:space="preserve"><value>{0} сбоев · Последний: {1}</value></data>
@@ -2219,10 +2217,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="CpuTemperatureMonitoringStarting" xml:space="preserve"><value>Запускается мониторинг температуры ЦП.</value></data>
   <data name="CpuTemperatureMonitoringActive" xml:space="preserve"><value>Мониторинг температуры ЦП активен.</value></data>
   <data name="CpuTemperatureMonitoringUnavailable" xml:space="preserve"><value>Мониторинг температуры ЦП недоступен.</value></data>
-  <data name="CpuTemperatureMonitoringUpdateRequired" xml:space="preserve"><value>Требуется обновление службы датчиков.</value></data>
-  <data name="CpuTemperatureMonitoringSetupUnavailable" xml:space="preserve"><value>Подписанная установка датчика ЦП недоступна.</value></data>
+  <data name="CpuTemperatureMonitoringUpdateRequired" xml:space="preserve"><value>Требуется обновление службы датчиков. Выберите «Восстановить».</value></data>
+  <data name="CpuTemperatureMonitoringSetupUnavailable" xml:space="preserve"><value>Подписанная установка датчика ЦП отсутствует. Переустановите WinMon, чтобы восстановить её.</value></data>
   <data name="CpuTemperatureMonitoringCancelled" xml:space="preserve"><value>Изменение мониторинга температуры процессора отменено.</value></data>
-  <data name="CpuTemperatureMonitoringFailed" xml:space="preserve"><value>Не удалось включить мониторинг температуры ЦП.</value></data>
+  <data name="CpuTemperatureMonitoringFailed" xml:space="preserve"><value>Не удалось включить мониторинг температуры ЦП. Повторите попытку или проверьте журналы WinMon.</value></data>
   <data name="CpuTemperatureMonitoringStoreUnavailable" xml:space="preserve"><value>Мониторинг температуры ЦП недоступен в версии Microsoft Store.</value></data>
   <data name="CpuTemperatureMonitoringRemove" xml:space="preserve"><value>Удалить службу датчиков ЦП…</value></data>
   <data name="CpuTemperatureMonitoringRemoveConfirm" xml:space="preserve"><value>Удалить службу датчиков ЦП для всех пользователей Windows на этом компьютере? Требуется одобрение администратора. Мониторинг температуры ЦП будет остановлен для всех пользователей.</value></data>
@@ -2399,7 +2397,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="StressLimitLabel" xml:space="preserve"><value>Предел {0} ({1})</value></data>
   <data name="StressEndStatus" xml:space="preserve"><value>{0} · прошло {1}</value></data>
   <data name="StressCompleted" xml:space="preserve"><value>Завершено</value></data>
-  <data name="StressStopped" xml:space="preserve"><value>Остановлено пользователем</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>Остановлено</value></data>
   <data name="StressLimitReached" xml:space="preserve"><value>Достигнут предел температуры</value></data>
   <data name="StressSensorLost" xml:space="preserve"><value>Потеряна связь с датчиком температуры</value></data>
   <data name="StressSensorRequired" xml:space="preserve"><value>Требуется текущее показание температуры.</value></data>
@@ -2418,7 +2416,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ShortcutClearSearch" xml:space="preserve"><value>Очистить поле поиска в панели активности, если оно в фокусе</value></data>
   <data name="ShortcutNextActivityTab" xml:space="preserve"><value>Перейти на следующую вкладку активности</value></data>
   <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>Перейти на предыдущую вкладку активности</value></data>
-  <data name="ShortcutReturnToLive" xml:space="preserve"><value>Вернуться к текущим данным из выбранного замера</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>Вернуться к текущим из выбранного замера</value></data>
   <data name="ShortcutStepSamples" xml:space="preserve"><value>Выбрать предыдущий или следующий замер</value></data>
   <data name="ShortcutFirstSample" xml:space="preserve"><value>Перейти к самому раннему видимому замеру</value></data>
   <data name="ShortcutStepMarkers" xml:space="preserve"><value>Перейти к предыдущей или следующей метке</value></data>
@@ -2427,4 +2425,14 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>Перейти к предыдущему разделу</value></data>
   <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
   <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
+  <data name="StressLaunchFailed" xml:space="preserve"><value>Не удалось запустить стресс-тест. Повторите попытку или проверьте журналы WinMon.</value></data>
+  <data name="CliNetworkUpdateRequired" xml:space="preserve"><value>Требуется обновление сетевой службы. Выполните: WinMon.Cli network install</value></data>
+  <data name="UsageResetTotals" xml:space="preserve"><value>Сбросить итоги использования</value></data>
+  <data name="CpuTemperatureMonitoringRemoveTitle" xml:space="preserve"><value>Удалить службу датчиков ЦП</value></data>
+  <data name="ConfirmStopService" xml:space="preserve"><value>Остановить службу {0}? Это может прервать работу приложений, использующих эту службу. Windows может запросить разрешение администратора.</value></data>
+  <data name="ConfirmRestartService" xml:space="preserve"><value>Перезапустить службу {0}? Это может прервать работу приложений, использующих эту службу. Windows может запросить разрешение администратора.</value></data>
+  <data name="ServiceHostWorker" xml:space="preserve"><value>Хост + 1 рабочий процесс</value></data>
+  <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 сбой · Последний: {0}</value></data>
+  <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>Процессов с требованием прав администратора: 1</value></data>
+  <data name="MemoryModule" xml:space="preserve"><value>Модулей памяти: 1</value></data>
 </root>

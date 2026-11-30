@@ -482,7 +482,8 @@ public sealed class ProcessesUpdateCharacterizationTests
         _view.Update(Frame(sample) with { HistoryMemoryLimited = limited });
         var parts = new List<string>();
         if (unattributed is not null) parts.Add(Strings.Format(Strings.Unattributed, unattributed.Value));
-        if (unavailable > 0) parts.Add(Strings.Format(Strings.ProcessesNeedAdministratorAccess, unavailable));
+        if (unavailable > 0) parts.Add(unavailable == 1 ? Strings.ProcessNeedsAdministratorAccess
+            : Strings.Format(Strings.ProcessesNeedAdministratorAccess, unavailable));
         if (limited) parts.Add(Strings.HistoryShortenedByMemoryLimit);
         var expected = string.Join(" · ", parts);
         Assert.That(Control<TextBlock>("CoverageLabel").Text, Is.EqualTo(expected));

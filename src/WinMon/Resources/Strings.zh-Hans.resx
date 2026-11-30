@@ -355,7 +355,7 @@ GPU 利用率 0–{1:0.0}%</value>
     <value>历史已过期。此样本已超出记录时间窗口。</value>
   </data>
   <data name="HistoryExpiredThisSampleHasLeftTheRecordingWindowReturn" xml:space="preserve">
-    <value>历史已过期。此样本已超出记录时间窗口。请返回实时。</value>
+    <value>历史已过期。此样本已超出记录时间窗口。请选择“恢复实时”。</value>
   </data>
   <data name="HistoryOnOneScaleSharedByEveryRowHoverA" xml:space="preserve">
     <value>所有行使用相同刻度的 {0} 历史。悬停于某行可查看刻度。</value>
@@ -410,10 +410,10 @@ GPU 利用率 0–{1:0.0}%</value>
     <value>Itanium</value>
   </data>
   <data name="KeepOnTopOff" xml:space="preserve">
-    <value>置顶，关</value>
+    <value>始终置顶，关</value>
   </data>
   <data name="KeepOnTopOn" xml:space="preserve">
-    <value>置顶，开</value>
+    <value>始终置顶，开</value>
   </data>
   <data name="KeepThisWindowOnTopOfOtherWindows" xml:space="preserve">
     <value>将此窗口置于其他窗口之上</value>
@@ -533,7 +533,7 @@ GPU 利用率 0–{1:0.0}%</value>
     <value>{0:0.#} 分钟前</value>
   </data>
   <data name="MinimizeToTheNotificationArea" xml:space="preserve">
-    <value>最小化到系统托盘</value>
+    <value>最小化到通知区域</value>
   </data>
   <data name="MIPS" xml:space="preserve">
     <value>MIPS</value>
@@ -811,7 +811,7 @@ GPU 利用率 0–{1:0.0}%</value>
     <value>恢复实时</value>
   </data>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
-    <value>返回实时以检查当前活动。</value>
+    <value>选择“恢复实时”以检查当前活动。</value>
   </data>
   <data name="RxTxMbps" xml:space="preserve">
     <value>
@@ -888,13 +888,13 @@ GPU 利用率 0–{1:0.0}%</value>
     <value>捕获：{0:yyyy-MM-dd HH:mm:ss zzz}</value>
   </data>
   <data name="HardwareSnapshotTime" xml:space="preserve">
-    <value>捕获：{0:HH:mm:ss zzz}</value>
+    <value>采集时间：{0:HH:mm:ss zzz}</value>
   </data>
   <data name="SnapshotTakenWhenOpenedOrRefreshed" xml:space="preserve">
-    <value>在打开或刷新时获取捕获。</value>
+    <value>在打开或刷新时采集。</value>
   </data>
   <data name="SnapshotUnavailableTryRefresh" xml:space="preserve">
-    <value>捕获不可用。请尝试刷新。</value>
+    <value>硬件信息不可用。请尝试刷新。</value>
   </data>
   <data name="Socket" xml:space="preserve">
     <value>插槽</value>
@@ -957,7 +957,7 @@ GPU 利用率 0–{1:0.0}%</value>
     <value>图表</value>
   </data>
   <data name="SystemResourcesInspectingSnapshot" xml:space="preserve">
-    <value>图表 · 检查捕获</value>
+    <value>图表 · 正在查看</value>
   </data>
   <data name="SystemResourcesUnavailable" xml:space="preserve">
     <value>图表 · 不可用</value>
@@ -969,7 +969,7 @@ GPU 利用率 0–{1:0.0}%</value>
     <value>剪贴板不可用。请重试复制。</value>
   </data>
   <data name="TheEmbeddedTrayIconIsUnavailable" xml:space="preserve">
-    <value>嵌入的托盘图标不可用。</value>
+    <value>嵌入的通知区域图标不可用。</value>
   </data>
   <data name="Theme" xml:space="preserve">
     <value>主题</value>
@@ -1229,19 +1229,19 @@ Windows 健康状态：{2}</value>
     <value>Windows 显示语言</value>
   </data>
   <data name="ProcessKindApp" xml:space="preserve">
-    <value>应用</value>
+    <value>有窗口</value>
   </data>
   <data name="ProcessKindBackground" xml:space="preserve">
     <value>后台</value>
   </data>
   <data name="ProcessKindExplanation" xml:space="preserve">
-    <value>应用：观察到可见且无所有者的顶层窗口（包括最小化窗口）。后台：未观察到此类窗口。只要任一当前成员有此类窗口，分组就显示为应用。未知：无法枚举窗口。历史标签使用记录时的状态。</value>
+    <value>有窗口：观察到可见且无所有者的顶层窗口（包括最小化窗口）。后台：未观察到此类窗口。只要任一当前成员有此类窗口，分组就显示为有窗口。未知：无法枚举窗口。历史标签使用记录时的状态。</value>
   </data>
   <data name="AppOnly" xml:space="preserve">
-    <value>仅应用</value>
+    <value>仅有窗口</value>
   </data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
-    <value>没有符合当前搜索和排名条件的应用。</value>
+    <value>没有符合当前搜索和排名条件的有窗口进程。</value>
   </data>
   <data name="LiveMode" xml:space="preserve">
     <value>实时</value>
@@ -1307,7 +1307,7 @@ Windows 健康状态：{2}</value>
     <value>WinMon {0} 可用</value>
   </data>
   <data name="UpdateChecking" xml:space="preserve">
-    <value>正在检查更新...</value>
+    <value>正在检查更新…</value>
   </data>
   <data name="UpdateFailed" xml:space="preserve">
     <value>无法检查更新。请稍后重试。</value>
@@ -1328,10 +1328,10 @@ Windows 健康状态：{2}</value>
     <value>新功能</value>
   </data>
   <data name="DownloadingUpdate" xml:space="preserve">
-    <value>正在下载更新... {0}%</value>
+    <value>正在下载更新… {0}%</value>
   </data>
   <data name="RestartingToUpdate" xml:space="preserve">
-    <value>正在重启以更新...</value>
+    <value>正在重启以更新…</value>
   </data>
   <data name="UpToDate" xml:space="preserve">
     <value>WinMon 已是最新版本。</value>
@@ -1340,7 +1340,7 @@ Windows 健康状态：{2}</value>
     <value>已取消更新。</value>
   </data>
   <data name="UpdateNowHelp" xml:space="preserve">
-    <value>下载更新并重启 WinMon。当前监控历史将被清除。</value>
+    <value>下载更新并重启 WinMon。</value>
   </data>
   <data name="AvailableForLiveProcesses" xml:space="preserve"><value>适用于实时进程和进程组。结束进程可能会丢失未保存的工作。</value></data>
   <data name="EndGroupConfirmation" xml:space="preserve"><value>结束 {1} 中的全部 {0} 个进程？
@@ -1369,7 +1369,7 @@ Windows 健康状态：{2}</value>
   <data name="UnpinProcess" xml:space="preserve"><value>取消固定进程</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>仅显示已固定</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>已固定 {0} 个</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>固定的行显示在排名上方，不计入前 N 个。搜索和应用筛选仍然生效。单个进程和分组的固定相互独立，仅在本次会话中保留。</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>固定的行显示在排名上方，不计入前 N 个。搜索和仅有窗口筛选仍然生效。单个进程和分组的固定相互独立，仅在本次会话中保留。</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>按 {0} 排名</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>已退出</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>此采样未记录</value></data>
@@ -1398,16 +1398,15 @@ Windows 健康状态：{2}</value>
   <data name="ProcessPrivateMemoryLabel" xml:space="preserve"><value>Private memory</value></data>
   <data name="ProcessIoLabel" xml:space="preserve"><value>Read/write I/O</value></data>
   <data name="ProcessMetricsNote" xml:space="preserve"><value>Details are captured when the menu opens. Resource values use the same averaging window as the process row. Unavailable readings are shown as a dash.</value></data>
-  <data name="ProcessDumpUnavailable" xml:space="preserve"><value>Dump creation requires a live, available process other than WinMon. A grouped row must contain exactly one process. Return to Live if needed.</value></data>
+  <data name="ProcessDumpUnavailable" xml:space="preserve"><value>Dump creation requires a live, available process other than WinMon. A grouped row must contain exactly one process. Select Resume live if needed.</value></data>
   <data name="ProcessDumpNote" xml:space="preserve"><value>A minidump captures thread stacks and diagnostic information. Select full memory for heap analysis; this can create a very large file. Both types can contain passwords and other private data. Keep dump files secure.</value></data>
   <data name="ProcessFullDump" xml:space="preserve"><value>Include full process memory</value></data>
   <data name="ProcessDumpFilter" xml:space="preserve"><value>Process dump (*.dmp)|*.dmp</value></data>
-  <data name="ProcessDumpWriting" xml:space="preserve"><value>Creating dump file. Please wait…</value></data>
+  <data name="ProcessDumpWriting" xml:space="preserve"><value>Creating dump file…</value></data>
   <data name="ProcessDumpSaved" xml:space="preserve"><value>Dump saved to {0}</value></data>
   <data name="ProcessDumpFailed" xml:space="preserve"><value>Could not create the dump: {0}</value></data>
   <data name="ProcessFileMissing" xml:space="preserve"><value>The recorded executable no longer exists at this location.</value></data>
   <data name="ProcessApplicationLabel" xml:space="preserve"><value>应用程序</value></data>
-  <data name="AlwaysOnTop" xml:space="preserve"><value>置顶</value></data>
   <data name="CpuClockDescription" xml:space="preserve"><value>Windows 报告的当前 CPU 时钟频率，取逻辑处理器的平均值。</value></data>
   <data name="ResizeChartAndProcesses" xml:space="preserve"><value>拖动以调整图表和进程区域的高度</value></data>
   <data name="ProcessesTab" xml:space="preserve"><value>进程</value></data>
@@ -1426,7 +1425,7 @@ Windows 健康状态：{2}</value>
   <data name="StopService" xml:space="preserve"><value>停止</value></data>
   <data name="RestartService" xml:space="preserve"><value>重启</value></data>
   <data name="ServiceActionInProgress" xml:space="preserve"><value>正在执行服务操作…</value></data>
-  <data name="ServiceHistoryExpired" xml:space="preserve"><value>此捕获的服务观测不可用。历史记录受保留时间和内存上限限制。返回实时视图以查看当前服务。</value></data>
+  <data name="ServiceHistoryExpired" xml:space="preserve"><value>此捕获的服务观测不可用。保留时间取决于设置中的“历史记录”选项和服务内存上限。选择“恢复实时”以查看当前服务。</value></data>
   <data name="ServicesCollecting" xml:space="preserve"><value>正在收集服务和进程指标…</value></data>
   <data name="ServicesUnavailable" xml:space="preserve"><value>服务读数不可用。每秒重试一次。</value></data>
   <data name="NoServicesMatch" xml:space="preserve"><value>没有服务符合此搜索和状态筛选条件。</value></data>
@@ -1444,8 +1443,7 @@ Windows 健康状态：{2}</value>
   <data name="ServiceContinuing" xml:space="preserve"><value>正在恢复</value></data>
   <data name="ServicePausing" xml:space="preserve"><value>正在暂停</value></data>
   <data name="ServicePaused" xml:space="preserve"><value>已暂停</value></data>
-  <data name="ConfirmServiceAction" xml:space="preserve"><value>{0} {1}？这可能会中断使用此服务的应用程序。Windows 可能请求管理员批准。</value></data>
-  <data name="ServiceActionFailed" xml:space="preserve"><value>服务操作失败：{0}</value></data>
+  <data name="ServiceActionFailed" xml:space="preserve"><value>服务操作失败：{0} 请重试，或在 Windows“服务”中管理此服务。</value></data>
   <data name="ServicesBy" xml:space="preserve"><value>服务，排序依据</value></data>
   <data name="NumberOfTopServices" xml:space="preserve"><value>排名靠前的服务主机数量</value></data>
   <data name="ServiceWorkers" xml:space="preserve"><value>工作进程</value></data>
@@ -1573,7 +1571,7 @@ Windows 健康状态：{2}</value>
   <data name="AutoCaptureGone" xml:space="preserve"><value>此捕获已不在历史中，也找不到其报告。</value></data>
   <data name="AutoCaptureOpenReport" xml:space="preserve"><value>打开报告</value></data>
   <data name="AutoCaptureReportMissing" xml:space="preserve"><value>找不到报告文件。它可能已被移动或删除。</value></data>
-  <data name="AutoCaptureReportFailed" xml:space="preserve"><value>无法保存报告。</value></data>
+  <data name="AutoCaptureReportFailed" xml:space="preserve"><value>无法保存报告。请检查 WinMon 是否可以写入报告文件夹。</value></data>
   <data name="AutoCaptureReportPending" xml:space="preserve"><value>报告仍在保存中。</value></data>
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>触发于 {0:T} · 峰值 {1}，时间 {2:T}</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>单击打开峰值 · Ctrl+左 / Ctrl+右 查看其他捕获</value></data>
@@ -1614,10 +1612,10 @@ Windows 健康状态：{2}</value>
   <data name="NetworkProcessMonitoringActive" xml:space="preserve"><value>按进程监控网络已启用。</value></data>
   <data name="NetworkProcessMonitoringIncomplete" xml:space="preserve"><value>按进程监控网络的读数不完整。</value></data>
   <data name="NetworkProcessMonitoringUnavailable" xml:space="preserve"><value>按进程监控网络不可用。</value></data>
-  <data name="NetworkProcessMonitoringUpdateRequired" xml:space="preserve"><value>需要更新网络服务。</value></data>
-  <data name="NetworkProcessMonitoringSetupUnavailable" xml:space="preserve"><value>签名的网络监控设置不可用。</value></data>
+  <data name="NetworkProcessMonitoringUpdateRequired" xml:space="preserve"><value>需要更新网络服务。请选择“修复”。</value></data>
+  <data name="NetworkProcessMonitoringSetupUnavailable" xml:space="preserve"><value>缺少签名的网络监控设置。请重新安装 WinMon 以恢复。</value></data>
   <data name="NetworkProcessMonitoringCancelled" xml:space="preserve"><value>未启用按进程监控网络。</value></data>
-  <data name="NetworkProcessMonitoringFailed" xml:space="preserve"><value>无法启用按进程监控网络。</value></data>
+  <data name="NetworkProcessMonitoringFailed" xml:space="preserve"><value>无法启用按进程监控网络。请重试，或查看 WinMon 日志了解详情。</value></data>
   <data name="NetworkProcessMonitoringStoreUnavailable" xml:space="preserve"><value>Microsoft Store 版本中无法使用按进程监控网络。</value></data>
   <data name="NetworkProcessMonitoringRemove" xml:space="preserve"><value>删除网络监控服务…</value></data>
   <data name="NetworkProcessMonitoringRepair" xml:space="preserve"><value>修复网络监控</value></data>
@@ -1651,7 +1649,7 @@ Windows 健康状态：{2}</value>
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>峰值 · 最近 {0} 分钟</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>{0:T} · {1} 秒前</value></data>
   <data name="GaugePeakNativeAtPeak" xml:space="preserve"><value>利用率峰值时的 {0}：{1}</value></data>
-  <data name="GaugePeakDownload" xml:space="preserve"><value>下载</value></data>
+  <data name="GaugePeakDownload" xml:space="preserve"><value>接收</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>磁盘吞吐量</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>已用内存</value></data>
   <data name="GaugePeakGpuMemoryUsed" xml:space="preserve"><value>已用 GPU 内存</value></data>
@@ -1696,7 +1694,7 @@ Windows 健康状态：{2}</value>
   <data name="ExportFailed" xml:space="preserve"><value>无法保存 CSV：{0}</value></data>
   <data name="KeepHistoryAcrossRestarts" xml:space="preserve"><value>重启后保留历史记录</value></data>
   <data name="KeepHistoryAcrossRestartsNote" xml:space="preserve"><value>在此设备上保存近期进程名称、路径、服务详情、网络地址、流量和时段使用情况。历史记录会在所选保留时间后过期。</value></data>
-  <data name="ResourceTrends" xml:space="preserve"><value>资源趋势</value></data><data name="KeepResourceTrends" xml:space="preserve"><value>保留 7 天资源趋势</value></data><data name="KeepResourceTrendsNote" xml:space="preserve"><value>WinMon 运行时，会在本地保存每分钟资源平均值和设备标签。关闭后保留已有趋势，但停止新记录。</value></data><data name="ClearResourceTrends" xml:space="preserve"><value>清除资源趋势</value></data><data name="ClearResourceTrendsConfirm" xml:space="preserve"><value>删除此设备上所有保存的资源趋势吗？此操作无法撤消。</value></data><data name="ResourceTrendsLoadError" xml:space="preserve"><value>无法读取保存的资源趋势。已保留现有文件；当前会话读数仍可用。请清除资源趋势以重新启用保存。</value></data><data name="ResourceTrendsLocked" xml:space="preserve"><value>另一个 WinMon 实例正在保存资源趋势。此处仅提供当前会话读数。</value></data><data name="ResourceTrendsSaveError" xml:space="preserve"><value>资源趋势在内存中可用，但无法保存最新读数。</value></data><data name="ResourceTrendsOff" xml:space="preserve"><value>记录已关闭。之前记录的趋势仍可用。</value></data><data name="ResourceTrendsClearError" xml:space="preserve"><value>无法清除资源趋势。请检查对本地历史文件的访问权限。</value></data>
+  <data name="ResourceTrends" xml:space="preserve"><value>资源趋势</value></data><data name="KeepResourceTrends" xml:space="preserve"><value>保留 7 天资源趋势</value></data><data name="KeepResourceTrendsNote" xml:space="preserve"><value>WinMon 运行时，会在本地保存每分钟资源平均值和设备标签。关闭后保留已有趋势，但停止新记录。</value></data><data name="ClearResourceTrends" xml:space="preserve"><value>清除资源趋势</value></data><data name="ClearResourceTrendsConfirm" xml:space="preserve"><value>删除此设备上所有保存的资源趋势吗？此操作无法撤消。</value></data><data name="ResourceTrendsLoadError" xml:space="preserve"><value>无法读取保存的资源趋势。已保留现有文件；当前会话读数仍可用。请清除资源趋势以重新启用保存。</value></data><data name="ResourceTrendsLocked" xml:space="preserve"><value>另一个 WinMon 实例正在保存资源趋势。此处仅提供当前会话读数。</value></data><data name="ResourceTrendsSaveError" xml:space="preserve"><value>资源趋势在内存中可用，但无法保存最新读数。请检查对本地历史文件的访问权限。</value></data><data name="ResourceTrendsOff" xml:space="preserve"><value>记录已关闭。之前记录的趋势仍可用。</value></data><data name="ResourceTrendsClearError" xml:space="preserve"><value>无法清除资源趋势。请检查对本地历史文件的访问权限。</value></data>
   <data name="FlightRecorderView" xml:space="preserve"><value>历史视图</value></data><data name="FlightRecorderDetailedHistory" xml:space="preserve"><value>详细历史</value></data><data name="FlightRecorderLongerTrends" xml:space="preserve"><value>长期趋势</value></data><data name="FlightRecorderTrendRange" xml:space="preserve"><value>趋势范围</value></data><data name="FlightRecorderOpenDetailed" xml:space="preserve"><value>打开详细历史</value></data><data name="FlightRecorderTrend24Hours" xml:space="preserve"><value>过去 24 小时</value></data><data name="FlightRecorderTrend7Days" xml:space="preserve"><value>过去 7 天</value></data><data name="FlightRecorderTrendEmpty" xml:space="preserve"><value>WinMon 记录新读数后将开始长期趋势。请保持 WinMon 运行以建立历史记录。</value></data><data name="FlightRecorderTrendCoverage" xml:space="preserve"><value>{0:G} – {1:G} · 1 分钟平均值；已观测 {2}/{3} 分钟。间隙表示没有读数。</value></data><data name="FlightRecorderTrendSelected" xml:space="preserve"><value>{0:G} · {1} · 已观测 {2:N0} 秒</value></data><data name="FlightRecorderTrendNoReading" xml:space="preserve"><value>此分钟没有读数。</value></data><data name="FlightRecorderTrendInProgress" xml:space="preserve"><value>进行中</value></data><data name="FlightRecorderTrendDetailedUnavailable" xml:space="preserve"><value>此分钟的详细读数不再可用。</value></data><data name="FlightRecorderTrendDeviceChanged" xml:space="preserve"><value>资源已更改。</value></data>
   <data name="ActivityTotal" xml:space="preserve"><value>总计</value></data>
   <data name="ActivityActive" xml:space="preserve"><value>活跃</value></data>
@@ -1807,7 +1805,7 @@ Windows 健康状态：{2}</value>
   <data name="ExportConnectionNote" xml:space="preserve"><value>保留的 TCP/UDP 端点及所属进程。不包含每个连接的流量计数器。按地址族记录可用性。</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>流量监控已关闭</value></data>
   <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>关闭流量监控设置横幅</value></data>
-  <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>查看每个应用的下载和上传速率。</value></data>
+  <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>查看每个应用的接收和发送速率。</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>当读数超过此值时捕获（{0}）。</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>读数连续超过阈值多少秒后才可触发捕获。</value></data>
   <data name="ServiceWorkersHelp" xml:space="preserve"><value>将工作进程计入服务组的资源总量。</value></data>
@@ -1869,7 +1867,7 @@ Windows 健康状态：{2}</value>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>进程与固定项</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>查找繁忙的应用，让重要进程保持可见。</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>按资源排序，按名称或 PID 搜索，或选择分组。</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>固定某行或使用仅显示已固定。搜索和仅应用仍然生效。选择一行以使用进程操作。</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>固定某行或使用仅显示已固定。搜索和仅有窗口仍然生效。选择一行以使用进程操作。</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>服务</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>检查 Windows 服务及其工作进程。</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>打开服务，按状态筛选，并展开服务以查看其进程。</value></data>
@@ -1889,11 +1887,11 @@ Windows 健康状态：{2}</value>
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>自动捕获</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>在离开时保存峰值报告。</value></data>
   <data name="GuideAutomaticStep1" xml:space="preserve"><value>在设置 → 自动捕获中启用规则，设置阈值和持续时间，然后保存。</value></data>
-  <data name="GuideAutomaticStep2" xml:space="preserve"><value>使用图表工具栏上的自动按钮查看捕获。符合条件的规则会保存本地文本报告；冷却时间可防止重复捕获。</value></data>
+  <data name="GuideAutomaticStep2" xml:space="preserve"><value>使用图表工具栏上的“自动捕获”按钮查看捕获。符合条件的规则会保存本地文本报告；冷却时间可防止重复捕获。</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>紧凑视图与快捷键</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>随时方便地查看监控。</value></data>
   <data name="GuideCompactStep1" xml:space="preserve"><value>选择视图 → 紧凑视图以显示仪表；选择完整以恢复仪表板。</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>使用始终置顶，或在文件 → 设置 → 常规中配置显示/隐藏快捷键和启动视图。</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>使用始终置顶，或在文件 → 设置 → 常规中配置显示/隐藏快捷键和“启动时的视图”。</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>试一试：调查 CPU 峰值</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>从图表上的峰值找到相关应用。</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>选择图表上的峰值，打开进程并按 CPU 排序。</value></data>
@@ -1935,7 +1933,7 @@ F1-F5：切换选项卡，各自保留设置。
 /：编辑筛选。Enter 应用，Esc 取消或清除。
 上下、PageUp/PageDown、Home/End：选择行。
 Enter：详细信息。P：固定切换。N：仅固定项。
-G：进程分组。A：仅应用。T：前几项/全部。
+G：进程分组。A：仅有窗口。T：前几项/全部。
 服务：S 状态，W 工作进程。
 连接：R 时间段（0 = 自启动以来）。
 Space 暂停显示，采集继续。
@@ -2025,7 +2023,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="CliArchiveFile" xml:space="preserve"><value>usage-history.json 路径；便携版使用 settings.json 旁的文件。</value></data>
   <data name="UsageArchiveDate" xml:space="preserve"><value>时段截止日期</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>可执行文件 · 专用</value></data>
-  <data name="UsageArchiveError" xml:space="preserve"><value>无法保存或加载每日使用量。现有历史已保留。</value></data>
+  <data name="UsageArchiveError" xml:space="preserve"><value>无法保存或加载每日使用量。现有历史已保留。请检查对本地历史文件的访问权限。</value></data>
   <data name="UsageArchiveObserved" xml:space="preserve"><value>已记录 {0:N0} 秒。缺失时间不计入；每周进程数为每日观测之和。</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] 较早 / 较晚  Space 实时  U 使用时段  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>天</value></data>
@@ -2165,8 +2163,8 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="FlightRecorderEventUnreadable" xml:space="preserve"><value>不可用</value></data>
   <data name="FlightRecorderEventComplete" xml:space="preserve"><value>完整</value></data>
   <data name="FlightRecorderEventReading" xml:space="preserve"><value>正在读取…</value></data>
-  <data name="FlightRecorderTrendReceive" xml:space="preserve"><value>网络 · 下载</value></data><data name="FlightRecorderTrendSend" xml:space="preserve"><value>网络 · 上传</value></data><data name="FlightRecorderTrendClockChanged" xml:space="preserve"><value>时钟已更改，此分钟不明确。</value></data><data name="FlightRecorderTrendRestart" xml:space="preserve"><value>WinMon 已重新启动，读数会在此间隙后恢复。</value></data><data name="FlightRecorderTrendDevice" xml:space="preserve"><value>{0}</value></data>
-  <data name="FlightRecorderTrendPrimaryDisk" xml:space="preserve"><value>主磁盘</value></data><data name="FlightRecorderTrendSecondaryDisk" xml:space="preserve"><value>第二个磁盘</value></data><data name="FlightRecorderTrendNetworkLegend" xml:space="preserve"><value>实线：下载 · 虚线：上传</value></data>
+  <data name="FlightRecorderTrendReceive" xml:space="preserve"><value>网络 · 接收</value></data><data name="FlightRecorderTrendSend" xml:space="preserve"><value>网络 · 发送</value></data><data name="FlightRecorderTrendClockChanged" xml:space="preserve"><value>时钟已更改，此分钟不明确。</value></data><data name="FlightRecorderTrendRestart" xml:space="preserve"><value>WinMon 已重新启动，读数会在此间隙后恢复。</value></data><data name="FlightRecorderTrendDevice" xml:space="preserve"><value>{0}</value></data>
+  <data name="FlightRecorderTrendPrimaryDisk" xml:space="preserve"><value>主磁盘</value></data><data name="FlightRecorderTrendSecondaryDisk" xml:space="preserve"><value>第二个磁盘</value></data><data name="FlightRecorderTrendNetworkLegend" xml:space="preserve"><value>实线：接收 · 虚线：发送</value></data>
   <data name="FlightRecorderCrashes" xml:space="preserve"><value>崩溃</value></data>
   <data name="FlightRecorderCrashNotResponding" xml:space="preserve"><value>无响应</value></data>
   <data name="FlightRecorderCrashDetails" xml:space="preserve"><value>{0} 次崩溃 · 最新: {1}</value></data>
@@ -2219,10 +2217,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="CpuTemperatureMonitoringStarting" xml:space="preserve"><value>正在启动 CPU 温度监控。</value></data>
   <data name="CpuTemperatureMonitoringActive" xml:space="preserve"><value>CPU 温度监控已启用。</value></data>
   <data name="CpuTemperatureMonitoringUnavailable" xml:space="preserve"><value>CPU 温度监控不可用。</value></data>
-  <data name="CpuTemperatureMonitoringUpdateRequired" xml:space="preserve"><value>需要更新传感器服务。</value></data>
-  <data name="CpuTemperatureMonitoringSetupUnavailable" xml:space="preserve"><value>已签名的 CPU 传感器设置不可用。</value></data>
+  <data name="CpuTemperatureMonitoringUpdateRequired" xml:space="preserve"><value>需要更新传感器服务。请选择“修复”。</value></data>
+  <data name="CpuTemperatureMonitoringSetupUnavailable" xml:space="preserve"><value>缺少已签名的 CPU 传感器设置。请重新安装 WinMon 以恢复。</value></data>
   <data name="CpuTemperatureMonitoringCancelled" xml:space="preserve"><value>已取消更改 CPU 温度监控。</value></data>
-  <data name="CpuTemperatureMonitoringFailed" xml:space="preserve"><value>无法启用 CPU 温度监控。</value></data>
+  <data name="CpuTemperatureMonitoringFailed" xml:space="preserve"><value>无法启用 CPU 温度监控。请重试，或查看 WinMon 日志了解详情。</value></data>
   <data name="CpuTemperatureMonitoringStoreUnavailable" xml:space="preserve"><value>CPU 温度监控在 Microsoft Store 版本中不可用。</value></data>
   <data name="CpuTemperatureMonitoringRemove" xml:space="preserve"><value>删除 CPU 传感器服务…</value></data>
   <data name="CpuTemperatureMonitoringRemoveConfirm" xml:space="preserve"><value>要为此计算机上的所有 Windows 用户删除 CPU 传感器服务吗？需要管理员批准。所有用户的 CPU 温度监控都将停止。</value></data>
@@ -2399,7 +2397,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="StressLimitLabel" xml:space="preserve"><value>{0} 限制（{1}）</value></data>
   <data name="StressEndStatus" xml:space="preserve"><value>{0} · 已用 {1}</value></data>
   <data name="StressCompleted" xml:space="preserve"><value>已完成</value></data>
-  <data name="StressStopped" xml:space="preserve"><value>用户已停止测试</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>已停止</value></data>
   <data name="StressLimitReached" xml:space="preserve"><value>已达到温度限制</value></data>
   <data name="StressSensorLost" xml:space="preserve"><value>温度传感器失去连接</value></data>
   <data name="StressSensorRequired" xml:space="preserve"><value>此限制需要实时温度读数。</value></data>
@@ -2418,7 +2416,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="ShortcutClearSearch" xml:space="preserve"><value>清空获得焦点的活动搜索框</value></data>
   <data name="ShortcutNextActivityTab" xml:space="preserve"><value>转到下一个活动选项卡</value></data>
   <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>转到上一个活动选项卡</value></data>
-  <data name="ShortcutReturnToLive" xml:space="preserve"><value>从选中的采样点返回实时视图</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>从选中的采样点恢复实时</value></data>
   <data name="ShortcutStepSamples" xml:space="preserve"><value>选择上一个或下一个采样点</value></data>
   <data name="ShortcutFirstSample" xml:space="preserve"><value>跳到最早的可见采样点</value></data>
   <data name="ShortcutStepMarkers" xml:space="preserve"><value>跳到上一个或下一个标记</value></data>
@@ -2427,4 +2425,14 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>转到上一节</value></data>
   <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
   <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
+  <data name="StressLaunchFailed" xml:space="preserve"><value>无法启动压力测试。请重试，或查看 WinMon 日志了解详情。</value></data>
+  <data name="CliNetworkUpdateRequired" xml:space="preserve"><value>需要更新网络服务。运行：WinMon.Cli network install</value></data>
+  <data name="UsageResetTotals" xml:space="preserve"><value>重置使用情况总计</value></data>
+  <data name="CpuTemperatureMonitoringRemoveTitle" xml:space="preserve"><value>删除 CPU 传感器服务</value></data>
+  <data name="ConfirmStopService" xml:space="preserve"><value>停止 {0}？这可能会中断使用此服务的应用程序。Windows 可能请求管理员批准。</value></data>
+  <data name="ConfirmRestartService" xml:space="preserve"><value>重启 {0}？这可能会中断使用此服务的应用程序。Windows 可能请求管理员批准。</value></data>
+  <data name="ServiceHostWorker" xml:space="preserve"><value>主机 + 1 个工作进程</value></data>
+  <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 次崩溃 · 最新: {0}</value></data>
+  <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>1 个进程需要管理员权限</value></data>
+  <data name="MemoryModule" xml:space="preserve"><value>1 个内存模块</value></data>
 </root>

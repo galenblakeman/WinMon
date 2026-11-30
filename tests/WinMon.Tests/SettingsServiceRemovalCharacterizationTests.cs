@@ -28,7 +28,7 @@ public sealed partial class SettingsSaveCharacterizationTests
         var buttons = Descendants(dialog).OfType<Button>().ToArray();
         Assert.Multiple(() =>
         {
-            Assert.That(buttons.Select(button => button.Content), Is.EqualTo(new[] { Strings.NetworkProcessMonitoringRemove, Strings.Cancel }));
+            Assert.That(buttons.Select(button => button.Content), Is.EqualTo(new[] { Strings.NetworkProcessMonitoringRemoveTitle, Strings.Cancel }));
             Assert.That(buttons[0].IsDefault, Is.False);
             Assert.That(buttons[1].IsDefault, Is.True);
             Assert.That(buttons[1].IsCancel, Is.True);
@@ -47,11 +47,11 @@ public sealed partial class SettingsSaveCharacterizationTests
     {
         window.RemoveCpuTemperatureServiceButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         return Task.CompletedTask;
-    }, Strings.DetailCpuTemperature, Strings.CpuTemperatureMonitoringRemoveConfirm, dialog =>
+    }, Strings.CpuTemperatureMonitoringRemoveTitle, Strings.CpuTemperatureMonitoringRemoveConfirm, dialog =>
     {
         var buttons = Descendants(dialog).OfType<Button>().ToArray();
         Assert.That(buttons.Select(button => button.Content),
-            Is.EqualTo(new[] { Strings.CpuTemperatureMonitoringRemove, Strings.Cancel }));
+            Is.EqualTo(new[] { Strings.CpuTemperatureMonitoringRemoveTitle, Strings.Cancel }));
         buttons[answer == 1 ? 0 : 1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     });
 

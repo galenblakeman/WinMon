@@ -1473,7 +1473,7 @@ public sealed partial class SettingsWindow : Window
 
     private async void ClearResourceTrendsButton_Click(object sender, RoutedEventArgs e)
     {
-        if (!MessageDialog.Confirm(this, Strings.ClearResourceTrendsConfirm, Strings.ResourceTrends,
+        if (!MessageDialog.Confirm(this, Strings.ClearResourceTrendsConfirm, Strings.ClearResourceTrends,
                 Strings.ClearResourceTrends)) return;
         try
         {
@@ -1545,7 +1545,7 @@ public sealed partial class SettingsWindow : Window
     {
         if (_removeNetworkService is null || !NetworkSetupBroker.Supported || _networkMonitoringBusy ||
             !MessageDialog.Confirm(this, Strings.NetworkProcessMonitoringRemoveConfirm,
-                Strings.NetworkProcessMonitoringRemoveTitle, Strings.NetworkProcessMonitoringRemove))
+                Strings.NetworkProcessMonitoringRemoveTitle, Strings.NetworkProcessMonitoringRemoveTitle))
             return;
 
         SetNetworkMonitoringBusy(true);
@@ -1715,7 +1715,7 @@ public sealed partial class SettingsWindow : Window
     {
         if (_removeCpuTemperatureService is null || !SensorSetupBroker.Supported || _cpuTemperatureMonitoringBusy ||
             !MessageDialog.Confirm(this, Strings.CpuTemperatureMonitoringRemoveConfirm,
-                Strings.DetailCpuTemperature, Strings.CpuTemperatureMonitoringRemove)) return;
+                Strings.CpuTemperatureMonitoringRemoveTitle, Strings.CpuTemperatureMonitoringRemoveTitle)) return;
 
         SetCpuTemperatureMonitoringBusy(true);
         try

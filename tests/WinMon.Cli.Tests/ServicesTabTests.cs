@@ -72,8 +72,7 @@ public sealed class ServicesTabTests
             Assert.That(table.Rows[0].Cells[2], Is.EqualTo("12.0%"));
             Assert.That(table.Rows[0].Details, Does.Contain("One"));
             Assert.That(table.Rows[0].Details, Does.Contain(Strings.ServicePaused));
-            Assert.That(table.Rows[0].Details, Does.Contain(string.Format(CultureInfo.CurrentCulture,
-                Strings.ServiceHostWorkers, 1)));
+            Assert.That(table.Rows[0].Details, Does.Contain(Strings.ServiceHostWorker));
             Assert.That(table.Rows[0].Details, Does.Contain($"{Strings.ServiceHostOnly}: svchost.exe · " +
                 $"{string.Format(CultureInfo.CurrentCulture, Strings.ServiceProcessPid, 42)} · {Strings.CPU}: 5.0%"));
             Assert.That(table.Rows[0].Details, Does.Contain($"{Strings.ServiceWorkers}: worker.exe · " +

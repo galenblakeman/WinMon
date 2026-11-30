@@ -355,7 +355,7 @@ Click to hold; top readouts stay live</value>
     <value>History expired. This sample has left the recording window.</value>
   </data>
   <data name="HistoryExpiredThisSampleHasLeftTheRecordingWindowReturn" xml:space="preserve">
-    <value>History expired. This sample has left the recording window. Return to live.</value>
+    <value>History expired. This sample has left the recording window. Select Resume live.</value>
   </data>
   <data name="HistoryOnOneScaleSharedByEveryRowHoverA" xml:space="preserve">
     <value>{0} history on one scale shared by every row. Hover a row for the scale.</value>
@@ -410,10 +410,10 @@ Click to hold; top readouts stay live</value>
     <value>Itanium</value>
   </data>
   <data name="KeepOnTopOff" xml:space="preserve">
-    <value>Always on top, off</value>
+    <value>Keep on top, off</value>
   </data>
   <data name="KeepOnTopOn" xml:space="preserve">
-    <value>Always on top, on</value>
+    <value>Keep on top, on</value>
   </data>
   <data name="KeepThisWindowOnTopOfOtherWindows" xml:space="preserve">
     <value>Keep this window on top of other windows</value>
@@ -533,7 +533,7 @@ Memory specifications and slot counts reflect firmware reports.</value>
     <value>{0:0.#} min ago</value>
   </data>
   <data name="MinimizeToTheNotificationArea" xml:space="preserve">
-    <value>Minimize to system tray</value>
+    <value>Minimize to the notification area</value>
   </data>
   <data name="MIPS" xml:space="preserve">
     <value>MIPS</value>
@@ -811,7 +811,7 @@ Reported maximum: {3}</value>
     <value>Resume live</value>
   </data>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
-    <value>Return to live to inspect current activity.</value>
+    <value>Select Resume live to inspect current activity.</value>
   </data>
   <data name="RxTxMbps" xml:space="preserve">
     <value>
@@ -888,13 +888,13 @@ Active time and read/write throughput.</value>
     <value>Capture: {0:yyyy-MM-dd HH:mm:ss zzz}</value>
   </data>
   <data name="HardwareSnapshotTime" xml:space="preserve">
-    <value>Capture: {0:HH:mm:ss zzz}</value>
+    <value>Collected: {0:HH:mm:ss zzz}</value>
   </data>
   <data name="SnapshotTakenWhenOpenedOrRefreshed" xml:space="preserve">
-    <value>Capture taken when opened or refreshed.</value>
+    <value>Collected when opened or refreshed.</value>
   </data>
   <data name="SnapshotUnavailableTryRefresh" xml:space="preserve">
-    <value>Capture unavailable. Try Refresh.</value>
+    <value>Hardware information unavailable. Try Refresh.</value>
   </data>
   <data name="Socket" xml:space="preserve">
     <value>socket</value>
@@ -957,7 +957,7 @@ Active time and read/write throughput.</value>
     <value>Chart</value>
   </data>
   <data name="SystemResourcesInspectingSnapshot" xml:space="preserve">
-    <value>Chart · inspecting capture</value>
+    <value>Chart · reviewing</value>
   </data>
   <data name="SystemResourcesUnavailable" xml:space="preserve">
     <value>Chart · unavailable</value>
@@ -969,7 +969,7 @@ Active time and read/write throughput.</value>
     <value>The clipboard is unavailable. Try Copy again.</value>
   </data>
   <data name="TheEmbeddedTrayIconIsUnavailable" xml:space="preserve">
-    <value>The embedded tray icon is unavailable.</value>
+    <value>The embedded notification area icon is unavailable.</value>
   </data>
   <data name="Theme" xml:space="preserve">
     <value>Theme</value>
@@ -1142,16 +1142,16 @@ Windows health status: {2}</value>
     <value>Botanical</value>
   </data>
   <data name="PaletteEarth" xml:space="preserve">
-    <value>Earth Tones</value>
+    <value>Earth tones</value>
   </data>
   <data name="PaletteTech" xml:space="preserve">
-    <value>Cool Tech</value>
+    <value>Cool tech</value>
   </data>
   <data name="ThemeDark" xml:space="preserve">
     <value>Dark</value>
   </data>
   <data name="PaletteHighContrast" xml:space="preserve">
-    <value>High-Contrast</value>
+    <value>High contrast</value>
   </data>
   <data name="PaletteStudio" xml:space="preserve">
     <value>Studio</value>
@@ -1229,19 +1229,19 @@ Windows health status: {2}</value>
     <value>Windows display language</value>
   </data>
   <data name="ProcessKindApp" xml:space="preserve">
-    <value>App</value>
+    <value>Windowed</value>
   </data>
   <data name="ProcessKindBackground" xml:space="preserve">
     <value>Background</value>
   </data>
   <data name="ProcessKindExplanation" xml:space="preserve">
-    <value>App: a visible, unowned top-level window was observed (including minimized windows). Background: none was observed. Groups show App if any current member has one. Unknown: window enumeration unavailable. Historical labels use the recorded state.</value>
+    <value>Windowed: a visible, unowned top-level window was observed (including minimized windows). Background: none was observed. Groups show Windowed if any current member has one. Unknown: window enumeration unavailable. Historical labels use the recorded state.</value>
   </data>
   <data name="AppOnly" xml:space="preserve">
-    <value>App only</value>
+    <value>Windowed only</value>
   </data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
-    <value>No apps match the current search and ranking.</value>
+    <value>No windowed processes match the current search and ranking.</value>
   </data>
   <data name="LiveMode" xml:space="preserve">
     <value>Live</value>
@@ -1307,7 +1307,7 @@ Windows health status: {2}</value>
     <value>WinMon {0} is available</value>
   </data>
   <data name="UpdateChecking" xml:space="preserve">
-    <value>Checking for updates...</value>
+    <value>Checking for updates…</value>
   </data>
   <data name="UpdateFailed" xml:space="preserve">
     <value>Could not check for updates. Try again later.</value>
@@ -1328,19 +1328,19 @@ Windows health status: {2}</value>
     <value>What's new</value>
   </data>
   <data name="DownloadingUpdate" xml:space="preserve">
-    <value>Downloading update... {0}%</value>
+    <value>Downloading update… {0}%</value>
   </data>
   <data name="RestartingToUpdate" xml:space="preserve">
-    <value>Restarting to update...</value>
+    <value>Restarting to update…</value>
   </data>
   <data name="UpToDate" xml:space="preserve">
     <value>WinMon is up to date.</value>
   </data>
   <data name="UpdateCancelled" xml:space="preserve">
-    <value>Update cancelled.</value>
+    <value>Update canceled.</value>
   </data>
   <data name="UpdateNowHelp" xml:space="preserve">
-    <value>Downloads the update and restarts WinMon. Current monitoring history will be cleared.</value>
+    <value>Downloads the update and restarts WinMon.</value>
   </data>
   <data name="EndGroupMenu" xml:space="preserve"><value>End all processes in {0}</value></data>
   <data name="EndGroupConfirmation" xml:space="preserve"><value>End all {0} processes in {1}?
@@ -1369,7 +1369,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="UnpinProcess" xml:space="preserve"><value>Unpin process</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>Pinned only</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>{0} pinned</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Pinned rows stay above the rankings and do not count toward Top N. Search and App only apply. Individual and grouped pins are separate and last for this session.</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Pinned rows stay above the rankings and do not count toward Top N. Search and Windowed only apply. Individual and grouped pins are separate and last for this session.</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>Ranked by {0}</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>Exited</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>Not recorded at this sample</value></data>
@@ -1398,16 +1398,15 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ProcessPrivateMemoryLabel" xml:space="preserve"><value>Private memory</value></data>
   <data name="ProcessIoLabel" xml:space="preserve"><value>Read/write I/O</value></data>
   <data name="ProcessMetricsNote" xml:space="preserve"><value>Details are captured when the menu opens. Resource values use the same averaging window as the process row. Unavailable readings are shown as a dash.</value></data>
-  <data name="ProcessDumpUnavailable" xml:space="preserve"><value>Dump creation requires a live, available process other than WinMon. A grouped row must contain exactly one process. Return to live if needed.</value></data>
+  <data name="ProcessDumpUnavailable" xml:space="preserve"><value>Dump creation requires a live, available process other than WinMon. A grouped row must contain exactly one process. Select Resume live if needed.</value></data>
   <data name="ProcessDumpNote" xml:space="preserve"><value>A minidump captures thread stacks and diagnostic information. Select full memory for heap analysis; this can create a very large file. Both types can contain passwords and other private data. Keep dump files secure.</value></data>
   <data name="ProcessFullDump" xml:space="preserve"><value>Include full process memory</value></data>
   <data name="ProcessDumpFilter" xml:space="preserve"><value>Process dump (*.dmp)|*.dmp</value></data>
-  <data name="ProcessDumpWriting" xml:space="preserve"><value>Creating dump file. Please wait…</value></data>
+  <data name="ProcessDumpWriting" xml:space="preserve"><value>Creating dump file…</value></data>
   <data name="ProcessDumpSaved" xml:space="preserve"><value>Dump saved to {0}</value></data>
   <data name="ProcessDumpFailed" xml:space="preserve"><value>Could not create the dump: {0}</value></data>
   <data name="ProcessFileMissing" xml:space="preserve"><value>The recorded executable no longer exists at this location.</value></data>
   <data name="ProcessApplicationLabel" xml:space="preserve"><value>Application</value></data>
-  <data name="AlwaysOnTop" xml:space="preserve"><value>Top</value></data>
   <data name="CpuClockDescription" xml:space="preserve"><value>Windows-reported current CPU clock, averaged across logical processors.</value></data>
   <data name="ResizeChartAndProcesses" xml:space="preserve"><value>Drag to resize chart and processes</value></data>
   <data name="ProcessesTab" xml:space="preserve"><value>Processes</value></data>
@@ -1426,7 +1425,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="StopService" xml:space="preserve"><value>Stop</value></data>
   <data name="RestartService" xml:space="preserve"><value>Restart</value></data>
   <data name="ServiceActionInProgress" xml:space="preserve"><value>Service action in progress…</value></data>
-  <data name="ServiceHistoryExpired" xml:space="preserve"><value>Service observations are unavailable for this capture. Retention follows Monitoring settings and the service memory budget. Return to live to inspect current services.</value></data>
+  <data name="ServiceHistoryExpired" xml:space="preserve"><value>Service observations are unavailable for this capture. Retention follows the History setting in Preferences and the service memory budget. Select Resume live to inspect current services.</value></data>
   <data name="ServicesCollecting" xml:space="preserve"><value>Collecting services and process metrics…</value></data>
   <data name="ServicesUnavailable" xml:space="preserve"><value>Service readings unavailable. Retrying each second.</value></data>
   <data name="NoServicesMatch" xml:space="preserve"><value>No services match this search and status filter.</value></data>
@@ -1444,8 +1443,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ServiceContinuing" xml:space="preserve"><value>Resuming</value></data>
   <data name="ServicePausing" xml:space="preserve"><value>Pausing</value></data>
   <data name="ServicePaused" xml:space="preserve"><value>Paused</value></data>
-  <data name="ConfirmServiceAction" xml:space="preserve"><value>{0} {1}? This can interrupt applications using this service. Windows may request administrator approval.</value></data>
-  <data name="ServiceActionFailed" xml:space="preserve"><value>Service action failed: {0}</value></data>
+  <data name="ServiceActionFailed" xml:space="preserve"><value>Service action failed: {0} Try again, or manage the service in Windows Services.</value></data>
   <data name="ServicesBy" xml:space="preserve"><value>services by</value></data>
   <data name="NumberOfTopServices" xml:space="preserve"><value>Number of top service hosts</value></data>
   <data name="ServiceWorkers" xml:space="preserve"><value>Workers</value></data>
@@ -1569,11 +1567,11 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="AutoCaptureIoDisclaimer" xml:space="preserve"><value>Process I/O is not broken down by drive or network adapter. These processes may not have caused this activity.</value></data>
   <data name="AutoCaptureTotalIo" xml:space="preserve"><value>total I/O (all files, network and devices)</value></data>
   <data name="AutoCaptureNotificationPeak" xml:space="preserve"><value>Peak {0} at {1:T}</value></data>
-  <data name="AutoCaptureWriteFailed" xml:space="preserve"><value>Couldn't save an automatic capture report in {0}. Captures still appear on the chart.</value></data>
+  <data name="AutoCaptureWriteFailed" xml:space="preserve"><value>Could not save an automatic capture report in {0}. Captures still appear on the chart.</value></data>
   <data name="AutoCaptureGone" xml:space="preserve"><value>This capture is no longer in history, and its report was not found.</value></data>
   <data name="AutoCaptureOpenReport" xml:space="preserve"><value>Open report</value></data>
   <data name="AutoCaptureReportMissing" xml:space="preserve"><value>The report file was not found. It may have been moved or deleted.</value></data>
-  <data name="AutoCaptureReportFailed" xml:space="preserve"><value>The report could not be saved.</value></data>
+  <data name="AutoCaptureReportFailed" xml:space="preserve"><value>The report could not be saved. Check that WinMon can write to the reports folder.</value></data>
   <data name="AutoCaptureReportPending" xml:space="preserve"><value>The report is still being saved.</value></data>
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>Fired {0:T} · peak {1} at {2:T}</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>Click to open the peak · Ctrl+Left / Ctrl+Right for other captures</value></data>
@@ -1584,8 +1582,8 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ChartReviewingAt" xml:space="preserve"><value>Reviewing {0:T}</value></data>
   <data name="ChartPauseHint" xml:space="preserve"><value>Select a point to review history.</value></data>
   <data name="ChartCollectionContinues" xml:space="preserve"><value>Collection and gauges stay live.</value></data>
-  <data name="AutoCaptureShort" xml:space="preserve"><value>Auto Captures</value></data>
-  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Auto Captures {0}</value></data>
+  <data name="AutoCaptureShort" xml:space="preserve"><value>Auto captures</value></data>
+  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Auto captures {0}</value></data>
   <data name="AutoCaptureNone" xml:space="preserve"><value>No automatic captures</value></data>
   <data name="AutoCaptureCount" xml:space="preserve"><value>Automatic captures: {0}</value></data>
   <data name="AutoCaptureBanner" xml:space="preserve"><value>Automatic capture · {0}</value></data>
@@ -1614,16 +1612,16 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="NetworkProcessMonitoringActive" xml:space="preserve"><value>Per-process network monitoring is active.</value></data>
   <data name="NetworkProcessMonitoringIncomplete" xml:space="preserve"><value>Per-process network monitoring has incomplete readings.</value></data>
   <data name="NetworkProcessMonitoringUnavailable" xml:space="preserve"><value>Per-process network monitoring is unavailable.</value></data>
-  <data name="NetworkProcessMonitoringUpdateRequired" xml:space="preserve"><value>Network service update required.</value></data>
-  <data name="NetworkProcessMonitoringSetupUnavailable" xml:space="preserve"><value>Signed network monitoring setup is unavailable.</value></data>
+  <data name="NetworkProcessMonitoringUpdateRequired" xml:space="preserve"><value>Network service update required. Select Repair to update it.</value></data>
+  <data name="NetworkProcessMonitoringSetupUnavailable" xml:space="preserve"><value>Signed network monitoring setup is missing. Reinstall WinMon to restore it.</value></data>
   <data name="NetworkProcessMonitoringCancelled" xml:space="preserve"><value>Per-process network monitoring was not enabled.</value></data>
-  <data name="NetworkProcessMonitoringFailed" xml:space="preserve"><value>Per-process network monitoring could not be enabled.</value></data>
+  <data name="NetworkProcessMonitoringFailed" xml:space="preserve"><value>Per-process network monitoring could not be enabled. Try again, or check the WinMon logs for details.</value></data>
   <data name="NetworkProcessMonitoringStoreUnavailable" xml:space="preserve"><value>Per-process network monitoring is unavailable in the Microsoft Store version.</value></data>
   <data name="NetworkProcessMonitoringRemove" xml:space="preserve"><value>Remove network monitoring service…</value></data>
   <data name="NetworkProcessMonitoringRepair" xml:space="preserve"><value>Repair network monitoring</value></data>
   <data name="NetworkProcessMonitoringRemoveTitle" xml:space="preserve"><value>Remove network monitoring service</value></data>
   <data name="NetworkProcessMonitoringRemoveConfirm" xml:space="preserve"><value>Remove the network monitoring service for every Windows user on this computer? Administrator approval is required. Monitoring will stop for all users.</value></data>
-  <data name="SettingsStartupAndTray" xml:space="preserve"><value>Startup and tray</value></data>
+  <data name="SettingsStartupAndTray" xml:space="preserve"><value>Startup and notification area</value></data>
   <data name="SettingsHistory" xml:space="preserve"><value>History</value></data>
   <data name="SettingsRetentionNote" xml:space="preserve"><value>How far back the chart, Capture mode and process history reach. Longer retention uses more memory.</value></data>
   <data name="SettingsOn" xml:space="preserve"><value>On</value></data>
@@ -1651,7 +1649,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GaugePeakOverWindow" xml:space="preserve"><value>Peak · last {0} min</value></data>
   <data name="GaugePeakAtTime" xml:space="preserve"><value>At {0:T} · {1} seconds ago</value></data>
   <data name="GaugePeakNativeAtPeak" xml:space="preserve"><value>{0} at utilization peak: {1}</value></data>
-  <data name="GaugePeakDownload" xml:space="preserve"><value>Download</value></data>
+  <data name="GaugePeakDownload" xml:space="preserve"><value>Receive</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Disk throughput</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>RAM used</value></data>
   <data name="GaugePeakGpuMemoryUsed" xml:space="preserve"><value>GPU memory used</value></data>
@@ -1693,7 +1691,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ExportCsvFilter" xml:space="preserve"><value>CSV files (*.csv)|*.csv</value></data>
   <data name="ExportNoData" xml:space="preserve"><value>No recorded samples are available to export yet.</value></data>
   <data name="ExportSaved" xml:space="preserve"><value>CSV saved to {0}</value></data>
-  <data name="ExportFailed" xml:space="preserve"><value>Couldn't save the CSV: {0}</value></data>
+  <data name="ExportFailed" xml:space="preserve"><value>Could not save the CSV: {0}</value></data>
   <data name="KeepHistoryAcrossRestarts" xml:space="preserve"><value>Keep history across restarts</value></data>
   <data name="KeepHistoryAcrossRestartsNote" xml:space="preserve"><value>Saves recent process names, paths, service details, network addresses, traffic and period usage on this device. History expires after the selected retention period.</value></data>
   <data name="ResourceTrends" xml:space="preserve"><value>Resource trends</value></data>
@@ -1703,7 +1701,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ClearResourceTrendsConfirm" xml:space="preserve"><value>Delete all saved resource trends from this device? This cannot be undone.</value></data>
   <data name="ResourceTrendsLoadError" xml:space="preserve"><value>Saved resource trends could not be read. Existing file preserved; current-session readings remain available. Clear resource trends to enable saving again.</value></data>
   <data name="ResourceTrendsLocked" xml:space="preserve"><value>Another WinMon instance is saving resource trends. Only current-session readings are available here.</value></data>
-  <data name="ResourceTrendsSaveError" xml:space="preserve"><value>Resource trends are available in memory, but the latest readings could not be saved.</value></data>
+  <data name="ResourceTrendsSaveError" xml:space="preserve"><value>Resource trends are available in memory, but the latest readings could not be saved. Check access to the local history file.</value></data>
   <data name="ResourceTrendsOff" xml:space="preserve"><value>Recording is off. Previously recorded trends remain available.</value></data>
   <data name="ResourceTrendsClearError" xml:space="preserve"><value>Resource trends could not be cleared. Check access to the local history file.</value></data>
   <data name="FlightRecorderView" xml:space="preserve"><value>History view</value></data>
@@ -1721,14 +1719,14 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="FlightRecorderTrendDetailedUnavailable" xml:space="preserve"><value>Detailed readings are no longer available for this minute.</value></data>
   <data name="FlightRecorderTrendDeviceChanged" xml:space="preserve"><value>Resource changed.</value></data>
   <data name="ActivityTotal" xml:space="preserve"><value>Total</value></data>
-  <data name="FlightRecorderTrendReceive" xml:space="preserve"><value>Network · download</value></data>
-  <data name="FlightRecorderTrendSend" xml:space="preserve"><value>Network · upload</value></data>
+  <data name="FlightRecorderTrendReceive" xml:space="preserve"><value>Network · receive</value></data>
+  <data name="FlightRecorderTrendSend" xml:space="preserve"><value>Network · send</value></data>
   <data name="FlightRecorderTrendClockChanged" xml:space="preserve"><value>Clock changed — this minute is ambiguous.</value></data>
   <data name="FlightRecorderTrendRestart" xml:space="preserve"><value>WinMon restarted — readings resume after this gap.</value></data>
   <data name="FlightRecorderTrendDevice" xml:space="preserve"><value>{0}</value></data>
   <data name="FlightRecorderTrendPrimaryDisk" xml:space="preserve"><value>Primary disk</value></data>
   <data name="FlightRecorderTrendSecondaryDisk" xml:space="preserve"><value>Second disk</value></data>
-  <data name="FlightRecorderTrendNetworkLegend" xml:space="preserve"><value>Solid: download · dotted: upload</value></data>
+  <data name="FlightRecorderTrendNetworkLegend" xml:space="preserve"><value>Solid: receive · dotted: send</value></data>
   <data name="ActivityActive" xml:space="preserve"><value>Active</value></data>
   <data name="ProcessFileVersionLabel" xml:space="preserve"><value>File version</value></data>
   <data name="ProcessProductVersionLabel" xml:space="preserve"><value>Product version</value></data>
@@ -1837,7 +1835,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ExportConnectionNote" xml:space="preserve"><value>Retained TCP/UDP endpoints and owners. No per-connection traffic counters. Availability is recorded per address family.</value></data>
   <data name="ConnectionsTrafficMonitoringOff" xml:space="preserve"><value>Traffic monitoring is off</value></data>
   <data name="DismissTrafficSetupBanner" xml:space="preserve"><value>Dismiss traffic monitoring setup banner</value></data>
-  <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>See download and upload rates for each app.</value></data>
+  <data name="ConnectionsTrafficMonitoringBenefit" xml:space="preserve"><value>See receive and send rates for each app.</value></data>
   <data name="CaptureThresholdHelp" xml:space="preserve"><value>Capture when the reading exceeds this value ({0}).</value></data>
   <data name="CaptureDurationHelp" xml:space="preserve"><value>Consecutive seconds above the threshold before a capture can fire.</value></data>
   <data name="ServiceWorkersHelp" xml:space="preserve"><value>Include worker processes in the service group’s resource totals.</value></data>
@@ -1899,7 +1897,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Processes and pins</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Find busy apps and keep important processes visible.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Sort by a resource, search by name or PID, or choose Grouped.</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>Pin a row or use Pinned only. Search and App only still apply. Select a row for process actions.</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>Pin a row or use Pinned only. Search and Windowed only still apply. Select a row for process actions.</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>Services</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Inspect Windows services and their workers.</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>Open Services, filter by status and expand a service to see its processes.</value></data>
@@ -1919,18 +1917,18 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>Automatic captures</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>Save a spike report while you are away.</value></data>
   <data name="GuideAutomaticStep1" xml:space="preserve"><value>In Preferences → Automatic captures, enable rules and set thresholds and durations, then save.</value></data>
-  <data name="GuideAutomaticStep2" xml:space="preserve"><value>Use Auto on the chart toolbar to review captures. Matching rules save local text reports; cooldown prevents repeated captures.</value></data>
+  <data name="GuideAutomaticStep2" xml:space="preserve"><value>Use Auto captures on the chart toolbar to review captures. Matching rules save local text reports; cooldown prevents repeated captures.</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>Compact view and shortcuts</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>Keep monitoring within reach.</value></data>
   <data name="GuideCompactStep1" xml:space="preserve"><value>Choose View → Compact view for gauges; choose Full to restore the dashboard.</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>Use Keep on top or configure the show/hide shortcut and Startup view in File → Preferences → General.</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>Use Keep on top or configure the show/hide shortcut and View at startup in File → Preferences → General.</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Try it: investigate a CPU spike</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Follow a spike from the chart to the app behind it.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Select the spike on the chart, then open Processes and sort by CPU.</value></data>
   <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Inspect the recorded rows and choose Copy capture to keep the evidence. Choose Resume live when finished.</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>Report Windows resources and processes after a one-second measurement.</value></data>
   <data name="CliTop" xml:space="preserve"><value>Maximum process rows (0 = All; 1-1000).</value></data>
-  <data name="CliTopRange" xml:space="preserve"><value>--top must be between 0 and 1000.</value></data>
+  <data name="CliTopRange" xml:space="preserve"><value>--top must be from 0 to 1000.</value></data>
   <data name="CliSort" xml:space="preserve"><value>Order processes by the selected metric.</value></data>
   <data name="CliFilter" xml:space="preserve"><value>Match process name, application or PID.</value></data>
   <data name="CliFormat" xml:space="preserve"><value>Output table or json.</value></data>
@@ -1965,7 +1963,7 @@ F1-F5: change tab. Each tab remembers its controls.
 /: edit filter. Enter applies; Esc cancels or clears.
 Up/Down, PageUp/PageDown, Home/End: select a row.
 Enter: details. P: pin/unpin. N: pinned only.
-G: group processes. A: App only. T: cycle Top/All.
+G: group processes. A: Windowed only. T: cycle Top/All.
 Services: S cycles status; W toggles workers.
 Connections: R cycles traffic period (0 = since start).
 Space pauses the selected observations; collection continues.
@@ -2055,7 +2053,7 @@ Hardware refresh is independent of paused resource history.</value></data>
   <data name="CliArchiveFile" xml:space="preserve"><value>Desktop usage-history.json path; portable copies use the file beside settings.json.</value></data>
   <data name="UsageArchiveDate" xml:space="preserve"><value>Period ending on</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>Executable · Private</value></data>
-  <data name="UsageArchiveError" xml:space="preserve"><value>Daily usage could not be saved or loaded. Existing history is preserved.</value></data>
+  <data name="UsageArchiveError" xml:space="preserve"><value>Daily usage could not be saved or loaded. Existing history is preserved. Check access to the local history file.</value></data>
   <data name="UsageArchiveObserved" xml:space="preserve"><value>Recorded {0:N0} s. Missing time is excluded; weekly process counts sum daily observations.</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] Earlier / later  Space Live  U Usage period  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>Day</value></data>
@@ -2204,7 +2202,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="FlightRecorderCrashUnhandledDotNetException" xml:space="preserve"><value>Unhandled .NET exception</value></data>
   <data name="CliCrashes" xml:space="preserve"><value>List recurring application crashes and hangs in the retained Windows event log.</value></data>
   <data name="CliCrashDays" xml:space="preserve"><value>Number of days to inspect (1–90).</value></data>
-  <data name="CliCrashDaysRange" xml:space="preserve"><value>--days must be from 1 through 90.</value></data>
+  <data name="CliCrashDaysRange" xml:space="preserve"><value>--days must be from 1 to 90.</value></data>
   <data name="CliCrashApplication" xml:space="preserve"><value>Application</value></data>
   <data name="CliCrashFailure" xml:space="preserve"><value>Failure</value></data>
   <data name="CliCrashCount" xml:space="preserve"><value>Count</value></data>
@@ -2256,10 +2254,10 @@ Restoring throttling also failed: {1}</value></data>
   <data name="CpuTemperatureMonitoringStarting" xml:space="preserve"><value>CPU temperature monitoring is starting.</value></data>
   <data name="CpuTemperatureMonitoringActive" xml:space="preserve"><value>CPU temperature monitoring is active.</value></data>
   <data name="CpuTemperatureMonitoringUnavailable" xml:space="preserve"><value>CPU temperature monitoring is unavailable.</value></data>
-  <data name="CpuTemperatureMonitoringUpdateRequired" xml:space="preserve"><value>Sensor service update required.</value></data>
-  <data name="CpuTemperatureMonitoringSetupUnavailable" xml:space="preserve"><value>Signed CPU sensor setup is unavailable.</value></data>
+  <data name="CpuTemperatureMonitoringUpdateRequired" xml:space="preserve"><value>Sensor service update required. Select Repair to update it.</value></data>
+  <data name="CpuTemperatureMonitoringSetupUnavailable" xml:space="preserve"><value>Signed CPU sensor setup is missing. Reinstall WinMon to restore it.</value></data>
   <data name="CpuTemperatureMonitoringCancelled" xml:space="preserve"><value>CPU temperature change was canceled.</value></data>
-  <data name="CpuTemperatureMonitoringFailed" xml:space="preserve"><value>CPU temperature monitoring could not be enabled.</value></data>
+  <data name="CpuTemperatureMonitoringFailed" xml:space="preserve"><value>CPU temperature monitoring could not be enabled. Try again, or check the WinMon logs for details.</value></data>
   <data name="CpuTemperatureMonitoringStoreUnavailable" xml:space="preserve"><value>CPU temperature monitoring is unavailable in the Microsoft Store version.</value></data>
   <data name="CpuTemperatureMonitoringRemove" xml:space="preserve"><value>Remove CPU sensor service…</value></data>
   <data name="CpuTemperatureMonitoringRemoveConfirm" xml:space="preserve"><value>Remove the CPU sensor service for every Windows user on this computer? Administrator approval is required. CPU temperature monitoring will stop for all users.</value></data>
@@ -2282,7 +2280,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="ServicesIntro" xml:space="preserve"><value>Optional background services. First-time setup requires administrator approval.</value></data>
   <data name="ServicesHardwareHeading" xml:space="preserve"><value>Hardware sensors</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Show supported CPU, motherboard, GPU and drive readings. Setup requires administrator approval and installs the PawnIO driver if needed.</value></data>
-  <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon couldn’t install PawnIO. Try enabling hardware sensors again.</value></data>
+  <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon could not install PawnIO. Try enabling hardware sensors again.</value></data>
   <data name="SensorPawnIoRestartRequired" xml:space="preserve"><value>Restart Windows, then enable hardware sensors again.</value></data>
   <data name="SensorServiceRestartRequired" xml:space="preserve"><value>The hardware sensor service needs to restart. Select Repair.</value></data>
   <data name="ServicesNetworkNote" xml:space="preserve"><value>Send and receive activity across all network adapters. First-time setup requires administrator approval. Disabling stops collection but leaves the shared service installed. With a current service, running WinMon as administrator includes traffic from all Windows accounts.</value></data>
@@ -2315,7 +2313,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>This metric already has a rule for that target.</value></data>
   <data name="CaptureSettingsIntro" xml:space="preserve"><value>Save a report and mark the chart when a rule triggers.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Built-in triggers</value></data>
-  <data name="CaptureTargetsTab" xml:space="preserve"><value>Apps &amp; services</value></data>
+  <data name="CaptureTargetsTab" xml:space="preserve"><value>Apps and services</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Report options</value></data>
   <data name="CaptureTargetsIntro" xml:space="preserve"><value>Capture activity for a specific executable or Windows service.</value></data>
   <data name="CaptureAddRule" xml:space="preserve"><value>Add rule</value></data>
@@ -2366,10 +2364,10 @@ Restoring throttling also failed: {1}</value></data>
   <data name="PaletteCustom" xml:space="preserve">
     <value>Custom</value>
   </data>
-  <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>Theme &amp; Charts</value></data>
+  <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>Theme and charts</value></data>
   <data name="PaletteDiskNumber" xml:space="preserve"><value>Disk #{0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
-    <value>Custom Palette</value>
+    <value>Custom palette</value>
   </data>
   <data name="PaletteCopyFrom" xml:space="preserve">
     <value>Copy from palette…</value>
@@ -2406,12 +2404,12 @@ Restoring throttling also failed: {1}</value></data>
   <data name="MenuView" xml:space="preserve"><value>_View</value></data>
   <data name="MenuTools" xml:space="preserve"><value>_Tools</value></data>
   <data name="MenuHelp" xml:space="preserve"><value>_Help</value></data>
-  <data name="MenuHardwareInfo" xml:space="preserve"><value>Hardware Info</value></data>
+  <data name="MenuHardwareInfo" xml:space="preserve"><value>Hardware info</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Keep on top</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Preferences…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Export CSV…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>Stress Test…</value></data>
-  <data name="StressTitle" xml:space="preserve"><value>WinMon — Stress Test</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>Stress test…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — Stress test</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>Workload</value></data>
   <data name="StressWorkers" xml:space="preserve"><value>CPU workers</value></data>
   <data name="StressDuration" xml:space="preserve"><value>Duration</value></data>
@@ -2436,11 +2434,11 @@ Restoring throttling also failed: {1}</value></data>
   <data name="StressLimitLabel" xml:space="preserve"><value>{0} limit ({1})</value></data>
   <data name="StressEndStatus" xml:space="preserve"><value>{0} · {1} elapsed</value></data>
   <data name="StressCompleted" xml:space="preserve"><value>Completed</value></data>
-  <data name="StressStopped" xml:space="preserve"><value>Stopped by user</value></data>
+  <data name="StressStopped" xml:space="preserve"><value>Stopped</value></data>
   <data name="StressLimitReached" xml:space="preserve"><value>Temperature limit reached</value></data>
   <data name="StressSensorLost" xml:space="preserve"><value>Temperature sensor lost</value></data>
   <data name="StressSensorRequired" xml:space="preserve"><value>This limit requires a live temperature reading.</value></data>
-  <data name="StressInvalidLimit" xml:space="preserve"><value>Enter a limit between 0 and 150 °C (32 and 302 °F).</value></data>
+  <data name="StressInvalidLimit" xml:space="preserve"><value>Enter a limit from 0 to 150 °C (32 to 302 °F).</value></data>
   <data name="StressGpuUnavailable" xml:space="preserve"><value>Hardware GPU unavailable</value></data>
   <data name="StressGpuLost" xml:space="preserve"><value>GPU stopped responding</value></data>
   <data name="StressFailed" xml:space="preserve"><value>Stress test failed</value></data>
@@ -2451,11 +2449,11 @@ Restoring throttling also failed: {1}</value></data>
   <data name="ShortcutSettingsHint" xml:space="preserve"><value>Change the global shortcut in Preferences → General.</value></data>
   <data name="ShortcutUnavailableBinding" xml:space="preserve"><value>{0} (unavailable)</value></data>
   <data name="ShortcutPauseResume" xml:space="preserve"><value>Pause or resume the view (Full view)</value></data>
-  <data name="ShortcutFocusSearch" xml:space="preserve"><value>Focus Activity search</value></data>
-  <data name="ShortcutClearSearch" xml:space="preserve"><value>Clear Activity search when focused</value></data>
-  <data name="ShortcutNextActivityTab" xml:space="preserve"><value>Go to the next Activity tab</value></data>
-  <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>Go to the previous Activity tab</value></data>
-  <data name="ShortcutReturnToLive" xml:space="preserve"><value>Return to Live from a selected sample</value></data>
+  <data name="ShortcutFocusSearch" xml:space="preserve"><value>Focus the activity panel search</value></data>
+  <data name="ShortcutClearSearch" xml:space="preserve"><value>Clear the activity panel search when focused</value></data>
+  <data name="ShortcutNextActivityTab" xml:space="preserve"><value>Go to the next activity panel tab</value></data>
+  <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>Go to the previous activity panel tab</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>Resume live from a selected sample</value></data>
   <data name="ShortcutStepSamples" xml:space="preserve"><value>Select the previous or next sample</value></data>
   <data name="ShortcutFirstSample" xml:space="preserve"><value>Jump to the earliest visible sample</value></data>
   <data name="ShortcutStepMarkers" xml:space="preserve"><value>Jump to the previous or next marker</value></data>
@@ -2464,4 +2462,14 @@ Restoring throttling also failed: {1}</value></data>
   <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>Go to the previous section</value></data>
   <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
   <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
+  <data name="StressLaunchFailed" xml:space="preserve"><value>The stress test could not start. Try again, or check the WinMon logs for details.</value></data>
+  <data name="CliNetworkUpdateRequired" xml:space="preserve"><value>Network service update required. Run: WinMon.Cli network install</value></data>
+  <data name="UsageResetTotals" xml:space="preserve"><value>Reset usage totals</value></data>
+  <data name="CpuTemperatureMonitoringRemoveTitle" xml:space="preserve"><value>Remove CPU sensor service</value></data>
+  <data name="ConfirmStopService" xml:space="preserve"><value>Stop {0}? This can interrupt applications using this service. Windows may request administrator approval.</value></data>
+  <data name="ConfirmRestartService" xml:space="preserve"><value>Restart {0}? This can interrupt applications using this service. Windows may request administrator approval.</value></data>
+  <data name="ServiceHostWorker" xml:space="preserve"><value>Host + 1 worker</value></data>
+  <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 crash · Latest: {0}</value></data>
+  <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>1 process needs administrator access</value></data>
+  <data name="MemoryModule" xml:space="preserve"><value>1 memory module</value></data>
 </root>

@@ -74,7 +74,7 @@ public partial class MainWindow
     private void ResetUsage()
     {
         if (SelectedSample is not null || UsageView.ArchiveDays > 0) return;
-        if (!MessageDialog.Confirm(this, Strings.UsageResetConfirm, Strings.UsageTab, Strings.UsageReset)) return;
+        if (!MessageDialog.Confirm(this, Strings.UsageResetConfirm, Strings.UsageResetTotals, Strings.UsageResetTotals)) return;
         Session.Usage.Reset(DateTimeOffset.Now);
         RefreshPresentation();
     }

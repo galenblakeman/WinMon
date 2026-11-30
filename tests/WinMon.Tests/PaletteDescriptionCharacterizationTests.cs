@@ -28,11 +28,11 @@ public sealed class PaletteDescriptionCharacterizationTests
     [TestCase("Classic", "Classic")]
     [TestCase("Ocean", "Ocean")]
     [TestCase("Colorblind", "Colorblind")]
-    [TestCase("High-Contrast & Inclusive", "High-Contrast")]
+    [TestCase("High-Contrast & Inclusive", "High contrast")]
     [TestCase("Sophisticated Pastel", "Sophisticated")]
     [TestCase("Vibrant Monochromatic Shift", "Vibrant")]
-    [TestCase("Warm Earth Tones", "Earth Tones")]
-    [TestCase("Cool Tech", "Cool Tech")]
+    [TestCase("Warm Earth Tones", "Earth tones")]
+    [TestCase("Cool Tech", "Cool tech")]
     [TestCase("Studio", "Studio")]
     [TestCase("Signal", "Signal")]
     [TestCase("Botanical", "Botanical")]
@@ -62,7 +62,7 @@ public sealed class PaletteDescriptionCharacterizationTests
         TestName = nameof(AliasesAndCaseInsensitiveWhitespaceNormalizeOnlyTheDescription) + "_MixedLegacy")]
     [TestCase(" \tNeOn\r\n", NeonDescription,
         TestName = nameof(AliasesAndCaseInsensitiveWhitespaceNormalizeOnlyTheDescription) + "_NeonWhitespace")]
-    [TestCase("\tHIGH-CONTRAST & INCLUSIVE\n", "High-Contrast",
+    [TestCase("\tHIGH-CONTRAST & INCLUSIVE\n", "High contrast",
         TestName = nameof(AliasesAndCaseInsensitiveWhitespaceNormalizeOnlyTheDescription) + "_LabelWhitespace")]
     public void AliasesAndCaseInsensitiveWhitespaceNormalizeOnlyTheDescription(string input, string expected)
     {

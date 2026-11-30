@@ -873,12 +873,14 @@ internal sealed class ServiceDisplayRow(string key) : INotifyPropertyChanged
     private static string DetailText(ServiceGroup group, ProcessUsage? process, ServiceObservation? service,
         bool header, bool workers)
     {
+        // shortcut: singular/plural key pairs give one/other forms only; Polish and Russian 2–4 counts need real plural rules.
         return process is not null ? Strings.Format(Strings.ServiceProcessPid, process.ProcessId) :
             header ? group.Shared
                 ? Strings.Format(Strings.SharedServiceCount, group.Services.Count)
                 : group.Services[0].Name + " · " +
                   (workers && group.Processes.Count > 1
-                      ? Strings.Format(Strings.ServiceHostWorkers, group.Processes.Count - 1)
+                      ? group.Processes.Count == 2 ? Strings.ServiceHostWorker
+                        : Strings.Format(Strings.ServiceHostWorkers, group.Processes.Count - 1)
                       : Strings.ServiceDedicatedHost) : service!.Name + " · " + Strings.IncludedInHostTotal;
     }
 

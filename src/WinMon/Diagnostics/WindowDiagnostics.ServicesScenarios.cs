@@ -233,7 +233,7 @@ internal sealed partial class WindowDiagnostics
             foreach (var confirmation in new[] { true, false })
             {
                 var message = confirmation
-                    ? Strings.Format(Strings.ConfirmServiceAction, Strings.StopService, "Example Service")
+                    ? Strings.Format(Strings.ConfirmStopService, "Example Service")
                     : Strings.TheClipboardIsUnavailableTryCopyAgain;
                 var dialog = new MessageDialog(confirmation ? Strings.Services : Strings.CopyDetails,
                     message, confirmation ? Strings.StopService : null) { Owner = fixture };

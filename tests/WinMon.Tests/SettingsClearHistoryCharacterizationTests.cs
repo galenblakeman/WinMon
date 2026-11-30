@@ -147,7 +147,8 @@ public sealed class SettingsClearHistoryCharacterizationTests
         Assert.That(_dialogs.Count(dialog => dialog.Text == Strings.ResourceTrendsClearError), Is.EqualTo(notices));
         foreach (var dialog in _dialogs)
         {
-            Assert.That(dialog.Title, Is.EqualTo(Strings.ResourceTrends));
+            Assert.That(dialog.Title, Is.EqualTo(dialog.Text == Strings.ClearResourceTrendsConfirm
+                ? Strings.ClearResourceTrends : Strings.ResourceTrends));
             Assert.That(dialog.DismissalDefault, Is.True);
             Assert.That(dialog.ConfirmDefault, Is.False);
             Assert.That(dialog.Labels, Is.EqualTo(dialog.Text == Strings.ClearResourceTrendsConfirm

@@ -49,10 +49,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             AssertResetUsageUnchanged(ui.Window.Session.Usage.Export(), before);
             Assert.That(ui.Window.UsageView.Rows.Items.Count, Is.EqualTo(populated ? 1 : 0));
-            Assert.That(dialog.Title, Is.EqualTo(Strings.UsageTab));
+            Assert.That(dialog.Title, Is.EqualTo(Strings.UsageResetTotals));
             Assert.That(ResetDescendants<TextBlock>(dialog.Content).Single().Text, Is.EqualTo(Strings.UsageResetConfirm));
             var buttons = ResetDescendants<Button>(dialog.Content).ToArray();
-            Assert.That(buttons.Select(button => button.Content), Is.EqualTo(new[] { Strings.UsageReset, Strings.Cancel }));
+            Assert.That(buttons.Select(button => button.Content), Is.EqualTo(new[] { Strings.UsageResetTotals, Strings.Cancel }));
             Assert.That(buttons[1].IsDefault && buttons[1].IsCancel, Is.True);
             Assert.That(buttons[0].IsDefault, Is.False);
             if (populated && choice == "confirm") CaptureResetConfirmation(dialog);

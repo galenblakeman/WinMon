@@ -873,7 +873,9 @@ internal partial class FlightRecorderWindow : Window
         var rows = _crashGroups.Select(group =>
         {
             var failure = CrashFailure(group);
-            var details = Strings.Format(Strings.FlightRecorderCrashDetails, group.Count, group.LastTime.ToLocalTime());
+            var details = group.Count == 1
+                ? Strings.Format(Strings.FlightRecorderCrashDetail, group.LastTime.ToLocalTime())
+                : Strings.Format(Strings.FlightRecorderCrashDetails, group.Count, group.LastTime.ToLocalTime());
             var summary = string.Join(" · ", group.Key.Application, failure, details);
             return new CrashRow(group, group.Key.Application, failure, details, summary, summary,
                 Strings.Format(Strings.FlightRecorderCrashCompactDetails, group.Count, group.LastTime.ToLocalTime()));

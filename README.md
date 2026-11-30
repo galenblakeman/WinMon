@@ -94,7 +94,7 @@ For an investigation within the dashboard:
 
 History defaults to **30 minutes**, with retention configurable up to **60 minutes**, subject to memory limits. If the monitor falls more than 120 samples behind, it keeps the newest pending samples and shows a gap for the ones it dropped. Capture mode reports the retained span and selected-moment availability for each activity view. Optional **Automatic captures** mark threshold events and save text reports while you are away, including app receive/send leaders when network traffic was recorded. A missing CPU reading still allows rules for available resource readings to fire. [Learn about history and captures](docs/USER-GUIDE.md#catch-the-spikeeven-after-it-passes).
 
-Open **Auto Captures → Automatic capture settings…** to configure rules for disk latency, specific executables, or Windows services. The **Built-in triggers** table uses the Preferences page background. Each scoped rule has its own threshold and duration. Automatic captures save a `.wmincident` beside each report with up to 30 seconds before and 15 seconds after the trigger. Use **History → Open incident…** to revisit it after the live recording rolls over or WinMon restarts.
+Open **Auto captures → Automatic capture settings…** to configure rules for disk latency, specific executables, or Windows services. The **Built-in triggers** table uses the Preferences page background. Each scoped rule has its own threshold and duration. Automatic captures save a `.wmincident` beside each report with up to 30 seconds before and 15 seconds after the trigger. Use **History → Open incident…** to revisit it after the live recording rolls over or WinMon restarts.
 
 For slowdowns that build over hours, choose **History → Longer trends**. The **Last 24 hours** and **Last 7 days** views show one-minute averages and mark brief peaks. Select a minute to see when its peak was recorded and open the exact detailed reading or find a saved automatic incident that contains it. Trends are saved locally across restarts, with gaps for sleep, closed-app time and unavailable readings. Preferences → History groups recent history and longer trends. Under Longer trends, you can stop recording or clear the archive.
 
@@ -116,7 +116,7 @@ With the hardware sensor service enabled, choose **Temperature** in the dashboar
 | **Connections** | See apps with TCP connections and UDP endpoints. The compact **Enable monitoring** banner opens **Preferences → Process traffic**. Optional monitoring adds per-app receive/send rates, history and observed byte totals. |
 | **Usage** | Find which apps consumed CPU time, I/O and GPU time during the session or a recorded period ending at the selected capture, including apps that have exited. |
 | **CSV export** | Save retained resource, process, service and connection observations, or session usage totals, for analysis. Chart-range exports follow elapsed time even if the system clock changes. Separate connection and process-traffic exports preserve endpoints, owners, observed bytes, rates and coverage flags. |
-| **Hardware and help** | Choose **Tools → Hardware Info** for hardware details or **Tools → Stress Test…** for standalone CPU and GPU workloads with live readings, optional temperature limits and a run summary. Choose **Help → About WinMon** for version and update information. Open **Help → WinMon Guide** or press **F1** for walkthroughs. |
+| **Hardware and help** | Choose **Tools → Hardware info** for hardware details or **Tools → Stress test…** for standalone CPU and GPU workloads with live readings, optional temperature limits and a run summary. Choose **Help → About WinMon** for version and update information. Open **Help → WinMon Guide** or press **F1** for walkthroughs. |
 
 [See feature examples](docs/example/README.md#investigate) · [Read the user guide](docs/USER-GUIDE.md)
 
@@ -124,7 +124,7 @@ The Activity pane has one Search field for Processes, Services, Connections, and
 
 Press **F7** to open History, **Ctrl+O** to open a saved incident, or **Ctrl+S** to save the selected incident in detailed History.
 
-Press **Ctrl+E** for Export CSV, **Ctrl+P** for Preferences, or **Ctrl+Shift+I** for Hardware Info in either view. Open **Help → Keyboard shortcuts** in Full view for a reference grouped by where each shortcut works. It shows the current global shortcut for showing or hiding WinMon and where to change it.
+Press **Ctrl+E** for Export CSV, **Ctrl+P** for Preferences, or **Ctrl+Shift+I** for Hardware info in either view. Open **Help → Keyboard shortcuts** in Full view for a reference grouped by where each shortcut works. It shows the current global shortcut for showing or hiding WinMon and where to change it.
 
 In Full view, drag the divider under the chart to resize the Activity pane. It can shrink to 200 device-independent pixels while expanded.
 
@@ -170,7 +170,7 @@ Choose **View → Compact view** to keep resource readings visible in a slim win
 
 ![WinMon Compact view with live CPU, memory, disk, network and GPU readings](docs/example/example_compact.png)
 
-Choose light, dark or additional appearances, independent chart palettes and seven gauge options, including None. Create a custom palette for the six resources and the Focus temperature trace. WinMon adjusts its colors for contrast. Use **Preview CPU Focus** in Theme & Charts to see the selected palette's temperature trace. Preview the selected gauge style in Gauges against the Preferences page background before you save. A Colorblind palette adds distinct line patterns. The interface is available in ten languages.
+Choose light, dark or additional appearances, independent chart palettes and seven gauge options, including None. Create a custom palette for the six resources and the Focus temperature trace. WinMon adjusts its colors for contrast. Use **Preview CPU Focus** in Theme and charts to see the selected palette's temperature trace. Preview the selected gauge style in Gauges against the Preferences page background before you save. A Colorblind palette adds distinct line patterns. The interface is available in ten languages.
 
 Resource readouts stay centered in their columns in full and compact views.
 
@@ -182,7 +182,7 @@ Drag the centered divider grip below the gauges down to reveal three detail rows
 
 **Daily and weekly Usage:** choose Session, Day or 7 days in the desktop Usage view, with an ending date in the archive's time zone. WinMon keeps up to 35 calendar days of locally recorded CPU, I/O and GPU totals across restarts. When the file reaches its size limit, WinMon keeps the newest complete days that fit. Copy and CSV export follow the chosen period. Only time observed while desktop WinMon runs is counted. When an executable path becomes available, new activity uses the path and earlier activity stays under the original name. Daily totals are stored beside settings in `usage-history.json`, independently of the recent-history setting. Archives rejected on load are preserved and live monitoring stays available.
 
-**Automatic capture settings:** In **Built-in triggers**, set resource thresholds such as **CPU · Temperature** or a threshold for **Any one process**. In **Apps & services**, select **Add rule** and enter an exact executable name, full path, or Windows service name. Set its CPU, private memory, or network threshold and duration, then select **Add to list** and **Save**. WinMon supports up to eight targets per app or service metric, each with its own cooldown timer. Shared service hosts remain unattributed, and network rules require working per-app monitoring. **Report options** holds the cooldown interval, report folder, and notifications.
+**Automatic capture settings:** In **Built-in triggers**, set resource thresholds such as **CPU · Temperature** or a threshold for **Any one process**. In **Apps and services**, select **Add rule** and enter an exact executable name, full path, or Windows service name. Set its CPU, private memory, or network threshold and duration, then select **Add to list** and **Save**. WinMon supports up to eight targets per app or service metric, each with its own cooldown timer. Shared service hosts remain unattributed, and network rules require working per-app monitoring. **Report options** holds the cooldown interval, report folder, and notifications.
 
 Right-click a process or a named service and select **Add auto capture rule** to open the editor with the target filled in. WinMon uses the executable path if available and the executable name otherwise. For services it uses the Windows service name.
 

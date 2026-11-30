@@ -410,6 +410,6 @@ public static class InteractiveMonitor
         state.NetworkStatus switch { NetworkTrafficState.Active => Strings.NetworkProcessMonitoringActive,
             NetworkTrafficState.Incomplete => Strings.NetworkProcessMonitoringIncomplete,
             NetworkTrafficState.Unavailable => Strings.CliNetworkSetupHint + " · " + Strings.NetworkProcessMonitoringUnavailable,
-            NetworkTrafficState.UpdateRequired => Strings.CliNetworkSetupHint + " · " + Strings.NetworkProcessMonitoringUpdateRequired,
+            NetworkTrafficState.UpdateRequired => Strings.CliNetworkUpdateRequired,
             _ => Strings.NetworkProcessMonitoringWarmingUp };
 }
