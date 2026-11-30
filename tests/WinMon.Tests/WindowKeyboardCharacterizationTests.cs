@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -355,6 +356,14 @@ public sealed class WindowKeyboardCharacterizationTests
         });
     }
 
+    [Test, Property(SetupMode, RoutingOnly)]
+    public void ChartViewButtonUsesThePauseAutomationNameWhenContentIsNull()
+    {
+        _window.ChartViewButton.Content = null;
+
+        Assert.That(AutomationProperties.GetName(_window.ChartViewButton), Is.EqualTo(Strings.PauseChartView));
+    }
+
     [Test]
     public void F8PausesAndResumesTheChartFromTheDashboard()
     {
@@ -372,6 +381,7 @@ public sealed class WindowKeyboardCharacterizationTests
             Assert.That(_window.Preferences.ChartPanelCollapsed, Is.False);
             Assert.That(_window.SelectedSample, Is.SameAs(sample));
             Assert.That(_window.ChartViewButton.ToolTip, Is.EqualTo("Resume live (F8)"));
+            Assert.That(AutomationProperties.GetName(_window.ChartViewButton), Is.EqualTo(Strings.ReturnToLive));
         });
 
         var resume = Input(Key.F8);
@@ -381,6 +391,7 @@ public sealed class WindowKeyboardCharacterizationTests
             Assert.That(resume.Handled, Is.True);
             Assert.That(_window.SelectedSample, Is.Null);
             Assert.That(_window.ChartViewButton.ToolTip, Is.EqualTo("Pause view (F8)"));
+            Assert.That(AutomationProperties.GetName(_window.ChartViewButton), Is.EqualTo(Strings.PauseChartView));
         });
     }
 

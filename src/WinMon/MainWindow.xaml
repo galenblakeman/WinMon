@@ -772,7 +772,8 @@
                                             BorderBrush="{DynamicResource Line}" Click="OnToggleChartView"
                                             FontSize="12" Style="{StaticResource TitleActionButton}"
                                             AutomationProperties.AcceleratorKey="F8"
-                                            AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}">
+                                            AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self},
+                                                TargetNullValue={x:Static resources:Strings.PauseChartView}}">
                                         <Button.ContentTemplate>
                                             <DataTemplate>
                                                 <Grid>
