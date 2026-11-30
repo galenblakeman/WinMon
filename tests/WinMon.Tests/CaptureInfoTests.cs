@@ -98,13 +98,11 @@ public sealed class CaptureInfoTests
             Assert.That(view.DisplayedRows, Has.Count.EqualTo(11));
             Assert.That(view.DisplayedRows.All(row => row.Detail.Contains(row.Process!.ImagePath, StringComparison.Ordinal)), Is.True);
             Assert.That(view.SelectedDetailsForFixture, Does.Contain(Strings.Format(Strings.CaptureConnectionLimit, 5, 5, 3)));
-            Assert.That(view.TopCount.IsEnabled, Is.False);
             Assert.That(view.DisplayedRows.Single(row => row.Process?.Identity == end.Owners[0].Identity).Pinned, Is.True,
                 "Pins remain identifiable while counting within the capture limit.");
         });
         view.Update(end.Connections, end.Owners, false, end.Network, true);
         Assert.That(view.DisplayedRows, Has.Count.EqualTo(12));
-        Assert.That(view.TopCount.IsEnabled, Is.True);
 
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Resources["RangeChip"] = new Style(typeof(RadioButton));
@@ -123,7 +121,7 @@ public sealed class CaptureInfoTests
             Assert.That(report.TopCount, Is.EqualTo(10));
         });
         processes.Update(frame with { Selected = null });
-        Assert.That(processes.ProcessCountSelector.SelectedItem, Is.EqualTo(TopCountChoices.Selection(0)));
+        Assert.That(processes.Rows.Count(row => row.Visibility == Visibility.Visible), Is.EqualTo(end.Owners.Count));
         Assert.That(processes.IndividualChip.IsChecked, Is.True);
         Assert.That(processes.Selection.Contains(end.Owners[0], false), Is.True,
             "Temporary Capture grouping must preserve the live selection.");

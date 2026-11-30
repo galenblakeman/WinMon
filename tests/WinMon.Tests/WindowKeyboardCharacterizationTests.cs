@@ -265,8 +265,43 @@ public sealed class WindowKeyboardCharacterizationTests
         }
     }
 
+    [Test]
+    public void ActivityTopSelectionIsSharedAcrossAllTabsAndSurvivesCapture()
+    {
+        _window.Show();
+        SelectTab("Services");
+        _window.ActivityTopSelector.SelectedValue = 20;
+        foreach (var tab in new[] { "Processes", "Services", "Connections", "Usage" })
+        {
+            SelectTab(tab);
+            Assert.That(_window.ActivityTopSelector.SelectedValue, Is.EqualTo(20), tab);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_window.Preferences.TopProcessCount, Is.EqualTo(20));
+            Assert.That(_window.ServiceView.TopServiceCount, Is.EqualTo(20));
+            Assert.That(_window.ConnectionView.Settings.TopCount, Is.EqualTo(20));
+            Assert.That(_window.UsageView.Settings.TopCount, Is.EqualTo(20));
+        });
+
+        _window.SelectedSample = Historical;
+        SelectTab("Connections");
+        Assert.That(_window.ActivityTopSelector.IsEnabled, Is.False);
+        Assert.That(_window.ActivityTopSelector.SelectedValue, Is.EqualTo(20));
+
+        SelectTab("Usage");
+        Assert.That(_window.ActivityTopSelector.IsEnabled, Is.True);
+        SelectTab("Processes");
+        Assert.That(_window.ActivityTopSelector.IsEnabled, Is.False);
+        _window.SelectedSample = null;
+        _window.RefreshVisiblePresentation();
+        Assert.That(_window.ActivityTopSelector.IsEnabled, Is.True);
+        Assert.That(_window.ActivityTopSelector.SelectedValue, Is.EqualTo(20));
+    }
+
     [TestCase(836), TestCase(1200), Category("Integration")]
-    public void ActivityTabsKeepSearchAboveRightAlignedStats(double width)
+    public void ActivityTabsKeepTopAndSearchAboveRightAlignedStats(double width)
     {
         _window.Width = width;
         _window.Show();
@@ -274,7 +309,7 @@ public sealed class WindowKeyboardCharacterizationTests
         [
             ("Processes", _window.Processes.ProcessRankingControls, _window.Processes.SystemCounts),
             ("Services", _window.ServiceView.RankingControls, _window.ServiceView.ServiceCounts),
-            ("Connections", _window.ConnectionView.TopCount, _window.ConnectionView.ConnectionCounts),
+            ("Connections", _window.ConnectionView.Rank, _window.ConnectionView.ConnectionCounts),
             ("Usage", _window.UsageView.RankingControls, _window.UsageView.UsageCounts)
         ];
 
@@ -283,13 +318,17 @@ public sealed class WindowKeyboardCharacterizationTests
             SelectTab(tab);
             _window.UpdateLayout();
             var header = Bounds(_window.ActivityHeader);
+            var top = Bounds(_window.ActivityTopSelector);
             var search = Bounds(_window.ActivitySearchBorder);
             var firstControl = Bounds(first);
             var summary = Bounds(stats);
+            var ranking = first as StackPanel ?? (StackPanel)first.Parent;
             Assert.Multiple(() =>
             {
+                Assert.That(ranking.Children.OfType<TextBlock>().First().Text, Is.EqualTo("Sort by"), tab);
                 Assert.That(stats.IsVisible, Is.True, tab);
-                Assert.That(search.Left, Is.GreaterThan(Bounds(_window.UsageTab).Right), tab);
+                Assert.That(top.Left, Is.GreaterThanOrEqualTo(Bounds(_window.UsageTab).Right), tab);
+                Assert.That(search.Left - top.Right, Is.InRange(0, 10), tab);
                 Assert.That(Bounds(_window.ActivityPanelToggle).Left - search.Right, Is.InRange(0, 10), tab);
                 Assert.That(firstControl.Top, Is.GreaterThanOrEqualTo(header.Bottom), tab);
                 Assert.That(summary.Top, Is.GreaterThanOrEqualTo(firstControl.Top), tab);
@@ -530,21 +569,20 @@ public sealed class WindowKeyboardCharacterizationTests
     }
 
     [Test]
-    public void ProcessDropdownsPreventEscapeFromLeavingHistoryOnEveryTab(
-        [Values("ProcessCountSelector", "ProcessSortSelector")] string selector,
+    public void ProcessSortDropdownPreventsEscapeFromLeavingHistoryOnEveryTab(
         [Values("Processes", "Services", "Usage", "Connections")] string tab)
     {
         _window.Show();
         _window.UpdateLayout();
-        // Realize process selectors before switching tabs; WPF defers opening an unloaded selector.
+        // Realize the selector before switching tabs; WPF defers opening an unloaded selector.
         SelectTab(tab);
-        var dropdown = (ComboBox)_window.Processes.FindName(selector);
+        var dropdown = _window.Processes.ProcessSortSelector;
         dropdown.IsDropDownOpen = true;
         _window.SelectedSample = Historical;
         var input = Input(Key.Escape);
         try
         {
-            Assert.That(_window.Processes.HasOpenDropDown, Is.True);
+            Assert.That(dropdown.IsDropDownOpen, Is.True);
             _window.RaiseEvent(input);
             Assert.Multiple(() =>
             {
@@ -556,9 +594,29 @@ public sealed class WindowKeyboardCharacterizationTests
         finally { dropdown.IsDropDownOpen = false; }
     }
 
+    [TestCase("Services"), TestCase("Usage")]
+    public void SharedTopDropdownHandlesEscapeBeforeLeavingCapture(string tab)
+    {
+        SelectTab(tab);
+        _window.Show();
+        _window.UpdateLayout();
+        _window.SelectedSample = Historical;
+        var dropdown = _window.ActivityTopSelector;
+        dropdown.IsDropDownOpen = true;
+        try
+        {
+            Assert.That(dropdown.IsDropDownOpen, Is.True);
+            var input = Input(Key.Escape);
+            _window.RaiseEvent(input);
+            Assert.That(input.Handled, Is.False);
+            Assert.That(_window.SelectedSample, Is.SameAs(Historical));
+        }
+        finally { dropdown.IsDropDownOpen = false; }
+    }
+
     [Test]
     public void ConnectionsDropdownsPreventEscapeFromLeavingConnectionsHistory(
-        [Values("TopCount", "Rank", "TrafficPeriod")] string selector)
+        [Values("Rank", "TrafficPeriod")] string selector)
     {
         SelectTab("Connections");
         _window.Show();

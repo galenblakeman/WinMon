@@ -15,6 +15,8 @@ public static partial class Strings
     public static string Actions => Get(nameof(Actions));
     public static string ActivityActive => Get(nameof(ActivityActive));
     public static string ActivitySearch => Get(nameof(ActivitySearch));
+    public static string ActivityTopCount => Get(nameof(ActivityTopCount));
+    public static string ActivityTopCountFormat => Get(nameof(ActivityTopCountFormat));
     public static string ActivityTotal => Get(nameof(ActivityTotal));
     public static string AdapterUtilizationOfTheBusiestEngineAcrossAvailableGPUs => Get(nameof(AdapterUtilizationOfTheBusiestEngineAcrossAvailableGPUs));
     public static string AdditionalCPUSpecificationsUnavailableFromWindows => Get(nameof(AdditionalCPUSpecificationsUnavailableFromWindows));

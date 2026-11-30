@@ -277,11 +277,11 @@ public sealed class ConnectionsViewTests
         });
         view.Update(Frame(Tcp), [Owner], false);
         Assert.That(view.Rank.SelectedIndex, Is.EqualTo((int)ConnectionSort.Tcp));
-        view.TopCount.SelectedItem = 20;
+        view.SetTopCount(20);
         Assert.That(view.Settings.Sort, Is.EqualTo(ConnectionSort.Send));
         view.Rank.SelectedIndex = 0;
         Assert.That(view.Rank.SelectedIndex, Is.EqualTo((int)ConnectionSort.Tcp));
-        Assert.That(changes, Is.EqualTo(1));
+        Assert.That(changes, Is.Zero);
     }
 
     [Test]

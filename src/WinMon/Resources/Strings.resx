@@ -995,6 +995,8 @@ Active time and read/write throughput.</value>
   <data name="ThisShortcutCouldNotBeRegisteredChooseAnother" xml:space="preserve">
     <value>This shortcut could not be registered. Choose another.</value>
   </data>
+  <data name="ActivityTopCount" xml:space="preserve"><value>Activity list limit</value></data>
+  <data name="ActivityTopCountFormat" xml:space="preserve"><value>Top {0}</value></data>
   <data name="Top" xml:space="preserve">
     <value>Top</value>
   </data>

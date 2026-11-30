@@ -120,7 +120,7 @@ With the hardware sensor service enabled, choose **Temperature** in the dashboar
 
 [See feature examples](docs/example/README.md#investigate) · [Read the user guide](docs/USER-GUIDE.md)
 
-The Activity pane has one Search field for Processes, Services, Connections, and Usage. The query carries across tabs. Each tab has its own Top count, sort, and filters on the left below the tabs, with its stats on the right. Processes, Connections, and Usage offer **App Only**. Hover over the checkbox for the window detection criteria. Press **Ctrl+F** to focus Search and **Esc** to clear it while focused. Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to cycle Activity tabs.
+The Activity pane shares one **Top** dropdown and one **Search** field across Processes, Services, Connections, and Usage. The dropdown sits immediately left of Search and offers 5, 10, 15, 20, 50, or All. Each tab has its own **Sort by** control and filters below the tabs, with its stats on the right. Processes, Connections, and Usage offer **App Only**. Hover over the checkbox for the window detection criteria. Press **Ctrl+F** to focus Search and **Esc** to clear it while focused. Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to cycle Activity tabs.
 
 Each Activity tab keeps its toolbar controls on one row. When space runs short, the summary on the right is shortened. Hover over it for the full values.
 

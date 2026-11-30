@@ -995,6 +995,8 @@ Aktive Zeit und Lese-/Schreibdurchsatz.</value>
   <data name="ThisShortcutCouldNotBeRegisteredChooseAnother" xml:space="preserve">
     <value>Dieses Kürzel konnte nicht registriert werden. Wählen Sie ein anderes.</value>
   </data>
+  <data name="ActivityTopCount" xml:space="preserve"><value>Eintragslimit für Aktivität</value></data>
+  <data name="ActivityTopCountFormat" xml:space="preserve"><value>Top {0}</value></data>
   <data name="Top" xml:space="preserve">
     <value>Top</value>
   </data>

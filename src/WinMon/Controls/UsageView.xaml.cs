@@ -169,9 +169,11 @@ public partial class UsageView
         RefreshRows();
     }
 
-    /// <summary>The list choices as the controls show them.</summary>
+    internal int TopLimit { get; set; } = 20;
+
+    /// <summary>The current list choices.</summary>
     internal UsageListSettings Settings => new(
-        TopCountChoices.TryGetCount(TopCount.SelectedItem, out var count) ? count : 20,
+        TopLimit,
         (UsageSort)Math.Clamp(Sort.SelectedIndex, 0, 4), AppsOnly.IsChecked == true);
 
     /// <summary>Show saved list choices without raising <see cref="SettingsChanged"/>.</summary>
@@ -190,6 +192,7 @@ public partial class UsageView
     }
 
     internal event Action<string>? SearchRequested;
+    internal event Action? ShowAllRequested;
 
     private void ApplyNavigationSearch(string query)
     {
@@ -207,7 +210,8 @@ public partial class UsageView
         var row = _rows.FirstOrDefault(row => ProcessIdentityPolicy.Windows.Comparer.Equals(row.Key, app.Key));
         if (row is null)
         {
-            TopCount.SelectedItem = TopCountChoices.Selection(0);
+            if (ShowAllRequested is { } request) request();
+            else TopLimit = 0;
             RefreshRows();
             row = _rows.FirstOrDefault(row => ProcessIdentityPolicy.Windows.Comparer.Equals(row.Key, app.Key));
         }
@@ -246,10 +250,7 @@ public partial class UsageView
 
     private void RefreshLabels(UsageListSettings settings)
     {
-        TopCount.ItemsSource = TopCountChoices.Items;
-        TopCount.SelectedItem = TopCountChoices.Selection(TopCountChoices.IsSupported(settings.TopCount)
-            ? settings.TopCount
-            : 20);
+        TopLimit = TopCountChoices.IsSupported(settings.TopCount) ? settings.TopCount : 20;
         Sort.ItemsSource = new[]
             { Strings.UsageCpuTime, Strings.IO, Strings.UsageGpuTime, Strings.ProcessesTab, Strings.UsageLastActive };
         Sort.SelectedIndex = Math.Clamp((int)settings.Sort, 0, 4);

@@ -146,9 +146,10 @@ public partial class MainWindow
             BuildChartSelectors();
             ApplyActionsHidden();
             Processes.Load(ProcessListSettings.From(_preferences), _preferences.PinnedProcesses);
-            ServiceView.TopServiceCount = _preferences.TopServiceCount;
+            ApplyActivityTopCount(_preferences.TopProcessCount);
             ServiceView.RestoreFilters(_preferences.ServiceSortColumn, _preferences.ServiceStatusFilter,
                 _preferences.ServiceIncludeWorkers);
+            _preferences = _preferences with { ServiceSortColumn = ServiceView.SortColumn };
             ServiceView.RestorePins(_preferences.PinnedServices);
             ServiceView.PinnedOnly = _preferences.ServicePinnedOnly;
             UsageView.Load(UsageSettings(_preferences));
@@ -933,6 +934,7 @@ public partial class MainWindow
             _lastSettingsSection = dialog.Section;
             if (saved != true || dialog.Result is not { } result || IsClosing) return;
             SettingsMenuItem.IsEnabled = false;
+            UpdateActivityTopAvailability();
             Processes.RankingEnabled = false;
             _settingsWriteTask = ApplyPreferencesAsync(result, dialog.ResetChartPreferencesRequested);
             await _settingsWriteTask;
@@ -954,6 +956,7 @@ public partial class MainWindow
                 await RestoreNetworkMonitoringPreferenceAsync();
                 await RestoreCpuTemperatureMonitoringPreferenceAsync();
                 SettingsMenuItem.IsEnabled = true;
+                UpdateActivityTopAvailability();
                 Processes.RankingEnabled = true;
                 if (_hotkey is { Current: null }) ApplyShortcut();
             }
@@ -1004,6 +1007,7 @@ public partial class MainWindow
     internal void ApplyLanguage()
     {
         AppLanguages.Apply(_preferences.Language);
+        BuildActivityTopChoices();
         Processes.ApplyLanguage(ProcessListSettings.From(_preferences));
         UpdatePinButton();
         BuildRangeChips();
@@ -1139,7 +1143,7 @@ public partial class MainWindow
             return;
         }
 
-        if (e.Key != Key.Escape || SelectedSample is null || Processes.HasOpenDropDown ||
+        if (e.Key != Key.Escape || SelectedSample is null || ActivityTopSelector.IsDropDownOpen || Processes.HasOpenDropDown ||
             (ConnectionsTab.IsChecked == true && ConnectionView.HasOpenDropDown)) return;
         ReturnToLive();
         e.Handled = true;

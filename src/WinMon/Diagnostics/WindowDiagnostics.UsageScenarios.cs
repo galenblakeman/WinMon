@@ -14,6 +14,7 @@ internal sealed partial class WindowDiagnostics
         string output, CancellationToken cancellationToken)
     {
         fixture.Show();
+        fixture.ActivityTopSelector.SelectedValue = 20;
         var processTarget = fixture.Session.LatestFull!.Processes.First(process => process.AppName == "Google Chrome");
         fixture.Processes.ShowGroup(processTarget);
         fixture.RefreshVisiblePresentation();
@@ -170,7 +171,7 @@ internal sealed partial class WindowDiagnostics
                     cancellationToken);
 
                 FrameworkElement[] controls =
-                    [view.TopCount, view.Sort, view.AppsOnly, view.CopyUsage, view.ResetUsage, view.ArchiveScope, view.ArchiveDateHost];
+                    [view.Sort, view.AppsOnly, view.CopyUsage, view.ResetUsage, view.ArchiveScope, view.ArchiveDateHost];
                 var bounds = controls.Select(control =>
                     control.TransformToAncestor(view).TransformBounds(new Rect(control.RenderSize))).ToArray();
                 var center = bounds[0].Top + bounds[0].Height / 2;

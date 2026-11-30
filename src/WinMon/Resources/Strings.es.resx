@@ -995,6 +995,8 @@ Tiempo activo y velocidad de lectura y escritura.</value>
   <data name="ThisShortcutCouldNotBeRegisteredChooseAnother" xml:space="preserve">
     <value>No se ha podido registrar este atajo. Elige otro.</value>
   </data>
+  <data name="ActivityTopCount" xml:space="preserve"><value>Límite de elementos de actividad</value></data>
+  <data name="ActivityTopCountFormat" xml:space="preserve"><value>Top {0}</value></data>
   <data name="Top" xml:space="preserve">
     <value>Top</value>
   </data>

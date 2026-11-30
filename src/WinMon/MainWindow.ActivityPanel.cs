@@ -10,6 +10,62 @@ namespace WinMon;
 
 public partial class MainWindow
 {
+    private void InitializeActivityToolbar()
+    {
+        BuildActivityTopChoices();
+        ApplyActivityTopCount(_preferences.TopProcessCount);
+        ActivityTopSelector.SelectionChanged += OnActivityTopChanged;
+        ActivityTopSelector.GotKeyboardFocus += (_, _) => SetActivityPanelCollapsed(false);
+        UsageView.ShowAllRequested += ShowAllActivityRows;
+        ConnectionView.ShowAllRequested += ShowAllActivityRows;
+        InitializeActivitySearch();
+    }
+
+    private void BuildActivityTopChoices()
+    {
+        ActivityTopSelector.ItemsSource = TopCountChoices.Counts.Select(count => new ComboBoxItem
+        {
+            Tag = count,
+            Content = count == 0 ? Strings.AllEntries : Strings.Format(Strings.ActivityTopCountFormat, count)
+        }).ToArray();
+        ActivityTopSelector.SelectedValue = _preferences.TopProcessCount;
+    }
+
+    private void OnActivityTopChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ActivityTopSelector.SelectedValue is not int count || count == _preferences.TopProcessCount || IsClosing)
+            return;
+        ApplyActivityTopCount(count);
+        Processes.ProcessScroll.ScrollToTop();
+        RefreshPresentation();
+    }
+
+    private void ShowAllActivityRows()
+    {
+        if (ActivityTopSelector.IsEnabled) ActivityTopSelector.SelectedValue = 0;
+    }
+
+    private void ApplyActivityTopCount(int count)
+    {
+        // Keep legacy serialized fields aligned. Older profiles start from the Processes count.
+        _preferences = _preferences with
+        {
+            TopProcessCount = count, TopServiceCount = count, TopConnectionCount = count, TopUsageCount = count
+        };
+        ActivityTopSelector.SelectedValue = count;
+        ServiceView.TopServiceCount = count;
+        ConnectionView.SetTopCount(count);
+        UsageView.TopLimit = count;
+    }
+
+    private void UpdateActivityTopAvailability()
+    {
+        // Processes and Connections use a fixed limit in Capture. Services and Usage still use the shared choice.
+        var fixedCaptureLimit = SelectedSample is not null &&
+                                (ProcessesTab.IsChecked == true || ConnectionsTab.IsChecked == true);
+        ActivityTopSelector.IsEnabled = !fixedCaptureLimit && SettingsMenuItem.IsEnabled;
+    }
+
     private void InitializeActivitySearch()
     {
         Processes.SearchRequested += SetActivitySearch;
@@ -158,7 +214,7 @@ public partial class MainWindow
         if (_preferences.ActivityPanelCollapsed == collapsed) return;
         if (collapsed) RememberActivityPanelSize();
         var moveFocus = collapsed && (ActivityBody.IsKeyboardFocusWithin || ActivitySearchBorder.IsKeyboardFocusWithin ||
-                                      ChartProcessDivider.IsKeyboardFocusWithin);
+                                      ActivityTopSelector.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin);
         _preferences = _preferences with { ActivityPanelCollapsed = collapsed };
         ApplyActivityPanel();
         if (moveFocus) ActivityPanelToggle.Focus();

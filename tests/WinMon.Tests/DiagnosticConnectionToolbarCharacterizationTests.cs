@@ -36,14 +36,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             fixture.Flush();
             Assert.That(fixture.View.Rank.ActualWidth, Is.EqualTo(value).Within(1e-8));
         }
-        else if (rule == "left") fixture.Place(fixture.View.TopCount, value, 0);
+        else if (rule == "left") fixture.Place(fixture.View.Rank, value, 0);
         else if (rule == "right") fixture.Place(fixture.View.TrafficPeriod,
             fixture.View.ActualWidth + value - fixture.View.TrafficPeriod.ActualWidth, 0);
         else
         {
-            fixture.Place(fixture.View.Rank, 180, value);
-            var center = fixture.Bounds(fixture.View.TopCount).Top + fixture.View.TopCount.ActualHeight / 2;
-            var moved = fixture.Bounds(fixture.View.Rank);
+            var center = fixture.Bounds(fixture.View.Rank).Top + fixture.View.Rank.ActualHeight / 2;
+            fixture.Place(fixture.View.AppsOnly, 180, value);
+            var moved = fixture.Bounds(fixture.View.AppsOnly);
             Assert.That(moved.Top + moved.Height / 2 - center, Is.EqualTo(value).Within(1e-8));
         }
         fixture.Verify(rejected ? ConnectionRowFailure : null);
@@ -139,7 +139,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.PlacePin(0, 0);
         fixture.View.AppsOnly.FontSize = 13;
         if (stage != "order") fixture.Window.ConnectionView.ConnectionVolumeValue.Text = "owned\ninvalid";
-        if (stage == "row") fixture.Place(fixture.View.TopCount, -1, 0);
+        if (stage == "row") fixture.Place(fixture.View.Rank, -1, 0);
         fixture.Flush();
         fixture.Verify(stage == "row" ? ConnectionRowFailure : stage == "totals" ? ConnectionTotalsFailure : ConnectionOrderFailure);
     }
@@ -159,7 +159,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             _ui = new UpdateUi(directory, true);
             try
             {
-                Controls = [View.TopCount, View.Rank, View.AppsOnly, View.PinnedOnly, View.TrafficPeriod];
+                Controls = [View.Rank, View.AppsOnly, View.PinnedOnly, View.TrafficPeriod];
                 foreach (var control in Controls)
                 {
                     Detach(control);

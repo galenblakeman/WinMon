@@ -995,6 +995,8 @@ Windows에서 모듈 세부 정보를 가져올 수 없습니다.</value>
   <data name="ThisShortcutCouldNotBeRegisteredChooseAnother" xml:space="preserve">
     <value>이 단축키를 등록할 수 없습니다. 다른 단축키를 선택하세요.</value>
   </data>
+  <data name="ActivityTopCount" xml:space="preserve"><value>활동 목록 표시 개수</value></data>
+  <data name="ActivityTopCountFormat" xml:space="preserve"><value>상위 {0}개</value></data>
   <data name="Top" xml:space="preserve">
     <value>상위</value>
   </data>

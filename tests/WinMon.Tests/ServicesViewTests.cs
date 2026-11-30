@@ -182,9 +182,7 @@ public sealed class ServicesViewTests
         view.Update(frame, [frame], false);
         var rows = (ListBox)view.FindName("Rows");
         Assert.That(rows.Items.Count, Is.EqualTo(20));
-        var counts = new List<int>();
-        view.TopServiceCountChanged += counts.Add;
-        ((ComboBox)view.FindName("TopCount")).SelectedItem = TopCountChoices.All;
+        view.TopServiceCount = 0;
         Assert.That(rows.Items.Count, Is.EqualTo(75));
         Assert.That(((ServiceDisplayRow)rows.Items[0]).Service?.Name, Is.EqualTo("s75"));
         ((ComboBox)view.FindName("StatusFilter")).SelectedIndex = 2;
@@ -193,7 +191,6 @@ public sealed class ServicesViewTests
         Assert.That(rows.Items.Count, Is.EqualTo(75));
         view.TopServiceCount = 5;
         Assert.That(rows.Items.Count, Is.EqualTo(5));
-        Assert.That(counts, Is.EqualTo(new[] { 0, 5 }));
     }
 
     [Test]
@@ -299,7 +296,7 @@ public sealed class ServicesViewTests
         var sort = (ComboBox)view.FindName("Sort");
         var rows = (ListBox)view.FindName("Rows");
         Assert.That(sort.Items.Count, Is.EqualTo(3));
-        ((ComboBox)view.FindName("TopCount")).SelectedItem = TopCountChoices.All;
+        view.TopServiceCount = 0;
         Assert.That(sort.Items.Cast<string>().Last(), Is.EqualTo(Strings.ServiceName));
         sort.SelectedIndex = 3;
         Assert.That(rows.Items.Cast<ServiceDisplayRow>().Select(r => r.Service?.Name),
@@ -408,7 +405,7 @@ public sealed class ServicesViewTests
     public void ActionBar_KeepsOffRankService_AndUsesFreshStatusAndHostForActions()
     {
         var view = new ServicesView();
-        ((ComboBox)view.FindName("TopCount")).SelectedItem = 5;
+        view.TopServiceCount = 5;
         var first = SelectionFrame(1, 80);
         view.Update(first, [first], false);
         var rows = (ListBox)view.FindName("Rows");
@@ -461,7 +458,7 @@ public sealed class ServicesViewTests
     public void OffRankSelection_DisablesDuringHistoryAndUnavailableData_AndRestoresVisibleSelection()
     {
         var view = new ServicesView();
-        ((ComboBox)view.FindName("TopCount")).SelectedItem = 5;
+        view.TopServiceCount = 5;
         var first = SelectionFrame(1, 80);
         view.Update(first, [first], false);
         var rows = (ListBox)view.FindName("Rows");
@@ -482,7 +479,7 @@ public sealed class ServicesViewTests
         ((Button)view.FindName("Stop")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.That(actions, Is.Zero);
         view.SetBusy(false);
-        ((ComboBox)view.FindName("TopCount")).SelectedItem = 20;
+        view.TopServiceCount = 20;
         Assert.That(((ServiceDisplayRow)rows.SelectedItem).Service?.Name, Is.EqualTo("agent"));
         rows.SelectedItem = rows.Items.Cast<ServiceDisplayRow>().First(r => r.Service?.Name == "other20");
         Assert.That(((TextBlock)view.FindName("Summary")).Text, Is.EqualTo("Other 20"));
@@ -495,7 +492,7 @@ public sealed class ServicesViewTests
     public void SharedServiceSelection_SurvivesOffRankHost_AndTargetsOnlyTheSelectedService()
     {
         var view = new ServicesView();
-        ((ComboBox)view.FindName("TopCount")).SelectedItem = 5;
+        view.TopServiceCount = 5;
         var first = Shared(SelectionFrame(1, 80));
         view.Update(first, [first], false);
         view.ExpandGroup(first.Groups[0].Key);
@@ -571,13 +568,12 @@ public sealed class ServicesViewTests
         var view = new ServicesView();
         view.Update(frame, [frame], false);
         var rows = (ListBox)view.FindName("Rows");
-        var count = (ComboBox)view.FindName("TopCount");
-        Assert.That(count.SelectedItem, Is.EqualTo(20));
+        Assert.That(view.TopServiceCount, Is.EqualTo(20));
         Assert.That(rows.Items.Count, Is.EqualTo(20));
         Assert.That(rows.Items.Cast<ServiceDisplayRow>().Last().Group.Host!.ProcessId, Is.EqualTo(8));
         view.ExpandGroup("host:27:100");
         Assert.That(rows.Items.Count, Is.EqualTo(22), "Two child processes do not consume the host limit.");
-        count.SelectedItem = 5;
+        view.TopServiceCount = 5;
         Assert.That(rows.Items.Count, Is.EqualTo(7));
         view.SearchText = "s1";
         Assert.That(rows.Items.Cast<ServiceDisplayRow>().All(r => r.Group.Services[0].Name.StartsWith("s1")), Is.True);
@@ -586,7 +582,7 @@ public sealed class ServicesViewTests
         Assert.That(((ServiceDisplayRow)rows.Items[0]).Group.Services[0].Name, Is.EqualTo("s1"));
         view.SearchText = string.Empty;
         ((ComboBox)view.FindName("StatusFilter")).SelectedIndex = 0;
-        count.SelectedItem = 50;
+        view.TopServiceCount = 50;
         Assert.That(rows.Items.Count, Is.EqualTo(29));
     }
 

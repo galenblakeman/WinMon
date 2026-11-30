@@ -995,6 +995,8 @@ Temps d’activité et débit de lecture/écriture.</value>
   <data name="ThisShortcutCouldNotBeRegisteredChooseAnother" xml:space="preserve">
     <value>Impossible d’enregistrer ce raccourci. Choisissez-en un autre.</value>
   </data>
+  <data name="ActivityTopCount" xml:space="preserve"><value>Limite des éléments d’activité</value></data>
+  <data name="ActivityTopCountFormat" xml:space="preserve"><value>Top {0}</value></data>
   <data name="Top" xml:space="preserve">
     <value>Top</value>
   </data>

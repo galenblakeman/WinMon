@@ -40,23 +40,7 @@
                             VerticalAlignment="Center"
                             FontSize="13"
                             FontWeight="SemiBold"
-                            Text="{Binding [Top], Source={x:Static r:Strings.Text}}" />
-                        <ComboBox
-                            x:Name="TopCount"
-                            MinWidth="60"
-                            MinHeight="28"
-                            Margin="6,0"
-                            Padding="6,3,24,3"
-                            AutomationProperties.Name="{Binding [NumberOfTopServices], Source={x:Static r:Strings.Text}}"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            SelectionChanged="OnTopCountChanged"
-                            ToolTip="{Binding [NumberOfTopServices], Source={x:Static r:Strings.Text}}" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            Text="{Binding [ServicesBy], Source={x:Static r:Strings.Text}}" />
+                            Text="{Binding [ServiceSort], Source={x:Static r:Strings.Text}}" />
                         <ComboBox
                             x:Name="Sort"
                             MinWidth="90"

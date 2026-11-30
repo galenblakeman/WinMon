@@ -995,6 +995,8 @@ Windows からモジュールの詳細を取得できません。</value>
   <data name="ThisShortcutCouldNotBeRegisteredChooseAnother" xml:space="preserve">
     <value>このショートカットを登録できませんでした。別の組み合わせを選んでください。</value>
   </data>
+  <data name="ActivityTopCount" xml:space="preserve"><value>アクティビティの表示件数</value></data>
+  <data name="ActivityTopCountFormat" xml:space="preserve"><value>上位{0}件</value></data>
   <data name="Top" xml:space="preserve">
     <value>上位</value>
   </data>

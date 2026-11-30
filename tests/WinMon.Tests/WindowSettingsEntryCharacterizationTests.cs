@@ -145,7 +145,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     private static string SettingsEntryPath(string root) => Path.Combine(root, "settings.json");
     private static (bool, bool, bool) SettingsEntryControls(UpdateUi ui) => (ui.Window.SettingsMenuItem.IsEnabled,
-        ui.Window.Processes.ProcessCountSelector.IsEnabled, ui.Window.Processes.ProcessSortSelector.IsEnabled);
+        ui.Window.ActivityTopSelector.IsEnabled, ui.Window.Processes.ProcessSortSelector.IsEnabled);
 
     [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
     public void WindowSettingsEntryClosingGuardDoesNotOpenADialogOrChangeDisabledControls()

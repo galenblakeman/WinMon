@@ -57,7 +57,6 @@ public partial class ServicesView
     internal event Action<string, string>? PropertiesRequested;
     internal event Action<string>? CaptureRuleRequested;
     internal event Action<string>? CopyRequested;
-    internal event Action<int>? TopServiceCountChanged;
     internal event Action? FiltersChanged;
 
     internal int SortColumn => Sort.SelectedIndex;
@@ -134,20 +133,25 @@ public partial class ServicesView
         PinnedOnlyChanged?.Invoke(PinnedOnly);
     }
 
+    private int _topServiceCount = 20;
+
     internal int TopServiceCount
     {
-        get => TopCountChoices.TryGetCount(TopCount.SelectedItem, out var count) ? count : 20;
-        set => TopCount.SelectedItem = TopCountChoices.Selection(TopCountChoices.IsSupported(value) ? value : 20);
-    }
-
-    private void OnTopCountChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!_ready) return;
-        var sort = SortColumn;
-        RefreshSortChoices();
-        TopServiceCountChanged?.Invoke(TopServiceCount);
-        if (sort != SortColumn) FiltersChanged?.Invoke();
-        RefreshRows();
+        get => _topServiceCount;
+        set
+        {
+            var count = TopCountChoices.IsSupported(value) ? value : 20;
+            if (_topServiceCount == count) return;
+            var includeNameSort = _topServiceCount == 0 || count == 0;
+            _topServiceCount = count;
+            if (includeNameSort)
+            {
+                var sort = SortColumn;
+                RefreshSortChoices();
+                if (sort != SortColumn) FiltersChanged?.Invoke();
+            }
+            RefreshRows();
+        }
     }
 
     internal event Action<ServiceObservation, ProcessUsage?, string>? ActionRequested;
@@ -164,8 +168,6 @@ public partial class ServicesView
 
         Rows.ItemsSource = _rows;
         Rows.ContextMenu = new ContextMenu();
-        TopCount.ItemsSource = TopCountChoices.Items;
-        TopCount.SelectedItem = 20;
         RefreshLabels();
         _ready = true;
         Strings.Text.PropertyChanged += OnLanguageChanged;
@@ -208,13 +210,10 @@ public partial class ServicesView
 
     private void RefreshLabels()
     {
-        var topCount = TopServiceCount;
         var status = StatusFilter.SelectedIndex;
         var sort = Sort.SelectedIndex;
         var ready = _ready;
         _ready = false;
-        TopCount.ItemsSource = TopCountChoices.Items;
-        TopServiceCount = topCount;
         StatusFilter.ItemsSource = new[] { Strings.AllServiceStatuses, Strings.ServiceRunning, Strings.ServiceStopped };
         StatusFilter.SelectedIndex = Math.Max(0, status);
         Sort.ItemsSource = SortChoices();

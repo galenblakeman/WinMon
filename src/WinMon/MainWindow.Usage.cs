@@ -14,7 +14,7 @@ public partial class MainWindow
         UsageView.PeriodChanged += RefreshPresentation;
         UsageView.SettingsChanged += settings => _preferences = _preferences with
         {
-            TopUsageCount = settings.TopCount, UsageSortColumn = (int)settings.Sort, UsageAppsOnly = settings.AppsOnly
+            UsageSortColumn = (int)settings.Sort, UsageAppsOnly = settings.AppsOnly
         };
         UsageView.CopyRequested += CopyProcessDetails;
         UsageView.PropertiesRequested += (name, details) =>
@@ -26,7 +26,7 @@ public partial class MainWindow
 
     private static UsageListSettings UsageSettings(MonitorPreferences preferences)
     {
-        return new UsageListSettings(preferences.TopUsageCount, (UsageSort)preferences.UsageSortColumn,
+        return new UsageListSettings(preferences.TopProcessCount, (UsageSort)preferences.UsageSortColumn,
             preferences.UsageAppsOnly);
     }
 

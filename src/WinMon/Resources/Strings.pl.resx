@@ -995,6 +995,8 @@ Czas aktywności i szybkość odczytu/zapisu.</value>
   <data name="ThisShortcutCouldNotBeRegisteredChooseAnother" xml:space="preserve">
     <value>Nie udało się zarejestrować tego skrótu. Wybierz inny.</value>
   </data>
+  <data name="ActivityTopCount" xml:space="preserve"><value>Limit pozycji aktywności</value></data>
+  <data name="ActivityTopCountFormat" xml:space="preserve"><value>Top {0}</value></data>
   <data name="Top" xml:space="preserve">
     <value>Top</value>
   </data>

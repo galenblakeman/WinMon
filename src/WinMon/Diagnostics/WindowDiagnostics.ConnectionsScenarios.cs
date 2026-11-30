@@ -388,7 +388,7 @@ internal sealed partial class WindowDiagnostics
         var view = fixture.ConnectionView;
         FrameworkElement[] controls =
         [
-            view.TopCount, view.Rank,
+            view.Rank,
             view.AppsOnly, view.PinnedOnly, view.TrafficPeriod
         ];
         var bounds = controls.Select(control => control.TransformToAncestor(view)
@@ -399,7 +399,7 @@ internal sealed partial class WindowDiagnostics
             "Connections controls must fit on a single row at minimum width.");
         RequireConnectionsScenario(!fixture.ConnectionView.ConnectionVolumeValue.Text.Contains('\n'), "Activity totals must stay on one line.");
         RequireConnectionsScenario(
-            bounds[2].Right <= bounds[3].Left && bounds[3].Right <= bounds[4].Left && view.AppsOnly.FontSize == 12,
+            bounds[1].Right <= bounds[2].Left && bounds[2].Right <= bounds[3].Left && view.AppsOnly.FontSize == 12,
             "App only and Pinned only must precede the period selector and match the Processes filter style.");
         if (view.PinSummary.Visibility == Visibility.Visible)
         {

@@ -995,6 +995,8 @@ GPU {11} · {12}
   <data name="ThisShortcutCouldNotBeRegisteredChooseAnother" xml:space="preserve">
     <value>Не удалось зарегистрировать сочетание. Выберите другое.</value>
   </data>
+  <data name="ActivityTopCount" xml:space="preserve"><value>Лимит записей активности</value></data>
+  <data name="ActivityTopCountFormat" xml:space="preserve"><value>Топ {0}</value></data>
   <data name="Top" xml:space="preserve">
     <value>Топ</value>
   </data>

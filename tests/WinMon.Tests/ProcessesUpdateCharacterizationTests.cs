@@ -116,20 +116,18 @@ public sealed class ProcessesUpdateCharacterizationTests
             {
                 Assert.That(report.Grouped, Is.True);
                 Assert.That(report.TopCount, Is.EqualTo(10));
-                Assert.That(_view.ProcessCountSelector.SelectedItem, Is.EqualTo(10));
                 Assert.That(_view.GroupedChip.IsChecked, Is.True);
                 Assert.That(_view.PinnedOnlyCheckBox.IsChecked, Is.False);
-                Assert.That(new[] { _view.ProcessCountSelector.IsEnabled, _view.GroupedChip.IsEnabled,
+                Assert.That(new[] { _view.GroupedChip.IsEnabled,
                     _view.IndividualChip.IsEnabled, _view.PinnedOnlyCheckBox.IsEnabled }, Is.All.False);
                 Assert.That(notifications, Is.Empty);
             });
             _view.Update(live);
             Assert.Multiple(() =>
             {
-                Assert.That(_view.ProcessCountSelector.SelectedItem, Is.SameAs(TopCountChoices.All));
                 Assert.That(_view.IndividualChip.IsChecked, Is.True);
                 Assert.That(_view.PinnedOnlyCheckBox.IsChecked, Is.True);
-                Assert.That(_view.ProcessCountSelector.IsEnabled, Is.True);
+                Assert.That(_view.GroupedChip.IsEnabled, Is.True);
                 Assert.That(notifications, Is.Empty);
             });
         }
@@ -509,7 +507,7 @@ public sealed class ProcessesUpdateCharacterizationTests
             {
                 Assert.That(_view.Selection, Is.SameAs(selection));
                 Assert.That(_view.IsHistorical, Is.True, "Frame assignment happens after the retention notification.");
-                Assert.That(_view.ProcessCountSelector.IsEnabled, Is.False);
+                Assert.That(_view.GroupedChip.IsEnabled, Is.False);
                 Assert.That(_view.Retention!(process), Is.True);
             });
         }

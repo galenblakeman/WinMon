@@ -256,7 +256,7 @@ internal static partial class Program
         foreach (var owner in connectionProcesses.Take(5)) window.ConnectionView.TogglePin(owner);
         Measure("connections-network-history-pinned-frame");
         var networkViewportWidth = window.ConnectionView.HeaderScroller.ViewportWidth;
-        window.Preferences = window.Preferences with { TopUsageCount = 0, UsageAppsOnly = false, UsageSortColumn = 0 };
+        window.Preferences = window.Preferences with { TopProcessCount = 0, UsageAppsOnly = false, UsageSortColumn = 0 };
         window.UsageView.Load(new WinMon.Controls.UsageListSettings(0, WinMon.Controls.UsageSort.CpuTime, false));
         Check(window.UsageTab);
         var usageRows = window.UsageView.Rows.Items.Count;

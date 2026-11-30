@@ -77,6 +77,7 @@ public partial class MainWindow
             }
             else if (_heldChartEnd is null || CpuGraph.Moment(value) > CpuGraph.Moment(_heldChartEnd))
                 _heldChartEnd = Session.History.Latest ?? value;
+            UpdateActivityTopAvailability();
         }
     }
 
@@ -124,7 +125,12 @@ public partial class MainWindow
     internal MonitorPreferences Preferences
     {
         get => _preferences;
-        set => _preferences = value;
+        set
+        {
+            _preferences = value;
+            if (!Equals(ActivityTopSelector.SelectedValue, value.TopProcessCount))
+                ApplyActivityTopCount(value.TopProcessCount);
+        }
     }
 
     internal PreferenceStore Store => _preferenceStore;

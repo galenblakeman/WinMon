@@ -221,6 +221,8 @@ Grouped GPU shows the busiest member; grouped memory uses private bytes to avoid
 
 ## Find the process you need
 
+Use **Top** immediately left of **Search** to set one list limit for Processes, Services, Connections, and Usage. Choose 5, 10, 15, 20, 50, or **All**. Each tab has its own **Sort by** dropdown and filters.
+
 Search the ranked list by application name, executable name or PID. Turn on **App Only** to focus on processes observed with an application window, and use the **Windowed** / **Background** labels to understand each row. In Grouped mode, an executable is an app when any current member has an app window.
 
 Click the **Threads** or **Handles** column heading to rank by that count. Hover over a process name for its publisher metadata and executable path.
@@ -266,11 +268,11 @@ CPU and I/O values and rankings use the same five-second averaging window as Pro
 
 Search by service name, display name, process name or PID, filter by status, and sort by CPU, memory, I/O or name when showing all services. Services sharing a host appear under one host total, with no separate resource attribution to each service. Worker relationships are inferred from observed process ancestry.
 
-**Workers** and **Pinned only** follow the search box, ahead of the status filter. The pinned count appears beside the **Service / process** column heading. Use a service's pin button to keep its host group above the ranked list, without consuming a Top slot or duplicating the group. Pins follow service names through stops and restarts and are saved between launches. **Pinned only** hides unpinned groups; search and status filters still apply. A shared host's pin affects all its current services; expand it to pin or unpin an individual service. Process and worker rows keep their process icons. Pinned names absent from the selected live or captured frame remain saved but do not create placeholder rows.
+**Workers** and **Pinned only** follow **Sort by**, ahead of the status filter. The pinned count appears beside the **Service / process** column heading. Use a service's pin button to keep its host group above the ranked list, without consuming a Top slot or duplicating the group. Pins follow service names through stops and restarts and are saved between launches. **Pinned only** hides unpinned groups; search and status filters still apply. A shared host's pin affects all its current services; expand it to pin or unpin an individual service. Process and worker rows keep their process icons. Pinned names absent from the selected live or captured frame remain saved but do not create placeholder rows.
 
-The **Top … services by …** toolbar defaults to 20 service/host rows, with choices from 5 to 50 and **All**. Click a CPU, Memory, I/O or Name column header to change sorting; Name sorting is available with **All**. The dropdown and active-column arrow stay in sync. Search and status filters apply before the limit; expanded workers do not count against it. The search field grows with the window, and controls wrap below the ranking selectors when space is limited.
+Services uses the shared limit for unpinned service or host rows. Click a CPU, Memory, I/O or Name column header to change sorting. The **Sort by** dropdown and active-column arrow stay in sync. Search and status filters apply before the limit. Expanded workers do not count against it.
 
-WinMon remembers the Services sort, status filter and **Workers** checkbox between launches, along with Top, pins and **Pinned only**. Search and expanded rows last for the current session. Name sorting requires **All**; choosing a Top limit switches it to CPU sorting.
+WinMon remembers the Services sort, status filter and **Workers** checkbox between launches, along with the shared Top limit, pins and **Pinned only**. Search and expanded rows last for the current session. Name sorting is available with **All**. Choosing a finite Top limit switches it to CPU sorting.
 
 The selected service stays in the action bar when ranking or filters hide its row. Its status and action targets continue to refresh, including after a host restart. Selecting another row changes the target; historical or unavailable data disables service controls.
 
@@ -436,6 +438,8 @@ Choose **Help → WinMon Guide** in Full view or press **F1** in either view. St
 Open **Tools → Stress Test…** in the full WinMon window or create a shortcut that runs `WinMon.exe --stress-test`. The window has its own taskbar entry. Closing the main monitor leaves the test running. Closing the stress-test window ends it.
 
 Choose **CPU**, **GPU**, or **CPU + GPU**. Set the CPU worker count, choose a graphics adapter and select the duration as applicable. Expand **Temperature limits** to set an optional stop temperature for a device that has a live sensor reading. Select **Start test**. The utilization chart, temperatures and time remaining update during the run. Select **Stop test** to end early. The final chart stays visible with peak readings and the reason the run ended.
+
+GPU workloads render offscreen on the selected adapter. The chart shows sampled utilization of that adapter's 3D engines.
 
 The window uses the saved WinMon appearance and temperature unit. If the appearance is **System**, the window follows Windows light and dark mode. CPU temperature needs the optional hardware sensor service. GPU temperature depends on the selected device and driver.
 

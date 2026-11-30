@@ -175,7 +175,6 @@ public sealed class ConnectionRowsCharacterizationTests
         Assert.That(_view.DisplayedRows.Where(row => row.Pinned).Select(row => row.Process),
             Is.EqualTo(expected.Where(owner => owner == owners[^1])));
         Assert.That(_view.DisplayedRows.All(row => row.RankedLabel.Length == 0), Is.True);
-        Assert.That(_view.TopCount.IsEnabled, Is.EqualTo(!historical));
         Assert.That(_view.PinnedOnly.IsEnabled, Is.EqualTo(!historical));
     }
 

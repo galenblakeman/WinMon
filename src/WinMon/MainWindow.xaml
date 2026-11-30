@@ -836,8 +836,10 @@
                                 BorderThickness="0,0,0,1">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" MinWidth="120" MaxWidth="276" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel KeyboardNavigation.TabNavigation="Once" Orientation="Horizontal">
@@ -868,10 +870,20 @@
                                             GroupName="ActivityView"
                                             Style="{StaticResource ActivityTab}" />
                                     </StackPanel>
+                                    <ComboBox
+                                        x:Name="ActivityTopSelector"
+                                        Grid.Column="2"
+                                        MinWidth="84"
+                                        MinHeight="28"
+                                        Margin="8,0,0,0"
+                                        Padding="8,3,24,3"
+                                        VerticalAlignment="Center"
+                                        SelectedValuePath="Tag"
+                                        AutomationProperties.Name="{Binding [ActivityTopCount], Source={x:Static resources:Strings.Text}}"
+                                        ToolTip="{Binding [ActivityTopCount], Source={x:Static resources:Strings.Text}}" />
                                     <Border
                                         x:Name="ActivitySearchBorder"
-                                        Grid.Column="1"
-                                        Width="260"
+                                        Grid.Column="3"
                                         Margin="8,0"
                                         VerticalAlignment="Center"
                                         Background="{DynamicResource SearchSurface}"
@@ -959,7 +971,7 @@
                                     </Border>
                                     <controls:ActivityPanelButton
                                         x:Name="ActivityPanelToggle"
-                                        Grid.Column="2"
+                                        Grid.Column="4"
                                         Margin="0,4,8,4"
                                         Click="OnToggleActivityPanel"
                                         Command="{x:Null}"

@@ -123,7 +123,6 @@ public partial class ConnectionsView
         Rows.ItemsSource = _rows;
         Rows.PreviewKeyDown += OnRowKeyDown;
         ActionsDrawer.CollapsedChanged += hidden => ActionsHiddenChanged?.Invoke(hidden);
-        TopCount.ItemsSource = TopCountChoices.Items;
         Load(_settings);
         Strings.Text.PropertyChanged += OnLanguageChanged;
         Unloaded += (_, _) => Strings.Text.PropertyChanged -= OnLanguageChanged;
@@ -153,7 +152,7 @@ public partial class ConnectionsView
         var availabilityChanged = _networkEnabled != networkEnabled;
         _networkEnabled = networkEnabled;
         if (availabilityChanged || historicalChanged) Load(_settings);
-        TopCount.IsEnabled = PinnedOnly.IsEnabled = !historical;
+        PinnedOnly.IsEnabled = !historical;
         var promptVisibility = !networkEnabled && !historical && NetworkSetupBroker.Supported &&
                                !trafficSetupBannerDismissed
             ? Visibility.Visible
@@ -192,8 +191,6 @@ public partial class ConnectionsView
         try
         {
             _settings = settings;
-            TopCount.SelectedItem =
-                TopCountChoices.Selection(_historical ? CaptureReportText.AppLimit : TopCountChoices.IsSupported(settings.TopCount) ? settings.TopCount : 10);
             var help = NetworkSetupBroker.Supported
                 ? Strings.ConnectionsTrafficRankingUnavailable
                 : Strings.NetworkProcessMonitoringStoreUnavailable;
@@ -232,7 +229,12 @@ public partial class ConnectionsView
         RefreshRows();
     }
 
-    internal bool HasOpenDropDown => TopCount.IsDropDownOpen || Rank.IsDropDownOpen || TrafficPeriod.IsDropDownOpen;
+    internal void SetTopCount(int count)
+    {
+        _settings = _settings with { TopCount = count };
+    }
+
+    internal bool HasOpenDropDown => Rank.IsDropDownOpen || TrafficPeriod.IsDropDownOpen;
 
     internal void SelectConnectionForFixture(int processId, long creationTicks)
     {
@@ -245,6 +247,7 @@ public partial class ConnectionsView
     internal Action? FocusSearchRequested { get; set; }
 
     internal event Action<string>? SearchRequested;
+    internal event Action? ShowAllRequested;
 
     private void ApplyNavigationSearch(string query)
     {
@@ -265,7 +268,8 @@ public partial class ConnectionsView
         var row = _rows.FirstOrDefault(row => row.Key == entry.GroupKey);
         if (row is null)
         {
-            TopCount.SelectedItem = TopCountChoices.Selection(0);
+            if (ShowAllRequested is { } request) request();
+            else SetTopCount(0);
             RefreshRows();
             row = _rows.FirstOrDefault(row => row.Key == entry.GroupKey);
         }
@@ -277,30 +281,19 @@ public partial class ConnectionsView
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
-        _loadingSettings = true;
-        try
-        {
-            TopCount.ItemsSource = TopCountChoices.Items;
-        }
-        finally
-        {
-            _loadingSettings = false;
-        }
-
         Load(_settings);
     }
 
     private void OnSettingsChanged(object sender, RoutedEventArgs e)
     {
-        if (_loadingSettings || !TopCountChoices.TryGetCount(TopCount.SelectedItem, out var top) ||
-            Rank.SelectedIndex < 0) return;
+        if (_loadingSettings || Rank.SelectedIndex < 0) return;
         if (!_networkEnabled && IsTrafficSort((ConnectionSort)Rank.SelectedIndex))
         {
             Load(_settings);
             return;
         }
 
-        _settings = new ConnectionListSettings(_historical ? _settings.TopCount : top,
+        _settings = new ConnectionListSettings(_settings.TopCount,
             ReferenceEquals(sender, Rank) ? (ConnectionSort)Rank.SelectedIndex : _settings.Sort,
             AppsOnly.IsChecked == true, _historical ? _settings.PinnedOnly : PinnedOnly.IsChecked == true,
             TrafficPeriod.SelectedIndex switch { 0 => 60, 2 => 1800, 3 => 0, _ => 300 });

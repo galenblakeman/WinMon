@@ -27,3 +27,5 @@ The right summary now switches with the activity tab. Processes retains the thre
 The [shared Activity search](ACTIVITY-SEARCH.md) occupies the old stats position. The active tab now shows its stats at the right of its toolbar, one row below Search.
 
 The Activity toolbars place their controls on one row. The right-aligned summaries use the remaining space and end with an ellipsis when they are too long. Their tooltips and accessible names provide exact counts. Usage scales its controls down only when the controls themselves exceed the available width, such as with the archive date picker and longer translations.
+
+The Activity header places a single **Top** dropdown immediately left of Search. The selection applies to Processes, Services, Connections, and Usage. Existing profiles start from the saved Processes limit. Each view keeps its own **Sort by** metric and filters in its toolbar. Search can narrow as the window shrinks. Capture keeps the dropdown read-only on Processes and Connections, which use their fixed capture limits.

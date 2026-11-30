@@ -296,7 +296,7 @@ internal sealed partial class WindowDiagnostics
         fixture.Session.History.Add(rankedSample);
         foreach (var count in new[] { 5, 10, 15, 20, 50 })
         {
-            fixture.Processes.ProcessCountSelector.SelectedItem = count;
+            fixture.ActivityTopSelector.SelectedValue = count;
             fixture.RefreshVisiblePresentation();
             ArrangeDesignSnapshot(visual, 600, 752);
             if (fixture.Processes.Rows.Count(row => row.Visibility == Visibility.Visible) != count ||
@@ -314,7 +314,7 @@ internal sealed partial class WindowDiagnostics
         if (fixture.Processes.ProcessScroll.VerticalOffset <= 0)
             throw new InvalidOperationException("The process list failed to scroll.");
         await CaptureVisualAsync(visual, Path.Combine(outputDirectory, "process-count-50.png"), 1, cancellationToken);
-        fixture.Processes.ProcessCountSelector.SelectedItem = TopCountChoices.All;
+        fixture.ActivityTopSelector.SelectedValue = 0;
         fixture.RefreshVisiblePresentation();
         ArrangeDesignSnapshot(visual, 600, 752);
         if (fixture.Preferences.TopProcessCount != 0 ||
@@ -332,7 +332,7 @@ internal sealed partial class WindowDiagnostics
         // Approved compact-header mockup: same wide viewport, dual disks, grouped list, ten-minute range.
         fixture.SelectedSample = null;
         fixture.RefreshVisiblePresentation();
-        if (!Equals(fixture.Processes.ProcessCountSelector.SelectedItem, TopCountChoices.All))
+        if (!Equals(fixture.ActivityTopSelector.SelectedValue, 0))
             throw new InvalidOperationException("Leaving Capture did not restore the live All choice.");
         fixture.Wide = true;
         fixture.Preferences = fixture.Preferences with
@@ -343,7 +343,7 @@ internal sealed partial class WindowDiagnostics
         fixture.ApplyTheme();
         fixture.BuildRangeChips();
         fixture.Processes.GroupedChip.IsChecked = true;
-        fixture.Processes.ProcessCountSelector.SelectedItem = 20;
+        fixture.ActivityTopSelector.SelectedValue = 20;
         fixture.RefreshVisiblePresentation();
         visual.Measure(new Size(1301, 1137));
         visual.Arrange(new Rect(0, 0, 1301, 1137));
@@ -501,7 +501,7 @@ internal sealed partial class WindowDiagnostics
         });
         fixture.RefreshVisiblePresentation();
         if (fixture.Processes.Rows.Count(row => row.Visibility == Visibility.Visible) != 10 ||
-            fixture.Preferences.TopProcessCount != 0 || fixture.Processes.ProcessCountSelector.IsEnabled)
+            fixture.Preferences.TopProcessCount != 0 || fixture.ActivityTopSelector.IsEnabled)
             throw new InvalidOperationException("Capture must show top 10 apps while preserving the live All preference.");
         ArrangeDesignSnapshot(visual, 600, 752);
         if (!ReferenceEquals(fixture.SelectedSample, rankedSample) ||

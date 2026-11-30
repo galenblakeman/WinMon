@@ -103,9 +103,6 @@ public partial class ProcessesView
             SetProcessPriority);
         ProcessActions.EnableControlActions(CanControlProcess, process => ProcessController.CanSuspend(process), _suspended.Contains, IsSuspended,
             process => ProcessController.ReadEfficiency(process));
-        ProcessCountSelector.ItemsSource = TopCountChoices.Items;
-        ProcessCountSelector.SelectedItem = TopCountChoices.Selection(_settings.TopCount);
-        ProcessCountSelector.SelectionChanged += OnProcessCountChanged;
         // Item order matches ProcessSort so the selected index is the sort column.
         ProcessSortSelector.ItemsSource = SortNames();
         ProcessSortSelector.SelectedIndex = (int)ProcessSort.Cpu;
@@ -181,13 +178,12 @@ public partial class ProcessesView
     {
         set
         {
-            ProcessCountSelector.IsEnabled = value;
             ProcessSortSelector.IsEnabled = value;
         }
     }
 
     /// <summary>Whether a toolbar dropdown is open, so Escape belongs to it.</summary>
-    internal bool HasOpenDropDown => ProcessCountSelector.IsDropDownOpen || ProcessSortSelector.IsDropDownOpen;
+    internal bool HasOpenDropDown => ProcessSortSelector.IsDropDownOpen;
 
     /// <summary>Show settings and pins without saving temporary Capture choices as live preferences.</summary>
     internal void Load(ProcessListSettings settings, IEnumerable<SavedProcessPin> pins)
@@ -203,7 +199,6 @@ public partial class ProcessesView
             GroupedChip.IsChecked = settings.Grouped;
             IndividualChip.IsChecked = !settings.Grouped;
             AppsOnlyCheckBox.IsChecked = settings.AppsOnly;
-            ProcessCountSelector.SelectedItem = TopCountChoices.Selection(settings.TopCount);
         }
         finally { _loadingSettings = false; }
     }
@@ -231,7 +226,7 @@ public partial class ProcessesView
         if (frame.Selected is not null)
             frame = frame with { Settings = frame.Settings with { TopCount = CaptureReportText.AppLimit, Grouped = true, PinnedOnly = false } };
         if (_settings != frame.Settings) Load(frame.Settings, Pins.Snapshot());
-        ProcessCountSelector.IsEnabled = GroupedChip.IsEnabled = IndividualChip.IsEnabled = PinnedOnlyCheckBox.IsEnabled = frame.Selected is null;
+        GroupedChip.IsEnabled = IndividualChip.IsEnabled = PinnedOnlyCheckBox.IsEnabled = frame.Selected is null;
         _frame = frame;
         var (topCount, processSort, grouped, appsOnly, _) = _settings = frame.Settings;
         var (samples, latest, visible, selected) = (frame.Samples, frame.Latest, frame.Visible, frame.Selected);
@@ -423,17 +418,6 @@ public partial class ProcessesView
     /// <summary>Relabel the toolbar; ranking, history, selection and scroll position stay intact.</summary>
     internal void ApplyLanguage(ProcessListSettings settings)
     {
-        ProcessCountSelector.SelectionChanged -= OnProcessCountChanged;
-        try
-        {
-            ProcessCountSelector.ItemsSource = TopCountChoices.Items;
-            ProcessCountSelector.SelectedItem = TopCountChoices.Selection(settings.TopCount);
-        }
-        finally
-        {
-            ProcessCountSelector.SelectionChanged += OnProcessCountChanged;
-        }
-
         ProcessSortSelector.SelectionChanged -= OnProcessSortChanged;
         try
         {
@@ -508,13 +492,6 @@ public partial class ProcessesView
     {
         if (_closing) return;
         Change(_settings with { PinnedOnly = PinnedOnlyCheckBox.IsChecked == true });
-    }
-
-    private void OnProcessCountChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!TopCountChoices.TryGetCount(ProcessCountSelector.SelectedItem, out var count) || _closing) return;
-        ProcessScroll.ScrollToTop();
-        Change(_settings with { TopCount = count });
     }
 
     private void OnGroupingChanged(object sender, RoutedEventArgs e)

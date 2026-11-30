@@ -995,6 +995,8 @@ GPU 利用率 0–{1:0.0}%</value>
   <data name="ThisShortcutCouldNotBeRegisteredChooseAnother" xml:space="preserve">
     <value>无法注册此快捷键。请选择其他快捷键。</value>
   </data>
+  <data name="ActivityTopCount" xml:space="preserve"><value>活动列表条目上限</value></data>
+  <data name="ActivityTopCountFormat" xml:space="preserve"><value>前 {0} 项</value></data>
   <data name="Top" xml:space="preserve">
     <value>前</value>
   </data>

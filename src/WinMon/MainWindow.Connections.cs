@@ -15,7 +15,7 @@ public partial class MainWindow
 
     private static ConnectionListSettings ConnectionSettings(MonitorPreferences preferences)
     {
-        return new ConnectionListSettings(preferences.TopConnectionCount,
+        return new ConnectionListSettings(preferences.TopProcessCount,
             (ConnectionSort)preferences.ConnectionSortColumn,
             preferences.ConnectionAppsOnly, preferences.ConnectionPinnedOnly,
             preferences.ConnectionTrafficSeconds);
@@ -40,7 +40,7 @@ public partial class MainWindow
         {
             _preferences = _preferences with
             {
-                TopConnectionCount = settings.TopCount, ConnectionSortColumn = (int)settings.Sort,
+                ConnectionSortColumn = (int)settings.Sort,
                 ConnectionAppsOnly = settings.AppsOnly, ConnectionPinnedOnly = settings.PinnedOnly,
                 ConnectionTrafficSeconds = settings.TrafficSeconds
             };

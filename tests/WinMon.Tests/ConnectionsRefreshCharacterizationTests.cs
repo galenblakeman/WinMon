@@ -129,7 +129,7 @@ public sealed class ConnectionsRefreshCharacterizationTests
         window.RefreshVisiblePresentation();
         Counts(window, "1", "2");
         Assert.That(window.ConnectionView.ConnectionCounts.ToolTip, Is.EqualTo("TCP: 1\nUDP: 2"));
-        Assert.That(window.ConnectionView.TopCount.IsEnabled, Is.False);
+        Assert.That(window.ActivityTopSelector.IsEnabled, Is.False);
         Assert.That(window.ConnectionView.DisplayedRows.Single().Connections, Has.Count.EqualTo(3));
     }
 

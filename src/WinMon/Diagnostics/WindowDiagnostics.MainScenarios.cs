@@ -62,12 +62,12 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("Grouped mode showed no native processes or mislabeled the remainder.");
         await CaptureAsync(Path.Combine(outputDirectory, "grouped-native.png"), 1, cancellationToken);
         window.Processes.IndividualChip.IsChecked = true;
-        window.Processes.ProcessCountSelector.IsDropDownOpen = true;
+        window.ActivityTopSelector.IsDropDownOpen = true;
         try
         {
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
-            if (window.Processes.ProcessCountSelector.Template.FindName("PART_Popup",
-                    window.Processes.ProcessCountSelector) is not Popup
+            if (window.ActivityTopSelector.Template.FindName("PART_Popup",
+                    window.ActivityTopSelector) is not Popup
                 {
                     Child: FrameworkElement menu
                 })
@@ -78,7 +78,7 @@ internal sealed partial class WindowDiagnostics
         }
         finally
         {
-            window.Processes.ProcessCountSelector.IsDropDownOpen = false;
+            window.ActivityTopSelector.IsDropDownOpen = false;
         }
     }
 
@@ -190,9 +190,9 @@ internal sealed partial class WindowDiagnostics
         window.Preferences = window.Preferences with { Theme = "Light" };
         window.ApplyTheme();
         await CaptureAsync(Path.Combine(outputDirectory, "light.png"), 1, cancellationToken);
-        window.Processes.ProcessCountSelector.SelectedItem = 20;
+        window.ActivityTopSelector.SelectedValue = 20;
         await CaptureAsync(Path.Combine(outputDirectory, "light-scroll.png"), 1, cancellationToken);
-        window.Processes.ProcessCountSelector.SelectedItem = 5;
+        window.ActivityTopSelector.SelectedValue = 5;
         await CaptureToolTipAsync(Path.Combine(outputDirectory, "tooltip-light.png"), cancellationToken);
         await CaptureMetricDetailsAsync(outputDirectory, "light", cancellationToken);
         var settings = new SettingsWindow(window.Preferences, checkForUpdates: () => Task.FromResult(Strings.UpToDate))
