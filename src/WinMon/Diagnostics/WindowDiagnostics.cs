@@ -756,9 +756,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         ValidateProcessToolbar();
         ValidateTitleBarChrome();
 
-        // The centered mode switch adds a 28-DIP input target to the resource header.
-        if (!window.ResourceHeader.IsAncestorOf(window.RangeSelector) ||
-            !window.ResourceHeader.IsAncestorOf(window.ChartModeSwitch) ||
+        if (!window.ChartFooter.IsAncestorOf(window.RangeSelector) ||
+            !window.ChartFooter.IsAncestorOf(window.ChartViewButton) ||
             window.RangeSelector.ActualHeight > 25 || window.ResourceHeader.ActualHeight > 44 ||
             window.Processes.ProcessHeader.ActualHeight > window.Processes.ProcessToolbarGrid.ActualHeight + 11)
             throw new InvalidOperationException(
@@ -771,10 +770,9 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         var titlePoint = window.ViewTitle.TranslatePoint(new Point(20, window.ViewTitle.ActualHeight / 2), window);
         if (Hit(titlePoint) != 2)
             throw new InvalidOperationException("The title must drag the window.");
-        foreach (var action in new Control[] { window.FileMenu, window.ViewMenu, window.ToolsMenu, window.HelpMenu,
-                     window.FlightRecorderButton })
+        foreach (var action in new Control[] { window.FileMenu, window.ViewMenu, window.ToolsMenu, window.HelpMenu })
         {
-            var label = action is MenuItem item ? item.Header : window.FlightRecorderButton.Content;
+            var label = ((MenuItem)action).Header;
             var point = action.TranslatePoint(new Point(action.ActualWidth / 2, action.ActualHeight / 2), window);
             if (Hit(point) != 1 || !window.TitleBarArea.IsAncestorOf(action))
                 throw new InvalidOperationException($"{label} must receive client input in the title bar.");
@@ -907,8 +905,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         fixture.Preferences = fixture.Preferences with { CpuTemperatureMonitoringEnabled = true };
         fixture.ApplyTheme();
         fixture.RefreshVisiblePresentation();
-        if (fixture.SnapshotModeButton.IsEnabled || fixture.LiveModeButton.IsChecked != true)
-            throw new InvalidOperationException("An empty recording must start live with Snapshot disabled.");
+        if (fixture.ChartViewButton.IsEnabled || fixture.ChartViewStatus.Visibility != Visibility.Collapsed)
+            throw new InvalidOperationException("An empty recording must start live with Pause view disabled.");
         var anchor = DateTimeOffset.Now;
         var cpuSensorGeneration = Guid.NewGuid();
         for (var i = 0; i < 120; i++)

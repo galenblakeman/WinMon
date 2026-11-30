@@ -32,7 +32,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.Reject("The title must drag the window.");
     }
 
-    [TestCase("file"), TestCase("view"), TestCase("tools"), TestCase("help"), TestCase("history"), Category("Integration")]
+    [TestCase("file"), TestCase("view"), TestCase("tools"), TestCase("help"), Category("Integration")]
     public void TitleBarDiagnosticPreservesClientInputForEveryTitleAction(string name)
     {
         using var fixture = new TitleBarDiagnostic(_directory);
@@ -41,7 +41,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.Reject($"{Label(action)} must receive client input in the title bar.");
     }
 
-    [TestCase("file"), TestCase("view"), TestCase("tools"), TestCase("help"), TestCase("history"), Category("Integration")]
+    [TestCase("file"), TestCase("view"), TestCase("tools"), TestCase("help"), Category("Integration")]
     public void TitleBarDiagnosticRejectsActionsOutsideTheTitleBar(string name)
     {
         using var fixture = new TitleBarDiagnostic(_directory);
@@ -60,7 +60,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new TitleBarDiagnostic(_directory);
         var window = fixture.Window;
-        Control action = edge == "right" ? window.FlightRecorderButton : window.FileMenu;
+        Control action = edge == "right" ? window.HelpMenu : window.FileMenu;
         if (edge is "top" or "bottom")
         {
             action.Height = 28;
@@ -118,12 +118,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     }
 
     [TestCase("range"), TestCase("mode"), Category("Integration")]
-    public void TitleBarDiagnosticPreservesResourceHeaderAncestry(string name)
+    public void TitleBarDiagnosticPreservesChartControlAncestry(string name)
     {
         using var fixture = new TitleBarDiagnostic(_directory);
-        var element = name == "range" ? (FrameworkElement)fixture.Window.RangeSelector : fixture.Window.ChartModeSwitch;
+        var element = name == "range" ? (FrameworkElement)fixture.Window.RangeSelector : fixture.Window.ChartViewButton;
         fixture.MoveToProcessToolbar(element);
-        Assert.That(fixture.Window.ResourceHeader.IsAncestorOf(element), Is.False);
+        Assert.That(fixture.Window.ChartFooter.IsAncestorOf(element), Is.False);
         fixture.VerifyHeader(true);
     }
 
@@ -191,7 +191,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             "view" => Window.ViewMenu,
             "tools" => Window.ToolsMenu,
             "help" => Window.HelpMenu,
-            "history" => Window.FlightRecorderButton,
             _ => throw new ArgumentOutOfRangeException(nameof(name))
         };
         internal void Layout() => Window.UpdateLayout();

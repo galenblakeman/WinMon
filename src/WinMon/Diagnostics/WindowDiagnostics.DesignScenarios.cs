@@ -382,24 +382,33 @@ internal sealed partial class WindowDiagnostics
             fixture.Preferences = fixture.Preferences with { SecondaryDrive = width < 720 ? null : "D:" };
             fixture.RefreshVisiblePresentation();
             ArrangeDesignSnapshot(visual, width, height);
-            fixture.LiveModeButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            fixture.ReturnToLive();
             fixture.RefreshVisiblePresentation();
-            if (fixture.LiveModeButton.IsChecked != true || fixture.SnapshotModeButton.IsChecked == true ||
+            if (!Equals(fixture.ChartViewButton.Content, Strings.PauseChartView) ||
+                fixture.ChartViewStatus.Visibility != Visibility.Collapsed ||
+                fixture.ChartPauseTime.Visibility != Visibility.Collapsed ||
                 fixture.SelectedSample is not null || fixture.SnapshotLayer.Visibility != Visibility.Collapsed)
                 throw new InvalidOperationException("Live mode did not clear the chart selection.");
-            var switchCenter = fixture.ChartInvestigationActions
-                .TranslatePoint(new Point(fixture.ChartInvestigationActions.ActualWidth / 2, 0), fixture.ResourceHeader).X;
-            if (Math.Abs(switchCenter - fixture.ResourceHeader.ActualWidth / 2) > 1)
-                throw new InvalidOperationException("The chart investigation actions are not centered in the header.");
+            Rect Bounds(FrameworkElement element) => element.TransformToVisual(visual)
+                .TransformBounds(new Rect(element.RenderSize));
+            FrameworkElement[] parts =
+                [fixture.ChartViewButton, fixture.RangeSelector, fixture.OverallGraph, fixture.ActivityHeader];
+            var liveBounds = parts.Select(Bounds).ToArray();
             await CaptureVisualAsync(visual, Path.Combine(outputDirectory, $"chart-mode-live-{width}.png"), 1,
                 cancellationToken);
-            fixture.SnapshotModeButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            fixture.ChartViewButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
             fixture.RefreshVisiblePresentation();
-            if (!ReferenceEquals(fixture.SelectedSample, fixture.Session.History.Latest) ||
-                fixture.SnapshotModeButton.IsChecked != true || fixture.LiveModeButton.IsChecked == true ||
-                fixture.SnapshotLayer.Visibility != Visibility.Visible)
-                throw new InvalidOperationException("Snapshot mode did not select the newest recorded sample.");
+            if (fixture.SelectedSample is not { } pausedSample ||
+                !ReferenceEquals(pausedSample, fixture.Session.History.Latest) ||
+                !Equals(fixture.ChartViewButton.Content, Strings.ReturnToLive) ||
+                fixture.ChartPauseTime.Text != Strings.Format(Strings.ChartPausedAt, pausedSample.Timestamp) ||
+                fixture.ChartViewStatus.Text != Strings.ChartPauseHint ||
+                fixture.SnapshotLayer.Visibility != Visibility.Collapsed)
+                throw new InvalidOperationException("Pause view did not hold the newest recorded sample.");
+            var pausedTime = fixture.ChartPauseTime.Text;
             ArrangeDesignSnapshot(visual, width, height);
+            if (!parts.Select(Bounds).SequenceEqual(liveBounds))
+                throw new InvalidOperationException("Pausing moved the footer controls, chart or activity header.");
             await CaptureVisualAsync(visual, Path.Combine(outputDirectory, $"chart-mode-snapshot-{width}.png"), 1,
                 cancellationToken);
             foreach (var (name, right, bottom) in new[]
@@ -414,8 +423,10 @@ internal sealed partial class WindowDiagnostics
                 fixture.RefreshVisiblePresentation();
                 ArrangeDesignSnapshot(visual, width, height);
                 AssertDesignSnapshotContained(fixture);
-                if (fixture.SelectedSample is null ||
-                    fixture.SnapshotCpu.Text != MainWindow.Percent(fixture.SelectedSample.TotalCpuPercent))
+                if (fixture.SelectedSample is not { } selected ||
+                    fixture.SnapshotCpu.Text != MainWindow.Percent(selected.TotalCpuPercent) ||
+                    fixture.ChartPauseTime.Text != pausedTime ||
+                    fixture.ChartViewStatus.Text != Strings.Format(Strings.ChartReviewingAt, selected.Timestamp))
                     throw new InvalidOperationException("The selected snapshot did not match the clicked sample.");
                 await CaptureVisualAsync(visual, Path.Combine(outputDirectory, $"snapshot-{width}-{name}.png"), 1,
                     cancellationToken);
@@ -474,7 +485,7 @@ internal sealed partial class WindowDiagnostics
             JsonSerializer.Serialize(new
             {
                 Corners = 12, ResizedWhileSelected = true, ShortChart = true, LightAndDark = true,
-                Expiry = true, ReturnToLive = true, CenteredChartInvestigationActions = true, LatestSampleAction = true,
+                Expiry = true, ReturnToLive = true, StableChartFooter = true, LatestSampleAction = true,
                 SnapshotCopy = true,
                 RenderScales = new[] { 1d, 1.5, 2d }
             }), cancellationToken);

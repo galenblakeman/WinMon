@@ -18,21 +18,20 @@ internal sealed partial class WindowDiagnostics
     {
         if (window.Session.History.Samples.Count < 3 || window.Session.History.Samples[^1].TotalCpuPercent is null)
             throw new InvalidOperationException("Native CPU samples did not arrive in the live window.");
-        window.SnapshotModeButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        window.ChartViewButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         var heldSnapshot = window.SelectedSample;
-        if (heldSnapshot is null || window.SnapshotModeButton.IsChecked != true)
-            throw new InvalidOperationException("The native Snapshot action did not hold a sample.");
+        if (heldSnapshot is null || !Equals(window.ChartViewButton.Content, Strings.ReturnToLive))
+            throw new InvalidOperationException("Pause view did not hold a sample.");
+        var heldAxisLabel = window.OverallGraph.TimeAxisLabel(0);
         await Task.Delay(TimeSpan.FromSeconds(2), _timeProvider, cancellationToken);
         if (!ReferenceEquals(window.SelectedSample, heldSnapshot) ||
-            ReferenceEquals(window.Session.History.Latest, heldSnapshot))
+            ReferenceEquals(window.Session.History.Latest, heldSnapshot) ||
+            window.OverallGraph.TimeAxisLabel(0) != heldAxisLabel ||
+            heldAxisLabel == Strings.Now)
             throw new InvalidOperationException("Recording must advance while the snapshot stays fixed.");
-        window.SnapshotModeButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-        if (ReferenceEquals(window.SelectedSample, heldSnapshot) ||
-            !ReferenceEquals(window.SelectedSample, window.Session.History.Latest))
-            throw new InvalidOperationException("Clicking Snapshot again must select the newest recorded sample.");
-        window.LiveModeButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-        if (window.SelectedSample is not null || window.LiveModeButton.IsChecked != true ||
-            window.SnapshotLayer.Visibility != Visibility.Collapsed)
+        window.ChartViewButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        if (window.SelectedSample is not null || !Equals(window.ChartViewButton.Content, Strings.PauseChartView) ||
+            window.OverallGraph.TimeAxisLabel(0) != Strings.Now || window.SnapshotLayer.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("The native Live action did not release the snapshot.");
     }
 

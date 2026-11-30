@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Threading;
@@ -12,6 +14,10 @@ namespace WinMon;
 public partial class MainWindow
 {
     private SnapshotReport? _snapshotReport;
+    private MonitorSample? _selectedSample;
+    private bool _viewPaused;
+    private DateTimeOffset? _pausedAt;
+    private MonitorSample? _heldChartEnd;
     private readonly DispatcherTimer _snapshotCopiedTimer = new() { Interval = TimeSpan.FromSeconds(2) };
 
     private void OnCopySnapshot(object sender, RoutedEventArgs e)
@@ -67,24 +73,52 @@ public partial class MainWindow
             new Binding("[CopySnapshot]") { Source = Strings.Text, Mode = BindingMode.OneWay });
     }
 
-    private void OnLiveModeClick(object sender, RoutedEventArgs e)
-    {
-        SetChartPanelCollapsed(false);
-        ReturnToLive();
-    }
+    private void OnToggleChartView(object sender, RoutedEventArgs e) => ToggleChartView();
 
-    private void OnSnapshotModeClick(object sender, RoutedEventArgs e)
+    private void ToggleChartView()
     {
         SetChartPanelCollapsed(false);
-        OverallGraph.SelectLatest();
+        if (SelectedSample is not null)
+            ReturnToLive();
+        else if (Session.History.Latest is { } latest)
+        {
+            SelectedSample = latest;
+            _viewPaused = true;
+            _pausedAt = latest.Timestamp;
+            RefreshPresentation();
+        }
     }
 
     private void UpdateSnapshot(MonitorSample? retained)
     {
-        LiveModeButton.IsChecked = SelectedSample is null;
-        SnapshotModeButton.IsChecked = SelectedSample is not null;
-        SnapshotModeButton.IsEnabled = Session.History.Latest is not null;
-        SnapshotLayer.Visibility = SelectedSample is null ? Visibility.Collapsed : Visibility.Visible;
+        var selected = SelectedSample;
+        var paused = _viewPaused;
+        var action = selected is null ? Strings.PauseChartView : Strings.ReturnToLive;
+        var pauseTime = _pausedAt is { } timestamp ? Strings.Format(Strings.ChartPausedAt, timestamp) : "";
+        var status = selected is null ? "" : paused
+            ? (retained is null ? "" : Strings.ChartPauseHint)
+            : Strings.Format(Strings.ChartReviewingAt, selected.Timestamp);
+        ChartViewButton.IsEnabled = Session.History.Latest is not null || selected is not null;
+        if (!Equals(ChartViewButton.Content, action))
+        {
+            ChartViewButton.Content = action;
+            ChartViewButton.ToolTip = Strings.Format(Strings.ChartViewShortcut, action);
+            ButtonIcon.SetData(ChartViewButton, selected is null ? ButtonIcon.Pause : ButtonIcon.Start);
+            ChartViewButton.SetResourceReference(BorderBrushProperty, selected is null ? "Line" : "SnapshotAccent");
+        }
+        if (ChartPauseTime.Text != pauseTime) ChartPauseTime.Text = pauseTime;
+        ChartPauseTime.Visibility = _pausedAt is null ? Visibility.Collapsed : Visibility.Visible;
+        ChartViewStatus.Visibility = status.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        ChartCollectionStatus.Visibility = selected is null ? Visibility.Collapsed : Visibility.Visible;
+        if (ChartViewStatus.Text != status)
+        {
+            ChartViewStatus.Text = status;
+            AutomationProperties.SetName(ChartViewStatus, paused && status.Length > 0 ? $"{pauseTime}. {status}" : status);
+            if (status.Length > 0 && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+                UIElementAutomationPeer.CreatePeerForElement(ChartViewStatus)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
+        SnapshotLayer.Visibility = selected is not null && (!paused || retained is null)
+            ? Visibility.Visible : Visibility.Collapsed;
         SnapshotCopyButton.IsEnabled = retained is not null;
         if (!ReferenceEquals(_snapshotReport?.Sample, retained)) ResetSnapshotCopyCaption();
         if (retained is null) _snapshotReport = null;

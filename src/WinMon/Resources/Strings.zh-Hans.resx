@@ -808,7 +808,7 @@ GPU 利用率 0–{1:0.0}%</value>
     <value>恢复实时读数和进程（End 或 Esc）</value>
   </data>
   <data name="ReturnToLive" xml:space="preserve">
-    <value>返回实时</value>
+    <value>恢复实时</value>
   </data>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
     <value>返回实时以检查当前活动。</value>
@@ -1578,8 +1578,14 @@ Windows 健康状态：{2}</value>
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>触发于 {0:T} · 峰值 {1}，时间 {2:T}</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>单击打开峰值 · Ctrl+左 / Ctrl+右 查看其他捕获</value></data>
   <data name="AutoCapturePeakGone" xml:space="preserve"><value>峰值已不在历史中；单击打开已保存的报告</value></data>
-  <data name="AutoCaptureShort" xml:space="preserve"><value>自动</value></data>
-  <data name="AutoCaptureShortCount" xml:space="preserve"><value>自动 {0}</value></data>
+  <data name="PauseChartView" xml:space="preserve"><value>暂停视图</value></data>
+  <data name="ChartViewShortcut" xml:space="preserve"><value>{0} (F8)</value></data>
+  <data name="ChartPausedAt" xml:space="preserve"><value>已暂停于 {0:T}</value></data>
+  <data name="ChartReviewingAt" xml:space="preserve"><value>正在查看 {0:T}</value></data>
+  <data name="ChartPauseHint" xml:space="preserve"><value>选择一个点以查看历史。</value></data>
+  <data name="ChartCollectionContinues" xml:space="preserve"><value>数据采集和仪表更新仍在继续。</value></data>
+  <data name="AutoCaptureShort" xml:space="preserve"><value>自动捕获</value></data>
+  <data name="AutoCaptureShortCount" xml:space="preserve"><value>自动捕获 {0}</value></data>
   <data name="AutoCaptureNone" xml:space="preserve"><value>无自动捕获</value></data>
   <data name="AutoCaptureCount" xml:space="preserve"><value>自动捕获：{0}</value></data>
   <data name="AutoCaptureBanner" xml:space="preserve"><value>自动捕获 · {0}</value></data>
@@ -1851,7 +1857,7 @@ Windows 健康状态：{2}</value>
   <data name="GuideShowServices" xml:space="preserve"><value>显示服务</value></data>
   <data name="GuideShowUsage" xml:space="preserve"><value>显示用量</value></data>
   <data name="GuideShowConnections" xml:space="preserve"><value>显示连接</value></data>
-  <data name="GuideShowCapture" xml:space="preserve"><value>显示捕获</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>显示图表控件</value></data>
   <data name="GuideShowExport" xml:space="preserve"><value>显示导出</value></data>
   <data name="GuideShowSettings" xml:space="preserve"><value>显示设置</value></data>
   <data name="GuideShowCompact" xml:space="preserve"><value>显示紧凑视图切换按钮</value></data>
@@ -1859,7 +1865,7 @@ Windows 健康状态：{2}</value>
   <data name="GuideChartsTitle" xml:space="preserve"><value>图表与历史记录</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>比较不同时刻的资源使用情况。</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>选择图表类型和时间范围，包括聚焦视图或逻辑处理器。</value></data>
-  <data name="GuideChartsStep2" xml:space="preserve"><value>选择图表上的某个时刻进行检查；选择实时以返回。记录会继续进行。</value></data>
+  <data name="GuideChartsStep2" xml:space="preserve"><value>选择图表上的时刻进行查看。选择恢复实时以返回。记录会继续。</value></data>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>进程与固定项</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>查找繁忙的应用，让重要进程保持可见。</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>按资源排序，按名称或 PID 搜索，或选择分组。</value></data>
@@ -1891,7 +1897,7 @@ Windows 健康状态：{2}</value>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>试一试：调查 CPU 峰值</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>从图表上的峰值找到相关应用。</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>选择图表上的峰值，打开进程并按 CPU 排序。</value></data>
-  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>检查记录的行，选择复制捕获以保留证据。选择实时以返回；缺失的观测数据会显示为不可用。</value></data>
+  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>检查记录的行并选择复制捕获。完成后选择恢复实时。</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>测量一秒后显示 Windows 资源和进程。</value></data>
   <data name="CliTop" xml:space="preserve"><value>最大进程行数（0 = 全部，1-1000）。</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--top 必须介于 0 和 1000 之间。</value></data>

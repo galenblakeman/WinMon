@@ -217,7 +217,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(error!.Message, Is.EqualTo("Recording must advance while the snapshot stays fixed."));
         Assert.That(window.Session.History.Samples, Has.Count.EqualTo(3));
         Assert.That(window.SelectedSample, Is.SameAs(latest));
-        Assert.That(window.SnapshotModeButton.IsChecked, Is.True);
+        Assert.That(window.ChartViewButton.Content, Is.EqualTo(WinMon.Resources.Strings.ReturnToLive));
         Assert.That(window.SamplingTask, Is.Null);
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
     }

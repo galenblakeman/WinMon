@@ -108,7 +108,7 @@ internal sealed partial class WindowDiagnostics
         var right = 0.0;
         foreach (var action in new Control[]
                  {
-                     window.FileMenu, window.ViewMenu, window.ToolsMenu, window.HelpMenu, window.FlightRecorderButton
+                     window.FileMenu, window.ViewMenu, window.ToolsMenu, window.HelpMenu
                  })
         {
             var bounds = action.TransformToAncestor(window.TitleBarArea).TransformBounds(new Rect(action.RenderSize));

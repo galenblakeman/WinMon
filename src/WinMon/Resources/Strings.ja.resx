@@ -808,7 +808,7 @@ Windows からモジュールの詳細を取得できません。</value>
     <value>測定値とプロセスのリアルタイム表示を再開 (End または Esc)</value>
   </data>
   <data name="ReturnToLive" xml:space="preserve">
-    <value>リアルタイムに戻る</value>
+    <value>ライブに戻る</value>
   </data>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
     <value>現在の動作を確認するにはリアルタイムに戻ってください。</value>
@@ -1578,8 +1578,14 @@ Windows の正常性状態: {2}</value>
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>{0:T} に発生 · ピーク {1} ({2:T})</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>クリックしてピークを開く · Ctrl+← / Ctrl+→ で他のキャプチャ</value></data>
   <data name="AutoCapturePeakGone" xml:space="preserve"><value>ピークは履歴にありません。クリックして保存済みのレポートを開きます</value></data>
-  <data name="AutoCaptureShort" xml:space="preserve"><value>自動</value></data>
-  <data name="AutoCaptureShortCount" xml:space="preserve"><value>自動 {0}</value></data>
+  <data name="PauseChartView" xml:space="preserve"><value>表示を一時停止</value></data>
+  <data name="ChartViewShortcut" xml:space="preserve"><value>{0} (F8)</value></data>
+  <data name="ChartPausedAt" xml:space="preserve"><value>{0:T} で一時停止</value></data>
+  <data name="ChartReviewingAt" xml:space="preserve"><value>{0:T} を確認中</value></data>
+  <data name="ChartPauseHint" xml:space="preserve"><value>点を選択して履歴を確認します。</value></data>
+  <data name="ChartCollectionContinues" xml:space="preserve"><value>データの記録とゲージの更新は続きます。</value></data>
+  <data name="AutoCaptureShort" xml:space="preserve"><value>自動キャプチャ</value></data>
+  <data name="AutoCaptureShortCount" xml:space="preserve"><value>自動キャプチャ {0}</value></data>
   <data name="AutoCaptureNone" xml:space="preserve"><value>自動キャプチャなし</value></data>
   <data name="AutoCaptureCount" xml:space="preserve"><value>自動キャプチャ: {0}</value></data>
   <data name="AutoCaptureBanner" xml:space="preserve"><value>自動キャプチャ · {0}</value></data>
@@ -1851,7 +1857,7 @@ Windows の正常性状態: {2}</value>
   <data name="GuideShowServices" xml:space="preserve"><value>サービスを表示</value></data>
   <data name="GuideShowUsage" xml:space="preserve"><value>使用量を表示</value></data>
   <data name="GuideShowConnections" xml:space="preserve"><value>接続を表示</value></data>
-  <data name="GuideShowCapture" xml:space="preserve"><value>キャプチャを表示</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>グラフの操作を表示</value></data>
   <data name="GuideShowExport" xml:space="preserve"><value>エクスポートを表示</value></data>
   <data name="GuideShowSettings" xml:space="preserve"><value>設定を表示</value></data>
   <data name="GuideShowCompact" xml:space="preserve"><value>コンパクト切り替えを表示</value></data>
@@ -1859,7 +1865,7 @@ Windows の正常性状態: {2}</value>
   <data name="GuideChartsTitle" xml:space="preserve"><value>グラフと履歴</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>リソースの変化を時系列で比較します。</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>フォーカスや論理プロセッサを含むグラフの種類と期間を選びます。</value></data>
-  <data name="GuideChartsStep2" xml:space="preserve"><value>グラフの時点を選んで確認し、ライブで戻ります。記録は続きます。</value></data>
+  <data name="GuideChartsStep2" xml:space="preserve"><value>グラフ上の時点を選択して確認します。ライブに戻るを選ぶと元に戻ります。記録は続きます。</value></data>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>プロセスとピン留め</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>負荷の高いアプリを探し、重要なプロセスを表示し続けます。</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>リソースで並べ替え、名前や PID で検索するか、集約を選びます。</value></data>
@@ -1891,7 +1897,7 @@ Windows の正常性状態: {2}</value>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>試してみる：CPU スパイクの調査</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>グラフのスパイクから原因のアプリをたどります。</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>グラフのスパイクを選び、プロセスを開いて CPU 順に並べ替えます。</value></data>
-  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>記録された行を確認し、キャプチャをコピーで情報を残します。ライブで戻ります。記録のない観測値は利用不可と表示されます。</value></data>
+  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>記録された行を確認してキャプチャをコピーします。確認後はライブに戻るを選びます。</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>1秒間の測定後にWindowsのリソースとプロセスを表示します。</value></data>
   <data name="CliTop" xml:space="preserve"><value>プロセスの最大行数（0 = すべて、1-1000）。</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--topは0から1000の範囲で指定してください。</value></data>

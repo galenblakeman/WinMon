@@ -181,8 +181,8 @@ internal sealed partial class WindowDiagnostics
                              window.ChartTypeSelector.SelectedIndex == 0 ? 1 : 0,
                          () => window.RangeSelector.Children.OfType<RadioButton>().First(chip => chip.IsChecked != true)
                              .IsChecked = true,
-                         () => Click(window.SnapshotModeButton),
-                         () => Click(window.LiveModeButton)
+                         () => Click(window.ChartViewButton),
+                         () => Click(window.ChartViewButton)
                      })
             {
                 window.SetChartPanelCollapsed(true);

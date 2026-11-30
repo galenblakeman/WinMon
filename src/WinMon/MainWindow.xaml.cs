@@ -86,6 +86,7 @@ public partial class MainWindow
             drain => Dispatcher.BeginInvoke(drain, DispatcherPriority.Background), retainUsageHistory: true);
         Session.Recorded += OnSamplesRecorded;
         InitializeComponent();
+        OverallGraph.IsDashboardChart = true;
         InitializeMetricDetails();
         InitializeCompactView();
         FullGaugeDetails.DetailsHeightRequested += SetGaugeDetailsHeight;
@@ -288,7 +289,7 @@ public partial class MainWindow
         OverallGraph.FocusMetric = _preferences.FocusMetric;
         OverallGraph.TemperatureUnit = _preferences.TemperatureUnit;
         OverallGraph.MetricLabels = Metrics.Select(metric => metric.Label).ToArray();
-        OverallGraph.SetData(samples, range, SelectedSample);
+        OverallGraph.SetResourceData(samples, range, _viewPaused ? null : SelectedSample, _heldChartEnd);
         AutomationProperties.SetName(OverallGraph,
             _preferences.ResourceChartType == ResourceChartType.LogicalProcessors
                 ? Strings.LogicalProcessorHistoryHelp + " " +
@@ -539,18 +540,10 @@ public partial class MainWindow
         var availableWidth = TitleBarArea.ActualWidth - TitleBarArea.Padding.Left - TitleBarArea.Padding.Right;
         if (availableWidth <= 0) return;
 
-        var text = (DataTemplate)TitleBarArea.Resources["TitleBarButtonText"];
-        var iconOnly = (DataTemplate)TitleBarArea.Resources["TitleBarIconOnly"];
-        Button[] optionalLabels = [FlightRecorderButton, PinButton];
-        foreach (var button in optionalLabels) button.ContentTemplate = text;
-
-        var unbounded = new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity);
-        foreach (var button in optionalLabels)
-        {
-            TitleBarActions.Measure(unbounded);
-            if (TitleBarActions.DesiredSize.Width <= availableWidth) break;
-            button.ContentTemplate = iconOnly;
-        }
+        PinButton.ContentTemplate = (DataTemplate)TitleBarArea.Resources["TitleBarButtonText"];
+        TitleBarActions.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        if (TitleBarActions.DesiredSize.Width > availableWidth)
+            PinButton.ContentTemplate = (DataTemplate)TitleBarArea.Resources["TitleBarIconOnly"];
         TitleBarActions.InvalidateMeasure();
     }
 
@@ -750,7 +743,7 @@ public partial class MainWindow
         "Services" => ServicesTab,
         "Usage" => UsageTab,
         "Connections" => ConnectionsTab,
-        "Capture" => SnapshotModeButton,
+        "Capture" => ChartViewButton,
         "Export" => ExportMenuItem,
         "History" => FlightRecorderButton,
         "Automatic" => SettingsMenuItem,
@@ -769,7 +762,7 @@ public partial class MainWindow
             SetActivityPanelCollapsed(false);
             tab.IsChecked = true;
         }
-        else if (target == ChartTypeSelector || target == ChartBody || target == SnapshotModeButton)
+        else if (target == ChartTypeSelector || target == ChartBody || target == ChartViewButton)
         {
             SetChartPanelCollapsed(false);
         }
@@ -1105,6 +1098,13 @@ public partial class MainWindow
         {
             e.Handled = true;
             if (!e.IsRepeat) OpenGuide(Keyboard.FocusedElement);
+            return;
+        }
+
+        if (e.Key == Key.F8 && activeModifiers == ModifierKeys.None && !CompactMode && ChartViewButton.IsEnabled)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat) ToggleChartView();
             return;
         }
 

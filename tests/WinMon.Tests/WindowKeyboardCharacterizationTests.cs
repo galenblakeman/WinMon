@@ -202,6 +202,58 @@ public sealed class WindowKeyboardCharacterizationTests
         });
     }
 
+    [Test]
+    public void F8PausesAndResumesTheChartFromTheDashboard()
+    {
+        _window.Show();
+        var sample = new MonitorSample(DateTimeOffset.Now, 20, [], 0);
+        _window.Session.Record(sample);
+        _window.RefreshVisiblePresentation();
+        _window.SetChartPanelCollapsed(true);
+
+        var pause = Input(Key.F8);
+        _window.DispatchWindowKeyForFixture(pause, ModifierKeys.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(pause.Handled, Is.True);
+            Assert.That(_window.Preferences.ChartPanelCollapsed, Is.False);
+            Assert.That(_window.SelectedSample, Is.SameAs(sample));
+            Assert.That(_window.ChartViewButton.ToolTip, Is.EqualTo("Resume live (F8)"));
+        });
+
+        var resume = Input(Key.F8);
+        _window.DispatchWindowKeyForFixture(resume, ModifierKeys.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(resume.Handled, Is.True);
+            Assert.That(_window.SelectedSample, Is.Null);
+            Assert.That(_window.ChartViewButton.ToolTip, Is.EqualTo("Pause view (F8)"));
+        });
+    }
+
+    [TestCase(false, false, ModifierKeys.None)]
+    [TestCase(true, true, ModifierKeys.None)]
+    [TestCase(true, false, ModifierKeys.Control)]
+    [Property(SetupMode, RoutingOnly)]
+    public void F8LeavesTheViewAloneWhenPausingIsUnavailable(bool hasSamples, bool compact, ModifierKeys modifiers)
+    {
+        if (hasSamples) _window.Session.Record(new MonitorSample(DateTimeOffset.Now, 20, [], 0));
+        _window.RefreshVisiblePresentation();
+        _window.SetChartPanelCollapsed(true);
+        if (compact) _window.SetCompactView(true);
+
+        var input = Input(Key.F8);
+        _window.DispatchWindowKeyForFixture(input, modifiers);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(input.Handled, Is.False);
+            Assert.That(_window.SelectedSample, Is.Null);
+            Assert.That(_window.Preferences.ChartPanelCollapsed, Is.True);
+            Assert.That(_window.CompactMode, Is.EqualTo(compact));
+        });
+    }
+
     [Test, Property(SetupMode, RoutingOnly)]
     public void UnrelatedKeysPreserveSearchSelectionCollapsedPanelsAndHandledState(
         [Values(Key.None, Key.A, Key.Enter, Key.Tab, Key.Space, Key.Left)] Key key,

@@ -138,8 +138,8 @@ public sealed partial class CpuGraph
         }
         if (SelectionInPlot)
             dc.DrawLine(CachedPen(muted, 1, DashStyles.Dash), new Point(X(_selected!, plot), plot.Top), new Point(X(_selected!, plot), plot.Bottom));
-        Label(dc, Ago(_seconds), new Point(plot.Left, plot.Bottom + 5), muted);
-        Label(dc, Strings.Now, new Point(plot.Right, plot.Bottom + 5), muted, 1);
+        DrawTimeAxisTick(dc, _seconds, plot.Left, plot.Bottom, muted, 0, _heldEndTime is null ? Ago(_seconds) : null);
+        DrawTimeAxisTick(dc, 0, plot.Right, plot.Bottom, muted, 1);
         DrawMarkers(dc, plot);
         DrawSelectedTimestamp(dc, plot, line, muted);
     }

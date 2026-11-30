@@ -230,6 +230,7 @@ These records describe the individual feature increments and their validation at
 - [Resource gauge centering](RESOURCE-GAUGE-CENTERING.md), which aligns bowls and values in the full-view columns
 - [Units in table values](TABLE-VALUE-UNITS.md), which moves Processes and Services units into cells and keeps Usage consistent
 - [Settings dropdown width](SETTINGS-DROPDOWN-WIDTH.md), which limits selectors to half the Settings content row
+- [Pause and review](PAUSE-AND-REVIEW.md) brings Live, Paused and Reviewing into one chart toolbar control with a fixed chart window and synchronized activity.
 - [Chart toolbar controls](CHART-TOOLBAR-CONTROLS.md), which places Auto after the centered Capture control, narrows the chart type selector and removes the peak legend
 
 Implemented on 2026-10-24; each note ends with what landed and where it departed from the design:

@@ -1578,8 +1578,14 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>Activada {0:T} · pico {1} a las {2:T}</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>Haga clic para abrir el pico · Ctrl+Izquierda / Ctrl+Derecha para otras capturas</value></data>
   <data name="AutoCapturePeakGone" xml:space="preserve"><value>El pico ya no está en el historial; haga clic para abrir el informe guardado</value></data>
-  <data name="AutoCaptureShort" xml:space="preserve"><value>Auto</value></data>
-  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Auto {0}</value></data>
+  <data name="PauseChartView" xml:space="preserve"><value>Pausar vista</value></data>
+  <data name="ChartViewShortcut" xml:space="preserve"><value>{0} (F8)</value></data>
+  <data name="ChartPausedAt" xml:space="preserve"><value>En pausa a las {0:T}</value></data>
+  <data name="ChartReviewingAt" xml:space="preserve"><value>Revisando las {0:T}</value></data>
+  <data name="ChartPauseHint" xml:space="preserve"><value>Selecciona un punto para revisar el historial.</value></data>
+  <data name="ChartCollectionContinues" xml:space="preserve"><value>La recopilación y los indicadores siguen activos.</value></data>
+  <data name="AutoCaptureShort" xml:space="preserve"><value>Capturas auto.</value></data>
+  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Capturas auto. {0}</value></data>
   <data name="AutoCaptureNone" xml:space="preserve"><value>Sin capturas automáticas</value></data>
   <data name="AutoCaptureCount" xml:space="preserve"><value>Capturas automáticas: {0}</value></data>
   <data name="AutoCaptureBanner" xml:space="preserve"><value>Captura automática · {0}</value></data>
@@ -1860,7 +1866,7 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="GuideShowServices" xml:space="preserve"><value>Mostrar servicios</value></data>
   <data name="GuideShowUsage" xml:space="preserve"><value>Mostrar uso</value></data>
   <data name="GuideShowConnections" xml:space="preserve"><value>Mostrar conexiones</value></data>
-  <data name="GuideShowCapture" xml:space="preserve"><value>Mostrar captura</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>Mostrar controles del gráfico</value></data>
   <data name="GuideShowExport" xml:space="preserve"><value>Mostrar exportación</value></data>
   <data name="GuideShowSettings" xml:space="preserve"><value>Mostrar configuración</value></data>
   <data name="GuideShowCompact" xml:space="preserve"><value>Mostrar selector de vista compacta</value></data>
@@ -1868,7 +1874,7 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="GuideChartsTitle" xml:space="preserve"><value>Gráficos e historial</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Compare los recursos a lo largo del tiempo.</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>Elija un tipo de gráfico y un intervalo, incluidos Enfoque o Procesadores lógicos.</value></data>
-  <data name="GuideChartsStep2" xml:space="preserve"><value>Seleccione un momento del gráfico para inspeccionarlo; elija En vivo para volver. La grabación continúa.</value></data>
+  <data name="GuideChartsStep2" xml:space="preserve"><value>Selecciona un momento del gráfico para revisarlo. Elige Volver al directo. La grabación continúa.</value></data>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Procesos y elementos fijados</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Encuentre apps activas y mantenga visibles los procesos importantes.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Ordene por recurso, busque por nombre o PID, o elija Agrupados.</value></data>
@@ -1900,7 +1906,7 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Pruébelo: investigar un pico de CPU</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Siga un pico desde el gráfico hasta la app responsable.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Seleccione el pico en el gráfico, abra Procesos y ordene por CPU.</value></data>
-  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Inspeccione las filas grabadas y elija Copiar captura para conservar la información. Elija En vivo para volver; las observaciones ausentes no están disponibles.</value></data>
+  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Revisa las filas registradas y elige Copiar captura. Cuando termines, elige Volver al directo.</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>Mostrar recursos y procesos de Windows tras medir un segundo.</value></data>
   <data name="CliTop" xml:space="preserve"><value>Máximo de filas de procesos (0 = Todos; 1-1000).</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--top debe estar entre 0 y 1000.</value></data>

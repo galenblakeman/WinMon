@@ -63,7 +63,22 @@ public partial class MainWindow
     }
 
     /// <summary>The historical sample being inspected, or null for the live view. Set without refreshing.</summary>
-    internal MonitorSample? SelectedSample { get; set; }
+    internal MonitorSample? SelectedSample
+    {
+        get => _selectedSample;
+        set
+        {
+            _selectedSample = value;
+            _viewPaused = false;
+            if (value is null)
+            {
+                _heldChartEnd = null;
+                _pausedAt = null;
+            }
+            else if (_heldChartEnd is null || CpuGraph.Moment(value) > CpuGraph.Moment(_heldChartEnd))
+                _heldChartEnd = Session.History.Latest ?? value;
+        }
+    }
 
     /// <summary>End the window lifetime and wait for the capture loop, so a fixture can record its own samples.</summary>
     // ReSharper disable once UnusedMember.Global -- used by tools/WinMon.Performance, outside this solution.

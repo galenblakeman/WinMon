@@ -84,6 +84,7 @@ public static class ButtonIcon
     public static Geometry Copy { get; } = Create("M 5,5 L 14,5 L 14,14 L 5,14 Z M 2,11 L 2,2 L 11,2");
     public static Geometry Folder { get; } = Create("M 1,13 L 1,3 L 6,3 L 8,5 L 15,5 L 15,13 Z M 1,7 L 15,7");
     public static Geometry Start { get; } = Create("M 4,2 L 13,8 L 4,14 Z");
+    public static Geometry Pause { get; } = Create("M 5,3 L 5,13 M 11,3 L 11,13");
     public static Geometry Stop { get; } = Create("M 3,3 L 13,3 L 13,13 L 3,13 Z");
 
     public static Geometry Process { get; } =

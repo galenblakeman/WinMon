@@ -58,6 +58,36 @@ public sealed class ChartSnapshotTests
         });
     }
 
+    [Test]
+    public void HeldChart_ExcludesNewSamplesAndKeepsItsEndAfterHistoryExpires()
+    {
+        var first = new MonitorSample(DateTimeOffset.UnixEpoch, 10, [], 0);
+        var held = first with { Timestamp = first.Timestamp.AddSeconds(1) };
+        var latest = first with { Timestamp = first.Timestamp.AddSeconds(2) };
+        var graph = new CpuGraph { ShowGrid = true };
+        graph.Measure(new Size(600, 240));
+        graph.Arrange(new Rect(0, 0, 600, 240));
+        MonitorSample? selected = null;
+        graph.SampleSelected += (_, sample) => selected = sample;
+        var rightEdge = new Point(graph.PlotBounds.Right, graph.PlotBounds.Top);
+
+        graph.SetResourceData(new[] { first, held, latest }, 120, null, held);
+        graph.SelectAt(rightEdge);
+        Assert.That(selected, Is.SameAs(held));
+        var heldLabel = graph.TimeAxisLabel(0);
+
+        graph.SetResourceData(new[] { latest }, 120, null, held);
+        selected = null;
+        graph.SelectAt(rightEdge);
+        Assert.That(selected, Is.Null);
+        Assert.That(graph.TimeAxisLabel(0), Is.EqualTo(heldLabel));
+
+        graph.SetResourceData(new[] { latest }, 120, null, null);
+        graph.SelectAt(rightEdge);
+        Assert.That(selected, Is.SameAs(latest));
+        Assert.That(graph.TimeAxisLabel(0), Is.EqualTo(WinMon.Resources.Strings.Now));
+    }
+
     [TestCase(ResourceChartType.SmallMultiples)]
     [TestCase(ResourceChartType.Heatmap)]
     [TestCase(ResourceChartType.Focus)]

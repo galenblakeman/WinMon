@@ -79,21 +79,11 @@ internal sealed partial class WindowDiagnostics
         if (!Equals(fixture.CapturesButton.Content, Strings.Format(Strings.AutoCaptureShortCount, 2)) ||
             AutomationProperties.GetName(fixture.CapturesButton) != Strings.Format(Strings.AutoCaptureCount, 2))
             throw new InvalidOperationException("The captures button needs its count and full description.");
-        var captureRight = fixture.ChartModeSwitch.TranslatePoint(
-            new Point(fixture.ChartModeSwitch.ActualWidth, 0), fixture).X;
-        var autoLeft = fixture.CapturesButton.TranslatePoint(new Point(), fixture).X;
-        if (Math.Abs(autoLeft - captureRight - 8) > 1.5 || fixture.ChartTypeSelector.ActualWidth != 150)
-            throw new InvalidOperationException(
-                "Auto must follow Live/Capture while the chart type selector stays narrow.");
         fixture.Width = 836;
         fixture.UpdateLayout();
-        var autoRight = fixture.CapturesButton.TranslatePoint(
-            new Point(fixture.CapturesButton.ActualWidth, 0), fixture).X;
-        var rangeLeft = fixture.RangeSelector.TranslatePoint(new Point(), fixture).X;
-        if (autoRight + 8 > rangeLeft)
-            throw new InvalidOperationException("Auto overlaps the time range controls at minimum width.");
         VerifyAutoCaptureScenarioToolbar(fixture);
-        VerifyHistoryTitleBarPlacement(fixture);
+        if (fixture.ChartTypeSelector.ActualWidth != 150)
+            throw new InvalidOperationException("The chart type selector must stay narrow.");
         if (fixture.ResourceHeader.ActualHeight > 44)
             throw new InvalidOperationException("The English chart toolbar must stay on one row at minimum width.");
         await CaptureGalleryVisualAsync((FrameworkElement)fixture.Content,
@@ -105,7 +95,6 @@ internal sealed partial class WindowDiagnostics
             fixture.RefreshVisiblePresentation();
             fixture.UpdateLayout();
             VerifyAutoCaptureScenarioToolbar(fixture);
-            VerifyHistoryTitleBarPlacement(fixture);
             await CaptureGalleryVisualAsync((FrameworkElement)fixture.Content,
                 Path.Combine(output, "captures-toolbar-german-narrow.png"), 1, cancellationToken);
         }
@@ -323,20 +312,22 @@ internal sealed partial class WindowDiagnostics
     {
         Rect Bounds(FrameworkElement element) => element.TransformToAncestor(fixture.ResourceHeader)
             .TransformBounds(new Rect(new Point(), element.RenderSize));
-        var actions = Bounds(fixture.ChartInvestigationActions);
-        if (actions.Left < 0 || actions.Right > fixture.ResourceHeader.ActualWidth ||
-            actions.IntersectsWith(Bounds(fixture.ChartTypeSelector)) ||
-            actions.IntersectsWith(Bounds(fixture.RangeSelector)))
-            throw new InvalidOperationException("Chart investigation actions overlap or leave the toolbar at minimum width.");
-    }
+        var historyActions = Bounds(fixture.ChartHistoryActions);
+        if (historyActions.Right > fixture.ResourceHeader.ActualWidth ||
+            Bounds(fixture.ChartTypeSelector).Right > historyActions.Left)
+            throw new InvalidOperationException("Chart toolbar actions overlap or leave the toolbar at minimum width.");
 
-    private static void VerifyHistoryTitleBarPlacement(MainWindow fixture)
-    {
-        var history = fixture.FlightRecorderButton;
-        var historyLeft = history.TranslatePoint(new Point(), fixture.TitleBarArea).X;
-        var menuRight = fixture.MainMenu.TranslatePoint(new Point(fixture.MainMenu.ActualWidth, 0), fixture.TitleBarArea).X;
-        if (!history.IsVisible || historyLeft < menuRight ||
-            !ReferenceEquals(ButtonIcon.GetData(history), ButtonIcon.History))
-            throw new InvalidOperationException("History must remain a separate title-bar action with its clock icon.");
+        if (Bounds(fixture.FlightRecorderButton).Right > Bounds(fixture.CapturesButton).Left ||
+            Bounds(fixture.CapturesButton).Right > Bounds(fixture.ChartPanelToggle).Left ||
+            !ReferenceEquals(ButtonIcon.GetData(fixture.FlightRecorderButton), ButtonIcon.History))
+            throw new InvalidOperationException("History and Auto Captures must sit in order before the collapse button.");
+
+        var range = fixture.RangeSelector.TransformToAncestor(fixture.ChartFooter)
+            .TransformBounds(new Rect(fixture.RangeSelector.RenderSize));
+        var pause = fixture.ChartViewButton.TransformToAncestor(fixture.ChartFooter)
+            .TransformBounds(new Rect(fixture.ChartViewButton.RenderSize));
+        if (pause.Left < 0 || pause.Right >= range.Left || range.Right > fixture.ChartFooter.ActualWidth ||
+            Math.Abs(pause.Top + pause.Height / 2 - range.Top - range.Height / 2) > 1)
+            throw new InvalidOperationException("The pause action and range chips must fit on the same chart footer row.");
     }
 }

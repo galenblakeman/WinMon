@@ -46,7 +46,7 @@ public sealed class GuideTargetCharacterizationTests
         foreach (var (topic, name) in new[]
                  {
                      ("Charts", "ChartTypeSelector"), ("Processes", "ProcessesTab"), ("Services", "ServicesTab"),
-                     ("Usage", "UsageTab"), ("Connections", "ConnectionsTab"), ("Capture", "SnapshotModeButton"), ("Export", "ExportMenuItem"),
+                     ("Usage", "UsageTab"), ("Connections", "ConnectionsTab"), ("Capture", "ChartViewButton"), ("Export", "ExportMenuItem"),
                      ("Automatic", "SettingsMenuItem"), ("History", "FlightRecorderButton"), ("Compact", "CompactMenuItem"), ("Walkthrough", "ChartBody")
                  })
         {

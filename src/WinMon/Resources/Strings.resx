@@ -808,7 +808,7 @@ Reported maximum: {3}</value>
     <value>Resume live readings and processes (End or Escape)</value>
   </data>
   <data name="ReturnToLive" xml:space="preserve">
-    <value>Return to live</value>
+    <value>Resume live</value>
   </data>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
     <value>Return to live to inspect current activity.</value>
@@ -1578,8 +1578,14 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>Fired {0:T} · peak {1} at {2:T}</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>Click to open the peak · Ctrl+Left / Ctrl+Right for other captures</value></data>
   <data name="AutoCapturePeakGone" xml:space="preserve"><value>Peak no longer in history; click to open the saved report</value></data>
-  <data name="AutoCaptureShort" xml:space="preserve"><value>Auto</value></data>
-  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Auto {0}</value></data>
+  <data name="PauseChartView" xml:space="preserve"><value>Pause view</value></data>
+  <data name="ChartViewShortcut" xml:space="preserve"><value>{0} (F8)</value></data>
+  <data name="ChartPausedAt" xml:space="preserve"><value>Paused at {0:T}</value></data>
+  <data name="ChartReviewingAt" xml:space="preserve"><value>Reviewing {0:T}</value></data>
+  <data name="ChartPauseHint" xml:space="preserve"><value>Select a point to review history.</value></data>
+  <data name="ChartCollectionContinues" xml:space="preserve"><value>Collection and gauges stay live.</value></data>
+  <data name="AutoCaptureShort" xml:space="preserve"><value>Auto Captures</value></data>
+  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Auto Captures {0}</value></data>
   <data name="AutoCaptureNone" xml:space="preserve"><value>No automatic captures</value></data>
   <data name="AutoCaptureCount" xml:space="preserve"><value>Automatic captures: {0}</value></data>
   <data name="AutoCaptureBanner" xml:space="preserve"><value>Automatic capture · {0}</value></data>
@@ -1881,7 +1887,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GuideShowServices" xml:space="preserve"><value>Show Services</value></data>
   <data name="GuideShowUsage" xml:space="preserve"><value>Show Usage</value></data>
   <data name="GuideShowConnections" xml:space="preserve"><value>Show Connections</value></data>
-  <data name="GuideShowCapture" xml:space="preserve"><value>Show Capture</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>Show chart controls</value></data>
   <data name="GuideShowExport" xml:space="preserve"><value>Show Export</value></data>
   <data name="GuideShowSettings" xml:space="preserve"><value>Show Settings</value></data>
   <data name="GuideShowCompact" xml:space="preserve"><value>Show Compact switch</value></data>
@@ -1889,7 +1895,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GuideChartsTitle" xml:space="preserve"><value>Charts and history</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Compare resources over time.</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>Choose a chart type and time range, including Focus or Logical processors.</value></data>
-  <data name="GuideChartsStep2" xml:space="preserve"><value>Select a chart moment to inspect it; choose Live to return. Recording continues.</value></data>
+  <data name="GuideChartsStep2" xml:space="preserve"><value>Select a chart moment to inspect it. Choose Resume live to return. Recording continues.</value></data>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Processes and pins</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Find busy apps and keep important processes visible.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Sort by a resource, search by name or PID, or choose Grouped.</value></data>
@@ -1921,7 +1927,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Try it: investigate a CPU spike</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Follow a spike from the chart to the app behind it.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Select the spike on the chart, then open Processes and sort by CPU.</value></data>
-  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Inspect the recorded rows and choose Copy capture to keep the evidence. Choose Live to resume; missing observations are unavailable.</value></data>
+  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Inspect the recorded rows and choose Copy capture to keep the evidence. Choose Resume live when finished.</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>Report Windows resources and processes after a one-second measurement.</value></data>
   <data name="CliTop" xml:space="preserve"><value>Maximum process rows (0 = All; 1-1000).</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--top must be between 0 and 1000.</value></data>

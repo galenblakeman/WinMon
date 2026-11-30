@@ -72,8 +72,7 @@ public partial class MainWindow
         FullView.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         CompactStrip.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
         CompactStatus.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-        MainMenu.Visibility = FlightRecorderButton.Visibility =
-            compact ? Visibility.Collapsed : Visibility.Visible;
+        MainMenu.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         CompactViewButton.Visibility = PinButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
         VersionRun.Text = compact ? "" : $" {AppInfo.Version}";
         if (compact) SizeCompactWindow();

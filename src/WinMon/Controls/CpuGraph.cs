@@ -107,6 +107,9 @@ public sealed partial class CpuGraph : FrameworkElement
     /// <summary>Use line patterns as an additional resource cue for the colorblind palette.</summary>
     internal bool UseSeriesPatterns { get; set; }
 
+    private DateTimeOffset? _heldEndTime;
+    internal bool IsDashboardChart { get; set; }
+
     /// <summary>Upper CPU percentage shown; process sparklines scale to their visible peak.</summary>
     public double ScaleMaximum { get; private set; } = 100;
 
@@ -136,13 +139,35 @@ public sealed partial class CpuGraph : FrameworkElement
         SetDataCore(history, windowSeconds, selection, identity, data);
     }
 
+    internal void SetResourceData(IReadOnlyList<MonitorSample> history, int windowSeconds,
+        MonitorSample? selection, MonitorSample? heldEnd)
+    {
+        if (heldEnd is not null && history.Count > 0 && Moment(history[^1]) > Moment(heldEnd))
+        {
+            // Restrict the chart to still-retained samples at or before the fixed right edge.
+            var end = Moment(heldEnd);
+            var first = 0;
+            var last = history.Count;
+            while (first < last)
+            {
+                var middle = first + (last - first) / 2;
+                if (Moment(history[middle]) <= end) first = middle + 1;
+                else last = middle;
+            }
+            history = history is MonitorSample[] samples
+                ? new ArraySegment<MonitorSample>(samples, 0, first)
+                : history.Take(first).ToArray();
+        }
+        SetDataCore(history, windowSeconds, selection, null, null, heldEnd);
+    }
+
     internal void SetProcessData(ProcessGraphData data, int windowSeconds, ProcessUsage identity)
     {
         SetDataCore(data.Samples, windowSeconds, null, identity, data);
     }
 
     private void SetDataCore(IReadOnlyList<MonitorSample> history, int windowSeconds, MonitorSample? selection,
-        ProcessUsage? identity, ProcessGraphData? data)
+        ProcessUsage? identity, ProcessGraphData? data, MonitorSample? heldEnd = null)
     {
         _samples = data?.Samples ?? history;
         _processValues = data?.Values;
@@ -151,7 +176,8 @@ public sealed partial class CpuGraph : FrameworkElement
         if (selection is not null) ToolTip = null;
         _process = identity;
         _processSort = data?.Sort ?? ProcessSort.Cpu;
-        _end = history.Count > 0 ? Moment(history[^1]) : 0;
+        _heldEndTime = heldEnd?.Timestamp;
+        _end = heldEnd is not null ? Moment(heldEnd) : history.Count > 0 ? Moment(history[^1]) : 0;
         ScaleMaximum = data?.ScaleMaximum ?? 100;
         UpdateTemperatureAxis();
         InvalidateVisual();
@@ -302,11 +328,22 @@ public sealed partial class CpuGraph : FrameworkElement
             var x = plot.Left + plot.Width * i / 4;
             drawingContext.DrawLine(CachedPen(line, VerticalGuideThickness), new Point(x, plot.Top), new Point(x, plot.Bottom));
             if (UseSparseTimeLabels && i is 1 or 3) continue;
-            var text = i == 0 ? Strings.Format(Strings.MinAgo, _seconds / 60d) :
-                i == 4 ? Strings.Now : Ago(_seconds * (4 - i) / 4d);
-            Label(drawingContext, text, new Point(x, plot.Bottom + 5), muted, i == 0 ? 0 : i == 4 ? 1 : 0.5);
+            DrawTimeAxisTick(drawingContext, _seconds * (4 - i) / 4d, x, plot.Bottom, muted, i == 0 ? 0 : i == 4 ? 1 : 0.5);
         }
     }
+
+    private void DrawTimeAxisTick(DrawingContext dc, double secondsFromEnd, double x, double bottom, Brush muted,
+        double alignment, string? text = null)
+    {
+        if (IsDashboardChart && _heldEndTime is null && secondsFromEnd == 0) return;
+        text ??= TimeAxisLabel(secondsFromEnd);
+        Label(dc, text, new Point(x, bottom + 5), muted, alignment);
+    }
+
+    internal string TimeAxisLabel(double secondsFromEnd) =>
+        _heldEndTime is { } heldEnd ? heldEnd.AddSeconds(-secondsFromEnd).ToString("T", CultureInfo.CurrentCulture) :
+        secondsFromEnd == 0 ? Strings.Now :
+        secondsFromEnd == _seconds ? Strings.Format(Strings.MinAgo, _seconds / 60d) : Ago(secondsFromEnd);
 
     private void DrawSelectedTimestamp(DrawingContext dc, Rect plot, Brush line, Brush muted)
     {
@@ -319,9 +356,10 @@ public sealed partial class CpuGraph : FrameworkElement
             LabelTypeface, LabelSize, muted, VisualTreeHelper.GetDpi(this).PixelsPerDip);
         var x = Math.Clamp(X(_selected, plot) - formatted.Width / 2, plot.Left,
             Math.Max(plot.Left, plot.Right - formatted.Width));
+        var y = IsDashboardChart ? plot.Bottom - formatted.Height - 4 : plot.Bottom + 4;
         dc.DrawRectangle(Resource("Raised", Brushes.Black), CachedPen(line, 1),
-            new Rect(x - 2, plot.Bottom + 3, formatted.Width + 4, formatted.Height + 2));
-        dc.DrawText(formatted, new Point(x, plot.Bottom + 4));
+            new Rect(x - 2, y - 1, formatted.Width + 4, formatted.Height + 2));
+        dc.DrawText(formatted, new Point(x, y));
     }
 
     private void DrawLogicalProcessors(DrawingContext dc, Rect plot, Brush accent, Brush line, Brush muted)
@@ -373,9 +411,9 @@ public sealed partial class CpuGraph : FrameworkElement
             DrawLogicalProcessorSeries(dc, graph, Resource("CpuChartAccent", accent), index);
         }
 
-        Label(dc, Strings.Format(Strings.MinAgo, _seconds / 60d), new Point(plot.Left, plot.Bottom + 5), muted);
-        Label(dc, Ago(_seconds / 2d), new Point(plot.Left + plot.Width / 2, plot.Bottom + 5), muted, 0.5);
-        Label(dc, Strings.Now, new Point(plot.Right, plot.Bottom + 5), muted, 1);
+        DrawTimeAxisTick(dc, _seconds, plot.Left, plot.Bottom, muted, 0);
+        DrawTimeAxisTick(dc, _seconds / 2d, plot.Left + plot.Width / 2, plot.Bottom, muted, 0.5);
+        DrawTimeAxisTick(dc, 0, plot.Right, plot.Bottom, muted, 1);
     }
 
     private void DrawLogicalProcessorSelection(DrawingContext dc, Rect plot, Brush muted)
@@ -937,7 +975,7 @@ public sealed partial class CpuGraph : FrameworkElement
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (!ShowGrid || _samples.Count == 0) return;
+        if (!ShowGrid) return;
         if (e.Key == Key.End)
         {
             LiveRequested?.Invoke(this, EventArgs.Empty);
@@ -955,6 +993,7 @@ public sealed partial class CpuGraph : FrameworkElement
 
         if (e.Key is not (Key.Left or Key.Right or Key.Home)) return;
         var visible = _samples.Where(s => Moment(s) >= _end - _seconds).ToArray();
+        if (visible.Length == 0) return;
         var index = _selected is null
             ? visible.Length - 1
             : Array.FindIndex(visible, s => ReferenceEquals(s, _selected));

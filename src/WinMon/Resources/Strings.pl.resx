@@ -808,7 +808,7 @@ Zgłoszone maksimum: {3}</value>
     <value>Wznów odczyty i procesy na żywo (End lub Escape)</value>
   </data>
   <data name="ReturnToLive" xml:space="preserve">
-    <value>Wróć na żywo</value>
+    <value>Wznów podgląd</value>
   </data>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
     <value>Wróć do danych na żywo, aby sprawdzić bieżącą aktywność.</value>
@@ -1578,8 +1578,14 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>Wyzwolono {0:T} · szczyt {1} o {2:T}</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>Kliknij, aby otworzyć szczyt · Ctrl+Lewo / Ctrl+Prawo dla innych przechwyceń</value></data>
   <data name="AutoCapturePeakGone" xml:space="preserve"><value>Szczytu nie ma już w historii; kliknij, aby otworzyć zapisany raport</value></data>
-  <data name="AutoCaptureShort" xml:space="preserve"><value>Auto</value></data>
-  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Auto {0}</value></data>
+  <data name="PauseChartView" xml:space="preserve"><value>Wstrzymaj widok</value></data>
+  <data name="ChartViewShortcut" xml:space="preserve"><value>{0} (F8)</value></data>
+  <data name="ChartPausedAt" xml:space="preserve"><value>Wstrzymano o {0:T}</value></data>
+  <data name="ChartReviewingAt" xml:space="preserve"><value>Podgląd z {0:T}</value></data>
+  <data name="ChartPauseHint" xml:space="preserve"><value>Wybierz punkt, aby przejrzeć historię.</value></data>
+  <data name="ChartCollectionContinues" xml:space="preserve"><value>Rejestrowanie i aktualizacja wskaźników trwają.</value></data>
+  <data name="AutoCaptureShort" xml:space="preserve"><value>Autozapisy</value></data>
+  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Autozapisy {0}</value></data>
   <data name="AutoCaptureNone" xml:space="preserve"><value>Brak automatycznych przechwyceń</value></data>
   <data name="AutoCaptureCount" xml:space="preserve"><value>Automatyczne przechwycenia: {0}</value></data>
   <data name="AutoCaptureBanner" xml:space="preserve"><value>Automatyczne przechwycenie · {0}</value></data>
@@ -1851,7 +1857,7 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="GuideShowServices" xml:space="preserve"><value>Pokaż usługi</value></data>
   <data name="GuideShowUsage" xml:space="preserve"><value>Pokaż użycie</value></data>
   <data name="GuideShowConnections" xml:space="preserve"><value>Pokaż połączenia</value></data>
-  <data name="GuideShowCapture" xml:space="preserve"><value>Pokaż przechwytywanie</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>Pokaż sterowanie wykresem</value></data>
   <data name="GuideShowExport" xml:space="preserve"><value>Pokaż eksport</value></data>
   <data name="GuideShowSettings" xml:space="preserve"><value>Pokaż ustawienia</value></data>
   <data name="GuideShowCompact" xml:space="preserve"><value>Pokaż przełącznik widoku kompaktowego</value></data>
@@ -1859,7 +1865,7 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="GuideChartsTitle" xml:space="preserve"><value>Wykresy i historia</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Porównuj zasoby w czasie.</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>Wybierz typ wykresu i zakres czasu, w tym Fokus lub Procesory logiczne.</value></data>
-  <data name="GuideChartsStep2" xml:space="preserve"><value>Wybierz chwilę na wykresie, aby ją sprawdzić; wybierz Na żywo, aby wrócić. Rejestrowanie trwa dalej.</value></data>
+  <data name="GuideChartsStep2" xml:space="preserve"><value>Wybierz chwilę na wykresie. Aby wrócić, wybierz Wznów podgląd. Rejestrowanie trwa.</value></data>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Procesy i przypięcia</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Znajdź obciążające aplikacje i zachowaj ważne procesy na widoku.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Sortuj według zasobu, szukaj po nazwie lub PID albo wybierz Grupowane.</value></data>
@@ -1891,7 +1897,7 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Wypróbuj: zbadaj skok CPU</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Prześledź skok od wykresu do odpowiedzialnej aplikacji.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Wybierz skok na wykresie, otwórz Procesy i sortuj według CPU.</value></data>
-  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Sprawdź zarejestrowane wiersze i wybierz Kopiuj przechwycenie, aby zachować dane. Wróć przez Na żywo; brakujące obserwacje są niedostępne.</value></data>
+  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Sprawdź zapisane wiersze i wybierz Kopiuj zapis. Po zakończeniu wybierz Wznów podgląd.</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>Pokaż zasoby i procesy Windows po sekundzie pomiaru.</value></data>
   <data name="CliTop" xml:space="preserve"><value>Maksymalna liczba wierszy (0 = Wszystkie; 1-1000).</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--top musi mieścić się w zakresie od 0 do 1000.</value></data>

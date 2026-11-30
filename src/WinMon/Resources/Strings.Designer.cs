@@ -153,6 +153,7 @@ public static partial class Strings
     public static string CaptureThresholdHelp => Get(nameof(CaptureThresholdHelp));
     public static string CaptureUpdateRule => Get(nameof(CaptureUpdateRule));
     public static string CaptureWindowsService => Get(nameof(CaptureWindowsService));
+    public static string ChartCollectionContinues => Get(nameof(ChartCollectionContinues));
     public static string ChartCommitted => Get(nameof(ChartCommitted));
     public static string ChartDisplay => Get(nameof(ChartDisplay));
     public static string ChartEnableSensors => Get(nameof(ChartEnableSensors));
@@ -170,14 +171,18 @@ public static partial class Strings
     public static string ChartOverlay => Get(nameof(ChartOverlay));
     public static string ChartOverlayHelp => Get(nameof(ChartOverlayHelp));
     public static string ChartPalette => Get(nameof(ChartPalette));
+    public static string ChartPausedAt => Get(nameof(ChartPausedAt));
+    public static string ChartPauseHint => Get(nameof(ChartPauseHint));
     public static string ChartPreferences => Get(nameof(ChartPreferences));
     public static string ChartPreferencesNote => Get(nameof(ChartPreferencesNote));
     public static string ChartResources => Get(nameof(ChartResources));
     public static string ChartResponse => Get(nameof(ChartResponse));
+    public static string ChartReviewingAt => Get(nameof(ChartReviewingAt));
     public static string ChartSmallMultiples => Get(nameof(ChartSmallMultiples));
     public static string ChartSmallMultiplesHelp => Get(nameof(ChartSmallMultiplesHelp));
     public static string ChartTimeRange => Get(nameof(ChartTimeRange));
     public static string ChartTypes => Get(nameof(ChartTypes));
+    public static string ChartViewShortcut => Get(nameof(ChartViewShortcut));
     public static string CheckForUpdates => Get(nameof(CheckForUpdates));
     public static string ChooseAPrimaryVolumeAndADifferentSecondVolumeOr => Get(nameof(ChooseAPrimaryVolumeAndADifferentSecondVolumeOr));
     public static string ChooseUpTo2Volumes => Get(nameof(ChooseUpTo2Volumes));
@@ -983,6 +988,7 @@ public static partial class Strings
     public static string PaletteUndoCopy => Get(nameof(PaletteUndoCopy));
     public static string PaletteWildberry => Get(nameof(PaletteWildberry));
     public static string PaletteWildberryDescription => Get(nameof(PaletteWildberryDescription));
+    public static string PauseChartView => Get(nameof(PauseChartView));
     public static string PeakLastTwoMinutesExplanation => Get(nameof(PeakLastTwoMinutesExplanation));
     public static string PercentInteger => Get(nameof(PercentInteger));
     public static string PercentOneDecimal => Get(nameof(PercentOneDecimal));

@@ -808,7 +808,7 @@ Gemeldetes Maximum: {3}</value>
     <value>Live-Werte und Prozesse fortsetzen (Ende oder Esc)</value>
   </data>
   <data name="ReturnToLive" xml:space="preserve">
-    <value>Zur Live-Ansicht</value>
+    <value>Live fortsetzen</value>
   </data>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
     <value>Zur Live-Ansicht zurückkehren, um aktuelle Aktivität zu prüfen.</value>
@@ -1578,8 +1578,14 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>Ausgelöst {0:T} · Spitze {1} um {2:T}</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>Klicken, um die Spitze zu öffnen · Strg+Links / Strg+Rechts für andere Aufnahmen</value></data>
   <data name="AutoCapturePeakGone" xml:space="preserve"><value>Spitze nicht mehr im Verlauf; klicken, um den gespeicherten Bericht zu öffnen</value></data>
-  <data name="AutoCaptureShort" xml:space="preserve"><value>Auto</value></data>
-  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Auto {0}</value></data>
+  <data name="PauseChartView" xml:space="preserve"><value>Ansicht pausieren</value></data>
+  <data name="ChartViewShortcut" xml:space="preserve"><value>{0} (F8)</value></data>
+  <data name="ChartPausedAt" xml:space="preserve"><value>Pausiert um {0:T}</value></data>
+  <data name="ChartReviewingAt" xml:space="preserve"><value>Ansicht um {0:T}</value></data>
+  <data name="ChartPauseHint" xml:space="preserve"><value>Wählen Sie einen Punkt, um den Verlauf zu prüfen.</value></data>
+  <data name="ChartCollectionContinues" xml:space="preserve"><value>Aufzeichnung und Anzeigen laufen weiter.</value></data>
+  <data name="AutoCaptureShort" xml:space="preserve"><value>Auto-Aufnahmen</value></data>
+  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Auto-Aufnahmen {0}</value></data>
   <data name="AutoCaptureNone" xml:space="preserve"><value>Keine automatischen Aufnahmen</value></data>
   <data name="AutoCaptureCount" xml:space="preserve"><value>Automatische Aufnahmen: {0}</value></data>
   <data name="AutoCaptureBanner" xml:space="preserve"><value>Automatische Aufnahme · {0}</value></data>
@@ -1860,7 +1866,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="GuideShowServices" xml:space="preserve"><value>Dienste zeigen</value></data>
   <data name="GuideShowUsage" xml:space="preserve"><value>Nutzung zeigen</value></data>
   <data name="GuideShowConnections" xml:space="preserve"><value>Verbindungen zeigen</value></data>
-  <data name="GuideShowCapture" xml:space="preserve"><value>Aufnahme zeigen</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>Diagrammsteuerung zeigen</value></data>
   <data name="GuideShowExport" xml:space="preserve"><value>Export zeigen</value></data>
   <data name="GuideShowSettings" xml:space="preserve"><value>Einstellungen zeigen</value></data>
   <data name="GuideShowCompact" xml:space="preserve"><value>Kompakt-Schalter zeigen</value></data>
@@ -1868,7 +1874,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="GuideChartsTitle" xml:space="preserve"><value>Diagramme und Verlauf</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Vergleichen Sie Ressourcen im Zeitverlauf.</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>Wählen Sie Diagrammtyp und Zeitraum, etwa Fokus oder Logische Prozessoren.</value></data>
-  <data name="GuideChartsStep2" xml:space="preserve"><value>Wählen Sie einen Zeitpunkt im Diagramm zum Prüfen; mit Live kehren Sie zurück. Die Aufzeichnung läuft weiter.</value></data>
+  <data name="GuideChartsStep2" xml:space="preserve"><value>Wählen Sie einen Zeitpunkt im Diagramm. Wählen Sie zum Zurückkehren Live fortsetzen. Die Aufzeichnung läuft weiter.</value></data>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Prozesse und angeheftete Einträge</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Finden Sie aktive Apps und behalten Sie wichtige Prozesse im Blick.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Sortieren Sie nach einer Ressource, suchen Sie nach Name oder PID oder wählen Sie Gruppiert.</value></data>
@@ -1900,7 +1906,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Ausprobieren: CPU-Spitze untersuchen</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Verfolgen Sie eine Spitze vom Diagramm bis zur verursachenden App.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Wählen Sie die Spitze im Diagramm, öffnen Sie Prozesse und sortieren Sie nach CPU.</value></data>
-  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Prüfen Sie die aufgezeichneten Zeilen und wählen Sie Aufnahme kopieren zur Sicherung. Live kehrt zurück; fehlende Beobachtungen sind nicht verfügbar.</value></data>
+  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Prüfen Sie die aufgezeichneten Zeilen und wählen Sie Aufnahme kopieren. Wählen Sie anschließend Live fortsetzen.</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>Windows-Ressourcen und Prozesse nach einer Sekunde Messung anzeigen.</value></data>
   <data name="CliTop" xml:space="preserve"><value>Maximale Prozesszeilen (0 = Alle; 1-1000).</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--top muss zwischen 0 und 1000 liegen.</value></data>

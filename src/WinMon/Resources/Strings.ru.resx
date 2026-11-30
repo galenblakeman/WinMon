@@ -808,7 +808,7 @@ GPU {11} · {12}
     <value>Вернуться к текущим данным и процессам (End или Escape)</value>
   </data>
   <data name="ReturnToLive" xml:space="preserve">
-    <value>К текущим данным</value>
+    <value>Вернуться к текущим</value>
   </data>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
     <value>Вернитесь к текущим данным для просмотра активности.</value>
@@ -1578,8 +1578,14 @@ GPU {11} · {12}
   <data name="AutoCaptureMarkerTooltip" xml:space="preserve"><value>Сработало {0:T} · пик {1} в {2:T}</value></data>
   <data name="AutoCaptureMarkerHint" xml:space="preserve"><value>Щёлкните, чтобы открыть пик · Ctrl+Влево / Ctrl+Вправо — другие захваты</value></data>
   <data name="AutoCapturePeakGone" xml:space="preserve"><value>Пика больше нет в истории; щёлкните, чтобы открыть сохранённый отчёт</value></data>
-  <data name="AutoCaptureShort" xml:space="preserve"><value>Авто</value></data>
-  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Авто {0}</value></data>
+  <data name="PauseChartView" xml:space="preserve"><value>Приостановить вид</value></data>
+  <data name="ChartViewShortcut" xml:space="preserve"><value>{0} (F8)</value></data>
+  <data name="ChartPausedAt" xml:space="preserve"><value>Пауза в {0:T}</value></data>
+  <data name="ChartReviewingAt" xml:space="preserve"><value>Просмотр за {0:T}</value></data>
+  <data name="ChartPauseHint" xml:space="preserve"><value>Выберите точку для просмотра истории.</value></data>
+  <data name="ChartCollectionContinues" xml:space="preserve"><value>Сбор данных и обновление индикаторов продолжаются.</value></data>
+  <data name="AutoCaptureShort" xml:space="preserve"><value>Автоснимки</value></data>
+  <data name="AutoCaptureShortCount" xml:space="preserve"><value>Автоснимки {0}</value></data>
   <data name="AutoCaptureNone" xml:space="preserve"><value>Нет автоматических захватов</value></data>
   <data name="AutoCaptureCount" xml:space="preserve"><value>Автоматические захваты: {0}</value></data>
   <data name="AutoCaptureBanner" xml:space="preserve"><value>Автоматический захват · {0}</value></data>
@@ -1851,7 +1857,7 @@ GPU {11} · {12}
   <data name="GuideShowServices" xml:space="preserve"><value>Показать службы</value></data>
   <data name="GuideShowUsage" xml:space="preserve"><value>Показать использование</value></data>
   <data name="GuideShowConnections" xml:space="preserve"><value>Показать подключения</value></data>
-  <data name="GuideShowCapture" xml:space="preserve"><value>Показать захват</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>Показать управление графиком</value></data>
   <data name="GuideShowExport" xml:space="preserve"><value>Показать экспорт</value></data>
   <data name="GuideShowSettings" xml:space="preserve"><value>Показать настройки</value></data>
   <data name="GuideShowCompact" xml:space="preserve"><value>Показать переключатель компактного вида</value></data>
@@ -1859,7 +1865,7 @@ GPU {11} · {12}
   <data name="GuideChartsTitle" xml:space="preserve"><value>Графики и история</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Сравнивайте ресурсы во времени.</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>Выберите тип графика и период, включая Фокус или Логические процессоры.</value></data>
-  <data name="GuideChartsStep2" xml:space="preserve"><value>Выберите момент на графике для просмотра; вернитесь кнопкой Онлайн. Запись продолжается.</value></data>
+  <data name="GuideChartsStep2" xml:space="preserve"><value>Выберите момент на графике для просмотра. Чтобы вернуться, нажмите «Вернуться к текущим». Запись продолжается.</value></data>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Процессы и закрепление</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Находите активные приложения и держите важные процессы на виду.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Сортируйте по ресурсу, ищите по имени или PID либо выберите Группы.</value></data>
@@ -1891,7 +1897,7 @@ GPU {11} · {12}
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Попробуйте: исследуйте пик ЦП</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Проследите пик от графика до вызвавшего его приложения.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Выберите пик на графике, откройте Процессы и сортируйте по ЦП.</value></data>
-  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Изучите записанные строки и выберите Копировать захват для сохранения данных. Вернитесь в режим Онлайн; отсутствующие наблюдения недоступны.</value></data>
+  <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Проверьте записанные строки и выберите «Копировать снимок». Затем нажмите «Вернуться к текущим».</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>Показать ресурсы и процессы Windows после секунды измерения.</value></data>
   <data name="CliTop" xml:space="preserve"><value>Максимальное число строк (0 = Все; 1-1000).</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--top должен быть от 0 до 1000.</value></data>

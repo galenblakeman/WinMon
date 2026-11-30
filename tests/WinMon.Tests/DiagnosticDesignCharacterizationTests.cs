@@ -25,7 +25,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             {
                 Assert.That(report.RootElement.GetProperty("Corners").GetInt32(), Is.EqualTo(12));
                 foreach (var flag in new[] { "ResizedWhileSelected", "ShortChart", "LightAndDark", "Expiry",
-                             "ReturnToLive", "CenteredChartInvestigationActions", "LatestSampleAction", "SnapshotCopy" })
+                             "ReturnToLive", "StableChartFooter", "LatestSampleAction", "SnapshotCopy" })
                     Assert.That(report.RootElement.GetProperty(flag).GetBoolean(), Is.True, flag);
                 Assert.That(report.RootElement.GetProperty("RenderScales").EnumerateArray().Select(value => value.GetDouble()),
                     Is.EqualTo(new[] { 1d, 1.5, 2d }));
