@@ -43,8 +43,16 @@
                     </StackPanel>
                     <StackPanel x:Name="AdapterField" Style="{StaticResource Field}">
                         <TextBlock x:Name="AdapterLabel" Text="{Binding [GPU], Source={x:Static r:Strings.Text}}" Margin="0,0,0,4" />
-                        <ComboBox x:Name="Adapters" Width="228" DisplayMemberPath="Name" SelectionChanged="OnSelectionChanged"
-                                  AutomationProperties.LabeledBy="{Binding ElementName=AdapterLabel}" />
+                        <ComboBox x:Name="Adapters" Width="228" SelectionChanged="OnSelectionChanged"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=AdapterLabel}"
+                                  ToolTip="{Binding SelectedItem.Name, RelativeSource={RelativeSource Self}}"
+                                  TextSearch.TextPath="Name">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </StackPanel>
                     <StackPanel Style="{StaticResource Field}">
                         <TextBlock x:Name="DurationLabel" Text="{Binding [StressDuration], Source={x:Static r:Strings.Text}}" Margin="0,0,0,4" />
