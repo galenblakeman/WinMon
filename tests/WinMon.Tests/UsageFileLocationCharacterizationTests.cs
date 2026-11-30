@@ -134,15 +134,15 @@ public sealed class UsageFileLocationCharacterizationTests
         {
             Select(App(kind == "empty" ? "" : missing) with
                 { Key = kind == "other" ? UsageLedger.OtherAppsKey : "fixture-app" });
-            if (kind == "filtered") _view.Search.Text = "no matching fixture";
+            if (kind == "filtered") _view.SearchText = "no matching fixture";
         }
         var selection = _view.Rows.SelectedItem;
         var rows = _view.Rows.Items.Cast<object>().ToArray();
-        var search = _view.Search.Text;
+        var search = _view.SearchText;
         Invoke(false);
         Assert.That(_view.Rows.SelectedItem, Is.SameAs(selection));
         Assert.That(_view.Rows.Items.Cast<object>(), Is.EqualTo(rows));
-        Assert.That(_view.Search.Text, Is.EqualTo(search));
+        Assert.That(_view.SearchText, Is.EqualTo(search));
     }
 
     [TestCase("missing", false)]

@@ -31,7 +31,7 @@ public partial class MainWindow
             var settings = ConnectionView.Settings;
             text += CaptureReportText.ConnectionLeaders(capture, CaptureReportText.AppLimit,
                 new ConnectionQueryOptions((ConnectionSortMetric)settings.Sort, settings.AppsOnly,
-                    ConnectionView.SearchText, capture?.Network is not null, settings.TrafficSeconds),
+                    ActivitySearchBox.Text.Trim(), capture?.Network is not null, settings.TrafficSeconds),
                 null, false,
                 Session.Connections.Captures.Where(past => CpuGraph.Moment(past.Sample) <= CpuGraph.Moment(report.Sample))
                     .ToArray(), SelectedCapture()?.Fired.Process);

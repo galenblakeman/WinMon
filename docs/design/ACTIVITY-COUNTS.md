@@ -23,3 +23,5 @@ A failed live sampling pass clears the live counts. While inspecting a retained 
 ## Tab-specific update (2026-10-26)
 
 The right summary now switches with the activity tab. Processes retains the three machine counts. Services shows Total and Running from the selected service frame, counting individual services within shared hosts; unavailable frames show dashes. Usage shows Total tracked app groups and Active groups with at least one running process, using the live ledger even while inspecting a capture. Each summary has compact visible values, exact tooltip and accessible name. Service and Usage smoke checks cover the switched summaries.
+
+The [shared Activity search](ACTIVITY-SEARCH.md) occupies the old stats position. The active tab now shows its stats at the right of its toolbar, one row below Search.

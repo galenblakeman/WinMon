@@ -243,10 +243,10 @@ public sealed class ProcessesUpdateCharacterizationTests
     public void SearchTrimsForFilteringAndIncludesInactiveProcesses(string query, bool appsOnly, bool match)
     {
         var idle = Process(1, 0) with { Name = "sleeper", AppName = "friendly-idle", ProductName = "idle-product", HasAppWindow = false };
-        _view.ProcessSearchBox.Text = query;
+        _view.SearchText = query;
         _view.Update(Frame(Sample(1, idle, Process(2)), new(5, ProcessSort.Cpu, false, appsOnly, false)));
         Assert.That(VisibleRows.Select(row => row.Identity), Is.EqualTo(match ? new[] { ProcessRow.IdentityOf(idle, false) } : []));
-        Assert.That(_view.ProcessSearchBox.Text, Is.EqualTo(query), "Filtering must not rewrite the user's search text.");
+        Assert.That(_view.SearchText, Is.EqualTo(query), "Filtering must not rewrite the user's search text.");
     }
 
     [TestCase(0, 2)]
@@ -260,7 +260,7 @@ public sealed class ProcessesUpdateCharacterizationTests
     [Test]
     public void HistoricalSnapshotKeepsTrimmedSearchAndAppsOnly()
     {
-        _view.ProcessSearchBox.Text = "  fixture  ";
+        _view.SearchText = "  fixture  ";
         var app = Process(1); var background = Process(2) with { HasAppWindow = false };
         var sample = Sample(1, app, background);
         var report = _view.Update(Frame(sample, new(5, ProcessSort.Cpu, false, true, false)) with { Selected = sample })!;
@@ -285,7 +285,7 @@ public sealed class ProcessesUpdateCharacterizationTests
             Assert.That(VisibleRows.Select(row => row.Identity), Is.EqualTo(pinnedOnly ? [] : new[] { ProcessRow.IdentityOf(other, grouped) }));
             Assert.That(_view.OtherRow.Visibility, Is.EqualTo(Visibility.Collapsed));
         });
-        _view.ProcessSearchBox.Text = "no-match";
+        _view.SearchText = "no-match";
         _view.Update(Frame(Sample(2, pin, other), new(5, ProcessSort.Cpu, grouped, false, pinnedOnly)));
         Assert.That(VisiblePins, Is.Empty);
         Assert.That(Control<TextBlock>("EmptyLabel").Text, Is.EqualTo(pinnedOnly
@@ -389,7 +389,7 @@ public sealed class ProcessesUpdateCharacterizationTests
         bool query, bool appsOnly, int expectedCount)
     {
         var sample = Sample(1, Enumerable.Range(0, 17).Select(i => Process(i, 17 - i)).ToArray()) with { CompactedProcesses = 7 };
-        if (query) _view.ProcessSearchBox.Text = "fixture";
+        if (query) _view.SearchText = "fixture";
         _view.Update(Frame(sample, new(5, sort, grouped, appsOnly, false)));
         Assert.Multiple(() =>
         {
@@ -449,7 +449,7 @@ public sealed class ProcessesUpdateCharacterizationTests
     public void EmptyFrameKeepsTheOriginalReasonPrecedence(string state, ProcessSort sort, string expectedKey)
     {
         var sample = Sample(1) with { TotalCpuPercent = state.StartsWith("baseline", StringComparison.Ordinal) ? null : 90 };
-        if (state.Contains("search", StringComparison.Ordinal)) _view.ProcessSearchBox.Text = "missing";
+        if (state.Contains("search", StringComparison.Ordinal)) _view.SearchText = "missing";
         var frame = Frame(sample, new(5, sort, false, state.Contains("apps", StringComparison.Ordinal),
             state.Contains("pinned", StringComparison.Ordinal))) with
         {

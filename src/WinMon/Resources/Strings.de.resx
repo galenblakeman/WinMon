@@ -2370,4 +2370,5 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="CliIncidentNoTrigger" xml:space="preserve"><value>Die Aufzeichnungsregel wurde während der Erfassung nicht ausgelöst.</value></data>
   <data name="CliTrafficDuration" xml:space="preserve"><value>Dauer der Datenverkehrserfassung in Sekunden (1–60).</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Die Verlaufsaufzeichnung konnte nicht gespeichert werden.</value></data>
+  <data name="ActivitySearch" xml:space="preserve"><value>Suchen</value></data>
 </root>

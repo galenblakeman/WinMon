@@ -10,6 +10,47 @@ namespace WinMon;
 
 public partial class MainWindow
 {
+    private void InitializeActivitySearch()
+    {
+        Processes.SearchRequested += SetActivitySearch;
+        UsageView.SearchRequested += SetActivitySearch;
+        ConnectionView.SearchRequested += SetActivitySearch;
+        ConnectionView.FocusSearchRequested = FocusActivitySearch;
+        ActivitySearchBox.TextChanged += (_, _) =>
+        {
+            var hasText = ActivitySearchBox.Text.Length > 0;
+            ActivitySearchPlaceholder.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
+            ClearSearchButton.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
+            ApplyActivitySearch();
+            // Capture reports include Processes even when another tab is visible.
+            if (ProcessesTab.IsChecked == true || SelectedSample is not null) RefreshPresentation();
+        };
+        ActivitySearchBox.GotKeyboardFocus += (_, _) => SetActivityPanelCollapsed(false);
+    }
+
+    private void SetActivitySearch(string query) => ActivitySearchBox.Text = query;
+
+    private void ApplyActivitySearch()
+    {
+        var query = ActivitySearchBox.Text;
+        Processes.SearchText = query;
+        if (ServicesTab.IsChecked == true) ServiceView.SearchText = query;
+        else if (ConnectionsTab.IsChecked == true) ConnectionView.SearchText = query;
+        else if (UsageTab.IsChecked == true) UsageView.SearchText = query;
+    }
+
+    private void FocusActivitySearch()
+    {
+        ActivitySearchBox.Focus();
+        ActivitySearchBox.SelectAll();
+    }
+
+    private void OnClearActivitySearch(object sender, RoutedEventArgs e)
+    {
+        ActivitySearchBox.Clear();
+        ActivitySearchBox.Focus();
+    }
+
     private void OnToggleChartResources(object sender, RoutedEventArgs e)
     {
         if (ChartResourcesToggle.IsEnabled && ChartResourcesToggle.IsVisible)
@@ -96,7 +137,8 @@ public partial class MainWindow
     {
         if (_preferences.ActivityPanelCollapsed == collapsed) return;
         if (collapsed) RememberActivityPanelSize();
-        var moveFocus = collapsed && (ActivityBody.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin);
+        var moveFocus = collapsed && (ActivityBody.IsKeyboardFocusWithin || ActivitySearchBorder.IsKeyboardFocusWithin ||
+                                      ChartProcessDivider.IsKeyboardFocusWithin);
         _preferences = _preferences with { ActivityPanelCollapsed = collapsed };
         ApplyActivityPanel();
         if (moveFocus) ActivityPanelToggle.Focus();

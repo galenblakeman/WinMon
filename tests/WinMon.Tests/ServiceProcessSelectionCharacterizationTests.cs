@@ -99,7 +99,7 @@ public sealed class ServiceProcessSelectionCharacterizationTests
         };
         _view.Update(next, [first, next], false);
         AssertCurrentDetails(current.Name, "Other Agent");
-        ((TextBox)_view.FindName("Search")).Clear();
+        _view.SearchText = string.Empty;
         _view.ExpandGroup("host:300:3000");
         Assert.That(((ServiceDisplayRow)Rows.SelectedItem).Process, Is.SameAs(current));
     }
@@ -175,7 +175,7 @@ public sealed class ServiceProcessSelectionCharacterizationTests
                 panel.Children.OfType<DockPanel>().Single().Children.OfType<Button>().First()
                     .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                 break;
-            case "filtered": ((TextBox)_view.FindName("Search")).Text = "no fixture service matches this"; break;
+            case "filtered": _view.SearchText = "no fixture service matches this"; break;
             case "host-only": _view.RestoreFilters(0, 0, false); break;
             default: throw new ArgumentOutOfRangeException(nameof(hiding));
         }
@@ -184,7 +184,7 @@ public sealed class ServiceProcessSelectionCharacterizationTests
     private void ShowWorker(string hiding, string group)
     {
         if (hiding == "collapsed") _view.ExpandGroup(group);
-        else if (hiding == "filtered") ((TextBox)_view.FindName("Search")).Clear();
+        else if (hiding == "filtered") _view.SearchText = string.Empty;
         else _view.RestoreFilters(0, 0, true);
     }
 

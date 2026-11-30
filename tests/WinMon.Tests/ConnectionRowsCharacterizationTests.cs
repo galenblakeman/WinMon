@@ -136,10 +136,10 @@ public sealed class ConnectionRowsCharacterizationTests
         _view.Update(Frame(Owner, other), [Owner, other], false);
         _view.SelectConnectionForFixture(Owner.ProcessId, Owner.CreationTicks);
         var selected = _view.Rows.SelectedItem;
-        _view.Search.Text = "second";
+        _view.SearchText = "second";
         Assert.That(_view.Rows.SelectedItem, Is.Null);
         Assert.That(_view.DisplayedRows.Single().Process, Is.EqualTo(other));
-        _view.Search.Clear();
+        _view.SearchText = string.Empty;
         Assert.That(_view.Rows.SelectedItem, Is.SameAs(selected));
         Assert.That(_view.SelectedProcessForFixture, Is.EqualTo(Owner));
     }
@@ -161,7 +161,7 @@ public sealed class ConnectionRowsCharacterizationTests
             .ToArray(), new(true), new(true));
         _view.Load(new ConnectionListSettings(5, ConnectionSort.Tcp, partition == "apps-only", true));
         _view.RestorePins([Pin(owners[^1], true)]);
-        if (partition == "search") _view.Search.Text = "no-match";
+        if (partition == "search") _view.SearchText = "no-match";
         _view.Update(frame, owners, historical, captureTrigger: triggerIndex < 0 ? Owner with
             { ProcessId = 12345, CreationTicks = 321 } : owners[triggerIndex]);
         var expected = partition switch

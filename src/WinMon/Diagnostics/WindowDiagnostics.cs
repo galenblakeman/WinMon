@@ -37,18 +37,18 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
     {
         if (window.Session.History.Latest?.TotalCpuPercent is null)
             throw new InvalidOperationException("Search diagnostics need native samples.");
-        window.Processes.ProcessSearchBox.Text = "__winmon_search_no_match__";
-        if (window.Processes.ClearProcessSearchButton.Visibility != Visibility.Visible ||
-            window.Processes.ProcessSearchPlaceholder.Visibility != Visibility.Collapsed ||
+        window.ActivitySearchBox.Text = "__winmon_search_no_match__";
+        if (window.ClearSearchButton.Visibility != Visibility.Visible ||
+            window.ActivitySearchPlaceholder.Visibility != Visibility.Collapsed ||
             window.Processes.Rows.Any(row => row.Visibility == Visibility.Visible) ||
             window.Processes.EmptyLabel.Visibility != Visibility.Visible ||
             window.Processes.EmptyLabel.Text != Strings.NoRankedProcessesMatchYourSearch)
             throw new InvalidOperationException("Process search did not filter the visible rows.");
         await CaptureAsync(Path.Combine(outputDirectory, "process-search-empty.png"), 1, cancellationToken);
-        window.Processes.OnClearProcessSearch(window, new RoutedEventArgs());
-        if (window.Processes.ProcessSearchBox.Text.Length != 0 ||
-            window.Processes.ClearProcessSearchButton.Visibility != Visibility.Collapsed ||
-            window.Processes.ProcessSearchPlaceholder.Visibility != Visibility.Visible)
+        window.ClearSearchButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (window.ActivitySearchBox.Text.Length != 0 ||
+            window.ClearSearchButton.Visibility != Visibility.Collapsed ||
+            window.ActivitySearchPlaceholder.Visibility != Visibility.Visible)
             throw new InvalidOperationException("Clearing process search did not restore the idle field.");
         await CaptureAsync(Path.Combine(outputDirectory, "process-search-idle.png"), 1, cancellationToken);
         var originalWidth = window.Width;
@@ -368,11 +368,11 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         {
             window.Processes.SelectProcess(process, false);
             window.UpdateLayout();
-            // The tab strip shows the machine's counts where the old Hide actions toggle sat.
-            if (new[] { window.ProcessCountValue, window.ThreadCountValue, window.HandleCountValue }.Any(v =>
+            // The process toolbar shows the machine's counts alongside the list controls.
+            if (new[] { window.Processes.ProcessCountValue, window.Processes.ThreadCountValue, window.Processes.HandleCountValue }.Any(v =>
                     v.Text.Length == 0 || v.Text == Strings.MissingReading) ||
-                window.SystemCounts.ToolTip is not string counts || !counts.Contains(Strings.Handles))
-                throw new InvalidOperationException("The tab strip did not show process, thread and handle counts.");
+                window.Processes.SystemCounts.ToolTip is not string counts || !counts.Contains(Strings.Handles))
+                throw new InvalidOperationException("The activity toolbar did not show process, thread and handle counts.");
             // A failed live pass must clear live counts, but not the retained moment being inspected.
             var selected = window.SelectedSample;
             var error = window.ShownSamplingError;
@@ -383,12 +383,12 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 window.SelectedSample = sample;
                 window.ShownSamplingError = SamplingError.ReadingsUnavailable;
                 window.RefreshVisiblePresentation();
-                if (window.ProcessCountValue.Text != expected)
+                if (window.Processes.ProcessCountValue.Text != expected)
                     throw new InvalidOperationException(
                         "A live sampling failure cleared the inspected sample's counts.");
                 window.SelectedSample = null;
                 window.RefreshVisiblePresentation();
-                if (window.ProcessCountValue.Text != Strings.MissingReading)
+                if (window.Processes.ProcessCountValue.Text != Strings.MissingReading)
                     throw new InvalidOperationException("A live sampling failure left stale live counts visible.");
             }
             finally
@@ -517,7 +517,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
     {
         var original = window.Preferences;
         var selection = window.SelectedSample;
-        var query = window.Processes.ProcessSearchBox.Text;
+        var query = window.ActivitySearchBox.Text;
         var samplingTask = window.SamplingTask;
         var anchor = window.Session.History.Latest;
         var tray = window.Tray;
@@ -530,7 +530,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         {
             window.Processes.ProcessSortSelector.SelectedIndex = (int)ProcessSort.Memory;
             window.SelectedSample = anchor;
-            window.Processes.ProcessSearchBox.Text = "__live_language_no_match__";
+            window.ActivitySearchBox.Text = "__live_language_no_match__";
             foreach (var language in languages ?? AppLanguages.Choices.Select(choice => choice.Name))
             {
                 await window.ApplyPreferencesAsync((selectLanguage ?? SelectLanguageInSettings)(language));
@@ -580,7 +580,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             window.Preferences = original;
             window.SelectedSample = selection;
             window.Tray = tray;
-            window.Processes.ProcessSearchBox.Text = query;
+            window.ActivitySearchBox.Text = query;
             window.ApplyLanguage();
             diagnosticTray.ContextMenuStrip?.Dispose();
         }
@@ -757,8 +757,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         if (!window.ResourceHeader.IsAncestorOf(window.RangeSelector) ||
             !window.ResourceHeader.IsAncestorOf(window.ChartModeSwitch) ||
             window.RangeSelector.ActualHeight > 25 || window.ResourceHeader.ActualHeight > 44 ||
-            window.Processes.ProcessHeader.ActualHeight >
-            (window.InlinePinToolbar ? 44 : window.InlineProcessToolbar ? 78 : 112))
+            window.Processes.ProcessHeader.ActualHeight > window.Processes.ProcessToolbarGrid.ActualHeight + 11)
             throw new InvalidOperationException(
                 $"The live chart/process headers did not stay compact: range={window.RangeSelector.ActualHeight}, resource={window.ResourceHeader.ActualHeight}, process={window.Processes.ProcessHeader.ActualHeight}.");
     }

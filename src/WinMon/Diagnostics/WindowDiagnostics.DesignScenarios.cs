@@ -116,7 +116,7 @@ internal sealed partial class WindowDiagnostics
         visual.UpdateLayout();
         await CaptureVisualAsync(visual, Path.Combine(outputDirectory, "apps-only-wide.png"), 1, cancellationToken);
         fixture.Wide = false;
-        fixture.Processes.ProcessSearchBox.Text = "chrome";
+        fixture.ActivitySearchBox.Text = "chrome";
         fixture.Processes.GroupedChip.IsChecked = true;
         fixture.SelectedSample = fixture.Session.History.Samples[^2];
         fixture.RefreshVisiblePresentation();
@@ -132,13 +132,13 @@ internal sealed partial class WindowDiagnostics
                 "App Only did not preserve grouped totals with search and historical selection.");
         await CaptureVisualAsync(visual, Path.Combine(outputDirectory, "apps-only-grouped-history.png"), 1,
             cancellationToken);
-        fixture.Processes.ProcessSearchBox.Text = "no-matching-app";
+        fixture.ActivitySearchBox.Text = "no-matching-app";
         fixture.RefreshVisiblePresentation();
         if (fixture.Processes.EmptyLabel.Visibility != Visibility.Visible ||
             fixture.Processes.EmptyLabel.Text != Strings.NoAppsMatchCurrentView)
             throw new InvalidOperationException("App Only did not explain an empty filtered view.");
         fixture.Processes.AppsOnlyCheckBox.IsChecked = false;
-        fixture.Processes.ProcessSearchBox.Clear();
+        fixture.ActivitySearchBox.Clear();
         fixture.SelectedSample = null;
         fixture.RefreshVisiblePresentation();
         fixture.Processes.IndividualChip.IsChecked = true;
@@ -379,7 +379,6 @@ internal sealed partial class WindowDiagnostics
         fixture.BuildRangeChips();
         foreach (var (width, height) in new[] { (905d, 940d), (720d, 800d), (600d, 800d) })
         {
-            fixture.InlineProcessToolbar = width >= MainWindow.InlineProcessToolbarWidth;
             fixture.Preferences = fixture.Preferences with { SecondaryDrive = width < 720 ? null : "D:" };
             fixture.RefreshVisiblePresentation();
             ArrangeDesignSnapshot(visual, width, height);

@@ -24,6 +24,7 @@ public partial class MainWindow
         };
         ServiceView.PinsChanged += () => _preferences = _preferences with { PinnedServices = ServiceView.SavedPins };
         ServiceView.PinnedOnlyChanged += value => _preferences = _preferences with { ServicePinnedOnly = value };
+        InitializeActivitySearch();
         ProcessesTab.Checked += (_, _) => SelectActivityView();
         ServicesTab.Checked += (_, _) => SelectActivityView();
         UsageTab.Checked += (_, _) => SelectActivityView();
@@ -58,10 +59,11 @@ public partial class MainWindow
         ServiceView.Visibility = ServicesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         UsageView.Visibility = UsageTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ConnectionView.Visibility = ConnectionsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        SystemCounts.Visibility = ProcessesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ServiceCounts.Visibility = ServicesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        UsageCounts.Visibility = UsageTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ConnectionCounts.Visibility = ConnectionsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        Processes.SystemCounts.Visibility = ProcessesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ServiceView.ServiceCounts.Visibility = ServicesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        UsageView.UsageCounts.Visibility = UsageTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ConnectionView.ConnectionCounts.Visibility = ConnectionsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ApplyActivitySearch();
         RefreshPresentation();
     }
 
@@ -102,7 +104,7 @@ public partial class MainWindow
                 if (service.State == 4) running++;
             }
 
-        UpdateActivityPair(ServiceCounts, ServiceTotalValue, ServiceRunningValue,
+        UpdateActivityPair(ServiceView.ServiceCounts, ServiceView.ServiceTotalValue, ServiceView.ServiceRunningValue,
             frame?.Available == true ? (uint)total : null,
             frame?.Available == true ? (uint)running : null,
             Strings.ActivityTotal, Strings.ServiceRunning, ref _serviceCounts);

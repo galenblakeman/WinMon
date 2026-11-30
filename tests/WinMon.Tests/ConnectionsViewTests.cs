@@ -29,7 +29,7 @@ public sealed class ConnectionsViewTests
         var view = new ConnectionsView();
         view.Load(new ConnectionListSettings(5, ConnectionSort.Tcp, true, true));
         view.Update(Frame(endpoints), owners, false);
-        view.Search.Text = "not-found";
+        view.SearchText = "not-found";
         Assert.That(view.ShowApp(owners[^1] with { ImagePath = owners[^1].ImagePath.ToUpperInvariant() }), Is.True);
         Assert.That(view.Rows.SelectedItem, Is.SameAs(view.DisplayedRows.Single(row => row.Process?.ProcessId == owners[^1].ProcessId)));
         Assert.That(view.Settings.TopCount, Is.Zero);
@@ -56,30 +56,23 @@ public sealed class ConnectionsViewTests
         view.PinnedOnly.IsChecked = true;
         Assert.That(view.DisplayedRows.All(row => row.RankedLabel.Length == 0), Is.True);
         view.PinnedOnly.IsChecked = false;
-        view.Search.Text = "Other";
+        view.SearchText = "Other";
         Assert.That(view.DisplayedRows.Single().RankedLabel, Is.Empty);
-        view.Search.Clear();
+        view.SearchText = string.Empty;
         view.TogglePin(Owner);
         Assert.That(view.DisplayedRows.All(row => row.RankedLabel.Length == 0), Is.True);
         Assert.That(view.PinSummary.Visibility, Is.EqualTo(Visibility.Collapsed));
     }
 
     [Test]
-    public void ClearButtonTracksSearchTextAndRestoresFilteredRows()
+    public void ClearingTheConnectionsQueryRestoresMatchingRows()
     {
         var view = new ConnectionsView();
         view.Update(Frame(Tcp), [Owner], false);
-        Assert.That(view.ClearConnectionSearchButton.Visibility, Is.EqualTo(Visibility.Collapsed));
-        view.Search.Text = "no-such-process";
+        view.SearchText = "no-such-process";
         Assert.That(view.DisplayedRows, Is.Empty);
-        Assert.That(view.ClearConnectionSearchButton.Visibility, Is.EqualTo(Visibility.Visible));
-        view.ClearConnectionSearchButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.Multiple(() =>
-        {
-            Assert.That(view.Search.Text, Is.Empty);
-            Assert.That(view.ClearConnectionSearchButton.Visibility, Is.EqualTo(Visibility.Collapsed));
-            Assert.That(view.DisplayedRows, Has.Count.EqualTo(1));
-        });
+        view.SearchText = string.Empty;
+        Assert.That(view.DisplayedRows, Is.Not.Empty);
     }
 
     [Test]
@@ -114,7 +107,7 @@ public sealed class ConnectionsViewTests
         Assert.That(view.SelectedDetailsForFixture, Does.Contain("203.0.113.24:443").And.Contain("[::]:5353"));
         view.Update(frame, [owner, sibling], false);
         Assert.That(view.Rows.SelectedItem, Is.SameAs(row));
-        view.Search.Text = "203.0.113.24";
+        view.SearchText = "203.0.113.24";
         Assert.That(view.DisplayedRows.Single().Connections, Has.Count.EqualTo(3));
         Assert.That(view.FindName("IndividualChip"), Is.Null);
         Assert.That(view.FindName("GroupedChip"), Is.Null);

@@ -31,13 +31,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new ActionDrawerDiagnostic(_directory);
         var original = fixture.Window.Preferences;
-        var display = partition.StartsWith("process", StringComparison.Ordinal) ? fixture.Window.ProcessCountValue
-            : partition.StartsWith("thread", StringComparison.Ordinal) ? fixture.Window.ThreadCountValue : fixture.Window.HandleCountValue;
+        var display = partition.StartsWith("process", StringComparison.Ordinal) ? fixture.Window.Processes.ProcessCountValue
+            : partition.StartsWith("thread", StringComparison.Ordinal) ? fixture.Window.Processes.ThreadCountValue : fixture.Window.Processes.HandleCountValue;
         if (!partition.StartsWith("tooltip", StringComparison.Ordinal))
             display.Text = partition.EndsWith("empty", StringComparison.Ordinal) ? "" : Strings.MissingReading;
-        else fixture.Window.SystemCounts.ToolTip = partition switch { "tooltip-null" => null, "tooltip-object" => new object(), _ => "owned incorrect counts label" };
+        else fixture.Window.Processes.SystemCounts.ToolTip = partition switch { "tooltip-null" => null, "tooltip-object" => new object(), _ => "owned incorrect counts label" };
         var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(fixture.Run()));
-        Assert.That(error!.Message, Is.EqualTo("The tab strip did not show process, thread and handle counts."));
+        Assert.That(error!.Message, Is.EqualTo("The activity toolbar did not show process, thread and handle counts."));
         Assert.That(fixture.Window.Preferences, Is.SameAs(original));
         Assert.That(Directory.GetFiles(_directory, "*.png"), Is.Empty);
     }
@@ -200,7 +200,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Window.UsageView.ActionsHidden, Is.EqualTo(original.ProcessActionsHidden));
             Assert.That(Window.SelectedSample, Is.Null);
             Assert.That(Window.ShownSamplingError, Is.Null);
-            Assert.That(Window.ProcessCountValue.Text, Is.EqualTo("7"));
+            Assert.That(Window.Processes.ProcessCountValue.Text, Is.EqualTo("7"));
             Assert.That(Window.Session.HasLiveSample, Is.False);
         }
         public void Dispose()

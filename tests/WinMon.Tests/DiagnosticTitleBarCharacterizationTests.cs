@@ -140,20 +140,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.VerifyHeader(rejected);
     }
 
-    [TestCase("pin", 43.999, false), TestCase("pin", 44, false), TestCase("pin", 44.001, true)]
-    [TestCase("process", 77.999, false), TestCase("process", 78, false), TestCase("process", 78.001, true)]
-    [TestCase("separate", 111.999, false), TestCase("separate", 112, false), TestCase("separate", 112.001, true)]
+    [TestCase(-0.001, false), TestCase(0, false), TestCase(0.001, true)]
     [Category("Integration")]
-    public void TitleBarDiagnosticPreservesEachProcessHeaderHeightLimit(string mode, double height, bool rejected)
+    public void TitleBarDiagnosticPreservesProcessToolbarPaddingLimit(double offset, bool rejected)
     {
         using var fixture = new TitleBarDiagnostic(_directory);
-        var window = fixture.Window;
-        window.InlinePinToolbar = mode == "pin";
-        window.InlineProcessToolbar = mode != "separate";
-        window.Processes.ArrangeToolbar(window.InlineProcessToolbar, window.InlinePinToolbar);
-        window.Processes.ProcessHeader.Height = height;
+        var view = fixture.Window.Processes;
+        var height = view.ProcessToolbarGrid.ActualHeight + 11 + offset;
+        view.ProcessHeader.Height = height;
         fixture.Layout();
-        Assert.That(window.Processes.ProcessHeader.ActualHeight, Is.EqualTo(height).Within(1e-8));
+        Assert.That(view.ProcessHeader.ActualHeight, Is.EqualTo(height).Within(1e-8));
         fixture.VerifyHeader(rejected);
     }
 

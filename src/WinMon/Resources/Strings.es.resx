@@ -2370,4 +2370,5 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="CliIncidentNoTrigger" xml:space="preserve"><value>La regla de captura no se activó durante la recopilación.</value></data>
   <data name="CliTrafficDuration" xml:space="preserve"><value>Duración de la recopilación de tráfico en segundos (1–60).</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>No se pudo guardar la grabación conservada.</value></data>
+  <data name="ActivitySearch" xml:space="preserve"><value>Buscar</value></data>
 </root>

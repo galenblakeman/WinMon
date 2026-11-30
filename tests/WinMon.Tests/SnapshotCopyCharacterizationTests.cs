@@ -272,7 +272,7 @@ public sealed class SnapshotCopyCharacterizationTests
     {
         var sample = Seed("Connections", "traffic");
         _window.ConnectionView.Load(new ConnectionListSettings(AppsOnly: mode == "apps", PinnedOnly: mode == "pinned-only", TrafficSeconds: 0));
-        _window.ConnectionView.Search.Text = mode switch
+        _window.ActivitySearchBox.Text = mode switch
         {
             "search" => "Historic app", "path-search" => "historic.exe", "trigger" => "unmatched-search", _ => ""
         };

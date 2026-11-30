@@ -53,7 +53,7 @@ public sealed class UsageSortingCharacterizationTests
     {
         var sort = (UsageSort)sortIndex;
         _view.Load(new UsageListSettings(5, sort == UsageSort.CpuTime ? UsageSort.LastActive : UsageSort.CpuTime, true));
-        _view.Search.Text = "candidate";
+        _view.SearchText = "candidate";
         _view.Update(Frame());
         var rows = _view.Rows.Items.Cast<UsageDisplayRow>().ToDictionary(row => row.Key);
         _view.Rows.SelectedItem = rows["b"];
@@ -65,7 +65,7 @@ public sealed class UsageSortingCharacterizationTests
             Assert.That(e.Handled, Is.True);
             Assert.That(_view.Settings, Is.EqualTo(new UsageListSettings(5, sort, true)));
             Assert.That(changes, Is.EqualTo(new[] { new UsageListSettings(5, sort, true) }));
-            Assert.That(_view.Search.Text, Is.EqualTo("candidate"));
+            Assert.That(_view.SearchText, Is.EqualTo("candidate"));
             Assert.That(RowKeys, Is.EqualTo(expected.Split(',')));
             Assert.That(_view.Rows.SelectedItem, Is.SameAs(rows["b"]));
             foreach (var row in _view.Rows.Items.Cast<UsageDisplayRow>()) Assert.That(row, Is.SameAs(rows[row.Key]));
@@ -103,7 +103,7 @@ public sealed class UsageSortingCharacterizationTests
     public void RankChosenBeforeTheFirstFrameAppliesToThatFrameAndSurvivesLaterRefreshes()
     {
         _view.Load(new UsageListSettings(5, UsageSort.CpuTime, true));
-        _view.Search.Text = "candidate";
+        _view.SearchText = "candidate";
         var changes = new List<UsageListSettings>();
         _view.SettingsChanged += changes.Add;
         var e = Click((int)UsageSort.GpuTime);
@@ -121,7 +121,7 @@ public sealed class UsageSortingCharacterizationTests
         {
             Assert.That(RowKeys, Is.EqualTo(new[] { "b", "c", "a" }));
             Assert.That(_view.Settings, Is.EqualTo(new UsageListSettings(5, UsageSort.GpuTime, true)));
-            Assert.That(_view.Search.Text, Is.EqualTo("candidate"));
+            Assert.That(_view.SearchText, Is.EqualTo("candidate"));
             Assert.That(changes, Has.Count.EqualTo(1));
         });
     }

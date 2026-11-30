@@ -106,7 +106,7 @@ public partial class MainWindow
 
     private void UpdateConnectionEndpointCounts(NetworkConnectionsFrame? frame)
     {
-        UpdateActivityPair(ConnectionCounts, ConnectionTcpValue, ConnectionUdpValue,
+        UpdateActivityPair(ConnectionView.ConnectionCounts, ConnectionView.ConnectionTcpValue, ConnectionView.ConnectionUdpValue,
             frame?.Available == true ? (uint)frame.Connections.Count(c => c.Protocol == TransportProtocol.Tcp) : null,
             frame?.Available == true ? (uint)frame.Connections.Count(c => c.Protocol == TransportProtocol.Udp) : null,
             "TCP", "UDP", ref _connectionCounts);
@@ -117,7 +117,7 @@ public partial class MainWindow
     {
         var sum = totals?.Sum() ?? (0L, 0L);
         var prefix = totals?.Incomplete == true ? "≈ " : "";
-        ConnectionVolumeValue.Text = networkEnabled
+        ConnectionView.ConnectionVolumeValue.Text = networkEnabled
             ? $"  ·  {Strings.History}: " +
               $"↓ {(totals?.Available == true ? prefix + UsageText.Bytes(sum.Received) : Strings.MissingReading)} | " +
               $"↑ {(totals?.Available == true ? prefix + UsageText.Bytes(sum.Sent) : Strings.MissingReading)}"
@@ -131,8 +131,8 @@ public partial class MainWindow
         if (networkEnabled)
             details +=
                 $"\n{(_preferences.ConnectionTrafficSeconds == 0 ? Strings.ConnectionsSinceStart : Strings.Format(Strings.GaugePeakWindowMinutes, _preferences.ConnectionTrafficSeconds / 60))}" +
-                $"\n{ConnectionVolumeValue.Text.Trim()}\n{ConnectionsView.TrafficDetails(totals)}";
-        ConnectionCounts.ToolTip = details;
-        AutomationProperties.SetName(ConnectionCounts, details);
+                $"\n{ConnectionView.ConnectionVolumeValue.Text.Trim()}\n{ConnectionsView.TrafficDetails(totals)}";
+        ConnectionView.ConnectionCounts.ToolTip = details;
+        AutomationProperties.SetName(ConnectionView.ConnectionCounts, details);
     }
 }

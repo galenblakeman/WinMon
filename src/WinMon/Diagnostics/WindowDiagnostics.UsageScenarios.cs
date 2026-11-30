@@ -27,10 +27,10 @@ internal sealed partial class WindowDiagnostics
         await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-from-processes.png"), cancellationToken);
         fixture.UsageTab.IsChecked = true;
         var apps = fixture.Session.Usage.Apps;
-        if (fixture.UsageTotalValue.Text != MainWindow.CompactCount((uint)apps.Count) ||
-            fixture.UsageActiveValue.Text != MainWindow.CompactCount((uint)apps.Count(app => app.Running > 0)) ||
-            fixture.UsageCounts.Visibility != Visibility.Visible ||
-            fixture.SystemCounts.Visibility != Visibility.Collapsed)
+        if (fixture.UsageView.UsageTotalValue.Text != MainWindow.CompactCount((uint)apps.Count) ||
+            fixture.UsageView.UsageActiveValue.Text != MainWindow.CompactCount((uint)apps.Count(app => app.Running > 0)) ||
+            fixture.UsageView.UsageCounts.Visibility != Visibility.Visible ||
+            fixture.Processes.SystemCounts.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("Usage tab did not show total and active app counts.");
         var view = fixture.UsageView;
         view.Rows.SelectedItem = view.Rows.Items.Cast<UsageDisplayRow>().First();

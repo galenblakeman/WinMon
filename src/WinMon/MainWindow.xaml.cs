@@ -58,8 +58,6 @@ public partial class MainWindow
     private SamplingError? _samplingError;
     private bool _wide;
     private const double WideWidth = 800;
-    internal const double InlineProcessToolbarWidth = 700;
-    private bool _inlineProcessToolbar;
     private bool _allowClose;
     private bool _preparingUpdateExit;
     private bool _updateReadySignaled;
@@ -121,12 +119,8 @@ public partial class MainWindow
         SizeChanged += (_, _) =>
         {
             var wide = ActualWidth >= WideWidth;
-            var inlineProcessToolbar = ActualWidth >= InlineProcessToolbarWidth;
-            if ((wide == _wide && inlineProcessToolbar == _inlineProcessToolbar &&
-                 inlineProcessToolbar == InlinePinToolbar) || IsClosing) return;
+            if (wide == _wide || IsClosing) return;
             _wide = wide;
-            _inlineProcessToolbar = inlineProcessToolbar;
-            InlinePinToolbar = inlineProcessToolbar;
             RefreshPresentation();
         };
         OverallGraph.SampleSelected += (_, sample) =>
@@ -276,7 +270,6 @@ public partial class MainWindow
 
     internal void RefreshVisiblePresentation()
     {
-        Processes.ArrangeToolbar(_inlineProcessToolbar, InlinePinToolbar);
         var samples = Session.History.Samples;
         var latest = samples.Count == 0 ? null : samples[^1];
         var visible = SelectedSample is null
@@ -1274,37 +1267,14 @@ public partial class MainWindow
         {
             if (CompactMode) SetCompactView(false);
             SetActivityPanelCollapsed(false);
-            if (ServicesTab.IsChecked == true)
-            {
-                ServiceView.FocusSearch();
-                e.Handled = true;
-                return;
-            }
-
-            if (UsageTab.IsChecked == true)
-            {
-                UsageView.FocusSearch();
-                e.Handled = true;
-                return;
-            }
-
-            if (ConnectionsTab.IsChecked == true)
-            {
-                ConnectionView.FocusSearch();
-                e.Handled = true;
-                return;
-            }
-
-            Processes.FocusSearch();
+            FocusActivitySearch();
             e.Handled = true;
             return;
         }
 
-        if ((e.Key == Key.Escape && ServicesTab.IsChecked == true && ServiceView.ClearSearch()) ||
-            (e.Key == Key.Escape && ConnectionsTab.IsChecked == true && ConnectionView.ClearSearch()) ||
-            (e.Key == Key.Escape && UsageTab.IsChecked == true && UsageView.ClearSearch()) ||
-            (e.Key == Key.Escape && Processes.ClearFocusedSearch()))
+        if (e.Key == Key.Escape && ActivitySearchBox.IsKeyboardFocusWithin && ActivitySearchBox.Text.Length > 0)
         {
+            ActivitySearchBox.Clear();
             e.Handled = true;
             return;
         }

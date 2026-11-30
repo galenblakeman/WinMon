@@ -1,5 +1,17 @@
 # WinMon performance history
 
+## Shared Activity search and toolbar layout (November 29, 2026)
+
+Compared `fdfed8d` and the shared-search layout in four alternating Release runs per build on .NET 10.0.15. The `--connections-scale 600` workload warmed each scenario for 400 frames, then measured seven batches of 60. Connection scenarios used 600 synthetic endpoints across 60 owners.
+
+| Rendering scenario | UI CPU ms per frame before → after | UI bytes per frame before → after |
+| --- | ---: | ---: |
+| Live Processes | 4.183 → 4.246 | 527,351 → 526,863 |
+| Live Connections | 1.251 → 1.270 | 323,173 → 322,659 |
+| Connections with traffic history | 1.707 → 1.649 | 633,748 → 633,184 |
+
+Both live CPU medians were within the baseline run-to-run ranges. Allocations fell in all three scenarios. Raw runs and the comparison are under `artifacts/activity-toolbar-perf/`.
+
 ## Feature language and Main stall diagnostics (November 29, 2026)
 
 The focused Feature characterization runs one real English-to-German Settings save and checks language restoration, screenshot output, and report ordering. The dedicated localization test and native Feature and Full smoke still run the complete language sweep. Main retains the real 3.5-second dispatcher stall, cadence limit, and no-gap assertion. It drains queued samples and waits for sufficient recordings, including a publication after the dispatcher resumes, within the original 1.5-second post-stall budget.

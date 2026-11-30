@@ -65,6 +65,19 @@ internal sealed class ProcessActionDependencies(Func<int, IProcessControlTarget>
 /// </remarks>
 public partial class ProcessesView
 {
+    private string _searchText = string.Empty;
+
+    internal string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (_closing || _searchText == value) return;
+            _searchText = value;
+            ProcessScroll.ScrollToTop();
+        }
+    }
+
     private readonly List<ProcessRow> _rows = [];
     private readonly ProcessGraphData.Reuse _graphReuse = new();
     private readonly List<ProcessRow> _pinnedRows = [];
@@ -97,7 +110,6 @@ public partial class ProcessesView
         ProcessSortSelector.ItemsSource = SortNames();
         ProcessSortSelector.SelectedIndex = (int)ProcessSort.Cpu;
         ProcessSortSelector.SelectionChanged += OnProcessSortChanged;
-        ProcessSearchBox.TextChanged += OnProcessSearchChanged;
         AppsOnlyCheckBox.Checked += OnAppsOnlyChanged;
         AppsOnlyCheckBox.Unchecked += OnAppsOnlyChanged;
         PinnedOnlyCheckBox.Checked += OnPinnedOnlyChanged;
@@ -202,27 +214,6 @@ public partial class ProcessesView
         _closing = true;
     }
 
-    internal void ArrangeToolbar(bool inline, bool inlinePins)
-    {
-        Grid.SetRow(ProcessSearchBorder, inline ? 0 : 1);
-        Grid.SetColumn(ProcessSearchBorder, inline ? 2 : 0);
-        Grid.SetColumnSpan(ProcessSearchBorder, inline ? 1 : 4);
-        ProcessSearchBorder.Margin = inline ? new Thickness(12, 0, 12, 0) : new Thickness(0, 6, 12, 0);
-        Grid.SetRow(AppsOnlyCheckBox, inline ? 0 : 1);
-        Grid.SetColumn(AppsOnlyCheckBox, inline ? 3 : 4);
-        Grid.SetColumnSpan(AppsOnlyCheckBox, inline ? 1 : 2);
-        AppsOnlyCheckBox.Margin = inline ? new Thickness(0, 0, 12, 0) : new Thickness(0, 6, 0, 0);
-        Grid.SetColumn(ProcessRankingControls, 0);
-        Grid.SetColumnSpan(ProcessRankingControls, 2);
-        Grid.SetColumn(ProcessGroupingControls, inlinePins ? 5 : 4);
-        Grid.SetColumnSpan(ProcessGroupingControls, inlinePins ? 1 : 2);
-        var pinRow = inlinePins ? 0 : inline ? 1 : 2;
-        Grid.SetRow(PinnedOnlyCheckBox, pinRow);
-        Grid.SetColumn(PinnedOnlyCheckBox, 4);
-        Grid.SetColumnSpan(PinnedOnlyCheckBox, inlinePins ? 1 : 2);
-        PinnedOnlyCheckBox.Margin = inlinePins ? new Thickness(0, 0, 12, 0) : new Thickness(0, 6, 0, 0);
-    }
-
     /// <summary>Rank and draw the frame. Returns the snapshot report while a retained historical sample is shown.</summary>
     internal SnapshotReport? Update(ProcessListFrame frame)
     {
@@ -246,7 +237,7 @@ public partial class ProcessesView
         var (samples, latest, visible, selected) = (frame.Samples, frame.Latest, frame.Visible, frame.Selected);
         var rowSamples = PrepareRowHistory(frame, samples, visible, selected, processSort, grouped);
         // Rank on a short average ending at the live or selected sample; single intervals are tick-quantized.
-        var query = ProcessSearchBox.Text.Trim();
+        var query = SearchText.Trim();
         var ranking = ProcessRanking.Rank(rowSamples, sort: processSort, grouped: grouped,
             includeInactive: query.Length > 0 || topCount == 0);
         // Pins and the selection need inactive processes too. A search already ranked them; otherwise rank once.
@@ -401,13 +392,21 @@ public partial class ProcessesView
             };
     }
 
+    internal event Action<string>? SearchRequested;
+
+    private void ApplyNavigationSearch(string query)
+    {
+        if (SearchRequested is { } request) request(query);
+        else SearchText = query;
+    }
+
     /// <summary>Show one process from another view: every process individually, filtered to its PID.</summary>
     internal void ShowProcess(ProcessUsage process)
     {
         AppsOnlyCheckBox.IsChecked = false;
         PinnedOnlyCheckBox.IsChecked = false;
         IndividualChip.IsChecked = true;
-        ProcessSearchBox.Text = process.ProcessId.ToString(CultureInfo.InvariantCulture);
+        ApplyNavigationSearch(process.ProcessId.ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>Show one executable group from another view: grouped, unfiltered, with the group selected.</summary>
@@ -417,22 +416,8 @@ public partial class ProcessesView
         AppsOnlyCheckBox.IsChecked = false;
         PinnedOnlyCheckBox.IsChecked = false;
         GroupedChip.IsChecked = true;
-        ProcessSearchBox.Text = "";
+        ApplyNavigationSearch(string.Empty);
         SelectProcess(representative, true);
-    }
-
-    internal void FocusSearch()
-    {
-        ProcessSearchBox.Focus();
-        ProcessSearchBox.SelectAll();
-    }
-
-    /// <summary>Clear the search when it has focus and text, as Escape does.</summary>
-    internal bool ClearFocusedSearch()
-    {
-        if (!ProcessSearchBox.IsKeyboardFocusWithin || ProcessSearchBox.Text.Length == 0) return false;
-        ProcessSearchBox.Clear();
-        return true;
     }
 
     /// <summary>Relabel the toolbar; ranking, history, selection and scroll position stay intact.</summary>
@@ -509,22 +494,6 @@ public partial class ProcessesView
         if (_loadingSettings) return;
         _settings = settings;
         SettingsChanged?.Invoke(settings);
-    }
-
-    private void OnProcessSearchChanged(object sender, TextChangedEventArgs e)
-    {
-        if (_closing) return;
-        var hasText = ProcessSearchBox.Text.Length > 0;
-        ProcessSearchPlaceholder.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
-        ClearProcessSearchButton.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
-        ProcessScroll.ScrollToTop();
-        RefreshRequested?.Invoke();
-    }
-
-    internal void OnClearProcessSearch(object sender, RoutedEventArgs e)
-    {
-        ProcessSearchBox.Clear();
-        ProcessSearchBox.Focus();
     }
 
     private void OnAppsOnlyChanged(object sender, RoutedEventArgs e)

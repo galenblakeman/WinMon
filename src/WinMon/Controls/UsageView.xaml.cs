@@ -45,12 +45,24 @@ internal sealed record UsageFrame(
 /// <summary>Per-app CPU time, I/O and GPU time since WinMon started; see docs/design/USAGE-TAB.md.</summary>
 public partial class UsageView
 {
+    private string _searchText = string.Empty;
+
+    internal string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (_searchText == value) return;
+            _searchText = value;
+            RefreshRows();
+        }
+    }
+
     private readonly ObservableCollection<UsageDisplayRow> _rows = [];
     private readonly Dictionary<string, UsageDisplayRow> _rowsByKey = new(StringComparer.OrdinalIgnoreCase);
     private UsageFrame? _frame;
     private UsageDisplayRow? _contextRow;
     private bool _ready;
-    private bool? _wideToolbar;
     private bool? _wideActionBar;
     private bool _refreshingRows;
 
@@ -147,12 +159,10 @@ public partial class UsageView
         {
             Strings.Text.PropertyChanged -= OnLanguageChanged;
             Strings.Text.PropertyChanged += OnLanguageChanged;
-            ArrangeToolbar();
             ArrangeActionBar();
         };
         SizeChanged += (_, _) =>
         {
-            ArrangeToolbar();
             ArrangeActionBar();
         };
         ActionControls.SizeChanged += (_, _) => ArrangeActionBar();
@@ -179,12 +189,20 @@ public partial class UsageView
         RefreshRows();
     }
 
+    internal event Action<string>? SearchRequested;
+
+    private void ApplyNavigationSearch(string query)
+    {
+        if (SearchRequested is { } request) request(query);
+        else SearchText = query;
+    }
+
     internal bool ShowApp(ProcessUsage process)
     {
         var app = Find(process);
         if (app is null) return false;
         AppsOnly.IsChecked = false;
-        Search.Clear();
+        ApplyNavigationSearch(string.Empty);
         RefreshRows();
         var row = _rows.FirstOrDefault(row => ProcessIdentityPolicy.Windows.Comparer.Equals(row.Key, app.Key));
         if (row is null)
@@ -206,23 +224,9 @@ public partial class UsageView
             ProcessIdentityPolicy.Windows.Comparer.Equals(app.Key, key));
     }
 
-    internal void FocusSearch()
-    {
-        Search.Focus();
-        Search.SelectAll();
-    }
-
-    internal bool ClearSearch()
-    {
-        if (!Search.IsKeyboardFocusWithin || Search.Text.Length == 0) return false;
-        Search.Clear();
-        return true;
-    }
-
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
         Load(Settings);
-        ArrangeToolbar();
         ArrangeActionBar();
     }
 
@@ -252,31 +256,11 @@ public partial class UsageView
         AppsOnly.IsChecked = settings.AppsOnly;
     }
 
-    private void ArrangeToolbar()
-    {
-        if (!_ready || ContentColumn.ActualWidth <= 0) return;
-        RankingControls.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        AppsOnly.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        UsageActions.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var wide = ContentColumn.ActualWidth >= RankingControls.DesiredSize.Width + AppsOnly.DesiredSize.Width +
-            UsageActions.DesiredSize.Width + SearchBorder.MinWidth + 24;
-        if (_wideToolbar == wide) return;
-        _wideToolbar = wide;
-        Grid.SetColumnSpan(RankingControls, wide ? 1 : 3);
-        Grid.SetRow(SearchBorder, wide ? 0 : 1);
-        Grid.SetColumn(SearchBorder, wide ? 1 : 0);
-        Grid.SetColumnSpan(SearchBorder, wide ? 1 : 2);
-        Grid.SetRow(AppsOnly, wide ? 0 : 1);
-        SearchBorder.Margin = wide ? new Thickness(12, 0, 12, 0) : new Thickness(0, 6, 12, 0);
-        AppsOnly.Margin = wide ? new Thickness() : new Thickness(0, 6, 0, 0);
-    }
-
     private void OnSettingsChanged(object sender, RoutedEventArgs e)
     {
         if (!_ready) return;
         SettingsChanged?.Invoke(Settings);
         RefreshRows();
-        ArrangeToolbar();
     }
 
     private void OnRankHeader(object sender, MouseButtonEventArgs e)
@@ -286,19 +270,6 @@ public partial class UsageView
             ReferenceEquals(sender, GpuHeader) ? 2 :
             ReferenceEquals(sender, ProcessesHeader) ? 3 : 4;
         e.Handled = true;
-    }
-
-    private void OnSearchChanged(object sender, TextChangedEventArgs e)
-    {
-        if (!_ready) return;
-        ClearSearchButton.Visibility = Search.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        RefreshRows();
-    }
-
-    private void OnClearSearch(object sender, RoutedEventArgs e)
-    {
-        Search.Clear();
-        Search.Focus();
     }
 
     private void OnScrollChanged(object sender, ScrollChangedEventArgs e)
@@ -346,7 +317,7 @@ public partial class UsageView
         if (!_ready) return;
         UpdateRankHeaders();
         var frame = _frame;
-        var visible = frame is null ? [] : Visible(frame.Apps, Settings, Search.Text);
+        var visible = frame is null ? [] : Visible(frame.Apps, Settings, SearchText);
         var desired = new List<UsageDisplayRow>(visible.Count);
         foreach (var app in visible)
         {
@@ -466,11 +437,11 @@ public partial class UsageView
 
     private void OnCopyUsage(object sender, RoutedEventArgs e)
     {
-        if (_frame is { } frame) CopyRequested?.Invoke(UsageText.Report(frame, Settings, Search.Text));
+        if (_frame is { } frame) CopyRequested?.Invoke(UsageText.Report(frame, Settings, SearchText));
     }
 
     internal string CaptureReport(UsageFrame frame) => Strings.UsageTab + Environment.NewLine +
-        UsageText.Report(frame, Settings, Search.Text);
+        UsageText.Report(frame, Settings, SearchText);
 
     private void OnReset(object sender, RoutedEventArgs e)
     {

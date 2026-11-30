@@ -60,7 +60,7 @@ internal sealed partial class WindowDiagnostics
     {
         fixture.Show();
         fixture.ServicesTab.IsChecked = true;
-        if (fixture.ServiceTotalValue.Text != "7" || fixture.ServiceRunningValue.Text != "6")
+        if (fixture.ServiceView.ServiceTotalValue.Text != "7" || fixture.ServiceView.ServiceRunningValue.Text != "6")
             throw new InvalidOperationException("Service totals must count services, not host groups.");
         foreach (var group in fixture.Session.Services.Frames[^1].Groups
                      .Where(g => g.Shared || g.Services[0].Name == "BuildAgent"))
@@ -175,10 +175,10 @@ internal sealed partial class WindowDiagnostics
                 "Unpinning a hidden row must return focus to the pinned-only filter.");
         fixture.ServiceView.RestorePins(["BuildAgent", "Spooler"]);
         fixture.ServiceView.PinnedOnly = false;
-        fixture.ServiceView.Search.Text = "Build";
+        fixture.ActivitySearchBox.Text = "Build";
         await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-search.png"), cancellationToken);
-        fixture.ServiceView.ClearServiceSearchButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-        if (fixture.ServiceView.Search.Text.Length != 0 || !fixture.ServiceView.Search.IsKeyboardFocusWithin)
+        fixture.ClearSearchButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        if (fixture.ActivitySearchBox.Text.Length != 0 || !fixture.ActivitySearchBox.IsKeyboardFocusWithin)
             throw new InvalidOperationException("Service search clear must reset the query and restore focus.");
         // Constrain only the control, keeping the main window's minimum size and caption behavior intact.
         fixture.ServiceView.Width = 600;
@@ -186,9 +186,6 @@ internal sealed partial class WindowDiagnostics
         await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-header-wrapped.png"),
             cancellationToken);
         VerifyServicesScenarioToolbar(fixture.ServiceView);
-        if (Grid.GetRow(fixture.ServiceView.SearchBorder) != 1)
-            throw new InvalidOperationException(
-                "Constrained service toolbar must wrap search below the ranking controls.");
         fixture.ServiceView.Width = double.NaN;
         fixture.ServiceView.HorizontalAlignment = HorizontalAlignment.Stretch;
     }
@@ -284,7 +281,7 @@ internal sealed partial class WindowDiagnostics
     private static void VerifyServicesScenarioToolbar(ServicesView view)
     {
         view.UpdateLayout();
-        FrameworkElement[] parts = [view.RankingControls, view.SearchBorder, view.ServiceFilters];
+        FrameworkElement[] parts = [view.RankingControls, view.ServiceFilters];
         var bounds = parts.Select(p => p.TransformToAncestor(view).TransformBounds(new Rect(p.RenderSize)))
             .ToArray();
         var worker = view.Workers.TransformToAncestor(view).TransformBounds(new Rect(view.Workers.RenderSize));
@@ -292,10 +289,11 @@ internal sealed partial class WindowDiagnostics
             .TransformBounds(new Rect(view.StatusFilter.RenderSize));
         var pinnedOnly = view.PinnedOnlyCheckBox.TransformToAncestor(view)
             .TransformBounds(new Rect(view.PinnedOnlyCheckBox.RenderSize));
-        if (worker.Left < bounds[1].Right - 1 || pinnedOnly.Left < worker.Right - 1 ||
+        if ((Math.Abs(worker.Top + worker.Height / 2 - bounds[0].Top - bounds[0].Height / 2) < 1 &&
+             worker.Left < bounds[0].Right - 1) || pinnedOnly.Left < worker.Right - 1 ||
             status.Left < pinnedOnly.Right - 1)
             throw new InvalidOperationException(
-                "Service filters must follow Search, Workers, Pinned only, Status order.");
+                "Service filters must follow ranking, Workers, Pinned only, Status order.");
         var firstPin = ServicesScenarioPinButtons(view).First(button => button.IsVisible);
         var pinBounds = firstPin.TransformToAncestor(view).TransformBounds(new Rect(firstPin.RenderSize));
         if (pinBounds.Width < 20 || pinBounds.Left < 0 || pinBounds.Right > view.ActualWidth)

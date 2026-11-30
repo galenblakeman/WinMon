@@ -13,6 +13,7 @@ public sealed class ProcessNavigationCharacterizationTests
     private static readonly DateTimeOffset Start = DateTimeOffset.UnixEpoch.AddDays(1);
     private static readonly ProcessUsage Process = new(8123, 100, "example.exe", 10)
         { ImagePath = @"C:\Apps\example.exe" };
+    private const string SharedConnectionQuery = "example";
     private readonly List<object> _addedResources = [];
     private MainWindow? _window;
 
@@ -274,7 +275,7 @@ public sealed class ProcessNavigationCharacterizationTests
     {
         window.ConnectionsTab.IsChecked = true;
         window.Processes.Load(new Controls.ProcessListSettings(5, ProcessSort.Cpu, false, true, true), []);
-        window.Processes.ProcessSearchBox.Text = "preserved search";
+        window.ActivitySearchBox.Text = SharedConnectionQuery;
         window.ConnectionView.Update(Frame(members.Select(member => Connection(member.ProcessId, member.CreationTicks)).ToArray()),
             members, window.SelectedSample is not null);
         window.ConnectionView.Rows.SelectedItem = window.ConnectionView.DisplayedRows.Single();
@@ -307,7 +308,7 @@ public sealed class ProcessNavigationCharacterizationTests
             Assert.That(window.Processes.PinnedOnlyCheckBox.IsChecked, Is.False);
             Assert.That(window.Processes.GroupedChip.IsChecked, Is.EqualTo(hasPath));
             Assert.That(window.Processes.IndividualChip.IsChecked, Is.EqualTo(!hasPath));
-            Assert.That(window.Processes.ProcessSearchBox.Text, Is.EqualTo(hasPath ? "" : "8123"));
+            Assert.That(window.ActivitySearchBox.Text, Is.EqualTo(hasPath ? "" : "8123"));
             Assert.That(window.Processes.Selection.HasSelection, Is.EqualTo(hasPath));
             if (hasPath) Assert.That(window.Processes.Selection.Contains(process, true), Is.True);
             Assert.That(window.SelectedSample, Is.SameAs(historical ? sample : null));
@@ -398,7 +399,7 @@ public sealed class ProcessNavigationCharacterizationTests
         {
             Assert.That(window.ConnectionsTab.IsChecked, Is.True);
             Assert.That(window.ProcessesTab.IsChecked, Is.False);
-            Assert.That(window.Processes.ProcessSearchBox.Text, Is.EqualTo("preserved search"));
+            Assert.That(window.ActivitySearchBox.Text, Is.EqualTo(SharedConnectionQuery));
             Assert.That(window.Processes.AppsOnlyCheckBox.IsChecked, Is.True);
             Assert.That(window.Processes.PinnedOnlyCheckBox.IsChecked, Is.True);
             Assert.That(window.Processes.GroupedChip.IsChecked, Is.False);

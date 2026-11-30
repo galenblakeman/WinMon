@@ -37,7 +37,7 @@ public partial class MainWindow
         UsageView.RefreshArchiveCalendar();
         var frame = CurrentUsageFrame();
         var apps = frame.Apps;
-        UpdateActivityPair(UsageCounts, UsageTotalValue, UsageActiveValue,
+        UpdateActivityPair(UsageView.UsageCounts, UsageView.UsageTotalValue, UsageView.UsageActiveValue,
             frame.Available ? (uint)apps.Count : null,
             frame.Available && !frame.Archived ? (uint)apps.Count(app => app.Running > 0) : null,
             Strings.ActivityTotal, Strings.ActivityActive, ref _usageCounts);

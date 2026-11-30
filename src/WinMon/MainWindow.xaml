@@ -844,33 +844,95 @@
                                             GroupName="ActivityView"
                                             Style="{StaticResource ActivityTab}" />
                                     </StackPanel>
-                                    <!--  Counts for the selected activity tab; tooltips give exact values.  -->
-                                    <TextBlock
-                                        x:Name="SystemCounts"
+                                    <Border
+                                        x:Name="ActivitySearchBorder"
                                         Grid.Column="1"
-                                        Margin="12,0,8,0"
+                                        Width="260"
+                                        Margin="8,0"
                                         VerticalAlignment="Center"
-                                        FontSize="12"
-                                        Foreground="{DynamicResource Muted}"><Run Text="{Binding [ProcessesHeading], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ProcessCountValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [Threads], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ThreadCountValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [Handles], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="HandleCountValue" Foreground="{DynamicResource Text}" /></TextBlock>
-                                    <TextBlock
-                                        x:Name="ServiceCounts"
-                                        Grid.Column="1"
-                                        Margin="12,0,8,0"
-                                        VerticalAlignment="Center"
-                                        FontSize="12"
-                                        Foreground="{DynamicResource Muted}"
-                                        Visibility="Collapsed"><Run Text="{Binding [ActivityTotal], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ServiceTotalValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [ServiceRunning], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ServiceRunningValue" Foreground="{DynamicResource Text}" /></TextBlock>
-                                    <TextBlock
-                                        x:Name="UsageCounts"
-                                        Grid.Column="1"
-                                        Margin="12,0,8,0"
-                                        VerticalAlignment="Center"
-                                        FontSize="12"
-                                        Foreground="{DynamicResource Muted}"
-                                        Visibility="Collapsed"><Run Text="{Binding [ActivityTotal], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="UsageTotalValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [ActivityActive], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="UsageActiveValue" Foreground="{DynamicResource Text}" /></TextBlock>
-                                    <TextBlock x:Name="ConnectionCounts" Grid.Column="1" Margin="12,0,8,0"
-                                        VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Muted}"
-                                        Visibility="Collapsed"><Run Text="TCP " /><Run x:Name="ConnectionTcpValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  UDP " /><Run x:Name="ConnectionUdpValue" Foreground="{DynamicResource Text}" /><Run x:Name="ConnectionVolumeValue" Foreground="{DynamicResource Text}" /></TextBlock>
+                                        Background="{DynamicResource SearchSurface}"
+                                        BorderThickness="1"
+                                        CornerRadius="4">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="28" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                FontFamily="Segoe MDL2 Assets"
+                                                FontSize="14"
+                                                Foreground="{DynamicResource Muted}"
+                                                IsHitTestVisible="False"
+                                                Text="{Binding [SearchGlyph], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                                            <TextBox
+                                                x:Name="ActivitySearchBox"
+                                                Grid.Column="1"
+                                                MinHeight="26"
+                                                Padding="0,3"
+                                                VerticalContentAlignment="Center"
+                                                AutomationProperties.Name="{Binding [ActivitySearch], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                                AutomationProperties.HelpText="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                CaretBrush="{DynamicResource Text}"
+                                                FontSize="12"
+                                                Foreground="{DynamicResource Text}"
+                                                HorizontalScrollBarVisibility="Hidden">
+                                                <TextBox.Style>
+                                                    <Style TargetType="TextBox">
+                                                        <Setter Property="ToolTip" Value="{Binding [FilterRankedProcessesByNameOrPIDCtrlFEscape], Source={x:Static resources:Strings.Text}}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsChecked, ElementName=ServicesTab}" Value="True">
+                                                                <Setter Property="ToolTip" Value="{Binding [SearchServices], Source={x:Static resources:Strings.Text}}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsChecked, ElementName=ConnectionsTab}" Value="True">
+                                                                <Setter Property="ToolTip" Value="{Binding [ConnectionsSearch], Source={x:Static resources:Strings.Text}}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsChecked, ElementName=UsageTab}" Value="True">
+                                                                <Setter Property="ToolTip" Value="{Binding [UsageSearch], Source={x:Static resources:Strings.Text}}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBox.Style>
+                                            </TextBox>
+                                            <TextBlock
+                                                x:Name="ActivitySearchPlaceholder"
+                                                Grid.Column="1"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{DynamicResource Muted}"
+                                                IsHitTestVisible="False"
+                                                Text="{Binding [ActivitySearch], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <Button
+                                                x:Name="ClearSearchButton"
+                                                Grid.Column="2"
+                                                Width="28"
+                                                MinHeight="26"
+                                                Margin="0"
+                                                Padding="0"
+                                                controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Cancel}"
+                                                AutomationProperties.Name="{Binding [ClearSearch], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Click="OnClearActivitySearch"
+                                                ToolTip="{Binding [ClearSearch], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                                Visibility="Collapsed" />
+                                        </Grid>
+                                    </Border>
                                     <controls:ActivityPanelButton
                                         x:Name="ActivityPanelToggle"
                                         Grid.Column="2"

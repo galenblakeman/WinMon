@@ -43,3 +43,5 @@ The automation peer exposes the [.NET 10 WPF `IExpandCollapseProvider` contract]
 The code follows the selected two-state mockup. The mockup's green circles and callout lines are presentation annotations and are omitted. The saved size is a split ratio rather than a fixed pixel height, so it adapts to resized windows and display scaling. Screen-reader disclosure behavior has automated provider coverage; a manual screen-reader session was not performed.
 
 The expanded Activity pane minimum was later reduced to 200 DIPs so the divider can give more space to the chart.
+
+With [shared Activity search](ACTIVITY-SEARCH.md), the collapsed header keeps the tabs and Search visible. The stats move into the expanded body, and focusing Search expands it.

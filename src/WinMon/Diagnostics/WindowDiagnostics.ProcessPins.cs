@@ -18,27 +18,23 @@ internal sealed partial class WindowDiagnostics
 {
     private void ValidateProcessToolbar()
     {
-        if (!window.InlinePinToolbar) return;
-        var right = 0.0;
+        const double tolerance = 0.50000001; // Half a DIP plus transform rounding.
+        var toolbar = window.Processes.ProcessToolbarGrid;
+        var previous = new List<Rect>();
         foreach (var control in new FrameworkElement[]
                  {
-                     window.Processes.ProcessRankingControls, window.Processes.ProcessSearchBorder,
-                     window.Processes.AppsOnlyCheckBox, window.Processes.PinnedOnlyCheckBox,
-                     window.Processes.ProcessGroupingControls
+                     window.Processes.ProcessRankingControls, window.Processes.AppsOnlyCheckBox,
+                     window.Processes.PinnedOnlyCheckBox, window.Processes.ProcessGroupingControls
                  })
         {
-            var bounds = control.TransformToAncestor(window.Processes.ProcessToolbarGrid)
-                .TransformBounds(new Rect(control.RenderSize));
-            if (Grid.GetRow(control) != 0 || bounds.Left < right - 0.5 ||
-                bounds.Right > window.Processes.ProcessToolbarGrid.ActualWidth + 0.5 ||
-                bounds.Top < -0.5 || bounds.Bottom > window.Processes.ProcessToolbarGrid.ActualHeight + 0.5)
+            var bounds = control.TransformToAncestor(toolbar).TransformBounds(new Rect(control.RenderSize));
+            if (bounds.Left < -tolerance || bounds.Right > toolbar.ActualWidth + tolerance ||
+                bounds.Top < -tolerance || bounds.Bottom > toolbar.ActualHeight + tolerance ||
+                previous.Any(other => Rect.Intersect(bounds, other) is { IsEmpty: false, Width: > tolerance, Height: > tolerance }))
                 throw new InvalidOperationException(
-                    $"Process toolbar control {control.Name} overlaps, clips, or wraps at width {window.Processes.ProcessToolbarGrid.ActualWidth}.");
-            right = bounds.Right;
+                    $"Process toolbar control {control.Name} overlaps or clips at width {toolbar.ActualWidth}.");
+            previous.Add(bounds);
         }
-
-        if (window.Processes.ProcessSearchBorder.ActualWidth < window.Processes.ProcessSearchBorder.MinWidth)
-            throw new InvalidOperationException("The compact process toolbar lost its minimum search width.");
     }
 
     internal static async Task CapturePinsFixtureAsync(string output, CancellationToken cancellationToken)
@@ -46,7 +42,6 @@ internal sealed partial class WindowDiagnostics
         var fixture = new MainWindow(true);
         var visual = (FrameworkElement)fixture.Content;
         fixture.Wide = true;
-        fixture.InlineProcessToolbar = true;
         fixture.Preferences = fixture.Preferences with { TopProcessCount = 5, SecondaryDrive = "D:" };
         var code = new ProcessUsage(12003, 3, "Code", 4.7, 840UL * 1_048_576, 3_000_000)
             { AppName = "Visual Studio Code", HasAppWindow = true, GpuPercent = 1.3 };
@@ -126,13 +121,13 @@ internal sealed partial class WindowDiagnostics
             fixture.Processes.RankedDivider.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("Pinned only left ranked rows visible.");
         await CaptureVisualAsync(visual, System.IO.Path.Combine(output, "pins-only.png"), 1, cancellationToken);
-        fixture.Processes.ProcessSearchBox.Text = "Code";
+        fixture.ActivitySearchBox.Text = "Code";
         Draw();
         if (Descendants(fixture.Processes.ProcessActions).OfType<TextBlock>().All(t => t.Text != chrome.Name))
             throw new InvalidOperationException("Filtering a selected process out of the list cleared its action bar.");
         if (fixture.Processes.PinnedRows.Count(r => r.Visibility == Visibility.Visible) != 1)
             throw new InvalidOperationException("Search did not filter pinned rows.");
-        fixture.Processes.ProcessSearchBox.Clear();
+        fixture.ActivitySearchBox.Clear();
         fixture.Processes.PinnedOnlyCheckBox.IsChecked = false;
         fixture.Processes.AppsOnlyCheckBox.IsChecked = true;
         Draw();
@@ -218,8 +213,6 @@ internal sealed partial class WindowDiagnostics
 
         void Draw(double width = 1000, double height = 1000)
         {
-            fixture.InlineProcessToolbar = width >= MainWindow.InlineProcessToolbarWidth;
-            fixture.InlinePinToolbar = fixture.InlineProcessToolbar;
             fixture.RefreshVisiblePresentation();
             visual.Measure(new Size(width, height));
             visual.Arrange(new Rect(0, 0, width, height));

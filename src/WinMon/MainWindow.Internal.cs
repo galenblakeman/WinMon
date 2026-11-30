@@ -104,14 +104,6 @@ public partial class MainWindow
 
     internal bool CompactMode { get; set; }
 
-    internal bool InlinePinToolbar { get; set; }
-
-    internal bool InlineProcessToolbar
-    {
-        get => _inlineProcessToolbar;
-        set => _inlineProcessToolbar = value;
-    }
-
     internal CancellationTokenSource Lifetime { get; } = new();
 
     internal MonitorPreferences Preferences

@@ -14,6 +14,7 @@ public static partial class Strings
     public static string AccessDeniedWindowsDidNotAllowWinMonToEndThis => Get(nameof(AccessDeniedWindowsDidNotAllowWinMonToEndThis));
     public static string Actions => Get(nameof(Actions));
     public static string ActivityActive => Get(nameof(ActivityActive));
+    public static string ActivitySearch => Get(nameof(ActivitySearch));
     public static string ActivityTotal => Get(nameof(ActivityTotal));
     public static string AdapterUtilizationOfTheBusiestEngineAcrossAvailableGPUs => Get(nameof(AdapterUtilizationOfTheBusiestEngineAcrossAvailableGPUs));
     public static string AdditionalCPUSpecificationsUnavailableFromWindows => Get(nameof(AdditionalCPUSpecificationsUnavailableFromWindows));

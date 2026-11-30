@@ -2358,4 +2358,5 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="CliIncidentNoTrigger" xml:space="preserve"><value>Правило захвата не сработало во время сбора данных.</value></data>
   <data name="CliTrafficDuration" xml:space="preserve"><value>Длительность сбора данных о трафике в секундах (1–60 с).</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Не удалось сохранить накопленную запись.</value></data>
+  <data name="ActivitySearch" xml:space="preserve"><value>Поиск</value></data>
 </root>

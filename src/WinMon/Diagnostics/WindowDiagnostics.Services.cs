@@ -64,10 +64,10 @@ internal sealed partial class WindowDiagnostics
         window.ServicesTab.IsChecked = true;
         var liveTotal = (uint)live.Groups.Sum(group => group.Services.Count);
         var liveRunning = (uint)live.Groups.Sum(group => group.Services.Count(service => service.State == 4));
-        if (window.ServiceTotalValue.Text != MainWindow.CompactCount(liveTotal) ||
-            window.ServiceRunningValue.Text != MainWindow.CompactCount(liveRunning) ||
-            window.ServiceCounts.Visibility != Visibility.Visible ||
-            window.SystemCounts.Visibility != Visibility.Collapsed)
+        if (window.ServiceView.ServiceTotalValue.Text != MainWindow.CompactCount(liveTotal) ||
+            window.ServiceView.ServiceRunningValue.Text != MainWindow.CompactCount(liveRunning) ||
+            window.ServiceView.ServiceCounts.Visibility != Visibility.Visible ||
+            window.Processes.SystemCounts.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("Services tab did not show total and running service counts.");
         window.Width = 1200;
         window.Height = 950;

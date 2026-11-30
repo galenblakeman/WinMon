@@ -12,7 +12,7 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    private const string ServiceOrderFailure = "Service filters must follow Search, Workers, Pinned only, Status order.";
+    private const string ServiceOrderFailure = "Service filters must follow ranking, Workers, Pinned only, Status order.";
     private const string ServicePinFailure = "Service pin buttons must remain visible at narrow widths.";
     private const string ServicePartsFailure = "Service toolbar controls overlap or extend beyond the available width.";
     private const string ServiceActionsFailure = "Service identity and action buttons must remain visible without overlap.";
@@ -27,15 +27,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Pin.IsVisible, Is.True);
     }
 
-    [TestCase("worker", -1.0001, true), TestCase("worker", -1, false), TestCase("worker", -0.9999, false)]
     [TestCase("pinned", -1.0001, true), TestCase("pinned", -1, false), TestCase("pinned", -0.9999, false)]
     [TestCase("status", -1.0001, true), TestCase("status", -1, false), TestCase("status", -0.9999, false)]
     [Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesFilterOrderTolerance(string part, double offset, bool rejected)
     {
         using var fixture = new ServiceToolbarDiagnostic();
-        var previous = part == "worker" ? fixture.View.SearchBorder : part == "pinned" ? (FrameworkElement)fixture.View.Workers : fixture.View.PinnedOnlyCheckBox;
-        var control = part == "worker" ? fixture.View.Workers : part == "pinned" ? (FrameworkElement)fixture.View.PinnedOnlyCheckBox : fixture.View.StatusFilter;
+        var previous = part == "pinned" ? (FrameworkElement)fixture.View.Workers : fixture.View.PinnedOnlyCheckBox;
+        var control = part == "pinned" ? (FrameworkElement)fixture.View.PinnedOnlyCheckBox : fixture.View.StatusFilter;
         fixture.Move(control, fixture.Bounds(previous).Right + offset - fixture.Bounds(control).Left, 0);
         Assert.That(fixture.Bounds(control).Left - fixture.Bounds(previous).Right, Is.EqualTo(offset).Within(1e-8));
         fixture.Verify(rejected, ServiceOrderFailure);
@@ -79,14 +78,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         else if (edge == "right") fixture.Move(control, fixture.View.ActualWidth + value - bounds.Right, 0);
         else
         {
-            var search = fixture.Bounds(fixture.View.SearchBorder);
+            var search = fixture.Bounds(fixture.View.ServiceFilters);
             var width = edge == "overlap-width" ? value : 2;
             var dy = edge == "overlap-height" ? search.Bottom - value - bounds.Top : 0;
             fixture.Move(control, search.Left + width - bounds.Right, dy);
-            var overlap = Rect.Intersect(fixture.Bounds(control), fixture.Bounds(fixture.View.SearchBorder));
+            var overlap = Rect.Intersect(fixture.Bounds(control), fixture.Bounds(fixture.View.ServiceFilters));
             Assert.That(edge == "overlap-width" ? overlap.Width : overlap.Height, Is.EqualTo(value).Within(1e-8));
         }
-        fixture.Verify(rejected, ServicePartsFailure);
+        fixture.Verify(rejected, edge == "overlap-width" ? ServiceOrderFailure : ServicePartsFailure);
     }
 
     [TestCase("identity-width", 19.9999, true), TestCase("identity-width", 20, false), TestCase("identity-width", 20.0001, false)]
@@ -220,7 +219,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Bounds(element).Left, Is.EqualTo(before.Left + dx).Within(1e-8));
             Assert.That(Bounds(element).Top, Is.EqualTo(before.Top + dy).Within(1e-8));
         }
-        internal Rect[] Snapshot() => new FrameworkElement[] { View.RankingControls, View.SearchBorder, View.ServiceFilters,
+        internal Rect[] Snapshot() => new FrameworkElement[] { View.RankingControls, View.ServiceFilters,
             View.Workers, View.PinnedOnlyCheckBox, View.StatusFilter, Pin, View.SelectionIdentity, View.Summary, View.ActionControls }.Select(Bounds).ToArray();
         internal void Verify(bool rejected, string message)
         {

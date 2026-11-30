@@ -31,7 +31,7 @@ public sealed class UsageViewTests
         var frame = new UsageFrame([App("included", 100), App("excluded", 900)], 1000, 0,
             Now.AddMinutes(-2), Now, true, false);
         view.Update(frame);
-        view.Search.Text = "included";
+        view.SearchText = "included";
         var report = view.CaptureReport(frame);
         Assert.That(report, Does.Contain("included").And.Not.Contain("excluded")
             .And.Contain(Strings.UsagePeriodPartial));
@@ -195,7 +195,7 @@ public sealed class UsageViewTests
             { Key = "C:\\app" + i + ".exe", ImagePath = "C:\\app" + i + ".exe" }).ToArray();
         view.Load(new(5, UsageSort.CpuTime, true));
         view.Update(new UsageFrame(apps, 1000, 0, Now, Now, false));
-        view.Search.Text = "not-found";
+        view.SearchText = "not-found";
         Assert.That(view.ShowApp(new(6, 6, "app6", 0) { ImagePath = "c:\\APP6.exe" }), Is.True);
         Assert.That((view.Rows.SelectedItem as UsageDisplayRow)?.Key, Is.EqualTo(apps[^1].Key));
         Assert.That(view.Settings.TopCount, Is.Zero);
@@ -245,7 +245,7 @@ public sealed class UsageViewTests
 
         view.ActionsHidden = true;
         Assert.That(view.ActionBar.Visibility, Is.EqualTo(Visibility.Collapsed));
-        view.Search.Text = "second";
+        view.SearchText = "second";
         Assert.Multiple(() =>
         {
             Assert.That(view.Rows.SelectedItem, Is.Null);
@@ -259,7 +259,7 @@ public sealed class UsageViewTests
 
         // The choice survives refreshes while its app is out of the list, and returns with it.
         view.Update(new UsageFrame([first, second with { CpuTicks = 400 }], 600, 0, Now, Now, false));
-        view.Search.Text = "";
+        view.SearchText = "";
         Assert.Multiple(() =>
         {
             Assert.That((view.Rows.SelectedItem as UsageDisplayRow)?.Key, Is.EqualTo(first.Key));

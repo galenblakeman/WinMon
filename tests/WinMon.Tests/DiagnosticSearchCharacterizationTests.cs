@@ -35,10 +35,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new SearchDiagnostic(_directory, seed: false);
         if (missingCpu) fixture.Window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch, null, [], 0));
-        fixture.Window.Processes.ProcessSearchBox.Text = "owned existing query";
+        fixture.Window.ActivitySearchBox.Text = "owned existing query";
         var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(fixture.Start()));
         Assert.That(error!.Message, Is.EqualTo("Search diagnostics need native samples."));
-        Assert.That(fixture.Window.Processes.ProcessSearchBox.Text, Is.EqualTo("owned existing query"));
+        Assert.That(fixture.Window.ActivitySearchBox.Text, Is.EqualTo("owned existing query"));
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
         Assert.That(fixture.Window.Session.HasLiveSample, Is.False);
     }
@@ -49,25 +49,24 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new SearchDiagnostic(_directory);
         var view = fixture.Window.Processes;
-        if (partition == "clear") fixture.ForceProperty(view.ClearProcessSearchButton, UIElement.VisibilityProperty, Visibility.Collapsed);
-        if (partition == "placeholder") fixture.ForceProperty(view.ProcessSearchPlaceholder, UIElement.VisibilityProperty, Visibility.Visible);
+        if (partition == "clear") fixture.ForceProperty(fixture.Window.ClearSearchButton, UIElement.VisibilityProperty, Visibility.Collapsed);
+        if (partition == "placeholder") fixture.ForceProperty(fixture.Window.ActivitySearchPlaceholder, UIElement.VisibilityProperty, Visibility.Visible);
         if (partition == "row") fixture.ForceProperty(view.Rows.Single(), UIElement.VisibilityProperty, Visibility.Visible);
         if (partition == "empty-visibility") fixture.ForceProperty(view.EmptyLabel, UIElement.VisibilityProperty, Visibility.Collapsed);
         if (partition == "empty-text") fixture.ForceProperty(view.EmptyLabel, TextBlock.TextProperty, "owned wrong empty message");
         fixture.Reject("Process search did not filter the visible rows.");
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
-        Assert.That(view.ProcessSearchBox.Text, Is.EqualTo("__winmon_search_no_match__"));
+        Assert.That(fixture.Window.ActivitySearchBox.Text, Is.EqualTo("__winmon_search_no_match__"));
     }
 
     [TestCase("query"), TestCase("clear"), TestCase("placeholder"), Category("Integration")]
     public void SearchDiagnosticPreservesEveryClearedFieldValidationFailure(string partition)
     {
         using var fixture = new SearchDiagnostic(_directory);
-        var view = fixture.Window.Processes;
-        bool Cleared() => view.ProcessSearchBox.Text.Length == 0;
-        if (partition == "query") fixture.ForceProperty(view.ProcessSearchBox, TextBox.TextProperty, "owned returned query", Cleared);
-        if (partition == "clear") fixture.ForceProperty(view.ClearProcessSearchButton, UIElement.VisibilityProperty, Visibility.Visible, Cleared);
-        if (partition == "placeholder") fixture.ForceProperty(view.ProcessSearchPlaceholder, UIElement.VisibilityProperty, Visibility.Collapsed, Cleared);
+        bool Cleared() => fixture.Window.ActivitySearchBox.Text.Length == 0;
+        if (partition == "query") fixture.ForceProperty(fixture.Window.ActivitySearchBox, TextBox.TextProperty, "owned returned query", Cleared);
+        if (partition == "clear") fixture.ForceProperty(fixture.Window.ClearSearchButton, UIElement.VisibilityProperty, Visibility.Visible, Cleared);
+        if (partition == "placeholder") fixture.ForceProperty(fixture.Window.ActivitySearchPlaceholder, UIElement.VisibilityProperty, Visibility.Collapsed, Cleared);
         fixture.Reject("Clearing process search did not restore the idle field.");
         Assert.That(Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName), Is.EqualTo(new[] { "process-search-empty.png" }));
     }
@@ -127,7 +126,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         Assert.Throws<IOException>(() => FinishWindowCheck(fixture.Start()));
         Assert.That(File.ReadAllText(path), Is.EqualTo("owned search image sentinel"));
-        Assert.That(fixture.Window.Processes.ProcessSearchBox.Text,
+        Assert.That(fixture.Window.ActivitySearchBox.Text,
             Is.EqualTo(file == "process-search-empty.png" ? "__winmon_search_no_match__" : ""));
         // Preserve the original diagnostic's lack of a width-restoration finally block.
         Assert.That(fixture.Window.Width, Is.EqualTo(file == "process-search-wide.png" ? 886 : 1000));
@@ -141,7 +140,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var output = Path.Combine(_directory, "missing");
         Assert.Throws<DirectoryNotFoundException>(() => FinishWindowCheck(fixture.Start(output)));
         Assert.That(Directory.Exists(output), Is.False);
-        Assert.That(fixture.Window.Processes.ProcessSearchBox.Text, Is.EqualTo("__winmon_search_no_match__"));
+        Assert.That(fixture.Window.ActivitySearchBox.Text, Is.EqualTo("__winmon_search_no_match__"));
         Assert.That(fixture.Window.Width, Is.EqualTo(1000));
     }
 
@@ -166,7 +165,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         cancellation.Cancel();
         Assert.Catch<OperationCanceledException>(() => FinishWindowCheck(fixture.Start(token: cancellation.Token)));
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
-        Assert.That(fixture.Window.Processes.ProcessSearchBox.Text, Is.EqualTo("__winmon_search_no_match__"));
+        Assert.That(fixture.Window.ActivitySearchBox.Text, Is.EqualTo("__winmon_search_no_match__"));
         Assert.That(fixture.Window.Width, Is.EqualTo(1000));
         Assert.That(fixture.Window.Session.HasLiveSample, Is.False);
     }
@@ -246,9 +245,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal void AssertFinalState(double width)
         {
             Assert.That(Window.Width, Is.EqualTo(width));
-            Assert.That(Window.Processes.ProcessSearchBox.Text, Is.Empty);
-            Assert.That(Window.Processes.ClearProcessSearchButton.Visibility, Is.EqualTo(Visibility.Collapsed));
-            Assert.That(Window.Processes.ProcessSearchPlaceholder.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(Window.ActivitySearchBox.Text, Is.Empty);
+            Assert.That(Window.ClearSearchButton.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(Window.ActivitySearchPlaceholder.Visibility, Is.EqualTo(Visibility.Visible));
             Assert.That(Window.Preferences.ProcessSort, Is.EqualTo(ProcessSort.Cpu));
             Assert.That(Window.Processes.ProcessSortSelector.SelectedIndex, Is.EqualTo((int)ProcessSort.Cpu));
             // The diagnostic clears SelectedSample before its individual-chip assignment, but

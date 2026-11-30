@@ -2395,4 +2395,5 @@ Restoring throttling also failed: {1}</value></data>
   <data name="CliIncidentNoTrigger" xml:space="preserve"><value>The capture rule did not trigger during collection.</value></data>
   <data name="CliTrafficDuration" xml:space="preserve"><value>Traffic collection duration in seconds (1–60).</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Could not save the retained recording.</value></data>
+  <data name="ActivitySearch" xml:space="preserve"><value>Search</value></data>
 </root>

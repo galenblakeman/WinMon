@@ -2370,4 +2370,5 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="CliIncidentNoTrigger" xml:space="preserve"><value>La règle de capture ne s’est pas déclenchée pendant la collecte.</value></data>
   <data name="CliTrafficDuration" xml:space="preserve"><value>Durée de collecte du trafic en secondes (1–60).</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Impossible de sauvegarder la session.</value></data>
+  <data name="ActivitySearch" xml:space="preserve"><value>Rechercher</value></data>
 </root>

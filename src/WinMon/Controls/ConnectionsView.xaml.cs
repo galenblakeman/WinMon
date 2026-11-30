@@ -39,6 +39,19 @@ internal sealed record ConnectionListSettings(
 
 public partial class ConnectionsView
 {
+    private string _searchText = string.Empty;
+
+    internal string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (_searchText == value) return;
+            _searchText = value;
+            RefreshRows();
+        }
+    }
+
     public static readonly DependencyProperty ConnectionRowMinWidthProperty = DependencyProperty.Register(
         nameof(ConnectionRowMinWidth), typeof(double), typeof(ConnectionsView), new PropertyMetadata(758d));
 
@@ -90,7 +103,6 @@ public partial class ConnectionsView
     internal ColumnDefinition NetworkHeaderColumn => ReceiveHeaderColumn;
     internal TextBlock NetworkHeader => ReceiveHeader;
     internal ConnectionListSettings Settings => _settings;
-    internal string SearchText => Search.Text.Trim();
     internal IReadOnlySet<string> CapturePinnedKeys => Pins.Snapshot().Select(pin =>
         ConnectionQuery.OwnerKey(new ProcessUsage(pin.ProcessId, pin.CreationTicks, pin.Name, 0)
         {
@@ -150,7 +162,11 @@ public partial class ConnectionsView
         {
             var moveFocus = TrafficPrompt.IsKeyboardFocusWithin;
             TrafficPrompt.Visibility = promptVisibility;
-            if (moveFocus) Search.Focus();
+            if (moveFocus)
+            {
+                if (FocusSearchRequested is { } focusSearch) focusSearch();
+                else Rank.Focus();
+            }
         }
         BuildNetworkMembers();
         ReceiveHeaderColumn.Width = networkEnabled ? new GridLength(80) : new GridLength(0);
@@ -216,20 +232,7 @@ public partial class ConnectionsView
         RefreshRows();
     }
 
-    internal void FocusSearch()
-    {
-        Search.Focus();
-        Search.SelectAll();
-    }
-
     internal bool HasOpenDropDown => TopCount.IsDropDownOpen || Rank.IsDropDownOpen || TrafficPeriod.IsDropDownOpen;
-
-    internal bool ClearSearch()
-    {
-        if (!Search.IsKeyboardFocusWithin || Search.Text.Length == 0) return false;
-        Search.Clear();
-        return true;
-    }
 
     internal void SelectConnectionForFixture(int processId, long creationTicks)
     {
@@ -237,6 +240,16 @@ public partial class ConnectionsView
                                                       entry.Connection.ProcessCreationTicks == creationTicks);
         if (entry is null) return;
         Rows.SelectedItem = _rows.FirstOrDefault(row => row.Key == entry.GroupKey);
+    }
+
+    internal Action? FocusSearchRequested { get; set; }
+
+    internal event Action<string>? SearchRequested;
+
+    private void ApplyNavigationSearch(string query)
+    {
+        if (SearchRequested is { } request) request(query);
+        else SearchText = query;
     }
 
     internal bool ShowApp(ProcessUsage process)
@@ -247,7 +260,7 @@ public partial class ConnectionsView
         if (entry is null) return false;
         AppsOnly.IsChecked = false;
         PinnedOnly.IsChecked = false;
-        Search.Clear();
+        ApplyNavigationSearch(string.Empty);
         RefreshRows();
         var row = _rows.FirstOrDefault(row => row.Key == entry.GroupKey);
         if (row is null)
@@ -275,18 +288,6 @@ public partial class ConnectionsView
         }
 
         Load(_settings);
-    }
-
-    private void OnSearchChanged(object sender, TextChangedEventArgs e)
-    {
-        ClearConnectionSearchButton.Visibility = Search.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        RefreshRows();
-    }
-
-    private void OnClearSearch(object sender, RoutedEventArgs e)
-    {
-        Search.Clear();
-        Search.Focus();
     }
 
     private void OnSettingsChanged(object sender, RoutedEventArgs e)
@@ -339,7 +340,7 @@ public partial class ConnectionsView
         var frame = _frame;
         var entries = frame?.Available == true ? Entries() : [];
         var desired = new List<ConnectionDisplayRow>();
-        var query = Search.Text.Trim();
+        var query = SearchText.Trim();
         var groups = entries.GroupBy(GroupKey, StringComparer.OrdinalIgnoreCase)
             .Select(group => ConnectionGroup.Create(group.Key, group)).ToArray();
         var pinnedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

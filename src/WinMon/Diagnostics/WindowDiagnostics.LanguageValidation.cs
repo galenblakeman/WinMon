@@ -19,7 +19,7 @@ internal sealed partial class WindowDiagnostics
             window.Preferences.ProcessSort != ProcessSort.Memory ||
             window.Processes.ProcessSortSelector.SelectedIndex != (int)ProcessSort.Memory ||
             window.Processes.ProcessSortSelector.SelectedItem as string != Strings.Memory ||
-            window.Processes.ProcessSearchBox.Text != "__live_language_no_match__" ||
+            window.ActivitySearchBox.Text != "__live_language_no_match__" ||
             !ReferenceEquals(window.SelectedSample, anchor) ||
             (anchor is not null && !window.Session.History.Samples.Contains(anchor)) ||
             !ReferenceEquals(window.SamplingTask, samplingTask) ||

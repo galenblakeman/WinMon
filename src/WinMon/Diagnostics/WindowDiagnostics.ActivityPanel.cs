@@ -104,9 +104,9 @@ internal sealed partial class WindowDiagnostics
                     "Entering Compact view did not retain the resized split for a later restart.");
             window.SetCompactView(false);
             window.UpdateLayout();
-            var search = window.Processes.ProcessSearchBox.Text;
+            var search = window.ActivitySearchBox.Text;
             await CaptureAsync(Path.Combine(output, "activity-panel-expanded.png"), 1, cancellationToken);
-            window.Processes.ProcessSearchBox.Focus();
+            window.ActivitySearchBox.Focus();
             Click(window.ActivityPanelToggle);
             window.UpdateLayout();
             if (!window.Preferences.ActivityPanelCollapsed || window.ActivityBody.IsVisible ||
@@ -219,7 +219,7 @@ internal sealed partial class WindowDiagnostics
             window.Height = 1000;
             window.UpdateLayout();
             if (Math.Abs(window.ProcessesAreaRow.ActualHeight - panelHeight) > 1 ||
-                window.Processes.ProcessSearchBox.Text != search)
+                window.ActivitySearchBox.Text != search)
                 throw new InvalidOperationException("Activity expansion did not restore its previous size and search.");
             foreach (var tab in new[] { window.ProcessesTab, window.ServicesTab, window.UsageTab })
             {

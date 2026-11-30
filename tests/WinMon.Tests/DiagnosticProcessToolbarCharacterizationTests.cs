@@ -18,38 +18,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.DoesNotThrow(fixture.Check);
 
         Assert.That(fixture.Snapshot(), Is.EqualTo(before));
-        Assert.That(fixture.Controls.All(control => Grid.GetRow(control) == 0), Is.True);
-        Assert.That(fixture.Window.Processes.ProcessSearchBorder.ActualWidth,
-            Is.GreaterThanOrEqualTo(fixture.Window.Processes.ProcessSearchBorder.MinWidth));
-    }
-
-    [Test]
-    public void ProcessToolbarDiagnosticDisabledGuardIgnoresInvalidRowsAndMinimumWidth()
-    {
-        using var fixture = new ProcessToolbarDiagnostic(_directory);
-        fixture.Window.InlinePinToolbar = false;
-        Grid.SetRow(fixture.Controls[0], 1);
-        fixture.Window.Processes.ProcessSearchBorder.MinWidth = fixture.Window.Processes.ProcessSearchBorder.ActualWidth + 1;
-        var before = fixture.Snapshot();
-
-        Assert.DoesNotThrow(fixture.Check);
-
-        Assert.That(fixture.Snapshot(), Is.EqualTo(before));
-        Assert.That(fixture.Window.InlinePinToolbar, Is.False);
-    }
-
-    [Test]
-    public void ProcessToolbarDiagnosticRejectsWrappingWithTheOriginalControlAndWidthMessage()
-    {
-        using var fixture = new ProcessToolbarDiagnostic(_directory);
-        var control = fixture.Controls[0];
-        Grid.SetRow(control, 1);
-        var before = fixture.Snapshot();
-
-        var error = Assert.Throws<InvalidOperationException>(fixture.Check);
-
-        Assert.That(error!.Message, Is.EqualTo(fixture.LayoutFailure(control)));
-        Assert.That(fixture.Snapshot(), Is.EqualTo(before));
+        Assert.That(fixture.Controls.Select(control => fixture.Bounds(control).Top + control.ActualHeight / 2),
+            Is.All.EqualTo(fixture.Grid.ActualHeight / 2).Within(0.5));
     }
 
     [TestCase("left", -0.5001, true), TestCase("left", -0.5, false), TestCase("left", -0.4999, false)]
@@ -90,25 +60,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     }
 
     [Test]
-    public void ProcessToolbarDiagnosticRetainsItsMinimumSearchWidthCheckForAStaleLayout()
-    {
-        using var fixture = new ProcessToolbarDiagnostic(_directory);
-        var search = fixture.Window.Processes.ProcessSearchBorder;
-        // A property invalidation need not have completed a layout pass when diagnostics read it.
-        search.MinWidth = search.ActualWidth + 1;
-        var before = fixture.Snapshot();
-
-        var error = Assert.Throws<InvalidOperationException>(fixture.Check);
-
-        Assert.That(error!.Message, Is.EqualTo("The compact process toolbar lost its minimum search width."));
-        Assert.That(fixture.Snapshot(), Is.EqualTo(before));
-    }
-
-    [Test]
     public void ProcessToolbarDiagnosticRetainsTheOriginalGeometryFailureForADetachedControl()
     {
         using var fixture = new ProcessToolbarDiagnostic(_directory);
-        var search = fixture.Window.Processes.ProcessSearchBorder;
+        var search = fixture.Controls[0];
         fixture.Grid.Children.Remove(search);
 
         var error = Assert.Throws<InvalidOperationException>(fixture.Check);
@@ -122,7 +77,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         private readonly UpdateUi _ui;
         internal MainWindow Window => _ui.Window;
-        internal Grid Grid => Window.Processes.ProcessToolbarGrid;
+        internal WrapPanel Grid => Window.Processes.ProcessToolbarGrid;
         internal FrameworkElement[] Controls { get; }
         internal Action Check { get; }
 
@@ -130,9 +85,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             _ui = new UpdateUi(directory, true);
             Window.ApplyTheme(false, false);
-            Window.InlinePinToolbar = true;
-            Window.Processes.ArrangeToolbar(true, true);
-            Controls = [Window.Processes.ProcessRankingControls, Window.Processes.ProcessSearchBorder,
+            Controls = [Window.Processes.ProcessRankingControls,
                 Window.Processes.AppsOnlyCheckBox, Window.Processes.PinnedOnlyCheckBox, Window.Processes.ProcessGroupingControls];
             Window.Processes.Measure(new Size(width, 300));
             Window.Processes.Arrange(new Rect(0, 0, width, 300));
@@ -145,10 +98,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
 
         internal Rect Bounds(FrameworkElement control) => control.TransformToAncestor(Grid).TransformBounds(new Rect(control.RenderSize));
-        internal (string Name, int Row, Rect Bounds, double MinimumWidth)[] Snapshot() => Controls.Select(control =>
-            (control.Name, Grid.GetRow(control), Bounds(control), control.MinWidth)).ToArray();
+        internal (string Name, Rect Bounds, double MinimumWidth)[] Snapshot() => Controls.Select(control =>
+            (control.Name, Bounds(control), control.MinWidth)).ToArray();
         internal string LayoutFailure(FrameworkElement control) =>
-            $"Process toolbar control {control.Name} overlaps, clips, or wraps at width {Grid.ActualWidth}.";
+            $"Process toolbar control {control.Name} overlaps or clips at width {Grid.ActualWidth}.";
         public void Dispose()
         {
             Assert.That(Window.Session.HasLiveSample, Is.False);

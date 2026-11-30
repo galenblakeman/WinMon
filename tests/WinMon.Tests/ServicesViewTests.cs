@@ -101,7 +101,7 @@ public sealed class ServicesViewTests
         view.PinnedOnly = true;
         Assert.That(Shown().Select(r => r.Service!.Name), Is.EqualTo(view.SavedPins));
         Assert.That(Shown().All(r => r.Pinned && r.RankedLabel.Length == 0), Is.True);
-        ((TextBox)view.FindName("Search")).Text = "Build";
+        view.SearchText = "Build";
         Assert.That(Shown().Single().Service!.Name, Is.EqualTo("agent"));
         ((ComboBox)view.FindName("StatusFilter")).SelectedIndex = 2;
         Assert.That(Shown(), Is.Empty);
@@ -579,12 +579,12 @@ public sealed class ServicesViewTests
         Assert.That(rows.Items.Count, Is.EqualTo(22), "Two child processes do not consume the host limit.");
         count.SelectedItem = 5;
         Assert.That(rows.Items.Count, Is.EqualTo(7));
-        ((TextBox)view.FindName("Search")).Text = "s1";
+        view.SearchText = "s1";
         Assert.That(rows.Items.Cast<ServiceDisplayRow>().All(r => r.Group.Services[0].Name.StartsWith("s1")), Is.True);
         ((ComboBox)view.FindName("StatusFilter")).SelectedIndex = 2;
         Assert.That(rows.Items.Count, Is.EqualTo(1), "A stopped service below the original limit is still found.");
         Assert.That(((ServiceDisplayRow)rows.Items[0]).Group.Services[0].Name, Is.EqualTo("s1"));
-        ((TextBox)view.FindName("Search")).Clear();
+        view.SearchText = string.Empty;
         ((ComboBox)view.FindName("StatusFilter")).SelectedIndex = 0;
         count.SelectedItem = 50;
         Assert.That(rows.Items.Count, Is.EqualTo(29));
@@ -695,7 +695,7 @@ public sealed class ServicesViewTests
         var frame = Frame();
         view.Update(frame, [frame], false);
         var list = (ListBox)view.FindName("Rows");
-        ((TextBox)view.FindName("Search")).Text = "11";
+        view.SearchText = "11";
         Assert.That(list.Items.Count, Is.EqualTo(1));
         ((ComboBox)view.FindName("StatusFilter")).SelectedIndex = 2;
         Assert.That(list.Items, Is.Empty);

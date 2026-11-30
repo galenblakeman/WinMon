@@ -23,7 +23,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.AssertHealthy();
         Assert.That(fixture.Window.Preferences, Is.SameAs(original));
         Assert.That(fixture.Window.SelectedSample, Is.Null);
-        Assert.That(fixture.Window.Processes.ProcessSearchBox.Text, Is.EqualTo("owned original query"));
+        Assert.That(fixture.Window.ActivitySearchBox.Text, Is.EqualTo("owned original query"));
         Assert.That(fixture.Window.Processes.ProcessSortSelector.SelectedIndex, Is.EqualTo((int)ProcessSort.Cpu));
         Assert.That(fixture.Window.Tray, Is.Null);
         Assert.That(fixture.Window.ShownSamplingError, Is.Null);
@@ -142,7 +142,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                         independentSortState = window.Processes.ProcessSortSelector.SelectedIndex == (int)ProcessSort.Memory &&
                             window.Preferences.ProcessSort == ProcessSort.Memory;
                         break;
-                    case "query": window.Processes.ProcessSearchBox.Text = "owned stale query"; break;
+                    case "query": window.ActivitySearchBox.Text = "owned stale query"; break;
                     case "selection": window.SelectedSample = null; break;
                     case "empty-label": window.Processes.EmptyLabel.Text = "owned stale empty label"; break;
                 }
@@ -184,7 +184,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             AppLanguages.InitializeSystemDisplayCulture(CultureInfo.GetCultureInfo("de-DE"));
             Window.Preferences = Window.Preferences with { Language = "en" };
             Window.ApplyLanguage();
-            Window.Processes.ProcessSearchBox.Text = "owned original query";
+            Window.ActivitySearchBox.Text = "owned original query";
             Window.RefreshVisiblePresentation();
             Strings.Text.PropertyChanged += LanguageChanged;
             Window.Dispatcher.UnhandledException += Unexpected;
@@ -237,7 +237,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             Assert.That(Window.Preferences, Is.SameAs(original));
             Assert.That(Window.SelectedSample, Is.Null);
-            Assert.That(Window.Processes.ProcessSearchBox.Text, Is.EqualTo("owned original query"));
+            Assert.That(Window.ActivitySearchBox.Text, Is.EqualTo("owned original query"));
             Assert.That(Window.Tray, Is.Null);
             Assert.That(Window.ShownSamplingError, Is.Null);
             Assert.That(Window.OwnedWindows.OfType<SettingsWindow>(), Is.Empty);

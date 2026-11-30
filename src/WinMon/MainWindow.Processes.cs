@@ -97,14 +97,14 @@ public partial class MainWindow
         var counts = (resource?.ProcessCount, resource?.ThreadCount, resource?.HandleCount);
         if (_systemCounts == counts) return;
         _systemCounts = counts;
-        ProcessCountValue.Text = CompactCount(counts.ProcessCount);
-        ThreadCountValue.Text = CompactCount(counts.ThreadCount);
-        HandleCountValue.Text = CompactCount(counts.HandleCount);
+        Processes.ProcessCountValue.Text = CompactCount(counts.ProcessCount);
+        Processes.ThreadCountValue.Text = CompactCount(counts.ThreadCount);
+        Processes.HandleCountValue.Text = CompactCount(counts.HandleCount);
         var exact = $"{Strings.ProcessesHeading}: {ExactCount(counts.ProcessCount)}\n" +
                     $"{Strings.Threads}: {ExactCount(counts.ThreadCount)}\n" +
                     $"{Strings.Handles}: {ExactCount(counts.HandleCount)}";
-        SystemCounts.ToolTip = exact;
-        AutomationProperties.SetName(SystemCounts, exact);
+        Processes.SystemCounts.ToolTip = exact;
+        AutomationProperties.SetName(Processes.SystemCounts, exact);
     }
 
     private static void UpdateActivityPair(TextBlock display,

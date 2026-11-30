@@ -31,11 +31,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var fixture = new ConnectionToolbarDiagnostic(_directory);
         if (rule == "width")
         {
-            fixture.View.SearchBorder.Child = null;
-            fixture.View.SearchBorder.Padding = fixture.View.SearchBorder.BorderThickness = new Thickness();
-            fixture.View.SearchBorder.Width = value;
+            fixture.View.Rank.Padding = fixture.View.Rank.BorderThickness = new Thickness();
+            fixture.View.Rank.Width = value;
             fixture.Flush();
-            Assert.That(fixture.View.SearchBorder.ActualWidth, Is.EqualTo(value).Within(1e-8));
+            Assert.That(fixture.View.Rank.ActualWidth, Is.EqualTo(value).Within(1e-8));
         }
         else if (rule == "left") fixture.Place(fixture.View.TopCount, value, 0);
         else if (rule == "right") fixture.Place(fixture.View.TrafficPeriod,
@@ -54,7 +53,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void ConnectionToolbarDiagnosticPreservesTheOriginalLfOnlyTotalsRule(string kind, bool rejected)
     {
         using var fixture = new ConnectionToolbarDiagnostic(_directory);
-        fixture.Window.ConnectionVolumeValue.Text = kind switch
+        fixture.Window.ConnectionView.ConnectionVolumeValue.Text = kind switch
         {
             "plain" => "owned total", "lf" => "owned\ntotal", "cr" => "owned\rtotal", _ => "owned\r\ntotal"
         };
@@ -128,7 +127,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void ConnectionToolbarDiagnosticPreservesTheOriginalDetachedControlFailure()
     {
         using var fixture = new ConnectionToolbarDiagnostic(_directory);
-        fixture.Canvas.Children.Remove(fixture.View.SearchBorder);
+        fixture.Canvas.Children.Remove(fixture.View.Rank);
         var error = Assert.Throws<InvalidOperationException>(fixture.Check);
         Assert.That(error!.Message, Is.EqualTo("The specified Visual is not an ancestor of this Visual."));
     }
@@ -139,7 +138,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var fixture = new ConnectionToolbarDiagnostic(_directory, true);
         fixture.PlacePin(0, 0);
         fixture.View.AppsOnly.FontSize = 13;
-        if (stage != "order") fixture.Window.ConnectionVolumeValue.Text = "owned\ninvalid";
+        if (stage != "order") fixture.Window.ConnectionView.ConnectionVolumeValue.Text = "owned\ninvalid";
         if (stage == "row") fixture.Place(fixture.View.TopCount, -1, 0);
         fixture.Flush();
         fixture.Verify(stage == "row" ? ConnectionRowFailure : stage == "totals" ? ConnectionTotalsFailure : ConnectionOrderFailure);
@@ -160,7 +159,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             _ui = new UpdateUi(directory, true);
             try
             {
-                Controls = [View.TopCount, View.Rank, View.SearchBorder, View.AppsOnly, View.PinnedOnly, View.TrafficPeriod];
+                Controls = [View.TopCount, View.Rank, View.AppsOnly, View.PinnedOnly, View.TrafficPeriod];
                 foreach (var control in Controls)
                 {
                     Detach(control);
@@ -194,7 +193,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 for (var i = 0; i < Controls.Length; i++) SetPosition(Controls[i], i * 180, 0);
                 SetPosition(View.PinSummary, 10, 0);
                 View.AppsOnly.FontSize = 12;
-                Window.ConnectionVolumeValue.Text = "owned total";
+                Window.ConnectionView.ConnectionVolumeValue.Text = "owned total";
                 View.Content = Canvas;
                 View.Visibility = Visibility.Visible;
                 View.UseLayoutRounding = false;
@@ -256,7 +255,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             View.PinSummary.Visibility == Visibility.Visible
                 ? View.PinSummary.TransformToAncestor(View.ConnectionHeaders).TransformBounds(new Rect(View.PinSummary.RenderSize)) : Rect.Empty,
-            Window.ConnectionVolumeValue.Text, View.AppsOnly.FontSize, View.PinSummary.Visibility
+            Window.ConnectionView.ConnectionVolumeValue.Text, View.AppsOnly.FontSize, View.PinSummary.Visibility
         }).ToArray();
         public void Dispose()
         {

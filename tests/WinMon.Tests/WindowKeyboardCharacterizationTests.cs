@@ -56,13 +56,7 @@ public sealed class WindowKeyboardCharacterizationTests
         new(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent, Handled = handled };
 
-    private TextBox Search(string tab) => (TextBox)(tab switch
-    {
-        "Services" => _window.ServiceView.FindName("Search"),
-        "Usage" => _window.UsageView.FindName("Search"),
-        "Connections" => _window.ConnectionView.FindName("Search"),
-        _ => _window.Processes.FindName("ProcessSearchBox")
-    });
+    private TextBox Search => _window.ActivitySearchBox;
 
     private void SelectTab(string tab)
     {
@@ -76,17 +70,11 @@ public sealed class WindowKeyboardCharacterizationTests
         control.IsChecked = true;
     }
 
-    private void FillSearches()
-    {
-        foreach (var tab in new[] { "Processes", "Services", "Usage", "Connections" })
-            Search(tab).Text = "owned " + tab;
-    }
+    private const string SharedQuery = "owned shared query";
 
-    private void AssertSearches(string? cleared = null)
-    {
-        foreach (var tab in new[] { "Processes", "Services", "Usage", "Connections" })
-            Assert.That(Search(tab).Text, Is.EqualTo(tab == cleared ? "" : "owned " + tab), tab);
-    }
+    private void FillSearch() => Search.Text = SharedQuery;
+
+    private void AssertSearch(bool cleared = false) => Assert.That(Search.Text, Is.EqualTo(cleared ? "" : SharedQuery));
 
     private void ShowAndFocus(TextBox search)
     {
@@ -95,6 +83,70 @@ public sealed class WindowKeyboardCharacterizationTests
         _window.UpdateLayout();
         Assert.That(Keyboard.Focus(search), Is.SameAs(search), "The characterization requires actual owned search focus");
         Assert.That(search.IsKeyboardFocusWithin, Is.True);
+    }
+
+    [Test]
+    public void ActivityTabsApplyAndClearTheSameSearchQuery()
+    {
+        (string Tab, Func<string> Query)[] tabs =
+        [
+            ("Processes", () => _window.Processes.SearchText),
+            ("Services", () => _window.ServiceView.SearchText),
+            ("Connections", () => _window.ConnectionView.SearchText),
+            ("Usage", () => _window.UsageView.SearchText)
+        ];
+
+        FillSearch();
+        foreach (var (tab, query) in tabs)
+        {
+            SelectTab(tab);
+            Assert.That(query(), Is.EqualTo(SharedQuery), tab);
+        }
+
+        _window.ClearSearchButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        foreach (var (tab, query) in tabs)
+        {
+            SelectTab(tab);
+            Assert.That(query(), Is.Empty, tab);
+        }
+    }
+
+    [TestCase(836), TestCase(1200), Category("Integration")]
+    public void ActivityTabsKeepSearchAboveRightAlignedStats(double width)
+    {
+        _window.Width = width;
+        _window.Show();
+        (string Tab, FrameworkElement First, FrameworkElement Stats)[] tabs =
+        [
+            ("Processes", _window.Processes.ProcessRankingControls, _window.Processes.SystemCounts),
+            ("Services", _window.ServiceView.RankingControls, _window.ServiceView.ServiceCounts),
+            ("Connections", _window.ConnectionView.TopCount, _window.ConnectionView.ConnectionCounts),
+            ("Usage", _window.UsageView.RankingControls, _window.UsageView.UsageCounts)
+        ];
+
+        foreach (var (tab, first, stats) in tabs)
+        {
+            SelectTab(tab);
+            _window.UpdateLayout();
+            var header = Bounds(_window.ActivityHeader);
+            var search = Bounds(_window.ActivitySearchBorder);
+            var firstControl = Bounds(first);
+            var summary = Bounds(stats);
+            Assert.Multiple(() =>
+            {
+                Assert.That(stats.IsVisible, Is.True, tab);
+                Assert.That(search.Left, Is.GreaterThan(Bounds(_window.UsageTab).Right), tab);
+                Assert.That(Bounds(_window.ActivityPanelToggle).Left - search.Right, Is.InRange(0, 10), tab);
+                Assert.That(firstControl.Top, Is.GreaterThanOrEqualTo(header.Bottom), tab);
+                Assert.That(summary.Top, Is.GreaterThanOrEqualTo(firstControl.Top), tab);
+                Assert.That(summary.Top, Is.LessThan(firstControl.Bottom), tab);
+                Assert.That(summary.Left, Is.GreaterThan(firstControl.Right), tab);
+                Assert.That(header.Right - summary.Right, Is.InRange(0, 10), tab);
+            });
+        }
+
+        Rect Bounds(FrameworkElement control) =>
+            control.TransformToAncestor(_window).TransformBounds(new Rect(control.RenderSize));
     }
 
     [Test]
@@ -155,7 +207,7 @@ public sealed class WindowKeyboardCharacterizationTests
         [Values(Key.None, Key.A, Key.Enter, Key.Tab, Key.Space, Key.Left)] Key key,
         [Values(false, true)] bool selected, [Values(false, true)] bool handled)
     {
-        FillSearches();
+        FillSearch();
         _window.SetActivityPanelCollapsed(true);
         _window.SetCompactView(true);
         _window.SelectedSample = selected ? Historical : null;
@@ -171,7 +223,7 @@ public sealed class WindowKeyboardCharacterizationTests
             Assert.That(_window.Preferences, Is.SameAs(preferences));
             Assert.That(_window.CompactMode, Is.True);
             Assert.That(_window.Preferences.ActivityPanelCollapsed, Is.True);
-            AssertSearches();
+            AssertSearch();
         });
     }
 
@@ -181,7 +233,7 @@ public sealed class WindowKeyboardCharacterizationTests
         [Values(false, true)] bool selected)
     {
         SelectTab(tab);
-        FillSearches();
+        FillSearch();
         _window.SelectedSample = selected ? Historical : null;
         var input = Input(Key.Escape);
 
@@ -191,18 +243,18 @@ public sealed class WindowKeyboardCharacterizationTests
         {
             Assert.That(input.Handled, Is.EqualTo(selected));
             Assert.That(_window.SelectedSample, Is.Null);
-            AssertSearches();
+            AssertSearch();
         });
     }
 
     [Test]
-    public void EscapeClearsOnlyTheFocusedActiveSearchBeforeReturningToLive(
+    public void EscapeClearsTheFocusedSharedSearchBeforeReturningToLive(
         [Values("Processes", "Services", "Usage", "Connections")] string tab,
         [Values(false, true)] bool selected, [Values(false, true)] bool nonempty)
     {
         SelectTab(tab);
-        FillSearches();
-        var search = Search(tab);
+        FillSearch();
+        var search = Search;
         if (!nonempty) search.Clear();
         ShowAndFocus(search);
         _window.SelectedSample = selected ? Historical : null;
@@ -214,7 +266,7 @@ public sealed class WindowKeyboardCharacterizationTests
         {
             Assert.That(input.Handled, Is.EqualTo(nonempty || selected));
             Assert.That(_window.SelectedSample, Is.SameAs(nonempty && selected ? Historical : null));
-            AssertSearches(tab);
+            AssertSearch(cleared: true);
         });
     }
 
@@ -223,8 +275,8 @@ public sealed class WindowKeyboardCharacterizationTests
         [Values("Processes", "Services", "Usage", "Connections")] string tab)
     {
         SelectTab(tab);
-        FillSearches();
-        var search = Search(tab);
+        FillSearch();
+        var search = Search;
         search.Text = " ";
         ShowAndFocus(search);
         _window.SelectedSample = Historical;
@@ -236,7 +288,7 @@ public sealed class WindowKeyboardCharacterizationTests
         {
             Assert.That(input.Handled, Is.True);
             Assert.That(_window.SelectedSample, Is.SameAs(Historical));
-            AssertSearches(tab);
+            AssertSearch(cleared: true);
         });
     }
 
@@ -246,8 +298,8 @@ public sealed class WindowKeyboardCharacterizationTests
         [Values(false, true)] bool selected)
     {
         SelectTab(tab);
-        FillSearches();
-        ShowAndFocus(Search(tab));
+        FillSearch();
+        ShowAndFocus(Search);
         _window.SelectedSample = selected ? Historical : null;
         var input = Input(Key.Escape, true);
 
@@ -257,7 +309,7 @@ public sealed class WindowKeyboardCharacterizationTests
         {
             Assert.That(input.Handled, Is.True);
             Assert.That(_window.SelectedSample, Is.SameAs(selected ? Historical : null));
-            AssertSearches();
+            AssertSearch();
         });
     }
 
@@ -337,7 +389,7 @@ public sealed class WindowKeyboardCharacterizationTests
         [Values("Processes", "Services", "Usage", "Connections")] string tab)
     {
         SelectTab(tab);
-        var search = Search(tab);
+        var search = Search;
         search.Text = "owned search";
         ShowAndFocus(search);
         _window.SelectedSample = Historical;
@@ -367,7 +419,7 @@ public sealed class WindowKeyboardCharacterizationTests
         [Values("Processes", "Services", "Usage", "Connections")] string tab)
     {
         SelectTab(tab);
-        var search = Search(tab);
+        var search = Search;
         search.Text = "owned search";
         ShowAndFocus(search);
         _window.SelectedSample = Historical;
@@ -417,7 +469,7 @@ public sealed class WindowKeyboardCharacterizationTests
         [Values(false, true)] bool selected)
     {
         SelectTab(tab);
-        FillSearches();
+        FillSearch();
         _window.Show();
         _window.UpdateLayout();
         _window.SetActivityPanelCollapsed(collapsed);
@@ -429,7 +481,7 @@ public sealed class WindowKeyboardCharacterizationTests
 
         Assert.Multiple(() =>
         {
-            var search = Search(tab);
+            var search = Search;
             Assert.That(input.Handled, Is.True);
             Assert.That(_window.CompactMode, Is.False);
             Assert.That(_window.Preferences.CompactMode, Is.False);
@@ -438,7 +490,7 @@ public sealed class WindowKeyboardCharacterizationTests
             Assert.That(search.IsKeyboardFocusWithin, Is.True);
             Assert.That(search.SelectionStart, Is.Zero);
             Assert.That(search.SelectionLength, Is.EqualTo(search.Text.Length));
-            AssertSearches();
+            AssertSearch();
         });
     }
 
@@ -454,10 +506,10 @@ public sealed class WindowKeyboardCharacterizationTests
     public void FindRequiresExactlyControlAndLeavesOtherModifierCombinationsUntouched(ModifierKeys modifiers)
     {
         SelectTab("Services");
-        FillSearches();
+        FillSearch();
         _window.Show();
         _window.UpdateLayout();
-        var search = Search("Services");
+        var search = Search;
         search.Select(2, 3);
         _window.SetActivityPanelCollapsed(true);
         _window.SetCompactView(true);
@@ -476,7 +528,7 @@ public sealed class WindowKeyboardCharacterizationTests
             Assert.That(_window.SelectedSample, Is.SameAs(Historical));
             Assert.That(search.SelectionStart, Is.EqualTo(2));
             Assert.That(search.SelectionLength, Is.EqualTo(3));
-            AssertSearches();
+            AssertSearch();
         });
     }
 
@@ -484,7 +536,7 @@ public sealed class WindowKeyboardCharacterizationTests
     public void ControlDoesNotTurnOtherKeysIntoFind(
         [Values(Key.None, Key.A, Key.Enter, Key.Tab, Key.System)] Key key)
     {
-        FillSearches();
+        FillSearch();
         _window.SetActivityPanelCollapsed(true);
         _window.SetCompactView(true);
         _window.SelectedSample = Historical;
@@ -498,7 +550,7 @@ public sealed class WindowKeyboardCharacterizationTests
             Assert.That(input.Handled, Is.False);
             Assert.That(_window.Preferences, Is.SameAs(preferences));
             Assert.That(_window.SelectedSample, Is.SameAs(Historical));
-            AssertSearches();
+            AssertSearch();
         });
     }
 
@@ -526,8 +578,8 @@ public sealed class WindowKeyboardCharacterizationTests
         [Values("Processes", "Services", "Usage", "Connections")] string tab)
     {
         SelectTab(tab);
-        FillSearches();
-        Search(tab).Clear();
+        FillSearch();
+        Search.Clear();
         _window.Show();
         _window.UpdateLayout();
         _window.SelectedSample = Historical;
@@ -538,10 +590,10 @@ public sealed class WindowKeyboardCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(input.Handled, Is.True);
-            Assert.That(Search(tab).IsKeyboardFocusWithin, Is.True);
-            Assert.That(Search(tab).SelectionLength, Is.Zero);
+            Assert.That(Search.IsKeyboardFocusWithin, Is.True);
+            Assert.That(Search.SelectionLength, Is.Zero);
             Assert.That(_window.SelectedSample, Is.SameAs(Historical));
-            AssertSearches(tab);
+            AssertSearch(cleared: true);
         });
     }
 
@@ -550,7 +602,7 @@ public sealed class WindowKeyboardCharacterizationTests
         [Values("Processes", "Services", "Usage", "Connections")] string tab)
     {
         SelectTab(tab);
-        FillSearches();
+        FillSearch();
         _window.Show();
         _window.UpdateLayout();
         _window.SetActivityPanelCollapsed(true);
@@ -559,7 +611,7 @@ public sealed class WindowKeyboardCharacterizationTests
         var replacement = new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(1), 30, [], 0);
         var input = Input(Key.F);
         var notifications = 0;
-        var search = Search(tab);
+        var search = Search;
         search.GotKeyboardFocus += (_, _) =>
         {
             Assert.Multiple(() =>
@@ -597,7 +649,7 @@ public sealed class WindowKeyboardCharacterizationTests
         _window.SelectedSample = Historical;
         var input = Input(Key.F);
         var failure = new InvalidOperationException("owned focus observer failure");
-        Search(tab).GotKeyboardFocus += (_, _) => throw failure;
+        Search.GotKeyboardFocus += (_, _) => throw failure;
 
         Assert.That(Assert.Throws<InvalidOperationException>(() =>
             _window.DispatchWindowKeyForFixture(input, ModifierKeys.Control)), Is.SameAs(failure));
@@ -614,7 +666,7 @@ public sealed class WindowKeyboardCharacterizationTests
     [Test]
     public void FindFallsBackToProcessSearchWhenNoActivityTabIsChecked()
     {
-        FillSearches();
+        FillSearch();
         _window.Show();
         _window.UpdateLayout();
         _window.ProcessesTab.IsChecked = false;
@@ -625,11 +677,11 @@ public sealed class WindowKeyboardCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(input.Handled, Is.True);
-            Assert.That(Search("Processes").IsKeyboardFocusWithin, Is.True);
-            Assert.That(Search("Processes").SelectionLength, Is.EqualTo(Search("Processes").Text.Length));
+            Assert.That(Search.IsKeyboardFocusWithin, Is.True);
+            Assert.That(Search.SelectionLength, Is.EqualTo(Search.Text.Length));
             Assert.That(new[] { _window.ProcessesTab, _window.ServicesTab, _window.UsageTab, _window.ConnectionsTab }
                 .Any(tab => tab.IsChecked == true), Is.False);
-            AssertSearches();
+            AssertSearch();
         });
     }
 

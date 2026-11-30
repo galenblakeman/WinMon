@@ -2358,4 +2358,5 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="CliIncidentNoTrigger" xml:space="preserve"><value>采集期间未触发捕获规则。</value></data>
   <data name="CliTrafficDuration" xml:space="preserve"><value>流量采集时长（1–60 秒）。</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>无法保存保留的记录。</value></data>
+  <data name="ActivitySearch" xml:space="preserve"><value>搜索</value></data>
 </root>

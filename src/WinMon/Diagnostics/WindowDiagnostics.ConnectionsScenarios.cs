@@ -84,9 +84,9 @@ internal sealed partial class WindowDiagnostics
         view.Rank.IsDropDownOpen = false;
         view.SelectConnectionForFixture(process.ProcessId, created);
         RequireConnectionsScenario(view.DisplayedRows.Count == 2, "Connections must show only two executable/process rows.");
-        RequireConnectionsScenario(fixture.ConnectionCounts.Visibility == Visibility.Visible &&
-                fixture.SystemCounts.Visibility == Visibility.Collapsed &&
-                fixture.ConnectionTcpValue.Text == "4" && fixture.ConnectionUdpValue.Text == "2",
+        RequireConnectionsScenario(fixture.ConnectionView.ConnectionCounts.Visibility == Visibility.Visible &&
+                fixture.Processes.SystemCounts.Visibility == Visibility.Collapsed &&
+                fixture.ConnectionView.ConnectionTcpValue.Text == "4" && fixture.ConnectionView.ConnectionUdpValue.Text == "2",
             "Connections totals are not in the activity header.");
         var selected = view.Rows.SelectedItem;
         fixture.SetConnectionsForFixture(frame);
@@ -184,19 +184,19 @@ internal sealed partial class WindowDiagnostics
         MainWindow fixture, ConnectionsView view, NetworkConnectionsFrame frame, NetworkConnection[] endpoints,
         ProcessUsage process, long created, string output, CancellationToken cancellationToken)
     {
-        view.Search.Text = "no-such-process";
+        fixture.ActivitySearchBox.Text = "no-such-process";
         RequireConnectionsScenario(view.DisplayedRows.Count == 0, "Name filter did not hide nonmatching processes.");
-        view.Search.Text = process.ProcessId.ToString(CultureInfo.InvariantCulture);
+        fixture.ActivitySearchBox.Text = process.ProcessId.ToString(CultureInfo.InvariantCulture);
         RequireConnectionsScenario(view.DisplayedRows.Count == 1, "PID search lost matching executable group endpoints.");
-        RequireConnectionsScenario(fixture.ConnectionTcpValue.Text == "4" && fixture.ConnectionUdpValue.Text == "2",
+        RequireConnectionsScenario(fixture.ConnectionView.ConnectionTcpValue.Text == "4" && fixture.ConnectionView.ConnectionUdpValue.Text == "2",
             "Filters changed system-wide header totals.");
-        RequireConnectionsScenario(view.ClearConnectionSearchButton.Visibility == Visibility.Visible,
+        RequireConnectionsScenario(fixture.ClearSearchButton.Visibility == Visibility.Visible,
             "Search clear button is missing.");
         await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-search.png"), cancellationToken);
-        view.ClearConnectionSearchButton.Focus();
-        view.ClearConnectionSearchButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-        RequireConnectionsScenario(view.Search.Text.Length == 0 && view.Search.IsKeyboardFocused &&
-                view.ClearConnectionSearchButton.Visibility == Visibility.Collapsed,
+        fixture.ClearSearchButton.Focus();
+        fixture.ClearSearchButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        RequireConnectionsScenario(fixture.ActivitySearchBox.Text.Length == 0 && fixture.ActivitySearchBox.IsKeyboardFocused &&
+                fixture.ClearSearchButton.Visibility == Visibility.Collapsed,
             "Search clear button did not clear, hide and return focus to search.");
         view.Rank.SelectedIndex = (int)ConnectionSort.Tcp;
         RequireConnectionsScenario(view.DisplayedRows.First().Connections.Count(c => c.Protocol == TransportProtocol.Tcp) == 3,
@@ -211,7 +211,7 @@ internal sealed partial class WindowDiagnostics
         RequireConnectionsScenario(view.Notice.Text.Contains(Strings.ConnectionsPartial, StringComparison.Ordinal),
             "Partial collection lacks a notice.");
         RequireConnectionsScenario(
-            fixture.ConnectionCounts.ToolTip?.ToString()
+            fixture.ConnectionView.ConnectionCounts.ToolTip?.ToString()
                 ?.Contains(Strings.ConnectionsPartial, StringComparison.Ordinal) == true,
             "Header totals do not identify partial readings.");
         fixture.SetConnectionsForFixture(
@@ -234,7 +234,7 @@ internal sealed partial class WindowDiagnostics
         fixture.ConnectionsTab.IsChecked = true;
         fixture.SetActivityPanelCollapsed(true);
         fixture.SetConnectionsForFixture(frame with { Connections = endpoints.Take(3).ToArray() });
-        RequireConnectionsScenario(fixture.ConnectionTcpValue.Text == "2" && fixture.ConnectionUdpValue.Text == "1",
+        RequireConnectionsScenario(fixture.ConnectionView.ConnectionTcpValue.Text == "2" && fixture.ConnectionView.ConnectionUdpValue.Text == "1",
             "Collapsed activity header did not refresh its totals.");
         fixture.SetActivityPanelCollapsed(false);
         fixture.SetConnectionsForFixture(frame);
@@ -250,9 +250,9 @@ internal sealed partial class WindowDiagnostics
         long created, string output, CancellationToken cancellationToken)
     {
         fixture.SetProcessNetworkForFixture(traffic);
-        RequireConnectionsScenario(fixture.ConnectionCounts.ToolTip?.ToString()
+        RequireConnectionsScenario(fixture.ConnectionView.ConnectionCounts.ToolTip?.ToString()
                     ?.Contains(Strings.ConnectionsRateTiming, StringComparison.Ordinal) == true &&
-                AutomationProperties.GetName(fixture.ConnectionCounts)
+                AutomationProperties.GetName(fixture.ConnectionView.ConnectionCounts)
                     .Contains(Strings.ConnectionsRateTiming, StringComparison.Ordinal),
             "Connections totals must explain their averaging window and delay to pointer and screen-reader users.");
         view.Rows.SelectedItem =
@@ -274,8 +274,8 @@ internal sealed partial class WindowDiagnostics
                 Path.Combine(output, $"connections-network-{theme.ToLowerInvariant()}.png"), cancellationToken);
             var timingHelp = new ToolTip
             {
-                Content = fixture.ConnectionCounts.ToolTip,
-                PlacementTarget = fixture.ConnectionCounts
+                Content = fixture.ConnectionView.ConnectionCounts.ToolTip,
+                PlacementTarget = fixture.ConnectionView.ConnectionCounts
             };
             try
             {
@@ -388,7 +388,7 @@ internal sealed partial class WindowDiagnostics
         var view = fixture.ConnectionView;
         FrameworkElement[] controls =
         [
-            view.TopCount, view.Rank, view.SearchBorder,
+            view.TopCount, view.Rank,
             view.AppsOnly, view.PinnedOnly, view.TrafficPeriod
         ];
         var bounds = controls.Select(control => control.TransformToAncestor(view)
@@ -397,9 +397,9 @@ internal sealed partial class WindowDiagnostics
         RequireConnectionsScenario(bounds.All(rect => rect.Width > 0 && rect.Left >= 0 && rect.Right <= view.ActualWidth &&
                                    Math.Abs(rect.Top + rect.Height / 2 - center) < 1),
             "Connections controls must fit on a single row at minimum width.");
-        RequireConnectionsScenario(!fixture.ConnectionVolumeValue.Text.Contains('\n'), "Activity totals must stay on one line.");
+        RequireConnectionsScenario(!fixture.ConnectionView.ConnectionVolumeValue.Text.Contains('\n'), "Activity totals must stay on one line.");
         RequireConnectionsScenario(
-            bounds[3].Right <= bounds[4].Left && bounds[4].Right <= bounds[5].Left && view.AppsOnly.FontSize == 12,
+            bounds[2].Right <= bounds[3].Left && bounds[3].Right <= bounds[4].Left && view.AppsOnly.FontSize == 12,
             "App only and Pinned only must precede the period selector and match the Processes filter style.");
         if (view.PinSummary.Visibility == Visibility.Visible)
         {

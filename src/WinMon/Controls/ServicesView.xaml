@@ -30,179 +30,91 @@
             Margin="0,0,0,8"
             Padding="8,5"
             Background="{DynamicResource SectionHeaderSurface}">
-            <Grid x:Name="ToolbarGrid">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel
-                    x:Name="RankingControls"
-                    VerticalAlignment="Center"
-                    Orientation="Horizontal">
-                    <TextBlock
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right"
+                    x:Name="ServiceCounts"
+                    Margin="12,6,0,0"
+                    VerticalAlignment="Top" Visibility="Collapsed"
+                    FontSize="12" MaxWidth="320" TextTrimming="CharacterEllipsis"
+                    Foreground="{DynamicResource Muted}"><Run Text="{Binding [ActivityTotal], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ServiceTotalValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [ServiceRunning], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ServiceRunningValue" Foreground="{DynamicResource Text}" /></TextBlock>
+                <WrapPanel x:Name="ToolbarGrid">
+                    <StackPanel
+                        x:Name="RankingControls"
                         VerticalAlignment="Center"
-                        FontSize="13"
-                        FontWeight="SemiBold"
-                        Text="{Binding [Top], Source={x:Static r:Strings.Text}}" />
-                    <ComboBox
-                        x:Name="TopCount"
-                        MinWidth="60"
-                        MinHeight="28"
-                        Margin="6,0"
-                        Padding="6,3,24,3"
-                        AutomationProperties.Name="{Binding [NumberOfTopServices], Source={x:Static r:Strings.Text}}"
-                        FontSize="13"
-                        FontWeight="SemiBold"
-                        SelectionChanged="OnTopCountChanged"
-                        ToolTip="{Binding [NumberOfTopServices], Source={x:Static r:Strings.Text}}" />
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        FontSize="13"
-                        FontWeight="SemiBold"
-                        Text="{Binding [ServicesBy], Source={x:Static r:Strings.Text}}" />
-                    <ComboBox
-                        x:Name="Sort"
-                        MinWidth="90"
-                        MinHeight="28"
-                        Margin="6,0,0,0"
-                        Padding="8,3,26,3"
-                        AutomationProperties.HelpText="{Binding [ServiceRankingHelp], Source={x:Static r:Strings.Text}}"
-                        AutomationProperties.Name="{Binding [ServiceSort], Source={x:Static r:Strings.Text}}"
-                        FontSize="13"
-                        FontWeight="SemiBold"
-                        SelectionChanged="OnFilterChanged"
-                        ToolTip="{Binding [ServiceRankingHelp], Source={x:Static r:Strings.Text}}" />
-                </StackPanel>
-                <Border
-                    x:Name="SearchBorder"
-                    Grid.Row="0"
-                    Grid.Column="1"
-                    MinWidth="160"
-                    Margin="12,0"
-                    Background="{DynamicResource SearchSurface}"
-                    BorderThickness="1"
-                    CornerRadius="4">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
-                            <Style.Triggers>
-                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="28" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                        Orientation="Horizontal" Margin="0,0,12,0">
                         <TextBlock
-                            HorizontalAlignment="Center"
                             VerticalAlignment="Center"
-                            FontFamily="Segoe MDL2 Assets"
-                            FontSize="14"
-                            Foreground="{DynamicResource Muted}"
-                            IsHitTestVisible="False"
-                            Text="{Binding [SearchGlyph], Source={x:Static r:Strings.Text}}" />
-                        <TextBox
-                            x:Name="Search"
-                            Grid.Column="1"
-                            MinHeight="26"
-                            Padding="0,3"
-                            VerticalContentAlignment="Center"
-                            AutomationProperties.Name="{Binding [SearchServices], Source={x:Static r:Strings.Text}}"
-                            Background="{DynamicResource SearchSurface}"
-                            BorderBrush="{DynamicResource Line}"
-                            BorderThickness="0"
-                            CaretBrush="{DynamicResource Text}"
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            Text="{Binding [Top], Source={x:Static r:Strings.Text}}" />
+                        <ComboBox
+                            x:Name="TopCount"
+                            MinWidth="60"
+                            MinHeight="28"
+                            Margin="6,0"
+                            Padding="6,3,24,3"
+                            AutomationProperties.Name="{Binding [NumberOfTopServices], Source={x:Static r:Strings.Text}}"
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            SelectionChanged="OnTopCountChanged"
+                            ToolTip="{Binding [NumberOfTopServices], Source={x:Static r:Strings.Text}}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            Text="{Binding [ServicesBy], Source={x:Static r:Strings.Text}}" />
+                        <ComboBox
+                            x:Name="Sort"
+                            MinWidth="90"
+                            MinHeight="28"
+                            Margin="6,0,0,0"
+                            Padding="8,3,26,3"
+                            AutomationProperties.HelpText="{Binding [ServiceRankingHelp], Source={x:Static r:Strings.Text}}"
+                            AutomationProperties.Name="{Binding [ServiceSort], Source={x:Static r:Strings.Text}}"
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            SelectionChanged="OnFilterChanged"
+                            ToolTip="{Binding [ServiceRankingHelp], Source={x:Static r:Strings.Text}}" />
+                    </StackPanel>
+                    <StackPanel
+                        x:Name="ServiceFilters"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal">
+                        <CheckBox
+                            x:Name="Workers"
+                            Margin="0,0,12,0"
+                            VerticalAlignment="Center"
+                            AutomationProperties.HelpText="{Binding [ServiceWorkersHelp], Source={x:Static r:Strings.Text}}"
+                            AutomationProperties.Name="{Binding [IncludeWorkerProcesses], Source={x:Static r:Strings.Text}}"
+                            Checked="OnFilterChanged"
+                            Content="{Binding [ServiceWorkers], Source={x:Static r:Strings.Text}}"
                             FontSize="12"
                             Foreground="{DynamicResource Text}"
-                            TextChanged="OnSearchChanged"
-                            ToolTip="{Binding [SearchServices], Source={x:Static r:Strings.Text}}" />
-                        <TextBlock
-                            Grid.Column="1"
+                            IsChecked="True"
+                            ToolTip="{Binding [ServiceWorkersHelp], Source={x:Static r:Strings.Text}}"
+                            Unchecked="OnFilterChanged" />
+                        <CheckBox
+                            x:Name="PinnedOnlyCheckBox"
+                            Margin="0,0,12,0"
                             VerticalAlignment="Center"
+                            AutomationProperties.HelpText="{Binding [PinnedOnlyHelp], Source={x:Static r:Strings.Text}}"
+                            AutomationProperties.Name="{Binding [PinnedOnly], Source={x:Static r:Strings.Text}}"
+                            Checked="OnPinnedOnlyChanged"
+                            Content="{Binding [PinnedOnly], Source={x:Static r:Strings.Text}}"
                             FontSize="12"
-                            Foreground="{DynamicResource Muted}"
-                            IsHitTestVisible="False"
-                            Text="{Binding [SearchServices], Source={x:Static r:Strings.Text}}"
-                            TextTrimming="CharacterEllipsis">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <Button
-                            x:Name="ClearServiceSearchButton"
-                            Grid.Column="2"
-                            Width="28"
-                            MinHeight="26"
-                            Margin="0"
-                            Padding="0"
-                            HorizontalAlignment="Right"
-                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}"
-                            AutomationProperties.Name="{Binding [ClearSearch], Source={x:Static r:Strings.Text}}"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Click="OnClearSearch"
-                            ToolTip="{Binding [ClearSearch], Source={x:Static r:Strings.Text}}"
-                            Visibility="Collapsed" />
-                    </Grid>
-                </Border>
-                <StackPanel
-                    x:Name="ServiceFilters"
-                    Grid.Row="0"
-                    Grid.Column="2"
-                    VerticalAlignment="Center"
-                    Orientation="Horizontal">
-                    <CheckBox
-                        x:Name="Workers"
-                        Margin="0,0,12,0"
-                        VerticalAlignment="Center"
-                        AutomationProperties.HelpText="{Binding [ServiceWorkersHelp], Source={x:Static r:Strings.Text}}"
-                        AutomationProperties.Name="{Binding [IncludeWorkerProcesses], Source={x:Static r:Strings.Text}}"
-                        Checked="OnFilterChanged"
-                        Content="{Binding [ServiceWorkers], Source={x:Static r:Strings.Text}}"
-                        FontSize="12"
-                        Foreground="{DynamicResource Text}"
-                        IsChecked="True"
-                        ToolTip="{Binding [ServiceWorkersHelp], Source={x:Static r:Strings.Text}}"
-                        Unchecked="OnFilterChanged" />
-                    <CheckBox
-                        x:Name="PinnedOnlyCheckBox"
-                        Margin="0,0,12,0"
-                        VerticalAlignment="Center"
-                        AutomationProperties.HelpText="{Binding [PinnedOnlyHelp], Source={x:Static r:Strings.Text}}"
-                        AutomationProperties.Name="{Binding [PinnedOnly], Source={x:Static r:Strings.Text}}"
-                        Checked="OnPinnedOnlyChanged"
-                        Content="{Binding [PinnedOnly], Source={x:Static r:Strings.Text}}"
-                        FontSize="12"
-                        Foreground="{DynamicResource Text}"
-                        ToolTip="{Binding [PinnedOnlyHelp], Source={x:Static r:Strings.Text}}"
-                        Unchecked="OnPinnedOnlyChanged" />
-                    <ComboBox
-                        x:Name="StatusFilter"
-                        Width="130"
-                        MinHeight="28"
-                        AutomationProperties.Name="{Binding [ServiceStatus], Source={x:Static r:Strings.Text}}"
-                        FontSize="12"
-                        SelectionChanged="OnFilterChanged" />
-                </StackPanel>
-            </Grid>
+                            Foreground="{DynamicResource Text}"
+                            ToolTip="{Binding [PinnedOnlyHelp], Source={x:Static r:Strings.Text}}"
+                            Unchecked="OnPinnedOnlyChanged" />
+                        <ComboBox
+                            x:Name="StatusFilter"
+                            Width="130"
+                            MinHeight="28"
+                            AutomationProperties.Name="{Binding [ServiceStatus], Source={x:Static r:Strings.Text}}"
+                            FontSize="12"
+                            SelectionChanged="OnFilterChanged" />
+                    </StackPanel>
+                </WrapPanel>
+            </DockPanel>
         </Border>
         <ScrollViewer
             x:Name="HeaderScroll"

@@ -2358,4 +2358,5 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CliIncidentNoTrigger" xml:space="preserve"><value>収集中にキャプチャルールは発動しませんでした。</value></data>
   <data name="CliTrafficDuration" xml:space="preserve"><value>トラフィックの収集時間（1～60 秒）。</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>保持した記録を保存できませんでした。</value></data>
+  <data name="ActivitySearch" xml:space="preserve"><value>検索</value></data>
 </root>

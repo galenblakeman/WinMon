@@ -25,174 +25,90 @@
             BorderBrush="{DynamicResource Line}"
             BorderThickness="0">
             <StackPanel>
-                <Grid x:Name="ProcessToolbarGrid">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel
-                        x:Name="ProcessGroupingControls"
-                        Grid.Column="3"
-                        VerticalAlignment="Center"
-                        AutomationProperties.Name="{Binding [ProcessGrouping], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        Orientation="Horizontal">
-                        <RadioButton
-                            x:Name="IndividualChip"
-                            AutomationProperties.Name="{Binding [OneRowPerProcess], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                            Content="{Binding [Individual], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                            GroupName="ProcessGrouping"
-                            IsChecked="True"
-                            Style="{StaticResource RangeChip}"
-                            ToolTip="{Binding [OneRowPerProcess], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
-                        <RadioButton
-                            x:Name="GroupedChip"
-                            Margin="0"
-                            AutomationProperties.Name="{Binding [OneRowPerExecutable], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                            Content="{Binding [Grouped], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                            GroupName="ProcessGrouping"
-                            Style="{StaticResource RangeChip}"
-                            ToolTip="{Binding [OneRowPerExecutableCPUAndIOSummedGPU], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
-                    </StackPanel>
-                    <StackPanel
-                        x:Name="ProcessRankingControls"
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        Orientation="Horizontal">
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            Text="{Binding [Top], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
-                        <ComboBox
-                            x:Name="ProcessCountSelector"
-                            MinWidth="60"
-                            MinHeight="28"
-                            Margin="6,0"
-                            Padding="6,3,24,3"
-                            AutomationProperties.Name="{Binding [NumberOfTopProcesses], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            ToolTip="{Binding [NumberOfProcessesShown], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            Text="{Binding [ProcessesBy], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
-                        <ComboBox
-                            x:Name="ProcessSortSelector"
-                            MinWidth="90"
-                            MinHeight="28"
-                            Margin="6,0,0,0"
-                            Padding="8,3,26,3"
-                            AutomationProperties.Name="{Binding [RankProcessesBy], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            ToolTip="{Binding [RankByFiveSecondAverageCPUGPUOrIO], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
-                    </StackPanel>
-                    <Border
-                        x:Name="ProcessSearchBorder"
-                        Grid.Row="1"
-                        Grid.Column="0"
-                        Grid.ColumnSpan="3"
-                        MinWidth="120"
-                        Margin="0,6,12,0"
-                        Background="{DynamicResource SearchSurface}"
-                        BorderThickness="1"
-                        CornerRadius="4">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
-                                <Style.Triggers>
-                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="28" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right"
+                        x:Name="SystemCounts"
+                        Margin="12,6,0,0"
+                        VerticalAlignment="Top"
+                        FontSize="12" MaxWidth="320" TextTrimming="CharacterEllipsis"
+                        Foreground="{DynamicResource Muted}"><Run Text="{Binding [ProcessesHeading], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ProcessCountValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [Threads], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ThreadCountValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [Handles], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="HandleCountValue" Foreground="{DynamicResource Text}" /></TextBlock>
+                    <WrapPanel x:Name="ProcessToolbarGrid">
+                        <StackPanel
+                            x:Name="ProcessRankingControls"
+                            Orientation="Horizontal" Margin="0,0,12,0">
                             <TextBlock
-                                HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
-                                FontFamily="Segoe MDL2 Assets"
-                                FontSize="14"
-                                Foreground="{DynamicResource Muted}"
-                                IsHitTestVisible="False"
-                                Text="{Binding [SearchGlyph], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
-                            <TextBox
-                                x:Name="ProcessSearchBox"
-                                Grid.Column="1"
-                                MinHeight="26"
-                                Padding="0,3"
-                                VerticalContentAlignment="Center"
-                                AutomationProperties.Name="{Binding [SearchProcessesByNameOrPID], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                CaretBrush="{DynamicResource Text}"
-                                FontSize="12"
-                                Foreground="{DynamicResource Text}"
-                                HorizontalScrollBarVisibility="Hidden"
-                                ToolTip="{Binding [FilterRankedProcessesByNameOrPIDCtrlFEscape], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Text="{Binding [Top], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                            <ComboBox
+                                x:Name="ProcessCountSelector"
+                                MinWidth="60"
+                                MinHeight="28"
+                                Margin="6,0"
+                                Padding="6,3,24,3"
+                                AutomationProperties.Name="{Binding [NumberOfTopProcesses], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                ToolTip="{Binding [NumberOfProcessesShown], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
                             <TextBlock
-                                x:Name="ProcessSearchPlaceholder"
-                                Grid.Column="1"
                                 VerticalAlignment="Center"
-                                FontSize="12"
-                                Foreground="{DynamicResource Muted}"
-                                IsHitTestVisible="False"
-                                Text="{Binding [SearchNameOrPID], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                                TextTrimming="CharacterEllipsis" />
-                            <Button
-                                x:Name="ClearProcessSearchButton"
-                                Grid.Column="2"
-                                Width="28"
-                                MinHeight="26"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Text="{Binding [ProcessesBy], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                            <ComboBox
+                                x:Name="ProcessSortSelector"
+                                MinWidth="90"
+                                MinHeight="28"
+                                Margin="6,0,0,0"
+                                Padding="8,3,26,3"
+                                AutomationProperties.Name="{Binding [RankProcessesBy], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                ToolTip="{Binding [RankByFiveSecondAverageCPUGPUOrIO], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                        </StackPanel>
+                        <CheckBox
+                            x:Name="AppsOnlyCheckBox"
+                            Margin="0,0,12,0"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding [AppOnly], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                            Content="{Binding [AppOnly], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                            FontSize="12"
+                            Foreground="{DynamicResource Text}"
+                            ToolTip="{Binding [ProcessKindExplanation], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                        <CheckBox
+                            x:Name="PinnedOnlyCheckBox"
+                            Margin="0,0,12,0"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding [PinnedOnly], Source={x:Static resources:Strings.Text}}"
+                            Content="{Binding [PinnedOnly], Source={x:Static resources:Strings.Text}}"
+                            FontSize="12"
+                            Foreground="{DynamicResource Text}"
+                            ToolTip="{Binding [PinnedProcessesExplanation], Source={x:Static resources:Strings.Text}}" />
+                        <StackPanel
+                            x:Name="ProcessGroupingControls"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding [ProcessGrouping], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                            Orientation="Horizontal">
+                            <RadioButton
+                                x:Name="IndividualChip"
+                                AutomationProperties.Name="{Binding [OneRowPerProcess], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                Content="{Binding [Individual], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                GroupName="ProcessGrouping"
+                                IsChecked="True"
+                                Style="{StaticResource RangeChip}"
+                                ToolTip="{Binding [OneRowPerProcess], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                            <RadioButton
+                                x:Name="GroupedChip"
                                 Margin="0"
-                                Padding="0"
-                                controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Cancel}"
-                                AutomationProperties.Name="{Binding [ClearProcessSearch], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Click="OnClearProcessSearch"
-                                ToolTip="{Binding [ClearSearch], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                                Visibility="Collapsed" />
-                        </Grid>
-                    </Border>
-                    <CheckBox
-                        x:Name="AppsOnlyCheckBox"
-                        Grid.Row="1"
-                        Grid.Column="3"
-                        Margin="0,6,0,0"
-                        VerticalAlignment="Center"
-                        AutomationProperties.Name="{Binding [AppOnly], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        Content="{Binding [AppOnly], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        FontSize="12"
-                        Foreground="{DynamicResource Text}"
-                        ToolTip="{Binding [ProcessKindExplanation], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
-                    <CheckBox
-                        x:Name="PinnedOnlyCheckBox"
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        HorizontalAlignment="Right"
-                        AutomationProperties.Name="{Binding [PinnedOnly], Source={x:Static resources:Strings.Text}}"
-                        Content="{Binding [PinnedOnly], Source={x:Static resources:Strings.Text}}"
-                        FontSize="12"
-                        Foreground="{DynamicResource Text}"
-                        ToolTip="{Binding [PinnedProcessesExplanation], Source={x:Static resources:Strings.Text}}" />
-                </Grid>
+                                AutomationProperties.Name="{Binding [OneRowPerExecutable], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                Content="{Binding [Grouped], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                GroupName="ProcessGrouping"
+                                Style="{StaticResource RangeChip}"
+                                ToolTip="{Binding [OneRowPerExecutableCPUAndIOSummedGPU], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                        </StackPanel>
+                    </WrapPanel>
+                </DockPanel>
                 <TextBlock
                     x:Name="SelectionLabel"
                     Margin="0,4,0,0"

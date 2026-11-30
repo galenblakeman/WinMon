@@ -186,7 +186,7 @@ This folder contains the current layout reference, feature design notes and edit
 
 - [Monitor position recovery](MONITOR-POSITION-RECOVERY.md), which preserves the chosen monitor across sleep and display reconnection
 
-- [Collapsible activity panel](ACTIVITY-PANEL-COLLAPSE.md), which keeps the activity tabs and counts visible while giving their content's space to the chart
+- [Collapsible activity panel](ACTIVITY-PANEL-COLLAPSE.md), which keeps the tabs and shared Search visible while giving the body’s space to the chart
 
 - [Process file versions](PROCESS-FILE-VERSIONS.md) adds executable versions to Properties and Copy details.
 
@@ -200,6 +200,7 @@ These records describe the individual feature increments and their validation at
 - [GPU utilization](GPU-UTILIZATION.md)
 - [Multiple disk volumes](MULTIPLE-DISKS.md)
 - [Activity tab counts](ACTIVITY-COUNTS.md)
+- [Shared Activity search](ACTIVITY-SEARCH.md)
 - [Process count selector](PROCESS-COUNT.md)
 - [Code structure](STRUCTURE.md)
 - [Wide resource gauges](WIDE-RESOURCE-GAUGES.md)

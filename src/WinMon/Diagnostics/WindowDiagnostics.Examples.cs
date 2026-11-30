@@ -104,10 +104,10 @@ internal sealed partial class WindowDiagnostics
             fixture.Processes.GroupedChip.IsChecked = true;
             await Draw("grouped");
             fixture.Processes.AppsOnlyCheckBox.IsChecked = true;
-            fixture.Processes.ProcessSearchBox.Text = "chrome";
+            fixture.ActivitySearchBox.Text = "chrome";
             await Draw("apps_only");
             fixture.Processes.AppsOnlyCheckBox.IsChecked = false;
-            fixture.Processes.ProcessSearchBox.Clear();
+            fixture.ActivitySearchBox.Clear();
             fixture.Processes.IndividualChip.IsChecked = true;
             fixture.Processes.ToggleProcessPin(code, false);
             fixture.Processes.ToggleProcessPin(chrome, false);

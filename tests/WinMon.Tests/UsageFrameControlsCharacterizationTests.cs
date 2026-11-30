@@ -83,7 +83,7 @@ public sealed class UsageFrameControlsCharacterizationTests
         _view.Update(Frame(capturing: capturing));
         var selected = _view.Rows.Items[0];
         _view.Rows.SelectedItem = selected;
-        _view.Search.Text = "no matching application";
+        _view.SearchText = "no matching application";
         Assert.Multiple(() =>
         {
             Assert.That(_view.Rows.Items, Is.Empty);
@@ -95,7 +95,7 @@ public sealed class UsageFrameControlsCharacterizationTests
             Assert.That(_view.Notice.Text, Is.EqualTo(capturing ? Period(true, false) : Strings.UsageNoAppsMatch));
             Assert.That(_view.Notice.Visibility, Is.EqualTo(Visibility.Visible));
         });
-        _view.Search.Clear();
+        _view.SearchText = string.Empty;
         Assert.Multiple(() =>
         {
             Assert.That(_view.Rows.SelectedItem, Is.SameAs(selected));

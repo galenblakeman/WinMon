@@ -17,6 +17,19 @@ namespace WinMon.Controls;
 
 public partial class ServicesView
 {
+    private string _searchText = string.Empty;
+
+    internal string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (_searchText == value) return;
+            _searchText = value;
+            RefreshRows();
+        }
+    }
+
     private readonly ObservableCollection<ServiceDisplayRow> _rows = [];
     private readonly Dictionary<string, ServiceDisplayRow> _spareRows = [];
     private readonly HashSet<string> _expanded = [];
@@ -25,7 +38,6 @@ public partial class ServicesView
     private IReadOnlyList<ServiceFrame> _history = [];
     private bool _historical, _busy, _ready, _refreshing;
     private string? _error;
-    private bool? _wideToolbar;
     private bool? _wideActionBar;
     private ActionSelection? _actionSelection;
     private ServiceDisplayRow? _actionRow;
@@ -60,7 +72,6 @@ public partial class ServicesView
         Workers.IsChecked = workers;
         _ready = true;
         RefreshRows();
-        ArrangeToolbar();
     }
 
     internal event Action? PinsChanged;
@@ -137,7 +148,6 @@ public partial class ServicesView
         TopServiceCountChanged?.Invoke(TopServiceCount);
         if (sort != SortColumn) FiltersChanged?.Invoke();
         RefreshRows();
-        ArrangeToolbar();
     }
 
     internal event Action<ServiceObservation, ProcessUsage?, string>? ActionRequested;
@@ -164,15 +174,12 @@ public partial class ServicesView
         {
             Strings.Text.PropertyChanged -= OnLanguageChanged;
             Strings.Text.PropertyChanged += OnLanguageChanged;
-            ArrangeToolbar();
             ArrangeActionBar();
         };
         SizeChanged += (_, _) =>
         {
-            ArrangeToolbar();
             ArrangeActionBar();
         };
-        ToolbarGrid.SizeChanged += (_, _) => ArrangeToolbar();
         ActionControls.SizeChanged += (_, _) => ArrangeActionBar();
         RefreshRows();
     }
@@ -182,7 +189,6 @@ public partial class ServicesView
         RefreshLabels();
         RefreshRows();
         foreach (var row in _rows) row.RefreshPinLabels();
-        ArrangeToolbar();
         ArrangeActionBar();
     }
 
@@ -198,24 +204,6 @@ public partial class ServicesView
         Grid.SetRow(ActionControls, wide ? 0 : 1);
         Grid.SetColumn(ActionControls, wide ? 1 : 0);
         ActionControls.Margin = wide ? new Thickness() : new Thickness(0, 6, 0, 0);
-    }
-
-    private void ArrangeToolbar()
-    {
-        if (!_ready || ContentColumn.ActualWidth <= 0) return;
-        RankingControls.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        ServiceFilters.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var wide = ContentColumn.ActualWidth >=
-                   RankingControls.DesiredSize.Width + ServiceFilters.DesiredSize.Width + 224;
-        if (_wideToolbar == wide) return;
-        _wideToolbar = wide;
-        Grid.SetColumnSpan(RankingControls, wide ? 1 : 3);
-        Grid.SetRow(SearchBorder, wide ? 0 : 1);
-        Grid.SetColumn(SearchBorder, wide ? 1 : 0);
-        Grid.SetColumnSpan(SearchBorder, wide ? 1 : 2);
-        Grid.SetRow(ServiceFilters, wide ? 0 : 1);
-        SearchBorder.Margin = wide ? new Thickness(12, 0, 12, 0) : new Thickness(0, 6, 12, 0);
-        ServiceFilters.Margin = wide ? new Thickness() : new Thickness(0, 6, 0, 0);
     }
 
     private void RefreshLabels()
@@ -270,7 +258,6 @@ public partial class ServicesView
         if (!_ready) return;
         FiltersChanged?.Invoke();
         RefreshRows();
-        ArrangeToolbar();
     }
 
     private void OnRankHeader(object sender, MouseButtonEventArgs e)
@@ -295,32 +282,6 @@ public partial class ServicesView
             header.Tag = active;
             header.SetResourceReference(TextBlock.ForegroundProperty, active ? "Text" : "Muted");
         }
-    }
-
-    private void OnSearchChanged(object sender, TextChangedEventArgs e)
-    {
-        if (!_ready) return;
-        ClearServiceSearchButton.Visibility = Search.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        RefreshRows();
-    }
-
-    private void OnClearSearch(object sender, RoutedEventArgs e)
-    {
-        Search.Clear();
-        Search.Focus();
-    }
-
-    internal void FocusSearch()
-    {
-        Search.Focus();
-        Search.SelectAll();
-    }
-
-    internal bool ClearSearch()
-    {
-        if (!Search.IsKeyboardFocusWithin || Search.Text.Length == 0) return false;
-        Search.Clear();
-        return true;
     }
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -377,7 +338,7 @@ public partial class ServicesView
             var moments = _history.Select(f => f.Sample).ToArray();
             // Expansion state is session-local and bounded to retained service lifetimes.
             _expanded.RemoveWhere(k => !Retained(k));
-            var query = Search.Text.Trim();
+            var query = SearchText.Trim();
             var filtered = groups.Where(g => Matches(g, query) && StatusFilter.SelectedIndex switch
             {
                 1 => g.Services.Any(s => s.State == 4),
