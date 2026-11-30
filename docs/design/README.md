@@ -128,6 +128,7 @@ This folder contains the current layout reference, feature design notes and edit
 
 - [Feature-oriented Guide](FEATURE-GUIDE.md) organizes in-app help by feature with short instructions and a CPU-spike walkthrough.
 - [Guide visuals and Show me](GUIDE-VISUALS.md) adds step badges, button icons, a Charts diagram and links from each topic to its feature.
+- [Standalone Guide](STANDALONE-GUIDE.md) gives the in-app guide a title-bar button, an F1 shortcut and a dedicated dialog.
 
 - [Installer network monitoring](INSTALLER-NETWORK-MONITORING.md) adds optional signed service setup during desktop installation.
 

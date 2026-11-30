@@ -1738,10 +1738,9 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="ConnectionsDetails" xml:space="preserve"><value>Szczegóły połączenia</value></data>
   <data name="ConnectionsCounts" xml:space="preserve"><value>TCP {0} · UDP {1}</value></data>
   <data name="InfoHardware" xml:space="preserve"><value>Sprzęt</value></data>
-  <data name="InfoGuide" xml:space="preserve"><value>Poradnik</value></data>
+  <data name="GuideLabel" xml:space="preserve"><value>Poradnik</value></data>
   <data name="InfoAbout" xml:space="preserve"><value>O programie</value></data>
-  <data name="InfoGuideTitle" xml:space="preserve"><value>Korzystanie z WinMon</value></data>
-  <data name="InfoGuideIntro" xml:space="preserve"><value>Wybierz funkcję, aby poznać jej cel i pierwsze kroki.</value></data>
+  <data name="GuideTitle" xml:space="preserve"><value>Poradnik WinMon</value></data>
   <data name="InfoStoreUpdates" xml:space="preserve"><value>Aktualizacjami zarządza Microsoft Store.</value></data>
   <data name="ConnectionsAddressPorts" xml:space="preserve"><value>{0} · {1} portów</value></data>
   <data name="ConnectionsAddressesPorts" xml:space="preserve"><value>{0} adresów · {1} portów</value></data>
@@ -1832,6 +1831,31 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>Zresetuj ustawienia widoku wykresów</value>
   </data>
+  <data name="GuideCommonTasks" xml:space="preserve"><value>Częste zadania</value></data>
+  <data name="GuideFeatureReference" xml:space="preserve"><value>Opis funkcji</value></data>
+  <data name="GuideHistoryTaskTitle" xml:space="preserve"><value>Znajdź przyczynę skoku</value></data>
+  <data name="GuideHistoryTaskIntro" xml:space="preserve"><value>W Historii sprawdzisz, które procesy przyczyniły się do niedawnego skoku.</value></data>
+  <data name="GuideHistoryTaskStep1" xml:space="preserve"><value>Otwórz Historię, wybierz CPU lub inny zasób i użyj polecenia Znajdź szczyt.</value></data>
+  <data name="GuideHistoryTaskStep2" xml:space="preserve"><value>Sprawdź procesy wnoszące wkład. Wybierz inny moment na osi czasu, by zobaczyć, co się zmieniło.</value></data>
+  <data name="GuideAppTaskTitle" xml:space="preserve"><value>Sprawdź, która aplikacja używa zasobów</value></data>
+  <data name="GuideAppTaskIntro" xml:space="preserve"><value>Widok Procesy pokazuje bieżące użycie zasobów przez aplikacje.</value></data>
+  <data name="GuideAppTaskStep1" xml:space="preserve"><value>Otwórz Procesy i posortuj według badanego zasobu, na przykład CPU lub pamięci.</value></data>
+  <data name="GuideAppTaskStep2" xml:space="preserve"><value>Wyszukaj według nazwy aplikacji lub PID. Wybierz widok grupowany, aby zobaczyć powiązane procesy razem.</value></data>
+  <data name="GuideIncidentTaskTitle" xml:space="preserve"><value>Zapisz incydent do udostępnienia</value></data>
+  <data name="GuideIncidentTaskIntro" xml:space="preserve"><value>Zapisz odczyty z okolic incydentu, aby ktoś inny mógł je przejrzeć w WinMon.</value></data>
+  <data name="GuideIncidentTaskStep1" xml:space="preserve"><value>Otwórz Historię i wybierz moment do udostępnienia.</value></data>
+  <data name="GuideIncidentTaskStep2" xml:space="preserve"><value>Wybierz Zapisz incydent…, wskaż przedział czasu i sprawdź plik przed udostępnieniem. Może zawierać ścieżki programów i komunikaty o zdarzeniach systemu Windows.</value></data>
+  <data name="GuideOpenHistory" xml:space="preserve"><value>Otwórz Historię</value></data>
+  <data name="GuideShowChartTypes" xml:space="preserve"><value>Pokaż typy wykresu</value></data>
+  <data name="GuideShowProcesses" xml:space="preserve"><value>Pokaż procesy</value></data>
+  <data name="GuideShowServices" xml:space="preserve"><value>Pokaż usługi</value></data>
+  <data name="GuideShowUsage" xml:space="preserve"><value>Pokaż użycie</value></data>
+  <data name="GuideShowConnections" xml:space="preserve"><value>Pokaż połączenia</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>Pokaż przechwytywanie</value></data>
+  <data name="GuideShowExport" xml:space="preserve"><value>Pokaż eksport</value></data>
+  <data name="GuideShowSettings" xml:space="preserve"><value>Pokaż ustawienia</value></data>
+  <data name="GuideShowCompact" xml:space="preserve"><value>Pokaż przełącznik widoku kompaktowego</value></data>
+  <data name="GuideShowChart" xml:space="preserve"><value>Pokaż wykres</value></data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>Wykresy i historia</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Porównuj zasoby w czasie.</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>Wybierz typ wykresu i zakres czasu, w tym Fokus lub Procesory logiczne.</value></data>
@@ -1868,8 +1892,6 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Prześledź skok od wykresu do odpowiedzialnej aplikacji.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Wybierz skok na wykresie, otwórz Procesy i sortuj według CPU.</value></data>
   <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Sprawdź zarejestrowane wiersze i wybierz Kopiuj przechwycenie, aby zachować dane. Wróć przez Na żywo; brakujące obserwacje są niedostępne.</value></data>
-  <data name="GuideShowMe" xml:space="preserve"><value>Pokaż</value></data>
-  <data name="GuideShowMeHelp" xml:space="preserve"><value>Zamknij Informacje i wskaż tę funkcję w oknie głównym.</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>Pokaż zasoby i procesy Windows po sekundzie pomiaru.</value></data>
   <data name="CliTop" xml:space="preserve"><value>Maksymalna liczba wierszy (0 = Wszystkie; 1-1000).</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--top musi mieścić się w zakresie od 0 do 1000.</value></data>

@@ -321,6 +321,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         if (ShouldCaptureGalleryImage(titleBarPath)) CaptureWindowFrame(titleBarPath);
         await CaptureFeatureExportsAsync(output, cancellationToken);
         await CaptureFeatureHardwareAsync(output, cancellationToken);
+        await CaptureFeatureGuideAsync(output, cancellationToken);
         var original = window.Preferences;
         await CaptureFeaturePalettesAsync(original, output, cancellationToken);
         await CaptureFeatureProcessMenuAsync(original, output, cancellationToken);
@@ -750,6 +751,20 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         // A mode change may just have collapsed the historical summary; measure the current layout.
         window.UpdateLayout();
         ValidateProcessToolbar();
+        ValidateTitleBarChrome();
+
+        // The centered mode switch adds a 28-DIP input target to the resource header.
+        if (!window.ResourceHeader.IsAncestorOf(window.RangeSelector) ||
+            !window.ResourceHeader.IsAncestorOf(window.ChartModeSwitch) ||
+            window.RangeSelector.ActualHeight > 25 || window.ResourceHeader.ActualHeight > 44 ||
+            window.Processes.ProcessHeader.ActualHeight >
+            (window.InlinePinToolbar ? 44 : window.InlineProcessToolbar ? 78 : 112))
+            throw new InvalidOperationException(
+                $"The live chart/process headers did not stay compact: range={window.RangeSelector.ActualHeight}, resource={window.ResourceHeader.ActualHeight}, process={window.Processes.ProcessHeader.ActualHeight}.");
+    }
+
+    private void ValidateTitleBarChrome()
+    {
         var handle = new WindowInteropHelper(window).Handle;
         var titlePoint = window.ViewTitle.TranslatePoint(new Point(20, window.ViewTitle.ActualHeight / 2), window);
         var pinPoint =
@@ -757,7 +772,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 new Point(window.PinButton.ActualWidth / 2, window.PinButton.ActualHeight / 2), window);
         if (Hit(titlePoint) != 2 || Hit(pinPoint) != 1)
             throw new InvalidOperationException("The title must drag the window, while Pin must receive client input.");
-        foreach (var action in new[] { window.InfoButton, window.SettingsButton, window.ExportButton })
+        foreach (var action in new[] { window.InfoButton, window.GuideButton, window.SettingsButton, window.ExportButton })
         {
             var point = action.TranslatePoint(new Point(action.ActualWidth / 2, action.ActualHeight / 2), window);
             if (Hit(point) != 1 || !window.TitleBarArea.IsAncestorOf(action))
@@ -771,18 +786,12 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         var titleRight = window.ViewTitle
             .TranslatePoint(new Point(window.ViewTitle.ActualWidth, 0), window.TitleBarArea).X;
         var infoLeft = window.InfoButton.TranslatePoint(new Point(), window.TitleBarArea).X;
+        var guideLeft = window.GuideButton.TranslatePoint(new Point(), window.TitleBarArea).X;
         var settingsLeft = window.SettingsButton.TranslatePoint(new Point(), window.TitleBarArea).X;
         if (infoLeft < titleRight || infoLeft - titleRight > 16 ||
-            settingsLeft < infoLeft + window.InfoButton.ActualWidth)
-            throw new InvalidOperationException("Info and Settings must follow the version in the title bar.");
-        // The centered mode switch adds a 28-DIP input target to the resource header.
-        if (!window.ResourceHeader.IsAncestorOf(window.RangeSelector) ||
-            !window.ResourceHeader.IsAncestorOf(window.ChartModeSwitch) ||
-            window.RangeSelector.ActualHeight > 25 || window.ResourceHeader.ActualHeight > 44 ||
-            window.Processes.ProcessHeader.ActualHeight >
-            (window.InlinePinToolbar ? 44 : window.InlineProcessToolbar ? 78 : 112))
-            throw new InvalidOperationException(
-                $"The live chart/process headers did not stay compact: range={window.RangeSelector.ActualHeight}, resource={window.ResourceHeader.ActualHeight}, process={window.Processes.ProcessHeader.ActualHeight}.");
+            guideLeft < infoLeft + window.InfoButton.ActualWidth ||
+            settingsLeft < guideLeft + window.GuideButton.ActualWidth)
+            throw new InvalidOperationException("Info, Guide and Settings must follow the version in the title bar.");
         if (Hit(new Point(2, window.ActualHeight / 2)) != 10)
             throw new InvalidOperationException("The integrated title bar lost the left resize border.");
         if (Hit(new Point(window.ActualWidth - 116, 16)) != 8 || Hit(new Point(window.ActualWidth - 70, 16)) != 9 ||

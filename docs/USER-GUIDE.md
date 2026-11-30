@@ -421,9 +421,13 @@ After sleep or a display change, WinMon waits three seconds for monitors to reco
 
 Choose **Windows display language** or select English, Simplified Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish or Korean in Settings. Language changes apply when you save.
 
-**Info** has three tabs: **Hardware**, **Guide**, and **About**. Hardware brings together CPU, motherboard, RAM, graphics adapters, physical drives, local volumes and network adapters in expandable sections. Collapsed headers show a short summary on the right; expand them for the full details. Refresh the snapshot or copy the complete report, including collapsed details, for troubleshooting. Guide provides expandable feature entries for charts and history, processes and pins, Services, Usage, Connections, captures and CSV export, automatic captures, and Compact view and shortcuts. Each entry explains its purpose with two numbered steps, shows the icon of the button a step names, and offers **Show me**, which closes Info and points out that feature in the main window. Charts and history includes a diagram of the chart toolbar and a selected moment. A CPU-spike walkthrough connects chart inspection, process rankings and Copy capture. Monitoring continues while Info is open.
+**Info** has two tabs, **Hardware** and **About**. Hardware brings together CPU, motherboard, RAM, graphics adapters, physical drives, local volumes and network adapters in expandable sections. Collapsed headers show a short summary on the right; expand them for the full details. Refresh the snapshot or copy the complete report, including collapsed details, for troubleshooting. Monitoring continues while Info is open.
 
 About shows the installed version, copyright, MIT license and GitHub source link. Installer and portable builds share the existing update checker: **Check for updates** reports the result here, and **Update now** appears when an update is available. Updating closes Info and uses the main window’s existing download, cancel and restart flow. Microsoft Store builds show that updates are Store-managed and offer no GitHub update actions.
+
+Open **Guide** from the full title bar or press **F1** in either view. Start with **Common tasks** to investigate a spike in History, find a busy app in Processes or save a shareable incident. **Feature reference** covers the dashboard controls and includes an illustrated chart walkthrough. Select a topic to see its steps. The topic list moves above the instructions in a narrow window.
+
+**Open History** closes the Guide and opens the History window. Actions such as **Show Processes**, **Show Capture** and **Show Export** point out the named control in the dashboard. Reopening the Guide during the same session restores the selected topic and its scroll position.
 
 ## Monitoring overhead
 

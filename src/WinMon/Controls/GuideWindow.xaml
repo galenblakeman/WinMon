@@ -1,0 +1,315 @@
+<Window x:Class="WinMon.Controls.GuideWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:WinMon.Controls"
+    xmlns:r="clr-namespace:WinMon.Resources"
+    Title="{Binding [GuideTitle], Source={x:Static r:Strings.Text}}"
+    Width="780" Height="720" MinWidth="420" MinHeight="350"
+    WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+    FocusManager.FocusedElement="{Binding ElementName=GuideTopics}"
+    Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" FontSize="14">
+    <Window.Resources>
+        <ResourceDictionary>
+            <!-- Header is the step number; ButtonIcon.Data is the icon of the button the step names. -->
+            <Style x:Key="GuideStep" TargetType="HeaderedContentControl">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Margin" Value="0,0,0,10" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="HeaderedContentControl">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="22" Height="22" CornerRadius="11" VerticalAlignment="Top"
+                                        BorderBrush="{DynamicResource Accent}" BorderThickness="1.5">
+                                    <TextBlock Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"
+                                               FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Text}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <Path x:Name="Icon" Grid.Column="1" Width="16" Height="16" Margin="10,3,0,0" VerticalAlignment="Top"
+                                      Data="{Binding (local:ButtonIcon.Data), RelativeSource={RelativeSource TemplatedParent}}"
+                                      Stretch="Uniform" Stroke="{DynamicResource Text}" StrokeThickness="1.5"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                <TextBlock Grid.Column="2" Margin="10,2,0,0" TextWrapping="Wrap"
+                                           Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="GuideAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="HorizontalAlignment" Value="Left" />
+                <Setter Property="Margin" Value="0,4,8,4" />
+                <Setter Property="local:ButtonIcon.Data" Value="{x:Static local:ButtonIcon.Locate}" />
+                <Setter Property="ContentTemplate">
+                    <Setter.Value>
+                        <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate>
+                    </Setter.Value>
+                </Setter>
+                <EventSetter Event="Click" Handler="OnAction" />
+            </Style>
+            <Style x:Key="GuideIntro" TargetType="TextBlock">
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Margin" Value="0,8,0,14" />
+            </Style>
+            <Style x:Key="GuideTopicLabel" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="GuideGroup" TargetType="ListBoxItem">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="IsEnabled" Value="False" />
+                <Setter Property="Margin" Value="8,14,8,4" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <ContentPresenter TextElement.Foreground="{DynamicResource Text}"
+                                              TextElement.FontSize="14" TextElement.FontWeight="Bold" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Border Background="{DynamicResource Surface}">
+        <Grid Margin="24,12,24,16" KeyboardNavigation.TabNavigation="Cycle">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid x:Name="TopicLayout" SizeChanged="OnTopicLayoutSizeChanged">
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="TopicListRow" Height="*" />
+                    <RowDefinition x:Name="TopicDetailRow" Height="0" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="TopicListColumn" Width="236" />
+                    <ColumnDefinition x:Name="TopicDetailColumn" Width="*" />
+                </Grid.ColumnDefinitions>
+                <ListBox x:Name="GuideTopics" SelectionChanged="OnTopicChanged"
+                         AutomationProperties.Name="{Binding [GuideTitle], Source={x:Static r:Strings.Text}}"
+                         Style="{DynamicResource SettingsNavigation}" ItemContainerStyle="{DynamicResource GuideNavItem}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBoxItem Style="{StaticResource GuideGroup}" Content="{Binding [GuideCommonTasks], Source={x:Static r:Strings.Text}}" />
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideHistoryTaskTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideHistoryTaskIntro], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1" local:ButtonIcon.Data="{x:Static local:ButtonIcon.History}"
+                                                        Content="{Binding [GuideHistoryTaskStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2"
+                                                        Content="{Binding [GuideHistoryTaskStep2], Source={x:Static r:Strings.Text}}" />
+                                <Button Style="{StaticResource GuideAction}" Tag="History" Content="{Binding [GuideOpenHistory], Source={x:Static r:Strings.Text}}"
+                                        local:ButtonIcon.Data="{x:Static local:ButtonIcon.History}" />
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideAppTaskTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideAppTaskIntro], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1"
+                                                        Content="{Binding [GuideAppTaskStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2"
+                                                        Content="{Binding [GuideAppTaskStep2], Source={x:Static r:Strings.Text}}" />
+                                <Button Style="{StaticResource GuideAction}" Tag="Processes" Content="{Binding [GuideShowProcesses], Source={x:Static r:Strings.Text}}"
+                                        local:ButtonIcon.Data="{x:Static local:ButtonIcon.Locate}" />
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideIncidentTaskTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideIncidentTaskIntro], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1" local:ButtonIcon.Data="{x:Static local:ButtonIcon.History}"
+                                                        Content="{Binding [GuideIncidentTaskStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Download}"
+                                                        Content="{Binding [GuideIncidentTaskStep2], Source={x:Static r:Strings.Text}}" />
+                                <Button Style="{StaticResource GuideAction}" Tag="History" Content="{Binding [GuideOpenHistory], Source={x:Static r:Strings.Text}}"
+                                        local:ButtonIcon.Data="{x:Static local:ButtonIcon.History}" />
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                    <ListBoxItem Style="{StaticResource GuideGroup}" Content="{Binding [GuideFeatureReference], Source={x:Static r:Strings.Text}}" />
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideChartsTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideChartsIntro], Source={x:Static r:Strings.Text}}" />
+                                <Viewbox x:Name="ChartsDiagram" Stretch="Uniform" MaxHeight="150" HorizontalAlignment="Left" Margin="0,0,0,14">
+                                    <Canvas Width="400" Height="150">
+                                        <Canvas.Resources>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Width" Value="20" />
+                                                <Setter Property="Height" Value="20" />
+                                                <Setter Property="CornerRadius" Value="10" />
+                                                <Setter Property="Background" Value="{DynamicResource Surface}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                <Setter Property="BorderThickness" Value="1.5" />
+                                            </Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="FontSize" Value="11" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Text}" />
+                                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                                <Setter Property="VerticalAlignment" Value="Center" />
+                                            </Style>
+                                        </Canvas.Resources>
+                                        <Rectangle Width="400" Height="150" RadiusX="6" RadiusY="6" Fill="{DynamicResource Raised}" Stroke="{DynamicResource Line}" />
+                                        <Rectangle Canvas.Left="12" Canvas.Top="12" Width="84" Height="22" RadiusX="3" RadiusY="3" Stroke="{DynamicResource Line}" />
+                                        <Path Canvas.Left="76" Canvas.Top="17" Width="12" Height="12" Data="{x:Static local:ButtonIcon.ChevronDown}" Stretch="Uniform" Stroke="{DynamicResource Muted}" StrokeThickness="1.5" />
+                                        <Rectangle Canvas.Left="104" Canvas.Top="12" Width="34" Height="22" RadiusX="3" RadiusY="3" Fill="{DynamicResource Line}" />
+                                        <Rectangle Canvas.Left="142" Canvas.Top="12" Width="34" Height="22" RadiusX="3" RadiusY="3" Stroke="{DynamicResource Line}" />
+                                        <Rectangle Canvas.Left="180" Canvas.Top="12" Width="34" Height="22" RadiusX="3" RadiusY="3" Stroke="{DynamicResource Line}" />
+                                        <Rectangle Canvas.Left="320" Canvas.Top="12" Width="68" Height="22" RadiusX="3" RadiusY="3" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" />
+                                        <Path Canvas.Left="347" Canvas.Top="16" Width="14" Height="14" Data="{x:Static local:ButtonIcon.Start}" Stretch="Uniform" Stroke="{DynamicResource Text}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                                        <Line X1="12" Y1="136" X2="388" Y2="136" Stroke="{DynamicResource Line}" />
+                                        <Polyline Points="12,120 50,116 86,118 122,110 158,114 194,108 230,112 262,66 280,52 298,62 322,104 352,110 388,106" Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeLineJoin="Round" />
+                                        <Polyline Points="12,128 70,126 130,127 190,124 250,126 310,121 360,125 388,124" Stroke="{DynamicResource Muted}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                                        <Line X1="280" Y1="44" X2="280" Y2="136" Stroke="{DynamicResource Text}" StrokeDashArray="3 3" />
+                                        <Ellipse Canvas.Left="276" Canvas.Top="48" Width="8" Height="8" Fill="{DynamicResource Text}" />
+                                        <Border Canvas.Left="220" Canvas.Top="13"><TextBlock Text="1" /></Border>
+                                        <Border Canvas.Left="250" Canvas.Top="34"><TextBlock Text="2" /></Border>
+                                        <Border Canvas.Left="294" Canvas.Top="13"><TextBlock Text="2" /></Border>
+                                    </Canvas>
+                                </Viewbox>
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1"
+                                                        Content="{Binding [GuideChartsStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Start}"
+                                                        Content="{Binding [GuideChartsStep2], Source={x:Static r:Strings.Text}}" />
+                                <Button Style="{StaticResource GuideAction}" Tag="Charts" Content="{Binding [GuideShowChartTypes], Source={x:Static r:Strings.Text}}" />
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideProcessesTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideProcessesIntro], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1"
+                                                        Content="{Binding [GuideProcessesStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Pin}"
+                                                        Content="{Binding [GuideProcessesStep2], Source={x:Static r:Strings.Text}}" />
+                                <Button Style="{StaticResource GuideAction}" Tag="Processes" Content="{Binding [GuideShowProcesses], Source={x:Static r:Strings.Text}}" />
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideServicesTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideServicesIntro], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1"
+                                                        Content="{Binding [GuideServicesStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Info}"
+                                                        Content="{Binding [GuideServicesStep2], Source={x:Static r:Strings.Text}}" />
+                                <Button Style="{StaticResource GuideAction}" Tag="Services" Content="{Binding [GuideShowServices], Source={x:Static r:Strings.Text}}" />
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideUsageTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideUsageIntro], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1"
+                                                        Content="{Binding [GuideUsageStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Live}"
+                                                        Content="{Binding [GuideUsageStep2], Source={x:Static r:Strings.Text}}" />
+                                <Button Style="{StaticResource GuideAction}" Tag="Usage" Content="{Binding [GuideShowUsage], Source={x:Static r:Strings.Text}}" />
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideConnectionsTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideConnectionsIntro], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Info}"
+                                                        Content="{Binding [GuideConnectionsStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Pin}"
+                                                        Content="{Binding [GuideConnectionsStep2], Source={x:Static r:Strings.Text}}" />
+                                <Button Style="{StaticResource GuideAction}" Tag="Connections" Content="{Binding [GuideShowConnections], Source={x:Static r:Strings.Text}}" />
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideExportTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideExportIntro], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}"
+                                                        Content="{Binding [GuideExportStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Download}"
+                                                        Content="{Binding [GuideExportStep2], Source={x:Static r:Strings.Text}}" />
+                                <WrapPanel>
+                                    <Button Style="{StaticResource GuideAction}" Tag="Capture" Content="{Binding [GuideShowCapture], Source={x:Static r:Strings.Text}}" />
+                                    <Button Style="{StaticResource GuideAction}" Tag="Export" Content="{Binding [GuideShowExport], Source={x:Static r:Strings.Text}}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideAutomaticTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideAutomaticIntro], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Settings}"
+                                                        Content="{Binding [GuideAutomaticStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2" local:ButtonIcon.Data="{x:Static local:ButtonIcon.CaptureFrame}"
+                                                        Content="{Binding [GuideAutomaticStep2], Source={x:Static r:Strings.Text}}" />
+                                <Button Style="{StaticResource GuideAction}" Tag="Automatic" Content="{Binding [GuideShowSettings], Source={x:Static r:Strings.Text}}" />
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideCompactTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideCompactIntro], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Compact}"
+                                                        Content="{Binding [GuideCompactStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2" local:ButtonIcon.Data="{x:Static local:ButtonIcon.AlwaysOnTop}"
+                                                        Content="{Binding [GuideCompactStep2], Source={x:Static r:Strings.Text}}" />
+                                <Button Style="{StaticResource GuideAction}" Tag="Compact" Content="{Binding [GuideShowCompact], Source={x:Static r:Strings.Text}}" />
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <TextBlock Text="{Binding [GuideWalkthroughTitle], Source={x:Static r:Strings.Text}}" Style="{StaticResource GuideTopicLabel}" />
+                        <ListBoxItem.Tag>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideIntro}" Text="{Binding [GuideWalkthroughIntro], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="1"
+                                                        Content="{Binding [GuideWalkthroughStep1], Source={x:Static r:Strings.Text}}" />
+                                <HeaderedContentControl Style="{StaticResource GuideStep}" Header="2" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}"
+                                                        Content="{Binding [GuideWalkthroughStep2], Source={x:Static r:Strings.Text}}" />
+                                <Button Style="{StaticResource GuideAction}" Tag="Walkthrough" Content="{Binding [GuideShowChart], Source={x:Static r:Strings.Text}}" />
+                            </StackPanel>
+                        </ListBoxItem.Tag>
+                    </ListBoxItem>
+                </ListBox>
+                <ScrollViewer x:Name="GuideScroll" Grid.Column="1" Margin="18,0,0,0" Focusable="True"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,8,12,0">
+                        <TextBlock Text="{Binding SelectedItem.Content.Text, ElementName=GuideTopics}"
+                                   FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   AutomationProperties.HeadingLevel="Level1" />
+                        <ContentControl Content="{Binding SelectedItem.Tag, ElementName=GuideTopics}"
+                                        HorizontalContentAlignment="Stretch" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+            <Border Grid.Row="1" Margin="0,8,0,0" Padding="0,12,0,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+                <Button x:Name="CloseButton" HorizontalAlignment="Right" MinWidth="90" IsCancel="True" Click="OnClose"
+                        local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Content="{Binding [Close], Source={x:Static r:Strings.Text}}" />
+            </Border>
+        </Grid>
+    </Border>
+</Window>

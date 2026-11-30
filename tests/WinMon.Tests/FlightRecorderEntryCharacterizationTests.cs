@@ -60,6 +60,37 @@ public sealed class FlightRecorderEntryCharacterizationTests
         return recorder;
     }
 
+    [Test]
+    public void GuideOpensAndReusesTheOwnedHistoryWindow()
+    {
+        Record(1, 15);
+        Record(2, 80);
+        _window.FlightRecorderEventReader = (_, _, _) => Task.FromResult(IncidentEventResult.Unknown);
+
+        var click = _window.Dispatcher.InvokeAsync(() =>
+        {
+            var guide = _window.OwnedWindows.OfType<GuideWindow>().Single();
+            try
+            {
+                var article = (StackPanel)((ListBoxItem)guide.GuideTopics.SelectedItem).Tag;
+                article.Children.OfType<Button>().Single().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            finally
+            {
+                if (guide.IsVisible) guide.Close();
+            }
+        }, DispatcherPriority.ApplicationIdle);
+        _window.GuideButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.That(click.Task.IsCompleted, Is.True);
+        click.Task.GetAwaiter().GetResult();
+
+        var recorder = _window.OwnedWindows.OfType<FlightRecorderWindow>().Single();
+        _recorders.Add(recorder);
+        Assert.That(_window.OwnedWindows.OfType<GuideWindow>(), Is.Empty);
+        Assert.That(recorder.Owner, Is.SameAs(_window));
+        Assert.That(Open(), Is.SameAs(recorder));
+    }
+
     private static MonitorSample Sample(int second, double cpu, int pid = 1) =>
         new(DateTimeOffset.UnixEpoch.AddSeconds(second), cpu,
             [new ProcessUsage(pid, pid * 1000, "p" + pid, cpu)], 0,

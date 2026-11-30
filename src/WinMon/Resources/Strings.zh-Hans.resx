@@ -1738,10 +1738,9 @@ Windows 健康状态：{2}</value>
   <data name="ConnectionsDetails" xml:space="preserve"><value>连接详细信息</value></data>
   <data name="ConnectionsCounts" xml:space="preserve"><value>TCP {0} · UDP {1}</value></data>
   <data name="InfoHardware" xml:space="preserve"><value>硬件</value></data>
-  <data name="InfoGuide" xml:space="preserve"><value>指南</value></data>
+  <data name="GuideLabel" xml:space="preserve"><value>指南</value></data>
   <data name="InfoAbout" xml:space="preserve"><value>关于</value></data>
-  <data name="InfoGuideTitle" xml:space="preserve"><value>使用 WinMon</value></data>
-  <data name="InfoGuideIntro" xml:space="preserve"><value>展开下方功能，了解其用途和入门步骤。</value></data>
+  <data name="GuideTitle" xml:space="preserve"><value>WinMon 指南</value></data>
   <data name="InfoStoreUpdates" xml:space="preserve"><value>更新由 Microsoft Store 管理。</value></data>
   <data name="ConnectionsAddressPorts" xml:space="preserve"><value>{0} · {1} 个端口</value></data>
   <data name="ConnectionsAddressesPorts" xml:space="preserve"><value>{0} 个地址 · {1} 个端口</value></data>
@@ -1832,6 +1831,31 @@ Windows 健康状态：{2}</value>
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>重置图表视图设置</value>
   </data>
+  <data name="GuideCommonTasks" xml:space="preserve"><value>常用任务</value></data>
+  <data name="GuideFeatureReference" xml:space="preserve"><value>功能参考</value></data>
+  <data name="GuideHistoryTaskTitle" xml:space="preserve"><value>找出峰值的原因</value></data>
+  <data name="GuideHistoryTaskIntro" xml:space="preserve"><value>在历史记录中查看哪些进程对最近的峰值有贡献。</value></data>
+  <data name="GuideHistoryTaskStep1" xml:space="preserve"><value>打开历史记录，选择 CPU 或其他资源，然后选择查找峰值。</value></data>
+  <data name="GuideHistoryTaskStep2" xml:space="preserve"><value>查看贡献最大的进程。在时间线上选择其他时刻，了解发生了什么变化。</value></data>
+  <data name="GuideAppTaskTitle" xml:space="preserve"><value>查看哪个应用正在使用资源</value></data>
+  <data name="GuideAppTaskIntro" xml:space="preserve"><value>在进程视图中查看应用当前的资源使用情况。</value></data>
+  <data name="GuideAppTaskStep1" xml:space="preserve"><value>打开进程视图，按要调查的资源排序，例如 CPU 或内存。</value></data>
+  <data name="GuideAppTaskStep2" xml:space="preserve"><value>按应用名称或 PID 搜索。选择分组以一起查看相关进程。</value></data>
+  <data name="GuideIncidentTaskTitle" xml:space="preserve"><value>保存事件以便共享</value></data>
+  <data name="GuideIncidentTaskIntro" xml:space="preserve"><value>保存事件前后的读数，让其他人能在 WinMon 中查看。</value></data>
+  <data name="GuideIncidentTaskStep1" xml:space="preserve"><value>打开历史记录，选择要共享的时刻。</value></data>
+  <data name="GuideIncidentTaskStep2" xml:space="preserve"><value>选择保存事件…，设置时间范围，并在共享前检查文件。文件可能包含可执行文件路径和 Windows 事件消息。</value></data>
+  <data name="GuideOpenHistory" xml:space="preserve"><value>打开历史记录</value></data>
+  <data name="GuideShowChartTypes" xml:space="preserve"><value>显示图表类型</value></data>
+  <data name="GuideShowProcesses" xml:space="preserve"><value>显示进程</value></data>
+  <data name="GuideShowServices" xml:space="preserve"><value>显示服务</value></data>
+  <data name="GuideShowUsage" xml:space="preserve"><value>显示用量</value></data>
+  <data name="GuideShowConnections" xml:space="preserve"><value>显示连接</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>显示捕获</value></data>
+  <data name="GuideShowExport" xml:space="preserve"><value>显示导出</value></data>
+  <data name="GuideShowSettings" xml:space="preserve"><value>显示设置</value></data>
+  <data name="GuideShowCompact" xml:space="preserve"><value>显示紧凑视图切换按钮</value></data>
+  <data name="GuideShowChart" xml:space="preserve"><value>显示图表</value></data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>图表与历史记录</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>比较不同时刻的资源使用情况。</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>选择图表类型和时间范围，包括聚焦视图或逻辑处理器。</value></data>
@@ -1868,8 +1892,6 @@ Windows 健康状态：{2}</value>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>从图表上的峰值找到相关应用。</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>选择图表上的峰值，打开进程并按 CPU 排序。</value></data>
   <data name="GuideWalkthroughStep2" xml:space="preserve"><value>检查记录的行，选择复制捕获以保留证据。选择实时以返回；缺失的观测数据会显示为不可用。</value></data>
-  <data name="GuideShowMe" xml:space="preserve"><value>显示位置</value></data>
-  <data name="GuideShowMeHelp" xml:space="preserve"><value>关闭信息并在主窗口中指出此功能。</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>测量一秒后显示 Windows 资源和进程。</value></data>
   <data name="CliTop" xml:space="preserve"><value>最大进程行数（0 = 全部，1-1000）。</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--top 必须介于 0 和 1000 之间。</value></data>

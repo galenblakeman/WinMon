@@ -1738,10 +1738,9 @@ Windows 상태: {2}</value>
   <data name="ConnectionsDetails" xml:space="preserve"><value>연결 세부 정보</value></data>
   <data name="ConnectionsCounts" xml:space="preserve"><value>TCP {0} · UDP {1}</value></data>
   <data name="InfoHardware" xml:space="preserve"><value>하드웨어</value></data>
-  <data name="InfoGuide" xml:space="preserve"><value>가이드</value></data>
+  <data name="GuideLabel" xml:space="preserve"><value>가이드</value></data>
   <data name="InfoAbout" xml:space="preserve"><value>정보</value></data>
-  <data name="InfoGuideTitle" xml:space="preserve"><value>WinMon 사용하기</value></data>
-  <data name="InfoGuideIntro" xml:space="preserve"><value>아래 기능을 펼쳐 용도와 시작 단계를 확인하세요.</value></data>
+  <data name="GuideTitle" xml:space="preserve"><value>WinMon 가이드</value></data>
   <data name="InfoStoreUpdates" xml:space="preserve"><value>업데이트는 Microsoft Store에서 관리합니다.</value></data>
   <data name="ConnectionsAddressPorts" xml:space="preserve"><value>{0} · {1}개 포트</value></data>
   <data name="ConnectionsAddressesPorts" xml:space="preserve"><value>{0}개 주소 · {1}개 포트</value></data>
@@ -1832,6 +1831,31 @@ Windows 상태: {2}</value>
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>차트 보기 설정 재설정</value>
   </data>
+  <data name="GuideCommonTasks" xml:space="preserve"><value>자주 하는 작업</value></data>
+  <data name="GuideFeatureReference" xml:space="preserve"><value>기능 참조</value></data>
+  <data name="GuideHistoryTaskTitle" xml:space="preserve"><value>급증 원인 찾기</value></data>
+  <data name="GuideHistoryTaskIntro" xml:space="preserve"><value>기록에서 최근 급증에 영향을 준 프로세스를 확인합니다.</value></data>
+  <data name="GuideHistoryTaskStep1" xml:space="preserve"><value>기록을 열고 CPU 또는 다른 리소스를 선택한 뒤 최고점 찾기를 사용합니다.</value></data>
+  <data name="GuideHistoryTaskStep2" xml:space="preserve"><value>기여한 프로세스를 살펴봅니다. 타임라인에서 다른 시점을 선택해 변경 사항을 확인합니다.</value></data>
+  <data name="GuideAppTaskTitle" xml:space="preserve"><value>리소스를 사용하는 앱 확인</value></data>
+  <data name="GuideAppTaskIntro" xml:space="preserve"><value>프로세스에서 앱의 현재 리소스 사용량을 확인합니다.</value></data>
+  <data name="GuideAppTaskStep1" xml:space="preserve"><value>프로세스를 열고 CPU 또는 메모리 등 조사할 리소스로 정렬합니다.</value></data>
+  <data name="GuideAppTaskStep2" xml:space="preserve"><value>앱 이름이나 PID로 검색합니다. 그룹을 선택하면 관련 프로세스를 함께 볼 수 있습니다.</value></data>
+  <data name="GuideIncidentTaskTitle" xml:space="preserve"><value>공유할 인시던트 저장</value></data>
+  <data name="GuideIncidentTaskIntro" xml:space="preserve"><value>인시던트 전후의 측정값을 저장하면 다른 사람이 WinMon에서 검토할 수 있습니다.</value></data>
+  <data name="GuideIncidentTaskStep1" xml:space="preserve"><value>기록을 열고 공유할 시점을 선택합니다.</value></data>
+  <data name="GuideIncidentTaskStep2" xml:space="preserve"><value>인시던트 저장…을 선택하고 시간 범위를 지정한 다음 공유 전에 파일을 검토합니다. 실행 파일 경로와 Windows 이벤트 메시지가 포함될 수 있습니다.</value></data>
+  <data name="GuideOpenHistory" xml:space="preserve"><value>기록 열기</value></data>
+  <data name="GuideShowChartTypes" xml:space="preserve"><value>차트 유형 표시</value></data>
+  <data name="GuideShowProcesses" xml:space="preserve"><value>프로세스 표시</value></data>
+  <data name="GuideShowServices" xml:space="preserve"><value>서비스 표시</value></data>
+  <data name="GuideShowUsage" xml:space="preserve"><value>사용량 표시</value></data>
+  <data name="GuideShowConnections" xml:space="preserve"><value>연결 표시</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>캡처 표시</value></data>
+  <data name="GuideShowExport" xml:space="preserve"><value>내보내기 표시</value></data>
+  <data name="GuideShowSettings" xml:space="preserve"><value>설정 표시</value></data>
+  <data name="GuideShowCompact" xml:space="preserve"><value>간단 보기 전환 표시</value></data>
+  <data name="GuideShowChart" xml:space="preserve"><value>차트 표시</value></data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>차트와 기록</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>시간에 따른 리소스 사용량을 비교합니다.</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>포커스 또는 논리 프로세서를 포함한 차트 유형과 기간을 선택합니다.</value></data>
@@ -1868,8 +1892,6 @@ Windows 상태: {2}</value>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>차트의 급증에서 원인 앱까지 추적합니다.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>차트에서 급증 시점을 선택하고 프로세스를 연 다음 CPU별로 정렬합니다.</value></data>
   <data name="GuideWalkthroughStep2" xml:space="preserve"><value>기록된 행을 확인하고 캡처 복사로 정보를 보관합니다. 실시간으로 돌아갈 수 있으며 누락된 관측값은 사용 불가로 표시됩니다.</value></data>
-  <data name="GuideShowMe" xml:space="preserve"><value>보기</value></data>
-  <data name="GuideShowMeHelp" xml:space="preserve"><value>정보를 닫고 기본 창에서 이 기능을 표시합니다.</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>1초 측정 후 Windows 리소스와 프로세스를 표시합니다.</value></data>
   <data name="CliTop" xml:space="preserve"><value>최대 프로세스 행 수(0 = 전체, 1-1000).</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--top은 0에서 1000 사이여야 합니다.</value></data>

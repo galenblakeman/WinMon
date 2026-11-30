@@ -48,7 +48,7 @@ public sealed class GuideNavigationCharacterizationTests
     }
 
     private static readonly string[] Topics =
-        ["Charts", "Processes", "Services", "Usage", "Connections", "Export", "Automatic", "Compact", "Walkthrough"];
+        ["Charts", "Processes", "Services", "Usage", "Connections", "Capture", "Export", "Automatic", "Compact", "Walkthrough"];
 
     private static IEnumerable<TestCaseData> NavigationStates()
     {
@@ -91,7 +91,7 @@ public sealed class GuideNavigationCharacterizationTests
             Assert.That(_window.Preferences.CompactMode, Is.EqualTo(_window.CompactMode));
             Assert.That(_window.Preferences.ActivityPanelCollapsed, Is.EqualTo(activityIndex < 0 && collapsed));
             Assert.That(_window.Preferences.ChartPanelCollapsed,
-                Is.EqualTo(topic is not ("Charts" or "Walkthrough") && collapsed));
+                Is.EqualTo(topic is not ("Charts" or "Walkthrough" or "Capture") && collapsed));
             Assert.That(Tabs().Select(tab => tab.IsChecked == true),
                 Is.EqualTo(Enumerable.Range(0, 4).Select(index => index == expectedTab)));
             Assert.That(_window.Preferences.SelectedActivityTab, Is.EqualTo(expectedTab));
@@ -109,6 +109,7 @@ public sealed class GuideNavigationCharacterizationTests
     [TestCase("Services")]
     [TestCase("Usage")]
     [TestCase("Connections")]
+    [TestCase("Capture")]
     [TestCase("Export")]
     [TestCase("Automatic")]
     [TestCase("Compact")]
@@ -134,7 +135,7 @@ public sealed class GuideNavigationCharacterizationTests
             {
                 Assert.That(_window.CompactMode, Is.EqualTo(topic == "Compact"));
                 Assert.That(_window.Preferences.ActivityPanelCollapsed, Is.EqualTo(ActivityIndex(topic) < 0));
-                Assert.That(_window.Preferences.ChartPanelCollapsed, Is.EqualTo(topic is not ("Charts" or "Walkthrough")));
+                Assert.That(_window.Preferences.ChartPanelCollapsed, Is.EqualTo(topic is not ("Charts" or "Walkthrough" or "Capture")));
                 Assert.That(Keyboard.FocusedElement, Is.SameAs(beforeFocus));
                 Assert.That(DependencyPropertyHelper.GetValueSource(target, UIElement.OpacityProperty).IsAnimated, Is.False);
             });
@@ -145,9 +146,9 @@ public sealed class GuideNavigationCharacterizationTests
         Assert.That(requests, Is.GreaterThanOrEqualTo(1));
         Assert.Multiple(() =>
         {
-            Assert.That(target.IsKeyboardFocusWithin, Is.EqualTo(topic is not ("Export" or "Automatic" or "Walkthrough")));
-            if (topic == "Export") Assert.That(target.IsEnabled, Is.False, "No samples are available in this fixture");
-            if (topic == "Automatic") Assert.That(target.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(target.IsKeyboardFocusWithin, Is.EqualTo(topic is not ("Capture" or "Walkthrough")));
+            if (topic == "Capture") Assert.That(target.IsEnabled, Is.False, "No samples are available in this fixture");
+            if (topic is "Export" or "Automatic") Assert.That(target.Visibility, Is.EqualTo(Visibility.Visible));
             if (topic == "Walkthrough") Assert.That(target.Focusable, Is.False);
         });
     }

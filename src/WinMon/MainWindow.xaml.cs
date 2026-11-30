@@ -43,6 +43,7 @@ public partial class MainWindow
     private MonitorPreferences _preferences = new();
     private Task _settingsWriteTask = Task.CompletedTask;
     private SettingsSection _lastSettingsSection = SettingsSection.General;
+    private GuideWindow.Position? _guidePosition;
     private bool _preferencesLoaded;
     internal bool BackdropActive { get; private set; }
     private bool _updatingChartSelectors;
@@ -116,6 +117,7 @@ public partial class MainWindow
         // The process-type line gains a PID in a wide window; there is no separate expanded mode.
         SizeChanged += (_, _) => AlignTitleBar();
         DpiChanged += (_, _) => AlignTitleBar();
+        TitleBarArea.SizeChanged += (_, _) => UpdateTitleBarLabels();
         SizeChanged += (_, _) =>
         {
             var wide = ActualWidth >= WideWidth;
@@ -541,6 +543,27 @@ public partial class MainWindow
         chrome.GlassFrameThickness = BackdropActive ? new Thickness(-1) : new Thickness(0, height, 0, 0);
     }
 
+    private void UpdateTitleBarLabels()
+    {
+        var availableWidth = TitleBarArea.ActualWidth - TitleBarArea.Padding.Left - TitleBarArea.Padding.Right;
+        if (availableWidth <= 0) return;
+
+        var text = (DataTemplate)TitleBarArea.Resources["TitleBarButtonText"];
+        var iconOnly = (DataTemplate)TitleBarArea.Resources["TitleBarIconOnly"];
+        Button[] optionalLabels = [ExportButton, FlightRecorderButton, PinButton, CompactViewButton];
+        foreach (var button in optionalLabels) button.ContentTemplate = text;
+        if (CompactMode) return;
+
+        var unbounded = new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity);
+        foreach (var button in optionalLabels)
+        {
+            TitleBarActions.Measure(unbounded);
+            if (TitleBarActions.DesiredSize.Width <= availableWidth) break;
+            button.ContentTemplate = iconOnly;
+        }
+        TitleBarActions.InvalidateMeasure();
+    }
+
     /// <summary>Rebuild the range chips; choices longer than the retention setting are left out.</summary>
     internal void BuildRangeChips()
     {
@@ -702,11 +725,28 @@ public partial class MainWindow
         {
             UpdateCheckChanged -= RefreshInfoUpdate;
         }
-
-        if (dialog.ShowMeTopic is { } topic && !IsClosing) ShowGuideTarget(topic);
     }
 
-    /// <summary>The control a Guide topic's Show me points out; topics match the Show me buttons' Tag.</summary>
+    private void OnGuide(object sender, RoutedEventArgs e) => OpenGuide(GuideButton);
+
+    private void OpenGuide(IInputElement? returnFocus)
+    {
+        if (IsClosing) return;
+
+        var dialog = new GuideWindow(_guidePosition) { Owner = this };
+        dialog.ShowDialog();
+        _guidePosition = dialog.LastPosition;
+        if (IsClosing) return;
+
+        if (dialog.SelectedAction == "History")
+            OpenFlightRecorder();
+        else if (dialog.SelectedAction is { } action)
+            ShowGuideTarget(action);
+        else if (returnFocus is not null)
+            Keyboard.Focus(returnFocus);
+    }
+
+    /// <summary>The dashboard control associated with a Guide action tag.</summary>
     internal FrameworkElement? GuideTarget(string topic) => topic switch
     {
         "Charts" => ChartTypeSelector,
@@ -714,8 +754,10 @@ public partial class MainWindow
         "Services" => ServicesTab,
         "Usage" => UsageTab,
         "Connections" => ConnectionsTab,
-        "Export" => SnapshotModeButton,
-        "Automatic" => CapturesButton,
+        "Capture" => SnapshotModeButton,
+        "Export" => ExportButton,
+        "History" => FlightRecorderButton,
+        "Automatic" => SettingsButton,
         "Compact" => CompactViewButton,
         "Walkthrough" => ChartBody,
         _ => null
@@ -730,7 +772,7 @@ public partial class MainWindow
             SetActivityPanelCollapsed(false);
             tab.IsChecked = true;
         }
-        else if (target == ChartTypeSelector || target == ChartBody)
+        else if (target == ChartTypeSelector || target == ChartBody || target == SnapshotModeButton)
         {
             SetChartPanelCollapsed(false);
         }
@@ -1220,7 +1262,15 @@ public partial class MainWindow
 
     private void HandleWindowKeyDown(KeyEventArgs e, ModifierKeys? modifiers)
     {
-        if (e.Key == Key.F && (modifiers ?? Keyboard.Modifiers) == ModifierKeys.Control)
+        var activeModifiers = modifiers ?? Keyboard.Modifiers;
+        if (e.Key == Key.F1 && activeModifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat) OpenGuide(Keyboard.FocusedElement);
+            return;
+        }
+
+        if (e.Key == Key.F && activeModifiers == ModifierKeys.Control)
         {
             if (CompactMode) SetCompactView(false);
             SetActivityPanelCollapsed(false);

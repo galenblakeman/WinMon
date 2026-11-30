@@ -3,8 +3,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
+using WinMon.Controls;
 using WinMon.Resources;
 
 namespace WinMon.Tests;
@@ -93,6 +95,59 @@ public sealed class WindowKeyboardCharacterizationTests
         _window.UpdateLayout();
         Assert.That(Keyboard.Focus(search), Is.SameAs(search), "The characterization requires actual owned search focus");
         Assert.That(search.IsKeyboardFocusWithin, Is.True);
+    }
+
+    [Test]
+    public void GuideButtonAndCompactF1SharePositionAndRevealTheSelectedFeature()
+    {
+        _window.Show();
+        const int servicesIndex = 7;
+
+        var firstVisit = _window.Dispatcher.InvokeAsync(() =>
+        {
+            var guide = _window.OwnedWindows.OfType<GuideWindow>().Single();
+            try
+            {
+                guide.GuideTopics.SelectedIndex = servicesIndex;
+            }
+            finally
+            {
+                guide.CloseButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+        }, DispatcherPriority.ApplicationIdle);
+        _window.GuideButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.That(firstVisit.Task.IsCompleted, Is.True);
+        firstVisit.Task.GetAwaiter().GetResult();
+
+        _window.SetActivityPanelCollapsed(true);
+        _window.SetCompactView(true);
+        Assert.That(_window.GuideButton.Visibility, Is.EqualTo(Visibility.Collapsed));
+        var secondVisit = _window.Dispatcher.InvokeAsync(() =>
+        {
+            var guide = _window.OwnedWindows.OfType<GuideWindow>().Single();
+            try
+            {
+                Assert.That(guide.GuideTopics.SelectedIndex, Is.EqualTo(servicesIndex));
+                var article = (StackPanel)((ListBoxItem)guide.GuideTopics.SelectedItem).Tag;
+                article.Children.OfType<Button>().Single().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            finally
+            {
+                if (guide.IsVisible) guide.Close();
+            }
+        }, DispatcherPriority.ApplicationIdle);
+        var input = Input(Key.F1);
+        _window.DispatchWindowKeyForFixture(input, ModifierKeys.None);
+        Assert.That(secondVisit.Task.IsCompleted, Is.True);
+        secondVisit.Task.GetAwaiter().GetResult();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(input.Handled, Is.True);
+            Assert.That(_window.CompactMode, Is.False);
+            Assert.That(_window.Preferences.ActivityPanelCollapsed, Is.False);
+            Assert.That(_window.ServicesTab.IsChecked, Is.True);
+        });
     }
 
     [Test, Property(SetupMode, RoutingOnly)]

@@ -46,8 +46,8 @@ public sealed class GuideTargetCharacterizationTests
         foreach (var (topic, name) in new[]
                  {
                      ("Charts", "ChartTypeSelector"), ("Processes", "ProcessesTab"), ("Services", "ServicesTab"),
-                     ("Usage", "UsageTab"), ("Connections", "ConnectionsTab"), ("Export", "SnapshotModeButton"),
-                     ("Automatic", "CapturesButton"), ("Compact", "CompactViewButton"), ("Walkthrough", "ChartBody")
+                     ("Usage", "UsageTab"), ("Connections", "ConnectionsTab"), ("Capture", "SnapshotModeButton"), ("Export", "ExportButton"),
+                     ("Automatic", "SettingsButton"), ("History", "FlightRecorderButton"), ("Compact", "CompactViewButton"), ("Walkthrough", "ChartBody")
                  })
         {
             yield return new TestCaseData(topic, name, false).SetName("StoredTopicKeepsTarget_" + topic + "_Normal");

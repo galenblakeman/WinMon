@@ -116,7 +116,7 @@ With the hardware sensor service enabled, choose **Temperature** in the dashboar
 | **Connections** | See apps with TCP connections and UDP endpoints. The compact **Enable monitoring** banner opens **Settings → Process traffic**. Optional monitoring adds per-app receive/send rates, history and observed byte totals. |
 | **Usage** | Find which apps consumed CPU time, I/O and GPU time during the session or a recorded period ending at the selected capture, including apps that have exited. |
 | **CSV export** | Save retained resource, process, service and connection observations, or session usage totals, for analysis. Chart-range exports follow elapsed time even if the system clock changes. Separate connection and process-traffic exports preserve endpoints, owners, observed bytes, rates and coverage flags. |
-| **Hardware and help** | Open Info for hardware details, feature instructions and a walkthrough that points out controls in the dashboard. |
+| **Hardware and help** | Open **Info** for hardware details. Open **Guide** or press **F1** to learn how to investigate a spike, find a busy app, save an incident or use other WinMon features. |
 
 [See feature examples](docs/example/README.md#investigate) · [Read the user guide](docs/USER-GUIDE.md)
 

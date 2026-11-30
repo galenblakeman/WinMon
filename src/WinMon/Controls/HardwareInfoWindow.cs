@@ -12,7 +12,7 @@ using WinMon.Updates;
 
 namespace WinMon.Controls;
 
-/// <summary>Hardware snapshot, task guide and product/update information.</summary>
+/// <summary>Hardware snapshot and product/update information.</summary>
 internal sealed partial class HardwareInfoWindow : Window
 {
     private readonly Action<string> _copyToClipboard;
@@ -95,15 +95,6 @@ internal sealed partial class HardwareInfoWindow : Window
         if (!UpdateButton.IsEnabled || !UpdatePolicy.GitHubUpdatesEnabled) return;
         Close();
         UpdateRequested?.Invoke();
-    }
-
-    /// <summary>The Guide topic whose Show me closed the window, for the owner to point out.</summary>
-    internal string? ShowMeTopic { get; private set; }
-
-    private void OnShowMe(object sender, RoutedEventArgs e)
-    {
-        ShowMeTopic = (string)((FrameworkElement)sender).Tag;
-        Close();
     }
 
     private void OnClose(object sender, RoutedEventArgs e)

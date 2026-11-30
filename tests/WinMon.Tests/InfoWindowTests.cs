@@ -55,39 +55,18 @@ public sealed class InfoWindowTests
     }
 
     [Test]
-    public void Tabs_SeparateHardwareActionsGuideAndProductDetails()
+    public void Tabs_SeparateHardwareActionsAndProductDetails()
     {
         var window = new HardwareInfoWindow();
         try
         {
             Assert.That(window.Tabs.Items.Cast<TabItem>().Select(t => t.Header),
-                Is.EqualTo(new[] { Strings.InfoHardware, Strings.InfoGuide, Strings.InfoAbout }));
+                Is.EqualTo(new[] { Strings.InfoHardware, Strings.InfoAbout }));
             var hardware = (TabItem)window.Tabs.Items[0];
             Assert.That(Descendants(hardware).Contains(window.CopyButton), Is.True);
             Assert.That(Descendants(hardware).Contains(window.CheckButton), Is.False);
-            var topics = Descendants((TabItem)window.Tabs.Items[1]).OfType<Expander>().ToArray();
-            Assert.That(topics.Select(t => t.Header), Is.EqualTo(new[]
-            {
-                Strings.GuideChartsTitle, Strings.GuideProcessesTitle, Strings.GuideServicesTitle,
-                Strings.GuideUsageTitle, Strings.GuideConnectionsTitle, Strings.GuideExportTitle,
-                Strings.GuideAutomaticTitle, Strings.GuideCompactTitle, Strings.GuideWalkthroughTitle
-            }));
-            foreach (var topic in topics)
-            {
-                var parts = ((StackPanel)topic.Content).Children;
-                Assert.That(((TextBlock)parts[0]).Text, Is.Not.Empty.And.Not.Contains("\n"));
-                var steps = parts.OfType<HeaderedContentControl>().ToArray();
-                Assert.That(steps.Select(s => s.Header), Is.EqualTo(new[] { "1", "2" }));
-                Assert.That(steps.Select(s => (string)s.Content), Has.All.Not.Empty.And.All.Not.Contains("\n"));
-                Assert.That(((Button)parts[^1]).Content, Is.EqualTo(Strings.GuideShowMe));
-            }
-
-            Assert.That(topics.Select(t => ((Button)((StackPanel)t.Content).Children[^1]).Tag), Is.EqualTo(new[]
-                { "Charts", "Processes", "Services", "Usage", "Connections", "Export", "Automatic", "Compact", "Walkthrough" }));
-            Assert.That(Descendants(topics[0]).Contains(window.ChartsDiagram), Is.True);
-            Assert.That(topics.Count(t => t.IsExpanded), Is.EqualTo(1));
             Assert.That(window.VersionText.Text, Does.Contain(AppInfo.Version));
-            Assert.That(Descendants((TabItem)window.Tabs.Items[2]).Contains(window.OpenLogsButton), Is.True);
+            Assert.That(Descendants((TabItem)window.Tabs.Items[1]).Contains(window.OpenLogsButton), Is.True);
             Assert.That(window.OpenLogsButton.Content, Is.EqualTo(Strings.OpenLogsFolder));
             Assert.That(window.OpenLogsButton.ToolTip, Is.EqualTo(Strings.OpenLogsFolderHelp));
             Assert.That(window.LicenseText.Text, Does.Contain(AppInfo.Copyright).And.Contain(AppInfo.License));
@@ -100,16 +79,54 @@ public sealed class InfoWindowTests
     }
 
     [Test]
-    public void ShowMe_ClosesWindowAndReportsTopic()
+    public void Guide_OpensWithSpikeInvestigationAboveTheFeatureReference()
     {
-        var window = new HardwareInfoWindow();
+        var window = new GuideWindow();
+        try
+        {
+            var topics = window.GuideTopics.Items.OfType<ListBoxItem>().ToArray();
+            Assert.That(topics.Select(item => item.Content is TextBlock label ? label.Text : (string)item.Content),
+                Is.EqualTo(new[]
+                {
+                    Strings.GuideCommonTasks, Strings.GuideHistoryTaskTitle, Strings.GuideAppTaskTitle,
+                    Strings.GuideIncidentTaskTitle, Strings.GuideFeatureReference, Strings.GuideChartsTitle,
+                    Strings.GuideProcessesTitle, Strings.GuideServicesTitle, Strings.GuideUsageTitle,
+                    Strings.GuideConnectionsTitle, Strings.GuideExportTitle, Strings.GuideAutomaticTitle,
+                    Strings.GuideCompactTitle, Strings.GuideWalkthroughTitle
+                }));
+            Assert.That(window.GuideTopics.SelectedItem, Is.SameAs(topics[1]));
+            Assert.That(topics.Where(topic => topic.Tag is null).All(topic => !topic.IsEnabled), Is.True);
+            foreach (var article in topics.Select(topic => topic.Tag).OfType<StackPanel>())
+            {
+                Assert.That(((TextBlock)article.Children[0]).Text, Is.Not.Empty.And.Not.Contains("\n"));
+                var steps = article.Children.OfType<HeaderedContentControl>().ToArray();
+                Assert.That(steps.Select(step => step.Header), Is.EqualTo(new[] { "1", "2" }));
+                Assert.That(steps.Select(step => (string)step.Content), Has.All.Not.Empty.And.All.Not.Contains("\n"));
+                Assert.That(Descendants(article).OfType<Button>().Select(button => (string)button.Content), Has.All.Not.Empty);
+            }
+            Assert.That(Descendants((StackPanel)topics[5].Tag), Does.Contain(window.ChartsDiagram));
+            Assert.That(Descendants((StackPanel)topics[10].Tag).OfType<Button>()
+                .Select(button => (button.Tag, button.Content)),
+                Is.EqualTo(new[] { ((object)"Capture", (object)Strings.GuideShowCapture), ("Export", Strings.GuideShowExport) }));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Test]
+    public void GuideAction_ClosesWindowAndReportsDestination()
+    {
+        var window = new GuideWindow();
         var closed = false;
         window.Closed += (_, _) => closed = true;
-        var services = Descendants((TabItem)window.Tabs.Items[1]).OfType<Button>().Single(b => Equals(b.Tag, "Services"));
-        services.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        var article = (StackPanel)((ListBoxItem)window.GuideTopics.SelectedItem).Tag;
+        Descendants(article).OfType<Button>().Single().RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         Assert.That(closed, Is.True);
-        Assert.That(window.ShowMeTopic, Is.EqualTo("Services"));
+        Assert.That(window.SelectedAction, Is.EqualTo("History"));
     }
+
 
     [Test]
     public void About_OffersUpdatesOnlyInOrdinaryBuildsAndKeepsBusyActionsDisabled()

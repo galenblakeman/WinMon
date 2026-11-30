@@ -71,7 +71,7 @@ public partial class MainWindow
         FullView.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         CompactStrip.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
         CompactStatus.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-        InfoButton.Visibility = SettingsButton.Visibility = FlightRecorderButton.Visibility = ExportButton.Visibility =
+        InfoButton.Visibility = GuideButton.Visibility = SettingsButton.Visibility = FlightRecorderButton.Visibility = ExportButton.Visibility =
             compact ? Visibility.Collapsed : Visibility.Visible;
         VersionRun.Text = compact ? "" : $" {AppInfo.Version}";
         if (compact) SizeCompactWindow();
@@ -96,13 +96,14 @@ public partial class MainWindow
         Height = height;
     }
 
-    private void UpdateCompactButton()
+    internal void UpdateCompactButton()
     {
         var text = CompactMode ? Strings.FullView : Strings.CompactView;
         CompactViewButton.Content = CompactMode ? Strings.FullViewButtonLabel : Strings.CompactViewButtonLabel;
         CompactViewButton.ToolTip = text;
         AutomationProperties.SetName(CompactViewButton, text);
         ButtonIcon.SetData(CompactViewButton, CompactMode ? ButtonIcon.Expand : ButtonIcon.Compact);
+        UpdateTitleBarLabels();
     }
 
     private void RefreshCompactView()

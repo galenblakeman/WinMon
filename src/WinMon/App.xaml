@@ -667,6 +667,10 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="GuideNavItem" TargetType="ListBoxItem" BasedOn="{StaticResource SettingsNavItem}">
+            <Setter Property="Margin" Value="12,1,0,1" />
+            <Setter Property="MinHeight" Value="34" />
+        </Style>
         <!--
             Keep the Settings sidebar's themed surface and readable item colors while an async Settings action
             disables navigation. The standard ListBox disabled visual uses a system fallback surface.

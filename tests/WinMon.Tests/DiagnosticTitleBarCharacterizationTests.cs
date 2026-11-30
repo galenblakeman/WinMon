@@ -32,7 +32,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.Reject("The title must drag the window, while Pin must receive client input.");
     }
 
-    [TestCase("info"), TestCase("settings"), TestCase("export"), Category("Integration")]
+    [TestCase("info"), TestCase("guide"), TestCase("settings"), TestCase("export"), Category("Integration")]
     public void TitleBarDiagnosticPreservesClientInputForEveryTitleAction(string name)
     {
         using var fixture = new TitleBarDiagnostic(_directory);
@@ -41,7 +41,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.Reject($"{action.Content} must receive client input in the title bar.");
     }
 
-    [TestCase("info"), TestCase("settings"), TestCase("export"), Category("Integration")]
+    [TestCase("info"), TestCase("guide"), TestCase("settings"), TestCase("export"), Category("Integration")]
     public void TitleBarDiagnosticRejectsActionsOutsideTheTitleBar(string name)
     {
         using var fixture = new TitleBarDiagnostic(_directory);
@@ -97,11 +97,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var window = fixture.Window;
         var titleRight = fixture.Bounds(window.ViewTitle).Right;
         var shift = titleRight + gap - fixture.Bounds(window.InfoButton).Left;
-        foreach (var action in new[] { window.InfoButton, window.SettingsButton, window.ExportButton })
+        foreach (var action in new[] { window.InfoButton, window.GuideButton, window.SettingsButton, window.ExportButton })
             action.RenderTransform = new TranslateTransform(shift, 0);
         fixture.Layout();
         Assert.That(fixture.Bounds(window.InfoButton).Left - titleRight, Is.EqualTo(gap).Within(1e-8));
-        fixture.Verify(rejected, "Info and Settings must follow the version in the title bar.");
+        fixture.Verify(rejected, "Info, Guide and Settings must follow the version in the title bar.");
     }
 
     [TestCase(-0.001, true), TestCase(0, false), TestCase(0.001, false), Category("Integration")]
@@ -110,11 +110,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var fixture = new TitleBarDiagnostic(_directory);
         var window = fixture.Window;
         window.SettingsButton.RenderTransform = new TranslateTransform(
-            fixture.Bounds(window.InfoButton).Right + gap - fixture.Bounds(window.SettingsButton).Left, 0);
+            fixture.Bounds(window.GuideButton).Right + gap - fixture.Bounds(window.SettingsButton).Left, 0);
         fixture.Layout();
-        Assert.That(fixture.Bounds(window.SettingsButton).Left - fixture.Bounds(window.InfoButton).Right,
+        Assert.That(fixture.Bounds(window.SettingsButton).Left - fixture.Bounds(window.GuideButton).Right,
             Is.EqualTo(gap).Within(1e-8));
-        fixture.Verify(rejected, "Info and Settings must follow the version in the title bar.");
+        fixture.Verify(rejected, "Info, Guide and Settings must follow the version in the title bar.");
     }
 
     [TestCase("range"), TestCase("mode"), Category("Integration")]
@@ -187,8 +187,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             catch { _fixture.Dispose(); throw; }
         }
 
-        internal Button Action(string name) => name == "info" ? Window.InfoButton
-            : name == "settings" ? Window.SettingsButton : Window.ExportButton;
+        internal Button Action(string name) => name switch
+        {
+            "info" => Window.InfoButton,
+            "guide" => Window.GuideButton,
+            "settings" => Window.SettingsButton,
+            "export" => Window.ExportButton,
+            _ => throw new ArgumentOutOfRangeException(nameof(name))
+        };
         internal void Layout() => Window.UpdateLayout();
         internal Rect Bounds(FrameworkElement element) => element.TransformToAncestor(Window.TitleBarArea)
             .TransformBounds(new Rect(element.RenderSize));

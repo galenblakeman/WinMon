@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -51,6 +52,7 @@ internal sealed partial class WindowDiagnostics
     {
         // Check the compact process toolbar at the minimum and wider supported window sizes.
         var headerWidth = window.Width;
+        var originalCulture = Strings.Culture;
         try
         {
             foreach (var width in new[] { window.MinWidth, 886, 1000 })
@@ -59,11 +61,39 @@ internal sealed partial class WindowDiagnostics
                 window.UpdateLayout();
                 ValidateTitleBar();
             }
+
+            window.Width = window.MinWidth;
+            foreach (var language in AppLanguages.Choices.Where(choice => choice.Name != AppLanguages.SystemDefault))
+            {
+                Strings.SetCulture(CultureInfo.GetCultureInfo(language.Name));
+                window.UpdateCompactButton();
+                window.UpdateLayout();
+                ValidateTitleBarChrome();
+                ValidateLocalizedTitleBarActions(language.Name);
+            }
         }
         finally
         {
+            Strings.SetCulture(originalCulture);
+            window.UpdateCompactButton();
             window.Width = headerWidth;
             window.UpdateLayout();
+        }
+    }
+
+    private void ValidateLocalizedTitleBarActions(string language)
+    {
+        var right = 0.0;
+        foreach (var action in new[]
+                 {
+                     window.InfoButton, window.GuideButton, window.SettingsButton, window.FlightRecorderButton,
+                     window.ExportButton, window.CompactViewButton, window.PinButton
+                 })
+        {
+            var bounds = action.TransformToAncestor(window.TitleBarArea).TransformBounds(new Rect(action.RenderSize));
+            if (bounds.Left < right - 0.5 || bounds.Right > window.TitleBarArea.ActualWidth + 0.5)
+                throw new InvalidOperationException($"{action.Content} overlaps another title-bar action in {language}.");
+            right = bounds.Right;
         }
     }
 
@@ -184,27 +214,6 @@ internal sealed partial class WindowDiagnostics
                     await CaptureGalleryVisualAsync((FrameworkElement)info.Content,
                         Path.Combine(output, $"info-{theme.ToLowerInvariant()}-{tab}.png"), 1, cancellationToken);
                 }
-
-                info.Tabs.SelectedIndex = 1;
-                var topicIndex = 0;
-                var topics = info.GuideTopics.Children.OfType<Expander>().ToArray();
-                foreach (var topic in topics)
-                    if (((StackPanel)topic.Content).Children[^1] is not Button { Tag: string showMe } ||
-                        window.GuideTarget(showMe) is null)
-                        throw new InvalidOperationException($"Guide topic {topic.Header} has no Show me target.");
-                foreach (var topic in topics)
-                {
-                    foreach (var other in topics) other.IsExpanded = other == topic;
-                    info.GuideScroll.ScrollToTop();
-                    info.UpdateLayout();
-                    topic.BringIntoView();
-                    info.UpdateLayout();
-                    await CaptureGalleryVisualAsync((FrameworkElement)info.Content,
-                        Path.Combine(output, $"guide-{theme.ToLowerInvariant()}-{topicIndex++}.png"), 1,
-                        cancellationToken);
-                }
-
-                foreach (var topic in topics) topic.IsExpanded = topic == topics[0];
             }
 
             info.Width = info.MinWidth;
@@ -220,6 +229,58 @@ internal sealed partial class WindowDiagnostics
         finally
         {
             window.Preferences = infoPreferences;
+            window.ApplyTheme();
+        }
+    }
+
+    private async Task CaptureFeatureGuideAsync(string output, CancellationToken cancellationToken)
+    {
+        var original = window.Preferences;
+        var guide = new GuideWindow { Owner = window };
+        try
+        {
+            guide.Show();
+            var topics = guide.GuideTopics.Items.OfType<ListBoxItem>()
+                .Where(item => item.Tag is StackPanel).ToArray();
+            foreach (var topic in topics)
+            {
+                var panel = (StackPanel)topic.Tag;
+                var buttons = panel.Children.OfType<Button>().Concat(
+                    panel.Children.OfType<WrapPanel>().SelectMany(actions => actions.Children.OfType<Button>()));
+                if (!buttons.Any() || buttons.Any(button => button.Tag is not string action || window.GuideTarget(action) is null))
+                    throw new InvalidOperationException($"Guide topic {((TextBlock)topic.Content).Text} has an invalid action.");
+            }
+
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                window.Preferences = original with { Theme = theme };
+                window.ApplyTheme();
+                WindowTheme.Apply(guide);
+                for (var index = 0; index < topics.Length; index++)
+                {
+                    guide.GuideTopics.SelectedItem = topics[index];
+                    guide.GuideTopics.ScrollIntoView(topics[index]);
+                    guide.UpdateLayout();
+                    await CaptureGalleryVisualAsync((FrameworkElement)guide.Content,
+                        Path.Combine(output, $"guide-{theme.ToLowerInvariant()}-{index}.png"), 1, cancellationToken);
+                }
+            }
+
+            guide.Width = guide.MinWidth;
+            guide.Height = guide.MinHeight;
+            guide.GuideTopics.SelectedItem = topics[0];
+            guide.GuideTopics.ScrollIntoView(topics[0]);
+            guide.UpdateLayout();
+            if (!guide.CloseButton.IsVisible || Grid.GetRow(guide.GuideScroll) != 1 ||
+                guide.GuideScroll.ScrollableHeight <= 0 || guide.GuideTopics.ActualHeight <= 0)
+                throw new InvalidOperationException("Guide navigation and scrolling content must stack above Close at minimum size.");
+            await CaptureGalleryVisualAsync((FrameworkElement)guide.Content,
+                Path.Combine(output, "guide-minimum.png"), 1, cancellationToken);
+        }
+        finally
+        {
+            guide.Close();
+            window.Preferences = original;
             window.ApplyTheme();
         }
     }

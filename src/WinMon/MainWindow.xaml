@@ -118,8 +118,11 @@
                     <DataTemplate x:Key="TitleBarButtonText">
                         <TextBlock Text="{Binding}" Foreground="{DynamicResource TitleText}" />
                     </DataTemplate>
+                    <DataTemplate x:Key="TitleBarIconOnly">
+                        <Border />
+                    </DataTemplate>
                 </Border.Resources>
-                <DockPanel LastChildFill="True">
+                <DockPanel x:Name="TitleBarActions" LastChildFill="True">
                     <Button
                         x:Name="PinButton"
                         controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.AlwaysOnTop}"
@@ -173,6 +176,21 @@
                         Style="{StaticResource TitleActionButton}"
                         ToolTip="{Binding [VersionPlusCPUMemoryGraphicsVolumesAndNetworkHardware], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
                         WindowChrome.IsHitTestVisibleInChrome="True" />
+                    <Button
+                        x:Name="GuideButton"
+                        controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Book}"
+                        AutomationProperties.AcceleratorKey="F1"
+                        Click="OnGuide"
+                        Content="{Binding [GuideLabel], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                        ContentTemplate="{StaticResource TitleBarButtonText}"
+                        DockPanel.Dock="Left"
+                        Foreground="{DynamicResource TitleText}"
+                        Style="{StaticResource TitleActionButton}"
+                        WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button.ToolTip>
+                            <TextBlock Text="{Binding [GuideTitle], Source={x:Static resources:Strings.Text}, StringFormat={}{0} (F1)}" />
+                        </Button.ToolTip>
+                    </Button>
                     <TextBlock
                         x:Name="CompactStatus"
                         Margin="0,0,10,0"

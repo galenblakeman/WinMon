@@ -1768,10 +1768,9 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ConnectionsDetails" xml:space="preserve"><value>Connection details</value></data>
   <data name="ConnectionsCounts" xml:space="preserve"><value>{0} TCP · {1} UDP</value></data>
   <data name="InfoHardware" xml:space="preserve"><value>Hardware</value></data>
-  <data name="InfoGuide" xml:space="preserve"><value>Guide</value></data>
+  <data name="GuideLabel" xml:space="preserve"><value>Guide</value></data>
   <data name="InfoAbout" xml:space="preserve"><value>About</value></data>
-  <data name="InfoGuideTitle" xml:space="preserve"><value>Using WinMon</value></data>
-  <data name="InfoGuideIntro" xml:space="preserve"><value>Explore a feature below for its purpose and a few steps to get started.</value></data>
+  <data name="GuideTitle" xml:space="preserve"><value>WinMon Guide</value></data>
   <data name="InfoStoreUpdates" xml:space="preserve"><value>Updates are managed by Microsoft Store.</value></data>
   <data name="ConnectionsAddressPorts" xml:space="preserve"><value>{0} · {1} ports</value></data>
   <data name="ConnectionsAddressesPorts" xml:space="preserve"><value>{0} addresses · {1} ports</value></data>
@@ -1862,6 +1861,31 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>Reset chart view settings</value>
   </data>
+  <data name="GuideCommonTasks" xml:space="preserve"><value>Common tasks</value></data>
+  <data name="GuideFeatureReference" xml:space="preserve"><value>Feature reference</value></data>
+  <data name="GuideHistoryTaskTitle" xml:space="preserve"><value>Find what caused a spike</value></data>
+  <data name="GuideHistoryTaskIntro" xml:space="preserve"><value>Use History to see which processes contributed to a recent spike.</value></data>
+  <data name="GuideHistoryTaskStep1" xml:space="preserve"><value>Open History, select CPU or another resource and choose Find peak.</value></data>
+  <data name="GuideHistoryTaskStep2" xml:space="preserve"><value>Review the process contributors. Select a different moment on the timeline to see what changed.</value></data>
+  <data name="GuideAppTaskTitle" xml:space="preserve"><value>See which app is using resources</value></data>
+  <data name="GuideAppTaskIntro" xml:space="preserve"><value>Use Processes to find an app&apos;s current resource use.</value></data>
+  <data name="GuideAppTaskStep1" xml:space="preserve"><value>Open Processes and sort by the resource you want to investigate, such as CPU or Memory.</value></data>
+  <data name="GuideAppTaskStep2" xml:space="preserve"><value>Search by app name or PID. Choose Grouped to see related processes together.</value></data>
+  <data name="GuideIncidentTaskTitle" xml:space="preserve"><value>Save an incident to share</value></data>
+  <data name="GuideIncidentTaskIntro" xml:space="preserve"><value>Save the readings around an incident so someone else can review them in WinMon.</value></data>
+  <data name="GuideIncidentTaskStep1" xml:space="preserve"><value>Open History and select the moment you want to share.</value></data>
+  <data name="GuideIncidentTaskStep2" xml:space="preserve"><value>Choose Save incident…, pick a time span and review the file before sharing. It may include executable paths and Windows event messages.</value></data>
+  <data name="GuideOpenHistory" xml:space="preserve"><value>Open History</value></data>
+  <data name="GuideShowChartTypes" xml:space="preserve"><value>Show chart types</value></data>
+  <data name="GuideShowProcesses" xml:space="preserve"><value>Show Processes</value></data>
+  <data name="GuideShowServices" xml:space="preserve"><value>Show Services</value></data>
+  <data name="GuideShowUsage" xml:space="preserve"><value>Show Usage</value></data>
+  <data name="GuideShowConnections" xml:space="preserve"><value>Show Connections</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>Show Capture</value></data>
+  <data name="GuideShowExport" xml:space="preserve"><value>Show Export</value></data>
+  <data name="GuideShowSettings" xml:space="preserve"><value>Show Settings</value></data>
+  <data name="GuideShowCompact" xml:space="preserve"><value>Show Compact switch</value></data>
+  <data name="GuideShowChart" xml:space="preserve"><value>Show chart</value></data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>Charts and history</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>Compare resources over time.</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>Choose a chart type and time range, including Focus or Logical processors.</value></data>
@@ -1898,8 +1922,6 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Follow a spike from the chart to the app behind it.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Select the spike on the chart, then open Processes and sort by CPU.</value></data>
   <data name="GuideWalkthroughStep2" xml:space="preserve"><value>Inspect the recorded rows and choose Copy capture to keep the evidence. Choose Live to resume; missing observations are unavailable.</value></data>
-  <data name="GuideShowMe" xml:space="preserve"><value>Show me</value></data>
-  <data name="GuideShowMeHelp" xml:space="preserve"><value>Close Info and point out this feature in the main window.</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>Report Windows resources and processes after a one-second measurement.</value></data>
   <data name="CliTop" xml:space="preserve"><value>Maximum process rows (0 = All; 1-1000).</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--top must be between 0 and 1000.</value></data>

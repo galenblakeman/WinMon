@@ -1738,10 +1738,9 @@ Windows の正常性状態: {2}</value>
   <data name="ConnectionsDetails" xml:space="preserve"><value>接続の詳細</value></data>
   <data name="ConnectionsCounts" xml:space="preserve"><value>TCP {0} · UDP {1}</value></data>
   <data name="InfoHardware" xml:space="preserve"><value>ハードウェア</value></data>
-  <data name="InfoGuide" xml:space="preserve"><value>ガイド</value></data>
+  <data name="GuideLabel" xml:space="preserve"><value>ガイド</value></data>
   <data name="InfoAbout" xml:space="preserve"><value>バージョン情報</value></data>
-  <data name="InfoGuideTitle" xml:space="preserve"><value>WinMon の使い方</value></data>
-  <data name="InfoGuideIntro" xml:space="preserve"><value>各機能を展開して、目的と使い始める手順を確認できます。</value></data>
+  <data name="GuideTitle" xml:space="preserve"><value>WinMon ガイド</value></data>
   <data name="InfoStoreUpdates" xml:space="preserve"><value>更新は Microsoft Store によって管理されます。</value></data>
   <data name="ConnectionsAddressPorts" xml:space="preserve"><value>{0} · {1} ポート</value></data>
   <data name="ConnectionsAddressesPorts" xml:space="preserve"><value>{0} 個のアドレス · {1} ポート</value></data>
@@ -1832,6 +1831,31 @@ Windows の正常性状態: {2}</value>
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>グラフ表示設定をリセット</value>
   </data>
+  <data name="GuideCommonTasks" xml:space="preserve"><value>よく使う操作</value></data>
+  <data name="GuideFeatureReference" xml:space="preserve"><value>機能リファレンス</value></data>
+  <data name="GuideHistoryTaskTitle" xml:space="preserve"><value>スパイクの原因を調べる</value></data>
+  <data name="GuideHistoryTaskIntro" xml:space="preserve"><value>履歴で、最近のスパイクに関係したプロセスを確認できます。</value></data>
+  <data name="GuideHistoryTaskStep1" xml:space="preserve"><value>履歴を開き、CPU などのリソースを選んで、ピークを検索します。</value></data>
+  <data name="GuideHistoryTaskStep2" xml:space="preserve"><value>使用量の多いプロセスを確認します。何が変わったかを調べるには、タイムラインで別の時点を選びます。</value></data>
+  <data name="GuideAppTaskTitle" xml:space="preserve"><value>リソースを使用しているアプリを調べる</value></data>
+  <data name="GuideAppTaskIntro" xml:space="preserve"><value>プロセスでアプリの現在のリソース使用量を確認できます。</value></data>
+  <data name="GuideAppTaskStep1" xml:space="preserve"><value>プロセスを開き、CPU やメモリなど、調べたいリソースで並べ替えます。</value></data>
+  <data name="GuideAppTaskStep2" xml:space="preserve"><value>アプリ名または PID で検索します。グループ表示を選ぶと、関連するプロセスをまとめて確認できます。</value></data>
+  <data name="GuideIncidentTaskTitle" xml:space="preserve"><value>共有するインシデントを保存する</value></data>
+  <data name="GuideIncidentTaskIntro" xml:space="preserve"><value>インシデント前後の測定値を保存すると、別の人が WinMon で確認できます。</value></data>
+  <data name="GuideIncidentTaskStep1" xml:space="preserve"><value>履歴を開き、共有したい時点を選びます。</value></data>
+  <data name="GuideIncidentTaskStep2" xml:space="preserve"><value>インシデントの保存を選び、時間範囲を指定して、共有前にファイルを確認します。実行ファイルのパスや Windows イベントのメッセージが含まれる場合があります。</value></data>
+  <data name="GuideOpenHistory" xml:space="preserve"><value>履歴を開く</value></data>
+  <data name="GuideShowChartTypes" xml:space="preserve"><value>グラフの種類を表示</value></data>
+  <data name="GuideShowProcesses" xml:space="preserve"><value>プロセスを表示</value></data>
+  <data name="GuideShowServices" xml:space="preserve"><value>サービスを表示</value></data>
+  <data name="GuideShowUsage" xml:space="preserve"><value>使用量を表示</value></data>
+  <data name="GuideShowConnections" xml:space="preserve"><value>接続を表示</value></data>
+  <data name="GuideShowCapture" xml:space="preserve"><value>キャプチャを表示</value></data>
+  <data name="GuideShowExport" xml:space="preserve"><value>エクスポートを表示</value></data>
+  <data name="GuideShowSettings" xml:space="preserve"><value>設定を表示</value></data>
+  <data name="GuideShowCompact" xml:space="preserve"><value>コンパクト切り替えを表示</value></data>
+  <data name="GuideShowChart" xml:space="preserve"><value>グラフを表示</value></data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>グラフと履歴</value></data>
   <data name="GuideChartsIntro" xml:space="preserve"><value>リソースの変化を時系列で比較します。</value></data>
   <data name="GuideChartsStep1" xml:space="preserve"><value>フォーカスや論理プロセッサを含むグラフの種類と期間を選びます。</value></data>
@@ -1868,8 +1892,6 @@ Windows の正常性状態: {2}</value>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>グラフのスパイクから原因のアプリをたどります。</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>グラフのスパイクを選び、プロセスを開いて CPU 順に並べ替えます。</value></data>
   <data name="GuideWalkthroughStep2" xml:space="preserve"><value>記録された行を確認し、キャプチャをコピーで情報を残します。ライブで戻ります。記録のない観測値は利用不可と表示されます。</value></data>
-  <data name="GuideShowMe" xml:space="preserve"><value>表示する</value></data>
-  <data name="GuideShowMeHelp" xml:space="preserve"><value>情報を閉じて、メイン ウィンドウでこの機能を示します。</value></data>
   <data name="CliSnapshot" xml:space="preserve"><value>1秒間の測定後にWindowsのリソースとプロセスを表示します。</value></data>
   <data name="CliTop" xml:space="preserve"><value>プロセスの最大行数（0 = すべて、1-1000）。</value></data>
   <data name="CliTopRange" xml:space="preserve"><value>--topは0から1000の範囲で指定してください。</value></data>

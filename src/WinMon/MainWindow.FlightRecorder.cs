@@ -9,7 +9,9 @@ public partial class MainWindow
 {
     private FlightRecorderWindow? _flightRecorder;
 
-    private void OnFlightRecorder(object sender, RoutedEventArgs e)
+    private void OnFlightRecorder(object sender, RoutedEventArgs e) => OpenFlightRecorder();
+
+    private void OpenFlightRecorder()
     {
         if (_flightRecorder is { } existing)
         {
