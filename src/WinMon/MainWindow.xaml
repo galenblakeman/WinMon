@@ -913,7 +913,7 @@
                                                 Padding="0,3"
                                                 VerticalContentAlignment="Center"
                                                 AutomationProperties.Name="{Binding [ActivitySearch], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                                                AutomationProperties.HelpText="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                                AutomationProperties.HelpText="{Binding ToolTip, RelativeSource={RelativeSource Self}, TargetNullValue=''}"
                                                 Background="Transparent"
                                                 BorderThickness="0"
                                                 CaretBrush="{DynamicResource Text}"
