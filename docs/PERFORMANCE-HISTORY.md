@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## GPU stress submission (November 30, 2026)
+
+Compared the original one-batch wait with a four-batch queue using Direct3D 11 WARP on the Hyper-V verification host. Three Release runs of 16 eight-draw batches per version rendered 134,217,728 samples each, measured with a Direct3D occlusion query. Median time through completion was 1,186 ms before and 1,026 ms after. A canceled call submitted no draws in either version. WARP runs on the CPU. This host had no compatible hardware adapter for measuring GPU utilization.
+
 ## Shared Activity search and toolbar layout (November 29, 2026)
 
 Compared `fdfed8d` and the shared-search layout in four alternating Release runs per build on .NET 10.0.15. The `--connections-scale 600` workload warmed each scenario for 400 frames, then measured seven batches of 60. Connection scenarios used 600 synthetic endpoints across 60 owners.

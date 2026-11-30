@@ -8,8 +8,12 @@ namespace MonCore.Windows.Monitoring;
 public sealed unsafe partial class WindowsStressGraphics : IDisposable
 {
     private const int Side = 1024;
+    private const int DrawsPerBatch = 8;
+    private const int MaxQueuedBatches = 4;
     private const int DeviceHung = unchecked((int)0x887A0006);
-    private nint _device, _context, _texture, _target, _vertex, _pixel, _fence;
+    private readonly nint[] _batchQueries = new nint[MaxQueuedBatches];
+    private nint _device, _context, _texture, _target, _vertex, _pixel;
+    private int _nextQuery, _queuedBatches;
 
     /// <summary>Check for a hardware adapter with a feature level that can run both workload shaders.</summary>
     public static bool SupportsAdapter(string adapterId)
@@ -56,8 +60,12 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
             uint* eventQuery = stackalloc uint[2]; // D3D11_QUERY_EVENT, no miscellaneous flags
             eventQuery[0] = eventQuery[1] = 0;
             var createQuery = (delegate* unmanaged[Stdcall]<nint, uint*, nint*, int>)Slot(_device, 24);
-            Check(createQuery(_device, eventQuery, &handle));
-            _fence = handle;
+            for (var index = 0; index < _batchQueries.Length; index++)
+            {
+                handle = 0;
+                Check(createQuery(_device, eventQuery, &handle));
+                _batchQueries[index] = handle;
+            }
 
             handle = _target;
             var viewport = new Viewport(0, 0, Side, Side, 0, 1);
@@ -76,21 +84,33 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
 
     public void DrawBatch(CancellationToken token)
     {
+        // Recycle the oldest completed query only when the queue is full, keeping later draws in flight.
+        var query = _batchQueries[_nextQuery];
+        if (_queuedBatches == _batchQueries.Length)
+            WaitForBatch(query, token);
+        if (token.IsCancellationRequested) return;
+
         var draw = (delegate* unmanaged[Stdcall]<nint, uint, uint, void>)Slot(_context, 13);
-        for (var index = 0; index < 8 && !token.IsCancellationRequested; index++)
+        for (var index = 0; index < DrawsPerBatch && !token.IsCancellationRequested; index++)
             draw(_context, 3, 0);
 
-        ((delegate* unmanaged[Stdcall]<nint, nint, void>)Slot(_context, 28))(_context, _fence);
+        ((delegate* unmanaged[Stdcall]<nint, nint, void>)Slot(_context, 28))(_context, query);
         ((delegate* unmanaged[Stdcall]<nint, void>)Slot(_context, 111))(_context);
+        _queuedBatches = Math.Min(_queuedBatches + 1, _batchQueries.Length);
+        _nextQuery = (_nextQuery + 1) % _batchQueries.Length;
+    }
+
+    private void WaitForBatch(nint query, CancellationToken token)
+    {
         var getData = (delegate* unmanaged[Stdcall]<nint, nint, int*, uint, uint, int>)Slot(_context, 29);
-        var wait = Stopwatch.StartNew();
+        var start = Stopwatch.GetTimestamp();
         while (!token.IsCancellationRequested)
         {
             int finished = 0;
-            var result = getData(_context, _fence, &finished, sizeof(int), 1); // do not flush on each poll
+            var result = getData(_context, query, &finished, sizeof(int), 1); // do not flush on each poll
             Check(result);
             if (result == 0 && finished != 0) return;
-            if (wait.Elapsed > TimeSpan.FromSeconds(5)) Check(DeviceHung);
+            if (Stopwatch.GetElapsedTime(start) > TimeSpan.FromSeconds(5)) Check(DeviceHung);
             Thread.Sleep(1);
         }
     }
@@ -131,7 +151,8 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
     public void Dispose()
     {
         Release(ref _context);
-        Release(ref _fence);
+        foreach (ref var query in _batchQueries.AsSpan())
+            Release(ref query);
         Release(ref _pixel);
         Release(ref _vertex);
         Release(ref _target);

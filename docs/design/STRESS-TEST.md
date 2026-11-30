@@ -12,7 +12,7 @@ The window loads the saved WinMon appearance at startup. System tracks Windows l
 
 ## Workload and lifetime
 
-The bundled desktop executable starts itself in worker mode after assigning it to a Windows job that terminates the worker when the window process exits or closes the job. The child waits for the parent to authorize it over redirected input. CPU workers execute bounded arithmetic batches on dedicated threads. GPU mode renders bounded batches to an offscreen Direct3D 11 target and waits for an event query before submitting another batch. The worker selects the hardware adapter by its current DXGI LUID. A graphics failure ends the whole run, including CPU workers in combined mode.
+The bundled desktop executable starts itself in worker mode after assigning it to a Windows job that terminates the worker when the window process exits or closes the job. The child waits for the parent to authorize it over redirected input. CPU workers execute bounded arithmetic batches on dedicated threads. GPU mode renders eight draws per batch to an offscreen Direct3D 11 target. It keeps up to four batches in flight and waits for the oldest event query when the queue is full. The worker selects the hardware adapter by its current DXGI LUID. A graphics failure ends the whole run, including CPU workers in combined mode.
 
 The window samples utilization on a background task. The GPU reading filters the Windows GPU Engine counters to the selected adapter's 3D engines. Temperatures use the existing Windows GPU thermal reader and optional WinMon sensor service.
 
