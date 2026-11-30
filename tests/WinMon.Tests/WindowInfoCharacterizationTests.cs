@@ -67,7 +67,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             timeout.Start();
             watch = ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Watch));
-            ui.Window.InfoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ui.Window.HardwareInfoMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         }
         finally
         {
@@ -173,7 +173,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, diagnostic: true);
         ui.Window.IsClosing = true;
         var before = Application.Current.Windows.Cast<Window>().ToArray();
-        ui.Window.InfoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        ui.Window.HardwareInfoMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(Application.Current.Windows.Cast<Window>(), Is.EqualTo(before));
         Assert.That(InfoUpdateHandlers(ui)?.GetInvocationList(), Is.Null);
         Assert.That(Directory.Exists(_directory), Is.False);

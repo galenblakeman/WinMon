@@ -46,12 +46,13 @@ public sealed class GuideTargetCharacterizationTests
         foreach (var (topic, name) in new[]
                  {
                      ("Charts", "ChartTypeSelector"), ("Processes", "ProcessesTab"), ("Services", "ServicesTab"),
-                     ("Usage", "UsageTab"), ("Connections", "ConnectionsTab"), ("Capture", "SnapshotModeButton"), ("Export", "ExportButton"),
-                     ("Automatic", "SettingsButton"), ("History", "FlightRecorderButton"), ("Compact", "CompactViewButton"), ("Walkthrough", "ChartBody")
+                     ("Usage", "UsageTab"), ("Connections", "ConnectionsTab"), ("Capture", "SnapshotModeButton"), ("Export", "ExportMenuItem"),
+                     ("Automatic", "SettingsMenuItem"), ("History", "FlightRecorderButton"), ("Compact", "CompactMenuItem"), ("Walkthrough", "ChartBody")
                  })
         {
             yield return new TestCaseData(topic, name, false).SetName("StoredTopicKeepsTarget_" + topic + "_Normal");
-            yield return new TestCaseData(topic, name, true).SetName("StoredTopicKeepsTarget_" + topic + "_HiddenDisabled");
+            var compactTarget = topic == "Compact" ? "CompactViewButton" : name;
+            yield return new TestCaseData(topic, compactTarget, true).SetName("StoredTopicKeepsTarget_" + topic + "_HiddenDisabled");
         }
     }
 

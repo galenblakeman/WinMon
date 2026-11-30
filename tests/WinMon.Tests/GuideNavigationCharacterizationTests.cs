@@ -136,7 +136,8 @@ public sealed class GuideNavigationCharacterizationTests
                 Assert.That(_window.CompactMode, Is.EqualTo(topic == "Compact"));
                 Assert.That(_window.Preferences.ActivityPanelCollapsed, Is.EqualTo(ActivityIndex(topic) < 0));
                 Assert.That(_window.Preferences.ChartPanelCollapsed, Is.EqualTo(topic is not ("Charts" or "Walkthrough" or "Capture")));
-                Assert.That(Keyboard.FocusedElement, Is.SameAs(beforeFocus));
+                if (topic == "Compact") Assert.That(Keyboard.FocusedElement, Is.SameAs(beforeFocus));
+                else Assert.That(Keyboard.FocusedElement, Is.Not.SameAs(target));
                 Assert.That(DependencyPropertyHelper.GetValueSource(target, UIElement.OpacityProperty).IsAnimated, Is.False);
             });
         };

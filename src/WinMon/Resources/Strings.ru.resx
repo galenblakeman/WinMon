@@ -1879,15 +1879,15 @@ GPU {11} · {12}
   <data name="GuideExportTitle" xml:space="preserve"><value>Снимки и экспорт</value></data>
   <data name="GuideExportIntro" xml:space="preserve"><value>Копируйте записанный момент или сохраняйте измерения.</value></data>
   <data name="GuideExportStep1" xml:space="preserve"><value>В режиме Захват выберите Копировать захват для выбранного момента и отображаемых строк процессов.</value></data>
-  <data name="GuideExportStep2" xml:space="preserve"><value>В полном виде выберите Экспорт для сохранения CSV. Использование охватывает суммы с запуска или сброса; другие экспорты используют сохранённую историю.</value></data>
+  <data name="GuideExportStep2" xml:space="preserve"><value>В полном виде выберите Файл → Экспорт CSV…, чтобы сохранить CSV. Использование охватывает суммы с запуска или сброса; другие экспорты используют сохранённую историю.</value></data>
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>Автоматические захваты</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>Сохраняйте отчёты о пиках в ваше отсутствие.</value></data>
   <data name="GuideAutomaticStep1" xml:space="preserve"><value>В Настройки → Автоматические захваты включите правила, задайте пороги и длительность, затем сохраните.</value></data>
   <data name="GuideAutomaticStep2" xml:space="preserve"><value>Используйте Авто на панели графика для просмотра снимков. Сработавшие правила сохраняют локальные текстовые отчёты; пауза предотвращает повторные снимки.</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>Компактный вид и сочетания клавиш</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>Держите мониторинг под рукой.</value></data>
-  <data name="GuideCompactStep1" xml:space="preserve"><value>Выберите Компактный в заголовке окна для индикаторов; Полный восстанавливает панель.</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>Используйте Поверх окон или настройте сочетание показа/скрытия и вид при запуске в Настройки → Общие.</value></data>
+  <data name="GuideCompactStep1" xml:space="preserve"><value>Выберите Вид → Компактный вид для индикаторов; Полный восстанавливает панель.</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>Используйте Поверх всех окон или настройте сочетание показа/скрытия и вид при запуске в Файл → Настройки → Общие.</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Попробуйте: исследуйте пик ЦП</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Проследите пик от графика до вызвавшего его приложения.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Выберите пик на графике, откройте Процессы и сортируйте по ЦП.</value></data>
@@ -2359,4 +2359,23 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="CliTrafficDuration" xml:space="preserve"><value>Длительность сбора данных о трафике в секундах (1–60 с).</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Не удалось сохранить накопленную запись.</value></data>
   <data name="ActivitySearch" xml:space="preserve"><value>Поиск</value></data>
+  <data name="MenuFile" xml:space="preserve"><value>_Файл</value></data>
+  <data name="MenuView" xml:space="preserve"><value>_Вид</value></data>
+  <data name="MenuTools" xml:space="preserve"><value>_Инструменты</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>_Справка</value></data>
+  <data name="MenuHardwareInfo" xml:space="preserve"><value>Сведения об оборудовании</value></data>
+  <data name="MenuKeepOnTop" xml:space="preserve"><value>Поверх всех окон</value></data>
+  <data name="StressTestTitle" xml:space="preserve"><value>Стресс-тест</value></data>
+  <data name="StressTestNote" xml:space="preserve"><value>Нагружает процессор в течение заданного времени, пока WinMon продолжает мониторинг.</value></data>
+  <data name="StressTestWorkers" xml:space="preserve"><value>Потоки процессора</value></data>
+  <data name="StressTestDuration" xml:space="preserve"><value>Длительность (с)</value></data>
+  <data name="StressTestStart" xml:space="preserve"><value>Начать</value></data>
+  <data name="StressTestStop" xml:space="preserve"><value>Остановить</value></data>
+  <data name="StressTestRunning" xml:space="preserve"><value>Выполняется стресс-тест процессора.</value></data>
+  <data name="StressTestStopped" xml:space="preserve"><value>Стресс-тест процессора остановлен.</value></data>
+  <data name="StressTestCompleted" xml:space="preserve"><value>Стресс-тест процессора завершён.</value></data>
+  <data name="StressTestFailed" xml:space="preserve"><value>Ошибка стресс-теста процессора. Повторите попытку с меньшим числом потоков.</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Настройки…</value></data>
+  <data name="MenuExportCsv" xml:space="preserve"><value>Экспорт CSV…</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>Стресс-тест…</value></data>
 </root>

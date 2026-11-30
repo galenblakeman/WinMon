@@ -19,6 +19,8 @@ using WinMon.Preferences;
 using Button = System.Windows.Controls.Button;
 using ButtonBase = System.Windows.Controls.Primitives.ButtonBase;
 using CheckBox = System.Windows.Controls.CheckBox;
+using Control = System.Windows.Controls.Control;
+using MenuItem = System.Windows.Controls.MenuItem;
 using Point = System.Windows.Point;
 using Size = System.Windows.Size;
 using ToolTip = System.Windows.Controls.ToolTip;
@@ -319,6 +321,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         VerifyFeatureHeaderWidths();
         var titleBarPath = Path.Combine(output, "titlebar-window.png");
         if (ShouldCaptureGalleryImage(titleBarPath)) CaptureWindowFrame(titleBarPath);
+        await CaptureTitleMenuAsync(output, cancellationToken);
         await CaptureFeatureExportsAsync(output, cancellationToken);
         await CaptureFeatureHardwareAsync(output, cancellationToken);
         await CaptureFeatureGuideAsync(output, cancellationToken);
@@ -571,8 +574,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             await window.ApplyPreferencesAsync(window.Preferences with { Language = AppLanguages.SystemDefault });
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
             if (!Equals(Strings.Culture, AppLanguages.SystemDisplayCulture) ||
-                window.InfoButton.Content as string != Strings.Info ||
-                window.SettingsButton.Content as string != Strings.Settings)
+                window.HardwareInfoMenuItem.Header as string != Strings.MenuHardwareInfo ||
+                window.SettingsMenuItem.Header as string != Strings.MenuSettings)
                 throw new InvalidOperationException("The system choice did not restore the original Windows language.");
         }
         finally
@@ -766,31 +769,27 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
     {
         var handle = new WindowInteropHelper(window).Handle;
         var titlePoint = window.ViewTitle.TranslatePoint(new Point(20, window.ViewTitle.ActualHeight / 2), window);
-        var pinPoint =
-            window.PinButton.TranslatePoint(
-                new Point(window.PinButton.ActualWidth / 2, window.PinButton.ActualHeight / 2), window);
-        if (Hit(titlePoint) != 2 || Hit(pinPoint) != 1)
-            throw new InvalidOperationException("The title must drag the window, while Pin must receive client input.");
-        foreach (var action in new[] { window.InfoButton, window.GuideButton, window.SettingsButton, window.ExportButton })
+        if (Hit(titlePoint) != 2)
+            throw new InvalidOperationException("The title must drag the window.");
+        foreach (var action in new Control[] { window.FileMenu, window.ViewMenu, window.ToolsMenu, window.HelpMenu,
+                     window.FlightRecorderButton })
         {
+            var label = action is MenuItem item ? item.Header : window.FlightRecorderButton.Content;
             var point = action.TranslatePoint(new Point(action.ActualWidth / 2, action.ActualHeight / 2), window);
             if (Hit(point) != 1 || !window.TitleBarArea.IsAncestorOf(action))
-                throw new InvalidOperationException($"{action.Content} must receive client input in the title bar.");
+                throw new InvalidOperationException($"{label} must receive client input in the title bar.");
             var bounds = action.TransformToAncestor(window.TitleBarArea).TransformBounds(new Rect(action.RenderSize));
             if (bounds.Top < 0 || bounds.Bottom > window.TitleBarArea.ActualHeight ||
                 bounds.Right > window.TitleBarArea.ActualWidth || action.ActualHeight < 28)
-                throw new InvalidOperationException($"{action.Content} does not fit fully inside the title bar.");
+                throw new InvalidOperationException($"{label} does not fit fully inside the title bar.");
         }
 
         var titleRight = window.ViewTitle
             .TranslatePoint(new Point(window.ViewTitle.ActualWidth, 0), window.TitleBarArea).X;
-        var infoLeft = window.InfoButton.TranslatePoint(new Point(), window.TitleBarArea).X;
-        var guideLeft = window.GuideButton.TranslatePoint(new Point(), window.TitleBarArea).X;
-        var settingsLeft = window.SettingsButton.TranslatePoint(new Point(), window.TitleBarArea).X;
-        if (infoLeft < titleRight || infoLeft - titleRight > 16 ||
-            guideLeft < infoLeft + window.InfoButton.ActualWidth ||
-            settingsLeft < guideLeft + window.GuideButton.ActualWidth)
-            throw new InvalidOperationException("Info, Guide and Settings must follow the version in the title bar.");
+        var fileLeft = window.FileMenu.TranslatePoint(new Point(), window.TitleBarArea).X;
+        if (fileLeft < titleRight || fileLeft - titleRight > 16)
+            throw new InvalidOperationException("File must follow the version in the title bar.");
+        ValidateLocalizedTitleBarActions(Strings.Culture?.Name ?? "en");
         if (Hit(new Point(2, window.ActualHeight / 2)) != 10)
             throw new InvalidOperationException("The integrated title bar lost the left resize border.");
         if (Hit(new Point(window.ActualWidth - 116, 16)) != 8 || Hit(new Point(window.ActualWidth - 70, 16)) != 9 ||

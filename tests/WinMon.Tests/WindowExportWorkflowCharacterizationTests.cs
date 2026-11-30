@@ -123,7 +123,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             try
             {
                 SynchronizationContext.SetSynchronizationContext(context);
-                ui.Window.ExportButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                ui.Window.ExportMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             }
             finally { SynchronizationContext.SetSynchronizationContext(previous); }
         }

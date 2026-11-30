@@ -1879,15 +1879,15 @@ Windows 健康状态：{2}</value>
   <data name="GuideExportTitle" xml:space="preserve"><value>捕获与导出</value></data>
   <data name="GuideExportIntro" xml:space="preserve"><value>复制已记录的时刻或保存测量数据。</value></data>
   <data name="GuideExportStep1" xml:space="preserve"><value>在捕获模式下，选择复制捕获以复制所选时刻和显示的进程行。</value></data>
-  <data name="GuideExportStep2" xml:space="preserve"><value>在完整视图中，选择导出以保存 CSV。使用情况包含自启动或重置以来的总量；其他导出使用保留的历史记录。</value></data>
+  <data name="GuideExportStep2" xml:space="preserve"><value>在完整视图中，选择文件 → 导出 CSV…以保存 CSV。使用情况包含自启动或重置以来的总量；其他导出使用保留的历史记录。</value></data>
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>自动捕获</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>在离开时保存峰值报告。</value></data>
   <data name="GuideAutomaticStep1" xml:space="preserve"><value>在设置 → 自动捕获中启用规则，设置阈值和持续时间，然后保存。</value></data>
   <data name="GuideAutomaticStep2" xml:space="preserve"><value>使用图表工具栏上的自动按钮查看捕获。符合条件的规则会保存本地文本报告；冷却时间可防止重复捕获。</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>紧凑视图与快捷键</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>随时方便地查看监控。</value></data>
-  <data name="GuideCompactStep1" xml:space="preserve"><value>在标题栏选择紧凑以显示仪表；选择完整以恢复仪表板。</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>使用置顶，或在设置 → 常规中配置显示/隐藏快捷键和启动视图。</value></data>
+  <data name="GuideCompactStep1" xml:space="preserve"><value>选择视图 → 紧凑视图以显示仪表；选择完整以恢复仪表板。</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>使用始终置顶，或在文件 → 设置 → 常规中配置显示/隐藏快捷键和启动视图。</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>试一试：调查 CPU 峰值</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>从图表上的峰值找到相关应用。</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>选择图表上的峰值，打开进程并按 CPU 排序。</value></data>
@@ -2359,4 +2359,23 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="CliTrafficDuration" xml:space="preserve"><value>流量采集时长（1–60 秒）。</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>无法保存保留的记录。</value></data>
   <data name="ActivitySearch" xml:space="preserve"><value>搜索</value></data>
+  <data name="MenuFile" xml:space="preserve"><value>文件(_F)</value></data>
+  <data name="MenuView" xml:space="preserve"><value>视图(_V)</value></data>
+  <data name="MenuTools" xml:space="preserve"><value>工具(_T)</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>帮助(_H)</value></data>
+  <data name="MenuHardwareInfo" xml:space="preserve"><value>硬件信息</value></data>
+  <data name="MenuKeepOnTop" xml:space="preserve"><value>始终置顶</value></data>
+  <data name="StressTestTitle" xml:space="preserve"><value>压力测试</value></data>
+  <data name="StressTestNote" xml:space="preserve"><value>在 WinMon 持续监控的同时，为 CPU 施加指定时长的负载。</value></data>
+  <data name="StressTestWorkers" xml:space="preserve"><value>CPU 工作线程数</value></data>
+  <data name="StressTestDuration" xml:space="preserve"><value>持续时间（秒）</value></data>
+  <data name="StressTestStart" xml:space="preserve"><value>开始</value></data>
+  <data name="StressTestStop" xml:space="preserve"><value>停止</value></data>
+  <data name="StressTestRunning" xml:space="preserve"><value>正在运行 CPU 压力测试。</value></data>
+  <data name="StressTestStopped" xml:space="preserve"><value>CPU 压力测试已停止。</value></data>
+  <data name="StressTestCompleted" xml:space="preserve"><value>CPU 压力测试已完成。</value></data>
+  <data name="StressTestFailed" xml:space="preserve"><value>CPU 压力测试失败。请减少线程数后重试。</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>设置…</value></data>
+  <data name="MenuExportCsv" xml:space="preserve"><value>导出 CSV…</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>压力测试…</value></data>
 </root>

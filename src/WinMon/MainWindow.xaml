@@ -121,6 +121,44 @@
                     <DataTemplate x:Key="TitleBarIconOnly">
                         <Border />
                     </DataTemplate>
+                    <Style x:Key="TitleMenuHeader" TargetType="MenuItem">
+                        <Setter Property="Height" Value="28" />
+                        <Setter Property="Padding" Value="10,0" />
+                        <Setter Property="Foreground" Value="{DynamicResource TitleText}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="MenuItem">
+                                    <Grid>
+                                        <Border x:Name="HeaderBody" Background="Transparent"
+                                                BorderBrush="Transparent" BorderThickness="1" CornerRadius="4"
+                                                Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"
+                                                              VerticalAlignment="Center" />
+                                        </Border>
+                                        <Popup x:Name="PART_Popup" Placement="Bottom" Focusable="False"
+                                               IsOpen="{TemplateBinding IsSubmenuOpen}" AllowsTransparency="True">
+                                            <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}"
+                                                    BorderThickness="1" Padding="3" MinWidth="180">
+                                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                            </Border>
+                                        </Popup>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsHighlighted" Value="True">
+                                            <Setter TargetName="HeaderBody" Property="Background" Value="{DynamicResource Raised}" />
+                                            <Setter TargetName="HeaderBody" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSubmenuOpen" Value="True">
+                                            <Setter TargetName="HeaderBody" Property="Background" Value="{DynamicResource Raised}" />
+                                            <Setter TargetName="HeaderBody" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
                 </Border.Resources>
                 <DockPanel x:Name="TitleBarActions" LastChildFill="True">
                     <Button
@@ -128,11 +166,12 @@
                         controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.AlwaysOnTop}"
                         AutomationProperties.Name="{Binding [KeepOnTopOff], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
                         Click="OnPin"
-                        Content="{Binding [AlwaysOnTop], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                        Content="{Binding [MenuKeepOnTop], Source={x:Static resources:Strings.Text}}"
                         ContentTemplate="{StaticResource TitleBarButtonText}"
                         DockPanel.Dock="Right"
                         Foreground="{DynamicResource TitleText}"
                         Style="{StaticResource AlwaysOnTopButton}"
+                        Visibility="Collapsed"
                         ToolTip="{Binding [KeepThisWindowOnTopOfOtherWindows], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
                         WindowChrome.IsHitTestVisibleInChrome="True" />
                     <Button
@@ -143,6 +182,19 @@
                         DockPanel.Dock="Right"
                         Foreground="{DynamicResource TitleText}"
                         Style="{StaticResource TitleActionButton}"
+                        Visibility="Collapsed"
+                        WindowChrome.IsHitTestVisibleInChrome="True" />
+                    <Button
+                        x:Name="FlightRecorderButton"
+                        controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.History}"
+                        AutomationProperties.Name="{Binding [FlightRecorderShort], Source={x:Static resources:Strings.Text}}"
+                        Click="OnFlightRecorder"
+                        Content="{Binding [FlightRecorderShort], Source={x:Static resources:Strings.Text}}"
+                        ContentTemplate="{StaticResource TitleBarButtonText}"
+                        DockPanel.Dock="Right"
+                        Foreground="{DynamicResource TitleText}"
+                        Style="{StaticResource TitleActionButton}"
+                        ToolTip="{Binding [FlightRecorderTitle], Source={x:Static resources:Strings.Text}}"
                         WindowChrome.IsHitTestVisibleInChrome="True" />
                     <Image
                         Width="16"
@@ -164,33 +216,45 @@
                             FontSize="12"
                             FontWeight="Normal"
                             Foreground="{DynamicResource TitleMuted}" /></TextBlock>
-                    <Button
-                        x:Name="InfoButton"
-                        controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Info}"
-                        AutomationProperties.Name="{Binding [AboutWinMonAndHardwareInformation], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        Click="OnHardwareInfo"
-                        Content="{Binding [Info], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        ContentTemplate="{StaticResource TitleBarButtonText}"
-                        DockPanel.Dock="Left"
-                        Foreground="{DynamicResource TitleText}"
-                        Style="{StaticResource TitleActionButton}"
-                        ToolTip="{Binding [VersionPlusCPUMemoryGraphicsVolumesAndNetworkHardware], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        WindowChrome.IsHitTestVisibleInChrome="True" />
-                    <Button
-                        x:Name="GuideButton"
-                        controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Book}"
-                        AutomationProperties.AcceleratorKey="F1"
-                        Click="OnGuide"
-                        Content="{Binding [GuideLabel], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        ContentTemplate="{StaticResource TitleBarButtonText}"
-                        DockPanel.Dock="Left"
-                        Foreground="{DynamicResource TitleText}"
-                        Style="{StaticResource TitleActionButton}"
-                        WindowChrome.IsHitTestVisibleInChrome="True">
-                        <Button.ToolTip>
-                            <TextBlock Text="{Binding [GuideTitle], Source={x:Static resources:Strings.Text}, StringFormat={}{0} (F1)}" />
-                        </Button.ToolTip>
-                    </Button>
+                    <Menu x:Name="MainMenu" DockPanel.Dock="Left" VerticalAlignment="Center"
+                          Background="Transparent" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <MenuItem x:Name="FileMenu" Header="{Binding [MenuFile], Source={x:Static resources:Strings.Text}}"
+                                  Style="{StaticResource TitleMenuHeader}">
+                            <MenuItem x:Name="OpenIncidentMenuItem" Click="OnOpenIncident"
+                                      Header="{Binding [FlightRecorderOpen], Source={x:Static resources:Strings.Text}}" />
+                            <MenuItem x:Name="ExportMenuItem" Click="OnExport"
+                                      Header="{Binding [MenuExportCsv], Source={x:Static resources:Strings.Text}}" />
+                            <Separator />
+                            <MenuItem x:Name="SettingsMenuItem" Click="OnSettings"
+                                      Header="{Binding [MenuSettings], Source={x:Static resources:Strings.Text}}" />
+                            <MenuItem Click="OnExitWinMon" Header="{Binding [Exit], Source={x:Static resources:Strings.Text}}" />
+                        </MenuItem>
+                        <MenuItem x:Name="ViewMenu" Header="{Binding [MenuView], Source={x:Static resources:Strings.Text}}"
+                                  Style="{StaticResource TitleMenuHeader}">
+                            <MenuItem Click="OnFullView" IsCheckable="True" IsChecked="True"
+                                      Header="{Binding [FullView], Source={x:Static resources:Strings.Text}}" />
+                            <MenuItem x:Name="CompactMenuItem" Click="OnToggleCompactView"
+                                      Header="{Binding [CompactView], Source={x:Static resources:Strings.Text}}" />
+                            <MenuItem x:Name="PinMenuItem" IsCheckable="True" Click="OnPin"
+                                      Header="{Binding [MenuKeepOnTop], Source={x:Static resources:Strings.Text}}" />
+                            <Separator />
+                            <MenuItem Click="OnFlightRecorder" Header="{Binding [FlightRecorderShort], Source={x:Static resources:Strings.Text}}" />
+                        </MenuItem>
+                        <MenuItem x:Name="ToolsMenu" Header="{Binding [MenuTools], Source={x:Static resources:Strings.Text}}"
+                                  Style="{StaticResource TitleMenuHeader}">
+                            <MenuItem x:Name="HardwareInfoMenuItem" Click="OnHardwareInfo"
+                                      Header="{Binding [MenuHardwareInfo], Source={x:Static resources:Strings.Text}}" />
+                            <MenuItem x:Name="StressTestMenuItem" Click="OnStressTest"
+                                      Header="{Binding [MenuStressTest], Source={x:Static resources:Strings.Text}}" />
+                        </MenuItem>
+                        <MenuItem x:Name="HelpMenu" Header="{Binding [MenuHelp], Source={x:Static resources:Strings.Text}}"
+                                  Style="{StaticResource TitleMenuHeader}">
+                            <MenuItem x:Name="GuideMenuItem" Click="OnGuide" InputGestureText="F1"
+                                      Header="{Binding [GuideTitle], Source={x:Static resources:Strings.Text}}"
+                                      AutomationProperties.AcceleratorKey="F1" />
+                            <MenuItem Click="OnAboutWinMon" Header="{Binding [AboutWinMon], Source={x:Static resources:Strings.Text}}" />
+                        </MenuItem>
+                    </Menu>
                     <TextBlock
                         x:Name="CompactStatus"
                         Margin="0,0,10,0"
@@ -200,42 +264,6 @@
                         Foreground="{DynamicResource TitleStatus}"
                         Text="{Binding [LiveMode], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
                         Visibility="Collapsed" />
-                    <Button
-                        x:Name="SettingsButton"
-                        controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Settings}"
-                        AutomationProperties.Name="{Binding [WinMonSettings], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        Click="OnSettings"
-                        Content="{Binding [Settings], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        ContentTemplate="{StaticResource TitleBarButtonText}"
-                        DockPanel.Dock="Left"
-                        Foreground="{DynamicResource TitleText}"
-                        Style="{StaticResource TitleActionButton}"
-                        ToolTip="{Binding [WinMonSettings], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        WindowChrome.IsHitTestVisibleInChrome="True" />
-                    <Button
-                        x:Name="FlightRecorderButton"
-                        controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.History}"
-                        AutomationProperties.Name="{Binding [FlightRecorderTitle], Source={x:Static resources:Strings.Text}}"
-                        Click="OnFlightRecorder"
-                        Content="{Binding [FlightRecorderShort], Source={x:Static resources:Strings.Text}}"
-                        ContentTemplate="{StaticResource TitleBarButtonText}"
-                        DockPanel.Dock="Left"
-                        Foreground="{DynamicResource TitleText}"
-                        Style="{StaticResource TitleActionButton}"
-                        ToolTip="{Binding [FlightRecorderTitle], Source={x:Static resources:Strings.Text}}"
-                        WindowChrome.IsHitTestVisibleInChrome="True" />
-                    <Button
-                        x:Name="ExportButton"
-                        controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Download}"
-                        AutomationProperties.Name="{Binding [ExportCsv], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        Click="OnExport"
-                        Content="{Binding [Export], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        ContentTemplate="{StaticResource TitleBarButtonText}"
-                        DockPanel.Dock="Left"
-                        Foreground="{DynamicResource TitleText}"
-                        Style="{StaticResource TitleActionButton}"
-                        ToolTip="{Binding [ExportCsv], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                        WindowChrome.IsHitTestVisibleInChrome="True" />
                     <Border Background="Transparent" />
                 </DockPanel>
             </Border>

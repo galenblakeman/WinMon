@@ -150,7 +150,7 @@ public sealed class WindowKeyboardCharacterizationTests
     }
 
     [Test]
-    public void GuideButtonAndCompactF1SharePositionAndRevealTheSelectedFeature()
+    public void HelpMenuAndCompactF1SharePositionAndRevealTheSelectedFeature()
     {
         _window.Show();
         const int servicesIndex = 7;
@@ -167,13 +167,13 @@ public sealed class WindowKeyboardCharacterizationTests
                 guide.CloseButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             }
         }, DispatcherPriority.ApplicationIdle);
-        _window.GuideButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        _window.GuideMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(firstVisit.Task.IsCompleted, Is.True);
         firstVisit.Task.GetAwaiter().GetResult();
 
         _window.SetActivityPanelCollapsed(true);
         _window.SetCompactView(true);
-        Assert.That(_window.GuideButton.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(_window.MainMenu.Visibility, Is.EqualTo(Visibility.Collapsed));
         var secondVisit = _window.Dispatcher.InvokeAsync(() =>
         {
             var guide = _window.OwnedWindows.OfType<GuideWindow>().Single();

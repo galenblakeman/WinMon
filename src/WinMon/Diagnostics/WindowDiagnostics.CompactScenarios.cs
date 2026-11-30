@@ -16,11 +16,12 @@ internal sealed partial class WindowDiagnostics
     {
         var fullSize = new Size(window.Width, window.Height);
         await CheckWindowPositionRecoveryAsync(output, cancellationToken);
-        window.CompactViewButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        window.CompactMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         await CaptureAsync(Path.Combine(output, "strip-live.png"), 1, cancellationToken);
         if (!window.CompactMode || window.FullView.Visibility != Visibility.Collapsed ||
             window.CompactStrip.Visibility != Visibility.Visible ||
-            window.ExportButton.Visibility != Visibility.Collapsed ||
+            window.MainMenu.Visibility != Visibility.Collapsed ||
+            window.PinButton.Visibility != Visibility.Visible ||
             Math.Abs(window.Height - MainWindow.CompactHeight) > 0.001 ||
             window.CompactTiles[0].Readout.ValueLabel.Text != window.CpuMetric.ValueLabel.Text)
             throw new InvalidOperationException("Compact mode did not display the native live readings.");
@@ -35,7 +36,8 @@ internal sealed partial class WindowDiagnostics
         window.CompactViewButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         if (window.CompactMode || window.Width != fullSize.Width || window.Height != fullSize.Height ||
             window.FullView.Visibility != Visibility.Visible ||
-            window.ExportButton.Visibility != Visibility.Visible)
+            window.MainMenu.Visibility != Visibility.Visible ||
+            window.PinButton.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("Full-view restoration failed.");
         // ReSharper restore CompareOfFloatsByEqualityOperator
     }

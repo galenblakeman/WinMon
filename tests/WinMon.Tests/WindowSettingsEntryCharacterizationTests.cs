@@ -117,7 +117,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             {
                 watch = _ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(Watch));
                 timer.Start();
-                _ui.Window.SettingsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                _ui.Window.SettingsMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 if (Write is { } write)
                     FinishWindowCheck(write.ContinueWith(task => { _ = task.Exception; }, TaskScheduler.Default));
                 FinishWindowCheck(_ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
@@ -144,7 +144,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     }
 
     private static string SettingsEntryPath(string root) => Path.Combine(root, "settings.json");
-    private static (bool, bool, bool) SettingsEntryControls(UpdateUi ui) => (ui.Window.SettingsButton.IsEnabled,
+    private static (bool, bool, bool) SettingsEntryControls(UpdateUi ui) => (ui.Window.SettingsMenuItem.IsEnabled,
         ui.Window.Processes.ProcessCountSelector.IsEnabled, ui.Window.Processes.ProcessSortSelector.IsEnabled);
 
     [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
@@ -152,10 +152,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var ui = new UpdateUi(_directory, diagnostic: true);
         ui.Window.IsClosing = true;
-        ui.Window.SettingsButton.IsEnabled = false;
+        ui.Window.SettingsMenuItem.IsEnabled = false;
         ui.Window.Processes.RankingEnabled = false;
         var windows = Application.Current.Windows.Cast<Window>().ToArray();
-        ui.Window.SettingsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        ui.Window.SettingsMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(Application.Current.Windows.Cast<Window>(), Is.EqualTo(windows));
         Assert.That(SettingsEntryControls(ui), Is.EqualTo((false, false, false)));
         Assert.That(Directory.Exists(_directory), Is.False);

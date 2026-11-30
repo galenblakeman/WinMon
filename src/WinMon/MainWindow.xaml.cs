@@ -501,6 +501,7 @@ public partial class MainWindow
 
     private void UpdatePinButton()
     {
+        PinMenuItem.IsChecked = Topmost;
         // Keep the active toggle distinct from the surrounding title bar in every theme.
         PinButton.SetResourceReference(ForegroundProperty, Topmost ? "SelectedText" : "Text");
         if (Topmost)
@@ -543,9 +544,8 @@ public partial class MainWindow
 
         var text = (DataTemplate)TitleBarArea.Resources["TitleBarButtonText"];
         var iconOnly = (DataTemplate)TitleBarArea.Resources["TitleBarIconOnly"];
-        Button[] optionalLabels = [ExportButton, FlightRecorderButton, PinButton, CompactViewButton];
+        Button[] optionalLabels = [FlightRecorderButton, PinButton];
         foreach (var button in optionalLabels) button.ContentTemplate = text;
-        if (CompactMode) return;
 
         var unbounded = new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity);
         foreach (var button in optionalLabels)
@@ -688,10 +688,13 @@ public partial class MainWindow
         ReturnToLive();
     }
 
-    private void OnHardwareInfo(object sender, RoutedEventArgs e)
+    private void OnHardwareInfo(object sender, RoutedEventArgs e) => ShowHardwareInfo(false);
+
+    private void ShowHardwareInfo(bool about)
     {
         if (IsClosing) return;
         var dialog = new HardwareInfoWindow { Owner = this };
+        if (about) dialog.Tabs.SelectedIndex = 1;
 
         void RefreshInfoUpdate()
         {
@@ -720,7 +723,7 @@ public partial class MainWindow
         }
     }
 
-    private void OnGuide(object sender, RoutedEventArgs e) => OpenGuide(GuideButton);
+    private void OnGuide(object sender, RoutedEventArgs e) => OpenGuide(HelpMenu);
 
     private void OpenGuide(IInputElement? returnFocus)
     {
@@ -748,10 +751,10 @@ public partial class MainWindow
         "Usage" => UsageTab,
         "Connections" => ConnectionsTab,
         "Capture" => SnapshotModeButton,
-        "Export" => ExportButton,
+        "Export" => ExportMenuItem,
         "History" => FlightRecorderButton,
-        "Automatic" => SettingsButton,
-        "Compact" => CompactViewButton,
+        "Automatic" => SettingsMenuItem,
+        "Compact" => CompactMode ? CompactViewButton : CompactMenuItem,
         "Walkthrough" => ChartBody,
         _ => null
     };
@@ -760,6 +763,7 @@ public partial class MainWindow
     {
         if (GuideTarget(topic) is not { } target) return;
         if (target != CompactViewButton) SetCompactView(false);
+        if (target is MenuItem { Parent: MenuItem menu }) menu.IsSubmenuOpen = true;
         if (target is RadioButton { GroupName: "ActivityView" } tab)
         {
             SetActivityPanelCollapsed(false);
@@ -894,7 +898,7 @@ public partial class MainWindow
     private async Task ShowSettingsAsync((bool IsService, string Target)? captureTarget = null,
         SettingsSection? section = null)
     {
-        if (IsClosing || !SettingsButton.IsEnabled) return;
+        if (IsClosing || !SettingsMenuItem.IsEnabled) return;
         try
         {
             var dialog = new SettingsWindow(
@@ -935,7 +939,7 @@ public partial class MainWindow
             var saved = dialog.ShowDialog();
             _lastSettingsSection = dialog.Section;
             if (saved != true || dialog.Result is not { } result || IsClosing) return;
-            SettingsButton.IsEnabled = false;
+            SettingsMenuItem.IsEnabled = false;
             Processes.RankingEnabled = false;
             _settingsWriteTask = ApplyPreferencesAsync(result, dialog.ResetChartPreferencesRequested);
             await _settingsWriteTask;
@@ -956,7 +960,7 @@ public partial class MainWindow
             {
                 await RestoreNetworkMonitoringPreferenceAsync();
                 await RestoreCpuTemperatureMonitoringPreferenceAsync();
-                SettingsButton.IsEnabled = true;
+                SettingsMenuItem.IsEnabled = true;
                 Processes.RankingEnabled = true;
                 if (_hotkey is { Current: null }) ApplyShortcut();
             }
@@ -1265,8 +1269,10 @@ public partial class MainWindow
 
         if (e.Key == Key.F && activeModifiers == ModifierKeys.Control)
         {
-            if (CompactMode) SetCompactView(false);
+            var restoringFullView = CompactMode;
+            if (restoringFullView) SetCompactView(false);
             SetActivityPanelCollapsed(false);
+            if (restoringFullView) UpdateLayout();
             FocusActivitySearch();
             e.Handled = true;
             return;
@@ -1335,6 +1341,7 @@ public partial class MainWindow
         }
 
         IsClosing = true;
+        _stressTest?.Stop();
         Session.Close();
         Processes.Close();
         _snapshotCopiedTimer.Stop();

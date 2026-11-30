@@ -8,8 +8,8 @@ internal sealed partial class WindowDiagnostics
     // Keep the language workflow separate from the invariants it verifies after each save.
     private void ValidateLiveLanguageState(MonitorSample? anchor, Task? samplingTask)
     {
-        if (window.InfoButton.Content as string != Strings.Info ||
-            window.SettingsButton.Content as string != Strings.Settings ||
+        if (window.HardwareInfoMenuItem.Header as string != Strings.MenuHardwareInfo ||
+            window.SettingsMenuItem.Header as string != Strings.MenuSettings ||
             window.Processes.ProcessHistoryHeader.Text != Strings.History ||
             window.MemoryMetric.Label != Strings.Memory ||
             AutomationProperties.GetName(window.MemoryMetric.Toggle) !=

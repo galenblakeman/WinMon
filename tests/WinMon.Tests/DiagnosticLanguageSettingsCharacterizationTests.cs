@@ -120,8 +120,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 var window = fixture.Window;
                 switch (partition)
                 {
-                    case "info": window.InfoButton.Content = "owned stale info"; break;
-                    case "settings": window.SettingsButton.Content = "owned stale settings"; break;
+                    case "info": window.HardwareInfoMenuItem.Header = "owned stale info"; break;
+                    case "settings": window.SettingsMenuItem.Header = "owned stale settings"; break;
                     case "history": window.Processes.ProcessHistoryHeader.Text = "owned stale history"; break;
                     case "memory": window.MemoryMetric.Label = "owned stale memory"; break;
                     case "memory-name": AutomationProperties.SetName(window.MemoryMetric.Toggle, "owned stale memory name"); break;

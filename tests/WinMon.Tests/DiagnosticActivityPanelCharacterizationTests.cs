@@ -149,7 +149,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 case "divider": window.ChartProcessDivider.Visibility = Visibility.Visible; break;
                 case "height": window.ProcessesAreaRow.MinHeight = 100; break;
                 case "chart-space": window.ChartAreaRow.MaxHeight = 0; break;
-                case "focus": window.InfoButton.Focus(); break;
+                case "focus": window.FlightRecorderButton.Focus(); break;
                 case "name": AutomationProperties.SetName(window.ActivityPanelToggle, "owned stale activity name"); break;
             }
         };

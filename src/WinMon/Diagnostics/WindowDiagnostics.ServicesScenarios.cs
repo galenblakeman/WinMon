@@ -106,10 +106,12 @@ internal sealed partial class WindowDiagnostics
             await CaptureDiagnosticWindowAsync(fixture,
                 Path.Combine(output, $"services-pins-{theme.ToLowerInvariant()}.png"), cancellationToken);
             fixture.SetChartPanelCollapsed(false);
+            fixture.SetCompactView(true);
             fixture.OnPin(fixture, new RoutedEventArgs());
             try
             {
-                if (!fixture.Topmost || fixture.PinButton.Background != fixture.FindResource("SelectedSurface"))
+                if (!fixture.Topmost || !fixture.PinMenuItem.IsChecked ||
+                    fixture.PinButton.Background != fixture.FindResource("SelectedSurface"))
                     throw new InvalidOperationException(
                         "Always on top must show its highlighted enabled background.");
                 await CaptureDiagnosticWindowAsync(fixture,
@@ -120,7 +122,7 @@ internal sealed partial class WindowDiagnostics
                 fixture.OnPin(fixture, new RoutedEventArgs());
             }
 
-            if (fixture.Topmost || fixture.PinButton.ReadLocalValue(Control.BackgroundProperty) !=
+            if (fixture.Topmost || fixture.PinMenuItem.IsChecked || fixture.PinButton.ReadLocalValue(Control.BackgroundProperty) !=
                 DependencyProperty.UnsetValue)
                 throw new InvalidOperationException(
                     "Disabling Always on top must restore the title button's default background.");
@@ -133,6 +135,7 @@ internal sealed partial class WindowDiagnostics
             await CaptureDiagnosticWindowAsync(fixture,
                 Path.Combine(output, $"always-on-top-off-focused-{theme.ToLowerInvariant()}.png"),
                 cancellationToken);
+            fixture.SetCompactView(false);
             if (fixture.ServiceView.Rows.Items[0] is not ServiceDisplayRow target)
                 throw new InvalidOperationException("The first service row is missing.");
             var menu = fixture.ServiceView.CreateServiceMenu(target)!;

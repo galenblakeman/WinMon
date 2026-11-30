@@ -305,8 +305,8 @@ internal sealed partial class WindowDiagnostics
         }
 
         if (fixture.Processes.ProcessScroll.ScrollableHeight <= 0 ||
-            !fixture.TitleBarArea.IsAncestorOf(fixture.SettingsButton) ||
-            !fixture.TitleBarArea.IsAncestorOf(fixture.InfoButton))
+            !fixture.TitleBarArea.IsAncestorOf(fixture.MainMenu) ||
+            !fixture.FileMenu.Items.Contains(fixture.SettingsMenuItem))
             throw new InvalidOperationException(
                 "Long process lists must scroll while title-bar actions remain available at minimum size.");
         fixture.Processes.ProcessScroll.ScrollToBottom();

@@ -684,8 +684,11 @@ internal partial class FlightRecorderWindow : Window
         }
     }
 
-    private async void OnOpen(object sender, RoutedEventArgs e)
+    private async void OnOpen(object sender, RoutedEventArgs e) => await ChooseRecordingAsync();
+
+    internal async Task ChooseRecordingAsync()
     {
+        if (_fileBusy) return;
         try
         {
             var dialog = new OpenFileDialog { Title = Strings.FlightRecorderOpen, Filter = Strings.FlightRecorderFilter };

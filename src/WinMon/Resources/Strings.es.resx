@@ -1888,15 +1888,15 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="GuideExportTitle" xml:space="preserve"><value>Capturas y exportación</value></data>
   <data name="GuideExportIntro" xml:space="preserve"><value>Copie un momento grabado o guarde mediciones.</value></data>
   <data name="GuideExportStep1" xml:space="preserve"><value>En Captura, elija Copiar captura para el momento seleccionado y las filas de procesos mostradas.</value></data>
-  <data name="GuideExportStep2" xml:space="preserve"><value>En Vista completa, elija Exportar para guardar CSV. Uso abarca totales desde el inicio o restablecimiento; las demás exportaciones usan el historial conservado.</value></data>
+  <data name="GuideExportStep2" xml:space="preserve"><value>En vista completa, elija Archivo → Exportar CSV… para guardar un archivo CSV. Uso abarca totales desde el inicio o restablecimiento; las demás exportaciones usan el historial conservado.</value></data>
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>Capturas automáticas</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>Guarde informes de picos mientras está ausente.</value></data>
   <data name="GuideAutomaticStep1" xml:space="preserve"><value>En Ajustes → Capturas automáticas, active reglas, configure umbrales y duraciones y guarde.</value></data>
   <data name="GuideAutomaticStep2" xml:space="preserve"><value>Use Auto en la barra del gráfico para revisar capturas. Las reglas coincidentes guardan informes de texto locales; el tiempo de espera evita capturas repetidas.</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>Vista compacta y atajos</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>Mantenga la supervisión a mano.</value></data>
-  <data name="GuideCompactStep1" xml:space="preserve"><value>Elija Compacta en la barra de título para ver indicadores; Completa restaura el panel.</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>Use Fijar o configure el atajo para mostrar/ocultar y la vista inicial en Ajustes → General.</value></data>
+  <data name="GuideCompactStep1" xml:space="preserve"><value>Elija Ver → Vista compacta para ver los indicadores; Completa restaura el panel.</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>Use Mantener encima o configure el atajo para mostrar u ocultar y la vista inicial en Archivo → Ajustes → General.</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Pruébelo: investigar un pico de CPU</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Siga un pico desde el gráfico hasta la app responsable.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Seleccione el pico en el gráfico, abra Procesos y ordene por CPU.</value></data>
@@ -2371,4 +2371,23 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="CliTrafficDuration" xml:space="preserve"><value>Duración de la recopilación de tráfico en segundos (1–60).</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>No se pudo guardar la grabación conservada.</value></data>
   <data name="ActivitySearch" xml:space="preserve"><value>Buscar</value></data>
+  <data name="MenuFile" xml:space="preserve"><value>_Archivo</value></data>
+  <data name="MenuView" xml:space="preserve"><value>_Ver</value></data>
+  <data name="MenuTools" xml:space="preserve"><value>_Herramientas</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>A_yuda</value></data>
+  <data name="MenuHardwareInfo" xml:space="preserve"><value>Información de hardware</value></data>
+  <data name="MenuKeepOnTop" xml:space="preserve"><value>Mantener encima</value></data>
+  <data name="StressTestTitle" xml:space="preserve"><value>Prueba de estrés</value></data>
+  <data name="StressTestNote" xml:space="preserve"><value>Aplica una carga de CPU durante un tiempo fijo mientras WinMon sigue supervisando.</value></data>
+  <data name="StressTestWorkers" xml:space="preserve"><value>Hilos de CPU</value></data>
+  <data name="StressTestDuration" xml:space="preserve"><value>Duración (segundos)</value></data>
+  <data name="StressTestStart" xml:space="preserve"><value>Iniciar</value></data>
+  <data name="StressTestStop" xml:space="preserve"><value>Detener</value></data>
+  <data name="StressTestRunning" xml:space="preserve"><value>Prueba de estrés de CPU en curso.</value></data>
+  <data name="StressTestStopped" xml:space="preserve"><value>Prueba de estrés de CPU detenida.</value></data>
+  <data name="StressTestCompleted" xml:space="preserve"><value>Prueba de estrés de CPU completada.</value></data>
+  <data name="StressTestFailed" xml:space="preserve"><value>La prueba de estrés de CPU falló. Vuelve a intentarlo con menos hilos.</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Ajustes…</value></data>
+  <data name="MenuExportCsv" xml:space="preserve"><value>Exportar CSV…</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>Prueba de estrés…</value></data>
 </root>

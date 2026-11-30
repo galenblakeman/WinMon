@@ -1,0 +1,42 @@
+<Window x:Class="WinMon.Controls.StressTestWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:r="clr-namespace:WinMon.Resources"
+    Title="{Binding [StressTestTitle], Source={x:Static r:Strings.Text}}"
+    Width="440" SizeToContent="Height" ResizeMode="NoResize"
+    WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+    Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="120" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Grid.ColumnSpan="2" TextWrapping="Wrap" Margin="0,0,0,16"
+                   Text="{Binding [StressTestNote], Source={x:Static r:Strings.Text}}" />
+        <Label Grid.Row="1" Target="{Binding ElementName=Workers}" Padding="0"
+               VerticalAlignment="Center" Content="{Binding [StressTestWorkers], Source={x:Static r:Strings.Text}}" />
+        <ComboBox Grid.Row="1" Grid.Column="1" x:Name="Workers" Margin="0,0,0,6"
+                  AutomationProperties.Name="{Binding [StressTestWorkers], Source={x:Static r:Strings.Text}}" />
+        <Label Grid.Row="2" Target="{Binding ElementName=Duration}" Padding="0"
+               VerticalAlignment="Center" Content="{Binding [StressTestDuration], Source={x:Static r:Strings.Text}}" />
+        <ComboBox Grid.Row="2" Grid.Column="1" x:Name="Duration"
+                  AutomationProperties.Name="{Binding [StressTestDuration], Source={x:Static r:Strings.Text}}" />
+        <TextBlock Grid.Row="3" Grid.ColumnSpan="2" x:Name="Status" Margin="0,16,0,0"
+                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Orientation="Horizontal"
+                    HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button x:Name="StartButton" Click="OnStart"
+                    Content="{Binding [StressTestStart], Source={x:Static r:Strings.Text}}" />
+            <Button x:Name="StopButton" Click="OnStop" IsEnabled="False"
+                    Content="{Binding [StressTestStop], Source={x:Static r:Strings.Text}}" />
+            <Button Click="OnClose" Content="{Binding [Close], Source={x:Static r:Strings.Text}}" />
+        </StackPanel>
+    </Grid>
+</Window>

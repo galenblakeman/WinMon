@@ -253,3 +253,4 @@ The [visual QA record](../design-qa.md) retains dated implementation checks. Ref
 - [Helpful tooltips](HELPFUL-TOOLTIPS.md) explains Settings and activity filter choices.
 
 - [Temperature history and captures](TEMPERATURE-HISTORY.md): temperature chart, versioned persistence, minute peaks and sensor capture rules.
+- [Desktop menus and CPU stress test](DESKTOP-MENUS-AND-STRESS-TEST.md) documents the title-bar menu layout, direct History action and modeless CPU load tool.

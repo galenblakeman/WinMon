@@ -70,7 +70,7 @@ Under **Settings → Hardware sensors → Expanded metrics**, choose which fan o
 
 ## Investigate a spike
 
-Click **History** just before **Export** in the title bar to open **What just happened?**. It freezes the retained recording and selects the CPU peak, with process contributors for that moment. Choose a resource and use **Find peak**, click the timeline or step through observations with the keyboard. WinMon keeps sampling; **Refresh** loads the latest recording in the same window. History tables use theme-aware row highlights and a separate keyboard focus outline to keep selected rows readable. The Events sidebar starts collapsed on the right, giving Compare periods and Selected moment more room. Expand it using the chevron, then drag its divider to resize it. WinMon remembers its width and collapsed state.
+Click **History** in the title bar or choose **View → History** to open **What just happened?**. It freezes the retained recording and selects the CPU peak, with process contributors for that moment. Choose a resource and use **Find peak**, click the timeline or step through observations with the keyboard. WinMon keeps sampling; **Refresh** loads the latest recording in the same window. History tables use theme-aware row highlights and a separate keyboard focus outline to keep selected rows readable. The Events sidebar starts collapsed on the right, giving Compare periods and Selected moment more room. Expand it using the chevron, then drag its divider to resize it. WinMon remembers its width and collapsed state.
 
 **Compare periods** shows observed averages for three adjacent 10-second windows around the selected moment, with sample counts and the 10 processes with the largest absolute change from before to during. **Selected moment** keeps the original process readings. Missing observations remain unavailable rather than zero; network process comparisons use retained received + sent rates, and process I/O does not identify a physical disk.
 
@@ -116,7 +116,7 @@ With the hardware sensor service enabled, choose **Temperature** in the dashboar
 | **Connections** | See apps with TCP connections and UDP endpoints. The compact **Enable monitoring** banner opens **Settings → Process traffic**. Optional monitoring adds per-app receive/send rates, history and observed byte totals. |
 | **Usage** | Find which apps consumed CPU time, I/O and GPU time during the session or a recorded period ending at the selected capture, including apps that have exited. |
 | **CSV export** | Save retained resource, process, service and connection observations, or session usage totals, for analysis. Chart-range exports follow elapsed time even if the system clock changes. Separate connection and process-traffic exports preserve endpoints, owners, observed bytes, rates and coverage flags. |
-| **Hardware and help** | Open **Info** for hardware details. Open **Guide** or press **F1** to learn how to investigate a spike, find a busy app, save an incident or use other WinMon features. |
+| **Hardware and help** | Choose **Tools → Hardware Info** for hardware details or **Tools → Stress Test…** to generate a timed CPU load while watching the gauges. Choose **Help → WinMon Guide** or press **F1** for common tasks and feature walkthroughs. |
 
 [See feature examples](docs/example/README.md#investigate) · [Read the user guide](docs/USER-GUIDE.md)
 
@@ -162,7 +162,7 @@ MCP sampling starts with a live-metrics request and stops after 30 seconds witho
 
 ## Compact view and customization
 
-Select **Compact** in the title bar to keep resource readings visible in a slim window. Select **Full** to return to the dashboard. Select **Top** to keep WinMon above other windows. You can also minimize to the notification area or show and hide WinMon with a configurable shortcut (**Ctrl+Shift+M** by default).
+Choose **View → Compact view** to keep resource readings visible in a slim window. Select **Full** to return to the dashboard. **Keep on top** is available in the View menu and directly in Compact view. In Full view, the **File** menu opens saved incidents, exports CSV and opens Settings. You can also minimize to the notification area or show and hide WinMon with a configurable shortcut (**Ctrl+Shift+M** by default).
 
 ![WinMon Compact view with live CPU, memory, disk, network and GPU readings](docs/example/example_compact.png)
 

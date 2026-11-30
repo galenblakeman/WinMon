@@ -80,7 +80,7 @@ public sealed class FlightRecorderEntryCharacterizationTests
                 if (guide.IsVisible) guide.Close();
             }
         }, DispatcherPriority.ApplicationIdle);
-        _window.GuideButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        _window.GuideMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(click.Task.IsCompleted, Is.True);
         click.Task.GetAwaiter().GetResult();
 

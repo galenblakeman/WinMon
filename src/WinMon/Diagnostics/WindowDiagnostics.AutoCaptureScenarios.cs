@@ -333,11 +333,10 @@ internal sealed partial class WindowDiagnostics
     private static void VerifyHistoryTitleBarPlacement(MainWindow fixture)
     {
         var history = fixture.FlightRecorderButton;
-        var historyRight = history.TranslatePoint(new Point(history.ActualWidth, 0), fixture.TitleBarArea);
-        var exportLeft = fixture.ExportButton.TranslatePoint(new Point(), fixture.TitleBarArea);
-        if (!history.IsVisible || Math.Abs(historyRight.X - exportLeft.X) > 1.5 ||
-            Math.Abs(historyRight.Y - exportLeft.Y) > 1.5 ||
+        var historyLeft = history.TranslatePoint(new Point(), fixture.TitleBarArea).X;
+        var menuRight = fixture.MainMenu.TranslatePoint(new Point(fixture.MainMenu.ActualWidth, 0), fixture.TitleBarArea).X;
+        if (!history.IsVisible || historyLeft < menuRight ||
             !ReferenceEquals(ButtonIcon.GetData(history), ButtonIcon.History))
-            throw new InvalidOperationException("History must appear immediately before Export in the title bar with its clock icon.");
+            throw new InvalidOperationException("History must remain a separate title-bar action with its clock icon.");
     }
 }

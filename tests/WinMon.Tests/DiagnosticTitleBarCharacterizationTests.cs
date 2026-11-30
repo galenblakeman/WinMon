@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Shell;
 using NUnit.Framework;
 using WinMon.Diagnostics;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
@@ -23,32 +24,31 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(window.Session.HasLiveSample, Is.False);
     }
 
-    [TestCase("title"), TestCase("pin"), Category("Integration")]
-    public void TitleBarDiagnosticPreservesNativeTitleAndPinHitRequirements(string input)
+    [Test, Category("Integration")]
+    public void TitleBarDiagnosticPreservesNativeTitleHitRequirement()
     {
         using var fixture = new TitleBarDiagnostic(_directory);
-        if (input == "title") WindowChrome.SetIsHitTestVisibleInChrome(fixture.Window.ViewTitle, true);
-        else WindowChrome.SetIsHitTestVisibleInChrome(fixture.Window.PinButton, false);
-        fixture.Reject("The title must drag the window, while Pin must receive client input.");
+        WindowChrome.SetIsHitTestVisibleInChrome(fixture.Window.ViewTitle, true);
+        fixture.Reject("The title must drag the window.");
     }
 
-    [TestCase("info"), TestCase("guide"), TestCase("settings"), TestCase("export"), Category("Integration")]
+    [TestCase("file"), TestCase("view"), TestCase("tools"), TestCase("help"), TestCase("history"), Category("Integration")]
     public void TitleBarDiagnosticPreservesClientInputForEveryTitleAction(string name)
     {
         using var fixture = new TitleBarDiagnostic(_directory);
         var action = fixture.Action(name);
         WindowChrome.SetIsHitTestVisibleInChrome(action, false);
-        fixture.Reject($"{action.Content} must receive client input in the title bar.");
+        fixture.Reject($"{Label(action)} must receive client input in the title bar.");
     }
 
-    [TestCase("info"), TestCase("guide"), TestCase("settings"), TestCase("export"), Category("Integration")]
+    [TestCase("file"), TestCase("view"), TestCase("tools"), TestCase("help"), TestCase("history"), Category("Integration")]
     public void TitleBarDiagnosticRejectsActionsOutsideTheTitleBar(string name)
     {
         using var fixture = new TitleBarDiagnostic(_directory);
         var action = fixture.Action(name);
         fixture.MoveToProcessToolbar(action);
         Assert.That(fixture.Window.TitleBarArea.IsAncestorOf(action), Is.False);
-        fixture.Reject($"{action.Content} must receive client input in the title bar.");
+        fixture.Reject($"{Label(action)} must receive client input in the title bar.");
     }
 
     [TestCase("top", -0.001, true), TestCase("top", 0, false), TestCase("top", 0.001, false)]
@@ -60,7 +60,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new TitleBarDiagnostic(_directory);
         var window = fixture.Window;
-        var action = edge == "right" ? window.ExportButton : window.InfoButton;
+        Control action = edge == "right" ? window.FlightRecorderButton : window.FileMenu;
         if (edge is "top" or "bottom")
         {
             action.Height = 28;
@@ -86,35 +86,35 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var actual = edge switch { "top" => bounds.Top, "bottom" => bounds.Bottom - window.TitleBarArea.ActualHeight,
             "right" => bounds.Right - window.TitleBarArea.ActualWidth, _ => action.ActualHeight };
         Assert.That(actual, Is.EqualTo(value).Within(1e-8));
-        fixture.Verify(rejected, $"{action.Content} does not fit fully inside the title bar.");
+        fixture.Verify(rejected, $"{Label(action)} does not fit fully inside the title bar.");
     }
 
     [TestCase(-0.001, true), TestCase(0, false), TestCase(0.001, false)]
     [TestCase(15.999, false), TestCase(16, false), TestCase(16.001, true), Category("Integration")]
-    public void TitleBarDiagnosticPreservesTheVersionToInfoGap(double gap, bool rejected)
+    public void TitleBarDiagnosticPreservesTheVersionToFileGap(double gap, bool rejected)
     {
         using var fixture = new TitleBarDiagnostic(_directory);
         var window = fixture.Window;
         var titleRight = fixture.Bounds(window.ViewTitle).Right;
-        var shift = titleRight + gap - fixture.Bounds(window.InfoButton).Left;
-        foreach (var action in new[] { window.InfoButton, window.GuideButton, window.SettingsButton, window.ExportButton })
+        var shift = titleRight + gap - fixture.Bounds(window.FileMenu).Left;
+        foreach (var action in new[] { window.FileMenu, window.ViewMenu, window.ToolsMenu, window.HelpMenu })
             action.RenderTransform = new TranslateTransform(shift, 0);
         fixture.Layout();
-        Assert.That(fixture.Bounds(window.InfoButton).Left - titleRight, Is.EqualTo(gap).Within(1e-8));
-        fixture.Verify(rejected, "Info, Guide and Settings must follow the version in the title bar.");
+        Assert.That(fixture.Bounds(window.FileMenu).Left - titleRight, Is.EqualTo(gap).Within(1e-8));
+        fixture.Verify(rejected, "File must follow the version in the title bar.");
     }
 
-    [TestCase(-0.001, true), TestCase(0, false), TestCase(0.001, false), Category("Integration")]
-    public void TitleBarDiagnosticPreservesExactSettingsContact(double gap, bool rejected)
+    [TestCase(-0.6, true), TestCase(-0.5, false), TestCase(0, false), Category("Integration")]
+    public void TitleBarDiagnosticDetectsOverlappingMenuHeaders(double gap, bool rejected)
     {
         using var fixture = new TitleBarDiagnostic(_directory);
         var window = fixture.Window;
-        window.SettingsButton.RenderTransform = new TranslateTransform(
-            fixture.Bounds(window.GuideButton).Right + gap - fixture.Bounds(window.SettingsButton).Left, 0);
+        window.ToolsMenu.RenderTransform = new TranslateTransform(
+            fixture.Bounds(window.ViewMenu).Right + gap - fixture.Bounds(window.ToolsMenu).Left, 0);
         fixture.Layout();
-        Assert.That(fixture.Bounds(window.SettingsButton).Left - fixture.Bounds(window.GuideButton).Right,
+        Assert.That(fixture.Bounds(window.ToolsMenu).Left - fixture.Bounds(window.ViewMenu).Right,
             Is.EqualTo(gap).Within(1e-8));
-        fixture.Verify(rejected, "Info, Guide and Settings must follow the version in the title bar.");
+        fixture.Verify(rejected, $"ToolsMenu overlaps another title-bar action in {Strings.Culture?.Name ?? "en"}.");
     }
 
     [TestCase("range"), TestCase("mode"), Category("Integration")]
@@ -164,6 +164,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             : "Native Minimize, Maximize and Close caption buttons must remain available.");
     }
 
+    private static object Label(Control action) => action is MenuItem item ? item.Header : ((Button)action).Content;
+
     private sealed class TitleBarDiagnostic : IDisposable
     {
         private readonly MetricCaptureDiagnostic _fixture;
@@ -183,12 +185,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             catch { _fixture.Dispose(); throw; }
         }
 
-        internal Button Action(string name) => name switch
+        internal Control Action(string name) => name switch
         {
-            "info" => Window.InfoButton,
-            "guide" => Window.GuideButton,
-            "settings" => Window.SettingsButton,
-            "export" => Window.ExportButton,
+            "file" => Window.FileMenu,
+            "view" => Window.ViewMenu,
+            "tools" => Window.ToolsMenu,
+            "help" => Window.HelpMenu,
+            "history" => Window.FlightRecorderButton,
             _ => throw new ArgumentOutOfRangeException(nameof(name))
         };
         internal void Layout() => Window.UpdateLayout();
@@ -196,7 +199,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             .TransformBounds(new Rect(element.RenderSize));
         internal void MoveToProcessToolbar(FrameworkElement element)
         {
-            ((Panel)element.Parent).Children.Remove(element);
+            if (element.Parent is Menu menu) menu.Items.Remove(element);
+            else ((Panel)element.Parent).Children.Remove(element);
             Grid.SetRow(element, 1);
             Grid.SetColumn(element, 0);
             element.VerticalAlignment = VerticalAlignment.Center;

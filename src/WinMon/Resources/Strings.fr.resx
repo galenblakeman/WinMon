@@ -1888,15 +1888,15 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="GuideExportTitle" xml:space="preserve"><value>Captures et exportation</value></data>
   <data name="GuideExportIntro" xml:space="preserve"><value>Copiez un instant enregistré ou sauvegardez des mesures.</value></data>
   <data name="GuideExportStep1" xml:space="preserve"><value>En mode Capture, choisissez Copier la capture pour l’instant sélectionné et les lignes de processus affichées.</value></data>
-  <data name="GuideExportStep2" xml:space="preserve"><value>En Vue complète, choisissez Exporter pour enregistrer un CSV. Utilisation couvre les totaux depuis le démarrage ou la réinitialisation ; les autres exports utilisent l’historique conservé.</value></data>
+  <data name="GuideExportStep2" xml:space="preserve"><value>En vue complète, choisissez Fichier → Exporter en CSV… pour enregistrer un fichier CSV. Utilisation couvre les totaux depuis le démarrage ou la réinitialisation ; les autres exports utilisent l’historique conservé.</value></data>
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>Captures automatiques</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>Enregistrez les pics pendant votre absence.</value></data>
   <data name="GuideAutomaticStep1" xml:space="preserve"><value>Dans Paramètres → Captures automatiques, activez les règles, réglez les seuils et durées, puis enregistrez.</value></data>
   <data name="GuideAutomaticStep2" xml:space="preserve"><value>Utilisez Auto dans la barre du graphique pour consulter les captures. Les règles déclenchées sauvegardent des rapports texte locaux ; le délai évite les captures répétées.</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>Vue compacte et raccourcis</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>Gardez la surveillance à portée de main.</value></data>
-  <data name="GuideCompactStep1" xml:space="preserve"><value>Choisissez Compacte dans la barre de titre pour les jauges ; Complète rétablit le tableau de bord.</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>Utilisez Épingler ou configurez le raccourci afficher/masquer et la vue au démarrage dans Paramètres → Général.</value></data>
+  <data name="GuideCompactStep1" xml:space="preserve"><value>Choisissez Affichage → Vue compacte pour les jauges ; Complète rétablit le tableau de bord.</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>Utilisez Toujours au premier plan ou configurez le raccourci afficher/masquer et la vue au démarrage dans Fichier → Paramètres → Général.</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>À essayer : examiner un pic CPU</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Remontez du pic dans le graphique à l’app concernée.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Sélectionnez le pic dans le graphique, ouvrez Processus et triez par CPU.</value></data>
@@ -2371,4 +2371,23 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="CliTrafficDuration" xml:space="preserve"><value>Durée de collecte du trafic en secondes (1–60).</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Impossible de sauvegarder la session.</value></data>
   <data name="ActivitySearch" xml:space="preserve"><value>Rechercher</value></data>
+  <data name="MenuFile" xml:space="preserve"><value>_Fichier</value></data>
+  <data name="MenuView" xml:space="preserve"><value>_Affichage</value></data>
+  <data name="MenuTools" xml:space="preserve"><value>_Outils</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>Aid_e</value></data>
+  <data name="MenuHardwareInfo" xml:space="preserve"><value>Informations matérielles</value></data>
+  <data name="MenuKeepOnTop" xml:space="preserve"><value>Toujours au premier plan</value></data>
+  <data name="StressTestTitle" xml:space="preserve"><value>Test de charge</value></data>
+  <data name="StressTestNote" xml:space="preserve"><value>Applique une charge au processeur pendant une durée définie tandis que WinMon poursuit la surveillance.</value></data>
+  <data name="StressTestWorkers" xml:space="preserve"><value>Threads du processeur</value></data>
+  <data name="StressTestDuration" xml:space="preserve"><value>Durée (secondes)</value></data>
+  <data name="StressTestStart" xml:space="preserve"><value>Démarrer</value></data>
+  <data name="StressTestStop" xml:space="preserve"><value>Arrêter</value></data>
+  <data name="StressTestRunning" xml:space="preserve"><value>Test de charge du processeur en cours.</value></data>
+  <data name="StressTestStopped" xml:space="preserve"><value>Test de charge du processeur arrêté.</value></data>
+  <data name="StressTestCompleted" xml:space="preserve"><value>Test de charge du processeur terminé.</value></data>
+  <data name="StressTestFailed" xml:space="preserve"><value>Le test de charge a échoué. Réessayez avec moins de threads.</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Paramètres…</value></data>
+  <data name="MenuExportCsv" xml:space="preserve"><value>Exporter en CSV…</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>Test de charge…</value></data>
 </root>

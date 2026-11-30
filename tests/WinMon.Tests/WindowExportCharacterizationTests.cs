@@ -70,7 +70,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             watch = ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(Watch));
             timeout.Start();
             SynchronizationContext.SetSynchronizationContext(context);
-            ui.Window.ExportButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ui.Window.ExportMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             SynchronizationContext.SetSynchronizationContext(previous);
             FinishWindowCheck(context.Completion.Task);
             FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);

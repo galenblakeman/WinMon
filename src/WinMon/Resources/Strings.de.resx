@@ -1888,15 +1888,15 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="GuideExportTitle" xml:space="preserve"><value>Aufnahmen und Export</value></data>
   <data name="GuideExportIntro" xml:space="preserve"><value>Kopieren Sie einen aufgezeichneten Zeitpunkt oder speichern Sie Messwerte.</value></data>
   <data name="GuideExportStep1" xml:space="preserve"><value>Wählen Sie in Aufnahme die Aktion Aufnahme kopieren für den gewählten Zeitpunkt und die angezeigten Prozesszeilen.</value></data>
-  <data name="GuideExportStep2" xml:space="preserve"><value>Wählen Sie in der Vollansicht Export für CSV. Nutzung umfasst Summen seit Start oder Zurücksetzen; andere Exporte verwenden gespeicherten Verlauf.</value></data>
+  <data name="GuideExportStep2" xml:space="preserve"><value>Wählen Sie in der Vollansicht Datei → CSV exportieren…, um eine CSV-Datei zu speichern. Nutzung umfasst Summen seit Start oder Zurücksetzen; andere Exporte verwenden gespeicherten Verlauf.</value></data>
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>Automatische Aufnahmen</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>Speichern Sie Spitzenberichte auch bei Abwesenheit.</value></data>
   <data name="GuideAutomaticStep1" xml:space="preserve"><value>Aktivieren Sie unter Einstellungen → Automatische Aufnahmen Regeln, legen Sie Schwellenwerte und Dauer fest und speichern Sie.</value></data>
   <data name="GuideAutomaticStep2" xml:space="preserve"><value>Prüfen Sie Aufnahmen über Auto in der Diagrammleiste. Passende Regeln speichern lokale Textberichte; die Abklingzeit verhindert wiederholte Aufnahmen.</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>Kompaktansicht und Tastenkürzel</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>Halten Sie die Überwachung griffbereit.</value></data>
-  <data name="GuideCompactStep1" xml:space="preserve"><value>Wählen Sie Kompakt in der Titelleiste für Anzeigen; Voll stellt das Dashboard wieder her.</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>Nutzen Sie Vorne oder legen Sie Tastenkürzel zum Ein-/Ausblenden und Startansicht unter Einstellungen → Allgemein fest.</value></data>
+  <data name="GuideCompactStep1" xml:space="preserve"><value>Wählen Sie Ansicht → Kompaktansicht für Anzeigen; Voll stellt das Dashboard wieder her.</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>Nutzen Sie Im Vordergrund oder legen Sie Tastenkürzel zum Ein-/Ausblenden und Startansicht unter Datei → Einstellungen → Allgemein fest.</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Ausprobieren: CPU-Spitze untersuchen</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Verfolgen Sie eine Spitze vom Diagramm bis zur verursachenden App.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Wählen Sie die Spitze im Diagramm, öffnen Sie Prozesse und sortieren Sie nach CPU.</value></data>
@@ -2371,4 +2371,23 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="CliTrafficDuration" xml:space="preserve"><value>Dauer der Datenverkehrserfassung in Sekunden (1–60).</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Die Verlaufsaufzeichnung konnte nicht gespeichert werden.</value></data>
   <data name="ActivitySearch" xml:space="preserve"><value>Suchen</value></data>
+  <data name="MenuFile" xml:space="preserve"><value>_Datei</value></data>
+  <data name="MenuView" xml:space="preserve"><value>_Ansicht</value></data>
+  <data name="MenuTools" xml:space="preserve"><value>_Werkzeuge</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>_Hilfe</value></data>
+  <data name="MenuHardwareInfo" xml:space="preserve"><value>Hardwareinformationen</value></data>
+  <data name="MenuKeepOnTop" xml:space="preserve"><value>Im Vordergrund</value></data>
+  <data name="StressTestTitle" xml:space="preserve"><value>Stresstest</value></data>
+  <data name="StressTestNote" xml:space="preserve"><value>Belastet die CPU für eine feste Dauer, während WinMon die Überwachung fortsetzt.</value></data>
+  <data name="StressTestWorkers" xml:space="preserve"><value>CPU-Worker</value></data>
+  <data name="StressTestDuration" xml:space="preserve"><value>Dauer (Sekunden)</value></data>
+  <data name="StressTestStart" xml:space="preserve"><value>Starten</value></data>
+  <data name="StressTestStop" xml:space="preserve"><value>Stoppen</value></data>
+  <data name="StressTestRunning" xml:space="preserve"><value>CPU-Stresstest läuft.</value></data>
+  <data name="StressTestStopped" xml:space="preserve"><value>CPU-Stresstest gestoppt.</value></data>
+  <data name="StressTestCompleted" xml:space="preserve"><value>CPU-Stresstest abgeschlossen.</value></data>
+  <data name="StressTestFailed" xml:space="preserve"><value>Der CPU-Stresstest ist fehlgeschlagen. Versuchen Sie es mit weniger Workern.</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Einstellungen…</value></data>
+  <data name="MenuExportCsv" xml:space="preserve"><value>CSV exportieren…</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>Stresstest…</value></data>
 </root>

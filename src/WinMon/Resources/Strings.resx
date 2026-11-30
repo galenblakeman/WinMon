@@ -1909,15 +1909,15 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GuideExportTitle" xml:space="preserve"><value>Captures and export</value></data>
   <data name="GuideExportIntro" xml:space="preserve"><value>Copy a recorded moment or save measurements.</value></data>
   <data name="GuideExportStep1" xml:space="preserve"><value>In Capture, choose Copy capture for the selected moment and displayed process rows.</value></data>
-  <data name="GuideExportStep2" xml:space="preserve"><value>In Full view, choose Export to save CSV. Usage covers totals since startup or reset; other exports use retained history.</value></data>
+  <data name="GuideExportStep2" xml:space="preserve"><value>In Full view, choose File → Export CSV… to save a CSV file. Usage covers totals since startup or reset; other exports use retained history.</value></data>
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>Automatic captures</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>Save a spike report while you are away.</value></data>
   <data name="GuideAutomaticStep1" xml:space="preserve"><value>In Settings → Automatic captures, enable rules and set thresholds and durations, then save.</value></data>
   <data name="GuideAutomaticStep2" xml:space="preserve"><value>Use Auto on the chart toolbar to review captures. Matching rules save local text reports; cooldown prevents repeated captures.</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>Compact view and shortcuts</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>Keep monitoring within reach.</value></data>
-  <data name="GuideCompactStep1" xml:space="preserve"><value>Choose Compact in the title bar for gauges; choose Full to restore the dashboard.</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>Use Top or configure the show/hide shortcut and Startup view in Settings → General.</value></data>
+  <data name="GuideCompactStep1" xml:space="preserve"><value>Choose View → Compact view for gauges; choose Full to restore the dashboard.</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>Use Keep on top or configure the show/hide shortcut and Startup view in File → Settings → General.</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Try it: investigate a CPU spike</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Follow a spike from the chart to the app behind it.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Select the spike on the chart, then open Processes and sort by CPU.</value></data>
@@ -2396,4 +2396,23 @@ Restoring throttling also failed: {1}</value></data>
   <data name="CliTrafficDuration" xml:space="preserve"><value>Traffic collection duration in seconds (1–60).</value></data>
   <data name="CliRecordingSaveFailed" xml:space="preserve"><value>Could not save the retained recording.</value></data>
   <data name="ActivitySearch" xml:space="preserve"><value>Search</value></data>
+  <data name="MenuFile" xml:space="preserve"><value>_File</value></data>
+  <data name="MenuView" xml:space="preserve"><value>_View</value></data>
+  <data name="MenuTools" xml:space="preserve"><value>_Tools</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>_Help</value></data>
+  <data name="MenuHardwareInfo" xml:space="preserve"><value>Hardware Info</value></data>
+  <data name="MenuKeepOnTop" xml:space="preserve"><value>Keep on top</value></data>
+  <data name="StressTestTitle" xml:space="preserve"><value>Stress Test</value></data>
+  <data name="StressTestNote" xml:space="preserve"><value>Apply a CPU load for a fixed duration while WinMon continues monitoring.</value></data>
+  <data name="StressTestWorkers" xml:space="preserve"><value>CPU workers</value></data>
+  <data name="StressTestDuration" xml:space="preserve"><value>Duration (seconds)</value></data>
+  <data name="StressTestStart" xml:space="preserve"><value>Start</value></data>
+  <data name="StressTestStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="StressTestRunning" xml:space="preserve"><value>CPU stress test running.</value></data>
+  <data name="StressTestStopped" xml:space="preserve"><value>CPU stress test stopped.</value></data>
+  <data name="StressTestCompleted" xml:space="preserve"><value>CPU stress test completed.</value></data>
+  <data name="StressTestFailed" xml:space="preserve"><value>The CPU stress test failed. Try again with fewer workers.</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Settings…</value></data>
+  <data name="MenuExportCsv" xml:space="preserve"><value>Export CSV…</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>Stress Test…</value></data>
 </root>

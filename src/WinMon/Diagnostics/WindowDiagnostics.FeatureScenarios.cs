@@ -4,6 +4,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using WinMon.Controls;
@@ -21,6 +23,43 @@ namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
+    private async Task CaptureTitleMenuAsync(string output, CancellationToken cancellationToken)
+    {
+        if (!window.FileMenu.Items.Contains(window.SettingsMenuItem) ||
+            !window.ToolsMenu.Items.Contains(window.HardwareInfoMenuItem) ||
+            !window.ToolsMenu.Items.Contains(window.StressTestMenuItem))
+            throw new InvalidOperationException("The File and Tools menus do not expose their expected commands.");
+
+        var tools = window.ToolsMenu;
+        var expand = (IExpandCollapseProvider)new MenuItemAutomationPeer(tools).GetPattern(PatternInterface.ExpandCollapse);
+        expand.Expand();
+        try
+        {
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
+            if (tools.Template.FindName("PART_Popup", tools) is not Popup { IsOpen: true, Child: FrameworkElement popup } ||
+                !window.StressTestMenuItem.IsVisible)
+                throw new InvalidOperationException("The Tools submenu did not become visible.");
+            await CaptureGalleryVisualAsync(popup, Path.Combine(output, "tools-menu.png"), 1, cancellationToken);
+        }
+        finally { expand.Collapse(); }
+
+        window.StressTestMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        var test = window.OwnedWindows.OfType<StressTestWindow>().Single();
+        try
+        {
+            await CaptureGalleryWindowAsync(test, Path.Combine(output, "stress-test.png"), cancellationToken);
+            test.StartButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            if (!test.StopButton.IsEnabled || test.StartButton.IsEnabled || test.Status.Text != Strings.StressTestRunning)
+                throw new InvalidOperationException("Starting the CPU stress test did not expose its running state.");
+            test.StopButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            while (!test.StartButton.IsEnabled)
+                await Task.Delay(20, cancellationToken);
+            if (test.StopButton.IsEnabled || test.Status.Text != Strings.StressTestStopped)
+                throw new InvalidOperationException("Stopping the CPU stress test did not restore its controls.");
+        }
+        finally { test.Close(); }
+    }
+
     private async Task CaptureFeatureTabHelpAsync(string output, CancellationToken cancellationToken)
     {
         foreach (var (tab, help, name) in new[]
@@ -69,7 +108,6 @@ internal sealed partial class WindowDiagnostics
                 window.UpdateCompactButton();
                 window.UpdateLayout();
                 ValidateTitleBarChrome();
-                ValidateLocalizedTitleBarActions(language.Name);
             }
         }
         finally
@@ -84,15 +122,14 @@ internal sealed partial class WindowDiagnostics
     private void ValidateLocalizedTitleBarActions(string language)
     {
         var right = 0.0;
-        foreach (var action in new[]
+        foreach (var action in new Control[]
                  {
-                     window.InfoButton, window.GuideButton, window.SettingsButton, window.FlightRecorderButton,
-                     window.ExportButton, window.CompactViewButton, window.PinButton
+                     window.FileMenu, window.ViewMenu, window.ToolsMenu, window.HelpMenu, window.FlightRecorderButton
                  })
         {
             var bounds = action.TransformToAncestor(window.TitleBarArea).TransformBounds(new Rect(action.RenderSize));
             if (bounds.Left < right - 0.5 || bounds.Right > window.TitleBarArea.ActualWidth + 0.5)
-                throw new InvalidOperationException($"{action.Content} overlaps another title-bar action in {language}.");
+                throw new InvalidOperationException($"{action.Name} overlaps another title-bar action in {language}.");
             right = bounds.Right;
         }
     }

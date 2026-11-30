@@ -53,6 +53,7 @@ public partial class MainWindow
     private void OnToggleCompactView(object sender, RoutedEventArgs e)
     {
         SetCompactView(!CompactMode);
+        if (!CompactMode) ViewMenu.Focus();
     }
 
     internal void SetCompactView(bool compact)
@@ -71,8 +72,9 @@ public partial class MainWindow
         FullView.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         CompactStrip.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
         CompactStatus.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-        InfoButton.Visibility = GuideButton.Visibility = SettingsButton.Visibility = FlightRecorderButton.Visibility = ExportButton.Visibility =
+        MainMenu.Visibility = FlightRecorderButton.Visibility =
             compact ? Visibility.Collapsed : Visibility.Visible;
+        CompactViewButton.Visibility = PinButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
         VersionRun.Text = compact ? "" : $" {AppInfo.Version}";
         if (compact) SizeCompactWindow();
         else
@@ -85,7 +87,7 @@ public partial class MainWindow
         UpdateCompactButton();
         RefreshPresentation();
         EnsureVisible();
-        CompactViewButton.Focus();
+        if (compact) CompactViewButton.Focus();
     }
 
     private void SizeCompactWindow()
