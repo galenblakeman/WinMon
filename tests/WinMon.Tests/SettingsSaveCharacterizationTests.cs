@@ -312,7 +312,7 @@ public sealed partial class SettingsSaveCharacterizationTests
             window.KeepResourceTrendsCheckBox.IsChecked = value;
             if (UpdatePolicy.GitHubUpdatesEnabled)
                 Check(window, SettingsSection.Updates, Strings.AutomaticallyCheckForUpdates).IsChecked = value;
-            window.AutoCapture.EnabledSwitch.IsChecked = value;
+            window.AutoCapture.EnabledCheckBox.IsChecked = value;
             window.AutoCapture.ReportOptions.Children.OfType<CheckBox>().Single().IsChecked = value;
             await window.SaveAsync();
         }), Is.True);

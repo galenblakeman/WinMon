@@ -245,7 +245,7 @@ public sealed class AutoCaptureReadCharacterizationTests
     public void DisabledCaptureAndDisabledRuleStillValidateNumbersAndLeaveTextUnchanged()
     {
         var section = Section(CaptureMetric.Cpu);
-        section.EnabledSwitch.IsChecked = false;
+        section.EnabledCheckBox.IsChecked = false;
         RuleSwitch(section, 1).IsChecked = false;
         var threshold = Field(section, 1, 1);
         var seconds = Field(section, 1, 3);
@@ -259,7 +259,7 @@ public sealed class AutoCaptureReadCharacterizationTests
         Cooldown(section).Text = "0";
         AssertRejected(section, Cooldown(section), Strings.AutoCaptureInvalidCooldown);
         Cooldown(section).Text = "1";
-        section.EnabledSwitch.IsChecked = null;
+        section.EnabledCheckBox.IsChecked = null;
         Assert.That(ReadValid(section).Enabled, Is.False);
     }
 
@@ -350,7 +350,7 @@ public sealed class AutoCaptureReadCharacterizationTests
     {
         var preferences = new AutoCapturePreferences { Enabled = !enabled, Notify = !notify, Rules = [] };
         var section = new AutoCaptureSection(preferences, DefaultFolder, "C:", null);
-        section.EnabledSwitch.IsChecked = enabled;
+        section.EnabledCheckBox.IsChecked = enabled;
         section.ReportOptions.Children.OfType<CheckBox>().Single().IsChecked = notify;
         var result = ReadValid(section);
         Assert.Multiple(() =>

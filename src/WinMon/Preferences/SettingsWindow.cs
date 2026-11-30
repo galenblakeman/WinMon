@@ -1159,7 +1159,7 @@ public sealed partial class SettingsWindow : Window
 
     private StackPanel CreateCapturePage()
     {
-        var page = Page(Strings.AutoCaptureHeading, AutoCapture.EnabledSwitch);
+        var page = Page(Strings.AutoCaptureHeading);
         page.Children.Add(AutoCapture);
         return page;
     }
@@ -1243,22 +1243,17 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
-    /// <summary>A section page: its title, with an optional control such as a switch at the right.</summary>
-    private static StackPanel Page(string title, FrameworkElement? headerControl = null)
+    private static StackPanel Page(string title)
     {
         var page = new StackPanel { Margin = new Thickness(26, 18, 26, 18) };
-        var header = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 8) };
-        if (headerControl is not null)
+        var heading = new TextBlock
         {
-            DockPanel.SetDock(headerControl, Dock.Right);
-            header.Children.Add(headerControl);
-        }
-
-        var heading = new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+            Text = title, FontSize = 20, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
         heading.SetResourceReference(TextBlock.ForegroundProperty, "Text");
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
-        header.Children.Add(heading);
-        page.Children.Add(header);
+        page.Children.Add(heading);
         return page;
     }
 

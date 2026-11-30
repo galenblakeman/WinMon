@@ -313,3 +313,4 @@ Steps 1 to 3 are a useful release on their own: reports on disk with no chart ch
 - Shutdown reliability (November 7, 2026): report writes are tracked until they finish, and ordinary close and update restart wait for them alongside exports and dumps. The capture smoke holds a report write pending and checks that the window closes only after it completes. This follows the existing shutdown pattern; there is no write timeout, so a stalled destination can delay exit.
 
 - The Built-in triggers table draws over the Settings page background and retains its border.
+- The enable checkbox sits below the introduction and above the rule tabs, matching the placement in Hardware sensors and Process traffic. The sidebar shows On or Off as the checkbox changes.

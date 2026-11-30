@@ -16,8 +16,7 @@ using Path = System.IO.Path;
 namespace WinMon.Preferences;
 
 /// <summary>
-/// The Settings page for automatic captures. Its on/off switch,
-/// <see cref="EnabledSwitch"/>, sits in the page header, outside this panel.
+/// The Settings page for automatic captures.
 /// </summary>
 internal sealed partial class AutoCaptureSection : UserControl
 {
@@ -41,13 +40,9 @@ internal sealed partial class AutoCaptureSection : UserControl
         InitializeComponent();
         InitializeTargetRules(preferences.Rules);
         _defaultFolder = defaultFolder;
-        EnabledSwitch = new CheckBox { IsChecked = preferences.Enabled, VerticalAlignment = VerticalAlignment.Center };
-        EnabledSwitch.SetResourceReference(StyleProperty, "SettingsSwitch");
-        AutomationProperties.SetName(EnabledSwitch, Strings.AutoCaptureEnable);
-        EnabledSwitch.ToolTip = Strings.AutoCaptureEnable;
-        EnabledSwitch.Checked += (_, _) => OnEnabledChanged();
-        EnabledSwitch.Unchecked += (_, _) => OnEnabledChanged();
-        OnEnabledChanged();
+        EnabledCheckBox.IsChecked = preferences.Enabled;
+        EnabledCheckBox.Checked += (_, _) => EnabledChanged?.Invoke(true);
+        EnabledCheckBox.Unchecked += (_, _) => EnabledChanged?.Invoke(false);
 
         var table = new Grid();
         table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -159,13 +154,10 @@ internal sealed partial class AutoCaptureSection : UserControl
         }
     }
 
-    /// <summary>The page's on/off switch, placed in its header by the Settings window.</summary>
-    internal CheckBox EnabledSwitch { get; }
-
-    /// <summary>Raised when the switch changes, so the sidebar can show On or Off.</summary>
+    /// <summary>Raised when the checkbox changes, so the sidebar can show On or Off.</summary>
     internal event Action<bool>? EnabledChanged;
 
-    internal bool IsOn => EnabledSwitch.IsChecked == true;
+    internal bool IsOn => EnabledCheckBox.IsChecked == true;
 
     internal string Folder => _folder.Text.Trim();
 
@@ -173,12 +165,6 @@ internal sealed partial class AutoCaptureSection : UserControl
     {
         CaptureTabs.SelectedItem = ReportTab;
         return _folder;
-    }
-
-    private void OnEnabledChanged()
-    {
-        EnabledSwitch.Content = IsOn ? Strings.SettingsOn : Strings.SettingsOff;
-        EnabledChanged?.Invoke(IsOn);
     }
 
     /// <summary>Follow the drive selectors: label the disk rules and disable the second-disk rule without one.</summary>

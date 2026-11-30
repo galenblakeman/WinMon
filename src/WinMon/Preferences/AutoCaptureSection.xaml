@@ -16,8 +16,11 @@
     </UserControl.Resources>
     <StackPanel>
         <TextBlock Text="{x:Static r:Strings.CaptureSettingsIntro}" Foreground="{DynamicResource Muted}"
-                   FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                   FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12" />
+        <CheckBox x:Name="EnabledCheckBox" Content="{x:Static r:Strings.AutoCaptureEnable}"
+                  Foreground="{DynamicResource Text}" Margin="0,2,0,2" />
         <TabControl x:Name="CaptureTabs" Style="{StaticResource SettingsTabs}" SelectedIndex="0"
+                    Margin="0,6,0,0"
                     AutomationProperties.Name="{x:Static r:Strings.AutoCaptureHeading}">
             <TabItem x:Name="BuiltInTab" Header="{x:Static r:Strings.CaptureBuiltInTab}">
                 <ContentControl x:Name="BuiltInHost" Focusable="False" />

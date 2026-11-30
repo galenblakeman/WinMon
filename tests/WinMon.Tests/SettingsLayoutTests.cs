@@ -689,20 +689,25 @@ public sealed class SettingsLayoutTests
     }
 
     [Test]
-    public void CaptureSwitch_ShowsItsStateAndIsWhatSaveReads()
+    public void CaptureEnableCheckBox_FollowsIntroAndControlsSavedPreference()
     {
         var window = Settings(new MonitorPreferences());
         try
         {
             var section = window.AutoCapture;
-            var off = (section.EnabledSwitch.Content, section.Read(out _, out _)!.Enabled);
-            section.EnabledSwitch.IsChecked = true;
-            var on = (section.EnabledSwitch.Content, section.Read(out _, out _)!.Enabled);
+            var page = (StackPanel)section.Content;
+            var off = section.Read(out _, out _)!.Enabled;
+            section.EnabledCheckBox.IsChecked = true;
+            var on = section.Read(out _, out _)!.Enabled;
 
             Assert.Multiple(() =>
             {
-                Assert.That(off, Is.EqualTo((Strings.SettingsOff, false)));
-                Assert.That(on, Is.EqualTo((Strings.SettingsOn, true)));
+                Assert.That(((TextBlock)page.Children[0]).Text, Is.EqualTo(Strings.CaptureSettingsIntro));
+                Assert.That(page.Children[1], Is.SameAs(section.EnabledCheckBox));
+                Assert.That(page.Children[2], Is.SameAs(section.CaptureTabs));
+                Assert.That(section.EnabledCheckBox.Content, Is.EqualTo(Strings.AutoCaptureEnable));
+                Assert.That(off, Is.False);
+                Assert.That(on, Is.True);
             });
         }
         finally
