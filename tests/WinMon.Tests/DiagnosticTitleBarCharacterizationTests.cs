@@ -70,6 +70,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             window.TitleBarArea.Width = 600;
             window.TitleBarArea.HorizontalAlignment = HorizontalAlignment.Left;
+            // The shifted Help header crosses the drag filler; keep the menu above it so only containment is tested.
+            Panel.SetZIndex(window.MainMenu, 1);
             fixture.Layout();
         }
         var before = fixture.Bounds(action);

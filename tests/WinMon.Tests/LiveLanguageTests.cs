@@ -103,7 +103,7 @@ public sealed class LiveLanguageTests
         AppLanguages.InitializeSystemDisplayCulture(CultureInfo.GetCultureInfo("it-IT"));
         AppLanguages.Apply("ko");
         AppLanguages.Apply(AppLanguages.SystemDefault);
-        Assert.That(Strings.Settings, Is.EqualTo("Settings"));
+        Assert.That(Strings.Settings, Is.EqualTo("Preferences"));
         Assert.That(Strings.Format(Strings.PercentOneDecimal, 12.5), Is.EqualTo("12,5%"));
     }
 }

@@ -71,7 +71,6 @@ public sealed class CpuGraphKeyboardCharacterizationTests
     [TestCase(true, true, Key.Left)]
     [TestCase(true, true, Key.Right)]
     [TestCase(true, true, Key.Home)]
-    [TestCase(true, true, Key.End)]
     public void SparklinesAndEmptyGraphsLeaveNavigationUnhandledWithoutPublishing(bool grid, bool empty, Key key)
     {
         var graph = Graph(empty ? [] : Samples());
@@ -86,6 +85,26 @@ public sealed class CpuGraphKeyboardCharacterizationTests
         {
             Assert.That(notifications, Is.Zero);
             Assert.That(input.Handled, Is.False);
+        });
+    }
+
+    [Test]
+    public void EndOnAnEmptyInteractiveGraphStillRequestsLive()
+    {
+        // A held chart can have no retained samples left; End must still resume live.
+        var graph = Graph([]);
+        var live = 0;
+        var other = 0;
+        graph.LiveRequested += (_, _) => live++;
+        graph.SampleSelected += (_, _) => other++;
+        graph.MarkerSelected += (_, _) => other++;
+        var input = Input(Key.End);
+        graph.RaiseEvent(input);
+        Assert.Multiple(() =>
+        {
+            Assert.That(live, Is.EqualTo(1));
+            Assert.That(other, Is.Zero);
+            Assert.That(input.Handled, Is.True);
         });
     }
 
