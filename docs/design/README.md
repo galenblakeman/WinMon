@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Keyboard shortcuts dialog](KEYBOARD-SHORTCUTS.md) covers the Help menu reference and the contexts where each shortcut works.
+
 - [Standalone stress test](STRESS-TEST.md) covers CPU and GPU workloads, telemetry, theming and worker lifetime.
 
 - [CLI investigations and retained recordings](CLI-INVESTIGATIONS.md) covers headless incident capture, retained history and trends, and structured per-app traffic.

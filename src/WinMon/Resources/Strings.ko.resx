@@ -2407,4 +2407,24 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="StressGpuUnavailable" xml:space="preserve"><value>하드웨어 GPU를 사용할 수 없음</value></data>
   <data name="StressGpuLost" xml:space="preserve"><value>GPU가 응답하지 않음</value></data>
   <data name="StressFailed" xml:space="preserve"><value>스트레스 테스트 실패</value></data>
+  <data name="KeyboardShortcutsTitle" xml:space="preserve"><value>키보드 단축키</value></data>
+  <data name="ShortcutGlobalGroup" xml:space="preserve"><value>전역</value></data>
+  <data name="ShortcutMainWindowGroup" xml:space="preserve"><value>기본 창</value></data>
+  <data name="ShortcutMainChartGroup" xml:space="preserve"><value>기본 차트에 포커스가 있을 때</value></data>
+  <data name="ShortcutSettingsHint" xml:space="preserve"><value>설정 → 일반에서 전역 단축키를 변경할 수 있습니다.</value></data>
+  <data name="ShortcutUnavailableBinding" xml:space="preserve"><value>{0} (사용할 수 없음)</value></data>
+  <data name="ShortcutPauseResume" xml:space="preserve"><value>보기 일시 중지 또는 다시 시작 (전체 보기)</value></data>
+  <data name="ShortcutFocusSearch" xml:space="preserve"><value>활동 검색에 포커스 이동</value></data>
+  <data name="ShortcutClearSearch" xml:space="preserve"><value>활동 검색에 포커스가 있을 때 검색 지우기</value></data>
+  <data name="ShortcutNextActivityTab" xml:space="preserve"><value>다음 활동 탭으로 이동</value></data>
+  <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>이전 활동 탭으로 이동</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>선택한 샘플에서 실시간 보기로 돌아가기</value></data>
+  <data name="ShortcutStepSamples" xml:space="preserve"><value>이전 또는 다음 샘플 선택</value></data>
+  <data name="ShortcutFirstSample" xml:space="preserve"><value>표시 범위의 첫 샘플로 이동</value></data>
+  <data name="ShortcutStepMarkers" xml:space="preserve"><value>이전 또는 다음 마커로 이동</value></data>
+  <data name="ShortcutStepEvents" xml:space="preserve"><value>포커스가 있는 타임라인에서 이전 또는 다음 이벤트로 이동</value></data>
+  <data name="ShortcutNextSettingsSection" xml:space="preserve"><value>다음 섹션으로 이동</value></data>
+  <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>이전 섹션으로 이동</value></data>
+  <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
+  <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
 </root>

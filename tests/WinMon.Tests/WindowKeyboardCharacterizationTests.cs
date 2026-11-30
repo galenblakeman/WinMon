@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
+using WinMon.Preferences;
 using WinMon.Resources;
 
 namespace WinMon.Tests;
@@ -83,6 +84,59 @@ public sealed class WindowKeyboardCharacterizationTests
         _window.UpdateLayout();
         Assert.That(Keyboard.Focus(search), Is.SameAs(search), "The characterization requires actual owned search focus");
         Assert.That(search.IsKeyboardFocusWithin, Is.True);
+    }
+
+    [TestCase(Key.E, ModifierKeys.Control, typeof(CsvExportDialog), "Ctrl+E", false)]
+    [TestCase(Key.E, ModifierKeys.Control, typeof(CsvExportDialog), "Ctrl+E", true)]
+    [TestCase(Key.P, ModifierKeys.Control, typeof(SettingsWindow), "Ctrl+P", false)]
+    [TestCase(Key.P, ModifierKeys.Control, typeof(SettingsWindow), "Ctrl+P", true)]
+    [TestCase(Key.I, ModifierKeys.Control | ModifierKeys.Shift, typeof(HardwareInfoWindow), "Ctrl+Shift+I", false)]
+    [TestCase(Key.I, ModifierKeys.Control | ModifierKeys.Shift, typeof(HardwareInfoWindow), "Ctrl+Shift+I", true)]
+    public void DesktopMenuShortcutOpensTheSameOwnedDialogInEitherView(
+        Key key, ModifierKeys modifiers, Type dialogType, string accelerator, bool compact)
+    {
+        _window.Show();
+        _window.SetCompactView(compact);
+        var menu = key switch
+        {
+            Key.E => _window.ExportMenuItem,
+            Key.P => _window.SettingsMenuItem,
+            _ => _window.HardwareInfoMenuItem
+        };
+        Assert.That(menu.InputGestureText, Is.EqualTo(accelerator));
+        Assert.That(System.Windows.Automation.AutomationProperties.GetAcceleratorKey(menu), Is.EqualTo(accelerator));
+
+        var extraModifier = Input(key);
+        _window.DispatchWindowKeyForFixture(extraModifier, modifiers | ModifierKeys.Alt);
+        Assert.That(extraModifier.Handled, Is.False);
+        Assert.That(_window.OwnedWindows, Is.Empty);
+
+        var visit = _window.Dispatcher.InvokeAsync(() =>
+        {
+            var dialog = _window.OwnedWindows.Cast<Window>().Single();
+            try
+            {
+                Assert.That(dialog, Is.TypeOf(dialogType));
+                Assert.That(dialog.IsVisible, Is.True);
+            }
+            finally
+            {
+                dialog.Close();
+            }
+        }, DispatcherPriority.ApplicationIdle);
+        try
+        {
+            var input = Input(key);
+            _window.DispatchWindowKeyForFixture(input, modifiers);
+            Assert.That(input.Handled, Is.True);
+            Assert.That(visit.Task.IsCompleted, Is.True);
+            visit.Task.GetAwaiter().GetResult();
+        }
+        finally
+        {
+            visit.Abort();
+        }
+        Assert.That(_window.CompactMode, Is.EqualTo(compact));
     }
 
     [TestCase(ModifierKeys.Control, "Usage", "Processes")]

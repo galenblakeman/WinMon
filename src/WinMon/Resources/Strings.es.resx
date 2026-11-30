@@ -2419,4 +2419,24 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="StressGpuUnavailable" xml:space="preserve"><value>GPU de hardware no disponible</value></data>
   <data name="StressGpuLost" xml:space="preserve"><value>La GPU dejó de responder</value></data>
   <data name="StressFailed" xml:space="preserve"><value>Error en la prueba de estrés</value></data>
+  <data name="KeyboardShortcutsTitle" xml:space="preserve"><value>Atajos de teclado</value></data>
+  <data name="ShortcutGlobalGroup" xml:space="preserve"><value>Globales</value></data>
+  <data name="ShortcutMainWindowGroup" xml:space="preserve"><value>Ventana principal</value></data>
+  <data name="ShortcutMainChartGroup" xml:space="preserve"><value>Cuando el gráfico principal tiene el foco</value></data>
+  <data name="ShortcutSettingsHint" xml:space="preserve"><value>Cambia el atajo global en Configuración → General.</value></data>
+  <data name="ShortcutUnavailableBinding" xml:space="preserve"><value>{0} (no disponible)</value></data>
+  <data name="ShortcutPauseResume" xml:space="preserve"><value>Pausar o reanudar la vista (Vista completa)</value></data>
+  <data name="ShortcutFocusSearch" xml:space="preserve"><value>Enfocar la búsqueda de Actividad</value></data>
+  <data name="ShortcutClearSearch" xml:space="preserve"><value>Borrar la búsqueda de Actividad cuando tiene el foco</value></data>
+  <data name="ShortcutNextActivityTab" xml:space="preserve"><value>Ir a la siguiente pestaña de Actividad</value></data>
+  <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>Ir a la pestaña anterior de Actividad</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>Volver a la vista en directo desde una muestra seleccionada</value></data>
+  <data name="ShortcutStepSamples" xml:space="preserve"><value>Seleccionar la muestra anterior o siguiente</value></data>
+  <data name="ShortcutFirstSample" xml:space="preserve"><value>Saltar a la primera muestra visible</value></data>
+  <data name="ShortcutStepMarkers" xml:space="preserve"><value>Saltar al marcador anterior o siguiente</value></data>
+  <data name="ShortcutStepEvents" xml:space="preserve"><value>Saltar al evento anterior o siguiente en la cronología con foco</value></data>
+  <data name="ShortcutNextSettingsSection" xml:space="preserve"><value>Ir a la siguiente sección</value></data>
+  <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>Ir a la sección anterior</value></data>
+  <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
+  <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
 </root>

@@ -214,10 +214,12 @@
                             <MenuItem x:Name="OpenIncidentMenuItem" Click="OnOpenIncident" InputGestureText="Ctrl+O"
                                       AutomationProperties.AcceleratorKey="Ctrl+O"
                                       Header="{Binding [FlightRecorderOpen], Source={x:Static resources:Strings.Text}}" />
-                            <MenuItem x:Name="ExportMenuItem" Click="OnExport"
+                            <MenuItem x:Name="ExportMenuItem" Click="OnExport" InputGestureText="Ctrl+E"
+                                      AutomationProperties.AcceleratorKey="Ctrl+E"
                                       Header="{Binding [MenuExportCsv], Source={x:Static resources:Strings.Text}}" />
                             <Separator />
-                            <MenuItem x:Name="SettingsMenuItem" Click="OnSettings"
+                            <MenuItem x:Name="SettingsMenuItem" Click="OnSettings" InputGestureText="Ctrl+P"
+                                      AutomationProperties.AcceleratorKey="Ctrl+P"
                                       Header="{Binding [MenuSettings], Source={x:Static resources:Strings.Text}}" />
                             <MenuItem Click="OnExitWinMon" Header="{Binding [Exit], Source={x:Static resources:Strings.Text}}" />
                         </MenuItem>
@@ -235,7 +237,8 @@
                         </MenuItem>
                         <MenuItem x:Name="ToolsMenu" Header="{Binding [MenuTools], Source={x:Static resources:Strings.Text}}"
                                   Style="{StaticResource TitleMenuHeader}">
-                            <MenuItem x:Name="HardwareInfoMenuItem" Click="OnHardwareInfo"
+                            <MenuItem x:Name="HardwareInfoMenuItem" Click="OnHardwareInfo" InputGestureText="Ctrl+Shift+I"
+                                      AutomationProperties.AcceleratorKey="Ctrl+Shift+I"
                                       Header="{Binding [MenuHardwareInfo], Source={x:Static resources:Strings.Text}}" />
                             <MenuItem x:Name="StressTestMenuItem" Click="OnStressTest"
                                       Header="{Binding [MenuStressTest], Source={x:Static resources:Strings.Text}}" />
@@ -245,6 +248,8 @@
                             <MenuItem x:Name="GuideMenuItem" Click="OnGuide" InputGestureText="F1"
                                       Header="{Binding [GuideTitle], Source={x:Static resources:Strings.Text}}"
                                       AutomationProperties.AcceleratorKey="F1" />
+                            <MenuItem x:Name="KeyboardShortcutsMenuItem" Click="OnKeyboardShortcuts"
+                                      Header="{Binding [KeyboardShortcutsTitle], Source={x:Static resources:Strings.Text}}" />
                             <MenuItem x:Name="AboutMenuItem" Click="OnAboutWinMon"
                                       Header="{Binding [AboutWinMon], Source={x:Static resources:Strings.Text}}" />
                         </MenuItem>

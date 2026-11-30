@@ -2407,4 +2407,24 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="StressGpuUnavailable" xml:space="preserve"><value>Sprzętowy GPU niedostępny</value></data>
   <data name="StressGpuLost" xml:space="preserve"><value>GPU przestał odpowiadać</value></data>
   <data name="StressFailed" xml:space="preserve"><value>Test obciążeniowy nie powiódł się</value></data>
+  <data name="KeyboardShortcutsTitle" xml:space="preserve"><value>Skróty klawiaturowe</value></data>
+  <data name="ShortcutGlobalGroup" xml:space="preserve"><value>Globalne</value></data>
+  <data name="ShortcutMainWindowGroup" xml:space="preserve"><value>Okno główne</value></data>
+  <data name="ShortcutMainChartGroup" xml:space="preserve"><value>Gdy główny wykres ma fokus</value></data>
+  <data name="ShortcutSettingsHint" xml:space="preserve"><value>Zmień skrót globalny w sekcji Ustawienia → Ogólne.</value></data>
+  <data name="ShortcutUnavailableBinding" xml:space="preserve"><value>{0} (niedostępny)</value></data>
+  <data name="ShortcutPauseResume" xml:space="preserve"><value>Wstrzymaj lub wznów widok (pełny widok)</value></data>
+  <data name="ShortcutFocusSearch" xml:space="preserve"><value>Przejdź do wyszukiwania w panelu Aktywność</value></data>
+  <data name="ShortcutClearSearch" xml:space="preserve"><value>Wyczyść aktywne pole wyszukiwania w panelu Aktywność</value></data>
+  <data name="ShortcutNextActivityTab" xml:space="preserve"><value>Przejdź do następnej karty w panelu Aktywność</value></data>
+  <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>Przejdź do poprzedniej karty w panelu Aktywność</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>Wróć do widoku na żywo z wybranej próbki</value></data>
+  <data name="ShortcutStepSamples" xml:space="preserve"><value>Wybierz poprzednią lub następną próbkę</value></data>
+  <data name="ShortcutFirstSample" xml:space="preserve"><value>Przejdź do najwcześniejszej widocznej próbki</value></data>
+  <data name="ShortcutStepMarkers" xml:space="preserve"><value>Przejdź do poprzedniego lub następnego znacznika</value></data>
+  <data name="ShortcutStepEvents" xml:space="preserve"><value>Przejdź do poprzedniego lub następnego zdarzenia na aktywnej osi czasu</value></data>
+  <data name="ShortcutNextSettingsSection" xml:space="preserve"><value>Przejdź do następnej sekcji</value></data>
+  <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>Przejdź do poprzedniej sekcji</value></data>
+  <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
+  <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
 </root>

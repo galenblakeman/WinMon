@@ -2419,4 +2419,24 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="StressGpuUnavailable" xml:space="preserve"><value>Hardware-GPU nicht verfügbar</value></data>
   <data name="StressGpuLost" xml:space="preserve"><value>GPU reagiert nicht mehr</value></data>
   <data name="StressFailed" xml:space="preserve"><value>Stresstest fehlgeschlagen</value></data>
+  <data name="KeyboardShortcutsTitle" xml:space="preserve"><value>Tastenkombinationen</value></data>
+  <data name="ShortcutGlobalGroup" xml:space="preserve"><value>Global</value></data>
+  <data name="ShortcutMainWindowGroup" xml:space="preserve"><value>Hauptfenster</value></data>
+  <data name="ShortcutMainChartGroup" xml:space="preserve"><value>Wenn das Hauptdiagramm den Fokus hat</value></data>
+  <data name="ShortcutSettingsHint" xml:space="preserve"><value>Ändern Sie die globale Tastenkombination unter Einstellungen → Allgemein.</value></data>
+  <data name="ShortcutUnavailableBinding" xml:space="preserve"><value>{0} (nicht verfügbar)</value></data>
+  <data name="ShortcutPauseResume" xml:space="preserve"><value>Ansicht anhalten oder fortsetzen (Vollansicht)</value></data>
+  <data name="ShortcutFocusSearch" xml:space="preserve"><value>Suche im Aktivitätsbereich fokussieren</value></data>
+  <data name="ShortcutClearSearch" xml:space="preserve"><value>Suche im Aktivitätsbereich leeren, wenn sie den Fokus hat</value></data>
+  <data name="ShortcutNextActivityTab" xml:space="preserve"><value>Zum nächsten Aktivitäts-Tab wechseln</value></data>
+  <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>Zum vorherigen Aktivitäts-Tab wechseln</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>Von einem ausgewählten Messpunkt zur Liveansicht zurückkehren</value></data>
+  <data name="ShortcutStepSamples" xml:space="preserve"><value>Vorherigen oder nächsten Messpunkt auswählen</value></data>
+  <data name="ShortcutFirstSample" xml:space="preserve"><value>Zum frühesten sichtbaren Messpunkt springen</value></data>
+  <data name="ShortcutStepMarkers" xml:space="preserve"><value>Zur vorherigen oder nächsten Markierung springen</value></data>
+  <data name="ShortcutStepEvents" xml:space="preserve"><value>Auf der fokussierten Zeitachse zum vorherigen oder nächsten Ereignis springen</value></data>
+  <data name="ShortcutNextSettingsSection" xml:space="preserve"><value>Zum nächsten Abschnitt wechseln</value></data>
+  <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>Zum vorherigen Abschnitt wechseln</value></data>
+  <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
+  <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
 </root>

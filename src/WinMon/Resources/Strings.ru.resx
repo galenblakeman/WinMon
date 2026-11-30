@@ -2407,4 +2407,24 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="StressGpuUnavailable" xml:space="preserve"><value>Аппаратный ГП недоступен</value></data>
   <data name="StressGpuLost" xml:space="preserve"><value>ГП перестал отвечать</value></data>
   <data name="StressFailed" xml:space="preserve"><value>Сбой стресс-теста</value></data>
+  <data name="KeyboardShortcutsTitle" xml:space="preserve"><value>Сочетания клавиш</value></data>
+  <data name="ShortcutGlobalGroup" xml:space="preserve"><value>Глобальные</value></data>
+  <data name="ShortcutMainWindowGroup" xml:space="preserve"><value>Главное окно</value></data>
+  <data name="ShortcutMainChartGroup" xml:space="preserve"><value>Когда главный график в фокусе</value></data>
+  <data name="ShortcutSettingsHint" xml:space="preserve"><value>Глобальное сочетание клавиш можно изменить в разделе «Настройки → Общие».</value></data>
+  <data name="ShortcutUnavailableBinding" xml:space="preserve"><value>{0} (недоступно)</value></data>
+  <data name="ShortcutPauseResume" xml:space="preserve"><value>Приостановить или возобновить просмотр (полный вид)</value></data>
+  <data name="ShortcutFocusSearch" xml:space="preserve"><value>Перейти к поиску в панели активности</value></data>
+  <data name="ShortcutClearSearch" xml:space="preserve"><value>Очистить поле поиска в панели активности, если оно в фокусе</value></data>
+  <data name="ShortcutNextActivityTab" xml:space="preserve"><value>Перейти на следующую вкладку активности</value></data>
+  <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>Перейти на предыдущую вкладку активности</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>Вернуться к текущим данным из выбранного замера</value></data>
+  <data name="ShortcutStepSamples" xml:space="preserve"><value>Выбрать предыдущий или следующий замер</value></data>
+  <data name="ShortcutFirstSample" xml:space="preserve"><value>Перейти к самому раннему видимому замеру</value></data>
+  <data name="ShortcutStepMarkers" xml:space="preserve"><value>Перейти к предыдущей или следующей метке</value></data>
+  <data name="ShortcutStepEvents" xml:space="preserve"><value>Перейти к предыдущему или следующему событию на шкале времени в фокусе</value></data>
+  <data name="ShortcutNextSettingsSection" xml:space="preserve"><value>Перейти к следующему разделу</value></data>
+  <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>Перейти к предыдущему разделу</value></data>
+  <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
+  <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
 </root>

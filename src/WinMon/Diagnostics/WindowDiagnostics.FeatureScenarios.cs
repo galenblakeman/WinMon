@@ -301,6 +301,49 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
+    private async Task CaptureFeatureKeyboardShortcutsAsync(string output, CancellationToken cancellationToken)
+    {
+        var original = window.Preferences;
+        try
+        {
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                window.Preferences = original with { Theme = theme };
+                window.ApplyTheme();
+                var capture = window.Dispatcher.InvokeAsync(async () =>
+                {
+                    var dialog = window.OwnedWindows.OfType<KeyboardShortcutsWindow>().Single();
+                    try
+                    {
+                        await CaptureGalleryVisualAsync((FrameworkElement)dialog.Content,
+                            Path.Combine(output, $"keyboard-shortcuts-{theme.ToLowerInvariant()}.png"), 1, cancellationToken);
+                        if (theme != "Light") return;
+
+                        dialog.Width = dialog.MinWidth;
+                        dialog.Height = dialog.MinHeight;
+                        dialog.UpdateLayout();
+                        if (!dialog.CloseButton.IsVisible || dialog.ShortcutScroll.ScrollableHeight <= 0)
+                            throw new InvalidOperationException("Keyboard shortcuts must scroll above Close at minimum size.");
+                        dialog.ShortcutScroll.ScrollToEnd();
+                        await CaptureGalleryVisualAsync((FrameworkElement)dialog.Content,
+                            Path.Combine(output, "keyboard-shortcuts-minimum.png"), 1, cancellationToken);
+                    }
+                    finally
+                    {
+                        dialog.Close();
+                    }
+                }, DispatcherPriority.ApplicationIdle);
+                window.KeyboardShortcutsMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                await capture.Task.Unwrap();
+            }
+        }
+        finally
+        {
+            window.Preferences = original;
+            window.ApplyTheme();
+        }
+    }
+
     private async Task CaptureFeaturePalettesAsync(MonitorPreferences original, string output, CancellationToken cancellationToken)
     {
         try

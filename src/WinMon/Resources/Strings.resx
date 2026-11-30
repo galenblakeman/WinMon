@@ -852,10 +852,10 @@ Rx {0:0.00} / Tx {1:0.00} Mbps</value>
 Active time and read/write throughput.</value>
   </data>
   <data name="Settings" xml:space="preserve">
-    <value>Settings</value>
+    <value>Preferences</value>
   </data>
   <data name="SettingsCouldNotBeSavedCheckAccessToYourLocal" xml:space="preserve">
-    <value>Settings could not be saved. Check access to your local application settings and startup registration.</value>
+    <value>Preferences could not be saved. Check access to your local application settings and startup registration.</value>
   </data>
   <data name="SharedSystemMemoryLimitGiB" xml:space="preserve">
     <value> · shared system memory limit: {0:0.##} GiB</value>
@@ -1109,7 +1109,7 @@ Windows health status: {2}</value>
     <value>WinMon resource monitor</value>
   </data>
   <data name="WinMonSettings" xml:space="preserve">
-    <value>WinMon settings</value>
+    <value>WinMon Preferences</value>
   </data>
   <data name="WinMonSourceCodeOnGitHub" xml:space="preserve">
     <value>WinMon source code on GitHub</value>
@@ -1597,7 +1597,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="AutoCaptureSettings" xml:space="preserve"><value>Automatic capture settings…</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>General</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>Monitoring</value></data>
-  <data name="SettingsSections" xml:space="preserve"><value>Settings sections</value></data>
+  <data name="SettingsSections" xml:space="preserve"><value>Preferences sections</value></data>
   <data name="StartupViewLabel" xml:space="preserve"><value>View at startup</value></data>
   <data name="StartupViewLastUsed" xml:space="preserve"><value>Last used view</value></data>
   <data name="NetworkAutomatic" xml:space="preserve"><value>Automatic</value></data>
@@ -1862,7 +1862,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
     <value>Chart preferences</value>
   </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
-    <value>Each chart view remembers its selected resources and time range. Reset takes effect when you save Settings.</value>
+    <value>Each chart view remembers its selected resources and time range. Reset takes effect when you save Preferences.</value>
   </data>
   <data name="ResetChartPreferences" xml:space="preserve">
     <value>Reset chart view settings</value>
@@ -1889,7 +1889,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GuideShowConnections" xml:space="preserve"><value>Show Connections</value></data>
   <data name="GuideShowCapture" xml:space="preserve"><value>Show chart controls</value></data>
   <data name="GuideShowExport" xml:space="preserve"><value>Show Export</value></data>
-  <data name="GuideShowSettings" xml:space="preserve"><value>Show Settings</value></data>
+  <data name="GuideShowSettings" xml:space="preserve"><value>Show Preferences</value></data>
   <data name="GuideShowCompact" xml:space="preserve"><value>Show Compact switch</value></data>
   <data name="GuideShowChart" xml:space="preserve"><value>Show chart</value></data>
   <data name="GuideChartsTitle" xml:space="preserve"><value>Charts and history</value></data>
@@ -1918,12 +1918,12 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GuideExportStep2" xml:space="preserve"><value>In Full view, choose File → Export CSV… to save a CSV file. Usage covers totals since startup or reset; other exports use retained history.</value></data>
   <data name="GuideAutomaticTitle" xml:space="preserve"><value>Automatic captures</value></data>
   <data name="GuideAutomaticIntro" xml:space="preserve"><value>Save a spike report while you are away.</value></data>
-  <data name="GuideAutomaticStep1" xml:space="preserve"><value>In Settings → Automatic captures, enable rules and set thresholds and durations, then save.</value></data>
+  <data name="GuideAutomaticStep1" xml:space="preserve"><value>In Preferences → Automatic captures, enable rules and set thresholds and durations, then save.</value></data>
   <data name="GuideAutomaticStep2" xml:space="preserve"><value>Use Auto on the chart toolbar to review captures. Matching rules save local text reports; cooldown prevents repeated captures.</value></data>
   <data name="GuideCompactTitle" xml:space="preserve"><value>Compact view and shortcuts</value></data>
   <data name="GuideCompactIntro" xml:space="preserve"><value>Keep monitoring within reach.</value></data>
   <data name="GuideCompactStep1" xml:space="preserve"><value>Choose View → Compact view for gauges; choose Full to restore the dashboard.</value></data>
-  <data name="GuideCompactStep2" xml:space="preserve"><value>Use Keep on top or configure the show/hide shortcut and Startup view in File → Settings → General.</value></data>
+  <data name="GuideCompactStep2" xml:space="preserve"><value>Use Keep on top or configure the show/hide shortcut and Startup view in File → Preferences → General.</value></data>
   <data name="GuideWalkthroughTitle" xml:space="preserve"><value>Try it: investigate a CPU spike</value></data>
   <data name="GuideWalkthroughIntro" xml:space="preserve"><value>Follow a spike from the chart to the app behind it.</value></data>
   <data name="GuideWalkthroughStep1" xml:space="preserve"><value>Select the spike on the chart, then open Processes and sort by CPU.</value></data>
@@ -2278,7 +2278,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="GpuDeviceUnavailable" xml:space="preserve"><value>Unavailable GPU</value></data>
   <data name="GpuDeviceUnavailableNote" xml:space="preserve"><value>This GPU is unavailable. Choose another GPU or Automatic.</value></data>
   <data name="GpuCurrentDevice" xml:space="preserve"><value>Currently monitoring: {0}</value></data>
-  <data name="GpuDiscoveryFailed" xml:space="preserve"><value>GPU discovery failed. Close and reopen Settings to try again.</value></data>
+  <data name="GpuDiscoveryFailed" xml:space="preserve"><value>GPU discovery failed. Close and reopen Preferences to try again.</value></data>
   <data name="ServicesIntro" xml:space="preserve"><value>Optional background services. First-time setup requires administrator approval.</value></data>
   <data name="ServicesHardwareHeading" xml:space="preserve"><value>Hardware sensors</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Show supported CPU, motherboard, GPU and drive readings. Setup requires administrator approval and installs the PawnIO driver if needed.</value></data>
@@ -2298,7 +2298,7 @@ Restoring throttling also failed: {1}</value></data>
     <value>Install hardware sensors, including PawnIO if missing (requires administrator approval)</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
-    <value>WinMon was installed, but hardware sensors could not be enabled. If a restart is requested, restart Windows, then try again in Settings &gt; Hardware sensors.</value>
+    <value>WinMon was installed, but hardware sensors could not be enabled. If a restart is requested, restart Windows, then try again in Preferences &gt; Hardware sensors.</value>
   </data>
   <data name="ThermalCaptureRuleText" xml:space="preserve"><value>{0} for {1} s</value></data>
   <data name="ThermalCaptureHelp" xml:space="preserve"><value>Temperature rules use Celsius and trigger at or above the threshold. Limit rules trigger while the reported limit is active. Missing readings and sensor changes reset the duration.</value></data>
@@ -2329,7 +2329,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="CaptureUpdateRule" xml:space="preserve"><value>Update rule</value></data>
   <data name="CaptureAddToList" xml:space="preserve"><value>Add to list</value></data>
   <data name="CaptureDiscardRule" xml:space="preserve"><value>Discard</value></data>
-  <data name="CaptureFinishRule" xml:space="preserve"><value>Add, update, or discard the open rule before saving Settings.</value></data>
+  <data name="CaptureFinishRule" xml:space="preserve"><value>Add, update, or discard the open rule before saving Preferences.</value></data>
   <data name="CaptureNetworkTargetHelp" xml:space="preserve"><value>Network rules require per-app network monitoring.</value></data>
   <data name="CaptureAddRuleMenu" xml:space="preserve"><value>Add auto capture rule</value></data>
   <data name="GaugeDetailsFan" xml:space="preserve"><value>Fan</value></data>
@@ -2408,7 +2408,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="MenuHelp" xml:space="preserve"><value>_Help</value></data>
   <data name="MenuHardwareInfo" xml:space="preserve"><value>Hardware Info</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Keep on top</value></data>
-  <data name="MenuSettings" xml:space="preserve"><value>Settings…</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Preferences…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Export CSV…</value></data>
   <data name="MenuStressTest" xml:space="preserve"><value>Stress Test…</value></data>
   <data name="StressTitle" xml:space="preserve"><value>WinMon — Stress Test</value></data>
@@ -2444,4 +2444,24 @@ Restoring throttling also failed: {1}</value></data>
   <data name="StressGpuUnavailable" xml:space="preserve"><value>Hardware GPU unavailable</value></data>
   <data name="StressGpuLost" xml:space="preserve"><value>GPU stopped responding</value></data>
   <data name="StressFailed" xml:space="preserve"><value>Stress test failed</value></data>
+  <data name="KeyboardShortcutsTitle" xml:space="preserve"><value>Keyboard shortcuts</value></data>
+  <data name="ShortcutGlobalGroup" xml:space="preserve"><value>Global</value></data>
+  <data name="ShortcutMainWindowGroup" xml:space="preserve"><value>Main window</value></data>
+  <data name="ShortcutMainChartGroup" xml:space="preserve"><value>When the main chart has focus</value></data>
+  <data name="ShortcutSettingsHint" xml:space="preserve"><value>Change the global shortcut in Preferences → General.</value></data>
+  <data name="ShortcutUnavailableBinding" xml:space="preserve"><value>{0} (unavailable)</value></data>
+  <data name="ShortcutPauseResume" xml:space="preserve"><value>Pause or resume the view (Full view)</value></data>
+  <data name="ShortcutFocusSearch" xml:space="preserve"><value>Focus Activity search</value></data>
+  <data name="ShortcutClearSearch" xml:space="preserve"><value>Clear Activity search when focused</value></data>
+  <data name="ShortcutNextActivityTab" xml:space="preserve"><value>Go to the next Activity tab</value></data>
+  <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>Go to the previous Activity tab</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>Return to Live from a selected sample</value></data>
+  <data name="ShortcutStepSamples" xml:space="preserve"><value>Select the previous or next sample</value></data>
+  <data name="ShortcutFirstSample" xml:space="preserve"><value>Jump to the earliest visible sample</value></data>
+  <data name="ShortcutStepMarkers" xml:space="preserve"><value>Jump to the previous or next marker</value></data>
+  <data name="ShortcutStepEvents" xml:space="preserve"><value>Jump to the previous or next event on the focused timeline</value></data>
+  <data name="ShortcutNextSettingsSection" xml:space="preserve"><value>Go to the next section</value></data>
+  <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>Go to the previous section</value></data>
+  <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
+  <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
 </root>

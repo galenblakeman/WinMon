@@ -2407,4 +2407,24 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="StressGpuUnavailable" xml:space="preserve"><value>使用可能なハードウェア GPU がありません</value></data>
   <data name="StressGpuLost" xml:space="preserve"><value>GPU が応答しなくなりました</value></data>
   <data name="StressFailed" xml:space="preserve"><value>ストレステストに失敗しました</value></data>
+  <data name="KeyboardShortcutsTitle" xml:space="preserve"><value>キーボード ショートカット</value></data>
+  <data name="ShortcutGlobalGroup" xml:space="preserve"><value>グローバル</value></data>
+  <data name="ShortcutMainWindowGroup" xml:space="preserve"><value>メイン ウィンドウ</value></data>
+  <data name="ShortcutMainChartGroup" xml:space="preserve"><value>メイン グラフにフォーカスがあるとき</value></data>
+  <data name="ShortcutSettingsHint" xml:space="preserve"><value>グローバル ショートカットは［設定］→［全般］で変更できます。</value></data>
+  <data name="ShortcutUnavailableBinding" xml:space="preserve"><value>{0}（使用不可）</value></data>
+  <data name="ShortcutPauseResume" xml:space="preserve"><value>表示を一時停止または再開（フル表示）</value></data>
+  <data name="ShortcutFocusSearch" xml:space="preserve"><value>アクティビティの検索欄に移動</value></data>
+  <data name="ShortcutClearSearch" xml:space="preserve"><value>フォーカス中のアクティビティ検索をクリア</value></data>
+  <data name="ShortcutNextActivityTab" xml:space="preserve"><value>次のアクティビティ タブへ移動</value></data>
+  <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>前のアクティビティ タブへ移動</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>選択したサンプルからライブ表示へ戻る</value></data>
+  <data name="ShortcutStepSamples" xml:space="preserve"><value>前または次のサンプルを選択</value></data>
+  <data name="ShortcutFirstSample" xml:space="preserve"><value>表示範囲の先頭サンプルへ移動</value></data>
+  <data name="ShortcutStepMarkers" xml:space="preserve"><value>前または次のマーカーへ移動</value></data>
+  <data name="ShortcutStepEvents" xml:space="preserve"><value>フォーカス中のタイムラインで前または次のイベントへ移動</value></data>
+  <data name="ShortcutNextSettingsSection" xml:space="preserve"><value>次のセクションへ移動</value></data>
+  <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>前のセクションへ移動</value></data>
+  <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
+  <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
 </root>

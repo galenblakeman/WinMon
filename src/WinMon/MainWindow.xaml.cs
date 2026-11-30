@@ -1094,6 +1094,8 @@ public partial class MainWindow
     private void HandleWindowKeyDown(KeyEventArgs e, ModifierKeys? modifiers)
     {
         var activeModifiers = modifiers ?? Keyboard.Modifiers;
+        if (TryHandleDesktopMenuShortcut(e, activeModifiers)) return;
+
         if (e.Key == Key.F1 && activeModifiers == ModifierKeys.None)
         {
             e.Handled = true;

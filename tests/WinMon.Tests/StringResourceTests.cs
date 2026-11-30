@@ -64,7 +64,7 @@ public sealed class StringResourceTests
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(unsupportedCulture);
-            Assert.That(Strings.WinMonSettings, Is.EqualTo("WinMon settings"));
+            Assert.That(Strings.WinMonSettings, Is.EqualTo("WinMon Preferences"));
             Assert.That(Strings.Format(Strings.PercentOneDecimal, 12.5), Is.EqualTo("12,5%"));
         }
         finally

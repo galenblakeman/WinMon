@@ -2407,4 +2407,24 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="StressGpuUnavailable" xml:space="preserve"><value>硬件 GPU 不可用</value></data>
   <data name="StressGpuLost" xml:space="preserve"><value>GPU 已停止响应</value></data>
   <data name="StressFailed" xml:space="preserve"><value>压力测试失败</value></data>
+  <data name="KeyboardShortcutsTitle" xml:space="preserve"><value>键盘快捷键</value></data>
+  <data name="ShortcutGlobalGroup" xml:space="preserve"><value>全局</value></data>
+  <data name="ShortcutMainWindowGroup" xml:space="preserve"><value>主窗口</value></data>
+  <data name="ShortcutMainChartGroup" xml:space="preserve"><value>主图表获得焦点时</value></data>
+  <data name="ShortcutSettingsHint" xml:space="preserve"><value>在“设置 → 常规”中更改全局快捷键。</value></data>
+  <data name="ShortcutUnavailableBinding" xml:space="preserve"><value>{0}（不可用）</value></data>
+  <data name="ShortcutPauseResume" xml:space="preserve"><value>暂停或恢复显示（完整视图）</value></data>
+  <data name="ShortcutFocusSearch" xml:space="preserve"><value>聚焦活动搜索框</value></data>
+  <data name="ShortcutClearSearch" xml:space="preserve"><value>清空获得焦点的活动搜索框</value></data>
+  <data name="ShortcutNextActivityTab" xml:space="preserve"><value>转到下一个活动选项卡</value></data>
+  <data name="ShortcutPreviousActivityTab" xml:space="preserve"><value>转到上一个活动选项卡</value></data>
+  <data name="ShortcutReturnToLive" xml:space="preserve"><value>从选中的采样点返回实时视图</value></data>
+  <data name="ShortcutStepSamples" xml:space="preserve"><value>选择上一个或下一个采样点</value></data>
+  <data name="ShortcutFirstSample" xml:space="preserve"><value>跳到最早的可见采样点</value></data>
+  <data name="ShortcutStepMarkers" xml:space="preserve"><value>跳到上一个或下一个标记</value></data>
+  <data name="ShortcutStepEvents" xml:space="preserve"><value>在获得焦点的时间线上跳到上一个或下一个事件</value></data>
+  <data name="ShortcutNextSettingsSection" xml:space="preserve"><value>转到下一节</value></data>
+  <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>转到上一节</value></data>
+  <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
+  <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
 </root>

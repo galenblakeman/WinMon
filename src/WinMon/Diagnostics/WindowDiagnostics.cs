@@ -325,6 +325,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         await CaptureFeatureExportsAsync(output, cancellationToken);
         await CaptureFeatureHardwareAsync(output, cancellationToken);
         await CaptureFeatureGuideAsync(output, cancellationToken);
+        await CaptureFeatureKeyboardShortcutsAsync(output, cancellationToken);
         var original = window.Preferences;
         await CaptureFeaturePalettesAsync(original, output, cancellationToken);
         await CaptureFeatureProcessMenuAsync(original, output, cancellationToken);
