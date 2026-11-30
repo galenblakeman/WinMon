@@ -220,35 +220,30 @@ internal sealed partial class WindowDiagnostics
     private async Task CaptureFeatureInfoThemesAsync(HardwareInfoWindow info, string output, CancellationToken cancellationToken)
     {
         var infoPreferences = window.Preferences;
+        var about = new AboutWindow { Owner = window };
         try
         {
+            about.Show();
+            about.SetUpdateState(Strings.Format(Strings.UpdateAvailable, "99.0.0"), true);
             foreach (var theme in new[] { "Dark", "Light" })
             {
                 window.Preferences = infoPreferences with { Theme = theme };
                 window.ApplyTheme();
-                WindowTheme.Apply(info);
-                for (var tab = 0; tab < info.Tabs.Items.Count; tab++)
-                {
-                    info.Tabs.SelectedIndex = tab;
-                    info.SetUpdateState(Strings.Format(Strings.UpdateAvailable, "99.0.0"), true);
-                    info.UpdateLayout();
-                    await CaptureGalleryVisualAsync((FrameworkElement)info.Content,
-                        Path.Combine(output, $"info-{theme.ToLowerInvariant()}-{tab}.png"), 1, cancellationToken);
-                }
+                var suffix = theme.ToLowerInvariant();
+                await CaptureGalleryWindowAsync(info, Path.Combine(output, $"hardware-{suffix}.png"), cancellationToken);
+                await CaptureGalleryWindowAsync(about, Path.Combine(output, $"about-{suffix}.png"), cancellationToken);
             }
 
             info.Width = info.MinWidth;
             info.Height = info.MinHeight;
-            for (var tab = 0; tab < info.Tabs.Items.Count; tab++)
-            {
-                info.Tabs.SelectedIndex = tab;
-                info.UpdateLayout();
-                await CaptureGalleryVisualAsync((FrameworkElement)info.Content,
-                    Path.Combine(output, $"info-minimum-{tab}.png"), 1, cancellationToken);
-            }
+            about.Width = about.MinWidth;
+            about.Height = about.MinHeight;
+            await CaptureGalleryWindowAsync(info, Path.Combine(output, "hardware-minimum.png"), cancellationToken);
+            await CaptureGalleryWindowAsync(about, Path.Combine(output, "about-minimum.png"), cancellationToken);
         }
         finally
         {
+            about.Close();
             window.Preferences = infoPreferences;
             window.ApplyTheme();
         }

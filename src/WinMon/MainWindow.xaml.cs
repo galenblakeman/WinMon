@@ -685,15 +685,18 @@ public partial class MainWindow
         ReturnToLive();
     }
 
-    private void OnHardwareInfo(object sender, RoutedEventArgs e) => ShowHardwareInfo(false);
-
-    private void ShowHardwareInfo(bool about)
+    private void OnHardwareInfo(object sender, RoutedEventArgs e)
     {
         if (IsClosing) return;
-        var dialog = new HardwareInfoWindow { Owner = this };
-        if (about) dialog.Tabs.SelectedIndex = 1;
+        new HardwareInfoWindow { Owner = this }.ShowDialog();
+    }
 
-        void RefreshInfoUpdate()
+    private void OnAboutWinMon(object sender, RoutedEventArgs e)
+    {
+        if (IsClosing) return;
+        var dialog = new AboutWindow { Owner = this };
+
+        void RefreshAboutUpdate()
         {
             dialog.SetUpdateState(
                 _updateDownloading ? UpdateStatusText.Text :
@@ -702,12 +705,12 @@ public partial class MainWindow
                 _updateOffer is not null, _updateDownloading || _updateChecksPending > 0);
         }
 
-        RefreshInfoUpdate();
-        UpdateCheckChanged += RefreshInfoUpdate;
+        RefreshAboutUpdate();
+        UpdateCheckChanged += RefreshAboutUpdate;
         dialog.CheckForUpdatesRequested += async () =>
         {
             await CheckForUpdatesAsync(true, Lifetime.Token);
-            RefreshInfoUpdate();
+            RefreshAboutUpdate();
         };
         dialog.UpdateRequested += () => OnUpdateNow(this, new RoutedEventArgs());
         try
@@ -716,7 +719,7 @@ public partial class MainWindow
         }
         finally
         {
-            UpdateCheckChanged -= RefreshInfoUpdate;
+            UpdateCheckChanged -= RefreshAboutUpdate;
         }
     }
 

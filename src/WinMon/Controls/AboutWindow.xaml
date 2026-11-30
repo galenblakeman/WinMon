@@ -1,0 +1,56 @@
+<Window x:Class="WinMon.Controls.AboutWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:WinMon.Controls"
+    xmlns:r="clr-namespace:WinMon.Resources"
+    Title="{Binding [AboutWinMon], Source={x:Static r:Strings.Text}}"
+    Width="620" Height="540" MinWidth="420" MinHeight="350"
+    WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+    Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" FontSize="14">
+    <Window.Resources>
+        <Style x:Key="Body" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,8,0,16" />
+        </Style>
+    </Window.Resources>
+    <Border Background="{DynamicResource Surface}">
+        <DockPanel Margin="24,12,24,16">
+            <Border DockPanel.Dock="Bottom" Padding="0,12,0,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+                <Button HorizontalAlignment="Right" MinWidth="90" IsCancel="True" Click="OnClose"
+                        local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Content="{Binding [Close], Source={x:Static r:Strings.Text}}" />
+            </Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <StackPanel Margin="8,12,8,28">
+                        <TextBlock Text="{Binding [WinMon], Source={x:Static r:Strings.Text}}" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="VersionText" HorizontalAlignment="Center" Margin="0,8,0,16" />
+                        <TextBlock x:Name="DescriptionText" TextWrapping="Wrap" TextAlignment="Center" />
+                        <TextBlock x:Name="LicenseText" TextWrapping="Wrap" TextAlignment="Center" Margin="0,20,0,8" Foreground="{DynamicResource Muted}" />
+                        <TextBlock TextAlignment="Center" TextWrapping="Wrap">
+                            <Hyperlink x:Name="RepositoryLink" Foreground="{DynamicResource Accent}" RequestNavigate="OnRepositoryNavigate"
+                                       AutomationProperties.Name="{Binding [WinMonSourceCodeOnGitHub], Source={x:Static r:Strings.Text}}" />
+                        </TextBlock>
+                    </StackPanel>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,20,0,0">
+                        <StackPanel>
+                            <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding [Updates], Source={x:Static r:Strings.Text}}" />
+                            <TextBlock x:Name="UpdateStatusText" Style="{StaticResource Body}" AutomationProperties.LiveSetting="Polite" />
+                            <WrapPanel>
+                                <Button x:Name="CheckButton" Click="OnCheckForUpdates" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Live}"
+                                        Content="{Binding [CheckForUpdates], Source={x:Static r:Strings.Text}}" />
+                                <Button x:Name="UpdateButton" Margin="8,0,0,0" Click="OnUpdate" Visibility="Collapsed"
+                                        BorderBrush="{DynamicResource Accent}"
+                                        ToolTip="{Binding [UpdateNowHelp], Source={x:Static r:Strings.Text}}"
+                                        Content="{Binding [UpdateNow], Source={x:Static r:Strings.Text}}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="OpenLogsButton" HorizontalAlignment="Left" Margin="0,20,0,0"
+                            Click="OnOpenLogs"
+                            ToolTip="{Binding [OpenLogsFolderHelp], Source={x:Static r:Strings.Text}}"
+                            Content="{Binding [OpenLogsFolder], Source={x:Static r:Strings.Text}}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

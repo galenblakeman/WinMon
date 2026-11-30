@@ -24,8 +24,6 @@ public partial class MainWindow
         SetCompactView(false);
     }
 
-    private void OnAboutWinMon(object sender, RoutedEventArgs e) => ShowHardwareInfo(true);
-
     private void OnStressTest(object sender, RoutedEventArgs e)
     {
         if (IsClosing) return;

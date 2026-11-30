@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:WinMon.Controls"
     xmlns:r="clr-namespace:WinMon.Resources"
-    Title="{Binding [Info], Source={x:Static r:Strings.Text}}"
+    Title="{Binding [MenuHardwareInfo], Source={x:Static r:Strings.Text}}"
     Width="620" Height="720" MinWidth="420" MinHeight="350"
     WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
     Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" FontSize="14">
@@ -12,33 +12,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="DialogExpander.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Style x:Key="Body" TargetType="TextBlock">
-                <Setter Property="TextWrapping" Value="Wrap" />
-                <Setter Property="Margin" Value="0,8,0,16" />
-            </Style>
-            <Style TargetType="TabItem">
-                <Setter Property="Foreground" Value="{DynamicResource Text}" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="TabItem">
-                            <Border x:Name="Tab" Padding="18,12" Background="Transparent"
-                                    BorderBrush="Transparent" BorderThickness="0,0,0,3">
-                                <ContentPresenter x:Name="HeaderContent" ContentSource="Header" RecognizesAccessKey="True" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsSelected" Value="True">
-                                    <Setter TargetName="Tab" Property="Background" Value="{DynamicResource Raised}" />
-                                    <Setter TargetName="Tab" Property="BorderBrush" Value="{DynamicResource Accent}" />
-                                    <Setter TargetName="HeaderContent" Property="TextElement.FontWeight" Value="SemiBold" />
-                                </Trigger>
-                                <Trigger Property="IsKeyboardFocused" Value="True">
-                                    <Setter TargetName="Tab" Property="BorderBrush" Value="{DynamicResource Text}" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
         </ResourceDictionary>
     </Window.Resources>
     <Border Background="{DynamicResource Surface}">
@@ -47,60 +20,22 @@
                 <Button HorizontalAlignment="Right" MinWidth="90" IsCancel="True" Click="OnClose"
                         local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Content="{Binding [Close], Source={x:Static r:Strings.Text}}" />
             </Border>
-            <TabControl x:Name="Tabs" Background="{DynamicResource Surface}" BorderThickness="0" Padding="0,16,0,12">
-                <TabItem Header="{Binding [InfoHardware], Source={x:Static r:Strings.Text}}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,16"
-                                   Text="{Binding [InfoHardware], Source={x:Static r:Strings.Text}}" />
-                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,8">
-                            <Button x:Name="RefreshButton" MinWidth="90" Click="OnRefresh" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Live}"
-                                    Content="{Binding [Refresh], Source={x:Static r:Strings.Text}}" />
-                            <Button x:Name="CopyButton" MinWidth="90" Margin="8,0,0,0" IsEnabled="False" Click="OnCopy"
-                                    local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}" Content="{Binding [Copy], Source={x:Static r:Strings.Text}}"
-                                    AutomationProperties.Name="{Binding [CopyAllInformation], Source={x:Static r:Strings.Text}}"
-                                    ToolTip="{Binding [CopyAllInformationAsPlainText], Source={x:Static r:Strings.Text}}" />
-                        </WrapPanel>
-                        <TextBlock x:Name="SnapshotNote" DockPanel.Dock="Bottom" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <ScrollViewer x:Name="HardwareScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel x:Name="Sections" />
-                        </ScrollViewer>
-                    </DockPanel>
-                </TabItem>
-                <TabItem Header="{Binding [InfoAbout], Source={x:Static r:Strings.Text}}">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel>
-                            <StackPanel Margin="8,12,8,28">
-                                <TextBlock Text="{Binding [WinMon], Source={x:Static r:Strings.Text}}" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="VersionText" HorizontalAlignment="Center" Margin="0,8,0,16" />
-                                <TextBlock x:Name="DescriptionText" TextWrapping="Wrap" TextAlignment="Center" />
-                                <TextBlock x:Name="LicenseText" TextWrapping="Wrap" TextAlignment="Center" Margin="0,20,0,8" Foreground="{DynamicResource Muted}" />
-                                <TextBlock TextAlignment="Center" TextWrapping="Wrap">
-                                    <Hyperlink x:Name="RepositoryLink" Foreground="{DynamicResource Accent}" RequestNavigate="OnRepositoryNavigate"
-                                               AutomationProperties.Name="{Binding [WinMonSourceCodeOnGitHub], Source={x:Static r:Strings.Text}}" />
-                                </TextBlock>
-                            </StackPanel>
-                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,20,0,0">
-                                <StackPanel>
-                                    <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding [Updates], Source={x:Static r:Strings.Text}}" />
-                                    <TextBlock x:Name="UpdateStatusText" Style="{StaticResource Body}" AutomationProperties.LiveSetting="Polite" />
-                                    <WrapPanel>
-                                        <Button x:Name="CheckButton" Click="OnCheckForUpdates" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Live}"
-                                                Content="{Binding [CheckForUpdates], Source={x:Static r:Strings.Text}}" />
-                                        <Button x:Name="UpdateButton" Margin="8,0,0,0" Click="OnUpdate" Visibility="Collapsed"
-                                                BorderBrush="{DynamicResource Accent}"
-                                                ToolTip="{Binding [UpdateNowHelp], Source={x:Static r:Strings.Text}}"
-                                                Content="{Binding [UpdateNow], Source={x:Static r:Strings.Text}}" />
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Border>
-                            <Button x:Name="OpenLogsButton" HorizontalAlignment="Left" Margin="0,20,0,0"
-                                    Click="OnOpenLogs"
-                                    ToolTip="{Binding [OpenLogsFolderHelp], Source={x:Static r:Strings.Text}}"
-                                    Content="{Binding [OpenLogsFolder], Source={x:Static r:Strings.Text}}" />
-                        </StackPanel>
-                    </ScrollViewer>
-                </TabItem>
-            </TabControl>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,16"
+                           Text="{Binding [InfoHardware], Source={x:Static r:Strings.Text}}" />
+                <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,8">
+                    <Button x:Name="RefreshButton" MinWidth="90" Click="OnRefresh" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Live}"
+                            Content="{Binding [Refresh], Source={x:Static r:Strings.Text}}" />
+                    <Button x:Name="CopyButton" MinWidth="90" Margin="8,0,0,0" IsEnabled="False" Click="OnCopy"
+                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}" Content="{Binding [Copy], Source={x:Static r:Strings.Text}}"
+                            AutomationProperties.Name="{Binding [CopyAllInformation], Source={x:Static r:Strings.Text}}"
+                            ToolTip="{Binding [CopyAllInformationAsPlainText], Source={x:Static r:Strings.Text}}" />
+                </WrapPanel>
+                <TextBlock x:Name="SnapshotNote" DockPanel.Dock="Bottom" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <ScrollViewer x:Name="HardwareScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="Sections" />
+                </ScrollViewer>
+            </DockPanel>
         </DockPanel>
     </Border>
 </Window>

@@ -252,7 +252,8 @@
                             <MenuItem x:Name="GuideMenuItem" Click="OnGuide" InputGestureText="F1"
                                       Header="{Binding [GuideTitle], Source={x:Static resources:Strings.Text}}"
                                       AutomationProperties.AcceleratorKey="F1" />
-                            <MenuItem Click="OnAboutWinMon" Header="{Binding [AboutWinMon], Source={x:Static resources:Strings.Text}}" />
+                            <MenuItem x:Name="AboutMenuItem" Click="OnAboutWinMon"
+                                      Header="{Binding [AboutWinMon], Source={x:Static resources:Strings.Text}}" />
                         </MenuItem>
                     </Menu>
                     <TextBlock

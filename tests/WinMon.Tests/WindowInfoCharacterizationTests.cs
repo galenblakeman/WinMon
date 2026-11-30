@@ -14,14 +14,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 {
     private static Action? InfoUpdateHandlers(UpdateUi ui) => (Action?)ui.Field("UpdateCheckChanged").GetValue(ui.Window);
 
-    private void OpenOwnedInfoWithoutReadingHardware(UpdateUi ui, Action<HardwareInfoWindow> verify)
+    private void OpenOwnedAbout(UpdateUi ui, Action<AboutWindow> verify)
     {
         ui.Window.ApplyTheme(false, false);
-        // The existing disabled-refresh guard runs before any reader is queued, including during Loaded.
-        var style = new Style(typeof(HardwareInfoWindow));
-        style.Setters.Add(new Setter(UIElement.IsEnabledProperty, false));
-        style.Setters.Add(new Setter(Window.ShowActivatedProperty, false));
-        Application.Current.Resources[typeof(HardwareInfoWindow)] = style;
         ui.Window.ShowActivated = false;
         ui.Window.ShowInTaskbar = false;
         ui.Window.Show();
@@ -33,7 +28,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var timeout = new DispatcherTimer(DispatcherPriority.Send, ui.Window.Dispatcher) { Interval = TimeSpan.FromSeconds(10) };
         void Watch()
         {
-            var dialog = Application.Current.Windows.OfType<HardwareInfoWindow>().SingleOrDefault(window => !existing.Contains(window));
+            var dialog = Application.Current.Windows.OfType<AboutWindow>().SingleOrDefault(window => !existing.Contains(window));
             if (dialog is null || !dialog.IsLoaded)
             {
                 watch = ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Watch));
@@ -45,13 +40,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.Multiple(() =>
                 {
                     Assert.That(dialog.Owner, Is.SameAs(ui.Window));
-                    Assert.That(dialog.IsEnabled, Is.False);
-                    Assert.That(dialog.Ready.IsCompleted, Is.False);
-                    Assert.That(dialog.Sections.Children, Is.Empty);
+                    Assert.That(Application.Current.Windows.OfType<HardwareInfoWindow>(), Is.All.Matches<HardwareInfoWindow>(window => existing.Contains(window)));
                     Assert.That(InfoUpdateHandlers(ui)!.GetInvocationList().Length, Is.EqualTo((before?.GetInvocationList().Length ?? 0) + 1));
                 });
-                dialog.IsEnabled = true;
-                Assert.That(dialog.RefreshButton.IsEnabled, Is.True, "Loaded must not have entered the hardware reader");
                 verify(dialog);
             }
             catch (Exception error) { failure = error; }
@@ -59,15 +50,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
         timeout.Tick += (_, _) =>
         {
-            failure ??= new AssertionException("Owned Info dialog exceeded its modal bound");
-            foreach (var dialog in Application.Current.Windows.OfType<HardwareInfoWindow>().Where(window => !existing.Contains(window)).ToArray())
+            failure ??= new AssertionException("Owned About dialog exceeded its modal bound");
+            foreach (var dialog in Application.Current.Windows.OfType<AboutWindow>().Where(window => !existing.Contains(window)).ToArray())
                 dialog.Close();
         };
         try
         {
             timeout.Start();
             watch = ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Watch));
-            ui.Window.HardwareInfoMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            ui.Window.AboutMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         }
         finally
         {
@@ -92,7 +83,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         ui.Window.UpdateStatusText.Text = "Owned transfer 37%";
     }
 
-    private static void VerifyInfoState(HardwareInfoWindow dialog, bool downloading, int pending, UpdateOffer? offer)
+    private static void VerifyInfoState(AboutWindow dialog, bool downloading, int pending, UpdateOffer? offer)
     {
         var busy = downloading || pending > 0;
         var status = downloading ? "Owned transfer 37%" : pending > 0 ? Strings.UpdateChecking :
@@ -103,9 +94,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(dialog.UpdateButton.Visibility, Is.EqualTo(UpdatePolicy.GitHubUpdatesEnabled && offer is not null ? Visibility.Visible : Visibility.Collapsed));
             Assert.That(dialog.CheckButton.IsEnabled, Is.EqualTo(!busy));
             Assert.That(dialog.UpdateButton.IsEnabled, Is.EqualTo(!busy));
-            Assert.That(dialog.Sections.Children, Is.Empty);
-            Assert.That(dialog.CopyButton.IsEnabled, Is.False);
-            Assert.That(dialog.Ready.IsCompleted, Is.False);
         });
     }
 
@@ -140,7 +128,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         if (available) offer = InfoSignedOffer();
 #endif
         SetInfoState(ui, downloading, pending, offer);
-        OpenOwnedInfoWithoutReadingHardware(ui, dialog => VerifyInfoState(dialog, downloading, pending, offer));
+        OpenOwnedAbout(ui, dialog => VerifyInfoState(dialog, downloading, pending, offer));
     }
 
 #if !WINMON_STORE
@@ -150,7 +138,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, diagnostic: true);
         var offer = InfoSignedOffer();
         SetInfoState(ui, false, 0, null);
-        OpenOwnedInfoWithoutReadingHardware(ui, dialog =>
+        OpenOwnedAbout(ui, dialog =>
         {
             VerifyInfoState(dialog, false, 0, null);
             dialog.CheckButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -173,6 +161,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, diagnostic: true);
         ui.Window.IsClosing = true;
         var before = Application.Current.Windows.Cast<Window>().ToArray();
+        ui.Window.AboutMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         ui.Window.HardwareInfoMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(Application.Current.Windows.Cast<Window>(), Is.EqualTo(before));
         Assert.That(InfoUpdateHandlers(ui)?.GetInvocationList(), Is.Null);

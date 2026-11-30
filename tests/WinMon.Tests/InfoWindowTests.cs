@@ -55,26 +55,30 @@ public sealed class InfoWindowTests
     }
 
     [Test]
-    public void Tabs_SeparateHardwareActionsAndProductDetails()
+    public void HardwareAndAboutDialogsExposeTheirOwnActions()
     {
-        var window = new HardwareInfoWindow();
+        var hardware = new HardwareInfoWindow();
+        var about = new AboutWindow();
         try
         {
-            Assert.That(window.Tabs.Items.Cast<TabItem>().Select(t => t.Header),
-                Is.EqualTo(new[] { Strings.InfoHardware, Strings.InfoAbout }));
-            var hardware = (TabItem)window.Tabs.Items[0];
-            Assert.That(Descendants(hardware).Contains(window.CopyButton), Is.True);
-            Assert.That(Descendants(hardware).Contains(window.CheckButton), Is.False);
-            Assert.That(window.VersionText.Text, Does.Contain(AppInfo.Version));
-            Assert.That(Descendants((TabItem)window.Tabs.Items[1]).Contains(window.OpenLogsButton), Is.True);
-            Assert.That(window.OpenLogsButton.Content, Is.EqualTo(Strings.OpenLogsFolder));
-            Assert.That(window.OpenLogsButton.ToolTip, Is.EqualTo(Strings.OpenLogsFolderHelp));
-            Assert.That(window.LicenseText.Text, Does.Contain(AppInfo.Copyright).And.Contain(AppInfo.License));
-            Assert.That(window.RepositoryLink.NavigateUri.AbsoluteUri, Is.EqualTo(AppInfo.RepositoryUrl));
+            Assert.Multiple(() =>
+            {
+                Assert.That(hardware.Title, Is.EqualTo(Strings.MenuHardwareInfo));
+                Assert.That(about.Title, Is.EqualTo(Strings.AboutWinMon));
+                Assert.That(hardware.FindName("CopyButton"), Is.SameAs(hardware.CopyButton));
+                Assert.That(hardware.FindName("CheckButton"), Is.Null);
+                Assert.That(about.FindName("CopyButton"), Is.Null);
+                Assert.That(about.VersionText.Text, Does.Contain(AppInfo.Version));
+                Assert.That(about.OpenLogsButton.Content, Is.EqualTo(Strings.OpenLogsFolder));
+                Assert.That(about.OpenLogsButton.ToolTip, Is.EqualTo(Strings.OpenLogsFolderHelp));
+                Assert.That(about.LicenseText.Text, Does.Contain(AppInfo.Copyright).And.Contain(AppInfo.License));
+                Assert.That(about.RepositoryLink.NavigateUri.AbsoluteUri, Is.EqualTo(AppInfo.RepositoryUrl));
+            });
         }
         finally
         {
-            window.Close();
+            about.Close();
+            hardware.Close();
         }
     }
 
@@ -131,7 +135,7 @@ public sealed class InfoWindowTests
     [Test]
     public void About_OffersUpdatesOnlyInOrdinaryBuildsAndKeepsBusyActionsDisabled()
     {
-        var window = new HardwareInfoWindow();
+        var window = new AboutWindow();
         try
         {
             window.SetUpdateState("new release", true, true);
@@ -156,7 +160,7 @@ public sealed class InfoWindowTests
     [Test]
     public void Check_UsesExistingCallbackAndRestoresActionsAfterFailure()
     {
-        var window = new HardwareInfoWindow();
+        var window = new AboutWindow();
         var checks = 0;
         window.CheckForUpdatesRequested += () =>
         {
@@ -189,7 +193,7 @@ public sealed class InfoWindowTests
     [Test]
     public void Update_ClosesDialogBeforeRequestingExistingHandoff()
     {
-        var window = new HardwareInfoWindow();
+        var window = new AboutWindow();
         var closed = false;
         var updates = 0;
         window.Closed += (_, _) => closed = true;
@@ -213,7 +217,7 @@ public sealed class InfoWindowTests
     [Test]
     public void ClosedDialog_IgnoresLateUpdateResult()
     {
-        var window = new HardwareInfoWindow();
+        var window = new AboutWindow();
         var status = window.UpdateStatusText.Text;
         window.Close();
         window.SetUpdateState("late result", true);
@@ -226,7 +230,7 @@ public sealed class InfoWindowTests
     public void PendingCheck_PreventsDuplicatesAndIgnoresResultsAfterClosing(bool closeEarly)
     {
         if (!UpdatePolicy.GitHubUpdatesEnabled) return;
-        var window = new HardwareInfoWindow();
+        var window = new AboutWindow();
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
         window.CheckForUpdatesRequested += async () =>
