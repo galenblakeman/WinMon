@@ -14,6 +14,9 @@
     Icon="Assets/WinMon.ico"
     Loaded="OnLoaded"
     PreviewKeyDown="OnWindowKeyDown">
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Open" Executed="OnOpenIncident" CanExecute="CanOpenIncident" />
+    </Window.CommandBindings>
     <Window.Resources>
         <ControlTemplate x:Key="HorizontalDividerTemplate" TargetType="Thumb">
             <Grid Background="Transparent">
@@ -208,7 +211,8 @@
                           Background="Transparent" WindowChrome.IsHitTestVisibleInChrome="True">
                         <MenuItem x:Name="FileMenu" Header="{Binding [MenuFile], Source={x:Static resources:Strings.Text}}"
                                   Style="{StaticResource TitleMenuHeader}">
-                            <MenuItem x:Name="OpenIncidentMenuItem" Click="OnOpenIncident"
+                            <MenuItem x:Name="OpenIncidentMenuItem" Click="OnOpenIncident" InputGestureText="Ctrl+O"
+                                      AutomationProperties.AcceleratorKey="Ctrl+O"
                                       Header="{Binding [FlightRecorderOpen], Source={x:Static resources:Strings.Text}}" />
                             <MenuItem x:Name="ExportMenuItem" Click="OnExport"
                                       Header="{Binding [MenuExportCsv], Source={x:Static resources:Strings.Text}}" />
@@ -226,7 +230,8 @@
                             <MenuItem x:Name="PinMenuItem" IsCheckable="True" Click="OnPin"
                                       Header="{Binding [MenuKeepOnTop], Source={x:Static resources:Strings.Text}}" />
                             <Separator />
-                            <MenuItem Click="OnFlightRecorder" Header="{Binding [FlightRecorderShort], Source={x:Static resources:Strings.Text}}" />
+                            <MenuItem Click="OnFlightRecorder" InputGestureText="F7" AutomationProperties.AcceleratorKey="F7"
+                                      Header="{Binding [FlightRecorderShort], Source={x:Static resources:Strings.Text}}" />
                         </MenuItem>
                         <MenuItem x:Name="ToolsMenu" Header="{Binding [MenuTools], Source={x:Static resources:Strings.Text}}"
                                   Style="{StaticResource TitleMenuHeader}">
@@ -405,7 +410,11 @@
                                         Content="{Binding [FlightRecorderShort], Source={x:Static resources:Strings.Text}}"
                                         FontSize="12"
                                         Style="{StaticResource TitleActionButton}"
-                                        ToolTip="{Binding [FlightRecorderTitle], Source={x:Static resources:Strings.Text}}" />
+                                        AutomationProperties.AcceleratorKey="F7">
+                                        <Button.ToolTip>
+                                            <TextBlock Text="{Binding [FlightRecorderTitle], Source={x:Static resources:Strings.Text}, StringFormat={}{0} (F7)}" />
+                                        </Button.ToolTip>
+                                    </Button>
                                     <Button
                                         x:Name="CapturesButton"
                                         Margin="8,0,0,0"

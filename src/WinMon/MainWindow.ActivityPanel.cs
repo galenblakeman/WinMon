@@ -45,6 +45,26 @@ public partial class MainWindow
         ActivitySearchBox.SelectAll();
     }
 
+    private void RevealActivityPanel()
+    {
+        var restoringFullView = CompactMode;
+        if (restoringFullView) SetCompactView(false);
+        SetActivityPanelCollapsed(false);
+        if (restoringFullView) UpdateLayout();
+    }
+
+    private void CycleActivityTab(bool backward)
+    {
+        var keepSearchFocus = ActivitySearchBox.IsKeyboardFocusWithin;
+        RadioButton[] tabs = [ProcessesTab, ServicesTab, ConnectionsTab, UsageTab];
+        var current = Array.FindIndex(tabs, tab => tab.IsChecked == true);
+        var next = current < 0 ? (backward ? tabs.Length - 1 : 0) :
+            (current + (backward ? tabs.Length - 1 : 1)) % tabs.Length;
+        RevealActivityPanel();
+        tabs[next].IsChecked = true;
+        if (!keepSearchFocus) tabs[next].Focus();
+    }
+
     private void OnClearActivitySearch(object sender, RoutedEventArgs e)
     {
         ActivitySearchBox.Clear();

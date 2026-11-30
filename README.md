@@ -120,7 +120,9 @@ With the hardware sensor service enabled, choose **Temperature** in the dashboar
 
 [See feature examples](docs/example/README.md#investigate) · [Read the user guide](docs/USER-GUIDE.md)
 
-The Activity pane has one Search field for Processes, Services, Connections, and Usage. The query carries across tabs. Each tab has its own Top count, sort, and filters on the left below the tabs, with its stats on the right. Press **Ctrl+F** to focus Search and **Esc** to clear it while focused.
+The Activity pane has one Search field for Processes, Services, Connections, and Usage. The query carries across tabs. Each tab has its own Top count, sort, and filters on the left below the tabs, with its stats on the right. Press **Ctrl+F** to focus Search and **Esc** to clear it while focused. Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to cycle Activity tabs.
+
+Press **F7** to open History, **Ctrl+O** to open a saved incident, or **Ctrl+S** to save the selected incident in detailed History.
 
 In Full view, drag the divider under the chart to resize the Activity pane. It can shrink to 200 device-independent pixels while expanded.
 

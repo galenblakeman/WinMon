@@ -7,6 +7,10 @@
         Width="1000" Height="760" MinWidth="620" MinHeight="540"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" PreviewKeyDown="OnKeyDown"
         Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}">
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Open" Executed="OnOpen" CanExecute="CanOpenIncident" />
+        <CommandBinding Command="ApplicationCommands.Save" Executed="OnSave" CanExecute="CanSaveIncident" />
+    </Window.CommandBindings>
     <Window.Resources>
         <!-- Own the row chrome: the system ListView highlight can be light even in a dark theme. -->
         <Style TargetType="ListViewItem">
@@ -89,9 +93,17 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
                 <Button x:Name="SaveButton" Content="{Binding [FlightRecorderSave], Source={x:Static r:Strings.Text}}"
-                        ToolTip="{Binding [FlightRecorderFileHelp], Source={x:Static r:Strings.Text}}" Click="OnSave" Margin="0,0,8,0"/>
+                        AutomationProperties.AcceleratorKey="Ctrl+S" Click="OnSave" Margin="0,0,8,0">
+                    <Button.ToolTip>
+                        <TextBlock Text="{Binding [FlightRecorderFileHelp], Source={x:Static r:Strings.Text}, StringFormat={}{0} (Ctrl+S)}" />
+                    </Button.ToolTip>
+                </Button>
                 <Button x:Name="OpenButton" Content="{Binding [FlightRecorderOpen], Source={x:Static r:Strings.Text}}"
-                        Click="OnOpen" Margin="0,0,8,0"/>
+                        AutomationProperties.AcceleratorKey="Ctrl+O" Click="OnOpen" Margin="0,0,8,0">
+                    <Button.ToolTip>
+                        <TextBlock Text="{Binding [FlightRecorderOpen], Source={x:Static r:Strings.Text}, StringFormat={}{0} (Ctrl+O)}" />
+                    </Button.ToolTip>
+                </Button>
                 <Button x:Name="RefreshButton" VerticalAlignment="Top" Margin="0"
                         Content="{Binding [Refresh], Source={x:Static r:Strings.Text}}" Click="OnRefresh"
                         controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Live}"

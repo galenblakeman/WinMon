@@ -1101,6 +1101,13 @@ public partial class MainWindow
             return;
         }
 
+        if (e.Key == Key.F7 && activeModifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat && !IsClosing) OpenFlightRecorder();
+            return;
+        }
+
         if (e.Key == Key.F8 && activeModifiers == ModifierKeys.None && !CompactMode && ChartViewButton.IsEnabled)
         {
             e.Handled = true;
@@ -1110,12 +1117,16 @@ public partial class MainWindow
 
         if (e.Key == Key.F && activeModifiers == ModifierKeys.Control)
         {
-            var restoringFullView = CompactMode;
-            if (restoringFullView) SetCompactView(false);
-            SetActivityPanelCollapsed(false);
-            if (restoringFullView) UpdateLayout();
+            RevealActivityPanel();
             FocusActivitySearch();
             e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Tab && activeModifiers is ModifierKeys.Control or (ModifierKeys.Control | ModifierKeys.Shift))
+        {
+            e.Handled = true;
+            CycleActivityTab(backward: activeModifiers.HasFlag(ModifierKeys.Shift));
             return;
         }
 

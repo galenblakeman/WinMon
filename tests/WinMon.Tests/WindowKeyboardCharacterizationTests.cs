@@ -85,6 +85,105 @@ public sealed class WindowKeyboardCharacterizationTests
         Assert.That(search.IsKeyboardFocusWithin, Is.True);
     }
 
+    [TestCase(ModifierKeys.Control, "Usage", "Processes")]
+    [TestCase(ModifierKeys.Control | ModifierKeys.Shift, "Processes", "Usage")]
+    [TestCase(ModifierKeys.Control, "Services", "Connections")]
+    [Property(SetupMode, RoutingOnly)]
+    public void ControlTabCyclesActivityInVisualOrder(ModifierKeys modifiers, string from, string to)
+    {
+        SelectTab(from);
+        FillSearch();
+        _window.SetActivityPanelCollapsed(true);
+        _window.SetCompactView(true);
+
+        var input = Input(Key.Tab);
+        _window.DispatchWindowKeyForFixture(input, modifiers);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(input.Handled, Is.True);
+            Assert.That(((RadioButton)_window.GuideTarget(to)!).IsChecked, Is.True);
+            Assert.That(_window.CompactMode, Is.False);
+            Assert.That(_window.Preferences.ActivityPanelCollapsed, Is.False);
+            AssertSearch();
+        });
+    }
+
+    [Test]
+    public void ControlTabKeepsSearchFocusAndCaret()
+    {
+        SelectTab("Processes");
+        FillSearch();
+        ShowAndFocus(Search);
+        Search.Select(4, 0);
+
+        _window.DispatchWindowKeyForFixture(Input(Key.Tab), ModifierKeys.Control);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Search.IsKeyboardFocused, Is.True);
+            Assert.That(Search.CaretIndex, Is.EqualTo(4));
+            Assert.That(_window.ServicesTab.IsChecked, Is.True);
+            Assert.That(_window.ServiceView.SearchText, Is.EqualTo(SharedQuery));
+        });
+    }
+
+    [Test]
+    public void F7OpensAndRestoresTheSameHistoryWindowFromCompactView()
+    {
+        _window.SetCompactView(true);
+        _window.Show();
+        var modified = Input(Key.F7);
+        _window.DispatchWindowKeyForFixture(modified, ModifierKeys.Shift);
+        Assert.That(modified.Handled, Is.False);
+        Assert.That(_window.OwnedWindows.OfType<FlightRecorderWindow>(), Is.Empty);
+
+        var input = Input(Key.F7);
+        _window.RaiseEvent(input);
+        var history = _window.OwnedWindows.OfType<FlightRecorderWindow>().Single();
+        history.WindowState = WindowState.Minimized;
+        _window.RaiseEvent(Input(Key.F7));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(input.Handled, Is.True);
+            Assert.That(_window.CompactMode, Is.True);
+            Assert.That(_window.OwnedWindows.OfType<FlightRecorderWindow>().Single(), Is.SameAs(history));
+            Assert.That(history.WindowState, Is.EqualTo(WindowState.Normal));
+        });
+    }
+
+    [Test]
+    [Property(SetupMode, RoutingOnly)]
+    public void IncidentShortcutsFollowWindowAndButtonAvailability()
+    {
+        var history = new FlightRecorderWindow([]);
+        try
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(ApplicationCommands.Open.InputGestures.OfType<KeyGesture>(),
+                    Has.Some.Matches<KeyGesture>(gesture => gesture.Key == Key.O && gesture.Modifiers == ModifierKeys.Control));
+                Assert.That(ApplicationCommands.Save.InputGestures.OfType<KeyGesture>(),
+                    Has.Some.Matches<KeyGesture>(gesture => gesture.Key == Key.S && gesture.Modifiers == ModifierKeys.Control));
+                Assert.That(ApplicationCommands.Open.CanExecute(null, _window), Is.True);
+                Assert.That(ApplicationCommands.Save.CanExecute(null, _window), Is.False);
+                Assert.That(ApplicationCommands.Open.CanExecute(null, history), Is.True);
+                Assert.That(ApplicationCommands.Save.CanExecute(null, history), Is.False, "No sample is selected");
+            });
+
+            history.Update([Historical]);
+            Assert.That(ApplicationCommands.Save.CanExecute(null, history), Is.True);
+            history.HistoryMode.SelectedIndex = 1;
+            Assert.That(ApplicationCommands.Open.CanExecute(null, history), Is.False);
+            Assert.That(ApplicationCommands.Save.CanExecute(null, history), Is.False);
+        }
+        finally
+        {
+            history.Close();
+        }
+    }
+
     [Test]
     public void ActivityTabsApplyAndClearTheSameSearchQuery()
     {
@@ -586,7 +685,7 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test, Property(SetupMode, RoutingOnly)]
     public void ControlDoesNotTurnOtherKeysIntoFind(
-        [Values(Key.None, Key.A, Key.Enter, Key.Tab, Key.System)] Key key)
+        [Values(Key.None, Key.A, Key.Enter, Key.Insert, Key.System)] Key key)
     {
         FillSearch();
         _window.SetActivityPanelCollapsed(true);

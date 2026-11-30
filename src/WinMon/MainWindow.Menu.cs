@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using WinMon.Controls;
 using WinMon.Stress;
 
@@ -9,6 +10,8 @@ namespace WinMon;
 
 public partial class MainWindow
 {
+    private void CanOpenIncident(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = !IsClosing;
+
     private async void OnOpenIncident(object sender, RoutedEventArgs e)
     {
         if (IsClosing) return;

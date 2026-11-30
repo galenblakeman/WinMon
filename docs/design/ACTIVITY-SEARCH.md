@@ -7,3 +7,5 @@ One search query carries across Processes, Services, Connections, and Usage. Eac
 ## Landed
 
 `MainWindow` hosts the search field and coordinates the query. Each activity view owns the layout of its toolbar and stats. The shared field is visible in the collapsed header and focusing it reopens the pane. The final layout uses the original WinMon toolbar styles with an estimated 260-DIP search width from the mockups. Narrow Connections views can trim the traffic summary to leave room for the controls. The full summary remains available in its tooltip and accessible name.
+
+Ctrl+Tab and Ctrl+Shift+Tab reveal Activity and cycle its tabs in visual order. The shared query and the caret in a focused Search field carry across the switch.

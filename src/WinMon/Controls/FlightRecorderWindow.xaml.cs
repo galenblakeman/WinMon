@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Automation;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using Microsoft.Win32;
 using MonCore.Monitoring;
 using WinMon.Monitoring;
@@ -656,6 +657,12 @@ internal partial class FlightRecorderWindow : Window
         Source.Text = Strings.Format(Strings.FlightRecorderOpened, name);
         ApplyEvents(recording.WindowsEvents);
     }
+
+    private void CanSaveIncident(object sender, CanExecuteRoutedEventArgs e) =>
+        e.CanExecute = SaveButton.IsEnabled && SaveButton.Visibility == Visibility.Visible;
+
+    private void CanOpenIncident(object sender, CanExecuteRoutedEventArgs e) =>
+        e.CanExecute = OpenButton.IsEnabled && OpenButton.Visibility == Visibility.Visible;
 
     // WPF event handlers await file work so sampling and painting remain responsive.
     private async void OnSave(object sender, RoutedEventArgs e)
