@@ -9,7 +9,7 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [TestCase(1400), TestCase(1600)]
+    [TestCase(600), TestCase(836), TestCase(1400), TestCase(1600)]
     public void ProcessToolbarDiagnosticAcceptsRealInlineLayoutsWithoutChangingThem(double width)
     {
         using var fixture = new ProcessToolbarDiagnostic(_directory, width);
@@ -20,6 +20,26 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Snapshot(), Is.EqualTo(before));
         Assert.That(fixture.Controls.Select(control => fixture.Bounds(control).Top + control.ActualHeight / 2),
             Is.All.EqualTo(fixture.Grid.ActualHeight / 2).Within(0.5));
+    }
+
+    [Test]
+    public void ProcessToolbarTrimsCountsBeforeMovingFiltersOffTheRow()
+    {
+        using var fixture = new ProcessToolbarDiagnostic(_directory, 600);
+        var counts = fixture.Window.Processes.SystemCounts;
+        counts.Text = "Processes 659 · Threads 9,398 · Handles 337K";
+        fixture.Window.Processes.UpdateLayout();
+        var fullTextWidth = new FormattedText(counts.Text, System.Globalization.CultureInfo.CurrentUICulture,
+            counts.FlowDirection, new Typeface(counts.FontFamily, counts.FontStyle, counts.FontWeight, counts.FontStretch),
+            counts.FontSize, counts.Foreground, VisualTreeHelper.GetDpi(counts).PixelsPerDip).Width;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(counts.TextTrimming, Is.EqualTo(TextTrimming.CharacterEllipsis));
+            Assert.That(counts.ActualWidth, Is.Positive.And.LessThan(fullTextWidth));
+            Assert.That(fixture.Controls.Select(control => fixture.Bounds(control).Top + control.ActualHeight / 2),
+                Is.All.EqualTo(fixture.Grid.ActualHeight / 2).Within(0.5));
+        });
     }
 
     [TestCase("left", -0.5001, true), TestCase("left", -0.5, false), TestCase("left", -0.4999, false)]
@@ -77,7 +97,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         private readonly UpdateUi _ui;
         internal MainWindow Window => _ui.Window;
-        internal WrapPanel Grid => Window.Processes.ProcessToolbarGrid;
+        internal StackPanel Grid => Window.Processes.ProcessToolbarGrid;
         internal FrameworkElement[] Controls { get; }
         internal Action Check { get; }
 

@@ -25,107 +25,112 @@
             Padding="8,5"
             Background="{DynamicResource SectionHeaderSurface}">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Right"
+                <Viewbox DockPanel.Dock="Left" StretchDirection="DownOnly">
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel
+                            x:Name="RankingControls"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal" Margin="0,0,12,0">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Text="{Binding [Top], Source={x:Static r:Strings.Text}}" />
+                            <ComboBox
+                                x:Name="TopCount"
+                                MinWidth="60"
+                                MinHeight="28"
+                                Margin="6,0"
+                                Padding="6,3,24,3"
+                                AutomationProperties.Name="{Binding [UsageNumberOfApps], Source={x:Static r:Strings.Text}}"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                SelectionChanged="OnSettingsChanged"
+                                ToolTip="{Binding [UsageNumberOfApps], Source={x:Static r:Strings.Text}}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Text="{Binding [UsageAppsBy], Source={x:Static r:Strings.Text}}" />
+                            <ComboBox
+                                x:Name="Sort"
+                                ToolTip="{Binding [UsageRankingHelp], Source={x:Static r:Strings.Text}}"
+                                AutomationProperties.HelpText="{Binding [UsageRankingHelp], Source={x:Static r:Strings.Text}}"
+                                MinWidth="100"
+                                MinHeight="28"
+                                Margin="6,0,0,0"
+                                Padding="8,3,26,3"
+                                AutomationProperties.Name="{Binding [UsageSort], Source={x:Static r:Strings.Text}}"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                SelectionChanged="OnSettingsChanged" />
+                        </StackPanel>
+                        <CheckBox
+                            x:Name="AppsOnly"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding [AppOnlyFilter], Source={x:Static r:Strings.Text}}"
+                            Checked="OnSettingsChanged"
+                            Content="{Binding [AppOnlyFilter], Source={x:Static r:Strings.Text}}"
+                            FontSize="12"
+                            Foreground="{DynamicResource Text}"
+                            ToolTip="{Binding [ProcessKindExplanation], Source={x:Static r:Strings.Text}}"
+                            Unchecked="OnSettingsChanged" />
+                        <StackPanel
+                            x:Name="UsageActions"
+                            VerticalAlignment="Center"
+                            Margin="12,0,0,0"
+                            Orientation="Horizontal">
+                            <Button
+                                x:Name="CopyUsage"
+                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}"
+                                Click="OnCopyUsage"
+                                AutomationProperties.Name="{Binding [UsageCopy], Source={x:Static r:Strings.Text}}"
+                                Content="{Binding [Copy], Source={x:Static r:Strings.Text}}"
+                                Style="{DynamicResource ActionBarButton}"
+                                ToolTip="{Binding [UsageCopy], Source={x:Static r:Strings.Text}}" />
+                            <Button
+                                x:Name="ResetUsage"
+                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Live}"
+                                Click="OnReset"
+                                Content="{Binding [UsageReset], Source={x:Static r:Strings.Text}}"
+                                Style="{DynamicResource ActionBarLastButton}"
+                                ToolTip="{Binding [UsageResetConfirm], Source={x:Static r:Strings.Text}}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <TextBlock Text="{Binding [UsageArchiveScope], Source={x:Static r:Strings.Text}}" VerticalAlignment="Center" />
+                            <ComboBox x:Name="ArchiveScope" Width="80" MinHeight="28" Margin="6,0" Padding="6,3,24,3" SelectedIndex="0"
+                                AutomationProperties.Name="{Binding [UsageArchiveScope], Source={x:Static r:Strings.Text}}"
+                                SelectionChanged="OnArchiveChanged">
+                                <ComboBoxItem Content="{Binding [UsageSessionScope], Source={x:Static r:Strings.Text}}" />
+                                <ComboBoxItem Content="{Binding [UsageDayScope], Source={x:Static r:Strings.Text}}" />
+                                <ComboBoxItem Content="{Binding [UsageWeekScope], Source={x:Static r:Strings.Text}}" />
+                            </ComboBox>
+                            <ContentControl x:Name="ArchiveDateHost" Width="140" MinHeight="28" Visibility="Collapsed">
+                                <ContentControl.ContentTemplate>
+                                    <DataTemplate>
+                                        <DatePicker MinHeight="28" Loaded="OnArchiveDateLoaded" Unloaded="OnArchiveDateUnloaded"
+                                            Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource Line}"
+                                            AutomationProperties.Name="{Binding [UsageArchiveDate], Source={x:Static r:Strings.Text}}"
+                                            SelectedDateChanged="OnArchiveChanged">
+                                            <DatePicker.Resources>
+                                                <Style TargetType="DatePickerTextBox">
+                                                    <Setter Property="Background" Value="{DynamicResource Raised}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource Text}" />
+                                                </Style>
+                                            </DatePicker.Resources>
+                                        </DatePicker>
+                                    </DataTemplate>
+                                </ContentControl.ContentTemplate>
+                            </ContentControl>
+                        </StackPanel>
+                    </StackPanel>
+                </Viewbox>
+                <TextBlock
                     x:Name="UsageCounts"
-                    Margin="12,6,0,0"
-                    VerticalAlignment="Top" Visibility="Collapsed"
-                    FontSize="12" MaxWidth="320" TextTrimming="CharacterEllipsis"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center" Visibility="Collapsed"
+                    FontSize="12" TextAlignment="Right" TextTrimming="CharacterEllipsis"
                     Foreground="{DynamicResource Muted}"><Run Text="{Binding [ActivityTotal], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="UsageTotalValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [ActivityActive], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="UsageActiveValue" Foreground="{DynamicResource Text}" /></TextBlock>
-                <WrapPanel>
-                    <StackPanel
-                        x:Name="RankingControls"
-                        VerticalAlignment="Center"
-                        Orientation="Horizontal" Margin="0,0,12,0">
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            Text="{Binding [Top], Source={x:Static r:Strings.Text}}" />
-                        <ComboBox
-                            x:Name="TopCount"
-                            MinWidth="60"
-                            MinHeight="28"
-                            Margin="6,0"
-                            Padding="6,3,24,3"
-                            AutomationProperties.Name="{Binding [UsageNumberOfApps], Source={x:Static r:Strings.Text}}"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            SelectionChanged="OnSettingsChanged"
-                            ToolTip="{Binding [UsageNumberOfApps], Source={x:Static r:Strings.Text}}" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            Text="{Binding [UsageAppsBy], Source={x:Static r:Strings.Text}}" />
-                        <ComboBox
-                            x:Name="Sort"
-                            ToolTip="{Binding [UsageRankingHelp], Source={x:Static r:Strings.Text}}"
-                            AutomationProperties.HelpText="{Binding [UsageRankingHelp], Source={x:Static r:Strings.Text}}"
-                            MinWidth="110"
-                            MinHeight="28"
-                            Margin="6,0,0,0"
-                            Padding="8,3,26,3"
-                            AutomationProperties.Name="{Binding [UsageSort], Source={x:Static r:Strings.Text}}"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            SelectionChanged="OnSettingsChanged" />
-                    </StackPanel>
-                    <CheckBox
-                        x:Name="AppsOnly"
-                        VerticalAlignment="Center"
-                        AutomationProperties.Name="{Binding [AppOnly], Source={x:Static r:Strings.Text}}"
-                        Checked="OnSettingsChanged"
-                        Content="{Binding [AppOnly], Source={x:Static r:Strings.Text}}"
-                        FontSize="12"
-                        Foreground="{DynamicResource Text}"
-                        ToolTip="{Binding [ProcessKindExplanation], Source={x:Static r:Strings.Text}}"
-                        Unchecked="OnSettingsChanged" />
-                    <StackPanel
-                        x:Name="UsageActions"
-                        Margin="12,0,0,0"
-                        Orientation="Horizontal">
-                        <Button
-                            x:Name="CopyUsage"
-                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}"
-                            Click="OnCopyUsage"
-                            Content="{Binding [UsageCopy], Source={x:Static r:Strings.Text}}"
-                            Style="{DynamicResource ActionBarButton}" />
-                        <Button
-                            x:Name="ResetUsage"
-                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.Live}"
-                            Click="OnReset"
-                            Content="{Binding [UsageReset], Source={x:Static r:Strings.Text}}"
-                            Style="{DynamicResource ActionBarLastButton}"
-                            ToolTip="{Binding [UsageResetConfirm], Source={x:Static r:Strings.Text}}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="12,0,0,0">
-                        <TextBlock Text="{Binding [UsageArchiveScope], Source={x:Static r:Strings.Text}}" VerticalAlignment="Center" />
-                        <ComboBox x:Name="ArchiveScope" Width="140" MinHeight="28" Margin="6,0" SelectedIndex="0"
-                            AutomationProperties.Name="{Binding [UsageArchiveScope], Source={x:Static r:Strings.Text}}"
-                            SelectionChanged="OnArchiveChanged">
-                            <ComboBoxItem Content="{Binding [UsageSessionScope], Source={x:Static r:Strings.Text}}" />
-                            <ComboBoxItem Content="{Binding [UsageDayScope], Source={x:Static r:Strings.Text}}" />
-                            <ComboBoxItem Content="{Binding [UsageWeekScope], Source={x:Static r:Strings.Text}}" />
-                        </ComboBox>
-                        <ContentControl x:Name="ArchiveDateHost" Width="140" MinHeight="28" Visibility="Collapsed">
-                            <ContentControl.ContentTemplate>
-                                <DataTemplate>
-                                    <DatePicker MinHeight="28" Loaded="OnArchiveDateLoaded" Unloaded="OnArchiveDateUnloaded"
-                                        Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource Line}"
-                                        AutomationProperties.Name="{Binding [UsageArchiveDate], Source={x:Static r:Strings.Text}}"
-                                        SelectedDateChanged="OnArchiveChanged">
-                                        <DatePicker.Resources>
-                                            <Style TargetType="DatePickerTextBox">
-                                                <Setter Property="Background" Value="{DynamicResource Raised}" />
-                                                <Setter Property="Foreground" Value="{DynamicResource Text}" />
-                                            </Style>
-                                        </DatePicker.Resources>
-                                    </DatePicker>
-                                </DataTemplate>
-                            </ContentControl.ContentTemplate>
-                        </ContentControl>
-                    </StackPanel>
-                </WrapPanel>
             </DockPanel>
         </Border>
         <ScrollViewer Grid.Column="1"

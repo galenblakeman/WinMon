@@ -1240,6 +1240,7 @@ Windows-Zustandsstatus: {2}</value>
   <data name="AppOnly" xml:space="preserve">
     <value>Nur mit Fenster</value>
   </data>
+  <data name="AppOnlyFilter" xml:space="preserve"><value>Nur Apps</value></data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
     <value>Keine Prozesse mit Fenster entsprechen der aktuellen Suche und Rangfolge.</value>
   </data>
@@ -1369,7 +1370,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="UnpinProcess" xml:space="preserve"><value>Prozess lösen</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>Nur angeheftete</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>{0} angeheftet</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Angeheftete Zeilen bleiben über der Rangliste und zählen nicht zu Top N. Suche und „Nur mit Fenster“ gelten. Einzelne und gruppierte Pins sind getrennt und gelten für diese Sitzung.</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Angeheftete Zeilen bleiben über der Rangliste und zählen nicht zu Top N. Suche und „Nur Apps“ gelten. Einzelne und gruppierte Pins sind getrennt und gelten für diese Sitzung.</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>Sortiert nach {0}</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>Beendet</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>In diesem Messpunkt nicht aufgezeichnet</value></data>
@@ -1876,7 +1877,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Prozesse und angeheftete Einträge</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Finden Sie aktive Apps und behalten Sie wichtige Prozesse im Blick.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Sortieren Sie nach einer Ressource, suchen Sie nach Name oder PID oder wählen Sie Gruppiert.</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>Heften Sie eine Zeile an oder nutzen Sie Nur angeheftete. Suche und Nur mit Fenster gelten weiterhin. Wählen Sie eine Zeile für Prozessaktionen.</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>Heften Sie eine Zeile an oder nutzen Sie Nur angeheftete. Suche und Nur Apps gelten weiterhin. Wählen Sie eine Zeile für Prozessaktionen.</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>Dienste</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Prüfen Sie Windows-Dienste und ihre Worker.</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>Öffnen Sie Dienste, filtern Sie nach Status und erweitern Sie einen Dienst, um seine Prozesse zu sehen.</value></data>
@@ -2026,7 +2027,7 @@ Die Hardwareaktualisierung ist unabhängig vom pausierten Ressourcenverlauf.</va
   <data name="CliUsagePeriod" xml:space="preserve"><value>Zeitraum {0}s: {1:g} – {2:g}.</value></data>
   <data name="CaptureServiceNetwork" xml:space="preserve"><value>Dienstname · Netzwerk</value></data>
   <data name="UsageWeekScope" xml:space="preserve"><value>7 Tage</value></data>
-  <data name="UsageArchiveScope" xml:space="preserve"><value>Nutzungszeitraum</value></data>
+  <data name="UsageArchiveScope" xml:space="preserve"><value>Zeitraum</value></data>
   <data name="CaptureAppTargetHelp" xml:space="preserve"><value>Exakter Dateiname oder absoluter Pfad. Alle passenden Prozesse werden erfasst.</value></data>
   <data name="CaptureAppCpu" xml:space="preserve"><value>Programmdatei · CPU</value></data>
   <data name="CliArchiveFile" xml:space="preserve"><value>Pfad zu usage-history.json; portable Kopien verwenden die Datei neben settings.json.</value></data>

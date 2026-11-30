@@ -26,13 +26,7 @@
             BorderThickness="0">
             <StackPanel>
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Right"
-                        x:Name="SystemCounts"
-                        Margin="12,6,0,0"
-                        VerticalAlignment="Top"
-                        FontSize="12" MaxWidth="320" TextTrimming="CharacterEllipsis"
-                        Foreground="{DynamicResource Muted}"><Run Text="{Binding [ProcessesHeading], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ProcessCountValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [Threads], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ThreadCountValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [Handles], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="HandleCountValue" Foreground="{DynamicResource Text}" /></TextBlock>
-                    <WrapPanel x:Name="ProcessToolbarGrid">
+                    <StackPanel x:Name="ProcessToolbarGrid" DockPanel.Dock="Left" Orientation="Horizontal">
                         <StackPanel
                             x:Name="ProcessRankingControls"
                             Orientation="Horizontal" Margin="0,0,12,0">
@@ -43,7 +37,7 @@
                                 Text="{Binding [Top], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
                             <ComboBox
                                 x:Name="ProcessCountSelector"
-                                MinWidth="60"
+                                MinWidth="54"
                                 MinHeight="28"
                                 Margin="6,0"
                                 Padding="6,3,24,3"
@@ -71,8 +65,8 @@
                             x:Name="AppsOnlyCheckBox"
                             Margin="0,0,12,0"
                             VerticalAlignment="Center"
-                            AutomationProperties.Name="{Binding [AppOnly], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
-                            Content="{Binding [AppOnly], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                            AutomationProperties.Name="{Binding [AppOnlyFilter], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                            Content="{Binding [AppOnlyFilter], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
                             FontSize="12"
                             Foreground="{DynamicResource Text}"
                             ToolTip="{Binding [ProcessKindExplanation], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
@@ -107,7 +101,14 @@
                                 Style="{StaticResource RangeChip}"
                                 ToolTip="{Binding [OneRowPerExecutableCPUAndIOSummedGPU], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
                         </StackPanel>
-                    </WrapPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="SystemCounts"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        TextAlignment="Right"
+                        TextTrimming="CharacterEllipsis"
+                        Foreground="{DynamicResource Muted}"><Run Text="{Binding [ProcessesHeading], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ProcessCountValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [Threads], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ThreadCountValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [Handles], Source={x:Static resources:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="HandleCountValue" Foreground="{DynamicResource Text}" /></TextBlock>
                 </DockPanel>
                 <TextBlock
                     x:Name="SelectionLabel"

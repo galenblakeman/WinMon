@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -147,7 +148,42 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("Weekly Usage must include the previous day's observations.");
             await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-week-" + theme + ".png"), cancellationToken);
         }
+        await CaptureNarrowUsageToolbarAsync(fixture, output, cancellationToken);
         view.ArchiveScope.SelectedIndex = 0;
     }
 
+    private static async Task CaptureNarrowUsageToolbarAsync(MainWindow fixture, string output,
+        CancellationToken cancellationToken)
+    {
+        var view = fixture.UsageView;
+        var width = fixture.Width;
+        var culture = Strings.Culture;
+        var sort = view.Sort.SelectedIndex;
+        try
+        {
+            fixture.Width = fixture.MinWidth;
+            view.Sort.SelectedIndex = (int)UsageSort.LastActive;
+            foreach (var language in new[] { "en", "ru" })
+            {
+                Strings.SetCulture(CultureInfo.GetCultureInfo(language));
+                await CaptureServiceWindowAsync(fixture, Path.Combine(output, $"usage-week-narrow-{language}.png"),
+                    cancellationToken);
+
+                FrameworkElement[] controls =
+                    [view.TopCount, view.Sort, view.AppsOnly, view.CopyUsage, view.ResetUsage, view.ArchiveScope, view.ArchiveDateHost];
+                var bounds = controls.Select(control =>
+                    control.TransformToAncestor(view).TransformBounds(new Rect(control.RenderSize))).ToArray();
+                var center = bounds[0].Top + bounds[0].Height / 2;
+                if (bounds.Any(rect => rect.Width <= 0 || rect.Left < 0 || rect.Right > view.ActualWidth + 0.5 ||
+                    Math.Abs(rect.Top + rect.Height / 2 - center) > 0.5))
+                    throw new InvalidOperationException($"Usage controls and date picker must fit on one row in {language}.");
+            }
+        }
+        finally
+        {
+            Strings.SetCulture(culture);
+            view.Sort.SelectedIndex = sort;
+            fixture.Width = width;
+        }
+    }
 }

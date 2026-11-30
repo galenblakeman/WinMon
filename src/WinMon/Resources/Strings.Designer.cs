@@ -30,6 +30,7 @@ public static partial class Strings
     public static string ApplicationDescription => Get(nameof(ApplicationDescription));
     public static string AppliesWhenYouSaveIfACombinationDoesnTAppear => Get(nameof(AppliesWhenYouSaveIfACombinationDoesnTAppear));
     public static string AppOnly => Get(nameof(AppOnly));
+    public static string AppOnlyFilter => Get(nameof(AppOnlyFilter));
     public static string ARM => Get(nameof(ARM));
     public static string ARM64 => Get(nameof(ARM64));
     public static string ATA => Get(nameof(ATA));

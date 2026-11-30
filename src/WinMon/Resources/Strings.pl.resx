@@ -1240,6 +1240,7 @@ Stan według Windows: {2}</value>
   <data name="AppOnly" xml:space="preserve">
     <value>Tylko z oknem</value>
   </data>
+  <data name="AppOnlyFilter" xml:space="preserve"><value>Tylko aplikacje</value></data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
     <value>Żaden proces z oknem nie pasuje do bieżącego wyszukiwania i rankingu.</value>
   </data>
@@ -1369,7 +1370,7 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="UnpinProcess" xml:space="preserve"><value>Odepnij proces</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>Tylko przypięte</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>Przypięte: {0}</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Przypięte wiersze pozostają nad rankingiem i nie wliczają się do Top N. Wyszukiwanie i Tylko z oknem nadal działają. Przypięcia pojedyncze i grupowe są oddzielne i obowiązują w tej sesji.</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Przypięte wiersze pozostają nad rankingiem i nie wliczają się do Top N. Wyszukiwanie i Tylko aplikacje nadal działają. Przypięcia pojedyncze i grupowe są oddzielne i obowiązują w tej sesji.</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>Ranking według {0}</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>Zakończony</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>Nie zarejestrowano w tej próbce</value></data>
@@ -1867,7 +1868,7 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Procesy i przypięcia</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Znajdź obciążające aplikacje i zachowaj ważne procesy na widoku.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Sortuj według zasobu, szukaj po nazwie lub PID albo wybierz Grupowane.</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>Przypnij wiersz lub użyj Tylko przypięte. Wyszukiwanie i Tylko z oknem nadal obowiązują. Wybierz wiersz, aby zobaczyć działania procesu.</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>Przypnij wiersz lub użyj Tylko przypięte. Wyszukiwanie i Tylko aplikacje nadal obowiązują. Wybierz wiersz, aby zobaczyć działania procesu.</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>Usługi</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Sprawdzaj usługi Windows i ich procesy robocze.</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>Otwórz Usługi, filtruj według stanu i rozwiń usługę, aby zobaczyć jej procesy.</value></data>
@@ -2017,7 +2018,7 @@ Odświeżanie sprzętu jest niezależne od wstrzymania historii zasobów.</value
   <data name="CliUsagePeriod" xml:space="preserve"><value>Okres {0}s: {1:g} – {2:g}.</value></data>
   <data name="CaptureServiceNetwork" xml:space="preserve"><value>Nazwa usługi · Sieć</value></data>
   <data name="UsageWeekScope" xml:space="preserve"><value>7 dni</value></data>
-  <data name="UsageArchiveScope" xml:space="preserve"><value>Okres użycia</value></data>
+  <data name="UsageArchiveScope" xml:space="preserve"><value>Okres</value></data>
   <data name="CaptureAppTargetHelp" xml:space="preserve"><value>Dokładna nazwa lub ścieżka bezwzględna. Obejmuje wszystkie pasujące procesy.</value></data>
   <data name="CaptureAppCpu" xml:space="preserve"><value>Plik wykonywalny · CPU</value></data>
   <data name="CliArchiveFile" xml:space="preserve"><value>Ścieżka usage-history.json; wersja przenośna używa pliku obok settings.json.</value></data>

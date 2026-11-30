@@ -120,7 +120,9 @@ With the hardware sensor service enabled, choose **Temperature** in the dashboar
 
 [See feature examples](docs/example/README.md#investigate) · [Read the user guide](docs/USER-GUIDE.md)
 
-The Activity pane has one Search field for Processes, Services, Connections, and Usage. The query carries across tabs. Each tab has its own Top count, sort, and filters on the left below the tabs, with its stats on the right. Press **Ctrl+F** to focus Search and **Esc** to clear it while focused. Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to cycle Activity tabs.
+The Activity pane has one Search field for Processes, Services, Connections, and Usage. The query carries across tabs. Each tab has its own Top count, sort, and filters on the left below the tabs, with its stats on the right. Processes, Connections, and Usage offer **App Only**. Hover over the checkbox for the window detection criteria. Press **Ctrl+F** to focus Search and **Esc** to clear it while focused. Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to cycle Activity tabs.
+
+Each Activity tab keeps its toolbar controls on one row. When space runs short, the summary on the right is shortened. Hover over it for the full values.
 
 Press **F7** to open History, **Ctrl+O** to open a saved incident, or **Ctrl+S** to save the selected incident in detailed History.
 
@@ -148,7 +150,7 @@ In interactive mode, `[` / `]` inspect earlier/later retained samples, Alt+Left/
 
 An explicit `usage-history --file` must point to a readable archive. The CLI retries failed settings saves and clears the warning once the changes are saved.
 
-Archived Usage tables show the recorded local date and time for last activity, including activity near midnight, instead of a relative “now” label.
+Archived Usage tables show the recorded local date and time for last activity, including activity near midnight, instead of a relative “now” label. In the desktop Usage toolbar, **Period** selects the reporting window and **Copy** copies the current report.
 
 ## Coding agent diagnostics
 

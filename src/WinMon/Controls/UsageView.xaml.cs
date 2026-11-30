@@ -652,7 +652,7 @@ internal static partial class UsageText
         text.Append(Strings.Format(Strings.UsageReportView,
             settings.TopCount == 0 ? Strings.AllEntries : settings.TopCount.ToString(CultureInfo.CurrentCulture),
             sort));
-        if (settings.AppsOnly) text.Append(" · " + Strings.AppOnly);
+        if (settings.AppsOnly) text.Append(" · " + Strings.AppOnlyFilter);
         if (query.Trim().Length > 0) text.Append($" · \"{query.Trim()}\"");
         text.AppendLine();
         text.AppendLine();

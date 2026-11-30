@@ -1240,6 +1240,7 @@ Fabricant : {1}
   <data name="AppOnly" xml:space="preserve">
     <value>Avec fenêtre uniquement</value>
   </data>
+  <data name="AppOnlyFilter" xml:space="preserve"><value>Applications seules</value></data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
     <value>Aucun processus avec fenêtre ne correspond à la recherche et au classement actuels.</value>
   </data>
@@ -1369,7 +1370,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="UnpinProcess" xml:space="preserve"><value>Désépingler le processus</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>Épinglés uniquement</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>{0} épinglés</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Les lignes épinglées restent au-dessus du classement et ne comptent pas dans le Top N. La recherche et Avec fenêtre uniquement restent actifs. Les épingles individuelles et groupées sont distinctes et durent cette session.</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Les lignes épinglées restent au-dessus du classement et ne comptent pas dans le Top N. La recherche et Applications seules restent actifs. Les épingles individuelles et groupées sont distinctes et durent cette session.</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>Classés par {0}</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>Terminé</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>Non enregistré à cet instant</value></data>
@@ -1876,7 +1877,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Processus et épingles</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Repérez les apps actives et gardez les processus importants visibles.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Triez par ressource, recherchez par nom ou PID, ou choisissez Groupés.</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>Épinglez une ligne ou utilisez Épinglés uniquement. La recherche et Avec fenêtre uniquement restent actifs. Sélectionnez une ligne pour les actions du processus.</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>Épinglez une ligne ou utilisez Épinglés uniquement. La recherche et Applications seules restent actifs. Sélectionnez une ligne pour les actions du processus.</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>Services</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Examinez les services Windows et leurs processus de travail.</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>Ouvrez Services, filtrez par état et développez un service pour voir ses processus.</value></data>
@@ -2026,7 +2027,7 @@ L’actualisation du matériel est indépendante de la mise en pause de l’hist
   <data name="CliUsagePeriod" xml:space="preserve"><value>Période {0}s : {1:g} – {2:g}.</value></data>
   <data name="CaptureServiceNetwork" xml:space="preserve"><value>Nom du service · Réseau</value></data>
   <data name="UsageWeekScope" xml:space="preserve"><value>7 jours</value></data>
-  <data name="UsageArchiveScope" xml:space="preserve"><value>Période d&apos;utilisation</value></data>
+  <data name="UsageArchiveScope" xml:space="preserve"><value>Période</value></data>
   <data name="CaptureAppTargetHelp" xml:space="preserve"><value>Nom exact ou chemin absolu. Inclut tous les processus correspondants.</value></data>
   <data name="CaptureAppCpu" xml:space="preserve"><value>Exécutable · CPU</value></data>
   <data name="CliArchiveFile" xml:space="preserve"><value>Chemin de usage-history.json ; les copies portables le placent près de settings.json.</value></data>

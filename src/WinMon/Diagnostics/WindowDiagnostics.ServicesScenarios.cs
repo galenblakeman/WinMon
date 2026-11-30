@@ -186,9 +186,14 @@ internal sealed partial class WindowDiagnostics
         // Constrain only the control, keeping the main window's minimum size and caption behavior intact.
         fixture.ServiceView.Width = 600;
         fixture.ServiceView.HorizontalAlignment = HorizontalAlignment.Left;
-        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-header-wrapped.png"),
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-header-single-row.png"),
             cancellationToken);
         VerifyServicesScenarioToolbar(fixture.ServiceView);
+        var ranking = fixture.ServiceView.RankingControls;
+        var filters = fixture.ServiceView.ServiceFilters;
+        if (Math.Abs(ranking.TranslatePoint(new Point(0, ranking.ActualHeight / 2), fixture.ServiceView).Y -
+                     filters.TranslatePoint(new Point(0, filters.ActualHeight / 2), fixture.ServiceView).Y) > 0.5)
+            throw new InvalidOperationException("Service ranking and filters must stay on one row.");
         fixture.ServiceView.Width = double.NaN;
         fixture.ServiceView.HorizontalAlignment = HorizontalAlignment.Stretch;
     }

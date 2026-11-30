@@ -1240,6 +1240,7 @@ GPU {11} · {12}
   <data name="AppOnly" xml:space="preserve">
     <value>Только с окном</value>
   </data>
+  <data name="AppOnlyFilter" xml:space="preserve"><value>Только приложения</value></data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
     <value>Нет процессов с окном, соответствующих текущему поиску и ранжированию.</value>
   </data>
@@ -1369,7 +1370,7 @@ GPU {11} · {12}
   <data name="UnpinProcess" xml:space="preserve"><value>Открепить процесс</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>Только закреплённые</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>Закреплено: {0}</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Закреплённые строки остаются над рейтингом и не входят в Top N. Поиск и фильтр «Только с окном» действуют. Закрепления отдельных процессов и групп независимы и сохраняются до конца сеанса.</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Закреплённые строки остаются над рейтингом и не входят в Top N. Поиск и фильтр «Только приложения» действуют. Закрепления отдельных процессов и групп независимы и сохраняются до конца сеанса.</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>Рейтинг по {0}</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>Завершён</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>Не записан в этом замере</value></data>
@@ -1867,7 +1868,7 @@ GPU {11} · {12}
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Процессы и закрепление</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Находите активные приложения и держите важные процессы на виду.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Сортируйте по ресурсу, ищите по имени или PID либо выберите Группы.</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>Закрепите строку или включите Только закреплённые. Поиск и Только с окном действуют и здесь. Выберите строку для действий с процессом.</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>Закрепите строку или включите Только закреплённые. Поиск и Только приложения действуют и здесь. Выберите строку для действий с процессом.</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>Службы</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Изучайте службы Windows и их рабочие процессы.</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>Откройте Службы, отфильтруйте по состоянию и разверните службу, чтобы увидеть процессы.</value></data>
@@ -2017,7 +2018,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="CliUsagePeriod" xml:space="preserve"><value>Период {0}с: {1:g} – {2:g}.</value></data>
   <data name="CaptureServiceNetwork" xml:space="preserve"><value>Имя службы · Сеть</value></data>
   <data name="UsageWeekScope" xml:space="preserve"><value>7 дней</value></data>
-  <data name="UsageArchiveScope" xml:space="preserve"><value>Период использования</value></data>
+  <data name="UsageArchiveScope" xml:space="preserve"><value>Период</value></data>
   <data name="CaptureAppTargetHelp" xml:space="preserve"><value>Точное имя файла или абсолютный путь. Включает все совпадающие процессы.</value></data>
   <data name="CaptureAppCpu" xml:space="preserve"><value>Исполняемый файл · CPU</value></data>
   <data name="CliArchiveFile" xml:space="preserve"><value>Путь к usage-history.json; переносные копии хранят его рядом с settings.json.</value></data>

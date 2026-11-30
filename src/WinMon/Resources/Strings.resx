@@ -1240,6 +1240,7 @@ Windows health status: {2}</value>
   <data name="AppOnly" xml:space="preserve">
     <value>Windowed only</value>
   </data>
+  <data name="AppOnlyFilter" xml:space="preserve"><value>App Only</value></data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
     <value>No windowed processes match the current search and ranking.</value>
   </data>
@@ -1369,7 +1370,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="UnpinProcess" xml:space="preserve"><value>Unpin process</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>Pinned only</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>{0} pinned</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Pinned rows stay above the rankings and do not count toward Top N. Search and Windowed only apply. Individual and grouped pins are separate and last for this session.</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>Pinned rows stay above the rankings and do not count toward Top N. Search and App Only apply. Individual and grouped pins are separate and last for this session.</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>Ranked by {0}</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>Exited</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>Not recorded at this sample</value></data>
@@ -1897,7 +1898,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Processes and pins</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Find busy apps and keep important processes visible.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Sort by a resource, search by name or PID, or choose Grouped.</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>Pin a row or use Pinned only. Search and Windowed only still apply. Select a row for process actions.</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>Pin a row or use Pinned only. Search and App Only still apply. Select a row for process actions.</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>Services</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Inspect Windows services and their workers.</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>Open Services, filter by status and expand a service to see its processes.</value></data>
@@ -2047,7 +2048,7 @@ Hardware refresh is independent of paused resource history.</value></data>
   <data name="CliUsagePeriod" xml:space="preserve"><value>Period {0}s: {1:g} – {2:g}.</value></data>
   <data name="CaptureServiceNetwork" xml:space="preserve"><value>Service name · Network</value></data>
   <data name="UsageWeekScope" xml:space="preserve"><value>7 days</value></data>
-  <data name="UsageArchiveScope" xml:space="preserve"><value>Usage period</value></data>
+  <data name="UsageArchiveScope" xml:space="preserve"><value>Period</value></data>
   <data name="CaptureAppTargetHelp" xml:space="preserve"><value>Exact executable name or absolute path. Includes all matching processes.</value></data>
   <data name="CaptureAppCpu" xml:space="preserve"><value>Executable · CPU</value></data>
   <data name="CliArchiveFile" xml:space="preserve"><value>Desktop usage-history.json path; portable copies use the file beside settings.json.</value></data>

@@ -1240,6 +1240,7 @@ Windows 健康状态：{2}</value>
   <data name="AppOnly" xml:space="preserve">
     <value>仅有窗口</value>
   </data>
+  <data name="AppOnlyFilter" xml:space="preserve"><value>仅应用</value></data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
     <value>没有符合当前搜索和排名条件的有窗口进程。</value>
   </data>
@@ -1369,7 +1370,7 @@ Windows 健康状态：{2}</value>
   <data name="UnpinProcess" xml:space="preserve"><value>取消固定进程</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>仅显示已固定</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>已固定 {0} 个</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>固定的行显示在排名上方，不计入前 N 个。搜索和仅有窗口筛选仍然生效。单个进程和分组的固定相互独立，仅在本次会话中保留。</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>固定的行显示在排名上方，不计入前 N 个。搜索和仅应用筛选仍然生效。单个进程和分组的固定相互独立，仅在本次会话中保留。</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>按 {0} 排名</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>已退出</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>此采样未记录</value></data>
@@ -1867,7 +1868,7 @@ Windows 健康状态：{2}</value>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>进程与固定项</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>查找繁忙的应用，让重要进程保持可见。</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>按资源排序，按名称或 PID 搜索，或选择分组。</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>固定某行或使用仅显示已固定。搜索和仅有窗口仍然生效。选择一行以使用进程操作。</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>固定某行或使用仅显示已固定。搜索和仅应用仍然生效。选择一行以使用进程操作。</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>服务</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>检查 Windows 服务及其工作进程。</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>打开服务，按状态筛选，并展开服务以查看其进程。</value></data>
@@ -2017,7 +2018,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="CliUsagePeriod" xml:space="preserve"><value>时段 {0}秒：{1:g} – {2:g}。</value></data>
   <data name="CaptureServiceNetwork" xml:space="preserve"><value>服务名称 · 网络</value></data>
   <data name="UsageWeekScope" xml:space="preserve"><value>7 天</value></data>
-  <data name="UsageArchiveScope" xml:space="preserve"><value>使用时段</value></data>
+  <data name="UsageArchiveScope" xml:space="preserve"><value>时段</value></data>
   <data name="CaptureAppTargetHelp" xml:space="preserve"><value>准确的可执行文件名称或绝对路径。包含所有匹配进程。</value></data>
   <data name="CaptureAppCpu" xml:space="preserve"><value>可执行文件 · CPU</value></data>
   <data name="CliArchiveFile" xml:space="preserve"><value>usage-history.json 路径；便携版使用 settings.json 旁的文件。</value></data>

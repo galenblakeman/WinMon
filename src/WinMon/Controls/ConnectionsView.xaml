@@ -35,7 +35,7 @@
                 </Style>
             </Border.Style>
             <DockPanel>
-                <WrapPanel DockPanel.Dock="Left">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                     <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Margin="0,0,12,0">
                         <TextBlock
                             VerticalAlignment="Center"
@@ -66,9 +66,9 @@
                         x:Name="AppsOnly"
                         Margin="0,0,8,0"
                         VerticalAlignment="Center"
-                        AutomationProperties.Name="{Binding [AppOnly], Source={x:Static r:Strings.Text}}"
+                        AutomationProperties.Name="{Binding [AppOnlyFilter], Source={x:Static r:Strings.Text}}"
                         Checked="OnSettingsChanged"
-                        Content="{Binding [AppOnly], Source={x:Static r:Strings.Text}}"
+                        Content="{Binding [AppOnlyFilter], Source={x:Static r:Strings.Text}}"
                         FontSize="12"
                         Foreground="{DynamicResource Text}"
                         ToolTip="{Binding [ProcessKindExplanation], Source={x:Static r:Strings.Text}}"
@@ -86,17 +86,18 @@
                         Unchecked="OnSettingsChanged" />
                     <ComboBox
                         x:Name="TrafficPeriod"
-                        Width="112"
+                        MinWidth="102"
                         MinHeight="28"
                         Margin="0"
+                        Padding="8,3,24,3"
                         AutomationProperties.Name="{Binding [ConnectionsTrafficPeriod], Source={x:Static r:Strings.Text}}"
                         FontSize="12"
                         SelectionChanged="OnSettingsChanged"
                         ToolTip="{Binding [ConnectionsTrafficHelp], Source={x:Static r:Strings.Text}}" />
-                </WrapPanel>
-                <TextBlock x:Name="ConnectionCounts" Margin="12,6,0,0"
-                    HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed" FontSize="12"
-                    MaxWidth="320" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"><Run Text="TCP " /><Run x:Name="ConnectionTcpValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  UDP " /><Run x:Name="ConnectionUdpValue" Foreground="{DynamicResource Text}" /><Run x:Name="ConnectionVolumeValue" Foreground="{DynamicResource Text}" /></TextBlock>
+                </StackPanel>
+                <TextBlock x:Name="ConnectionCounts" Margin="12,0,0,0"
+                    VerticalAlignment="Center" Visibility="Collapsed" FontSize="12"
+                    TextAlignment="Right" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"><Run Text="TCP " /><Run x:Name="ConnectionTcpValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  UDP " /><Run x:Name="ConnectionUdpValue" Foreground="{DynamicResource Text}" /><Run x:Name="ConnectionVolumeValue" Foreground="{DynamicResource Text}" /></TextBlock>
             </DockPanel>
         </Border>
         <Border

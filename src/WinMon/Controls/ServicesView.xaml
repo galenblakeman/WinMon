@@ -31,13 +31,7 @@
             Padding="8,5"
             Background="{DynamicResource SectionHeaderSurface}">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Right"
-                    x:Name="ServiceCounts"
-                    Margin="12,6,0,0"
-                    VerticalAlignment="Top" Visibility="Collapsed"
-                    FontSize="12" MaxWidth="320" TextTrimming="CharacterEllipsis"
-                    Foreground="{DynamicResource Muted}"><Run Text="{Binding [ActivityTotal], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ServiceTotalValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [ServiceRunning], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ServiceRunningValue" Foreground="{DynamicResource Text}" /></TextBlock>
-                <WrapPanel x:Name="ToolbarGrid">
+                <StackPanel x:Name="ToolbarGrid" DockPanel.Dock="Left" Orientation="Horizontal">
                     <StackPanel
                         x:Name="RankingControls"
                         VerticalAlignment="Center"
@@ -107,13 +101,20 @@
                             Unchecked="OnPinnedOnlyChanged" />
                         <ComboBox
                             x:Name="StatusFilter"
-                            Width="130"
+                            MinWidth="118"
                             MinHeight="28"
+                            Padding="8,3,24,3"
                             AutomationProperties.Name="{Binding [ServiceStatus], Source={x:Static r:Strings.Text}}"
                             FontSize="12"
                             SelectionChanged="OnFilterChanged" />
                     </StackPanel>
-                </WrapPanel>
+                </StackPanel>
+                <TextBlock
+                    x:Name="ServiceCounts"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center" Visibility="Collapsed"
+                    FontSize="12" TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                    Foreground="{DynamicResource Muted}"><Run Text="{Binding [ActivityTotal], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ServiceTotalValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [ServiceRunning], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="ServiceRunningValue" Foreground="{DynamicResource Text}" /></TextBlock>
             </DockPanel>
         </Border>
         <ScrollViewer

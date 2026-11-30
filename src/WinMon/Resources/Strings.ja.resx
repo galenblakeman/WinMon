@@ -1240,6 +1240,7 @@ Windows の正常性状態: {2}</value>
   <data name="AppOnly" xml:space="preserve">
     <value>ウィンドウありのみ</value>
   </data>
+  <data name="AppOnlyFilter" xml:space="preserve"><value>アプリのみ</value></data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
     <value>現在の検索とランキングに一致するウィンドウありのプロセスはありません。</value>
   </data>
@@ -1369,7 +1370,7 @@ Windows の正常性状態: {2}</value>
   <data name="UnpinProcess" xml:space="preserve"><value>プロセスの固定を解除</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>固定のみ</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>{0} 件を固定</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>固定した行はランキングの上に表示され、上位 N 件には含まれません。検索とウィンドウありのみは適用されます。個別とグループの固定は別々で、このセッションのみ有効です。</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>固定した行はランキングの上に表示され、上位 N 件には含まれません。検索とアプリのみは適用されます。個別とグループの固定は別々で、このセッションのみ有効です。</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>{0} 順</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>終了</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>このサンプルには記録なし</value></data>
@@ -1867,7 +1868,7 @@ Windows の正常性状態: {2}</value>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>プロセスとピン留め</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>負荷の高いアプリを探し、重要なプロセスを表示し続けます。</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>リソースで並べ替え、名前や PID で検索するか、集約を選びます。</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>行をピン留めするか、固定のみを使います。検索とウィンドウありのみも適用されます。行を選ぶとプロセス操作が表示されます。</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>行をピン留めするか、固定のみを使います。検索とアプリのみも適用されます。行を選ぶとプロセス操作が表示されます。</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>サービス</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Windows サービスとワーカープロセスを確認します。</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>サービスを開き、状態で絞り込み、サービスを展開してプロセスを確認します。</value></data>
@@ -2017,7 +2018,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CliUsagePeriod" xml:space="preserve"><value>期間 {0}秒: {1:g} – {2:g}。</value></data>
   <data name="CaptureServiceNetwork" xml:space="preserve"><value>サービス名 · ネットワーク</value></data>
   <data name="UsageWeekScope" xml:space="preserve"><value>7 日間</value></data>
-  <data name="UsageArchiveScope" xml:space="preserve"><value>使用期間</value></data>
+  <data name="UsageArchiveScope" xml:space="preserve"><value>期間</value></data>
   <data name="CaptureAppTargetHelp" xml:space="preserve"><value>正確な実行ファイル名または絶対パス。一致する全プロセスを含みます。</value></data>
   <data name="CaptureAppCpu" xml:space="preserve"><value>実行ファイル · CPU</value></data>
   <data name="CliArchiveFile" xml:space="preserve"><value>usage-history.json のパス。ポータブル版では settings.json の隣にあります。</value></data>

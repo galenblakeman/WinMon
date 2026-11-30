@@ -1240,6 +1240,7 @@ Integridade segundo o Windows: {2}</value>
   <data name="AppOnly" xml:space="preserve">
     <value>Só com janela</value>
   </data>
+  <data name="AppOnlyFilter" xml:space="preserve"><value>Só aplicativos</value></data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
     <value>Nenhum processo com janela corresponde à pesquisa e classificação atuais.</value>
   </data>
@@ -1369,7 +1370,7 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="UnpinProcess" xml:space="preserve"><value>Desafixar processo</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>Somente fixados</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>{0} fixados</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>As linhas fixadas ficam acima da classificação e não contam no Top N. A busca e Só com janela se aplicam. As fixações individuais e agrupadas são separadas e duram esta sessão.</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>As linhas fixadas ficam acima da classificação e não contam no Top N. A busca e Só aplicativos se aplicam. As fixações individuais e agrupadas são separadas e duram esta sessão.</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>Ordenados por {0}</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>Encerrado</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>Não registrado nesta amostra</value></data>
@@ -1867,7 +1868,7 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="GuideProcessesTitle" xml:space="preserve"><value>Processos e itens fixados</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>Encontre apps ativos e mantenha processos importantes visíveis.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>Ordene por recurso, pesquise por nome ou PID ou escolha Agrupados.</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>Fixe uma linha ou use Somente fixados. A pesquisa e Só com janela continuam valendo. Selecione uma linha para ações do processo.</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>Fixe uma linha ou use Somente fixados. A pesquisa e Só aplicativos continuam valendo. Selecione uma linha para ações do processo.</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>Serviços</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Inspecione serviços do Windows e seus processos de trabalho.</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>Abra Serviços, filtre por status e expanda um serviço para ver seus processos.</value></data>
@@ -2017,7 +2018,7 @@ A atualização de hardware independe da pausa no histórico de recursos.</value
   <data name="CliUsagePeriod" xml:space="preserve"><value>Período {0}s: {1:g} – {2:g}.</value></data>
   <data name="CaptureServiceNetwork" xml:space="preserve"><value>Nome do serviço · Rede</value></data>
   <data name="UsageWeekScope" xml:space="preserve"><value>7 dias</value></data>
-  <data name="UsageArchiveScope" xml:space="preserve"><value>Período de uso</value></data>
+  <data name="UsageArchiveScope" xml:space="preserve"><value>Período</value></data>
   <data name="CaptureAppTargetHelp" xml:space="preserve"><value>Nome exato ou caminho absoluto. Inclui todos os processos correspondentes.</value></data>
   <data name="CaptureAppCpu" xml:space="preserve"><value>Executável · CPU</value></data>
   <data name="CliArchiveFile" xml:space="preserve"><value>Caminho de usage-history.json; cópias portáteis usam o arquivo ao lado de settings.json.</value></data>

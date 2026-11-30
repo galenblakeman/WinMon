@@ -1240,6 +1240,7 @@ Windows 상태: {2}</value>
   <data name="AppOnly" xml:space="preserve">
     <value>창 있는 항목만</value>
   </data>
+  <data name="AppOnlyFilter" xml:space="preserve"><value>앱만</value></data>
   <data name="NoAppsMatchCurrentView" xml:space="preserve">
     <value>현재 검색 및 순위 조건에 맞는 창 있는 프로세스가 없습니다.</value>
   </data>
@@ -1369,7 +1370,7 @@ Windows 상태: {2}</value>
   <data name="UnpinProcess" xml:space="preserve"><value>프로세스 고정 해제</value></data>
   <data name="PinnedOnly" xml:space="preserve"><value>고정 항목만</value></data>
   <data name="PinnedProcessCount" xml:space="preserve"><value>{0}개 고정됨</value></data>
-  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>고정된 행은 순위 위에 표시되며 상위 N개에 포함되지 않습니다. 검색과 창 있는 항목만 필터가 적용됩니다. 개별 및 그룹 고정은 별개이며 현재 세션 동안 유지됩니다.</value></data>
+  <data name="PinnedProcessesExplanation" xml:space="preserve"><value>고정된 행은 순위 위에 표시되며 상위 N개에 포함되지 않습니다. 검색과 앱만 필터가 적용됩니다. 개별 및 그룹 고정은 별개이며 현재 세션 동안 유지됩니다.</value></data>
   <data name="RankedByMetric" xml:space="preserve"><value>{0} 기준 순위</value></data>
   <data name="ProcessExited" xml:space="preserve"><value>종료됨</value></data>
   <data name="ProcessNotRecorded" xml:space="preserve"><value>이 샘플에 기록되지 않음</value></data>
@@ -1867,7 +1868,7 @@ Windows 상태: {2}</value>
   <data name="GuideProcessesTitle" xml:space="preserve"><value>프로세스와 고정</value></data>
   <data name="GuideProcessesIntro" xml:space="preserve"><value>사용량이 많은 앱을 찾고 중요한 프로세스를 계속 표시합니다.</value></data>
   <data name="GuideProcessesStep1" xml:space="preserve"><value>리소스별로 정렬하거나 이름 또는 PID로 검색하거나 그룹을 선택합니다.</value></data>
-  <data name="GuideProcessesStep2" xml:space="preserve"><value>행을 고정하거나 고정 항목만을 사용합니다. 검색과 창 있는 항목만 필터도 계속 적용됩니다. 행을 선택하면 프로세스 작업이 표시됩니다.</value></data>
+  <data name="GuideProcessesStep2" xml:space="preserve"><value>행을 고정하거나 고정 항목만을 사용합니다. 검색과 앱만 필터도 계속 적용됩니다. 행을 선택하면 프로세스 작업이 표시됩니다.</value></data>
   <data name="GuideServicesTitle" xml:space="preserve"><value>서비스</value></data>
   <data name="GuideServicesIntro" xml:space="preserve"><value>Windows 서비스와 작업자 프로세스를 확인합니다.</value></data>
   <data name="GuideServicesStep1" xml:space="preserve"><value>서비스를 열고 상태로 필터링한 다음 서비스를 펼쳐 프로세스를 확인합니다.</value></data>
@@ -2017,7 +2018,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="CliUsagePeriod" xml:space="preserve"><value>기간 {0}초: {1:g} – {2:g}.</value></data>
   <data name="CaptureServiceNetwork" xml:space="preserve"><value>서비스 이름 · 네트워크</value></data>
   <data name="UsageWeekScope" xml:space="preserve"><value>7일</value></data>
-  <data name="UsageArchiveScope" xml:space="preserve"><value>사용 기간</value></data>
+  <data name="UsageArchiveScope" xml:space="preserve"><value>기간</value></data>
   <data name="CaptureAppTargetHelp" xml:space="preserve"><value>정확한 실행 파일 이름 또는 절대 경로. 일치하는 모든 프로세스를 포함합니다.</value></data>
   <data name="CaptureAppCpu" xml:space="preserve"><value>실행 파일 · CPU</value></data>
   <data name="CliArchiveFile" xml:space="preserve"><value>usage-history.json 경로. 포터블 버전은 settings.json 옆에 있습니다.</value></data>
