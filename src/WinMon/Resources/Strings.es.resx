@@ -2535,6 +2535,13 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="DiskTestCopied" xml:space="preserve"><value>Resultados copiados</value></data>
   <data name="DiskTestCopyFailed" xml:space="preserve"><value>No se pudieron copiar los resultados.</value></data>
   <data name="DiskTestLaunchFailed" xml:space="preserve"><value>No se pudo abrir la prueba de velocidad de disco.</value></data>
+  <data name="DiskTestPasses" xml:space="preserve"><value>Pasadas</value></data>
+  <data name="DiskTestPassNumber" xml:space="preserve"><value>Pasada {0}</value></data>
+  <data name="DiskTestPassProgress" xml:space="preserve"><value>Pasada {0} de {1} · {2}</value></data>
+  <data name="DiskTestPassesCompleted" xml:space="preserve"><value>{0} de {1} pasadas completadas</value></data>
+  <data name="DiskTestMedian" xml:space="preserve"><value>{0} · Mediana</value></data>
+  <data name="DiskTestMinMax" xml:space="preserve"><value>Mín.–máx. · {0:#,0.##}–{1:#,0.##} MB/s</value></data>
+  <data name="DiskTestChartPass" xml:space="preserve"><value>Pasada del gráfico</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
 </root>

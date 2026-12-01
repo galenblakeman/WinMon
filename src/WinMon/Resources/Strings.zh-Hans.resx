@@ -2523,6 +2523,13 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="DiskTestCopied" xml:space="preserve"><value>已复制结果</value></data>
   <data name="DiskTestCopyFailed" xml:space="preserve"><value>无法复制结果。</value></data>
   <data name="DiskTestLaunchFailed" xml:space="preserve"><value>无法打开磁盘速度测试。</value></data>
+  <data name="DiskTestPasses" xml:space="preserve"><value>测试轮数</value></data>
+  <data name="DiskTestPassNumber" xml:space="preserve"><value>第 {0} 轮</value></data>
+  <data name="DiskTestPassProgress" xml:space="preserve"><value>第 {0} 轮，共 {1} 轮 · {2}</value></data>
+  <data name="DiskTestPassesCompleted" xml:space="preserve"><value>已完成 {0}/{1} 轮</value></data>
+  <data name="DiskTestMedian" xml:space="preserve"><value>{0} · 中位数</value></data>
+  <data name="DiskTestMinMax" xml:space="preserve"><value>最小值–最大值 · {0:#,0.##}–{1:#,0.##} MB/s</value></data>
+  <data name="DiskTestChartPass" xml:space="preserve"><value>图表显示轮次</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} 秒</value></data>
 </root>

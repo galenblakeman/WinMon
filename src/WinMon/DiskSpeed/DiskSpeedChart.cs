@@ -6,8 +6,15 @@ namespace WinMon.DiskSpeed;
 
 internal sealed class DiskSpeedChart : FrameworkElement
 {
-    internal List<DiskTestSample> Reads { get; } = [];
-    internal List<DiskTestSample> Writes { get; } = [];
+    internal IReadOnlyList<DiskTestSample> Reads { get; private set; } = [];
+    internal IReadOnlyList<DiskTestSample> Writes { get; private set; } = [];
+
+    internal void SetSamples(IReadOnlyList<DiskTestSample> reads, IReadOnlyList<DiskTestSample> writes)
+    {
+        Reads = reads;
+        Writes = writes;
+        InvalidateVisual();
+    }
 
     protected override void OnRender(DrawingContext drawing)
     {
@@ -76,7 +83,7 @@ internal sealed class DiskSpeedChart : FrameworkElement
         return (step, Math.Max(1, (int)Math.Ceiling(extent / step)));
     }
 
-    private static void DrawSeries(DrawingContext drawing, List<DiskTestSample> samples, Rect plot,
+    private static void DrawSeries(DrawingContext drawing, IReadOnlyList<DiskTestSample> samples, Rect plot,
         double maximumTime, double maximumRate, Pen pen)
     {
         if (samples.Count < 2) return;
@@ -92,7 +99,7 @@ internal sealed class DiskSpeedChart : FrameworkElement
             plot.Bottom - plot.Height * sample.MegabytesPerSecond / maximumRate);
     }
 
-    private static double Peak(List<DiskTestSample> samples) =>
+    private static double Peak(IReadOnlyList<DiskTestSample> samples) =>
         samples.Count == 0 ? 0 : samples.Max(sample => sample.MegabytesPerSecond);
 
     private static double NiceStep(double value, double minimum)

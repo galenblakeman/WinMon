@@ -20,6 +20,7 @@ internal partial class DiskSpeedTestWindow
 
     private readonly MonitorPreferences _preferences;
     private readonly Func<string, long, IProgress<DiskTestUpdate>, CancellationToken, DiskTestResult> _measure;
+    private readonly List<DiskPass> _completedPasses = [];
     private CancellationTokenSource? _run;
     private bool _closePending;
     private bool _closed;
@@ -32,6 +33,10 @@ internal partial class DiskSpeedTestWindow
         _preferences = preferences;
         _measure = measure ?? DiskBenchmark.Run;
         InitializeComponent();
+        ReadHeading.Text = Strings.Format(Strings.DiskTestMedian, Strings.DiskTestSequentialRead);
+        WriteHeading.Text = Strings.Format(Strings.DiskTestMedian, Strings.DiskTestSequentialWrite);
+        Passes.ItemsSource = new[] { 1, 3, 5 };
+        Passes.SelectedItem = 3;
         Sizes.ItemsSource = new[]
         {
             new TestSize(256 * MiB, Strings.Format(Strings.CapacityMiB, 256)),
@@ -169,65 +174,120 @@ internal partial class DiskSpeedTestWindow
     private async Task RunAsync()
     {
         RefreshSelection();
-        if (!_canRun || Drives.SelectedItem is not DriveChoice drive || Sizes.SelectedItem is not TestSize size)
+        if (!_canRun || Drives.SelectedItem is not DriveChoice drive || Sizes.SelectedItem is not TestSize size ||
+            Passes.SelectedItem is not int passCount)
             return;
 
         using var run = new CancellationTokenSource();
         _run = run;
         ResetResults();
-        Drives.IsEnabled = Sizes.IsEnabled = false;
+        Drives.IsEnabled = Sizes.IsEnabled = Passes.IsEnabled = false;
         SetRunButton(Strings.StressStop, active: true);
-        Status.Text = Strings.DiskTestWriting;
-        var progress = new Progress<DiskTestUpdate>(update =>
-        {
-            if (_run != run || run.IsCancellationRequested) return;
-            var read = update.Phase == DiskTestPhase.Read;
-            if (update.Sample is { } sample)
-            {
-                (read ? Chart.Reads : Chart.Writes).Add(sample);
-                Chart.InvalidateVisual();
-            }
-            else
-            {
-                Status.Text = read ? Strings.DiskTestReading : Strings.DiskTestWriting;
-            }
-        });
 
         string outcome;
         try
         {
-            var result = await Task.Run(() => _measure(drive.Root, size.Bytes, progress, run.Token));
-            run.Token.ThrowIfCancellationRequested();
-            ReadValue.Text = FormatRate(result.ReadMegabytesPerSecond);
-            WriteValue.Text = FormatRate(result.WriteMegabytesPerSecond);
-            _report = string.Join(Environment.NewLine, Strings.DiskTestTitle,
-                $"{Strings.DiskTestDrive} — {drive.Label}", $"{Strings.DiskTestFileSize} — {size.Label}",
-                $"{Strings.DiskTestSequentialRead} — {ReadValue.Text}",
-                $"{Strings.DiskTestSequentialWrite} — {WriteValue.Text}");
+            while (_completedPasses.Count < passCount)
+            {
+                run.Token.ThrowIfCancellationRequested();
+                _completedPasses.Add(await RunPassAsync(drive, size, passCount, run));
+            }
             outcome = Strings.DiskTestComplete;
         }
         catch (OperationCanceledException) when (run.IsCancellationRequested)
         {
-            ResetResults();
             outcome = Strings.StressStopped;
         }
         catch (Exception ex) when (ex is IOException or Win32Exception or UnauthorizedAccessException)
         {
-            ResetResults();
             Trace.TraceWarning("DiskSpeedTest.RunFailed: {0}", ex);
             outcome = Strings.DiskTestFailed;
         }
         finally
         {
             _run = null;
-            Drives.IsEnabled = Sizes.IsEnabled = true;
+            Drives.IsEnabled = Sizes.IsEnabled = Passes.IsEnabled = true;
         }
 
         RefreshSelection();
-        if (_report is not null) SetRunButton(Strings.SpeedTestRunAgain, active: false);
-        CopyButton.IsEnabled = _report is not null;
-        Status.Text = outcome;
+        var completed = Strings.Format(Strings.DiskTestPassesCompleted, _completedPasses.Count, passCount);
+        Status.Text = $"{outcome} · {completed}";
+        ShowResults(drive, size);
         if (_closePending) Close();
+    }
+
+    private async Task<DiskPass> RunPassAsync(DriveChoice drive, TestSize size, int passCount, CancellationTokenSource run)
+    {
+        var number = _completedPasses.Count + 1;
+        var reads = new List<DiskTestSample>();
+        var writes = new List<DiskTestSample>();
+        Chart.SetSamples(reads, writes);
+        SetPhase(DiskTestPhase.Write);
+        IProgress<DiskTestUpdate> progress = new Progress<DiskTestUpdate>(update =>
+        {
+            if (_run != run || run.IsCancellationRequested || _completedPasses.Count >= number) return;
+            if (update.Sample is { } sample)
+            {
+                (update.Phase == DiskTestPhase.Read ? reads : writes).Add(sample);
+                Chart.InvalidateVisual();
+            }
+            else
+            {
+                SetPhase(update.Phase);
+            }
+        });
+
+        // Retain the full pass even if the UI has pending progress messages when the worker finishes.
+        return await Task.Run(() =>
+        {
+            var finalReads = new List<DiskTestSample>();
+            var finalWrites = new List<DiskTestSample>();
+            var result = _measure(drive.Root, size.Bytes, new InlineProgress(update =>
+            {
+                if (update.Sample is { } sample)
+                    (update.Phase == DiskTestPhase.Read ? finalReads : finalWrites).Add(sample);
+                progress.Report(update);
+            }), run.Token);
+            return new DiskPass(result, finalReads, finalWrites);
+        }, run.Token);
+
+        void SetPhase(DiskTestPhase phase) => Status.Text = Strings.Format(Strings.DiskTestPassProgress, number,
+            passCount, phase == DiskTestPhase.Read ? Strings.DiskTestReading : Strings.DiskTestWriting);
+    }
+
+    private void ShowResults(DriveChoice drive, TestSize size)
+    {
+        if (_completedPasses.Count == 0)
+        {
+            Chart.SetSamples([], []);
+            return;
+        }
+
+        (ReadValue.Text, ReadRange.Text) = Summarize(_completedPasses.Select(pass => pass.Result.ReadMegabytesPerSecond));
+        (WriteValue.Text, WriteRange.Text) = Summarize(_completedPasses.Select(pass => pass.Result.WriteMegabytesPerSecond));
+        ChartPass.ItemsSource = Enumerable.Range(1, _completedPasses.Count).Select(PassLabel).ToArray();
+        ChartPass.SelectedIndex = _completedPasses.Count - 1;
+        ChartPass.Visibility = Visibility.Visible;
+        _report = string.Join(Environment.NewLine,
+            new[]
+            {
+                Strings.DiskTestTitle, $"{Strings.DiskTestDrive} — {drive.Label}",
+                $"{Strings.DiskTestFileSize} — {size.Label}", Status.Text,
+                $"{ReadHeading.Text}\t{ReadValue.Text}\t{ReadRange.Text}",
+                $"{WriteHeading.Text}\t{WriteValue.Text}\t{WriteRange.Text}", string.Empty,
+                $"{Strings.DiskTestPasses}\t{Strings.DiskTestSequentialRead}\t{Strings.DiskTestSequentialWrite}"
+            }.Concat(_completedPasses.Select((pass, index) => $"{PassLabel(index + 1)}\t" +
+                $"{FormatRate(pass.Result.ReadMegabytesPerSecond)}\t{FormatRate(pass.Result.WriteMegabytesPerSecond)}")));
+        SetRunButton(Strings.SpeedTestRunAgain, active: false);
+        CopyButton.IsEnabled = true;
+    }
+
+    private void OnChartPassChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var index = ChartPass.SelectedIndex;
+        if (index < 0 || index >= _completedPasses.Count) return;
+        var pass = _completedPasses[index];
+        Chart.SetSamples(pass.Reads, pass.Writes);
     }
 
     private void Stop(CancellationTokenSource run)
@@ -247,11 +307,13 @@ internal partial class DiskSpeedTestWindow
     private void ResetResults()
     {
         ReadValue.Text = WriteValue.Text = Missing;
+        ReadRange.Text = WriteRange.Text = string.Empty;
         _report = null;
         CopyButton.IsEnabled = false;
-        Chart.Reads.Clear();
-        Chart.Writes.Clear();
-        Chart.InvalidateVisual();
+        _completedPasses.Clear();
+        ChartPass.ItemsSource = null;
+        ChartPass.Visibility = Visibility.Collapsed;
+        Chart.SetSamples([], []);
     }
 
     private void OnCopy(object sender, RoutedEventArgs e)
@@ -270,6 +332,21 @@ internal partial class DiskSpeedTestWindow
 
     private static string FormatRate(double rate) => Strings.Format(Strings.DiskTestRate, rate);
 
+    private static string PassLabel(int pass) => Strings.Format(Strings.DiskTestPassNumber, pass);
+
+    private static (string Median, string Range) Summarize(IEnumerable<double> rates)
+    {
+        var sorted = rates.Order().ToArray();
+        var median = (sorted[(sorted.Length - 1) / 2] + sorted[sorted.Length / 2]) / 2;
+        return (FormatRate(median), Strings.Format(Strings.DiskTestMinMax, sorted[0], sorted[^1]));
+    }
+
+    private sealed class InlineProgress(Action<DiskTestUpdate> report) : IProgress<DiskTestUpdate>
+    {
+        public void Report(DiskTestUpdate value) => report(value);
+    }
+
+    private sealed record DiskPass(DiskTestResult Result, IReadOnlyList<DiskTestSample> Reads, IReadOnlyList<DiskTestSample> Writes);
     private sealed record DriveChoice(string Root, string Label);
     private sealed record TestSize(long Bytes, string Label);
 }

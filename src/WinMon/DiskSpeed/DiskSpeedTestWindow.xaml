@@ -31,6 +31,7 @@
                         <ColumnDefinition Width="2*" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="0.65*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock x:Name="DriveLabel" Text="{Binding [DiskTestDrive], Source={x:Static r:Strings.Text}}" />
@@ -42,14 +43,20 @@
                         <TextBlock Text="{Binding [DetailFreeSpace], Source={x:Static r:Strings.Text}}" />
                         <TextBlock x:Name="FreeSpace" Margin="0,6,0,0" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock x:Name="SizeLabel" Text="{Binding [DiskTestFileSize], Source={x:Static r:Strings.Text}}" />
+                    <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                        <TextBlock x:Name="SizeLabel" TextWrapping="Wrap"
+                                   Text="{Binding [DiskTestFileSize], Source={x:Static r:Strings.Text}}" />
                         <ComboBox x:Name="Sizes" Margin="0,3,0,0" SelectionChanged="OnSelectionChanged"
                                   ItemTemplate="{StaticResource ChoiceLabel}" TextSearch.TextPath="Label"
                                   AutomationProperties.LabeledBy="{Binding ElementName=SizeLabel}" />
                         <TextBlock x:Name="SpaceWarning" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="Collapsed"
                                    AutomationProperties.LiveSetting="Polite"
                                    Text="{Binding [DiskTestInsufficientSpace], Source={x:Static r:Strings.Text}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3">
+                        <TextBlock x:Name="PassesLabel" Text="{Binding [DiskTestPasses], Source={x:Static r:Strings.Text}}" />
+                        <ComboBox x:Name="Passes" Margin="0,3,0,0" SelectionChanged="OnSelectionChanged"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=PassesLabel}" />
                     </StackPanel>
                 </Grid>
                 <TextBlock Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
@@ -64,13 +71,15 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="14,10">
-                        <TextBlock Text="{Binding [DiskTestSequentialRead], Source={x:Static r:Strings.Text}}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="ReadHeading" TextWrapping="Wrap" />
                         <TextBlock x:Name="ReadValue" Style="{StaticResource Reading}" Foreground="{DynamicResource DiskChartAccent}" />
+                        <TextBlock x:Name="ReadRange" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
                     </StackPanel>
                     <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Margin="0,10">
                         <StackPanel Margin="14,0">
-                            <TextBlock Text="{Binding [DiskTestSequentialWrite], Source={x:Static r:Strings.Text}}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="WriteHeading" TextWrapping="Wrap" />
                             <TextBlock x:Name="WriteValue" Style="{StaticResource Reading}" Foreground="{DynamicResource MemoryChartAccent}" />
+                            <TextBlock x:Name="WriteRange" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -85,8 +94,13 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="{Binding [DiskTestChartTitle], Source={x:Static r:Strings.Text}}"
-                               FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <DockPanel Margin="0,0,0,6">
+                        <ComboBox x:Name="ChartPass" DockPanel.Dock="Right" Margin="8,0,0,0" MinWidth="100"
+                                  Visibility="Collapsed" SelectionChanged="OnChartPassChanged"
+                                  AutomationProperties.Name="{Binding [DiskTestChartPass], Source={x:Static r:Strings.Text}}" />
+                        <TextBlock Text="{Binding [DiskTestChartTitle], Source={x:Static r:Strings.Text}}"
+                                   FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
                     <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,6">
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                             <Line X2="24" Stroke="{DynamicResource DiskChartAccent}" StrokeThickness="2" VerticalAlignment="Center" />

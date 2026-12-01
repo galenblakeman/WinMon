@@ -472,6 +472,7 @@ public static partial class Strings
     public static string DiskLabel => Get(nameof(DiskLabel));
     public static string DiskMonitoring => Get(nameof(DiskMonitoring));
     public static string DiskRateSuffix => Get(nameof(DiskRateSuffix));
+    public static string DiskTestChartPass => Get(nameof(DiskTestChartPass));
     public static string DiskTestChartTitle => Get(nameof(DiskTestChartTitle));
     public static string DiskTestComplete => Get(nameof(DiskTestComplete));
     public static string DiskTestCopied => Get(nameof(DiskTestCopied));
@@ -485,8 +486,14 @@ public static partial class Strings
     public static string DiskTestFindingDrives => Get(nameof(DiskTestFindingDrives));
     public static string DiskTestInsufficientSpace => Get(nameof(DiskTestInsufficientSpace));
     public static string DiskTestLaunchFailed => Get(nameof(DiskTestLaunchFailed));
+    public static string DiskTestMedian => Get(nameof(DiskTestMedian));
     public static string DiskTestMenu => Get(nameof(DiskTestMenu));
+    public static string DiskTestMinMax => Get(nameof(DiskTestMinMax));
     public static string DiskTestNoDrives => Get(nameof(DiskTestNoDrives));
+    public static string DiskTestPasses => Get(nameof(DiskTestPasses));
+    public static string DiskTestPassesCompleted => Get(nameof(DiskTestPassesCompleted));
+    public static string DiskTestPassNumber => Get(nameof(DiskTestPassNumber));
+    public static string DiskTestPassProgress => Get(nameof(DiskTestPassProgress));
     public static string DiskTestRate => Get(nameof(DiskTestRate));
     public static string DiskTestReadAxis => Get(nameof(DiskTestReadAxis));
     public static string DiskTestReading => Get(nameof(DiskTestReading));

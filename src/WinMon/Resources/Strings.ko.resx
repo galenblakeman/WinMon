@@ -2523,6 +2523,13 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="DiskTestCopied" xml:space="preserve"><value>결과를 복사했습니다</value></data>
   <data name="DiskTestCopyFailed" xml:space="preserve"><value>결과를 복사할 수 없습니다.</value></data>
   <data name="DiskTestLaunchFailed" xml:space="preserve"><value>디스크 속도 테스트를 열 수 없습니다.</value></data>
+  <data name="DiskTestPasses" xml:space="preserve"><value>패스 수</value></data>
+  <data name="DiskTestPassNumber" xml:space="preserve"><value>패스 {0}</value></data>
+  <data name="DiskTestPassProgress" xml:space="preserve"><value>패스 {0}/{1} · {2}</value></data>
+  <data name="DiskTestPassesCompleted" xml:space="preserve"><value>{1}개 패스 중 {0}개 완료</value></data>
+  <data name="DiskTestMedian" xml:space="preserve"><value>{0} · 중앙값</value></data>
+  <data name="DiskTestMinMax" xml:space="preserve"><value>최소–최대 · {0:#,0.##}–{1:#,0.##} MB/s</value></data>
+  <data name="DiskTestChartPass" xml:space="preserve"><value>차트에 표시할 패스</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} 초</value></data>
 </root>
