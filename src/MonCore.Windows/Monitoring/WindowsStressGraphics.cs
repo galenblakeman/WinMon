@@ -7,13 +7,31 @@ namespace MonCore.Windows.Monitoring;
 /// <summary>Draws a bounded batch to an offscreen render target on one hardware adapter.</summary>
 public sealed unsafe partial class WindowsStressGraphics : IDisposable
 {
-    private const int Side = 1024;
-    private const int DrawsPerBatch = 8;
+    public const int PreviewWidth = 512;
+    public const int PreviewHeight = 288;
+    public const int PreviewBytes = PreviewWidth * PreviewHeight * sizeof(uint);
+    private const int PreviewScale = 3;
+    private const int Width = PreviewWidth * PreviewScale;
+    private const int Height = PreviewHeight * PreviewScale;
     private const int MaxQueuedBatches = 4;
+    private const int MaxDrawsPerBatch = 64;
+    private static readonly TimeSpan BatchTimeout = TimeSpan.FromSeconds(5);
     private const int DeviceHung = unchecked((int)0x887A0006);
+    private const int StillDrawing = unchecked((int)0x887A000A);
     private readonly nint[] _batchQueries = new nint[MaxQueuedBatches];
-    private nint _device, _context, _texture, _target, _vertex, _pixel;
+    private readonly Batch[] _batches = new Batch[MaxQueuedBatches];
+    private nint _device, _context, _texture, _target, _vertex, _pixel, _staging, _scene;
+    private nint _fence, _fenceContext;
+    private AutoResetEvent? _batchCompleted;
+    private WaitHandle[]? _batchWait;
+    private ulong _submitted;
+    private int _drawsPerBatch = 8;
     private int _nextQuery, _queuedBatches;
+    private bool _hasScene, _previewPending;
+    private long _completedPixels;
+
+    /// <summary>Work retired from the queue within the configured measurement window.</summary>
+    public long CompletedPixels => _completedPixels;
 
     /// <summary>Check for a hardware adapter with a feature level that can run both workload shaders.</summary>
     public static bool SupportsAdapter(string adapterId)
@@ -44,31 +62,36 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
             // ID3D11Device and ID3D11DeviceContext slots follow their SDK C vtable declarations.
             var texture = new TextureDescription
             {
-                Width = Side, Height = Side, MipLevels = 1, ArraySize = 1, Format = 28,
+                Width = Width, Height = Height, MipLevels = 1, ArraySize = 1, Format = 28,
                 SampleCount = 1, BindFlags = 0x20
             };
             var createTexture = (delegate* unmanaged[Stdcall]<nint, TextureDescription*, nint, nint*, int>)Slot(_device, 5);
             nint handle = 0;
             Check(createTexture(_device, &texture, 0, &handle));
             _texture = handle;
+            texture.Usage = 3; // D3D11_USAGE_STAGING
+            texture.BindFlags = 0;
+            texture.CpuAccessFlags = 0x20000; // D3D11_CPU_ACCESS_READ
+            handle = 0;
+            Check(createTexture(_device, &texture, 0, &handle));
+            _staging = handle;
+
+            uint* buffer = stackalloc uint[6] { 16, 0, 4, 0, 0, 0 }; // D3D11_BUFFER_DESC, constant buffer
+            handle = 0;
+            Check(((delegate* unmanaged[Stdcall]<nint, uint*, nint, nint*, int>)Slot(_device, 3))(
+                _device, buffer, 0, &handle));
+            _scene = handle;
+            ((delegate* unmanaged[Stdcall]<nint, uint, uint, nint*, void>)Slot(_context, 16))(_context, 0, 1, &handle);
 
             var createTarget = (delegate* unmanaged[Stdcall]<nint, nint, nint, nint*, int>)Slot(_device, 9);
             Check(createTarget(_device, _texture, 0, &handle));
             _target = handle;
             _vertex = CreateShader(12, "vs", "vs_4_0");
             _pixel = CreateShader(15, "ps", "ps_4_0");
-            uint* eventQuery = stackalloc uint[2]; // D3D11_QUERY_EVENT, no miscellaneous flags
-            eventQuery[0] = eventQuery[1] = 0;
-            var createQuery = (delegate* unmanaged[Stdcall]<nint, uint*, nint*, int>)Slot(_device, 24);
-            for (var index = 0; index < _batchQueries.Length; index++)
-            {
-                handle = 0;
-                Check(createQuery(_device, eventQuery, &handle));
-                _batchQueries[index] = handle;
-            }
+            if (!TryCreateFence()) CreateBatchQueries();
 
             handle = _target;
-            var viewport = new Viewport(0, 0, Side, Side, 0, 1);
+            var viewport = new Viewport(0, 0, Width, Height, 0, 1);
             ((delegate* unmanaged[Stdcall]<nint, uint, nint*, nint, void>)Slot(_context, 33))(_context, 1, &handle, 0);
             ((delegate* unmanaged[Stdcall]<nint, uint, Viewport*, void>)Slot(_context, 44))(_context, 1, &viewport);
             ((delegate* unmanaged[Stdcall]<nint, uint, void>)Slot(_context, 24))(_context, 4); // triangle list
@@ -82,22 +105,156 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         }
     }
 
-    public void DrawBatch(CancellationToken token)
+    /// <summary>Sample the actual offscreen render without waiting for the GPU to finish a copy.</summary>
+    public bool CapturePreview(float seconds, out byte[] frame)
     {
-        // Recycle the oldest completed query only when the queue is full, keeping later draws in flight.
-        var query = _batchQueries[_nextQuery];
-        if (_queuedBatches == _batchQueries.Length)
-            WaitForBatch(query, token);
+        frame = [];
+        if (_previewPending)
+        {
+            var map = (delegate* unmanaged[Stdcall]<nint, nint, uint, uint, uint, MappedTexture*, int>)Slot(_context, 14);
+            MappedTexture mapped;
+            var result = map(_context, _staging, 0, 1, 0x100000, &mapped); // READ, DO_NOT_WAIT
+            if (result != StillDrawing)
+            {
+                Check(result);
+                try
+                {
+                    frame = new byte[PreviewBytes];
+                    var pixels = MemoryMarshal.Cast<byte, uint>(frame.AsSpan());
+                    for (var y = 0; y < PreviewHeight; y++)
+                    {
+                        var top = (uint*)((byte*)mapped.Data + y * PreviewScale * mapped.RowPitch);
+                        var bottom = (uint*)((byte*)top + (PreviewScale - 1) * mapped.RowPitch);
+                        for (var x = 0; x < PreviewWidth; x++)
+                        {
+                            var left = x * PreviewScale;
+                            var right = left + PreviewScale - 1;
+                            var rgba = AveragePixels(AveragePixels(top[left], top[right]),
+                                AveragePixels(bottom[left], bottom[right]));
+                            pixels[y * PreviewWidth + x] =
+                                ((rgba & 0xff) << 16) | (rgba & 0xff00) | ((rgba >> 16) & 0xff);
+                        }
+                    }
+                }
+                finally
+                {
+                    ((delegate* unmanaged[Stdcall]<nint, nint, uint, void>)Slot(_context, 15))(_context, _staging, 0);
+                }
+            }
+        }
+
+        // The first call initializes the scene. Later calls copy the previously rendered image.
+        if (_hasScene && (!_previewPending || frame.Length != 0))
+        {
+            ((delegate* unmanaged[Stdcall]<nint, nint, nint, void>)Slot(_context, 47))(_context, _staging, _texture);
+            _previewPending = true;
+        }
+        _hasScene = true;
+        float* scene = stackalloc float[4] { seconds, 0, 0, 0 };
+        ((delegate* unmanaged[Stdcall]<nint, nint, uint, nint, float*, uint, uint, void>)Slot(_context, 48))(
+            _context, _scene, 0, 0, scene, 0, 0);
+        return frame.Length != 0;
+    }
+
+    private static uint AveragePixels(uint left, uint right) =>
+        (left & right) + (((left ^ right) & 0xfefefefe) >> 1);
+
+    public void DrawBatch(CancellationToken token, long measureFrom = 0, long measureUntil = long.MaxValue)
+    {
+        // Recycle only the oldest completed slot, keeping later draws in flight.
+        var oldest = _batches[_nextQuery];
+        if (_queuedBatches == MaxQueuedBatches)
+        {
+            if (_fence == 0) WaitForBatch(_batchQueries[_nextQuery], token);
+            else
+            {
+                WaitForFence(oldest.Signal, token);
+                AdjustBatchSize(oldest);
+            }
+        }
         if (token.IsCancellationRequested) return;
 
+        var submittedAt = Stopwatch.GetTimestamp();
+        if (_queuedBatches == MaxQueuedBatches && oldest.SubmittedAt >= measureFrom && submittedAt <= measureUntil)
+            _completedPixels += (long)oldest.Draws * Width * Height;
         var draw = (delegate* unmanaged[Stdcall]<nint, uint, uint, void>)Slot(_context, 13);
-        for (var index = 0; index < DrawsPerBatch && !token.IsCancellationRequested; index++)
+        var draws = 0;
+        for (; draws < _drawsPerBatch && !token.IsCancellationRequested; draws++)
             draw(_context, 3, 0);
 
-        ((delegate* unmanaged[Stdcall]<nint, nint, void>)Slot(_context, 28))(_context, query);
+        if (_fence == 0)
+            ((delegate* unmanaged[Stdcall]<nint, nint, void>)Slot(_context, 28))(_context, _batchQueries[_nextQuery]);
+        else
+            Check(((delegate* unmanaged[Stdcall]<nint, nint, ulong, int>)Slot(_fenceContext, 147))(
+                _fenceContext, _fence, ++_submitted)); // ID3D11DeviceContext4::Signal
         ((delegate* unmanaged[Stdcall]<nint, void>)Slot(_context, 111))(_context);
-        _queuedBatches = Math.Min(_queuedBatches + 1, _batchQueries.Length);
-        _nextQuery = (_nextQuery + 1) % _batchQueries.Length;
+        _batches[_nextQuery] = new Batch(_submitted, submittedAt, draws);
+        _queuedBatches = Math.Min(_queuedBatches + 1, MaxQueuedBatches);
+        _nextQuery = (_nextQuery + 1) % MaxQueuedBatches;
+    }
+
+    private bool TryCreateFence()
+    {
+        var deviceId = new Guid("8ffde202-a0e7-45df-9e01-e837801b5ea0"); // ID3D11Device5
+        if (Marshal.QueryInterface(_device, in deviceId, out var fenceDevice) < 0) return false;
+        try
+        {
+            var contextId = new Guid("917600da-f58c-4c33-98d8-3e15b390fa24"); // ID3D11DeviceContext4
+            if (Marshal.QueryInterface(_context, in contextId, out _fenceContext) < 0) return false;
+            var fenceId = new Guid("affde9d1-1df7-4bb7-8a34-0f46251dab80"); // ID3D11Fence
+            var create = (delegate* unmanaged[Stdcall]<nint, ulong, uint, Guid*, nint*, int>)Slot(fenceDevice, 68);
+            nint fence = 0;
+            if (create(fenceDevice, 0, 0, &fenceId, &fence) < 0)
+            {
+                Release(ref _fenceContext);
+                return false;
+            }
+
+            _fence = fence;
+            _batchCompleted = new AutoResetEvent(false);
+            _batchWait = [_batchCompleted, CancellationToken.None.WaitHandle];
+            return true;
+        }
+        finally
+        {
+            Release(ref fenceDevice);
+        }
+    }
+
+    private void CreateBatchQueries()
+    {
+        uint* eventQuery = stackalloc uint[2] { 0, 0 }; // D3D11_QUERY_EVENT
+        var createQuery = (delegate* unmanaged[Stdcall]<nint, uint*, nint*, int>)Slot(_device, 24);
+        for (var index = 0; index < _batchQueries.Length; index++)
+        {
+            nint query = 0;
+            Check(createQuery(_device, eventQuery, &query));
+            _batchQueries[index] = query;
+        }
+    }
+
+    private void WaitForFence(ulong signal, CancellationToken token)
+    {
+        var completed = (delegate* unmanaged[Stdcall]<nint, ulong>)Slot(_fence, 8);
+        var value = completed(_fence);
+        if (value == ulong.MaxValue) Check(DeviceHung);
+        if (value >= signal || token.IsCancellationRequested) return;
+
+        var setEvent = (delegate* unmanaged[Stdcall]<nint, ulong, nint, int>)Slot(_fence, 9);
+        Check(setEvent(_fence, signal, _batchCompleted!.SafeWaitHandle.DangerousGetHandle()));
+        _batchWait![1] = token.WaitHandle;
+        var wait = WaitHandle.WaitAny(_batchWait, BatchTimeout);
+        if (wait == WaitHandle.WaitTimeout || completed(_fence) == ulong.MaxValue) Check(DeviceHung);
+    }
+
+    private void AdjustBatchSize(Batch batch)
+    {
+        if (batch.Draws != _drawsPerBatch) return;
+        // Grow work per flush when a fast adapter retires the queue quickly. Shrink on slower adapters
+        // so preview copies and cancellation keep making progress through the bounded queue.
+        var age = Stopwatch.GetElapsedTime(batch.SubmittedAt).TotalMilliseconds;
+        if (age < 7) _drawsPerBatch = Math.Min(MaxDrawsPerBatch, _drawsPerBatch * 2);
+        else if (age > 45) _drawsPerBatch = Math.Max(1, _drawsPerBatch / 2);
     }
 
     private void WaitForBatch(nint query, CancellationToken token)
@@ -110,7 +267,7 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
             var result = getData(_context, query, &finished, sizeof(int), 1); // do not flush on each poll
             Check(result);
             if (result == 0 && finished != 0) return;
-            if (Stopwatch.GetElapsedTime(start) > TimeSpan.FromSeconds(5)) Check(DeviceHung);
+            if (Stopwatch.GetElapsedTime(start) > BatchTimeout) Check(DeviceHung);
             Thread.Sleep(1);
         }
     }
@@ -150,10 +307,15 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
 
     public void Dispose()
     {
+        Release(ref _fenceContext);
         Release(ref _context);
+        Release(ref _fence);
+        _batchCompleted?.Dispose();
         foreach (ref var query in _batchQueries.AsSpan())
             Release(ref query);
         Release(ref _pixel);
+        Release(ref _scene);
+        Release(ref _staging);
         Release(ref _vertex);
         Release(ref _target);
         Release(ref _texture);
@@ -161,6 +323,8 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
     }
 
     private const string Shader = """
+        cbuffer Scene : register(b0) { float seconds; };
+
         float4 vs(uint vertex : SV_VertexID) : SV_Position
         {
             float2 uv = float2((vertex << 1) & 2, vertex & 2);
@@ -169,10 +333,50 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
 
         float4 ps(float4 position : SV_Position) : SV_Target
         {
+            // Do arithmetic across the full render target, including the background.
             float3 value = frac(position.xyx * float3(0.00131, 0.00091, 0.00171));
             [loop] for (int i = 0; i < 48; ++i)
                 value = frac(value.yzx * 1.39 + value * value + 0.17);
-            return float4(value, 1);
+
+            float2 screen = (position.xy - float2(768, 432)) / 465;
+            float tilt = 0.52 + 0.10 * sin(seconds * 0.85);
+            float s = sin(tilt), c = cos(tilt);
+            float3 ray = float3(0, -s, c);
+            float3 origin = float3(screen.x, -screen.y * c + 2.5 * s, -screen.y * s - 2.5 * c);
+            float distance = 1.35;
+            float3 p = 0;
+            [loop] for (int j = 0; j < 30; ++j)
+            {
+                p = origin + ray * distance;
+                float surface = length(float2(length(p.xz) - 0.79, p.y)) - 0.26;
+                if (surface < 0.004)
+                {
+                    float across = length(p.xz) - 0.79;
+                    float around = atan2(p.z, p.x) * (40 / 6.2831853) + seconds * 1.2;
+                    float tube = atan2(p.y, across) * (16 / 6.2831853);
+                    float wire = 1 - smoothstep(0.045, 0.15,
+                        min(abs(frac(around + 0.5) - 0.5), abs(frac(tube + 0.5) - 0.5)));
+                    float3 normal = normalize(float3(normalize(p.xz) * across, p.y).xzy);
+                    float diffuse = saturate(dot(normal, float3(-0.45, 0.66, -0.60)));
+                    float rim = 1 - saturate(dot(normal, -ray));
+                    float3 surfaceColor = lerp(float3(0.020, 0.047, 0.068), float3(0.026, 0.148, 0.164), diffuse);
+                    float3 wireColor = lerp(float3(0.04, 0.48, 0.52), float3(0.20, 0.96, 0.91), diffuse);
+                    return float4(lerp(surfaceColor, wireColor, wire) + rim * rim * float3(0.025, 0.12, 0.15)
+                        + 0.007 * value, 1);
+                }
+                distance += surface;
+                if (distance > 3.65) break;
+            }
+            float floorDistance = (origin.y + 0.35) / -ray.y;
+            float2 floorPoint = (origin + ray * floorDistance).xz;
+            float2 grid = abs(frac(floorPoint * 3 + 0.5) - 0.5);
+            float lines = 1 - smoothstep(0.008, 0.023, min(grid.x, grid.y));
+            float floorFade = exp2(-0.7 * dot(floorPoint, floorPoint));
+            float2 edge = 1 - smoothstep(0.62, 0.98, abs(position.xy / float2(768, 432) - 1));
+            // Match the GPU preview panel at every edge, including when WPF letterboxes the render.
+            float3 background = float3(7, 12, 15) / 255;
+            return float4(background + edge.x * edge.y * (0.007 * value +
+                floorFade * (float3(0.016, 0.085, 0.098) + float3(0.018, 0.071, 0.085) * lines)), 1);
         }
         """;
 
@@ -185,6 +389,11 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
 
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct Viewport(float X, float Y, float Width, float Height, float MinDepth, float MaxDepth);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct MappedTexture(nint Data, uint RowPitch, uint DepthPitch);
+
+    private readonly record struct Batch(ulong Signal, long SubmittedAt, int Draws);
 
     [LibraryImport("d3d11.dll", EntryPoint = "D3D11CreateDevice")]
     private static partial int CreateDevice(nint adapter, int driverType, nint software, uint flags,

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using MonCore.Windows.Monitoring;
@@ -19,13 +20,21 @@ internal partial class StressTestWindow
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Stopwatch _elapsed = new();
     private readonly DispatcherTimer _watchdog = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _previewTimer = new(DispatcherPriority.Background)
+    {
+        Interval = TimeSpan.FromMilliseconds(125)
+    };
     private readonly List<StressPoint> _points = [];
     private CancellationTokenSource? _run;
     private StressOutcome? _stopReason, _outcome;
     private double? _cpuLimit, _gpuLimit, _cpuPeak, _gpuPeak, _cpuUsagePeak, _gpuUsagePeak;
     private double? _cpuPercent, _gpuPercent, _cpuTemperature, _gpuTemperature;
+    private double? _cpuTemperatureForDisplay;
     private long _lastSample;
     private int _duration;
+    private int? _worker;
+    private StressWork? _resultWork;
+    private byte[]? _previewFrame;
     private bool _closed;
     private bool _initialized;
 
@@ -33,10 +42,6 @@ internal partial class StressTestWindow
     {
         _preferences = preferences;
         InitializeComponent();
-        var processors = Environment.ProcessorCount;
-        Workers.ItemsSource = Enumerable.Range(1, processors)
-            .Select(count => new Choice(count, Strings.Format(Strings.StressWorkerCount, count, processors))).ToArray();
-        Workers.SelectedIndex = Math.Max(1, processors / 2) - 1;
         Durations.ItemsSource = new[] { 1, 3, 5, 10, 15, 30 }
             .Select(minutes => new Choice(minutes * 60, Strings.Format(Strings.StressMinutes, minutes))).ToArray();
         Durations.SelectedIndex = 0;
@@ -44,6 +49,7 @@ internal partial class StressTestWindow
         CpuLimitLabel.Text = Strings.Format(Strings.StressLimitLabel, Strings.CPU, unit);
         GpuLimitLabel.Text = Strings.Format(Strings.StressLimitLabel, Strings.GPU, unit);
         Chart.Points = _points;
+        Chart.TemperatureUnit = preferences.TemperatureUnit;
         Chart.UseSeriesPatterns = preferences.ChartPalette == "Colorblind";
         WindowTheme.Attach(this);
         _initialized = true;
@@ -51,6 +57,7 @@ internal partial class StressTestWindow
         SetStatus(Strings.StressReady);
         SetRunButton(Strings.StressStart, active: false);
         _watchdog.Tick += OnWatchdog;
+        _previewTimer.Tick += ShowPreview;
         SystemEvents.UserPreferenceChanged += OnThemeChanged;
         Loaded += OnLoaded;
         Closed += OnClosed;
@@ -93,11 +100,13 @@ internal partial class StressTestWindow
             {
                 var adapter = UsesGpu ? Adapter : null;
                 var cpu = UsesCpu;
-                var metrics = await Task.Run(() => telemetry.Read(cpu, adapter), token);
+                var worker = _worker;
+                var metrics = await Task.Run(() => telemetry.Read(cpu, adapter, worker), token);
                 if (token.IsCancellationRequested) break;
                 if (cpu != UsesCpu || adapter != (UsesGpu ? Adapter : null)) continue;
-                UpdateReadings(metrics.Cpu, metrics.Gpu, cpu ? sensors.Reading?.Celsius : null,
-                    metrics.GpuTemperature);
+                var temperatures = cpu ? sensors.GetReadings(Stopwatch.GetTimestamp()) : default;
+                UpdateReadings(metrics.Cpu, metrics.Gpu, temperatures.Fresh?.Celsius, metrics.GpuTemperature,
+                    worker == _worker ? metrics.WorkerGpu : null, metrics.Processors, temperatures.Display?.Celsius);
             } while (await timer.WaitForNextTickAsync(token));
 
             await restore;
@@ -128,6 +137,7 @@ internal partial class StressTestWindow
     {
         _closed = true;
         _watchdog.Stop();
+        _previewTimer.Stop();
         SystemEvents.UserPreferenceChanged -= OnThemeChanged;
         if (!_lifetime.IsCancellationRequested)
         {
@@ -149,10 +159,12 @@ internal partial class StressTestWindow
 
     private void UpdateSelection()
     {
-        WorkersField.Visibility = CpuLimitField.Visibility = CpuLabel.Visibility = CpuUsage.Visibility =
+        CpuLimitField.Visibility = CpuLabel.Visibility = CpuUsage.Visibility =
             CpuTemperature.Visibility = CpuPeak.Visibility = UsesCpu ? Visibility.Visible : Visibility.Collapsed;
-        AdapterField.Visibility = GpuLimitField.Visibility = GpuLabel.Visibility = GpuUsage.Visibility =
+        GpuPreviewPanel.Visibility = AdapterField.Visibility = GpuLimitField.Visibility = GpuLabel.Visibility = GpuUsage.Visibility =
             GpuTemperature.Visibility = GpuPeak.Visibility = UsesGpu ? Visibility.Visible : Visibility.Collapsed;
+        CpuPreviewPanel.Visibility = UsesGpu ? Visibility.Collapsed : Visibility.Visible;
+        PreviewLabel.Text = UsesGpu ? Strings.StressGpuPreview : Strings.ChartLogicalProcessors;
         UtilizationHeader.Text = Strings.StressUtilization;
         GpuMode.IsEnabled = BothMode.IsEnabled = Adapter is not null;
         UpdateLimitFields();
@@ -181,27 +193,32 @@ internal partial class StressTestWindow
             !TryLimit(GpuLimit, UsesGpu, _gpuTemperature, out _gpuLimit))
             return;
 
-        var workers = UsesCpu ? ((Choice)Workers.SelectedItem).Value : 0;
+        var workers = UsesCpu ? Environment.ProcessorCount : 0;
         var adapter = UsesGpu ? Adapter?.Adapter : null;
         _duration = ((Choice)Durations.SelectedItem).Value;
         if (!StressWorker.ValidSettings(workers, _duration, adapter) || UsesGpu && adapter is null) return;
 
         ClearResult();
+        Chart.CpuLimit = _cpuLimit;
+        Chart.GpuLimit = _gpuLimit;
         Settings.IsEnabled = false;
         SetRunButton(Strings.StressStop, active: true);
         SetStatus(Strings.StressStarting);
         using var run = new CancellationTokenSource();
         _run = run;
+        if (adapter is not null) _previewTimer.Start();
         StressOutcome outcome;
+        StressWork? work = null;
         try
         {
-            outcome = await Task.Run(() => StressWorker.SuperviseAsync(workers, _duration, adapter, () =>
+            outcome = await Task.Run(() => StressWorker.SuperviseAsync(workers, _duration, adapter, worker =>
                 Dispatcher.BeginInvoke(() =>
                 {
                     if (_closed || run.IsCancellationRequested) return;
+                    _worker = worker;
                     _elapsed.Restart();
                     UpdateRunningStatus();
-                }), run.Token));
+                }), frame => Interlocked.Exchange(ref _previewFrame, frame), sample => work = sample, run.Token));
         }
         catch (OperationCanceledException) when (run.IsCancellationRequested)
         {
@@ -215,11 +232,16 @@ internal partial class StressTestWindow
         finally
         {
             _elapsed.Stop();
+            _previewTimer.Stop();
+            _worker = null;
             _run = null;
         }
 
         if (_closed) return;
+        ShowPreview(null, EventArgs.Empty);
         _outcome = _stopReason ?? outcome;
+        _resultWork = work;
+        ShowThroughput();
         Chart.Seconds = _outcome == StressOutcome.Completed ? _duration : _elapsed.Elapsed.TotalSeconds;
         Chart.InvalidateVisual();
         Settings.IsEnabled = true;
@@ -266,10 +288,12 @@ internal partial class StressTestWindow
             UpdateRunningStatus();
     }
 
-    private void UpdateReadings(double? cpu, double? gpu, double? cpuTemperature, double? gpuTemperature)
+    private void UpdateReadings(double? cpu, double? gpu, double? cpuTemperature, double? gpuTemperature,
+        double? workerGpu = null, IReadOnlyList<double?>? processors = null, double? cpuTemperatureForDisplay = null)
     {
         _lastSample = Stopwatch.GetTimestamp();
         (_cpuPercent, _gpuPercent, _cpuTemperature, _gpuTemperature) = (cpu, gpu, cpuTemperature, gpuTemperature);
+        _cpuTemperatureForDisplay = cpuTemperatureForDisplay ?? cpuTemperature;
         if (_run is { IsCancellationRequested: false })
         {
             if (StressLimits.Check(_cpuLimit, _gpuLimit, cpuTemperature, gpuTemperature) is { } reason)
@@ -280,21 +304,38 @@ internal partial class StressTestWindow
                 (_cpuPeak, _gpuPeak) = (Peak(_cpuPeak, cpuTemperature), Peak(_gpuPeak, gpuTemperature));
                 (_cpuUsagePeak, _gpuUsagePeak) = (Peak(_cpuUsagePeak, cpu), Peak(_gpuUsagePeak, gpu));
                 Chart.Seconds = _elapsed.Elapsed.TotalSeconds;
-                _points.Add(new StressPoint(Chart.Seconds, cpu, gpu));
+                _points.Add(new StressPoint(Chart.Seconds, cpu, gpu, workerGpu, _cpuTemperatureForDisplay, gpuTemperature));
                 ChartPlaceholder.Visibility = Visibility.Collapsed;
                 Chart.InvalidateVisual();
             }
         }
 
         UpdateLimitFields();
-        if (_outcome is null) RefreshReadouts();
+        if (_outcome is null)
+        {
+            RefreshReadouts();
+            if (!UsesGpu) UpdateCpuPreview(processors);
+        }
+    }
+
+    private void UpdateCpuPreview(IReadOnlyList<double?>? processors)
+    {
+        CpuPreviewUnavailable.Visibility = processors is { Count: > 0 } ? Visibility.Collapsed : Visibility.Visible;
+        var readings = processors?.Select((percent, index) =>
+        {
+            var rounded = percent is { } value ? Math.Round(value) : (double?)null;
+            return new ProcessorReading(Strings.Format(Strings.LogicalProcessorLabel, index), rounded is null ? "—" : Percent(rounded), rounded);
+        }).ToArray();
+        if (ProcessorPreview.ItemsSource is ProcessorReading[] previous && readings is not null &&
+            previous.AsSpan().SequenceEqual(readings)) return;
+        ProcessorPreview.ItemsSource = readings;
     }
 
     private void RefreshReadouts()
     {
         CpuUsage.Text = Percent(_outcome is null ? _cpuPercent : _cpuUsagePeak);
         GpuUsage.Text = Percent(_outcome is null ? _gpuPercent : _gpuUsagePeak);
-        CpuTemperature.Text = _outcome is null ? Temperature(_cpuTemperature) : "—";
+        CpuTemperature.Text = _outcome is null ? Temperature(_cpuTemperatureForDisplay) : "—";
         GpuTemperature.Text = _outcome is null ? Temperature(_gpuTemperature) : "—";
         CpuPeak.Text = Temperature(_cpuPeak);
         GpuPeak.Text = Temperature(_gpuPeak);
@@ -303,15 +344,53 @@ internal partial class StressTestWindow
     private void ClearResult()
     {
         _outcome = _stopReason = null;
+        _resultWork = null;
+        ShowThroughput();
         _cpuPeak = _gpuPeak = _cpuUsagePeak = _gpuUsagePeak = null;
         _elapsed.Reset();
         _points.Clear();
         Chart.Seconds = 0;
+        Chart.CpuLimit = Chart.GpuLimit = null;
         Chart.InvalidateVisual();
         ChartPlaceholder.Visibility = Visibility.Visible;
+        ClearPreview();
+        UpdateCpuPreview(null);
         UtilizationHeader.Text = Strings.StressUtilization;
         SetRunButton(Strings.StressStart, active: false);
         RefreshReadouts();
+    }
+
+    private void ShowThroughput()
+    {
+        var cpu = _resultWork is { CpuIterations: > 0 } && UsesCpu;
+        var gpu = _resultWork is { GpuPixels: > 0 } && UsesGpu;
+        ThroughputColumn.Width = cpu || gpu ? new GridLength(1.25, GridUnitType.Star) : new GridLength(0);
+        ThroughputHeader.Visibility = cpu || gpu ? Visibility.Visible : Visibility.Collapsed;
+        CpuThroughput.Visibility = cpu ? Visibility.Visible : Visibility.Collapsed;
+        GpuThroughput.Visibility = gpu ? Visibility.Visible : Visibility.Collapsed;
+        if (_resultWork is not { } work) return;
+
+        ThroughputHeader.Text = Strings.Format(_outcome == StressOutcome.Completed
+            ? Strings.StressThroughput : Strings.StressPartialThroughput, StressWork.Version);
+        if (cpu) CpuThroughput.Text = Strings.Format(Strings.StressCpuThroughput, work.CpuMillionsPerMinute);
+        if (gpu) GpuThroughput.Text = Strings.Format(Strings.StressGpuThroughput, work.GpuBillionsPerMinute);
+    }
+
+    private void ShowPreview(object? sender, EventArgs e)
+    {
+        if (Interlocked.Exchange(ref _previewFrame, null) is not { } frame) return;
+        GpuPreview.Source = BitmapSource.Create(WindowsStressGraphics.PreviewWidth, WindowsStressGraphics.PreviewHeight,
+            96, 96, PixelFormats.Bgr32, null, frame, WindowsStressGraphics.PreviewWidth * 4);
+        GpuPreview.Visibility = Visibility.Visible;
+        PreviewPlaceholder.Visibility = Visibility.Collapsed;
+    }
+
+    private void ClearPreview()
+    {
+        Interlocked.Exchange(ref _previewFrame, null);
+        GpuPreview.Source = null;
+        GpuPreview.Visibility = Visibility.Collapsed;
+        PreviewPlaceholder.Visibility = Visibility.Visible;
     }
 
     private void Stop(StressOutcome reason)
@@ -323,8 +402,15 @@ internal partial class StressTestWindow
         run.Cancel();
     }
 
-    private void UpdateRunningStatus() => Status.Text = Strings.Format(Strings.StressRunning,
-        FormatTime(_elapsed.Elapsed), FormatTime(TimeSpan.FromSeconds(Math.Max(0, _duration - _elapsed.Elapsed.TotalSeconds))));
+    private void UpdateRunningStatus()
+    {
+        var elapsed = _elapsed.Elapsed;
+        var phase = UsesCpu && Environment.ProcessorCount > 1 && elapsed < StressWorker.RampDuration(_duration)
+            ? Strings.StressRamping
+            : Strings.StressRunning;
+        Status.Text = Strings.Format(phase, FormatTime(elapsed),
+            FormatTime(TimeSpan.FromSeconds(Math.Max(0, _duration - elapsed.TotalSeconds))));
+    }
 
     private void SetStatus(string status) => Status.Text = status;
 
@@ -357,6 +443,8 @@ internal partial class StressTestWindow
         StressOutcome.GpuDeviceLost => Strings.StressGpuLost,
         _ => Strings.StressFailed
     };
+
+    private sealed record ProcessorReading(string Label, string Display, double? Value);
 
     private sealed record Choice(int Value, string Label)
     {

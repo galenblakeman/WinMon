@@ -1,5 +1,31 @@
 # WinMon performance history
 
+## Stress throughput counters (November 30, 2026)
+
+A Release loop probe ran 536,870,912 iterations per sample, alternating four single-thread samples with and without the per-batch timestamp and counter write. Both variants produced the same checksum. The baseline median was 891.8 ms (882.0–915.2 ms) and the counted median was 905.1 ms (886.0–921.6 ms). The ranges overlap. This measures loop instrumentation on the Hyper-V host.
+
+A six-second Direct3D WARP worker run reported 456,523,776 completed workload pixels over the four-second measurement interval and streamed 42 preview frames. The measurement verifies the software submission, retirement and reporting path. It does not measure physical GPU throughput.
+
+## GPU stress submission and preview follow-up (November 30, 2026)
+
+The first preview build peaked at 15% 3D utilization in a one-minute run on a GeForce RTX 5080. The revised worker uses Direct3D 11 fence events to wake on batch completion, then adjusts draws per batch while keeping at most four batches queued.
+
+On Hyper-V with Direct3D 11 WARP, the revised worker streamed 41 changing 512 × 288 frames in six seconds and responded to cancellation in 3 ms. The first preview build delivered 9 frames at 192 × 108 in its six-second software run. In three 16-batch runs, the original worker submitted 128 draws and finished in a median of 1,386 ms. The adaptive worker reduced batch size on WARP and submitted 60 draws, finishing in 707 ms without preview and 708 ms with preview. Draw counts and shaders differ across builds. The paired revised medians measure preview readback on software.
+
+The user's one-minute GPU-only run of the revised build on the GeForce RTX 5080 showed a 100% peak with the selected adapter's 3D utilization near 100% throughout and a peak temperature of 73 °C. This is the adapter-wide chart from the host run. The later background-color adjustment was checked in WPF and WARP.
+
+## GPU stress preview (November 30, 2026)
+
+Compared three Release runs of 16 eight-draw batches using Direct3D 11 WARP on the Hyper-V host. Timing includes completion of the last batch.
+
+| Workload | Median | Range |
+| --- | ---: | ---: |
+| Original 1024 × 1024 shader | 969 ms | 921–989 ms |
+| 1536 × 864 shader with animated wireframe, preview disabled | 1,619 ms | 1,479–1,628 ms |
+| New shader with preview readback | 1,434 ms | 1,422–1,527 ms |
+
+The new shader and larger target increase the cost of the workload. The software-rendered sample was too small to isolate preview overhead. Each preview run received changing pixel buffers through the staging texture. The host exposed no supported hardware GPU, so physical utilization and preview overhead on a GPU remain unmeasured. The stress smoke now measures worker-attributed 3D load when run with a compatible adapter.
+
 ## GPU stress submission (November 30, 2026)
 
 Compared the original one-batch wait with a four-batch queue using Direct3D 11 WARP on the Hyper-V verification host. Three Release runs of 16 eight-draw batches per version rendered 134,217,728 samples each, measured with a Direct3D occlusion query. Median time through completion was 1,186 ms before and 1,026 ms after. A canceled call submitted no draws in either version. WARP runs on the CPU. This host had no compatible hardware adapter for measuring GPU utilization.

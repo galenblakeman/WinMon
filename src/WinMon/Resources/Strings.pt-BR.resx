@@ -2377,7 +2377,10 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="MenuStressTest" xml:space="preserve"><value>Teste de estresse…</value></data>
   <data name="StressTitle" xml:space="preserve"><value>WinMon — Teste de estresse</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>Carga</value></data>
-  <data name="StressWorkers" xml:space="preserve"><value>Threads de CPU</value></data>
+  <data name="StressConfiguration" xml:space="preserve"><value>Configuração</value></data>
+  <data name="StressGpuPreview" xml:space="preserve"><value>Prévia da carga da GPU</value></data>
+  <data name="StressGpuPreviewIdle" xml:space="preserve"><value>A prévia começa com o teste da GPU</value></data>
+  <data name="StressRamping" xml:space="preserve"><value>Aumentando a carga · {0} decorrido · {1} restante</value></data>
   <data name="StressDuration" xml:space="preserve"><value>Duração</value></data>
   <data name="StressBoth" xml:space="preserve"><value>CPU + GPU</value></data>
   <data name="StressTemperatureLimits" xml:space="preserve"><value>Limites de temperatura</value></data>
@@ -2385,6 +2388,10 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="StressTemperature" xml:space="preserve"><value>Temperatura</value></data>
   <data name="StressPeakTemperature" xml:space="preserve"><value>Temperatura máxima</value></data>
   <data name="StressUtilization" xml:space="preserve"><value>Utilização</value></data>
+  <data name="StressThroughput" xml:space="preserve"><value>Taxa de processamento (v{0})</value></data>
+  <data name="StressPartialThroughput" xml:space="preserve"><value>Teste parcial (v{0})</value></data>
+  <data name="StressCpuThroughput" xml:space="preserve"><value>{0:N1} M iterações/min</value></data>
+  <data name="StressGpuThroughput" xml:space="preserve"><value>{0:N1} Gpx/min</value></data>
   <data name="StressPeakUtilization" xml:space="preserve"><value>Utilização máxima</value></data>
   <data name="StressGpu3D" xml:space="preserve"><value>GPU (3D)</value></data>
   <data name="StressEmptyChart" xml:space="preserve"><value>O gráfico começa com o teste</value></data>
@@ -2395,7 +2402,6 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="StressStarting" xml:space="preserve"><value>Iniciando teste…</value></data>
   <data name="StressStopping" xml:space="preserve"><value>Parando teste…</value></data>
   <data name="StressRunning" xml:space="preserve"><value>Em execução · {0} decorridos · {1} restantes</value></data>
-  <data name="StressWorkerCount" xml:space="preserve"><value>{0} de {1}</value></data>
   <data name="StressMinutes" xml:space="preserve"><value>{0} min</value></data>
   <data name="StressLimitLabel" xml:space="preserve"><value>Limite de {0} ({1})</value></data>
   <data name="StressEndStatus" xml:space="preserve"><value>{0} · {1} decorridos</value></data>

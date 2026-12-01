@@ -1,18 +1,35 @@
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Threading.Channels;
 using MonCore.Windows.Monitoring;
 
 namespace WinMon.Stress;
 
 internal enum StressOutcome { Completed, Stopped, TemperatureLimit, SensorLost, Failed, GpuUnavailable, GpuDeviceLost }
 
+internal sealed record StressWork(long MeasurementTicks, long CpuIterations, long GpuPixels)
+{
+    internal const int Version = 1;
+    internal double CpuMillionsPerMinute => PerMinute(CpuIterations, 1_000_000);
+    internal double GpuBillionsPerMinute => PerMinute(GpuPixels, 1_000_000_000);
+
+    private double PerMinute(long work, double scale) => work / scale * TimeSpan.TicksPerMinute / MeasurementTicks;
+}
+
 internal static class StressWorker
 {
     internal const int MaximumSeconds = 1800;
     internal const string Argument = "--stress-test-worker";
     private const string StartSignal = "start";
-    private const string ReadySignal = "ready";
+    private const byte ReadySignal = 1;
+    private const byte PreviewPacket = 2;
+    private const byte WorkPacket = 3;
+    private const int WorkBytes = 3 * sizeof(long);
+    private const int CpuBatch = 16384;
+    private static readonly TimeSpan WorkInterval = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan PreviewInterval = TimeSpan.FromMilliseconds(125);
     private const int GpuUnavailable = 20;
     private const int GpuDeviceLost = 21;
     private static long _checksum;
@@ -22,7 +39,7 @@ internal static class StressWorker
         (workers > 0 || adapter is not null);
 
     internal static async Task<StressOutcome> SuperviseAsync(int workers, int seconds, string? adapter,
-        Action ready, CancellationToken token)
+        Action<int> ready, Action<byte[]> preview, Action<StressWork> work, CancellationToken token)
     {
         using var job = new WindowsStressJob();
         var start = LaunchInfo(Argument);
@@ -50,15 +67,45 @@ internal static class StressWorker
             startup.CancelAfter(TimeSpan.FromSeconds(15));
             await child.StandardInput.WriteLineAsync(StartSignal.AsMemory(), startup.Token).ConfigureAwait(false);
             await child.StandardInput.FlushAsync(startup.Token).ConfigureAwait(false);
-            var signal = await child.StandardOutput.ReadLineAsync(startup.Token).ConfigureAwait(false);
-            if (signal == ReadySignal) ready();
-            else if (signal is not null) return StressOutcome.Failed;
+            var output = child.StandardOutput.BaseStream;
+            var signal = new byte[1];
+            var started = await output.ReadAsync(signal, startup.Token).AsTask().WaitAsync(startup.Token)
+                .ConfigureAwait(false) != 0;
+            if (started)
+            {
+                if (signal[0] != ReadySignal) return StressOutcome.Failed;
+                ready(child.Id);
+            }
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromSeconds(seconds + 10));
+            if (started)
+            {
+                while (await ReadOutputAsync(output, signal, deadline.Token).ConfigureAwait(false) != 0)
+                {
+                    var size = signal[0] switch
+                    {
+                        PreviewPacket when adapter is not null => WindowsStressGraphics.PreviewBytes,
+                        WorkPacket => WorkBytes,
+                        _ => 0
+                    };
+                    if (size == 0) return StressOutcome.Failed;
+                    var payload = new byte[size];
+                    if (await ReadOutputAsync(output, payload, deadline.Token).ConfigureAwait(false) != size)
+                        return StressOutcome.Failed;
+                    if (signal[0] == PreviewPacket) preview(payload);
+                    else
+                    {
+                        var score = new StressWork(BinaryPrimitives.ReadInt64LittleEndian(payload),
+                            BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(8)),
+                            BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(16)));
+                        if (score is { MeasurementTicks: > 0, CpuIterations: >= 0, GpuPixels: >= 0 }) work(score);
+                    }
+                }
+            }
             await child.WaitForExitAsync(deadline.Token).ConfigureAwait(false);
             return child.ExitCode switch
             {
-                0 when signal == ReadySignal => StressOutcome.Completed,
+                0 when started => StressOutcome.Completed,
                 GpuUnavailable => StressOutcome.GpuUnavailable,
                 GpuDeviceLost => StressOutcome.GpuDeviceLost,
                 _ => StressOutcome.Failed
@@ -72,6 +119,10 @@ internal static class StressWorker
                 await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
         }
     }
+
+    // A redirected pipe may still be reading when Stop is clicked. Allow job cleanup to interrupt it.
+    private static Task<int> ReadOutputAsync(Stream output, byte[] buffer, CancellationToken token) =>
+        output.ReadAtLeastAsync(buffer, buffer.Length, false, token).AsTask().WaitAsync(token);
 
     private static ProcessStartInfo LaunchInfo(string argument)
     {
@@ -105,23 +156,59 @@ internal static class StressWorker
         using (graphics)
         using (var duration = new CancellationTokenSource())
         {
-            Console.WriteLine(ReadySignal);
-            Console.Out.Flush();
+            using var output = Console.OpenStandardOutput();
+            output.WriteByte(ReadySignal);
+            output.Flush();
+            var startedAt = Stopwatch.GetTimestamp();
+            var ramp = RampDuration(seconds);
+            var measureFrom = startedAt + (long)(ramp.TotalSeconds * Stopwatch.Frequency);
+            var measureUntil = startedAt + seconds * Stopwatch.Frequency;
             duration.CancelAfter(TimeSpan.FromSeconds(seconds));
             var cpu = new List<Task>(workers);
+            var counters = new CpuWorkCounter[workers];
+            var packets = Channel.CreateBounded<WorkerPacket>(new BoundedChannelOptions(2)
+            {
+                SingleReader = true,
+                SingleWriter = true,
+                FullMode = BoundedChannelFullMode.DropOldest
+            });
+            var writer = WritePacketsAsync(packets.Reader, output);
             try
             {
-                for (var i = 0; i < workers; i++)
-                    cpu.Add(Task.Factory.StartNew(() => BurnCpu(duration.Token), CancellationToken.None,
-                        TaskCreationOptions.LongRunning, TaskScheduler.Default));
+                var nextPreview = TimeSpan.Zero;
+                var nextWork = ramp + WorkInterval;
+                while (!duration.IsCancellationRequested)
+                {
+                    var elapsed = Stopwatch.GetElapsedTime(startedAt);
+                    var target = workers == 0 ? 0 : 1 + (int)((workers - 1) * Math.Min(1, elapsed / ramp));
+                    while (cpu.Count < target && !duration.IsCancellationRequested)
+                    {
+                        var counter = counters[cpu.Count] = new CpuWorkCounter();
+                        cpu.Add(Task.Factory.StartNew(() => BurnCpu(counter, measureFrom, measureUntil, duration.Token), CancellationToken.None,
+                            TaskCreationOptions.LongRunning, TaskScheduler.Default));
+                    }
 
-                if (graphics is null)
-                    duration.Token.WaitHandle.WaitOne();
-                else
-                    while (!duration.IsCancellationRequested)
-                        graphics.DrawBatch(duration.Token);
+                    if (elapsed >= nextWork)
+                    {
+                        nextWork = elapsed + WorkInterval;
+                        packets.Writer.TryWrite(WorkAt(Stopwatch.GetTimestamp()));
+                    }
 
-                return 0;
+                    if (graphics is not null)
+                    {
+                        if (elapsed >= nextPreview)
+                        {
+                            nextPreview = elapsed + PreviewInterval;
+                            if (graphics.CapturePreview((float)elapsed.TotalSeconds, out var frame))
+                                packets.Writer.TryWrite(new WorkerPacket(PreviewPacket, frame));
+                        }
+                        graphics.DrawBatch(duration.Token, measureFrom, measureUntil);
+                    }
+                    else
+                    {
+                        duration.Token.WaitHandle.WaitOne(cpu.Count == workers ? WorkInterval : TimeSpan.FromMilliseconds(25));
+                    }
+                }
             }
             catch (COMException)
             {
@@ -131,24 +218,70 @@ internal static class StressWorker
             {
                 duration.Cancel();
                 Task.WaitAll(cpu.ToArray());
+                packets.Writer.TryComplete();
+                writer.GetAwaiter().GetResult();
+            }
+
+            var final = WorkAt(Stopwatch.GetTimestamp());
+            output.WriteByte(final.Kind);
+            output.Write(final.Payload);
+            return 0;
+
+            WorkerPacket WorkAt(long timestamp)
+            {
+                var ticks = Stopwatch.GetElapsedTime(measureFrom, Math.Min(timestamp, measureUntil)).Ticks;
+                var payload = new byte[WorkBytes];
+                long iterations = 0;
+                for (var i = 0; i < cpu.Count; i++)
+                    iterations += Volatile.Read(ref counters[i].Iterations);
+                BinaryPrimitives.WriteInt64LittleEndian(payload, ticks);
+                BinaryPrimitives.WriteInt64LittleEndian(payload.AsSpan(8), iterations);
+                BinaryPrimitives.WriteInt64LittleEndian(payload.AsSpan(16), graphics?.CompletedPixels ?? 0);
+                return new WorkerPacket(WorkPacket, payload);
             }
         }
     }
 
-    private static void BurnCpu(CancellationToken token)
+    internal static TimeSpan RampDuration(int seconds) => TimeSpan.FromSeconds(Math.Min(5, seconds / 3d));
+
+    private static async Task WritePacketsAsync(ChannelReader<WorkerPacket> packets, Stream output)
+    {
+        var header = new byte[1];
+        await foreach (var packet in packets.ReadAllAsync().ConfigureAwait(false))
+        {
+            header[0] = packet.Kind;
+            await output.WriteAsync(header).ConfigureAwait(false);
+            await output.WriteAsync(packet.Payload).ConfigureAwait(false);
+        }
+    }
+
+    private static void BurnCpu(CpuWorkCounter counter, long measureFrom, long measureUntil, CancellationToken token)
     {
         var value = 0x9e3779b97f4a7c15UL ^ (uint)Environment.CurrentManagedThreadId;
+        var started = Stopwatch.GetTimestamp();
+        long iterations = 0;
         while (!token.IsCancellationRequested)
         {
-            for (var i = 0; i < 16384; i++)
+            for (var i = 0; i < CpuBatch; i++)
             {
                 value ^= value >> 12;
                 value ^= value << 25;
                 value ^= value >> 27;
                 value *= 0x2545f4914f6cdd1dUL;
             }
+            var finished = Stopwatch.GetTimestamp();
+            if (started >= measureFrom && finished <= measureUntil)
+                Volatile.Write(ref counter.Iterations, iterations += CpuBatch);
+            started = finished;
         }
 
         Interlocked.Exchange(ref _checksum, unchecked((long)value));
     }
+
+    private sealed class CpuWorkCounter
+    {
+        public long Iterations;
+    }
+
+    private readonly record struct WorkerPacket(byte Kind, byte[] Payload);
 }

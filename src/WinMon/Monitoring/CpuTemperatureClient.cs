@@ -72,15 +72,17 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
     internal string? GetGpuHardwareId(string adapterId) => Volatile.Read(ref _gpuDevices)
         .FirstOrDefault(device => string.Equals(device.Adapter, adapterId, StringComparison.OrdinalIgnoreCase))?.Id;
 
-    internal CpuTemperatureReading? GetDisplayReading(long now)
+    internal CpuTemperatureReading? GetDisplayReading(long now) => GetReadings(now).Display;
+
+    internal (CpuTemperatureReading? Fresh, CpuTemperatureReading? Display) GetReadings(long now)
     {
         var published = _enabled ? Volatile.Read(ref _published) : null;
         if (SensorSnapshotValidation.TryGetReading(published?.Snapshot, now) is { } fresh)
-            return fresh;
-        if (published?.LastGood is not { } last || last.ReadAt > now) return null;
+            return (fresh, fresh);
+        if (published?.LastGood is not { } last || last.ReadAt > now) return default;
 
         var age = Stopwatch.GetElapsedTime(last.ReadAt, now);
-        return age < DisplayHoldLimit ? last.Reading : null;
+        return (null, age < DisplayHoldLimit ? last.Reading : null);
     }
 
     internal event Action<SensorMonitoringState>? StateChanged;

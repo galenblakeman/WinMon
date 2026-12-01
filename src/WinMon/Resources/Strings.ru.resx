@@ -2377,7 +2377,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="MenuStressTest" xml:space="preserve"><value>Стресс-тест…</value></data>
   <data name="StressTitle" xml:space="preserve"><value>WinMon — Стресс-тест</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>Нагрузка</value></data>
-  <data name="StressWorkers" xml:space="preserve"><value>Потоки ЦП</value></data>
+  <data name="StressConfiguration" xml:space="preserve"><value>Конфигурация</value></data>
+  <data name="StressGpuPreview" xml:space="preserve"><value>Предпросмотр нагрузки ГП</value></data>
+  <data name="StressGpuPreviewIdle" xml:space="preserve"><value>Предпросмотр появится с началом теста ГП</value></data>
+  <data name="StressRamping" xml:space="preserve"><value>Наращивание нагрузки · прошло {0} · осталось {1}</value></data>
   <data name="StressDuration" xml:space="preserve"><value>Длительность</value></data>
   <data name="StressBoth" xml:space="preserve"><value>ЦП + ГП</value></data>
   <data name="StressTemperatureLimits" xml:space="preserve"><value>Пределы температуры</value></data>
@@ -2385,6 +2388,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="StressTemperature" xml:space="preserve"><value>Температура</value></data>
   <data name="StressPeakTemperature" xml:space="preserve"><value>Макс. температура</value></data>
   <data name="StressUtilization" xml:space="preserve"><value>Загрузка</value></data>
+  <data name="StressThroughput" xml:space="preserve"><value>Производительность (v{0})</value></data>
+  <data name="StressPartialThroughput" xml:space="preserve"><value>Неполный тест (v{0})</value></data>
+  <data name="StressCpuThroughput" xml:space="preserve"><value>{0:N1} млн ит./мин</value></data>
+  <data name="StressGpuThroughput" xml:space="preserve"><value>{0:N1} Гпикс/мин</value></data>
   <data name="StressPeakUtilization" xml:space="preserve"><value>Макс. загрузка</value></data>
   <data name="StressGpu3D" xml:space="preserve"><value>ГП (3D)</value></data>
   <data name="StressEmptyChart" xml:space="preserve"><value>График появится после запуска теста</value></data>
@@ -2395,7 +2402,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="StressStarting" xml:space="preserve"><value>Запуск теста…</value></data>
   <data name="StressStopping" xml:space="preserve"><value>Остановка теста…</value></data>
   <data name="StressRunning" xml:space="preserve"><value>Выполняется · прошло {0} · осталось {1}</value></data>
-  <data name="StressWorkerCount" xml:space="preserve"><value>{0} из {1}</value></data>
   <data name="StressMinutes" xml:space="preserve"><value>{0} мин</value></data>
   <data name="StressLimitLabel" xml:space="preserve"><value>Предел {0} ({1})</value></data>
   <data name="StressEndStatus" xml:space="preserve"><value>{0} · прошло {1}</value></data>

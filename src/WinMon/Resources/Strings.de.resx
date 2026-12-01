@@ -2389,7 +2389,10 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="MenuStressTest" xml:space="preserve"><value>Stresstest…</value></data>
   <data name="StressTitle" xml:space="preserve"><value>WinMon — Stresstest</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>Arbeitslast</value></data>
-  <data name="StressWorkers" xml:space="preserve"><value>CPU-Threads</value></data>
+  <data name="StressConfiguration" xml:space="preserve"><value>Konfiguration</value></data>
+  <data name="StressGpuPreview" xml:space="preserve"><value>Vorschau der GPU-Last</value></data>
+  <data name="StressGpuPreviewIdle" xml:space="preserve"><value>Die Vorschau beginnt mit dem GPU-Test</value></data>
+  <data name="StressRamping" xml:space="preserve"><value>Lastaufbau · {0} vergangen · {1} verbleibend</value></data>
   <data name="StressDuration" xml:space="preserve"><value>Dauer</value></data>
   <data name="StressBoth" xml:space="preserve"><value>CPU + GPU</value></data>
   <data name="StressTemperatureLimits" xml:space="preserve"><value>Temperaturgrenzen</value></data>
@@ -2397,6 +2400,10 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="StressTemperature" xml:space="preserve"><value>Temperatur</value></data>
   <data name="StressPeakTemperature" xml:space="preserve"><value>Höchsttemperatur</value></data>
   <data name="StressUtilization" xml:space="preserve"><value>Auslastung</value></data>
+  <data name="StressThroughput" xml:space="preserve"><value>Durchsatz (v{0})</value></data>
+  <data name="StressPartialThroughput" xml:space="preserve"><value>Teillauf (v{0})</value></data>
+  <data name="StressCpuThroughput" xml:space="preserve"><value>{0:N1} Mio. Iter./min</value></data>
+  <data name="StressGpuThroughput" xml:space="preserve"><value>{0:N1} Gpx/min</value></data>
   <data name="StressPeakUtilization" xml:space="preserve"><value>Höchstauslastung</value></data>
   <data name="StressGpu3D" xml:space="preserve"><value>GPU (3D)</value></data>
   <data name="StressEmptyChart" xml:space="preserve"><value>Das Diagramm startet mit dem Test</value></data>
@@ -2407,7 +2414,6 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="StressStarting" xml:space="preserve"><value>Test wird gestartet…</value></data>
   <data name="StressStopping" xml:space="preserve"><value>Test wird beendet…</value></data>
   <data name="StressRunning" xml:space="preserve"><value>Läuft · {0} vergangen · {1} verbleibend</value></data>
-  <data name="StressWorkerCount" xml:space="preserve"><value>{0} von {1}</value></data>
   <data name="StressMinutes" xml:space="preserve"><value>{0} Min.</value></data>
   <data name="StressLimitLabel" xml:space="preserve"><value>Grenze für {0} ({1})</value></data>
   <data name="StressEndStatus" xml:space="preserve"><value>{0} · {1} vergangen</value></data>

@@ -2377,7 +2377,10 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="MenuStressTest" xml:space="preserve"><value>스트레스 테스트…</value></data>
   <data name="StressTitle" xml:space="preserve"><value>WinMon — 스트레스 테스트</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>부하 유형</value></data>
-  <data name="StressWorkers" xml:space="preserve"><value>CPU 스레드 수</value></data>
+  <data name="StressConfiguration" xml:space="preserve"><value>구성</value></data>
+  <data name="StressGpuPreview" xml:space="preserve"><value>GPU 부하 미리 보기</value></data>
+  <data name="StressGpuPreviewIdle" xml:space="preserve"><value>GPU 테스트가 시작되면 미리 보기가 표시됩니다</value></data>
+  <data name="StressRamping" xml:space="preserve"><value>부하 증가 중 · 경과 {0} · 남은 시간 {1}</value></data>
   <data name="StressDuration" xml:space="preserve"><value>실행 시간</value></data>
   <data name="StressBoth" xml:space="preserve"><value>CPU + GPU</value></data>
   <data name="StressTemperatureLimits" xml:space="preserve"><value>온도 제한</value></data>
@@ -2385,6 +2388,10 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="StressTemperature" xml:space="preserve"><value>온도</value></data>
   <data name="StressPeakTemperature" xml:space="preserve"><value>최고 온도</value></data>
   <data name="StressUtilization" xml:space="preserve"><value>사용률</value></data>
+  <data name="StressThroughput" xml:space="preserve"><value>처리량 (v{0})</value></data>
+  <data name="StressPartialThroughput" xml:space="preserve"><value>부분 실행 (v{0})</value></data>
+  <data name="StressCpuThroughput" xml:space="preserve"><value>{0:N1} 백만 회/분</value></data>
+  <data name="StressGpuThroughput" xml:space="preserve"><value>{0:N1} Gpx/분</value></data>
   <data name="StressPeakUtilization" xml:space="preserve"><value>최대 사용률</value></data>
   <data name="StressGpu3D" xml:space="preserve"><value>GPU(3D)</value></data>
   <data name="StressEmptyChart" xml:space="preserve"><value>테스트가 시작되면 차트가 표시됩니다</value></data>
@@ -2395,7 +2402,6 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="StressStarting" xml:space="preserve"><value>테스트 시작 중…</value></data>
   <data name="StressStopping" xml:space="preserve"><value>테스트 중지 중…</value></data>
   <data name="StressRunning" xml:space="preserve"><value>실행 중 · {0} 경과 · {1} 남음</value></data>
-  <data name="StressWorkerCount" xml:space="preserve"><value>{1}개 중 {0}개</value></data>
   <data name="StressMinutes" xml:space="preserve"><value>{0}분</value></data>
   <data name="StressLimitLabel" xml:space="preserve"><value>{0} 제한({1})</value></data>
   <data name="StressEndStatus" xml:space="preserve"><value>{0} · {1} 경과</value></data>

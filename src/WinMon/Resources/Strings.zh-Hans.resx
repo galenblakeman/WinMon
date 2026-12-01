@@ -2377,7 +2377,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="MenuStressTest" xml:space="preserve"><value>压力测试…</value></data>
   <data name="StressTitle" xml:space="preserve"><value>WinMon — 压力测试</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>负载</value></data>
-  <data name="StressWorkers" xml:space="preserve"><value>CPU 工作线程</value></data>
+  <data name="StressConfiguration" xml:space="preserve"><value>配置</value></data>
+  <data name="StressGpuPreview" xml:space="preserve"><value>GPU 负载预览</value></data>
+  <data name="StressGpuPreviewIdle" xml:space="preserve"><value>GPU 测试开始后显示预览</value></data>
+  <data name="StressRamping" xml:space="preserve"><value>正在增加负载 · 已用 {0} · 剩余 {1}</value></data>
   <data name="StressDuration" xml:space="preserve"><value>时长</value></data>
   <data name="StressBoth" xml:space="preserve"><value>CPU + GPU</value></data>
   <data name="StressTemperatureLimits" xml:space="preserve"><value>温度限制</value></data>
@@ -2385,6 +2388,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="StressTemperature" xml:space="preserve"><value>温度</value></data>
   <data name="StressPeakTemperature" xml:space="preserve"><value>峰值温度</value></data>
   <data name="StressUtilization" xml:space="preserve"><value>利用率</value></data>
+  <data name="StressThroughput" xml:space="preserve"><value>吞吐量 (v{0})</value></data>
+  <data name="StressPartialThroughput" xml:space="preserve"><value>部分运行 (v{0})</value></data>
+  <data name="StressCpuThroughput" xml:space="preserve"><value>{0:N1} 百万次/分钟</value></data>
+  <data name="StressGpuThroughput" xml:space="preserve"><value>{0:N1} 十亿像素/分钟</value></data>
   <data name="StressPeakUtilization" xml:space="preserve"><value>峰值利用率</value></data>
   <data name="StressGpu3D" xml:space="preserve"><value>GPU（3D）</value></data>
   <data name="StressEmptyChart" xml:space="preserve"><value>图表将在测试开始后显示</value></data>
@@ -2395,7 +2402,6 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="StressStarting" xml:space="preserve"><value>正在启动测试…</value></data>
   <data name="StressStopping" xml:space="preserve"><value>正在停止测试…</value></data>
   <data name="StressRunning" xml:space="preserve"><value>运行中 · 已用 {0} · 剩余 {1}</value></data>
-  <data name="StressWorkerCount" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="StressMinutes" xml:space="preserve"><value>{0} 分钟</value></data>
   <data name="StressLimitLabel" xml:space="preserve"><value>{0} 限制（{1}）</value></data>
   <data name="StressEndStatus" xml:space="preserve"><value>{0} · 已用 {1}</value></data>

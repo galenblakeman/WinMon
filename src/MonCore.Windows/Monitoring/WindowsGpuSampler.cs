@@ -104,7 +104,7 @@ internal sealed class WindowsGpuSampler : IDisposable
         }
     }
 
-    internal (double? Percent, double? Temperature) ReadStressMetrics(string adapter)
+    internal (double? Percent, double? Temperature, double? WorkerPercent) ReadStressMetrics(string adapter, int? worker)
     {
         var temperature = _thermals.Read().FirstOrDefault(item => item.AdapterId == adapter)?.TemperatureCelsius;
         try
@@ -113,18 +113,21 @@ internal sealed class WindowsGpuSampler : IDisposable
             var now = Stopwatch.GetTimestamp();
             var validInterval = _timestamp != 0 && Stopwatch.GetElapsedTime(_timestamp, now).TotalSeconds <= 5;
             _timestamp = now;
-            if (!validInterval) return (null, temperature);
+            if (!validInterval) return (null, temperature, null);
             var readings = Parse(ReadCounters(_counter, _instances, _engineBuffer ??= new()), _instances, _nextInstances);
             (_instances, _nextInstances) = (_nextInstances, _instances);
             readings.RemoveAll(reading => !string.Equals(reading.Instance.EngineType, "3D",
                 StringComparison.OrdinalIgnoreCase));
-            return (_aggregation.Busiest(readings, adapter)?.Percent, temperature);
+            var percent = _aggregation.Busiest(readings, adapter)?.Percent;
+            if (worker is null) return (percent, temperature, null);
+            readings.RemoveAll(reading => reading.Instance.ProcessId != worker);
+            return (percent, temperature, _aggregation.Busiest(readings, adapter)?.Percent);
         }
         catch (Win32Exception ex)
         {
             Trace.TraceWarning("Stress test GPU counters unavailable: {0}", ex.Message);
             ResetEngineQuery();
-            return (null, temperature);
+            return (null, temperature, null);
         }
     }
 

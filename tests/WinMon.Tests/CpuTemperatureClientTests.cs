@@ -308,11 +308,12 @@ public sealed class CpuTemperatureClientTests
         {
             delay.ReleaseNext();
             await delay.WaitForPendingAsync();
-            var display = client.GetDisplayReading(first.UpdatedAt + 4 * Stopwatch.Frequency);
+            var readings = client.GetReadings(first.UpdatedAt + 4 * Stopwatch.Frequency);
             Assert.Multiple(() =>
             {
                 Assert.That(client.Reading, Is.Null);
-                Assert.That(display?.Celsius, Is.EqualTo(reply < 5 ? 52.5 : (double?)null));
+                Assert.That(readings.Fresh, Is.Null);
+                Assert.That(readings.Display?.Celsius, Is.EqualTo(reply < 5 ? 52.5 : (double?)null));
             });
         }
 
