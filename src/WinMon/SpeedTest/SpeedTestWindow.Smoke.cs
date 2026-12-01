@@ -43,6 +43,8 @@ internal partial class SpeedTestWindow
                 !result.Contains($"{Strings.SpeedTestDownload}\t{FormatRate(482)}", StringComparison.Ordinal) ||
                 window.Chart.GetTimeAxis() != (5, 2d))
                 throw new InvalidOperationException("The completed run did not retain its chart and results.");
+            if (!result.StartsWith($"WinMon {AppInfo.Version} - {Strings.SpeedTestTitle}{Environment.NewLine}", StringComparison.Ordinal))
+                throw new InvalidOperationException("The copied network result must start with the WinMon version and tool title.");
             await CaptureAsync("result-dark.png");
             ApplicationTheme.Apply(new MonitorPreferences { Theme = "Light" });
             window.Chart.InvalidateVisual();

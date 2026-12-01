@@ -184,7 +184,7 @@ internal partial class SpeedTestWindow
             LatencyValue.Text = milliseconds is null ? Strings.Unavailable :
                 Strings.Format(Strings.SpeedTestLatencyReading, milliseconds);
             Status.Text = Strings.Format(Strings.SpeedTestComplete, result.Bytes / 1_000_000d);
-            _resultText = string.Join(Environment.NewLine, Strings.SpeedTestTitle,
+            _resultText = string.Join(Environment.NewLine, AppInfo.ToolResultTitle(Strings.SpeedTestTitle),
                 $"{Strings.SpeedTestProvider}\t{providerItem.Content}",
                 $"{Strings.SpeedTestServerUsed}\t{ServerUsed.Text}",
                 $"{Strings.SpeedTestDownload}\t{DownloadValue.Text}",

@@ -148,7 +148,7 @@ internal partial class MemorySpeedTestWindow
         }
     }
 
-    private string ResultText() => string.Join(Environment.NewLine, Strings.MemoryTestTitle, RunDetails.Text,
+    private string ResultText() => string.Join(Environment.NewLine, AppInfo.ToolResultTitle(Strings.MemoryTestTitle), RunDetails.Text,
         $"{ReadLabel.Text}\t{ReadValue.Text}", $"{WriteLabel.Text}\t{WriteValue.Text}",
         $"{CopyLabel.Text}\t{CopyValue.Text}", $"{LatencyLabel.Text}\t{LatencyValue.Text}");
 

@@ -36,6 +36,9 @@ internal partial class MemorySpeedTestWindow
                 window._points.Any(point => !Valid(point.Read) || !Valid(point.Write) || !Valid(point.Copy)) ||
                 window.LatencyValue.Text == "—" || !window.ResultText().Contains(window.LatencyValue.Text, StringComparison.Ordinal))
                 throw new InvalidOperationException($"The test did not produce valid readings. {window.Status.Text}");
+            if (!window.ResultText().StartsWith($"WinMon {AppInfo.Version} - {Strings.MemoryTestTitle}{Environment.NewLine}",
+                StringComparison.Ordinal))
+                throw new InvalidOperationException("The copied memory result must start with the WinMon version and tool title.");
             await CaptureAsync("memory-result-dark.png");
             ApplicationTheme.Apply(new MonitorPreferences { Theme = "Light" });
             window.Chart.InvalidateVisual();

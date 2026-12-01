@@ -43,6 +43,8 @@ internal partial class StressTestWindow
             _resultText is not { } cpuResult ||
             !cpuResult.Contains(CpuThroughput.Text, StringComparison.Ordinal))
             throw new InvalidOperationException("The completed CPU score did not use the full post-ramp interval.");
+        if (!cpuResult.StartsWith($"WinMon {AppInfo.Version} - {Strings.StressTitle}{Environment.NewLine}", StringComparison.Ordinal))
+            throw new InvalidOperationException("The copied stress result must start with the WinMon version and tool title.");
         var cpuPreview = ProcessorPreview.ItemsSource;
         await Task.Delay(TimeSpan.FromSeconds(1.1), token);
         if (!ReferenceEquals(cpuPreview, ProcessorPreview.ItemsSource))

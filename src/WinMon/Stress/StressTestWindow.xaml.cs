@@ -267,7 +267,7 @@ internal partial class StressTestWindow
     private string FormatResult()
     {
         var workload = BothMode.IsChecked == true ? Strings.StressBoth : UsesGpu ? Strings.GPU : Strings.CPU;
-        var lines = new List<string> { Strings.StressTitle, Status.Text, $"{Strings.StressWorkload}\t{workload}" };
+        var lines = new List<string> { AppInfo.ToolResultTitle(Strings.StressTitle), Status.Text, $"{Strings.StressWorkload}\t{workload}" };
         if (UsesGpu && Adapter is { } adapter) lines.Add($"{Strings.GPU}\t{adapter.Name}");
 
         lines.Add($"{Strings.StressWorkload}\t{Strings.StressPeakUtilization}\t{Strings.StressPeakTemperature}");
