@@ -28,6 +28,8 @@ Opening a new connection keeps established connections' traffic rates available 
 
 For a live individual process, **Properties** and **Copy details** read its command line, user/session/elevation and the signer of its executable file on disk. **Copy details** still copies the captured process data if the live lookup fails. These details are read only on demand. Command lines can contain secrets, so review copied text before sharing it.
 
+Right-click a Processes or Services row and choose **Copy history** for a short support-ticket summary of the row’s displayed history. On Connections, **Copy traffic history** summarizes when the app received or sent data when per-process network readings are available. In Capture, the summaries end at the selected moment.
+
 The process **More** menu offers suspend/resume, CPU affinity and Efficiency mode for eligible live processes. Changes last for that process lifetime. WinMon asks before suspension and offers to resume its outstanding suspensions before closing or updating.
 
 Memory details show paging reads per second, standby, modified, free/zero memory and the compression process working set when Windows exposes it. Capture text and resource CSV exports include these readings; unavailable values remain missing.

@@ -66,6 +66,9 @@ public sealed class ProcessRow : Grid
     private string _state = "";
     private Action<ProcessDetailsSnapshot>? _properties;
     private Action<ProcessDetailsSnapshot>? _copyDetails;
+    private Action<string>? _copyHistory;
+    private IReadOnlyList<MonitorSample> _historySamples = [];
+    private int _historySeconds;
     private Action<ProcessUsage>? _openLocation;
     private Action<string>? _addCaptureRule;
     private Action<ProcessUsage>? _dump;
@@ -153,10 +156,11 @@ public sealed class ProcessRow : Grid
         Action<ProcessDetailsSnapshot> copy,
         Action<ProcessUsage> location, Action<ProcessUsage> dump, Func<ProcessUsage, bool> canDump,
         Func<bool> historical, Action<string, ProcessDetailsSnapshot>? navigate = null,
-        Func<string, ProcessDetailsSnapshot, bool>? canNavigate = null)
+        Func<string, ProcessDetailsSnapshot, bool>? canNavigate = null, Action<string>? copyHistory = null)
     {
         _properties = properties;
         _copyDetails = copy;
+        _copyHistory = copyHistory;
         _openLocation = location;
         _dump = dump;
         _canDump = canDump;
@@ -208,6 +212,16 @@ public sealed class ProcessRow : Grid
             var copy = ActionItem(Strings.CopyDetails, ButtonIcon.Copy);
             copy.Click += (_, _) => _copyDetails(snapshot);
             ContextMenu.Items.Add(copy);
+            if (_copyHistory is { } copyHistory)
+            {
+                var samples = _historySamples;
+                var seconds = _historySeconds;
+                var name = _name.Text;
+                var history = ActionItem(Strings.CopyHistory, ButtonIcon.Copy);
+                history.IsEnabled = samples.Count > 0;
+                history.Click += (_, _) => copyHistory(RowHistoryText.Process(name, snapshot, samples, seconds));
+                ContextMenu.Items.Add(history);
+            }
             if (_navigate is not null)
                 foreach (var (label, action) in new[]
                          { (Strings.ShowInConnections, "connections"), (Strings.ShowInUsage, "usage") })
@@ -368,6 +382,8 @@ public sealed class ProcessRow : Grid
         _usage = usage;
         _grouped = grouped;
         _unavailable = state != PinnedProcessState.Present;
+        _historySamples = data?.Samples ?? samples;
+        _historySeconds = seconds;
         _sampleAt = samples.LastOrDefault()?.Timestamp;
         _sampleKey = samples.LastOrDefault() is { } observed ? SampleKey.Of(observed) : null;
         _state = StateText(state);

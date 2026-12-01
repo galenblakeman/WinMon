@@ -2534,4 +2534,13 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="DiskTestHighlightPass" xml:space="preserve"><value>Destacar passagem no gráfico</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
+  <data name="CopyHistory" xml:space="preserve"><value>Copiar histórico</value></data>
+  <data name="CopyTrafficHistory" xml:space="preserve"><value>Copiar histórico de tráfego</value></data>
+  <data name="CopyTrafficHistoryLabel" xml:space="preserve"><value>Histórico de tráfego</value></data>
+  <data name="RowHistoryCoverage" xml:space="preserve"><value>{0}/{1} amostras disponíveis</value></data>
+  <data name="RowHistoryPeakAt" xml:space="preserve"><value>Pico de {0} às {1}</value></data>
+  <data name="RowHistoryOmitted" xml:space="preserve"><value>… {0} entradas anteriores omitidas</value></data>
+  <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>Primeira amostra ativa {0} · última {1} · pico de {2} às {3}</value></data>
+  <data name="RowHistoryNoTraffic" xml:space="preserve"><value>Nenhum tráfego observado</value></data>
+  <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Os horários se referem a amostras de taxas de cinco segundos medidas com atraso.</value></data>
 </root>

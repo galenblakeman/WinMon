@@ -2546,4 +2546,13 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="DiskTestHighlightPass" xml:space="preserve"><value>Resaltar pasada del gráfico</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
+  <data name="CopyHistory" xml:space="preserve"><value>Copiar historial</value></data>
+  <data name="CopyTrafficHistory" xml:space="preserve"><value>Copiar historial de tráfico</value></data>
+  <data name="CopyTrafficHistoryLabel" xml:space="preserve"><value>Historial de tráfico</value></data>
+  <data name="RowHistoryCoverage" xml:space="preserve"><value>{0}/{1} muestras disponibles</value></data>
+  <data name="RowHistoryPeakAt" xml:space="preserve"><value>Pico de {0} a las {1}</value></data>
+  <data name="RowHistoryOmitted" xml:space="preserve"><value>… {0} entradas anteriores omitidas</value></data>
+  <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>Primera muestra activa {0} · última {1} · pico de {2} a las {3}</value></data>
+  <data name="RowHistoryNoTraffic" xml:space="preserve"><value>No se observó tráfico</value></data>
+  <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Las marcas de tiempo corresponden a muestras de tasas de cinco segundos calculadas con retraso.</value></data>
 </root>

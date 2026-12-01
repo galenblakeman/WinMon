@@ -91,7 +91,7 @@ internal static class ConnectionGraphData
         return count;
     }
 
-    private static void ResolveCaptureOwnersAndReadings(ConnectionCapture capture, ProcessNetworkFrame network,
+    internal static void ResolveCaptureOwnersAndReadings(ConnectionCapture capture, ProcessNetworkFrame network,
         HashSet<string> paths, HashSet<ProcessLifetimeIdentity> identities,
         Dictionary<ProcessLifetimeIdentity, ProcessUsage> owners,
         Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading> readings)

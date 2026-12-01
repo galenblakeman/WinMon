@@ -78,9 +78,11 @@ public partial class ConnectionsView
     private bool _refreshing;
     private bool _loadingSettings;
     private string? _selectedKey;
+    private ConnectionDisplayRow? _contextRow;
     private ConnectionListSettings _settings = new();
 
     internal event Action<string>? CopyRequested;
+    internal event Action<string>? CopyHistoryRequested;
     internal event Action<IReadOnlyList<ProcessUsage>>? GroupRequested;
     internal event Action<bool>? ActionsHiddenChanged;
     internal event Action<ConnectionListSettings>? SettingsChanged;
@@ -122,6 +124,9 @@ public partial class ConnectionsView
         InitializeComponent();
         Rows.ItemsSource = _rows;
         Rows.PreviewKeyDown += OnRowKeyDown;
+        Rows.ContextMenu = new ContextMenu();
+        Rows.PreviewMouseRightButtonDown += OnRowRightClick;
+        Rows.ContextMenuOpening += OnRowMenuOpening;
         ActionsDrawer.CollapsedChanged += hidden => ActionsHiddenChanged?.Invoke(hidden);
         Load(_settings);
         Strings.Text.PropertyChanged += OnLanguageChanged;
@@ -442,10 +447,7 @@ public partial class ConnectionsView
                 ? Visibility.Visible
                 : Visibility.Hidden;
             if (row.Graph.Visibility != Visibility.Visible) continue;
-            row.Graph.SetProcessData(graphs![ConnectionGraphData.Key(row.Process!)],
-                _settings.TrafficSeconds == 0
-                    ? (int)Math.Max(1, _trafficTotals?.CoveredSeconds ?? MonitorPreferences.ShortRangeSeconds)
-                    : _settings.TrafficSeconds, row.Process!);
+            row.Graph.SetProcessData(graphs![ConnectionGraphData.Key(row.Process!)], TrafficGraphSeconds, row.Process!);
         }
 
         _refreshing = true;
@@ -777,6 +779,68 @@ public partial class ConnectionsView
     {
         if (Rows.SelectedItem is ConnectionDisplayRow { Connections.Count: > 0 } row)
             CopyRequested?.Invoke(Details(row));
+    }
+
+    private int TrafficGraphSeconds => _settings.TrafficSeconds == 0
+        ? (int)Math.Max(1, _trafficTotals?.CoveredSeconds ?? MonitorPreferences.ShortRangeSeconds)
+        : _settings.TrafficSeconds;
+
+    private void OnRowRightClick(object sender, MouseButtonEventArgs e)
+    {
+        _contextRow = null;
+        if (e.OriginalSource is not DependencyObject source ||
+            ItemsControl.ContainerFromElement(Rows, source) is not ListBoxItem item) return;
+        _contextRow = item.DataContext as ConnectionDisplayRow;
+        item.IsSelected = true;
+        item.Focus();
+    }
+
+    private void OnRowMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        var row = e.CursorLeft < 0
+            ? Rows.SelectedItem as ConnectionDisplayRow
+            : e.OriginalSource is DependencyObject source &&
+              ItemsControl.ContainerFromElement(Rows, source) is ListBoxItem item
+                ? item.DataContext as ConnectionDisplayRow
+                : _contextRow;
+        if (row is null || CreateConnectionMenu(row) is not { } menu)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        Rows.ContextMenu = menu;
+    }
+
+    internal ContextMenu? CreateConnectionMenu(ConnectionDisplayRow row)
+    {
+        if (!_rows.Contains(row)) return null;
+        Rows.SelectedItem = row;
+        var menu = new ContextMenu();
+        menu.SetResourceReference(BackgroundProperty, "Raised");
+        menu.SetResourceReference(ForegroundProperty, "Text");
+
+        var details = ProcessRow.ActionItem(Strings.CopyDetails, ButtonIcon.Copy);
+        details.IsEnabled = row.Connections.Count > 0 && _frame?.Available == true;
+        if (details.IsEnabled)
+        {
+            var text = Details(row);
+            details.Click += (_, _) => CopyRequested?.Invoke(text);
+        }
+        menu.Items.Add(details);
+
+        var copy = ProcessRow.ActionItem(Strings.CopyTrafficHistory, ButtonIcon.Copy);
+        copy.IsEnabled = _networkEnabled && _capture is not null && row.Process is not null && _history.Count > 0;
+        if (copy.IsEnabled && _capture is { } capture && row.Process is { } process)
+        {
+            var name = row.Name;
+            var history = _history;
+            var seconds = TrafficGraphSeconds;
+            copy.Click += (_, _) => CopyHistoryRequested?.Invoke(
+                RowHistoryText.Traffic(name, process, history, capture, seconds));
+        }
+        menu.Items.Add(copy);
+        return menu;
     }
 
     private void OnShowProcess(object sender, RoutedEventArgs e)

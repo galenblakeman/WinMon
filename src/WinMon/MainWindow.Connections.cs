@@ -47,6 +47,7 @@ public partial class MainWindow
             RefreshConnections();
         };
         ConnectionView.CopyRequested += details => CopyProcessDetails(ConnectionDetailsAtMoment(details));
+        ConnectionView.CopyHistoryRequested += CopyProcessDetails;
         ConnectionView.PropertiesRequested += (name, details) =>
             new ServicePropertiesWindow(name, ConnectionDetailsAtMoment(details), CopyProcessDetails) { Owner = this }
                 .ShowDialog();

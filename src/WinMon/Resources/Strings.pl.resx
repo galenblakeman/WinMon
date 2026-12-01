@@ -2534,4 +2534,13 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="DiskTestHighlightPass" xml:space="preserve"><value>Wyróżnij przebieg na wykresie</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
+  <data name="CopyHistory" xml:space="preserve"><value>Kopiuj historię</value></data>
+  <data name="CopyTrafficHistory" xml:space="preserve"><value>Kopiuj historię ruchu</value></data>
+  <data name="CopyTrafficHistoryLabel" xml:space="preserve"><value>Historia ruchu</value></data>
+  <data name="RowHistoryCoverage" xml:space="preserve"><value>Dostępne próbki: {0}/{1}</value></data>
+  <data name="RowHistoryPeakAt" xml:space="preserve"><value>Szczyt {0} o {1}</value></data>
+  <data name="RowHistoryOmitted" xml:space="preserve"><value>… pominięto wcześniejsze wpisy ({0})</value></data>
+  <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>Pierwsza aktywna próbka {0} · ostatnia {1} · szczyt {2} o {3}</value></data>
+  <data name="RowHistoryNoTraffic" xml:space="preserve"><value>Nie zaobserwowano ruchu</value></data>
+  <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Znaczniki czasu dotyczą próbek opóźnionych pomiarów szybkości z pięciu sekund.</value></data>
 </root>

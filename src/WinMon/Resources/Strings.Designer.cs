@@ -357,9 +357,12 @@ public static partial class Strings
     public static string CopyAllInformation => Get(nameof(CopyAllInformation));
     public static string CopyAllInformationAsPlainText => Get(nameof(CopyAllInformationAsPlainText));
     public static string CopyDetails => Get(nameof(CopyDetails));
+    public static string CopyHistory => Get(nameof(CopyHistory));
     public static string CopyInformation => Get(nameof(CopyInformation));
     public static string CopyResult => Get(nameof(CopyResult));
     public static string CopySnapshot => Get(nameof(CopySnapshot));
+    public static string CopyTrafficHistory => Get(nameof(CopyTrafficHistory));
+    public static string CopyTrafficHistoryLabel => Get(nameof(CopyTrafficHistoryLabel));
     public static string CPU => Get(nameof(CPU));
     public static string CpuAffinityNone => Get(nameof(CpuAffinityNone));
     public static string CpuAffinityReadOnly => Get(nameof(CpuAffinityReadOnly));
@@ -1179,6 +1182,12 @@ public static partial class Strings
     public static string ResumeSuspendedProcessesPrompt => Get(nameof(ResumeSuspendedProcessesPrompt));
     public static string ReturnToLive => Get(nameof(ReturnToLive));
     public static string ReturnToLiveToInspectCurrentActivity => Get(nameof(ReturnToLiveToInspectCurrentActivity));
+    public static string RowHistoryCoverage => Get(nameof(RowHistoryCoverage));
+    public static string RowHistoryNoTraffic => Get(nameof(RowHistoryNoTraffic));
+    public static string RowHistoryOmitted => Get(nameof(RowHistoryOmitted));
+    public static string RowHistoryPeakAt => Get(nameof(RowHistoryPeakAt));
+    public static string RowHistoryTrafficActivity => Get(nameof(RowHistoryTrafficActivity));
+    public static string RowHistoryTrafficTiming => Get(nameof(RowHistoryTrafficTiming));
     public static string RxTxMbps => Get(nameof(RxTxMbps));
     public static string S => Get(nameof(S));
     public static string SAS => Get(nameof(SAS));
