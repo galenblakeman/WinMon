@@ -469,6 +469,7 @@ public static partial class Strings
     public static string DetailWrite => Get(nameof(DetailWrite));
     public static string DevicesAreShownAsWindowsExposesThemRAIDAndVirtual => Get(nameof(DevicesAreShownAsWindowsExposesThemRAIDAndVirtual));
     public static string DevicesNote => Get(nameof(DevicesNote));
+    public static string Diagnostics => Get(nameof(Diagnostics));
     public static string Disabled => Get(nameof(Disabled));
     public static string Disconnected => Get(nameof(Disconnected));
     public static string Disk => Get(nameof(Disk));
@@ -1008,6 +1009,8 @@ public static partial class Strings
     public static string OpenLogsFolder => Get(nameof(OpenLogsFolder));
     public static string OpenLogsFolderFailed => Get(nameof(OpenLogsFolderFailed));
     public static string OpenLogsFolderHelp => Get(nameof(OpenLogsFolderHelp));
+    public static string OpenPerformanceLogsFolder => Get(nameof(OpenPerformanceLogsFolder));
+    public static string OpenPerformanceLogsFolderFailed => Get(nameof(OpenPerformanceLogsFolderFailed));
     public static string OtherExecutables => Get(nameof(OtherExecutables));
     public static string OtherOfTotalCPUCombinedAveragedOver5Seconds => Get(nameof(OtherOfTotalCPUCombinedAveragedOver5Seconds));
     public static string OtherProcesses => Get(nameof(OtherProcesses));
@@ -1090,6 +1093,15 @@ public static partial class Strings
     public static string PercentInteger => Get(nameof(PercentInteger));
     public static string PercentOneDecimal => Get(nameof(PercentOneDecimal));
     public static string PerformanceLimited => Get(nameof(PerformanceLimited));
+    public static string PerformanceLogComplete => Get(nameof(PerformanceLogComplete));
+    public static string PerformanceLogIncomplete => Get(nameof(PerformanceLogIncomplete));
+    public static string PerformanceLogNote => Get(nameof(PerformanceLogNote));
+    public static string PerformanceLogOff => Get(nameof(PerformanceLogOff));
+    public static string PerformanceLogRecording => Get(nameof(PerformanceLogRecording));
+    public static string PerformanceLogRequestFailed => Get(nameof(PerformanceLogRequestFailed));
+    public static string PerformanceLogStarting => Get(nameof(PerformanceLogStarting));
+    public static string PerformanceLogStopping => Get(nameof(PerformanceLogStopping));
+    public static string PerformanceLogUnavailable => Get(nameof(PerformanceLogUnavailable));
     public static string PhysicalCoreCountUnavailable => Get(nameof(PhysicalCoreCountUnavailable));
     public static string PhysicalCores => Get(nameof(PhysicalCores));
     public static string PhysicalCoresInThisSocketLogicalProcessorsInThisSocket => Get(nameof(PhysicalCoresInThisSocketLogicalProcessorsInThisSocket));
@@ -1191,6 +1203,7 @@ public static partial class Strings
     public static string ReadWriteIO => Get(nameof(ReadWriteIO));
     public static string ReadWriteIOIncludesFileNetworkAndDeviceOperations => Get(nameof(ReadWriteIOIncludesFileNetworkAndDeviceOperations));
     public static string ReceiveSendTheValueIsTheBusierDirectionUtilizationIs => Get(nameof(ReceiveSendTheValueIsTheBusierDirectionUtilizationIs));
+    public static string RecordPerformanceLog => Get(nameof(RecordPerformanceLog));
     public static string Refresh => Get(nameof(Refresh));
     public static string RemainingProcessesInTheCurrentRankingCPUAndIO => Get(nameof(RemainingProcessesInTheCurrentRankingCPUAndIO));
     public static string ReportedMaximumClock => Get(nameof(ReportedMaximumClock));

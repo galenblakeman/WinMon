@@ -1596,6 +1596,19 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="AutoCaptureMenuDetail" xml:space="preserve"><value>{0:T} · peak {1} · {2} ago</value></data>
   <data name="AutoCaptureOpenFolderCount" xml:space="preserve"><value>Open reports folder ({0})</value></data>
   <data name="AutoCaptureSettings" xml:space="preserve"><value>Automatic capture settings…</value></data>
+  <data name="Diagnostics" xml:space="preserve"><value>Diagnostics</value></data>
+  <data name="RecordPerformanceLog" xml:space="preserve"><value>Record performance log</value></data>
+  <data name="PerformanceLogNote" xml:space="preserve"><value>Records sampling and interface timing for up to 30 minutes. The log stays on this device.</value></data>
+  <data name="PerformanceLogOff" xml:space="preserve"><value>Performance recording is off.</value></data>
+  <data name="PerformanceLogStarting" xml:space="preserve"><value>Starting performance recording…</value></data>
+  <data name="PerformanceLogRecording" xml:space="preserve"><value>Recording for {0:g}. Dropped log records: {1:N0}.</value></data>
+  <data name="PerformanceLogStopping" xml:space="preserve"><value>Finalizing performance recording…</value></data>
+  <data name="PerformanceLogComplete" xml:space="preserve"><value>Performance recording completed.</value></data>
+  <data name="PerformanceLogIncomplete" xml:space="preserve"><value>Performance recording ended before it could be finalized.</value></data>
+  <data name="PerformanceLogUnavailable" xml:space="preserve"><value>Performance recording is unavailable.</value></data>
+  <data name="OpenPerformanceLogsFolder" xml:space="preserve"><value>Open performance logs folder</value></data>
+  <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>The performance logs folder could not be opened.</value></data>
+  <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>Performance recording could not be changed. WinMon continues monitoring normally.</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>General</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>Monitoring</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Preferences sections</value></data>

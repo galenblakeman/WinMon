@@ -333,7 +333,11 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         await CaptureActionDrawerAsync(output, cancellationToken);
         await CaptureActivityPanelAsync(output, cancellationToken);
 
-        var settings = new SettingsWindow(window.Preferences, checkForUpdates: () => Task.FromResult(Strings.UpToDate))
+        var performanceStatus = new PerformanceRecordingStatus(PerformanceRecordingState.Recording,
+            TimeSpan.FromMinutes(2), DroppedRecords: 3, Reason: null, Folder: null);
+        var settings = new SettingsWindow(window.Preferences, loadDrives: null,
+            checkForUpdates: () => Task.FromResult(Strings.UpToDate),
+            getPerformanceRecordingStatus: () => performanceStatus)
             { Owner = window };
         try
         {
@@ -341,6 +345,16 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             settings.UpdateLayout();
             await CaptureGalleryVisualAsync((FrameworkElement)settings.Content, Path.Combine(output, "feature-settings.png"),
                 1, cancellationToken);
+            performanceStatus = new PerformanceRecordingStatus(PerformanceRecordingState.Complete, TimeSpan.FromMinutes(30),
+                DroppedRecords: 3, Reason: PerformanceStopReason.Deadline, Folder: null);
+            settings.RefreshPerformanceRecordingStatusForDiagnostics();
+            if (settings.PerformanceRecordingCheckBox.IsChecked != false ||
+                settings.PerformanceRecordingStatus.Text != Strings.PerformanceLogComplete)
+                throw new InvalidOperationException("Settings did not show an automatically stopped performance recording.");
+            settings.Height = settings.MinHeight;
+            settings.UpdateLayout();
+            await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "feature-settings-short.png"), 1, cancellationToken);
         }
         finally
         {
@@ -356,6 +370,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 HistoricalActionsDisabled = true, GroupTerminationOffered = true, ThemedProcessDialogs = true,
                 ActionDrawer = true, SystemCounts = true, LanguageSelection = true,
                 LiveLanguageSwitching = true, RecordingStatePreserved = true,
+                PerformanceSettings = true, PerformanceAutoStop = true,
                 Limitation =
                     "No destructive command invoked by the UI smoke; native termination is tested on an owned helper in the test suite."
             }), cancellationToken);

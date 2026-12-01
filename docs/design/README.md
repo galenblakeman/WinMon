@@ -1,6 +1,6 @@
 # WinMon design assets
 
-- [Optional performance log](PERFORMANCE-LOG.md) proposes bounded desktop recordings of sampling cadence, dispatcher delay, history updates and dashboard work.
+- [Optional performance log](PERFORMANCE-LOG.md) describes bounded desktop recordings of sampling cadence, dispatcher delay, history updates and dashboard work.
 - [Row history clipboard summaries](ROW-HISTORY-CLIPBOARD.md) covers support-ticket summaries for Processes, Services and Connections.
 
 - [Keyboard shortcuts dialog](KEYBOARD-SHORTCUTS.md) covers the Help menu reference and the contexts where each shortcut works.

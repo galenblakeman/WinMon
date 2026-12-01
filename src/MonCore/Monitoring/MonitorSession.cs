@@ -92,10 +92,11 @@ public sealed class MonitorSession(
 
     internal const int PendingFrameLimit = 120;
     internal const int DrainBatchSize = 24;
+    internal static readonly TimeSpan DefaultInterval = TimeSpan.FromSeconds(1);
     private readonly object _pendingLock = new();
     private readonly Queue<Pending> _pending = new();
     private (DateTimeOffset Timestamp, long MonotonicTimestamp)? _pendingGap;
-    private readonly TimeSpan _interval = interval ?? TimeSpan.FromSeconds(1);
+    private readonly TimeSpan _interval = interval ?? DefaultInterval;
     private readonly Func<long> _getTimestamp = Stopwatch.GetTimestamp;
     private bool _drainScheduled;
     private volatile bool _closed;
@@ -108,6 +109,18 @@ public sealed class MonitorSession(
     private Dictionary<ProcessLifetimeIdentity, ProcessUsage> _connectionOwners = [];
     private Dictionary<ProcessLifetimeIdentity, ProcessUsage> _nextConnectionOwners = [];
     private Guid _networkSessionId;
+    private long _nextPerformanceAttemptId;
+    private long _nextPerformanceDrainId;
+    private long _performanceDrainPostedAt;
+    private long _performanceDrainGeneration;
+    private long _performanceDrainId;
+    private long _performanceEvictionGeneration;
+    private int _performanceEvictedFrames;
+
+    internal IMonitorPerformanceLog? PerformanceLog { get; set; }
+
+    internal long CurrentPerformanceDrainId { get; private set; }
+    internal long CurrentPerformanceGeneration { get; private set; }
 
     /// <summary>Live client-session traffic; never persisted or rebased with resource history.</summary>
     public ProcessNetworkFrame? ProcessNetwork { get; private set; }
@@ -222,6 +235,9 @@ public sealed class MonitorSession(
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(_interval, TimeSpan.Zero);
         var clock = Stopwatch.StartNew();
         var next = TimeSpan.Zero;
+        var clockOrigin = 0L;
+        var previousStartedAt = 0L;
+        var previousGeneration = 0L;
         try
         {
             if (OperatingSystem.IsWindows())
@@ -240,19 +256,50 @@ public sealed class MonitorSession(
             do
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                var due = next;
                 next += _interval;
+                var log = PerformanceLog;
+                var generation = log?.ActiveGeneration ?? 0;
+                if (generation != previousGeneration)
+                {
+                    previousStartedAt = 0;
+                    previousGeneration = generation;
+                }
+                var attemptId = generation == 0 ? 0 : ++_nextPerformanceAttemptId;
+                var startedAt = generation == 0 ? 0 : _getTimestamp();
+                if (generation != 0 && clockOrigin == 0)
+                    clockOrigin = startedAt - StopwatchTicks(clock.Elapsed);
+                var dueAt = generation == 0 ? 0 : clockOrigin + StopwatchTicks(due);
+                var collector = default(CollectorPerformanceObservation);
+                SamplingError? performanceError = null;
+                var capturedAt = 0L;
+                var compactedAt = 0L;
+                int? processCount = null;
+                int? endpointCount = null;
                 try
                 {
                     current = options();
                     // Created inside the loop, so a source that cannot start is reported and retried each second
                     // like a failed capture instead of ending sampling unseen.
                     source ??= createSource();
-                    var frame = source.Capture(current);
-                    Deliver(new Pending(_getTimestamp(),
-                        ProcessRetention.Compact(frame.Full, retain: current.Retain, retainAll: current.RetainAll),
+                    var frame = generation != 0 && source is IPerformanceFrameSource measured
+                        ? measured.Capture(current, ref collector)
+                        : source.Capture(current);
+                    capturedAt = generation == 0 ? 0 : _getTimestamp();
+                    var observedAt = _getTimestamp();
+                    var compacted = ProcessRetention.Compact(frame.Full, retain: current.Retain, retainAll: current.RetainAll);
+                    compactedAt = generation == 0 ? 0 : _getTimestamp();
+                    performanceError = frame.Error;
+                    if (generation != 0)
+                    {
+                        processCount = frame.Full.Processes.Count;
+                        endpointCount = frame.Connections?.Connections.Count ?? 0;
+                    }
+                    Deliver(new Pending(observedAt,
+                        compacted,
                         frame.Error, frame.Full, frame.Services, current.ProcessNetwork,
                         current.ProcessNetworkSessionId,
-                        frame.Connections));
+                        frame.Connections), generation, attemptId);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -260,6 +307,7 @@ public sealed class MonitorSession(
                 }
                 catch (Exception ex)
                 {
+                    var failedAt = _getTimestamp();
                     Trace.TraceError("WinMon CPU sampling failed: {0}", ex);
                     if (!TryReset(source))
                     {
@@ -268,17 +316,27 @@ public sealed class MonitorSession(
                         source = null;
                     }
 
-                    Deliver(new Pending(_getTimestamp(), null, SamplingError.ReadingsUnavailable,
+                    performanceError = SamplingError.ReadingsUnavailable;
+                    Deliver(new Pending(failedAt, null, SamplingError.ReadingsUnavailable,
                         Network: current.ProcessNetwork, NetworkSessionId: current.ProcessNetworkSessionId,
-                        FailedAt: DateTimeOffset.Now));
+                        FailedAt: DateTimeOffset.Now), generation, attemptId);
+                    capturedAt = failedAt;
                 }
                 var remaining = next - clock.Elapsed;
+                var scheduleReset = false;
                 if (remaining < TimeSpan.Zero)
                 {
                     // Skip missed deadlines instead of accumulating a burst of catch-up captures.
                     next = clock.Elapsed;
                     remaining = TimeSpan.Zero;
+                    scheduleReset = true;
                 }
+                if (generation != 0 && log?.ActiveGeneration == generation)
+                    log.Record(new SamplePerformanceObservation(generation, compactedAt == 0 ? capturedAt : compactedAt,
+                        attemptId, dueAt, startedAt,
+                        previousStartedAt, capturedAt, compactedAt, collector, processCount, endpointCount,
+                        performanceError, scheduleReset));
+                if (generation != 0) previousStartedAt = startedAt;
 
                 if (cancellationToken.WaitHandle.WaitOne(remaining)) break;
             } while (true);
@@ -318,14 +376,25 @@ public sealed class MonitorSession(
         }
     }
 
-    private void Deliver(Pending pending)
+    private void Deliver(Pending pending, long generation, long attemptId)
     {
+        if (generation != 0)
+            pending = new MeasuredPending(pending, generation, attemptId, _getTimestamp());
         lock (_pendingLock)
         {
             if (_closed) return;
             if (_pending.Count == PendingFrameLimit)
             {
                 var dropped = _pending.Dequeue();
+                if (generation != 0)
+                {
+                    if (_performanceEvictionGeneration != generation)
+                    {
+                        _performanceEvictionGeneration = generation;
+                        _performanceEvictedFrames = 0;
+                    }
+                    _performanceEvictedFrames++;
+                }
                 _pendingGap = dropped.Sample is { } sample
                     ? (sample.Timestamp, sample.MonotonicTimestamp)
                     : (dropped.FailedAt, dropped.ObservedAt);
@@ -339,6 +408,20 @@ public sealed class MonitorSession(
 
     private void PostDrain()
     {
+        var log = PerformanceLog;
+        var generation = log?.ActiveGeneration ?? 0;
+        if (generation != 0)
+        {
+            _performanceDrainGeneration = generation;
+            _performanceDrainId = ++_nextPerformanceDrainId;
+            _performanceDrainPostedAt = _getTimestamp();
+        }
+        else
+        {
+            _performanceDrainGeneration = 0;
+            _performanceDrainId = 0;
+            _performanceDrainPostedAt = 0;
+        }
         try { post(Drain); }
         catch
         {
@@ -349,6 +432,22 @@ public sealed class MonitorSession(
 
     private void Drain()
     {
+        var log = PerformanceLog;
+        var generation = _performanceDrainGeneration;
+        var drainId = _performanceDrainId;
+        var postedAt = _performanceDrainPostedAt;
+        var startedAt = generation == 0 ? 0 : _getTimestamp();
+        var firstAttemptId = 0L;
+        var lastAttemptId = 0L;
+        var oldestQueuedAt = 0L;
+        var frameCount = 0;
+        var attributedFrameCount = 0;
+        var unattributedFrameCount = 0;
+        var syntheticGaps = 0;
+        var historyTicks = 0L;
+        var subscriberTicks = 0L;
+        var evictedFrames = 0;
+        var pendingCount = 0;
         try
         {
             var changed = false;
@@ -357,12 +456,23 @@ public sealed class MonitorSession(
                 if (_closed) break;
                 if (gap is { } dropped)
                 {
+                    syntheticGaps++;
+                    var gapRecordStartedAt = generation == 0 ? 0 : _getTimestamp();
                     try
                     {
                         var sample = Shift(new MonitorSample(dropped.Timestamp, null, [], 0, true, dropped.MonotonicTimestamp));
-                        Record(sample, sample, new ServiceFrame(sample, [], Available: false));
+                        try { Record(sample, sample, new ServiceFrame(sample, [], Available: false)); }
+                        finally
+                        {
+                            if (generation != 0) historyTicks += _getTimestamp() - gapRecordStartedAt;
+                        }
                         changed = true;
-                        LiveSampleRecorded?.Invoke(sample);
+                        var subscriberStartedAt = generation == 0 ? 0 : _getTimestamp();
+                        try { LiveSampleRecorded?.Invoke(sample); }
+                        finally
+                        {
+                            if (generation != 0) subscriberTicks += _getTimestamp() - subscriberStartedAt;
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -371,9 +481,39 @@ public sealed class MonitorSession(
                     if (_closed) break;
                 }
 
+                if (generation != 0)
+                {
+                    frameCount++;
+                    if (pending is MeasuredPending timing && timing.Generation == generation)
+                    {
+                        attributedFrameCount++;
+                        if (firstAttemptId == 0) firstAttemptId = timing.AttemptId;
+                        lastAttemptId = timing.AttemptId;
+                        if (oldestQueuedAt == 0) oldestQueuedAt = timing.EnqueuedAt;
+                    }
+                    else
+                    {
+                        unattributedFrameCount++;
+                    }
+                }
+                var recordStartedAt = generation == 0 ? 0 : _getTimestamp();
                 try
                 {
-                    RecordPending(pending);
+                    MonitorSample? full;
+                    try { full = RecordPending(pending); }
+                    finally
+                    {
+                        if (generation != 0) historyTicks += _getTimestamp() - recordStartedAt;
+                    }
+                    if (full is not null)
+                    {
+                        var subscriberStartedAt = generation == 0 ? 0 : _getTimestamp();
+                        try { LiveSampleRecorded?.Invoke(full); }
+                        finally
+                        {
+                            if (generation != 0) subscriberTicks += _getTimestamp() - subscriberStartedAt;
+                        }
+                    }
                     changed = true;
                 }
                 catch (Exception ex)
@@ -382,7 +522,17 @@ public sealed class MonitorSession(
                 }
             }
 
-            if (changed && !_closed) Recorded?.Invoke();
+            if (changed && !_closed)
+            {
+                CurrentPerformanceDrainId = drainId;
+                CurrentPerformanceGeneration = generation;
+                try { Recorded?.Invoke(); }
+                finally
+                {
+                    CurrentPerformanceDrainId = 0;
+                    CurrentPerformanceGeneration = 0;
+                }
+            }
         }
         finally
         {
@@ -391,9 +541,21 @@ public sealed class MonitorSession(
             {
                 schedule = !_closed && _pending.Count > 0;
                 _drainScheduled = schedule;
+                pendingCount = _pending.Count;
+                if (_performanceEvictionGeneration == generation) evictedFrames = _performanceEvictedFrames;
             }
             if (schedule) PostDrain();
+            var completedAt = generation == 0 ? 0 : _getTimestamp();
+            if (generation != 0 && log?.ActiveGeneration == generation)
+                log.Record(new DrainPerformanceObservation(generation, completedAt, drainId, postedAt, startedAt,
+                    completedAt, firstAttemptId, lastAttemptId, oldestQueuedAt, frameCount, attributedFrameCount,
+                    unattributedFrameCount, pendingCount, evictedFrames, syntheticGaps, historyTicks, subscriberTicks));
         }
+    }
+
+    private static long StopwatchTicks(TimeSpan duration)
+    {
+        return checked((long)(duration.TotalSeconds * Stopwatch.Frequency));
     }
 
     private Pending? TakePending(out (DateTimeOffset Timestamp, long MonotonicTimestamp)? gap)
@@ -406,7 +568,7 @@ public sealed class MonitorSession(
         }
     }
 
-    private void RecordPending(Pending pending)
+    private MonitorSample? RecordPending(Pending pending)
     {
         Error = pending.Error;
         try
@@ -433,7 +595,7 @@ public sealed class MonitorSession(
             ProcessNetwork = _network.Unavailable(pending.ObservedAt, Stopwatch.Frequency);
         }
 
-        if (pending.Sample is null) return;
+        if (pending.Sample is null) return null;
         var sample = Shift(pending.Sample);
         var full = pending.Full is null ? null : Shift(pending.Full);
         var services = pending.Services;
@@ -441,7 +603,7 @@ public sealed class MonitorSession(
             services = services with { Sample = Shift(services.Sample) };
         Record(sample, full, services, pending.Connections, ProcessNetwork);
         HasLiveSample = true;
-        if (full is not null) LiveSampleRecorded?.Invoke(full);
+        return full;
     }
 
     private MonitorSample Shift(MonitorSample sample)
@@ -581,7 +743,7 @@ public sealed class MonitorSession(
     }
 
     /// <summary>A compacted capture, or a failed pass when <see cref="Sample"/> is null, awaiting the drain.</summary>
-    private sealed record Pending(
+    private record Pending(
         long ObservedAt,
         MonitorSample? Sample,
         SamplingError? Error,
@@ -591,4 +753,19 @@ public sealed class MonitorSession(
         Guid NetworkSessionId = default,
         NetworkConnectionsFrame? Connections = null,
         DateTimeOffset FailedAt = default);
+
+    // Keep timing metadata outside the ordinary pending-frame allocation.
+    private sealed record MeasuredPending : Pending
+    {
+        public MeasuredPending(Pending pending, long generation, long attemptId, long enqueuedAt) : base(pending)
+        {
+            Generation = generation;
+            AttemptId = attemptId;
+            EnqueuedAt = enqueuedAt;
+        }
+
+        public long Generation { get; }
+        public long AttemptId { get; }
+        public long EnqueuedAt { get; }
+    }
 }

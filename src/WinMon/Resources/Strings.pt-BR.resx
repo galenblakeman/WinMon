@@ -1596,6 +1596,19 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="AutoCaptureMenuDetail" xml:space="preserve"><value>{0:T} · pico {1} · há {2}</value></data>
   <data name="AutoCaptureOpenFolderCount" xml:space="preserve"><value>Abrir pasta de relatórios ({0})</value></data>
   <data name="AutoCaptureSettings" xml:space="preserve"><value>Configurações de capturas automáticas…</value></data>
+  <data name="Diagnostics" xml:space="preserve"><value>Diagnóstico</value></data>
+  <data name="RecordPerformanceLog" xml:space="preserve"><value>Registrar log de desempenho</value></data>
+  <data name="PerformanceLogNote" xml:space="preserve"><value>Registra tempos de amostragem e interface por até 30 minutos. O log permanece neste dispositivo.</value></data>
+  <data name="PerformanceLogOff" xml:space="preserve"><value>O registro de desempenho está desativado.</value></data>
+  <data name="PerformanceLogStarting" xml:space="preserve"><value>Iniciando registro de desempenho…</value></data>
+  <data name="PerformanceLogRecording" xml:space="preserve"><value>Registrando há {0:g}. Registros descartados: {1:N0}.</value></data>
+  <data name="PerformanceLogStopping" xml:space="preserve"><value>Finalizando registro de desempenho…</value></data>
+  <data name="PerformanceLogComplete" xml:space="preserve"><value>Registro de desempenho concluído.</value></data>
+  <data name="PerformanceLogIncomplete" xml:space="preserve"><value>O registro de desempenho terminou antes da finalização.</value></data>
+  <data name="PerformanceLogUnavailable" xml:space="preserve"><value>O registro de desempenho não está disponível.</value></data>
+  <data name="OpenPerformanceLogsFolder" xml:space="preserve"><value>Abrir pasta de logs de desempenho</value></data>
+  <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>Não foi possível abrir a pasta de logs de desempenho.</value></data>
+  <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>Não foi possível alterar o registro de desempenho. O WinMon continua monitorando normalmente.</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>Geral</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>Monitoramento</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Seções de configurações</value></data>

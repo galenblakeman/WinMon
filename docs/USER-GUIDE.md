@@ -462,6 +462,12 @@ The window uses the saved WinMon appearance and temperature unit. If the appeara
 
 WinMon samples once per second and keeps recording while hidden or minimized, without drawing the dashboard. CPU and memory use depend on process count, retained history and enabled features. The November 9 profile of 4.0.6 averaged 0.25% of machine CPU and 162.5 MiB working set over 150 seconds on a 12-thread desktop, with history still filling and optional per-process network monitoring off. See the [performance history](PERFORMANCE-HISTORY.md#readme-refresh-profile-november-9-2026) for the conditions and the [developer guide](DEVELOPMENT.md#performance) to measure your own system.
 
+## Record WinMon performance
+
+If WinMon itself is slow or misses samples, open **File → Preferences → General → Diagnostics**, check **Record performance log**, and save. Reproduce the issue, then clear the checkbox and save to stop. Recording also stops after 30 minutes, at 8 MiB, or when WinMon exits.
+
+Choose **Open performance logs folder** to find the four most recent local recordings. The log measures sampling, dispatcher and dashboard timings. It excludes process names, paths and endpoints.
+
 ## Updates
 
 Installer and portable builds check GitHub for newer stable releases and offer **Update now** in the footer when a verified update is available. The footer stays at the bottom of the window however short it is, and keeps **Update now** after a cancelled or failed download so you can try again. **Update now** checks once more first, so it installs the newest release even if another was published after the offer appeared. The updater downloads the update, saves preferences, exits, and restarts at the same location. History recorded before the update is kept, so the chart and Capture mode continue after the restart; updating from 2.0.4 or earlier starts with empty history, because those versions do not save it. Preferences includes a manual check and an option to disable automatic checks. Store builds disable these controls and use Store-managed updates.

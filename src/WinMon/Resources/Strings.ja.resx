@@ -1596,6 +1596,19 @@ Windows の正常性状態: {2}</value>
   <data name="AutoCaptureMenuDetail" xml:space="preserve"><value>{0:T} · ピーク {1} · {2} 前</value></data>
   <data name="AutoCaptureOpenFolderCount" xml:space="preserve"><value>レポート フォルダーを開く ({0})</value></data>
   <data name="AutoCaptureSettings" xml:space="preserve"><value>自動キャプチャの設定…</value></data>
+  <data name="Diagnostics" xml:space="preserve"><value>診断</value></data>
+  <data name="RecordPerformanceLog" xml:space="preserve"><value>パフォーマンス ログを記録する</value></data>
+  <data name="PerformanceLogNote" xml:space="preserve"><value>サンプリングとインターフェイスの時間を最大 30 分記録します。ログはこのデバイスに保存されます。</value></data>
+  <data name="PerformanceLogOff" xml:space="preserve"><value>パフォーマンスの記録はオフです。</value></data>
+  <data name="PerformanceLogStarting" xml:space="preserve"><value>パフォーマンスの記録を開始しています…</value></data>
+  <data name="PerformanceLogRecording" xml:space="preserve"><value>{0:g} 記録中です。破棄したログ レコード: {1:N0}。</value></data>
+  <data name="PerformanceLogStopping" xml:space="preserve"><value>パフォーマンスの記録を完了しています…</value></data>
+  <data name="PerformanceLogComplete" xml:space="preserve"><value>パフォーマンスの記録が完了しました。</value></data>
+  <data name="PerformanceLogIncomplete" xml:space="preserve"><value>パフォーマンスの記録は完了前に終了しました。</value></data>
+  <data name="PerformanceLogUnavailable" xml:space="preserve"><value>パフォーマンスの記録は利用できません。</value></data>
+  <data name="OpenPerformanceLogsFolder" xml:space="preserve"><value>パフォーマンス ログ フォルダーを開く</value></data>
+  <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>パフォーマンス ログ フォルダーを開けませんでした。</value></data>
+  <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>パフォーマンスの記録を変更できませんでした。WinMon は通常どおり監視を続けます。</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>全般</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>監視</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>設定のセクション</value></data>

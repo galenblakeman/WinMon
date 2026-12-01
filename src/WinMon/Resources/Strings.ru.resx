@@ -1596,6 +1596,19 @@ GPU {11} · {12}
   <data name="AutoCaptureMenuDetail" xml:space="preserve"><value>{0:T} · пик {1} · {2} назад</value></data>
   <data name="AutoCaptureOpenFolderCount" xml:space="preserve"><value>Открыть папку отчётов ({0})</value></data>
   <data name="AutoCaptureSettings" xml:space="preserve"><value>Параметры автоматических захватов…</value></data>
+  <data name="Diagnostics" xml:space="preserve"><value>Диагностика</value></data>
+  <data name="RecordPerformanceLog" xml:space="preserve"><value>Записывать журнал производительности</value></data>
+  <data name="PerformanceLogNote" xml:space="preserve"><value>Записывает время выборки и интерфейса до 30 минут. Журнал остается на этом устройстве.</value></data>
+  <data name="PerformanceLogOff" xml:space="preserve"><value>Запись производительности отключена.</value></data>
+  <data name="PerformanceLogStarting" xml:space="preserve"><value>Запуск записи производительности…</value></data>
+  <data name="PerformanceLogRecording" xml:space="preserve"><value>Запись в течение {0:g}. Пропущено записей журнала: {1:N0}.</value></data>
+  <data name="PerformanceLogStopping" xml:space="preserve"><value>Завершение записи производительности…</value></data>
+  <data name="PerformanceLogComplete" xml:space="preserve"><value>Запись производительности завершена.</value></data>
+  <data name="PerformanceLogIncomplete" xml:space="preserve"><value>Запись производительности завершилась до окончательной обработки.</value></data>
+  <data name="PerformanceLogUnavailable" xml:space="preserve"><value>Запись производительности недоступна.</value></data>
+  <data name="OpenPerformanceLogsFolder" xml:space="preserve"><value>Открыть папку журналов производительности</value></data>
+  <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>Не удалось открыть папку журналов производительности.</value></data>
+  <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>Не удалось изменить запись производительности. WinMon продолжает обычный мониторинг.</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>Общие</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>Мониторинг</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Разделы параметров</value></data>

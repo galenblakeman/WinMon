@@ -15,6 +15,7 @@ using Microsoft.Win32;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using WinMon.Controls;
+using WinMon.Diagnostics;
 using WinMon.Monitoring;
 using WinMon.Preferences;
 using WinMon.Shortcuts;
@@ -76,14 +77,19 @@ public partial class MainWindow
     /// <param name="diagnosticMode">Whether to avoid reading or saving user preferences.</param>
     /// <param name="initialPreferences">Preferences already read before choosing the startup UI language.</param>
     /// <param name="preferenceStore">The store selected at startup, preserving the portable or installed storage mode.</param>
+    /// <param name="performanceRecorder">An optional recorder for isolated diagnostics and benchmarks.</param>
     internal MainWindow(bool diagnosticMode, MonitorPreferences? initialPreferences = null,
-        PreferenceStore? preferenceStore = null)
+        PreferenceStore? preferenceStore = null, PerformanceRecorder? performanceRecorder = null)
     {
         _diagnosticMode = diagnosticMode;
         _initialPreferences = initialPreferences;
         _preferenceStore = preferenceStore ?? new PreferenceStore();
+        _performanceRecorder = performanceRecorder ?? new PerformanceRecorder(MonitorSession.DefaultInterval);
         Session = new MonitorSession(() => new WindowsFrameSource(), CurrentSamplingOptions,
-            drain => Dispatcher.BeginInvoke(drain, DispatcherPriority.Background), retainUsageHistory: true);
+            drain => Dispatcher.BeginInvoke(drain, DispatcherPriority.Background), retainUsageHistory: true)
+        {
+            PerformanceLog = _performanceRecorder
+        };
         Session.Recorded += OnSamplesRecorded;
         InitializeComponent();
         OverallGraph.IsDashboardChart = true;
@@ -252,7 +258,7 @@ public partial class MainWindow
             ShowCompletedUpdateNotice();
         }
 
-        RefreshPresentation();
+        RefreshSamplePresentation(Session.CurrentPerformanceGeneration, Session.CurrentPerformanceDrainId);
     }
 
     internal void RefreshPresentation()
@@ -896,23 +902,33 @@ public partial class MainWindow
         try
         {
             var dialog = new SettingsWindow(
-                _preferences with { AlwaysOnTop = Topmost, StartWithWindows = !_diagnosticMode && StartupRegistration.IsEnabled },
-                IsShortcutAvailable, ShortcutStatus, async () =>
+                preferences: _preferences with
+                {
+                    AlwaysOnTop = Topmost,
+                    StartWithWindows = !_diagnosticMode && StartupRegistration.IsEnabled
+                },
+                loadDrives: null,
+                isShortcutAvailable: IsShortcutAvailable,
+                shortcutStatus: ShortcutStatus,
+                checkForUpdates: async () =>
                 {
                     await CheckForUpdatesAsync(true, Lifetime.Token);
                     return UpdateStatusText.Text;
-                }, _preferenceStore.DefaultCaptureFolder, _lastUpdateCheck,
-                Session.History.Latest?.Resources.NetworkName,
-                ChangeNetworkMonitoringAsync,
-                RemoveNetworkMonitoringAsync,
-                _networkMonitoring?.State ?? (NetworkSetupBroker.Supported
+                },
+                captureFolder: _preferenceStore.DefaultCaptureFolder,
+                lastUpdateCheck: _lastUpdateCheck,
+                currentNetworkName: Session.History.Latest?.Resources.NetworkName,
+                changeNetworkMonitoring: ChangeNetworkMonitoringAsync,
+                removeNetworkService: RemoveNetworkMonitoringAsync,
+                networkMonitoringState: _networkMonitoring?.State ?? (NetworkSetupBroker.Supported
                     ? NetworkMonitoringState.Disabled
                     : NetworkMonitoringState.StoreUnavailable),
-                ChangeCpuTemperatureMonitoringAsync,
-                RemoveCpuTemperatureServiceAsync,
-                _cpuTemperature?.State ?? (SensorSetupBroker.Supported
+                changeCpuTemperatureMonitoring: ChangeCpuTemperatureMonitoringAsync,
+                removeCpuTemperatureService: RemoveCpuTemperatureServiceAsync,
+                cpuTemperatureMonitoringState: _cpuTemperature?.State ?? (SensorSetupBroker.Supported
                     ? SensorMonitoringState.Disabled
-                    : SensorMonitoringState.StoreUnavailable))
+                    : SensorMonitoringState.StoreUnavailable),
+                getPerformanceRecordingStatus: _performanceRecorder.GetStatus)
             {
                 Owner = this,
                 GetGpuSample = () => Session.LatestFull?.Resources
@@ -923,6 +939,7 @@ public partial class MainWindow
             ObserveNetworkMonitoring(dialog);
             ObserveCpuTemperatureMonitoring(dialog);
             dialog.ClearResourceTrendsRequested += ClearResourceTrendsAsync;
+            dialog.OpenPerformanceLogsRequested += OpenPerformanceLogsFolder;
             if (captureTarget is { } capture) dialog.ShowCaptureRuleEditor(capture.IsService, capture.Target);
             else dialog.ShowSection(section ?? _lastSettingsSection);
             if (section == SettingsSection.HardwareSensors)
@@ -938,6 +955,11 @@ public partial class MainWindow
             Processes.RankingEnabled = false;
             _settingsWriteTask = ApplyPreferencesAsync(result, dialog.ResetChartPreferencesRequested);
             await _settingsWriteTask;
+            if (dialog.PerformanceRecordingRequested is { } performanceRecordingRequested &&
+                !(performanceRecordingRequested
+                    ? await _performanceRecorder.StartAsync()
+                    : await _performanceRecorder.StopAsync(PerformanceStopReason.User)) && !IsClosing)
+                MessageDialog.ShowNotice(this, Strings.PerformanceLogRequestFailed, Strings.RecordPerformanceLog);
         }
         catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
         {
@@ -1199,6 +1221,7 @@ public partial class MainWindow
         }
 
         IsClosing = true;
+        var performanceStop = _performanceRecorder.StopAsync(PerformanceStopReason.Exit);
         Session.Close();
         Processes.Close();
         _snapshotCopiedTimer.Stop();
@@ -1253,6 +1276,7 @@ public partial class MainWindow
             _usageArchiveLock?.Dispose();
             ReleaseResourceTrendLock();
             await ShutdownUpdatesAsync();
+            await performanceStop;
             _hotkeyRetry?.Stop();
             _hotkey?.Dispose();
             _tray?.ContextMenuStrip?.Dispose();
@@ -1287,6 +1311,7 @@ public partial class MainWindow
     /// </remarks>
     internal void SaveForSessionEnd()
     {
+        _performanceRecorder.StopAsync(PerformanceStopReason.Exit).GetAwaiter().GetResult();
         // Before OnLoaded has read them, the in-memory preferences are defaults that must not replace the saved ones.
         if (_diagnosticMode || !_preferencesLoaded || IsClosing || _preparingUpdateExit ||
             _updateRestartPending) return;

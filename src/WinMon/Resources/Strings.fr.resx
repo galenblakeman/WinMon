@@ -1596,6 +1596,19 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="AutoCaptureMenuDetail" xml:space="preserve"><value>{0:T} · pic {1} · il y a {2}</value></data>
   <data name="AutoCaptureOpenFolderCount" xml:space="preserve"><value>Ouvrir le dossier des rapports ({0})</value></data>
   <data name="AutoCaptureSettings" xml:space="preserve"><value>Paramètres des captures automatiques…</value></data>
+  <data name="Diagnostics" xml:space="preserve"><value>Diagnostic</value></data>
+  <data name="RecordPerformanceLog" xml:space="preserve"><value>Enregistrer le journal de performances</value></data>
+  <data name="PerformanceLogNote" xml:space="preserve"><value>Enregistre les temps d’échantillonnage et d’interface pendant 30 minutes au plus. Le journal reste sur cet appareil.</value></data>
+  <data name="PerformanceLogOff" xml:space="preserve"><value>L’enregistrement des performances est désactivé.</value></data>
+  <data name="PerformanceLogStarting" xml:space="preserve"><value>Démarrage de l’enregistrement des performances…</value></data>
+  <data name="PerformanceLogRecording" xml:space="preserve"><value>Enregistrement depuis {0:g}. Entrées abandonnées : {1:N0}.</value></data>
+  <data name="PerformanceLogStopping" xml:space="preserve"><value>Finalisation de l’enregistrement des performances…</value></data>
+  <data name="PerformanceLogComplete" xml:space="preserve"><value>Enregistrement des performances terminé.</value></data>
+  <data name="PerformanceLogIncomplete" xml:space="preserve"><value>L’enregistrement des performances s’est terminé avant sa finalisation.</value></data>
+  <data name="PerformanceLogUnavailable" xml:space="preserve"><value>L’enregistrement des performances est indisponible.</value></data>
+  <data name="OpenPerformanceLogsFolder" xml:space="preserve"><value>Ouvrir le dossier des journaux de performances</value></data>
+  <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>Le dossier des journaux de performances n’a pas pu être ouvert.</value></data>
+  <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>L’enregistrement des performances n’a pas pu être modifié. WinMon continue la surveillance normalement.</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>Général</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>Surveillance</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Sections des paramètres</value></data>

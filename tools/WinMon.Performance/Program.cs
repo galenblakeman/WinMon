@@ -10,6 +10,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WinMon;
+using WinMon.Diagnostics;
 using WinMon.Monitoring;
 using WinMon.Preferences;
 
@@ -38,7 +39,13 @@ internal static partial class Program
         app.InitializeComponent();
         app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         SkipStartup();
-        var window = new MainWindow(true);
+        var performanceEnabled = args.Contains("--with-performance-recording");
+        var nativeOption = Array.IndexOf(args, "--native-sampling-seconds");
+        if (performanceEnabled && !args.Contains("--live-only") && nativeOption < 0)
+            throw new ArgumentException("--with-performance-recording requires --live-only or --native-sampling-seconds.");
+        var recorder = new PerformanceRecorder(MonitorSession.DefaultInterval, () =>
+            Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0]))!, "Performance")).FullName);
+        var window = new MainWindow(true, performanceRecorder: recorder);
         var session = window.Session;
         var history = session.History;
         var serviceTree = new ServiceTree();
@@ -74,6 +81,23 @@ internal static partial class Program
         window.Height = 900;
         window.Show();
         Flush();
+        if (nativeOption >= 0)
+        {
+            try
+            {
+                MeasureNativeSampling(window, recorder, args[0], int.Parse(args[nativeOption + 1], CultureInfo.InvariantCulture),
+                    performanceEnabled, args.Contains("--native-ui-stall"), args.Contains("--native-minimized"));
+            }
+            finally
+            {
+                recorder.StopAsync(PerformanceStopReason.Exit).GetAwaiter().GetResult();
+                window.StopForFixtureAsync().GetAwaiter().GetResult();
+                window.CloseForFixture();
+                app.Shutdown();
+            }
+            return;
+        }
+
         // Stop the real sampler, then replace anything it recorded with synthetic history.
         window.StopForFixtureAsync().Wait();
         Flush();
@@ -124,12 +148,24 @@ internal static partial class Program
             window.RefreshPresentation();
             Flush();
         }
-        Measure("live-frame");
+        if (performanceEnabled && !recorder.StartAsync().GetAwaiter().GetResult())
+            throw new InvalidOperationException("The benchmark could not start performance recording.");
+        try
+        {
+            Measure("live-frame");
+        }
+        finally
+        {
+            if (performanceEnabled && !recorder.StopAsync(PerformanceStopReason.User).GetAwaiter().GetResult())
+                throw new InvalidOperationException("The benchmark could not finalize performance recording.");
+        }
         if (args.Contains("--live-only"))
         {
             File.WriteAllText(args[0], JsonSerializer.Serialize(new
             {
                 LoggingEnabled = diagnosticLog is not null, Runtime = Environment.Version.ToString(),
+                PerformanceRecordingEnabled = performanceEnabled,
+                DroppedPerformanceRecords = recorder.GetStatus().DroppedRecords,
                 WarmupFrames, Batches, FramesPerBatch, Results = results
             }, new JsonSerializerOptions { WriteIndented = true }));
             Pixels(args.Length > 1 ? args[1] : null);
@@ -294,7 +330,7 @@ internal static partial class Program
             if (!fixedConnectionHistory) AddSample();
             var allocated = GC.GetAllocatedBytesForCurrentThread();
             QueryThreadCycleTime(thread, out var before);
-            window.RefreshPresentation();
+            window.RefreshSamplePresentation(recorder.ActiveGeneration, drainId: 0);
             Flush();
             QueryThreadCycleTime(thread, out var after);
             return (after - before, GC.GetAllocatedBytesForCurrentThread() - allocated);

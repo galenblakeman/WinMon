@@ -22,6 +22,8 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 
 Keep live gauges in an always-on-top Compact view, or customize the full dashboard with themes and named chart palettes you can import and export. Check hardware temperatures where supported, stress-test your CPU or GPU, and benchmark memory, disk and internet speeds from the Tools menu.
 
+Use the optional [performance log](docs/USER-GUIDE.md#record-winmon-performance) to investigate slow WinMon updates.
+
 [Explore layouts and themes](docs/example/README.md#appearance-examples) · [View platform requirements](docs/USER-GUIDE.md#platform-requirements)
 
 ## Use WinMon from a terminal or coding agent

@@ -15,6 +15,7 @@ using System.Windows.Threading;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using WinMon.Controls;
+using WinMon.Diagnostics;
 using WinMon.Monitoring;
 using WinMon.Shortcuts;
 using WinMon.Updates;
@@ -150,6 +151,12 @@ public sealed partial class SettingsWindow : Window
     private readonly CheckBox _startupCheckBox;
     private readonly StartupAvailability _startupAvailability;
     private readonly CheckBox _automaticUpdateCheckBox;
+    private readonly CheckBox _performanceRecordingCheckBox;
+    private readonly TextBlock _performanceRecordingStatus = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
+    private readonly Button _openPerformanceLogsButton;
+    private readonly Func<PerformanceRecordingStatus>? _getPerformanceRecordingStatus;
+    private readonly DispatcherTimer? _performanceRecordingStatusTimer;
+    private bool _performanceRecordingEnabledAtOpen;
     private readonly TextBlock _updateCheckStatus = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
     private readonly TextBox _shortcutBox;
     private readonly TextBlock _shortcutStatus;
@@ -219,7 +226,7 @@ public sealed partial class SettingsWindow : Window
     {
     }
 
-    internal SettingsWindow(MonitorPreferences preferences, Func<DriveChoice[]> loadDrives,
+    internal SettingsWindow(MonitorPreferences preferences, Func<DriveChoice[]>? loadDrives,
         Func<HotkeyGesture, bool>? isShortcutAvailable = null, string shortcutStatus = "",
         Func<Task<string>>? checkForUpdates = null, string? captureFolder = null,
         DateTimeOffset? lastUpdateCheck = null, StartupAvailability? startupAvailability = null,
@@ -230,14 +237,16 @@ public sealed partial class SettingsWindow : Window
         Func<bool, CancellationToken, Task<SensorMonitoringChangeResult>>? changeCpuTemperatureMonitoring = null,
         Func<CancellationToken, Task<SensorMonitoringChangeResult>>? removeCpuTemperatureService = null,
         SensorMonitoringState cpuTemperatureMonitoringState = SensorMonitoringState.Disabled,
-        Func<WindowsGpuDevice[]>? loadGpuDevices = null)
+        Func<WindowsGpuDevice[]>? loadGpuDevices = null,
+        Func<PerformanceRecordingStatus>? getPerformanceRecordingStatus = null)
     {
         ArgumentNullException.ThrowIfNull(preferences);
-        _loadDrives = loadDrives;
+        _loadDrives = loadDrives ?? DiscoverDrives;
         _loadGpuDevices = loadGpuDevices ?? WindowsGpuDevices.Discover;
         _loadNetworkInterfaces = loadNetworkInterfaces ?? DiscoverNetworkInterfaces;
         _currentNetworkName = preferences.NetworkInterfaceId is null ? currentNetworkName : null;
         _startupAvailability = startupAvailability ?? StartupRegistration.Availability;
+        _getPerformanceRecordingStatus = getPerformanceRecordingStatus;
         _initialPreferences = preferences;
         _cpuFanDraft = preferences.CpuFanChannel;
         _gpuFanDraft = new(preferences.GpuFanChannels, StringComparer.OrdinalIgnoreCase);
@@ -253,6 +262,23 @@ public sealed partial class SettingsWindow : Window
             : NetworkMonitoringState.StoreUnavailable;
         _isShortcutAvailable = isShortcutAvailable ?? (_ => true);
         _shortcut = preferences.ShowGesture;
+        var performanceStatus = getPerformanceRecordingStatus?.Invoke();
+        _performanceRecordingEnabledAtOpen = performanceStatus?.State is PerformanceRecordingState.Starting or
+            PerformanceRecordingState.Recording;
+        _performanceRecordingCheckBox = new CheckBox { Content = Strings.RecordPerformanceLog, IsChecked = _performanceRecordingEnabledAtOpen };
+        AutomationProperties.SetName(_performanceRecordingCheckBox, Strings.RecordPerformanceLog);
+        _performanceRecordingStatus.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+        _openPerformanceLogsButton = new Button { Content = Strings.OpenPerformanceLogsFolder, MinWidth = 120 };
+        ButtonIcon.SetData(_openPerformanceLogsButton, ButtonIcon.Folder);
+        _openPerformanceLogsButton.SetResourceReference(BackgroundProperty, "Raised");
+        _openPerformanceLogsButton.SetResourceReference(ForegroundProperty, "Text");
+        _openPerformanceLogsButton.Click += (_, _) => OpenPerformanceLogsRequested?.Invoke();
+        if (getPerformanceRecordingStatus is not null)
+        {
+            _performanceRecordingStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _performanceRecordingStatusTimer.Tick += (_, _) => RefreshPerformanceRecordingStatus();
+        }
+        RefreshPerformanceRecordingStatus();
         WindowTheme.Attach(this);
         _navigation.SetResourceReference(StyleProperty, "SettingsNavigation");
 
@@ -448,7 +474,8 @@ public sealed partial class SettingsWindow : Window
         ContentRendered += async (_, _) => await LoadDrivesAsync();
         ContentRendered += async (_, _) => await LoadNetworkInterfacesAsync();
         ContentRendered += async (_, _) => await LoadGpuDevicesAsync();
-        Closed += (_, _) => _closed = true;
+        Closed += (_, _) => { _closed = true; _performanceRecordingStatusTimer?.Stop(); };
+        Loaded += (_, _) => _performanceRecordingStatusTimer?.Start();
         Closing += SettingsWindow_Closing;
 
         PrimaryDriveSelector.SelectionChanged += (_, _) => FollowDrives();
@@ -520,6 +547,23 @@ public sealed partial class SettingsWindow : Window
 
     /// <summary>Raised after the user confirms deletion of locally saved resource trends.</summary>
     internal event Func<Task>? ClearResourceTrendsRequested;
+
+    internal event Action? OpenPerformanceLogsRequested;
+
+    /// <summary>Whether Save requests a performance recording state change, or null when it leaves the live recorder alone.</summary>
+    internal bool? PerformanceRecordingRequested => _performanceRecordingCheckBox.IsChecked == _performanceRecordingEnabledAtOpen
+        ? null
+        : _performanceRecordingCheckBox.IsChecked == true;
+
+    internal CheckBox PerformanceRecordingCheckBox => _performanceRecordingCheckBox;
+
+    internal TextBlock PerformanceRecordingStatus => _performanceRecordingStatus;
+
+    /// <summary>Refreshes the live recording state for diagnostics after a controlled state change.</summary>
+    internal void RefreshPerformanceRecordingStatusForDiagnostics()
+    {
+        RefreshPerformanceRecordingStatus();
+    }
 
     internal ComboBox GaugeSelector => _gaugeSelector;
 
@@ -1038,7 +1082,40 @@ public sealed partial class SettingsWindow : Window
         language.Margin = new Thickness(0, 16, 0, 3);
         page.Children.Add(language);
         page.Children.Add(Note(Strings.LanguageApplyNote));
+        page.Children.Add(CreateHeading(Strings.Diagnostics));
+        page.Children.Add(_performanceRecordingCheckBox);
+        page.Children.Add(Note(Strings.PerformanceLogNote));
+        page.Children.Add(_performanceRecordingStatus);
+        page.Children.Add(_openPerformanceLogsButton);
         return page;
+    }
+
+    private void RefreshPerformanceRecordingStatus()
+    {
+        if (_getPerformanceRecordingStatus?.Invoke() is not { } status)
+        {
+            _performanceRecordingCheckBox.IsEnabled = false;
+            _performanceRecordingStatus.Text = Strings.PerformanceLogUnavailable;
+            _openPerformanceLogsButton.IsEnabled = false;
+            return;
+        }
+
+        var pendingEdit = _performanceRecordingCheckBox.IsChecked != _performanceRecordingEnabledAtOpen;
+        if (!pendingEdit && status.State is not PerformanceRecordingState.Starting and not PerformanceRecordingState.Recording)
+            _performanceRecordingCheckBox.IsChecked = false;
+        _performanceRecordingEnabledAtOpen = status.State is PerformanceRecordingState.Starting or PerformanceRecordingState.Recording;
+        _performanceRecordingCheckBox.IsEnabled = status.State is not PerformanceRecordingState.Starting and not PerformanceRecordingState.Stopping;
+        // Retained recordings can exist before this WinMon process starts a new recording.
+        _openPerformanceLogsButton.IsEnabled = true;
+        _performanceRecordingStatus.Text = status.State switch
+        {
+            PerformanceRecordingState.Starting => Strings.PerformanceLogStarting,
+            PerformanceRecordingState.Recording => Strings.Format(Strings.PerformanceLogRecording, status.Elapsed, status.DroppedRecords),
+            PerformanceRecordingState.Stopping => Strings.PerformanceLogStopping,
+            PerformanceRecordingState.Complete => Strings.PerformanceLogComplete,
+            PerformanceRecordingState.Incomplete => Strings.PerformanceLogIncomplete,
+            _ => Strings.PerformanceLogOff
+        };
     }
 
     private StackPanel CreateAppearancePage()

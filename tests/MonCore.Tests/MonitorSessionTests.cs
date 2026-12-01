@@ -845,6 +845,50 @@ public sealed class MonitorSessionTests
         });
     }
 
+    [Test]
+    public async Task PerformanceLogAttributesQueuedFramesToTheActiveGeneration()
+    {
+        var harness = new Harness(Frame(1), Frame(2));
+        var log = new PerformanceLog(7);
+        harness.Session.PerformanceLog = log;
+
+        await harness.RunToEnd();
+        harness.Drain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(log.Samples, Has.Count.EqualTo(2));
+            Assert.That(log.Samples.Select(observation => observation.Generation), Is.All.EqualTo(7));
+            Assert.That(log.Samples.Select(observation => observation.AttemptId), Is.Ordered);
+            Assert.That(log.Drains, Has.Count.EqualTo(1));
+            Assert.That(log.Drains[0].AttributedFrameCount, Is.EqualTo(2));
+            Assert.That(log.Drains[0].UnattributedFrameCount, Is.EqualTo(0));
+            Assert.That(log.Drains[0].FirstAttemptId, Is.EqualTo(log.Samples[0].AttemptId));
+            Assert.That(log.Drains[0].LastAttemptId, Is.EqualTo(log.Samples[^1].AttemptId));
+        });
+    }
+
+    [Test]
+    public async Task PerformanceLogCountsQueueEvictionsDuringTheActiveGeneration()
+    {
+        var count = MonitorSession.PendingFrameLimit + 3;
+        var harness = new Harness(Enumerable.Range(1, count).Select(Frame).ToArray());
+        var log = new PerformanceLog(9);
+        harness.Session.PerformanceLog = log;
+
+        await harness.RunToEnd();
+        harness.Drain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(log.Drains, Is.Not.Empty);
+            Assert.That(log.Drains.Select(observation => observation.EvictedFrames),
+                Is.All.EqualTo(count - MonitorSession.PendingFrameLimit));
+            Assert.That(log.Drains[0].SyntheticGaps, Is.EqualTo(1));
+            Assert.That(log.Drains[0].PendingCount, Is.GreaterThanOrEqualTo(0));
+        });
+    }
+
     // Working sets rise with the PID, so compaction drops the ten smallest idle processes.
     private static Func<SamplingOptions, CapturedFrame> Frame(int second)
     {
@@ -916,7 +960,7 @@ public sealed class MonitorSessionTests
 
     // Plays its script, one entry per capture, then ends the run the way cancellation does.
     private sealed class FakeSource(Func<SamplingOptions, CapturedFrame>[] script, CancellationTokenSource end)
-        : IFrameSource
+        : IFrameSource, IPerformanceFrameSource
     {
         private int _next;
 
@@ -937,6 +981,14 @@ public sealed class MonitorSessionTests
             return script[_next++](options);
         }
 
+        CapturedFrame IPerformanceFrameSource.Capture(SamplingOptions options, ref CollectorPerformanceObservation performance)
+        {
+            performance = new CollectorPerformanceObservation(1, CollectorStageOutcome.Available,
+                2, CollectorStageOutcome.Available, 3, CollectorStageOutcome.Available,
+                4, CollectorStageOutcome.Available, 5, CollectorStageOutcome.Available);
+            return Capture(options);
+        }
+
         public void Reset()
         {
             Resets++;
@@ -947,5 +999,16 @@ public sealed class MonitorSessionTests
         {
             Disposed = true;
         }
+    }
+
+    private sealed class PerformanceLog(long generation) : IMonitorPerformanceLog
+    {
+        public long ActiveGeneration => generation;
+        internal List<SamplePerformanceObservation> Samples { get; } = [];
+        internal List<DrainPerformanceObservation> Drains { get; } = [];
+
+        public void Record(in SamplePerformanceObservation observation) => Samples.Add(observation);
+        public void Record(in DrainPerformanceObservation observation) => Drains.Add(observation);
+        public void Record(in DashboardPerformanceObservation observation) { }
     }
 }
