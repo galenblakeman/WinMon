@@ -145,7 +145,8 @@ public sealed class SamplingSeriesCharacterizationTests
         var before = _window.Preferences with
         {
             SecondaryDrive = secondary ? @"R:\" : null, FocusMetric = focus,
-            ShowSecondaryDisk = true, TopProcessCount = 7, NetworkInterfaceId = "unchanged"
+            ShowSecondaryDisk = true, NetworkInterfaceId = "unchanged",
+            TopProcessCount = 7, TopServiceCount = 7, TopUsageCount = 7, TopConnectionCount = 7
         };
         _window.Preferences = before;
         metrics[0].Toggle.RaiseEvent(new RoutedEventArgs(ToggleButton.CheckedEvent));

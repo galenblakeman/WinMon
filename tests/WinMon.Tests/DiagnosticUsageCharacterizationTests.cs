@@ -48,7 +48,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(apps.Single(app => app.Name == "setup").Running, Is.Zero);
             Assert.That(apps.Single(app => app.AppName == "Google Chrome").Running, Is.EqualTo(2));
             var images = Directory.GetFiles(_directory, "*.png");
-            Assert.That(images, Has.Length.EqualTo(9));
+            var imageNames = images.Select(path => Path.GetFileNameWithoutExtension(path)
+                .Replace("-content", "", StringComparison.Ordinal));
+            Assert.That(imageNames, Is.EquivalentTo(new[]
+            {
+                "usage-from-processes", "usage-dark", "usage-light", "usage-show-exited", "usage-recorded-period",
+                "usage-day-Dark", "usage-day-Light", "usage-week-Dark", "usage-week-Light",
+                "usage-week-narrow-en", "usage-week-narrow-ru"
+            }));
             foreach (var path in images)
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);

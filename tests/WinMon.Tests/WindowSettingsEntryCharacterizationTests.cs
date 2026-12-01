@@ -153,6 +153,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, diagnostic: true);
         ui.Window.IsClosing = true;
         ui.Window.SettingsMenuItem.IsEnabled = false;
+        ui.Window.ActivityTopSelector.IsEnabled = false;
         ui.Window.Processes.RankingEnabled = false;
         var windows = Application.Current.Windows.Cast<Window>().ToArray();
         ui.Window.SettingsMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
