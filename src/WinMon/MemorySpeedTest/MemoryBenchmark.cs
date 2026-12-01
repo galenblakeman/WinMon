@@ -67,17 +67,27 @@ internal static class MemoryBenchmark
 
     private static double Read(int[] source, CancellationToken token)
     {
-        var sum = Vector<int>.Zero;
+        var sum0 = Vector<int>.Zero;
+        var sum1 = Vector<int>.Zero;
+        var sum2 = Vector<int>.Zero;
+        var sum3 = Vector<int>.Zero;
         var start = Stopwatch.GetTimestamp();
         for (var offset = 0; offset < source.Length; offset += BlockLength)
         {
             token.ThrowIfCancellationRequested();
-            foreach (var value in MemoryMarshal.Cast<int, Vector<int>>(source.AsSpan(offset, BlockLength)))
-                sum += value;
+            var vectors = MemoryMarshal.Cast<int, Vector<int>>(source.AsSpan(offset, BlockLength));
+            // Each 4 MiB block contains a whole number of four-vector groups.
+            for (var i = 0; i < vectors.Length; i += 4)
+            {
+                sum0 += vectors[i];
+                sum1 += vectors[i + 1];
+                sum2 += vectors[i + 2];
+                sum3 += vectors[i + 3];
+            }
         }
 
         var elapsed = Stopwatch.GetElapsedTime(start);
-        GC.KeepAlive(sum);
+        GC.KeepAlive((sum0 + sum1) + (sum2 + sum3));
         return Rate(source.Length, elapsed);
     }
 

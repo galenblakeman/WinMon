@@ -1,5 +1,16 @@
 # WinMon performance history
 
+## Memory Speed Test read throughput (December 1, 2026)
+
+The sequential read loop now uses four independent SIMD accumulators and combines them after timing. Both versions scan the same 256 MiB in 4 MiB blocks with one worker. Release measurements ran on an AMD Ryzen 9 9950X3D with x64 .NET 10.0.15.
+
+| Measurement | One accumulator | Four accumulators |
+| --- | ---: | ---: |
+| Normal ten-pass sequence, median read GB/s across four fresh processes per version | 40.44 (33.33–42.45) | 44.62 (43.41–50.77) |
+| BenchmarkDotNet warmed read-only scan, mean ± 99.9% confidence interval margin | 6.550 ± 0.130 ms | 6.219 ± 0.216 ms |
+
+The ten-pass runs used balanced before/after order. The write and copy medians also varied between runs, so the roughly 10% read throughput gain is specific to this sample. The warmed read-only scan took about 5% less time, with slightly overlapping confidence intervals. Raw results are under `artifacts/memory-read-perf/`.
+
 ## Stress throughput counters (November 30, 2026)
 
 A Release loop probe ran 536,870,912 iterations per sample, alternating four single-thread samples with and without the per-batch timestamp and counter write. Both variants produced the same checksum. The baseline median was 891.8 ms (882.0–915.2 ms) and the counted median was 905.1 ms (886.0–921.6 ms). The ranges overlap. This measures loop instrumentation on the Hyper-V host.
