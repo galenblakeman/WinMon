@@ -2462,6 +2462,8 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>Automatique (M-Lab)</value></data>
   <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
   <data name="SpeedTestProvider" xml:space="preserve"><value>Fournisseur</value></data>
+  <data name="SpeedTestMLabDetails" xml:space="preserve"><value>M-Lab transfère des données pendant environ 10 secondes au maximum par sens, via un WebSocket sécurisé. Le graphique indique le débit à chaque intervalle de mesure.</value></data>
+  <data name="SpeedTestCloudflareDetails" xml:space="preserve"><value>Cloudflare mesure la durée de requêtes HTTPS de taille croissante. Le graphique affiche un point par requête. Les connexions rapides peuvent terminer en quelques secondes.</value></data>
   <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>J’accepte de partager mon adresse IP et le trafic du test avec Cloudflare.</value></data>
   <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Politique de confidentialité de Cloudflare</value></data>
   <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Conditions d’utilisation de Cloudflare</value></data>

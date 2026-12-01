@@ -2450,6 +2450,8 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>Automatycznie (M-Lab)</value></data>
   <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
   <data name="SpeedTestProvider" xml:space="preserve"><value>Dostawca</value></data>
+  <data name="SpeedTestMLabDetails" xml:space="preserve"><value>M-Lab przesyła dane przez około 10 sekund lub krócej w każdym kierunku, używając jednego bezpiecznego połączenia WebSocket na kierunek. Wykres pokazuje prędkość w każdym przedziale pomiarowym.</value></data>
+  <data name="SpeedTestCloudflareDetails" xml:space="preserve"><value>Cloudflare mierzy czas coraz większych żądań HTTPS. Wykres pokazuje jeden punkt na żądanie. Przy szybkim połączeniu test może się zakończyć w kilka sekund.</value></data>
   <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>Zgadzam się udostępnić Cloudflare mój adres IP i ruch testowy.</value></data>
   <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Polityka prywatności Cloudflare</value></data>
   <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Warunki korzystania z usług Cloudflare</value></data>

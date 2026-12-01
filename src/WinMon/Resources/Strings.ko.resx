@@ -2450,6 +2450,8 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>자동(M-Lab)</value></data>
   <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
   <data name="SpeedTestProvider" xml:space="preserve"><value>제공업체</value></data>
+  <data name="SpeedTestMLabDetails" xml:space="preserve"><value>M-Lab은 방향마다 보안 WebSocket 연결 하나로 최대 약 10초 동안 데이터를 전송합니다. 차트에는 각 측정 구간의 속도가 표시됩니다.</value></data>
+  <data name="SpeedTestCloudflareDetails" xml:space="preserve"><value>Cloudflare는 크기를 단계적으로 늘리는 HTTPS 요청의 소요 시간을 측정합니다. 차트에는 요청마다 점 하나가 표시됩니다. 빠른 연결에서는 몇 초 만에 끝날 수 있습니다.</value></data>
   <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>Cloudflare와 내 IP 주소 및 테스트 트래픽을 공유하는 데 동의합니다.</value></data>
   <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Cloudflare 개인정보 처리방침</value></data>
   <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Cloudflare 이용 약관</value></data>

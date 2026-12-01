@@ -2487,6 +2487,8 @@ Restoring throttling also failed: {1}</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>Automatic (M-Lab)</value></data>
   <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
   <data name="SpeedTestProvider" xml:space="preserve"><value>Provider</value></data>
+  <data name="SpeedTestMLabDetails" xml:space="preserve"><value>M-Lab streams data over one secure WebSocket per direction for up to about 10 seconds. The chart shows the rate over each sampling interval.</value></data>
+  <data name="SpeedTestCloudflareDetails" xml:space="preserve"><value>Cloudflare times a series of increasingly large HTTPS requests. The chart shows one point per request. Fast connections can finish in a few seconds.</value></data>
   <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>I agree to share my IP address and test traffic with Cloudflare.</value></data>
   <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Cloudflare Privacy Policy</value></data>
   <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Cloudflare Terms of Use</value></data>

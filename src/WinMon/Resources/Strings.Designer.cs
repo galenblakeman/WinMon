@@ -1261,6 +1261,7 @@ public static partial class Strings
     public static string SpeedTestChartEmpty => Get(nameof(SpeedTestChartEmpty));
     public static string SpeedTestCloudflare => Get(nameof(SpeedTestCloudflare));
     public static string SpeedTestCloudflareConsent => Get(nameof(SpeedTestCloudflareConsent));
+    public static string SpeedTestCloudflareDetails => Get(nameof(SpeedTestCloudflareDetails));
     public static string SpeedTestCloudflarePrivacy => Get(nameof(SpeedTestCloudflarePrivacy));
     public static string SpeedTestCloudflareTerms => Get(nameof(SpeedTestCloudflareTerms));
     public static string SpeedTestComplete => Get(nameof(SpeedTestComplete));
@@ -1279,6 +1280,7 @@ public static partial class Strings
     public static string SpeedTestMbps => Get(nameof(SpeedTestMbps));
     public static string SpeedTestMeasuringLatency => Get(nameof(SpeedTestMeasuringLatency));
     public static string SpeedTestMenu => Get(nameof(SpeedTestMenu));
+    public static string SpeedTestMLabDetails => Get(nameof(SpeedTestMLabDetails));
     public static string SpeedTestNoServer => Get(nameof(SpeedTestNoServer));
     public static string SpeedTestOpenPolicyFailed => Get(nameof(SpeedTestOpenPolicyFailed));
     public static string SpeedTestPrivacy => Get(nameof(SpeedTestPrivacy));

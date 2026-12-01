@@ -78,6 +78,8 @@ internal partial class SpeedTestWindow
 
         var cloudflare = provider == SpeedTestProvider.Cloudflare;
         Consent.IsChecked = false;
+        ProviderDetails.Text = cloudflare ? Strings.SpeedTestCloudflareDetails : Strings.SpeedTestMLabDetails;
+        Chart.UseAdaptiveTimeAxis = cloudflare;
         ConsentText.Text = cloudflare ? Strings.SpeedTestCloudflareConsent : Strings.SpeedTestConsent;
         PrivacyText.Text = cloudflare ? Strings.SpeedTestCloudflarePrivacy : Strings.SpeedTestPrivacy;
         PrivacyLink.NavigateUri = new(cloudflare

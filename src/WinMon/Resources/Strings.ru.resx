@@ -2450,6 +2450,8 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>Автоматически (M-Lab)</value></data>
   <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
   <data name="SpeedTestProvider" xml:space="preserve"><value>Провайдер</value></data>
+  <data name="SpeedTestMLabDetails" xml:space="preserve"><value>M-Lab передаёт данные до 10 секунд в каждом направлении по отдельному защищённому соединению WebSocket. На графике показана скорость за каждый интервал измерения.</value></data>
+  <data name="SpeedTestCloudflareDetails" xml:space="preserve"><value>Cloudflare измеряет длительность серии HTTPS-запросов с возрастающим объёмом данных. На графике каждому запросу соответствует одна точка. При быстром соединении тест может завершиться за несколько секунд.</value></data>
   <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>Я соглашаюсь передать Cloudflare мой IP-адрес и тестовый трафик.</value></data>
   <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Политика конфиденциальности Cloudflare</value></data>
   <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Условия использования Cloudflare</value></data>

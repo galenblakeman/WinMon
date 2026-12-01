@@ -7,11 +7,10 @@ namespace WinMon.SpeedTest;
 internal sealed class SpeedTestChart : FrameworkElement
 {
     private const int RateDivisions = 5;
-    private const int TimeDivisions = 5;
-    private const int SecondsPerDivision = 2;
-    private const int DisplaySeconds = TimeDivisions * SecondsPerDivision;
+    private const int MaximumDisplaySeconds = 10;
 
     internal IReadOnlyList<SpeedTestPoint> Points { get; set; } = [];
+    internal bool UseAdaptiveTimeAxis { get; set; }
 
     protected override void OnRender(DrawingContext drawing)
     {
@@ -49,20 +48,38 @@ internal sealed class SpeedTestChart : FrameworkElement
             drawing.DrawText(upload, new Point(plot.Right + 6, y - upload.Height / 2));
         }
 
-        for (var tick = 0; tick <= TimeDivisions; tick++)
+        var (timeDivisions, secondsPerDivision) = GetTimeAxis();
+        var displaySeconds = timeDivisions * secondsPerDivision;
+        for (var tick = 0; tick <= timeDivisions; tick++)
         {
-            var x = plot.Left + plot.Width * tick / TimeDivisions;
+            var x = plot.Left + plot.Width * tick / timeDivisions;
             drawing.DrawLine(grid, new Point(x, plot.Top), new Point(x, plot.Bottom));
-            var label = Text(Strings.Format(Strings.SpeedTestSeconds, tick * SecondsPerDivision));
+            var label = Text(Strings.Format(Strings.SpeedTestSeconds, tick * secondsPerDivision));
             drawing.DrawText(label, new Point(x - label.Width / 2, plot.Bottom + 4));
         }
 
         drawing.PushClip(new RectangleGeometry(plot));
-        DrawSeries(drawing, plot, downloadStep * RateDivisions, SpeedTestPhase.Download,
+        DrawSeries(drawing, plot, displaySeconds, downloadStep * RateDivisions, SpeedTestPhase.Download,
             new Pen((Brush)FindResource("NetworkChartAccent"), 2));
-        DrawSeries(drawing, plot, uploadStep * RateDivisions, SpeedTestPhase.Upload,
+        DrawSeries(drawing, plot, displaySeconds, uploadStep * RateDivisions, SpeedTestPhase.Upload,
             new Pen((Brush)FindResource("GpuChartAccent"), 2) { DashStyle = DashStyles.Dash });
         drawing.Pop();
+    }
+
+    internal (int Divisions, double SecondsPerDivision) GetTimeAxis()
+    {
+        if (!UseAdaptiveTimeAxis) return (MaximumDisplaySeconds / 2, 2);
+
+        var elapsed = Points.Count == 0 ? 0 : Points.Max(point => point.Seconds);
+        var seconds = Math.Clamp(elapsed, 1, MaximumDisplaySeconds);
+        var step = seconds switch
+        {
+            <= 1 => 0.2,
+            <= 2 => 0.5,
+            <= 5 => 1,
+            _ => 2
+        };
+        return ((int)Math.Ceiling(seconds / step), step);
     }
 
     private static double RateStep(double peak)
@@ -73,7 +90,7 @@ internal sealed class SpeedTestChart : FrameworkElement
         return Math.Ceiling(step / granularity) * granularity;
     }
 
-    private void DrawSeries(DrawingContext drawing, Rect plot, double maximum,
+    private void DrawSeries(DrawingContext drawing, Rect plot, double displaySeconds, double maximum,
         SpeedTestPhase phase, Pen pen)
     {
         var path = new StreamGeometry();
@@ -83,7 +100,7 @@ internal sealed class SpeedTestChart : FrameworkElement
             foreach (var sample in Points)
             {
                 if (sample.Phase != phase) continue;
-                var position = new Point(plot.Left + plot.Width * sample.Seconds / DisplaySeconds,
+                var position = new Point(plot.Left + plot.Width * sample.Seconds / displaySeconds,
                     plot.Bottom - plot.Height * sample.Mbps / maximum);
                 if (count++ == 0)
                 {

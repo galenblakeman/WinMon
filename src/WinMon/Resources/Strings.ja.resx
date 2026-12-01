@@ -2450,6 +2450,8 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>自動 (M-Lab)</value></data>
   <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
   <data name="SpeedTestProvider" xml:space="preserve"><value>プロバイダー</value></data>
+  <data name="SpeedTestMLabDetails" xml:space="preserve"><value>M-Lab は方向ごとに 1 本の安全な WebSocket を使い、最長で約 10 秒間データを転送します。グラフには測定区間ごとの速度が表示されます。</value></data>
+  <data name="SpeedTestCloudflareDetails" xml:space="preserve"><value>Cloudflare はサイズを段階的に増やした HTTPS リクエストの所要時間を測ります。グラフにはリクエストごとに 1 点が表示されます。高速な接続では数秒で完了することがあります。</value></data>
   <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>IP アドレスとテストの通信データを Cloudflare と共有することに同意します。</value></data>
   <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Cloudflare のプライバシーポリシー</value></data>
   <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Cloudflare の利用規約</value></data>

@@ -59,8 +59,9 @@ public sealed class NetworkSpeedTestTests
         });
     }
 
-    [Test]
-    public async Task UploadUsesServerReportedBytesAndTimeAcrossFragmentedReports()
+    [TestCase(false, TestName = "UploadUsesApplicationCountersAcrossFragmentedReports")]
+    [TestCase(true, TestName = "UploadUsesMlabTcpCountersAcrossFragmentedReports")]
+    public async Task UploadUsesServerReportedBytesAndTimeAcrossFragmentedReports(bool tcpCounters)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var token = deadline.Token;
@@ -73,13 +74,25 @@ public sealed class NetworkSpeedTestTests
         var read = await server.ReceiveAsync(new byte[64 * 1024].AsMemory(), token);
         Assert.That(read.MessageType, Is.EqualTo(WebSocketMessageType.Binary));
         Assert.That(read.Count, Is.GreaterThanOrEqualTo(8192));
-        await server.SendAsync("""{"AppInfo":{"ElapsedTime":500000,"""u8.ToArray().AsMemory(),
+        var report = tcpCounters
+            ? """{"TCPInfo":{"ElapsedTime":500000,"BytesReceived":1000000,"MinRTT":18000}}"""u8.ToArray()
+            : """{"AppInfo":{"ElapsedTime":500000,"NumBytes":1000000},"TCPInfo":{"ElapsedTime":500000,"BytesReceived":1200000,"MinRTT":18000}}"""u8.ToArray();
+        var split = report.Length / 2;
+        await server.SendAsync(report.AsMemory(0, split),
             WebSocketMessageType.Text, false, token);
-        await server.SendAsync("\"NumBytes\":1000000},\"TCPInfo\":{\"MinRTT\":18000}}"u8.ToArray().AsMemory(),
+        await server.SendAsync(report.AsMemory(split),
             WebSocketMessageType.Text, true, token);
         // An older report cannot replace the most recent counters.
-        await server.SendAsync("""{"AppInfo":{"ElapsedTime":250000,"NumBytes":2000000}}"""u8.ToArray().AsMemory(),
+        var older = tcpCounters
+            ? """{"TCPInfo":{"ElapsedTime":250000,"BytesReceived":2000000}}"""u8.ToArray()
+            : """{"AppInfo":{"ElapsedTime":250000,"NumBytes":2000000}}"""u8.ToArray();
+        await server.SendAsync(older.AsMemory(),
             WebSocketMessageType.Text, true, token);
+        // A newer report from the other counter source must not change the series.
+        var otherCounter = tcpCounters
+            ? """{"AppInfo":{"ElapsedTime":750000,"NumBytes":2000000}}"""u8.ToArray()
+            : """{"TCPInfo":{"ElapsedTime":750000,"BytesReceived":2000000}}"""u8.ToArray();
+        await server.SendAsync(otherCounter.AsMemory(), WebSocketMessageType.Text, true, token);
         await server.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, token);
         var buffer = new byte[64 * 1024];
         do

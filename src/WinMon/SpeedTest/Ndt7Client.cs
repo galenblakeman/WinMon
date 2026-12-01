@@ -147,6 +147,7 @@ internal static class Ndt7Client
         var lastSample = counter;
         long bytes = 0;
         long? minRttUs = null;
+        bool? useTcpCounters = null;
         var oversized = false;
         while (true)
         {
@@ -168,9 +169,16 @@ internal static class Ndt7Client
                     {
                         var measurement = ReadMeasurement(text.GetBuffer().AsMemory(0, (int)text.Length));
                         if (measurement.MinRttUs is { } rtt) minRttUs = Math.Min(minRttUs ?? rtt, rtt);
-                        if (phase == SpeedTestPhase.Upload && measurement.Counter is { } upload &&
-                            upload.Seconds > counter.Seconds && upload.Bytes >= counter.Bytes)
-                            counter = upload;
+                        if (phase == SpeedTestPhase.Upload)
+                        {
+                            // M-Lab sends TCP counters. Prefer application bytes when the first
+                            // usable report offers both, and keep each time series on one counter.
+                            useTcpCounters ??= measurement.AppCounter.HasValue ? false
+                                : measurement.TcpCounter.HasValue ? true : null;
+                            var upload = useTcpCounters == true ? measurement.TcpCounter : measurement.AppCounter;
+                            if (upload is { } sample && sample.Seconds > counter.Seconds && sample.Bytes >= counter.Bytes)
+                                counter = sample;
+                        }
                     }
                     oversized = false;
                     text.SetLength(0);
@@ -194,23 +202,30 @@ internal static class Ndt7Client
         }
     }
 
-    internal static (TransferCounter? Counter, long? MinRttUs) ReadMeasurement(ReadOnlyMemory<byte> json)
+    private static (TransferCounter? AppCounter, TransferCounter? TcpCounter, long? MinRttUs)
+        ReadMeasurement(ReadOnlyMemory<byte> json)
     {
         try
         {
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
-            var elapsed = ReadCounter(root, "AppInfo", "ElapsedTime");
-            var bytes = ReadCounter(root, "AppInfo", "NumBytes");
             var latency = ReadCounter(root, "TCPInfo", "MinRTT");
-            return (elapsed is > 0 and <= TransferTimeoutSeconds * 1_000_000 && bytes is >= 0
-                ? new TransferCounter(bytes.GetValueOrDefault(), elapsed.GetValueOrDefault() / 1_000_000d) : null,
+            return (ReadTransferCounter(root, "AppInfo", "NumBytes"),
+                ReadTransferCounter(root, "TCPInfo", "BytesReceived"),
                 latency > 0 ? latency : null);
         }
         catch (JsonException)
         {
             return default;
         }
+    }
+
+    private static TransferCounter? ReadTransferCounter(JsonElement root, string section, string bytesField)
+    {
+        var elapsed = ReadCounter(root, section, "ElapsedTime");
+        var bytes = ReadCounter(root, section, bytesField);
+        return elapsed is > 0 and <= TransferTimeoutSeconds * 1_000_000 && bytes is > 0
+            ? new TransferCounter(bytes.Value, elapsed.Value / 1_000_000d) : null;
     }
 
     private static long? ReadCounter(JsonElement root, string section, string name) =>
