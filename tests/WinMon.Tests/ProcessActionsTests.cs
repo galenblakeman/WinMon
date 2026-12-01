@@ -40,6 +40,38 @@ public sealed class ProcessActionsTests
 
     [Test]
     [Apartment(ApartmentState.STA)]
+    [SetCulture("en-US")]
+    public void CopyHistoryUsesTheOriginalLifetimeAndDisplayedWindow()
+    {
+        var owner = Example with { CpuPercent = 10 };
+        var now = DateTimeOffset.Now;
+        MonitorSample At(int seconds, ProcessUsage process) => new(now.AddSeconds(seconds), 100, [process], 0);
+        var history = new[]
+        {
+            At(-121, owner with { CpuPercent = 80 }),
+            At(-120, owner with { CpuPercent = 40 }),
+            At(-1, owner with { CreationTicks = owner.CreationTicks + 1, CpuPercent = 90 }),
+            At(0, owner)
+        };
+        var row = new ProcessRow();
+        string? text = null;
+        row.EnableProcessActions(_ => false, _ => { });
+        row.EnableInspectionActions(_ => { }, _ => { }, _ => { }, _ => { }, _ => false, () => true,
+            copyHistory: report => text = report);
+        row.Update(owner, history, 120, false, null);
+        Assert.That(row.PrepareProcessMenu(), Is.True);
+        var copy = row.ContextMenu!.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.CopyHistory));
+        row.Update(owner with { Name = "replacement.exe" }, [At(1, owner with { CpuPercent = 99 })], 120, false, null);
+
+        copy.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        Assert.That(text, Does.Contain("example.exe").And.Not.Contain("replacement.exe"));
+        var cpu = text!.Split(Environment.NewLine).Single(line => line.StartsWith("CPU", StringComparison.Ordinal));
+        Assert.That(cpu, Does.Contain("40.0%").And.Contain("2/3 samples available"));
+    }
+
+    [Test]
+    [Apartment(ApartmentState.STA)]
     public void NavigationMenuCapturesTheRowBeforeTheNextRefresh()
     {
         var process = Example;

@@ -2562,4 +2562,13 @@ Restoring throttling also failed: {1}</value></data>
   <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Could not open Disk Speed Test.</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
+  <data name="CopyHistory" xml:space="preserve"><value>Copy history</value></data>
+  <data name="CopyTrafficHistory" xml:space="preserve"><value>Copy traffic history</value></data>
+  <data name="CopyTrafficHistoryLabel" xml:space="preserve"><value>Traffic history</value></data>
+  <data name="RowHistoryCoverage" xml:space="preserve"><value>{0}/{1} samples available</value></data>
+  <data name="RowHistoryPeakAt" xml:space="preserve"><value>Peak {0} at {1}</value></data>
+  <data name="RowHistoryOmitted" xml:space="preserve"><value>… {0} earlier entries omitted</value></data>
+  <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>First active sample {0} · last {1} · peak {2} at {3}</value></data>
+  <data name="RowHistoryNoTraffic" xml:space="preserve"><value>No traffic observed</value></data>
+  <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Timestamps refer to samples of delayed five-second rates.</value></data>
 </root>

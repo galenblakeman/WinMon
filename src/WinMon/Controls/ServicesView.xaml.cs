@@ -687,6 +687,12 @@ public partial class ServicesView
         {
             if (details is not null) CopyRequested?.Invoke(details);
         });
+        var history = _history;
+        var name = row.Name;
+        var groupKey = row.Group.Key;
+        var identity = row.Key != groupKey && service is null ? process?.Identity : null;
+        Add(Strings.CopyHistory, ButtonIcon.Copy, history.Count > 0, () =>
+            CopyRequested?.Invoke(RowHistoryText.Service(name, service?.Name, groupKey, identity, history)));
         if (service is { Name.Length: > 0 } && CaptureRuleRequested is { } addCaptureRule)
             Add(Strings.CaptureAddRuleMenu, ButtonIcon.CaptureFrame, true, () => addCaptureRule(service.Name));
         menu.Items.Add(new Separator());

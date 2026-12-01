@@ -2537,4 +2537,13 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Impossible d’ouvrir le test de vitesse du disque.</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} Mo/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
+  <data name="CopyHistory" xml:space="preserve"><value>Copier l’historique</value></data>
+  <data name="CopyTrafficHistory" xml:space="preserve"><value>Copier l’historique du trafic</value></data>
+  <data name="CopyTrafficHistoryLabel" xml:space="preserve"><value>Historique du trafic</value></data>
+  <data name="RowHistoryCoverage" xml:space="preserve"><value>{0}/{1} échantillons disponibles</value></data>
+  <data name="RowHistoryPeakAt" xml:space="preserve"><value>Pic de {0} à {1}</value></data>
+  <data name="RowHistoryOmitted" xml:space="preserve"><value>… {0} entrées précédentes omises</value></data>
+  <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>Premier échantillon actif {0} · dernier {1} · pic de {2} à {3}</value></data>
+  <data name="RowHistoryNoTraffic" xml:space="preserve"><value>Aucun trafic observé</value></data>
+  <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Les horodatages correspondent à des échantillons de débits mesurés sur cinq secondes avec un décalage.</value></data>
 </root>

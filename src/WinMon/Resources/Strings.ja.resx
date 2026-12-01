@@ -2525,4 +2525,13 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="DiskTestLaunchFailed" xml:space="preserve"><value>ディスク速度テストを開けませんでした。</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} 秒</value></data>
+  <data name="CopyHistory" xml:space="preserve"><value>履歴をコピー</value></data>
+  <data name="CopyTrafficHistory" xml:space="preserve"><value>通信履歴をコピー</value></data>
+  <data name="CopyTrafficHistoryLabel" xml:space="preserve"><value>通信履歴</value></data>
+  <data name="RowHistoryCoverage" xml:space="preserve"><value>利用可能なサンプル {0}/{1} 件</value></data>
+  <data name="RowHistoryPeakAt" xml:space="preserve"><value>ピーク {0}（{1}）</value></data>
+  <data name="RowHistoryOmitted" xml:space="preserve"><value>… それ以前の {0} 件を省略</value></data>
+  <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>最初に通信を観測 {0} · 最後 {1} · ピーク {2}（{3}）</value></data>
+  <data name="RowHistoryNoTraffic" xml:space="preserve"><value>通信は観測されませんでした</value></data>
+  <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>時刻は、遅延を伴う 5 秒間の通信速度の測定サンプルを示します。</value></data>
 </root>

@@ -2537,4 +2537,13 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Der Datenträger-Geschwindigkeitstest konnte nicht geöffnet werden.</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
+  <data name="CopyHistory" xml:space="preserve"><value>Verlauf kopieren</value></data>
+  <data name="CopyTrafficHistory" xml:space="preserve"><value>Datenverkehrsverlauf kopieren</value></data>
+  <data name="CopyTrafficHistoryLabel" xml:space="preserve"><value>Datenverkehrsverlauf</value></data>
+  <data name="RowHistoryCoverage" xml:space="preserve"><value>{0}/{1} Messwerte verfügbar</value></data>
+  <data name="RowHistoryPeakAt" xml:space="preserve"><value>Spitzenwert {0} um {1}</value></data>
+  <data name="RowHistoryOmitted" xml:space="preserve"><value>… {0} frühere Einträge ausgelassen</value></data>
+  <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>Erste aktive Messung {0} · letzte {1} · Spitzenwert {2} um {3}</value></data>
+  <data name="RowHistoryNoTraffic" xml:space="preserve"><value>Kein Datenverkehr beobachtet</value></data>
+  <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Die Zeitangaben beziehen sich auf Messungen verzögerter Fünfsekundenraten.</value></data>
 </root>

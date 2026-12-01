@@ -2525,4 +2525,13 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="DiskTestLaunchFailed" xml:space="preserve"><value>无法打开磁盘速度测试。</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} 秒</value></data>
+  <data name="CopyHistory" xml:space="preserve"><value>复制历史记录</value></data>
+  <data name="CopyTrafficHistory" xml:space="preserve"><value>复制流量历史记录</value></data>
+  <data name="CopyTrafficHistoryLabel" xml:space="preserve"><value>流量历史记录</value></data>
+  <data name="RowHistoryCoverage" xml:space="preserve"><value>{0}/{1} 个样本可用</value></data>
+  <data name="RowHistoryPeakAt" xml:space="preserve"><value>峰值 {0}，时间 {1}</value></data>
+  <data name="RowHistoryOmitted" xml:space="preserve"><value>… 已省略之前的 {0} 条记录</value></data>
+  <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>首次有流量的样本 {0} · 最后一次 {1} · 峰值 {2}，时间 {3}</value></data>
+  <data name="RowHistoryNoTraffic" xml:space="preserve"><value>未观测到流量</value></data>
+  <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>时间戳对应延迟采集的五秒速率样本。</value></data>
 </root>

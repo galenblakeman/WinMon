@@ -607,7 +607,7 @@ public partial class ProcessesView
                 .ShowDialog(),
             CanDumpProcess, () => _frame?.Selected is not null,
             (action, snapshot) => NavigationRequested?.Invoke(action, snapshot),
-            (action, snapshot) => CanNavigate?.Invoke(action, snapshot) == true);
+            (action, snapshot) => CanNavigate?.Invoke(action, snapshot) == true, Copy);
         row.EnableCaptureRuleAction(target => CaptureRuleRequested?.Invoke(target));
         row.EnablePinning(Pins.Contains, ToggleProcessPin);
     }

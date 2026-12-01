@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Row history clipboard summaries](ROW-HISTORY-CLIPBOARD.md) covers support-ticket summaries for Processes, Services and Connections.
+
 - [Keyboard shortcuts dialog](KEYBOARD-SHORTCUTS.md) covers the Help menu reference and the contexts where each shortcut works.
 
 - [Standalone stress test](STRESS-TEST.md) covers CPU and GPU workloads, telemetry, theming and worker lifetime.

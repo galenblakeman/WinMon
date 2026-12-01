@@ -2525,4 +2525,13 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="DiskTestLaunchFailed" xml:space="preserve"><value>디스크 속도 테스트를 열 수 없습니다.</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} 초</value></data>
+  <data name="CopyHistory" xml:space="preserve"><value>기록 복사</value></data>
+  <data name="CopyTrafficHistory" xml:space="preserve"><value>트래픽 기록 복사</value></data>
+  <data name="CopyTrafficHistoryLabel" xml:space="preserve"><value>트래픽 기록</value></data>
+  <data name="RowHistoryCoverage" xml:space="preserve"><value>사용 가능한 샘플 {0}/{1}개</value></data>
+  <data name="RowHistoryPeakAt" xml:space="preserve"><value>최고값 {0} ({1})</value></data>
+  <data name="RowHistoryOmitted" xml:space="preserve"><value>… 이전 항목 {0}개 생략</value></data>
+  <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>첫 활동 샘플 {0} · 마지막 {1} · 최고값 {2} ({3})</value></data>
+  <data name="RowHistoryNoTraffic" xml:space="preserve"><value>관측된 트래픽 없음</value></data>
+  <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>시간은 지연된 5초 전송률의 샘플을 나타냅니다.</value></data>
 </root>

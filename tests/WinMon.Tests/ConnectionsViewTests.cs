@@ -228,6 +228,44 @@ public sealed class ConnectionsViewTests
         Assert.That(data.ScaleMaximum, Is.EqualTo(467.5).Within(0.001));
     }
 
+    [Test]
+    [SetCulture("en-US")]
+    public void CopyTrafficHistoryShowsEachDirectionWithinTheSelectedWindow()
+    {
+        var owner = Owner with { ImagePath = @"C:\sample.exe" };
+        var sibling = owner with { ProcessId = 99, CreationTicks = 456 };
+        var end = DateTimeOffset.UnixEpoch.AddHours(1);
+        ConnectionCapture At(int seconds, double receive, double? send, ProcessNetworkQuality quality = ProcessNetworkQuality.None)
+        {
+            var sample = new MonitorSample(end.AddSeconds(seconds), 0, [owner, sibling], 0);
+            var traffic = Network(new(owner.ProcessId, owner.CreationTicks, 0, 0, receive, send),
+                new(sibling.ProcessId, sibling.CreationTicks, 0, 0, receive, send)) with { Quality = quality };
+            return new ConnectionCapture(sample, Frame(Tcp), [owner, sibling], traffic);
+        }
+
+        var selected = At(0, 0, 350);
+        var view = new ConnectionsView();
+        view.Load(new ConnectionListSettings(TrafficSeconds: 60));
+        view.Update(selected.Connections, [owner, sibling], true, selected.Network, true,
+            [At(-61, 900, 900), At(-60, 100, 0), At(-30, 50, null), At(-1, 800, 800, ProcessNetworkQuality.WarmingUp),
+                selected, At(1, 700, 700)], selected);
+        var row = view.DisplayedRows.Single();
+        var item = view.CreateConnectionMenu(row)!.Items.OfType<MenuItem>()
+            .Single(entry => Equals(entry.Header, Strings.CopyTrafficHistory));
+        string? text = null;
+        view.CopyHistoryRequested += report => text = report;
+
+        Assert.That(item.IsEnabled, Is.True);
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        Assert.That(text, Does.Contain("Sample app · Traffic history"));
+        var lines = text!.Split(Environment.NewLine);
+        Assert.That(lines.Single(line => line.StartsWith("Received", StringComparison.Ordinal)),
+            Does.Contain(TableMetricText.IoRate(200)).And.Contain("3/4 samples available"));
+        Assert.That(lines.Single(line => line.StartsWith("Sent", StringComparison.Ordinal)),
+            Does.Contain(TableMetricText.IoRate(700)).And.Contain("2/4 samples available"));
+    }
+
     private static readonly ProcessUsage Owner = new(424242, 123, "sample", 1) { AppName = "Sample app" };
 
     private static readonly NetworkConnection Tcp = new(Owner.ProcessId, Owner.CreationTicks, TransportProtocol.Tcp,
