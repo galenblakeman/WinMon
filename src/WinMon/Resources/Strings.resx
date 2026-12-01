@@ -2530,7 +2530,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="MemoryTestLatency" xml:space="preserve"><value>Random-access latency</value></data>
   <data name="MemoryTestChart" xml:space="preserve"><value>Bandwidth by pass</value></data>
   <data name="MemoryTestPass" xml:space="preserve"><value>Pass</value></data>
-  <data name="MemoryTestCopyResult" xml:space="preserve"><value>Copy result</value></data>
+  <data name="CopyResult" xml:space="preserve"><value>Copy result</value></data>
   <data name="MemoryTestDetails" xml:space="preserve"><value>{0} MiB per buffer · 1 thread · {1} passes</value></data>
   <data name="MemoryTestProgress" xml:space="preserve"><value>Bandwidth pass {0} of {1} complete</value></data>
   <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>

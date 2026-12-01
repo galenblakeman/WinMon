@@ -2493,7 +2493,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="MemoryTestLatency" xml:space="preserve"><value>随机访问延迟</value></data>
   <data name="MemoryTestChart" xml:space="preserve"><value>各轮带宽</value></data>
   <data name="MemoryTestPass" xml:space="preserve"><value>轮次</value></data>
-  <data name="MemoryTestCopyResult" xml:space="preserve"><value>复制结果</value></data>
+  <data name="CopyResult" xml:space="preserve"><value>复制结果</value></data>
   <data name="MemoryTestDetails" xml:space="preserve"><value>每个缓冲区 {0} MiB · 1 个线程 · {1} 轮</value></data>
   <data name="MemoryTestProgress" xml:space="preserve"><value>已完成第 {0}/{1} 轮带宽测试</value></data>
   <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>

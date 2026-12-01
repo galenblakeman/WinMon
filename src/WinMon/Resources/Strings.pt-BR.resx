@@ -2493,7 +2493,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="MemoryTestLatency" xml:space="preserve"><value>Latência de acesso aleatório</value></data>
   <data name="MemoryTestChart" xml:space="preserve"><value>Largura de banda por rodada</value></data>
   <data name="MemoryTestPass" xml:space="preserve"><value>Rodada</value></data>
-  <data name="MemoryTestCopyResult" xml:space="preserve"><value>Copiar resultado</value></data>
+  <data name="CopyResult" xml:space="preserve"><value>Copiar resultado</value></data>
   <data name="MemoryTestDetails" xml:space="preserve"><value>{0} MiB por buffer · 1 thread · {1} rodadas</value></data>
   <data name="MemoryTestProgress" xml:space="preserve"><value>Rodada de largura de banda {0} de {1} concluída</value></data>
   <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>

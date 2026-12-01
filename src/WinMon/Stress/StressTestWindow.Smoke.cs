@@ -13,8 +13,8 @@ internal partial class StressTestWindow
         Directory.CreateDirectory(directory);
         await WaitForAsync(() => Adapters.ItemsSource is not null, token);
         var defaultMode = Adapter is null ? CpuMode : BothMode;
-        if (defaultMode.IsChecked != true)
-            throw new InvalidOperationException("The default workload did not match GPU availability.");
+        if (defaultMode.IsChecked != true || CopyButton.IsEnabled)
+            throw new InvalidOperationException("The initial workload or Copy result state was incorrect.");
         await CaptureSmokeAsync("stress-setup-dark", directory, token);
         ApplySmokeTheme("Light");
         await CaptureSmokeAsync("stress-setup-light", directory, token);
@@ -39,7 +39,9 @@ internal partial class StressTestWindow
         var measurement = TimeSpan.FromSeconds(cpuSeconds) - StressWorker.RampDuration(cpuSeconds);
         if (_resultWork is not { CpuIterations: > 0, GpuPixels: 0 } completed ||
             Math.Abs(completed.MeasurementTicks - measurement.Ticks) > 1 ||
-            !CpuThroughput.IsVisible || GpuThroughput.IsVisible)
+            !CpuThroughput.IsVisible || GpuThroughput.IsVisible || !CopyButton.IsEnabled ||
+            _resultText is not { } cpuResult ||
+            !cpuResult.Contains(CpuThroughput.Text, StringComparison.Ordinal))
             throw new InvalidOperationException("The completed CPU score did not use the full post-ramp interval.");
         var cpuPreview = ProcessorPreview.ItemsSource;
         await Task.Delay(TimeSpan.FromSeconds(1.1), token);
@@ -54,7 +56,8 @@ internal partial class StressTestWindow
         Durations.SelectedIndex = 0;
         var stopped = RunOrStopAsync();
         await WaitForAsync(() => _elapsed.IsRunning || stopped.IsCompleted, token);
-        if (stopped.IsCompleted) throw new InvalidOperationException("The workload did not reach the stop check.");
+        if (stopped.IsCompleted || CopyButton.IsEnabled || _resultText is not null)
+            throw new InvalidOperationException("The rerun did not reach the stop check with the previous result cleared.");
         await RunOrStopAsync();
         await stopped.WaitAsync(token);
         if (_outcome != StressOutcome.Stopped)
@@ -71,7 +74,9 @@ internal partial class StressTestWindow
         await partial.WaitAsync(token);
         if (_outcome != StressOutcome.Stopped || _resultWork is not { CpuIterations: > 0 } partialWork ||
             partialWork.MeasurementTicks >= measurement.Ticks ||
-            ThroughputHeader.Text != Strings.Format(Strings.StressPartialThroughput, StressWork.Version))
+            ThroughputHeader.Text != Strings.Format(Strings.StressPartialThroughput, StressWork.Version) ||
+            !CopyButton.IsEnabled || _resultText is not { } partialResult ||
+            !partialResult.Contains(ThroughputHeader.Text, StringComparison.Ordinal))
             throw new InvalidOperationException("The interrupted CPU run did not report partial throughput.");
 
         var gpuResults = new List<string>();

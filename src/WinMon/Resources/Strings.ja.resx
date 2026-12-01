@@ -2493,7 +2493,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="MemoryTestLatency" xml:space="preserve"><value>ランダムアクセスの遅延</value></data>
   <data name="MemoryTestChart" xml:space="preserve"><value>パス別の帯域幅</value></data>
   <data name="MemoryTestPass" xml:space="preserve"><value>パス</value></data>
-  <data name="MemoryTestCopyResult" xml:space="preserve"><value>結果をコピー</value></data>
+  <data name="CopyResult" xml:space="preserve"><value>結果をコピー</value></data>
   <data name="MemoryTestDetails" xml:space="preserve"><value>バッファーあたり {0} MiB · 1 スレッド · {1} パス</value></data>
   <data name="MemoryTestProgress" xml:space="preserve"><value>帯域幅テストのパス {0}/{1} が完了しました</value></data>
   <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>

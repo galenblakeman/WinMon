@@ -194,6 +194,8 @@
                         AutomationProperties.Name="{Binding Text, ElementName=RunLabel}">
                     <TextBlock x:Name="RunLabel" Foreground="{Binding Foreground, ElementName=RunButton}" />
                 </Button>
+                <Button x:Name="CopyButton" DockPanel.Dock="Right" Click="OnCopy" Padding="12,5"
+                        Margin="8,0,0,0" IsEnabled="False" Content="{Binding [CopyResult], Source={x:Static r:Strings.Text}}" />
                 <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center"
                            AutomationProperties.LiveSetting="Polite" />
             </DockPanel>

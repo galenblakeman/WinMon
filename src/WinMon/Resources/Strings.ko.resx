@@ -2493,7 +2493,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="MemoryTestLatency" xml:space="preserve"><value>임의 접근 지연 시간</value></data>
   <data name="MemoryTestChart" xml:space="preserve"><value>회차별 대역폭</value></data>
   <data name="MemoryTestPass" xml:space="preserve"><value>회차</value></data>
-  <data name="MemoryTestCopyResult" xml:space="preserve"><value>결과 복사</value></data>
+  <data name="CopyResult" xml:space="preserve"><value>결과 복사</value></data>
   <data name="MemoryTestDetails" xml:space="preserve"><value>버퍼당 {0} MiB · 스레드 1개 · {1}회</value></data>
   <data name="MemoryTestProgress" xml:space="preserve"><value>대역폭 측정 {0}/{1}회 완료</value></data>
   <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>

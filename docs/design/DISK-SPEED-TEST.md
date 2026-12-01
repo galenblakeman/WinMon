@@ -10,6 +10,6 @@ Stop cancels between I/O operations. Closing the tool during a test requests the
 
 ## Result
 
-The shared plot uses the same zero-based MB/s scale on both sides. The left orange axis maps to the solid read trace and the right blue axis maps to the dashed write trace. Both traces align to zero elapsed time in their own phase. The initial interval average is drawn from the origin, and each trace ends at its last measured sample. Tick spacing follows the measured duration and peak throughput.
+The shared plot uses the same zero-based MB/s scale on both sides. The left orange axis maps to the solid read trace and the right blue axis maps to the dashed write trace. Both traces align to zero elapsed time in their own phase. The initial interval average is drawn from the origin, and each trace ends at its last measured sample. The time axis ends at the first tick at or beyond the longer phase. The throughput axis rounds up to a tick after allowing 5% headroom above the higher peak.
 
 The implementation keeps the approved combined chart, with theme-aware WinMon accents and dynamic axes for actual samples.

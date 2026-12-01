@@ -22,4 +22,6 @@ Results show separate versioned throughput scores. CPU uses millions of complete
 
 The standalone stress window puts the configuration on the left and the preview on the right. The configuration inputs are disabled during the run. GPU and combined runs show sampled frames from the offscreen render. CPU-only runs show a grid of measured utilization for each logical processor using the same once-per-second CPU sample as the chart. Both previews hold their last readings with the results. The GPU picker offers compatible DXGI hardware adapters by model name. Hover over the closed field to see the full model name when it is truncated.
 
+Copy result captures the run outcome and elapsed time, workload and adapter, peak readings, and any available throughput scores as plain text.
+
 The stress smoke captures WPF content in Dark and Light and verifies CPU load after ramp-up, completion, and Stop. On a compatible adapter it also checks that the preview updates in GPU-only and combined runs. It checks the selected adapter's 3D counter filtered to the worker process, with a target of at least 85% utilization in at least 80% of samples after warmup.

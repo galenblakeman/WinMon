@@ -2493,7 +2493,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="MemoryTestLatency" xml:space="preserve"><value>Задержка случайного доступа</value></data>
   <data name="MemoryTestChart" xml:space="preserve"><value>Пропускная способность по проходам</value></data>
   <data name="MemoryTestPass" xml:space="preserve"><value>Проход</value></data>
-  <data name="MemoryTestCopyResult" xml:space="preserve"><value>Копировать результат</value></data>
+  <data name="CopyResult" xml:space="preserve"><value>Копировать результат</value></data>
   <data name="MemoryTestDetails" xml:space="preserve"><value>{0} МиБ на буфер · 1 поток · проходов: {1}</value></data>
   <data name="MemoryTestProgress" xml:space="preserve"><value>Завершён проход измерения пропускной способности {0} из {1}</value></data>
   <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -34,6 +35,7 @@ internal partial class StressTestWindow
     private int _duration;
     private int? _worker;
     private StressWork? _resultWork;
+    private string? _resultText;
     private byte[]? _previewFrame;
     private bool _closed;
     private bool _initialized;
@@ -258,6 +260,42 @@ internal partial class StressTestWindow
         RefreshReadouts();
         SetStatus(Strings.Format(Strings.StressEndStatus, OutcomeText(_outcome.Value),
             FormatTime(_outcome == StressOutcome.Completed ? TimeSpan.FromSeconds(_duration) : _elapsed.Elapsed)));
+        _resultText = FormatResult();
+        CopyButton.IsEnabled = true;
+    }
+
+    private string FormatResult()
+    {
+        var workload = BothMode.IsChecked == true ? Strings.StressBoth : UsesGpu ? Strings.GPU : Strings.CPU;
+        var lines = new List<string> { Strings.StressTitle, Status.Text, $"{Strings.StressWorkload}\t{workload}" };
+        if (UsesGpu && Adapter is { } adapter) lines.Add($"{Strings.GPU}\t{adapter.Name}");
+
+        lines.Add($"{Strings.StressWorkload}\t{Strings.StressPeakUtilization}\t{Strings.StressPeakTemperature}");
+        if (UsesCpu) lines.Add($"{Strings.CPU}\t{CpuUsage.Text}\t{CpuPeak.Text}");
+        if (UsesGpu) lines.Add($"{Strings.StressGpu3D}\t{GpuUsage.Text}\t{GpuPeak.Text}");
+
+        if (ThroughputHeader.Visibility == Visibility.Visible)
+        {
+            lines.Add(ThroughputHeader.Text);
+            if (CpuThroughput.Visibility == Visibility.Visible) lines.Add($"{Strings.CPU}\t{CpuThroughput.Text}");
+            if (GpuThroughput.Visibility == Visibility.Visible) lines.Add($"{Strings.GPU}\t{GpuThroughput.Text}");
+        }
+
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private void OnCopy(object sender, RoutedEventArgs e)
+    {
+        if (_resultText is not { } result) return;
+        try
+        {
+            Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, result), true);
+        }
+        catch (ExternalException ex)
+        {
+            Trace.TraceWarning("StressTest.ClipboardFailed: {0}", ex.ErrorCode);
+            MessageDialog.ShowNotice(this, Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
+        }
     }
 
     private bool TryLimit(TextBox input, bool applies, double? temperature, out double? limit)
@@ -350,6 +388,8 @@ internal partial class StressTestWindow
 
     private void ClearResult()
     {
+        _resultText = null;
+        CopyButton.IsEnabled = false;
         _outcome = _stopReason = null;
         _resultWork = null;
         ShowThroughput();

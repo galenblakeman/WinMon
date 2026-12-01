@@ -4,9 +4,9 @@ Tools → Memory Speed Test opens a standalone window in the current WinMon them
 
 ## Measurement
 
-The test checks for at least 2 GiB of available physical memory before allocating two 256 MiB buffers. It touches the pages and warms up the bandwidth loops before timing. Each of five bandwidth passes scans the source with SIMD, fills the destination and copies the source to the destination. Read and write count one buffer's worth of logical bytes and copy counts bytes both read and written. The shared chart plots effective decimal GB/s by completed pass.
+The test checks for at least 2 GiB of available physical memory before allocating two 256 MiB buffers. It touches the pages and warms up the bandwidth loops before timing. Each of ten bandwidth passes scans the source with SIMD, fills the destination and copies the source to the destination. Read and write count one buffer's worth of logical bytes and copy counts bytes both read and written. The shared chart plots effective decimal GB/s by completed pass.
 
-Latency uses the source buffer as a shuffled cycle with one link per 64 bytes. Each load provides the address index for the next. After warming up that loop, the test measures five batches of one million dependent loads and reports the median nanoseconds per load. Allocation, buffer initialization and chain construction are outside the measured intervals.
+Latency uses the source buffer as a shuffled cycle with one link per 64 bytes. Each load provides the address index for the next. After warming up that loop, the test measures ten batches of one million dependent loads and reports the median nanoseconds per load. Both bandwidth and latency medians average the two middle measurements after sorting. Allocation, buffer initialization and chain construction are outside the measured intervals.
 
 The readings reflect the CPU, runtime, cache and memory configuration under the current system load. The fixed 256 MiB buffer can overlap substantially with last-level cache on some machines. Repeat comparisons under similar system load and power settings. The benchmark measures speed and does not check memory for errors.
 

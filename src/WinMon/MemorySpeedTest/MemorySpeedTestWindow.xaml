@@ -5,7 +5,7 @@
         xmlns:r="clr-namespace:WinMon.Resources"
         Title="{Binding [MemoryTestTitle], Source={x:Static r:Strings.Text}}"
         Icon="/Assets/WinMon.ico" WindowStartupLocation="CenterScreen"
-        Width="680" Height="500" MinWidth="540" MinHeight="450"
+        Width="920" Height="660" MinWidth="540" MinHeight="450"
         Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI">
     <Window.Resources>
         <Style x:Key="ResultCell" TargetType="TextBlock">
@@ -98,7 +98,7 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
                         <Button x:Name="CopyButton" IsEnabled="False" Click="OnCopy" Padding="12,5"
-                                Content="{Binding [MemoryTestCopyResult], Source={x:Static r:Strings.Text}}" />
+                                Content="{Binding [CopyResult], Source={x:Static r:Strings.Text}}" />
                         <Button x:Name="RunButton" Margin="8,0,0,0" Click="OnRunOrStop" Padding="12,5"
                                 MinWidth="104" AutomationProperties.Name="{Binding Text, ElementName=RunLabel}">
                             <TextBlock x:Name="RunLabel" Foreground="{Binding Foreground, ElementName=RunButton}" />

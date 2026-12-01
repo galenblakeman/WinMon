@@ -358,6 +358,7 @@ public static partial class Strings
     public static string CopyAllInformationAsPlainText => Get(nameof(CopyAllInformationAsPlainText));
     public static string CopyDetails => Get(nameof(CopyDetails));
     public static string CopyInformation => Get(nameof(CopyInformation));
+    public static string CopyResult => Get(nameof(CopyResult));
     public static string CopySnapshot => Get(nameof(CopySnapshot));
     public static string CPU => Get(nameof(CPU));
     public static string CpuAffinityNone => Get(nameof(CpuAffinityNone));
@@ -890,7 +891,6 @@ public static partial class Strings
     public static string MemorySpecificationsAndSlotCountsReflectFirmwareReports => Get(nameof(MemorySpecificationsAndSlotCountsReflectFirmwareReports));
     public static string MemoryTestChart => Get(nameof(MemoryTestChart));
     public static string MemoryTestCopy => Get(nameof(MemoryTestCopy));
-    public static string MemoryTestCopyResult => Get(nameof(MemoryTestCopyResult));
     public static string MemoryTestDescription => Get(nameof(MemoryTestDescription));
     public static string MemoryTestDetails => Get(nameof(MemoryTestDetails));
     public static string MemoryTestLatency => Get(nameof(MemoryTestLatency));

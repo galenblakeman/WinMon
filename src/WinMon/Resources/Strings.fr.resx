@@ -2505,7 +2505,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="MemoryTestLatency" xml:space="preserve"><value>Latence d’accès aléatoire</value></data>
   <data name="MemoryTestChart" xml:space="preserve"><value>Bande passante par passage</value></data>
   <data name="MemoryTestPass" xml:space="preserve"><value>Passage</value></data>
-  <data name="MemoryTestCopyResult" xml:space="preserve"><value>Copier le résultat</value></data>
+  <data name="CopyResult" xml:space="preserve"><value>Copier le résultat</value></data>
   <data name="MemoryTestDetails" xml:space="preserve"><value>{0} MiB par tampon · 1 thread · {1} passages</value></data>
   <data name="MemoryTestProgress" xml:space="preserve"><value>Passage de bande passante {0} sur {1} terminé</value></data>
   <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>

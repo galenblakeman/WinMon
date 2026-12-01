@@ -144,7 +144,7 @@ internal partial class MemorySpeedTestWindow
         catch (ExternalException ex)
         {
             Trace.TraceWarning("MemorySpeedTest.ClipboardFailed: {0}", ex.ErrorCode);
-            MessageDialog.ShowNotice(this, Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.MemoryTestCopyResult);
+            MessageDialog.ShowNotice(this, Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
         }
     }
 
@@ -157,6 +157,6 @@ internal partial class MemorySpeedTestWindow
     private static double Median(IEnumerable<double> values)
     {
         var ordered = values.Order().ToArray();
-        return ordered[ordered.Length / 2];
+        return (ordered[(ordered.Length - 1) / 2] + ordered[ordered.Length / 2]) / 2;
     }
 }

@@ -27,3 +27,5 @@ Each provider bounds its network phases with deadlines. User cancellation stops 
 The Stress Test layout informed the standalone window and its status footer. The throughput chart fills the central area and overlays the sequential download and upload phases as solid and dashed lines, respectively. The download scale is on the left, and the upload scale is on the right. The server is selected automatically, and the latency tile uses the server’s measured TCP minimum. The mockup used an idle-latency label and showed a server selector. The smoke run uses simulated results and exercises the window without contacting the provider.
 
 The provider selector offers Cloudflare alongside automatic M-Lab. The window explains how the selected provider measures throughput and labels the latency tile for that provider. The smoke run checks that switching providers clears consent and that a 1.6-second Cloudflare phase fits on a two-second axis.
+
+Start test and Run again use the theme accent shared with the other test dialogs. After a completed run, Copy result captures the provider, server, download and upload speeds, latency and transfer total as plain text.

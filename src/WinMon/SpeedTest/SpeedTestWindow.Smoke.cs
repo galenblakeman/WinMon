@@ -23,7 +23,9 @@ internal partial class SpeedTestWindow
         window.Show();
         try
         {
-            if (window.RunButton.IsEnabled || attempts != 0 ||
+            if (window.RunButton.IsEnabled || window.CopyButton.IsEnabled || attempts != 0 ||
+                window.RunLabel.Text != Strings.StressStart ||
+                !ReferenceEquals(window.RunButton.Background, window.FindResource("Accent")) ||
                 window.ProviderDetails.Text != Strings.SpeedTestMLabDetails ||
                 window.Chart.GetTimeAxis() != (5, 2d))
                 throw new InvalidOperationException("The speed test must wait for consent and an explicit start.");
@@ -35,7 +37,10 @@ internal partial class SpeedTestWindow
                 window._points.First(point => point.Phase == SpeedTestPhase.Upload).Seconds != 1 ||
                 window.DownloadValue.Text != FormatRate(482) || window.UploadValue.Text != FormatRate(94) ||
                 window.LatencyValue.Text != Strings.Format(Strings.SpeedTestLatencyReading, 12) ||
-                window.RunButton.Content as string != Strings.SpeedTestRunAgain ||
+                window.RunLabel.Text != Strings.SpeedTestRunAgain ||
+                !window.CopyButton.IsEnabled || window._resultText is not { } result ||
+                !result.Contains($"example.test{Environment.NewLine}", StringComparison.Ordinal) ||
+                !result.Contains($"{Strings.SpeedTestDownload}\t{FormatRate(482)}", StringComparison.Ordinal) ||
                 window.Chart.GetTimeAxis() != (5, 2d))
                 throw new InvalidOperationException("The completed run did not retain its chart and results.");
             await CaptureAsync("result-dark.png");
@@ -45,6 +50,7 @@ internal partial class SpeedTestWindow
 
             window.Provider.SelectedIndex = 1;
             if (window.Consent.IsChecked != false || window.RunButton.IsEnabled || window._points.Count != 0 ||
+                window.CopyButton.IsEnabled || window._resultText is not null ||
                 window.ConsentText.Text != Strings.SpeedTestCloudflareConsent ||
                 window.PrivacyLink.NavigateUri.Host != "www.cloudflare.com" ||
                 window.LatencyLabel.Text != Strings.SpeedTestHttpLatency ||
@@ -62,12 +68,14 @@ internal partial class SpeedTestWindow
             var cancelled = window.RunAsync();
             await started.Task.WaitAsync(token);
             if (window._points.Count != 0 || window.Consent.IsEnabled || window.Provider.IsEnabled ||
-                window.RunButton.Content as string != Strings.StressStop || window._run is not { } run)
+                window.RunLabel.Text != Strings.StressStop ||
+                !ReferenceEquals(window.RunButton.Background, window.FindResource("Raised")) ||
+                window.CopyButton.IsEnabled || window._resultText is not null || window._run is not { } run)
                 throw new InvalidOperationException("A rerun did not clear the results and enter the running state.");
             window.Stop(run);
             await cancelled.WaitAsync(token);
             if (window.Status.Text != Strings.StressStopped || !window.Consent.IsEnabled ||
-                !window.Provider.IsEnabled || !window.RunButton.IsEnabled)
+                !window.Provider.IsEnabled || !window.RunButton.IsEnabled || window.CopyButton.IsEnabled)
                 throw new InvalidOperationException("Stopping did not return the window to a runnable state.");
             window.Consent.IsChecked = false;
             if (window.RunButton.IsEnabled)

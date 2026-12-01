@@ -10,7 +10,7 @@ internal readonly record struct MemoryPass(MemoryBandwidth Bandwidth, double Lat
 
 internal static class MemoryBenchmark
 {
-    internal const int PassCount = 5;
+    internal const int PassCount = 10;
     internal const int BufferMiB = 256;
     internal const int AllocationMiB = 2 * BufferMiB;
     private const int MiB = 1024 * 1024;

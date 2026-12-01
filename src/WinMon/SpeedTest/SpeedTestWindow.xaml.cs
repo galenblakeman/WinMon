@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
 using System.Net.WebSockets;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -26,6 +27,7 @@ internal partial class SpeedTestWindow
     private readonly Func<SpeedTestProvider, IProgress<SpeedTestUpdate>, CancellationToken, Task<SpeedTestResult>> _measure;
     private readonly List<SpeedTestPoint> _points = [];
     private CancellationTokenSource? _run;
+    private string? _resultText;
     private bool _closed;
 
     internal SpeedTestWindow(MonitorPreferences preferences,
@@ -91,7 +93,7 @@ internal partial class SpeedTestWindow
             : "https://www.measurementlab.net/aup/");
         LatencyLabel.Text = cloudflare ? Strings.SpeedTestHttpLatency : Strings.SpeedTestLatency;
         LatencyReading.ToolTip = cloudflare ? Strings.SpeedTestHttpLatencyHelp : Strings.SpeedTestLatencyHelp;
-        RunButton.Content = Strings.StressStart;
+        SetRunButton(Strings.StressStart, active: false);
         Status.Text = Strings.SpeedTestReady;
         ResetReadings();
     }
@@ -130,14 +132,14 @@ internal partial class SpeedTestWindow
     private async Task RunAsync()
     {
         if (Consent.IsChecked != true ||
-            Provider.SelectedItem is not ComboBoxItem { Tag: SpeedTestProvider provider }) return;
+            Provider.SelectedItem is not ComboBoxItem { Tag: SpeedTestProvider provider } providerItem) return;
 
         using var run = new CancellationTokenSource();
         _run = run;
         ResetReadings();
         Provider.IsEnabled = false;
         Consent.IsEnabled = false;
-        RunButton.Content = Strings.StressStop;
+        SetRunButton(Strings.StressStop, active: true);
         Status.Text = provider == SpeedTestProvider.Cloudflare
             ? Strings.SpeedTestMeasuringLatency : Strings.SpeedTestFinding;
         SpeedTestPhase? phase = null;
@@ -182,6 +184,14 @@ internal partial class SpeedTestWindow
             LatencyValue.Text = milliseconds is null ? Strings.Unavailable :
                 Strings.Format(Strings.SpeedTestLatencyReading, milliseconds);
             Status.Text = Strings.Format(Strings.SpeedTestComplete, result.Bytes / 1_000_000d);
+            _resultText = string.Join(Environment.NewLine, Strings.SpeedTestTitle,
+                $"{Strings.SpeedTestProvider}\t{providerItem.Content}",
+                $"{Strings.SpeedTestServerUsed}\t{ServerUsed.Text}",
+                $"{Strings.SpeedTestDownload}\t{DownloadValue.Text}",
+                $"{Strings.SpeedTestUpload}\t{UploadValue.Text}",
+                $"{LatencyLabel.Text}\t{LatencyValue.Text}",
+                Status.Text);
+            CopyButton.IsEnabled = true;
         }
         catch (Exception ex) when (ex is HttpRequestException or WebSocketException or IOException or InvalidDataException or
                                    JsonException or OperationCanceledException or SpeedTestUnavailableException)
@@ -211,7 +221,7 @@ internal partial class SpeedTestWindow
                 Chart.InvalidateVisual();
                 Provider.IsEnabled = true;
                 Consent.IsEnabled = true;
-                RunButton.Content = Strings.SpeedTestRunAgain;
+                SetRunButton(Strings.SpeedTestRunAgain, active: false);
                 RunButton.IsEnabled = Consent.IsChecked == true;
             }
         }
@@ -219,10 +229,33 @@ internal partial class SpeedTestWindow
 
     private void ResetReadings()
     {
+        _resultText = null;
+        CopyButton.IsEnabled = false;
         _points.Clear();
         Chart.InvalidateVisual();
         ChartPlaceholder.Visibility = Visibility.Visible;
         ServerUsed.Text = DownloadValue.Text = UploadValue.Text = LatencyValue.Text = Missing;
+    }
+
+    private void SetRunButton(string label, bool active)
+    {
+        RunLabel.Text = label;
+        RunButton.SetResourceReference(Control.BackgroundProperty, active ? "Raised" : "Accent");
+        RunButton.SetResourceReference(Control.ForegroundProperty, active ? "Text" : "AccentButtonText");
+    }
+
+    private void OnCopy(object sender, RoutedEventArgs e)
+    {
+        if (_resultText is not { } result) return;
+        try
+        {
+            Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, result), true);
+        }
+        catch (ExternalException ex)
+        {
+            Trace.TraceWarning("SpeedTest.ClipboardFailed: {0}", ex.ErrorCode);
+            MessageDialog.ShowNotice(this, Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
+        }
     }
 
     private static string FormatRate(double mbps) => Strings.Format(Strings.SpeedTestRate,

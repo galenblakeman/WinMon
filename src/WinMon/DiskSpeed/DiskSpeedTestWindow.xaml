@@ -5,7 +5,7 @@
         xmlns:r="clr-namespace:WinMon.Resources"
         Title="{Binding [DiskTestTitle], Source={x:Static r:Strings.Text}}"
         Icon="/Assets/WinMon.ico" WindowStartupLocation="CenterScreen"
-        Width="920" Height="620" MinWidth="620" MinHeight="460"
+        Width="920" Height="660" MinWidth="620" MinHeight="460"
         Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI">
     <Window.Resources>
         <DataTemplate x:Key="ChoiceLabel">

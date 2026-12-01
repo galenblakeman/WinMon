@@ -33,11 +33,13 @@ internal partial class DiskSpeedTestWindow
             await window.RunAsync().WaitAsync(token);
             if (window.Chart.Reads.Count != 7 || window.Chart.Reads[0].Seconds != 0 ||
                 window.Chart.Writes.Count != 7 || window.Chart.Writes[0].Seconds != 0 ||
-                window.ReadValue.Text != FormatRate(3420) || window.WriteValue.Text != FormatRate(2680) ||
+                window.ReadValue.Text != FormatRate(4864.11) || window.WriteValue.Text != FormatRate(3292.64) ||
                 !window.CopyButton.IsEnabled || !window.RunButton.IsEnabled ||
                 window.RunLabel.Text != Strings.SpeedTestRunAgain || !UsesPrimaryColors() ||
                 window.Status.Text != Strings.DiskTestComplete)
                 throw new InvalidOperationException("The completed run must retain both series starting at zero.");
+            if (window.Chart.GetTimeAxis() != (0.1, 4) || window.Chart.GetRateAxis() != (2000, 3))
+                throw new InvalidOperationException("The axes did not fit the short run with readable ticks.");
             await CaptureAsync("result-dark.png");
 
             ApplicationTheme.Apply(preferences with { Theme = "Light" });
@@ -79,12 +81,13 @@ internal partial class DiskSpeedTestWindow
             foreach (var phase in new[] { DiskTestPhase.Write, DiskTestPhase.Read })
             {
                 progress.Report(new(phase));
-                for (var seconds = 0; seconds <= 6; seconds++)
-                    progress.Report(new(phase, new(seconds,
-                        (phase == DiskTestPhase.Read ? 3420 : 2680) + (seconds % 3 - 1) * 40)));
+                var read = phase == DiskTestPhase.Read;
+                for (var sample = 0; sample <= 6; sample++)
+                    progress.Report(new(phase, new(sample * (read ? 0.037 : 0.055),
+                        (read ? 4864.11 : 3292.64) + (sample % 3 - 1) * 40)));
             }
 
-            return new(3420, 2680);
+            return new(4864.11, 3292.64);
         }
 
         void VerifyFileIo()

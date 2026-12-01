@@ -2493,7 +2493,7 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="MemoryTestLatency" xml:space="preserve"><value>Opóźnienie dostępu losowego</value></data>
   <data name="MemoryTestChart" xml:space="preserve"><value>Przepustowość w przebiegach</value></data>
   <data name="MemoryTestPass" xml:space="preserve"><value>Przebieg</value></data>
-  <data name="MemoryTestCopyResult" xml:space="preserve"><value>Kopiuj wynik</value></data>
+  <data name="CopyResult" xml:space="preserve"><value>Kopiuj wynik</value></data>
   <data name="MemoryTestDetails" xml:space="preserve"><value>{0} MiB na bufor · 1 wątek · liczba przebiegów: {1}</value></data>
   <data name="MemoryTestProgress" xml:space="preserve"><value>Zakończono przebieg pomiaru przepustowości {0} z {1}</value></data>
   <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>

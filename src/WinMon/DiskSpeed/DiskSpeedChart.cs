@@ -6,8 +6,6 @@ namespace WinMon.DiskSpeed;
 
 internal sealed class DiskSpeedChart : FrameworkElement
 {
-    private const int RateDivisions = 4;
-    private const int TimeDivisions = 6;
     internal List<DiskTestSample> Reads { get; } = [];
     internal List<DiskTestSample> Writes { get; } = [];
 
@@ -29,20 +27,18 @@ internal sealed class DiskSpeedChart : FrameworkElement
         var readPen = new Pen(read, 2);
         var writePen = new Pen(write, 2) { DashStyle = DashStyles.Dash };
 
-        var rateStep = NiceStep(Math.Max(Peak(Reads), Peak(Writes)) / RateDivisions, 1);
-        var lastSample = Math.Max(Reads.Count == 0 ? 0 : Reads[^1].Seconds,
-            Writes.Count == 0 ? 0 : Writes[^1].Seconds);
-        var timeStep = NiceStep(lastSample / TimeDivisions, 0.01);
-        var maximumRate = rateStep * RateDivisions;
-        var maximumTime = timeStep * TimeDivisions;
+        var (rateStep, rateDivisions) = GetRateAxis();
+        var (timeStep, timeDivisions) = GetTimeAxis();
+        var maximumRate = rateStep * rateDivisions;
+        var maximumTime = timeStep * timeDivisions;
         var gutter = Math.Max(Label(RateLabel(maximumRate), muted).Width,
             Label(TimeLabel(maximumTime), muted).Width / 2) + 10;
         if (ActualWidth <= gutter * 2 || ActualHeight <= 56) return;
 
         var plot = new Rect(gutter, 9, ActualWidth - gutter * 2, ActualHeight - 33);
-        for (var tick = 0; tick <= RateDivisions; tick++)
+        for (var tick = 0; tick <= rateDivisions; tick++)
         {
-            var y = plot.Bottom - plot.Height * tick / RateDivisions;
+            var y = plot.Bottom - plot.Height * tick / rateDivisions;
             drawing.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
 
             var rate = RateLabel(rateStep * tick);
@@ -51,9 +47,9 @@ internal sealed class DiskSpeedChart : FrameworkElement
             drawing.DrawText(left, new Point(plot.Left - left.Width - 6, y - left.Height / 2));
             drawing.DrawText(right, new Point(plot.Right + 6, y - right.Height / 2));
         }
-        for (var tick = 0; tick <= TimeDivisions; tick++)
+        for (var tick = 0; tick <= timeDivisions; tick++)
         {
-            var x = plot.Left + plot.Width * tick / TimeDivisions;
+            var x = plot.Left + plot.Width * tick / timeDivisions;
             drawing.DrawLine(grid, new Point(x, plot.Top), new Point(x, plot.Bottom));
             var time = Label(TimeLabel(timeStep * tick), muted);
             drawing.DrawText(time, new Point(x - time.Width / 2, plot.Bottom + 4));
@@ -65,6 +61,19 @@ internal sealed class DiskSpeedChart : FrameworkElement
         DrawSeries(drawing, Reads, plot, maximumTime, maximumRate, readPen);
         DrawSeries(drawing, Writes, plot, maximumTime, maximumRate, writePen);
         drawing.Pop();
+    }
+
+    internal (double Step, int Divisions) GetRateAxis() =>
+        FitAxis(Math.Max(Peak(Reads), Peak(Writes)) * 1.05, targetDivisions: 5, minimumStep: 1);
+
+    internal (double Step, int Divisions) GetTimeAxis() =>
+        FitAxis(Math.Max(Reads.Count == 0 ? 0 : Reads[^1].Seconds,
+            Writes.Count == 0 ? 0 : Writes[^1].Seconds), targetDivisions: 6, minimumStep: 0.01);
+
+    private static (double Step, int Divisions) FitAxis(double extent, int targetDivisions, double minimumStep)
+    {
+        var step = NiceStep(extent / targetDivisions, minimumStep);
+        return (step, Math.Max(1, (int)Math.Ceiling(extent / step)));
     }
 
     private static void DrawSeries(DrawingContext drawing, List<DiskTestSample> samples, Rect plot,
