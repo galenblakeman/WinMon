@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Optional performance log](PERFORMANCE-LOG.md) proposes bounded desktop recordings of sampling cadence, dispatcher delay, history updates and dashboard work.
+
 - [Keyboard shortcuts dialog](KEYBOARD-SHORTCUTS.md) covers the Help menu reference and the contexts where each shortcut works.
 
 - [Standalone stress test](STRESS-TEST.md) covers CPU and GPU workloads, telemetry, theming and worker lifetime.
@@ -229,6 +231,7 @@ These records describe the individual feature increments and their validation at
 - [Copper and Gunmetal palettes](COPPER-GUNMETAL-PALETTES.md), which add palettes made for the two metal themes
 - [Theme palette pairing](THEME-PALETTE-PAIRING.md), which pairs every appearance with a palette and follows it until the user picks their own
 - [Custom chart palette](CUSTOM-CHART-PALETTE.md), which adds seven editable monitoring colors with automatic contrast adjustment
+- [Named chart palettes](NAMED-CHART-PALETTES.md) proposes a custom palette library and portable import and export.
 - [Store sign-in startup](STORE-STARTUP.md), which starts the Store build at sign-in through its MSIX startup task
 - [Startup view and network interface settings](STARTUP-VIEW-AND-NETWORK-INTERFACE.md), which add fixed startup view choices and a persistent adapter choice
 - [Automatic capture button label](AUTO-CAPTURE-BUTTON.md), which shortens the chart toolbar status while keeping its full accessible description
