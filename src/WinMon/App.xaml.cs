@@ -6,6 +6,7 @@ using MonCore.Windows.Diagnostics;
 using MonCore.Windows.Monitoring;
 using WinMon.Controls;
 using WinMon.Diagnostics;
+using WinMon.DiskSpeed;
 using WinMon.MemorySpeedTest;
 using WinMon.Monitoring;
 using WinMon.Preferences;
@@ -159,15 +160,25 @@ public partial class App
             return;
         }
 
-        if (e.Args is ["--network-speed-smoke-output" or "--memory-speed-smoke-output", var speedOutput])
+        if (e.Args is ["--network-speed-smoke-output" or "--memory-speed-smoke-output" or "--disk-speed-smoke-output", var speedOutput])
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             base.OnStartup(e);
             var output = Path.GetFullPath(speedOutput);
             try
             {
-                if (e.Args[0] == "--memory-speed-smoke-output") await MemorySpeedTestWindow.RunSmokeAsync(output);
-                else await SpeedTestWindow.RunSmokeAsync(output);
+                switch (e.Args[0])
+                {
+                    case "--memory-speed-smoke-output":
+                        await MemorySpeedTestWindow.RunSmokeAsync(output);
+                        break;
+                    case "--disk-speed-smoke-output":
+                        await DiskSpeedTestWindow.RunSmokeAsync(output);
+                        break;
+                    default:
+                        await SpeedTestWindow.RunSmokeAsync(output);
+                        break;
+                }
                 Shutdown();
             }
             catch (Exception ex)
@@ -240,6 +251,28 @@ public partial class App
             _activation = InstanceActivation.Listen(() => Dispatcher.BeginInvoke(restore), activation);
             speedTest.Closed += (_, _) => Shutdown();
             speedTest.Show();
+            return;
+        }
+
+        if (e.Args is [DiskSpeedTestWindow.Argument])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _instance = new Mutex(true, DiskSpeedTestWindow.InstanceMutex, out _ownsInstance);
+            if (!_ownsInstance)
+            {
+                await Task.Run(() => InstanceActivation.SignalRunningInstance(DiskSpeedTestWindow.ActivationEvent));
+                Shutdown();
+                return;
+            }
+
+            base.OnStartup(e);
+            ApplicationTheme.Apply(preferences);
+            var diskSpeedTest = new DiskSpeedTestWindow(preferences);
+            MainWindow = diskSpeedTest;
+            _activation = InstanceActivation.Listen(() => diskSpeedTest.Dispatcher.BeginInvoke(diskSpeedTest.Restore),
+                DiskSpeedTestWindow.ActivationEvent);
+            diskSpeedTest.Closed += (_, _) => Shutdown();
+            diskSpeedTest.Show();
             return;
         }
 

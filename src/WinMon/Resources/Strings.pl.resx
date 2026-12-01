@@ -2500,4 +2500,29 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
   <data name="MemoryTestLowMemory" xml:space="preserve"><value>Zwolnij pamięć i uruchom test ponownie.</value></data>
   <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon nie mógł otworzyć testu szybkości pamięci.</value></data>
+  <data name="DiskTestTitle" xml:space="preserve"><value>Test szybkości dysku</value></data>
+  <data name="DiskTestMenu" xml:space="preserve"><value>Test szybkości dysku…</value></data>
+  <data name="DiskTestDrive" xml:space="preserve"><value>Dysk</value></data>
+  <data name="DiskTestFileSize" xml:space="preserve"><value>Rozmiar pliku testowego</value></data>
+  <data name="DiskTestTemporaryFile" xml:space="preserve"><value>Używa tymczasowego pliku testowego na wybranym dysku.</value></data>
+  <data name="DiskTestSequentialRead" xml:space="preserve"><value>Odczyt sekwencyjny</value></data>
+  <data name="DiskTestSequentialWrite" xml:space="preserve"><value>Zapis sekwencyjny</value></data>
+  <data name="DiskTestChartTitle" xml:space="preserve"><value>Przepustowość w czasie</value></data>
+  <data name="DiskTestReadAxis" xml:space="preserve"><value>Odczyt (MB/s)</value></data>
+  <data name="DiskTestWriteAxis" xml:space="preserve"><value>Zapis (MB/s)</value></data>
+  <data name="DiskTestElapsed" xml:space="preserve"><value>Czas od rozpoczęcia fazy</value></data>
+  <data name="DiskTestCopyResults" xml:space="preserve"><value>Kopiuj wyniki</value></data>
+  <data name="DiskTestFindingDrives" xml:space="preserve"><value>Wyszukiwanie dysków lokalnych…</value></data>
+  <data name="DiskTestInsufficientSpace" xml:space="preserve"><value>Wybrany rozmiar pliku przekracza ilość wolnego miejsca na dysku.</value></data>
+  <data name="DiskTestDriveUnavailable" xml:space="preserve"><value>Wybrany dysk jest niedostępny.</value></data>
+  <data name="DiskTestNoDrives" xml:space="preserve"><value>Nie znaleziono dostępnych dysków lokalnych.</value></data>
+  <data name="DiskTestWriting" xml:space="preserve"><value>Zapisywanie pliku testowego…</value></data>
+  <data name="DiskTestReading" xml:space="preserve"><value>Odczytywanie pliku testowego…</value></data>
+  <data name="DiskTestComplete" xml:space="preserve"><value>Test zakończony · Usunięto plik tymczasowy</value></data>
+  <data name="DiskTestFailed" xml:space="preserve"><value>Test nie powiódł się. Sprawdź uprawnienia do zapisu i wolne miejsce na dysku.</value></data>
+  <data name="DiskTestCopied" xml:space="preserve"><value>Skopiowano wyniki</value></data>
+  <data name="DiskTestCopyFailed" xml:space="preserve"><value>Nie można skopiować wyników.</value></data>
+  <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Nie można otworzyć testu szybkości dysku.</value></data>
+  <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
+  <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
 </root>

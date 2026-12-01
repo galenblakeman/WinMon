@@ -2512,4 +2512,29 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
   <data name="MemoryTestLowMemory" xml:space="preserve"><value>Geben Sie Arbeitsspeicher frei und starten Sie den Test erneut.</value></data>
   <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon konnte den Speichergeschwindigkeitstest nicht öffnen.</value></data>
+  <data name="DiskTestTitle" xml:space="preserve"><value>Datenträger-Geschwindigkeitstest</value></data>
+  <data name="DiskTestMenu" xml:space="preserve"><value>Datenträger-Geschwindigkeitstest…</value></data>
+  <data name="DiskTestDrive" xml:space="preserve"><value>Laufwerk</value></data>
+  <data name="DiskTestFileSize" xml:space="preserve"><value>Testdateigröße</value></data>
+  <data name="DiskTestTemporaryFile" xml:space="preserve"><value>Verwendet eine temporäre Testdatei auf dem ausgewählten Laufwerk.</value></data>
+  <data name="DiskTestSequentialRead" xml:space="preserve"><value>Sequenzielles Lesen</value></data>
+  <data name="DiskTestSequentialWrite" xml:space="preserve"><value>Sequenzielles Schreiben</value></data>
+  <data name="DiskTestChartTitle" xml:space="preserve"><value>Durchsatz im Zeitverlauf</value></data>
+  <data name="DiskTestReadAxis" xml:space="preserve"><value>Lesen (MB/s)</value></data>
+  <data name="DiskTestWriteAxis" xml:space="preserve"><value>Schreiben (MB/s)</value></data>
+  <data name="DiskTestElapsed" xml:space="preserve"><value>Zeit seit Phasenbeginn</value></data>
+  <data name="DiskTestCopyResults" xml:space="preserve"><value>Ergebnisse kopieren</value></data>
+  <data name="DiskTestFindingDrives" xml:space="preserve"><value>Lokale Laufwerke werden gesucht…</value></data>
+  <data name="DiskTestInsufficientSpace" xml:space="preserve"><value>Die ausgewählte Dateigröße überschreitet den freien Speicherplatz.</value></data>
+  <data name="DiskTestDriveUnavailable" xml:space="preserve"><value>Das ausgewählte Laufwerk ist nicht verfügbar.</value></data>
+  <data name="DiskTestNoDrives" xml:space="preserve"><value>Keine betriebsbereiten lokalen Laufwerke gefunden.</value></data>
+  <data name="DiskTestWriting" xml:space="preserve"><value>Testdatei wird geschrieben…</value></data>
+  <data name="DiskTestReading" xml:space="preserve"><value>Testdatei wird gelesen…</value></data>
+  <data name="DiskTestComplete" xml:space="preserve"><value>Test abgeschlossen · Temporäre Datei entfernt</value></data>
+  <data name="DiskTestFailed" xml:space="preserve"><value>Der Test ist fehlgeschlagen. Prüfen Sie Schreibzugriff und freien Speicherplatz.</value></data>
+  <data name="DiskTestCopied" xml:space="preserve"><value>Ergebnisse kopiert</value></data>
+  <data name="DiskTestCopyFailed" xml:space="preserve"><value>Ergebnisse konnten nicht kopiert werden.</value></data>
+  <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Der Datenträger-Geschwindigkeitstest konnte nicht geöffnet werden.</value></data>
+  <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
+  <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
 </root>

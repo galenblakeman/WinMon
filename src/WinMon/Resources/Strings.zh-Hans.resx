@@ -2500,4 +2500,29 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
   <data name="MemoryTestLowMemory" xml:space="preserve"><value>请释放内存后重试。</value></data>
   <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon 无法打开内存速度测试。</value></data>
+  <data name="DiskTestTitle" xml:space="preserve"><value>磁盘速度测试</value></data>
+  <data name="DiskTestMenu" xml:space="preserve"><value>磁盘速度测试…</value></data>
+  <data name="DiskTestDrive" xml:space="preserve"><value>驱动器</value></data>
+  <data name="DiskTestFileSize" xml:space="preserve"><value>测试文件大小</value></data>
+  <data name="DiskTestTemporaryFile" xml:space="preserve"><value>在所选驱动器上使用临时测试文件。</value></data>
+  <data name="DiskTestSequentialRead" xml:space="preserve"><value>顺序读取</value></data>
+  <data name="DiskTestSequentialWrite" xml:space="preserve"><value>顺序写入</value></data>
+  <data name="DiskTestChartTitle" xml:space="preserve"><value>随时间变化的传输速率</value></data>
+  <data name="DiskTestReadAxis" xml:space="preserve"><value>读取 (MB/s)</value></data>
+  <data name="DiskTestWriteAxis" xml:space="preserve"><value>写入 (MB/s)</value></data>
+  <data name="DiskTestElapsed" xml:space="preserve"><value>从各阶段开始计时</value></data>
+  <data name="DiskTestCopyResults" xml:space="preserve"><value>复制结果</value></data>
+  <data name="DiskTestFindingDrives" xml:space="preserve"><value>正在查找本地驱动器…</value></data>
+  <data name="DiskTestInsufficientSpace" xml:space="preserve"><value>所选文件大小超过此驱动器的可用空间。</value></data>
+  <data name="DiskTestDriveUnavailable" xml:space="preserve"><value>所选驱动器不可用。</value></data>
+  <data name="DiskTestNoDrives" xml:space="preserve"><value>未找到可用的本地驱动器。</value></data>
+  <data name="DiskTestWriting" xml:space="preserve"><value>正在写入测试文件…</value></data>
+  <data name="DiskTestReading" xml:space="preserve"><value>正在读取测试文件…</value></data>
+  <data name="DiskTestComplete" xml:space="preserve"><value>测试完成 · 临时文件已删除</value></data>
+  <data name="DiskTestFailed" xml:space="preserve"><value>测试失败。请检查驱动器是否可写且有足够的可用空间。</value></data>
+  <data name="DiskTestCopied" xml:space="preserve"><value>已复制结果</value></data>
+  <data name="DiskTestCopyFailed" xml:space="preserve"><value>无法复制结果。</value></data>
+  <data name="DiskTestLaunchFailed" xml:space="preserve"><value>无法打开磁盘速度测试。</value></data>
+  <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
+  <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} 秒</value></data>
 </root>

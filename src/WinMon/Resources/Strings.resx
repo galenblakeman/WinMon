@@ -2537,4 +2537,29 @@ Restoring throttling also failed: {1}</value></data>
   <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
   <data name="MemoryTestLowMemory" xml:space="preserve"><value>Free up memory and try the test again.</value></data>
   <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon could not open Memory Speed Test.</value></data>
+  <data name="DiskTestTitle" xml:space="preserve"><value>Disk Speed Test</value></data>
+  <data name="DiskTestMenu" xml:space="preserve"><value>Disk Speed Test…</value></data>
+  <data name="DiskTestDrive" xml:space="preserve"><value>Drive</value></data>
+  <data name="DiskTestFileSize" xml:space="preserve"><value>Test file size</value></data>
+  <data name="DiskTestTemporaryFile" xml:space="preserve"><value>Uses a temporary test file on the selected drive.</value></data>
+  <data name="DiskTestSequentialRead" xml:space="preserve"><value>Sequential read</value></data>
+  <data name="DiskTestSequentialWrite" xml:space="preserve"><value>Sequential write</value></data>
+  <data name="DiskTestChartTitle" xml:space="preserve"><value>Throughput over time</value></data>
+  <data name="DiskTestReadAxis" xml:space="preserve"><value>Read (MB/s)</value></data>
+  <data name="DiskTestWriteAxis" xml:space="preserve"><value>Write (MB/s)</value></data>
+  <data name="DiskTestElapsed" xml:space="preserve"><value>Elapsed time from phase start</value></data>
+  <data name="DiskTestCopyResults" xml:space="preserve"><value>Copy results</value></data>
+  <data name="DiskTestFindingDrives" xml:space="preserve"><value>Finding local drives…</value></data>
+  <data name="DiskTestInsufficientSpace" xml:space="preserve"><value>The selected file size exceeds the free space on this drive.</value></data>
+  <data name="DiskTestDriveUnavailable" xml:space="preserve"><value>The selected drive is unavailable.</value></data>
+  <data name="DiskTestNoDrives" xml:space="preserve"><value>No ready local drives were found.</value></data>
+  <data name="DiskTestWriting" xml:space="preserve"><value>Writing test file…</value></data>
+  <data name="DiskTestReading" xml:space="preserve"><value>Reading test file…</value></data>
+  <data name="DiskTestComplete" xml:space="preserve"><value>Test complete · Temporary file removed</value></data>
+  <data name="DiskTestFailed" xml:space="preserve"><value>The test failed. Check that the drive is writable and has enough free space.</value></data>
+  <data name="DiskTestCopied" xml:space="preserve"><value>Results copied</value></data>
+  <data name="DiskTestCopyFailed" xml:space="preserve"><value>Could not copy results.</value></data>
+  <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Could not open Disk Speed Test.</value></data>
+  <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
+  <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
 </root>

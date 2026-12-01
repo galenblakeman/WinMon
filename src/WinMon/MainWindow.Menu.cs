@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using WinMon.Controls;
+using WinMon.DiskSpeed;
 using WinMon.MemorySpeedTest;
 using WinMon.Shortcuts;
 using WinMon.SpeedTest;
@@ -64,6 +65,9 @@ public partial class MainWindow
 
     private void OnMemorySpeedTest(object sender, RoutedEventArgs e) =>
         LaunchTool(MemorySpeedTestWindow.Argument, Strings.MemoryTestLaunchFailed, Strings.MemoryTestTitle);
+
+    private void OnDiskSpeedTest(object sender, RoutedEventArgs e) =>
+        LaunchTool(DiskSpeedTestWindow.Argument, Strings.DiskTestLaunchFailed, Strings.DiskTestTitle);
 
     private void LaunchTool(string argument, string failureMessage, string title)
     {

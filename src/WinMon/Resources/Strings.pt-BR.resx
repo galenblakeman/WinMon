@@ -2500,4 +2500,29 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
   <data name="MemoryTestLowMemory" xml:space="preserve"><value>Libere memória e execute o teste novamente.</value></data>
   <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>O WinMon não conseguiu abrir o teste de velocidade da memória.</value></data>
+  <data name="DiskTestTitle" xml:space="preserve"><value>Teste de velocidade do disco</value></data>
+  <data name="DiskTestMenu" xml:space="preserve"><value>Teste de velocidade do disco…</value></data>
+  <data name="DiskTestDrive" xml:space="preserve"><value>Unidade</value></data>
+  <data name="DiskTestFileSize" xml:space="preserve"><value>Tamanho do arquivo de teste</value></data>
+  <data name="DiskTestTemporaryFile" xml:space="preserve"><value>Usa um arquivo de teste temporário na unidade selecionada.</value></data>
+  <data name="DiskTestSequentialRead" xml:space="preserve"><value>Leitura sequencial</value></data>
+  <data name="DiskTestSequentialWrite" xml:space="preserve"><value>Gravação sequencial</value></data>
+  <data name="DiskTestChartTitle" xml:space="preserve"><value>Taxa de transferência ao longo do tempo</value></data>
+  <data name="DiskTestReadAxis" xml:space="preserve"><value>Leitura (MB/s)</value></data>
+  <data name="DiskTestWriteAxis" xml:space="preserve"><value>Gravação (MB/s)</value></data>
+  <data name="DiskTestElapsed" xml:space="preserve"><value>Tempo desde o início da etapa</value></data>
+  <data name="DiskTestCopyResults" xml:space="preserve"><value>Copiar resultados</value></data>
+  <data name="DiskTestFindingDrives" xml:space="preserve"><value>Buscando unidades locais…</value></data>
+  <data name="DiskTestInsufficientSpace" xml:space="preserve"><value>O tamanho selecionado excede o espaço livre na unidade.</value></data>
+  <data name="DiskTestDriveUnavailable" xml:space="preserve"><value>A unidade selecionada não está disponível.</value></data>
+  <data name="DiskTestNoDrives" xml:space="preserve"><value>Nenhuma unidade local disponível foi encontrada.</value></data>
+  <data name="DiskTestWriting" xml:space="preserve"><value>Gravando o arquivo de teste…</value></data>
+  <data name="DiskTestReading" xml:space="preserve"><value>Lendo o arquivo de teste…</value></data>
+  <data name="DiskTestComplete" xml:space="preserve"><value>Teste concluído · Arquivo temporário removido</value></data>
+  <data name="DiskTestFailed" xml:space="preserve"><value>O teste falhou. Verifique se a unidade permite gravação e tem espaço livre suficiente.</value></data>
+  <data name="DiskTestCopied" xml:space="preserve"><value>Resultados copiados</value></data>
+  <data name="DiskTestCopyFailed" xml:space="preserve"><value>Não foi possível copiar os resultados.</value></data>
+  <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Não foi possível abrir o teste de velocidade do disco.</value></data>
+  <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
+  <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
 </root>
