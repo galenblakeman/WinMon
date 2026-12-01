@@ -433,6 +433,14 @@ Choose **Help → WinMon Guide** in Full view or press **F1** in either view. St
 
 **Open History** closes the Guide and opens the History window. Actions such as **Show Processes**, **Show chart controls** and **Show Export** point out the named control in the dashboard. Reopening the Guide during the same session restores the selected topic and its scroll position.
 
+## Network Speed Test
+
+Open **Tools → Network Speed Test…** from the full window or run **WinMon.exe --network-speed-test**. The tester uses its own window and can keep running if you close the monitor. Closing the tester ends the current run.
+
+Approve M-Lab's data collection in the window, then select **Start test**. The test selects a nearby M-Lab server, measures single-stream download and upload in that order. The chart overlays both phases from their own start times, with download in Mbps on the left axis and upload in Mbps on the right. **TCP latency** is the minimum round-trip time reported by that server during the test. The result shows the server and the amount of test data transferred. **Stop test** cancels an active run. **Run again** clears the previous result and starts a fresh test.
+
+The result reflects the Windows route to that server, which may go through a VPN. M-Lab publicly publishes test data, including your public IP address. [M-Lab privacy policy](https://www.measurementlab.net/privacy/) · [M-Lab acceptable use policy](https://www.measurementlab.net/aup/)
+
 ## Stress test
 
 Open **Tools → Stress Test…** in the full WinMon window or create a shortcut that runs `WinMon.exe --stress-test`. The window has its own taskbar entry. Closing the main monitor leaves the test running. Closing the stress-test window ends it.

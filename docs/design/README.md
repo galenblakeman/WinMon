@@ -4,6 +4,8 @@
 
 - [Standalone stress test](STRESS-TEST.md) covers CPU and GPU workloads, telemetry, theming and worker lifetime.
 
+- [Network Speed Test](NETWORK-SPEED-TEST.md) describes the standalone Internet throughput tool.
+
 - [CLI investigations and retained recordings](CLI-INVESTIGATIONS.md) covers headless incident capture, retained history and trends, and structured per-app traffic.
 
 - [Ranked process row layout](RANKED-PROCESS-ROW-LAYOUT.md) keeps the same visual and automation elements attached as rankings update.

@@ -9,6 +9,7 @@ using WinMon.Diagnostics;
 using WinMon.Monitoring;
 using WinMon.Preferences;
 using WinMon.Shortcuts;
+using WinMon.SpeedTest;
 using WinMon.Stress;
 using WinMon.Updates;
 
@@ -157,6 +158,25 @@ public partial class App
             return;
         }
 
+        if (e.Args is ["--network-speed-smoke-output", var speedOutput])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            base.OnStartup(e);
+            var output = Path.GetFullPath(speedOutput);
+            try
+            {
+                await SpeedTestWindow.RunSmokeAsync(output);
+                Shutdown();
+            }
+            catch (Exception ex)
+            {
+                Directory.CreateDirectory(output);
+                await File.WriteAllTextAsync(Path.Combine(output, "failure.txt"), ex.ToString());
+                Shutdown(1);
+            }
+            return;
+        }
+
         // Read once before any localized windows are created.
         var preferenceStore = new PreferenceStore();
         var preferences = await preferenceStore.LoadAsync();
@@ -181,6 +201,28 @@ public partial class App
                 StressTestWindow.ActivationEvent);
             stress.Closed += (_, _) => Shutdown();
             stress.Show();
+            return;
+        }
+
+        if (e.Args is [SpeedTestWindow.Argument])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _instance = new Mutex(true, SpeedTestWindow.InstanceMutex, out _ownsInstance);
+            if (!_ownsInstance)
+            {
+                await Task.Run(() => InstanceActivation.SignalRunningInstance(SpeedTestWindow.ActivationEvent));
+                Shutdown();
+                return;
+            }
+
+            base.OnStartup(e);
+            ApplicationTheme.Apply(preferences);
+            var speedTest = new SpeedTestWindow(preferences);
+            MainWindow = speedTest;
+            _activation = InstanceActivation.Listen(() => speedTest.Dispatcher.BeginInvoke(speedTest.Restore),
+                SpeedTestWindow.ActivationEvent);
+            speedTest.Closed += (_, _) => Shutdown();
+            speedTest.Show();
             return;
         }
 

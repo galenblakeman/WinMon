@@ -2438,4 +2438,33 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 次崩溃 · 最新: {0}</value></data>
   <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>1 个进程需要管理员权限</value></data>
   <data name="MemoryModule" xml:space="preserve"><value>1 个内存模块</value></data>
+  <data name="SpeedTestMenu" xml:space="preserve"><value>网络速度测试…</value></data>
+  <data name="SpeedTestTitle" xml:space="preserve"><value>网络速度测试</value></data>
+  <data name="SpeedTestServer" xml:space="preserve"><value>服务器</value></data>
+  <data name="SpeedTestAutomatic" xml:space="preserve"><value>自动 (M-Lab)</value></data>
+  <data name="SpeedTestServerUsed" xml:space="preserve"><value>测试服务器</value></data>
+  <data name="SpeedTestConsent" xml:space="preserve"><value>我同意 M-Lab 收集并公开我的公网 IP 地址和测试结果。</value></data>
+  <data name="SpeedTestPrivacy" xml:space="preserve"><value>M-Lab 隐私政策</value></data>
+  <data name="SpeedTestTerms" xml:space="preserve"><value>M-Lab 可接受使用政策</value></data>
+  <data name="SpeedTestDownload" xml:space="preserve"><value>下载</value></data>
+  <data name="SpeedTestUpload" xml:space="preserve"><value>上传</value></data>
+  <data name="SpeedTestLatency" xml:space="preserve"><value>TCP 延迟</value></data>
+  <data name="SpeedTestLatencyHelp" xml:space="preserve"><value>测试期间服务器报告的最短 TCP 往返时间。</value></data>
+  <data name="SpeedTestChart" xml:space="preserve"><value>吞吐量随时间的变化</value></data>
+  <data name="SpeedTestChartEmpty" xml:space="preserve"><value>开始测试后将显示吞吐量。</value></data>
+  <data name="SpeedTestElapsed" xml:space="preserve"><value>已用时间</value></data>
+  <data name="SpeedTestMbps" xml:space="preserve"><value>Mbps</value></data>
+  <data name="SpeedTestSeconds" xml:space="preserve"><value>{0:0.#} 秒</value></data>
+  <data name="SpeedTestRate" xml:space="preserve"><value>{0} Mbps</value></data>
+  <data name="SpeedTestLatencyReading" xml:space="preserve"><value>{0} 毫秒</value></data>
+  <data name="SpeedTestReady" xml:space="preserve"><value>可以开始测试</value></data>
+  <data name="SpeedTestFinding" xml:space="preserve"><value>正在查找测试服务器…</value></data>
+  <data name="SpeedTestDownloading" xml:space="preserve"><value>正在测试下载速度…</value></data>
+  <data name="SpeedTestUploading" xml:space="preserve"><value>正在测试上传速度…</value></data>
+  <data name="SpeedTestComplete" xml:space="preserve"><value>测试完成 · 已传输 {0:N1} MB</value></data>
+  <data name="SpeedTestNoServer" xml:space="preserve"><value>没有可用的 M-Lab 测试服务器。请稍后重试。</value></data>
+  <data name="SpeedTestFailed" xml:space="preserve"><value>未能完成速度测试。请检查网络连接并重试。</value></data>
+  <data name="SpeedTestRunAgain" xml:space="preserve"><value>重新测试</value></data>
+  <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon 无法打开网络速度测试。</value></data>
+  <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon 无法打开 M-Lab 政策页面。</value></data>
 </root>

@@ -2438,4 +2438,33 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 falha · Mais recente: {0}</value></data>
   <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>1 processo precisa de acesso de administrador</value></data>
   <data name="MemoryModule" xml:space="preserve"><value>1 módulo de memória</value></data>
+  <data name="SpeedTestMenu" xml:space="preserve"><value>Teste de velocidade da rede…</value></data>
+  <data name="SpeedTestTitle" xml:space="preserve"><value>Teste de velocidade da rede</value></data>
+  <data name="SpeedTestServer" xml:space="preserve"><value>Servidor</value></data>
+  <data name="SpeedTestAutomatic" xml:space="preserve"><value>Automático (M-Lab)</value></data>
+  <data name="SpeedTestServerUsed" xml:space="preserve"><value>Servidor utilizado</value></data>
+  <data name="SpeedTestConsent" xml:space="preserve"><value>Concordo que a M-Lab colete e publique meu endereço IP público e os resultados do teste.</value></data>
+  <data name="SpeedTestPrivacy" xml:space="preserve"><value>Política de privacidade da M-Lab</value></data>
+  <data name="SpeedTestTerms" xml:space="preserve"><value>Política de uso aceitável da M-Lab</value></data>
+  <data name="SpeedTestDownload" xml:space="preserve"><value>Download</value></data>
+  <data name="SpeedTestUpload" xml:space="preserve"><value>Upload</value></data>
+  <data name="SpeedTestLatency" xml:space="preserve"><value>Latência TCP</value></data>
+  <data name="SpeedTestLatencyHelp" xml:space="preserve"><value>Menor tempo de ida e volta do TCP informado pelo servidor durante o teste.</value></data>
+  <data name="SpeedTestChart" xml:space="preserve"><value>Taxa de transferência ao longo do tempo</value></data>
+  <data name="SpeedTestChartEmpty" xml:space="preserve"><value>A taxa de transferência aparece quando o teste começa.</value></data>
+  <data name="SpeedTestElapsed" xml:space="preserve"><value>Tempo decorrido</value></data>
+  <data name="SpeedTestMbps" xml:space="preserve"><value>Mbps</value></data>
+  <data name="SpeedTestSeconds" xml:space="preserve"><value>{0:0.#} s</value></data>
+  <data name="SpeedTestRate" xml:space="preserve"><value>{0} Mbps</value></data>
+  <data name="SpeedTestLatencyReading" xml:space="preserve"><value>{0} ms</value></data>
+  <data name="SpeedTestReady" xml:space="preserve"><value>Pronto para testar</value></data>
+  <data name="SpeedTestFinding" xml:space="preserve"><value>Procurando um servidor de teste…</value></data>
+  <data name="SpeedTestDownloading" xml:space="preserve"><value>Testando download…</value></data>
+  <data name="SpeedTestUploading" xml:space="preserve"><value>Testando upload…</value></data>
+  <data name="SpeedTestComplete" xml:space="preserve"><value>Teste concluído · {0:N1} MB transferidos</value></data>
+  <data name="SpeedTestNoServer" xml:space="preserve"><value>Nenhum servidor de teste da M-Lab está disponível. Tente novamente mais tarde.</value></data>
+  <data name="SpeedTestFailed" xml:space="preserve"><value>Não foi possível concluir o teste de velocidade. Verifique a conexão e tente novamente.</value></data>
+  <data name="SpeedTestRunAgain" xml:space="preserve"><value>Testar novamente</value></data>
+  <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>O WinMon não conseguiu abrir o teste de velocidade da rede.</value></data>
+  <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>O WinMon não conseguiu abrir a página da política da M-Lab.</value></data>
 </root>

@@ -2438,4 +2438,33 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 件のクラッシュ · 最新: {0}</value></data>
   <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>1 個のプロセスに管理者権限が必要</value></data>
   <data name="MemoryModule" xml:space="preserve"><value>メモリモジュール数: 1</value></data>
+  <data name="SpeedTestMenu" xml:space="preserve"><value>ネットワーク速度テスト…</value></data>
+  <data name="SpeedTestTitle" xml:space="preserve"><value>ネットワーク速度テスト</value></data>
+  <data name="SpeedTestServer" xml:space="preserve"><value>サーバー</value></data>
+  <data name="SpeedTestAutomatic" xml:space="preserve"><value>自動 (M-Lab)</value></data>
+  <data name="SpeedTestServerUsed" xml:space="preserve"><value>使用したサーバー</value></data>
+  <data name="SpeedTestConsent" xml:space="preserve"><value>M-Lab が公開 IP アドレスとテスト結果を収集および公開することに同意します。</value></data>
+  <data name="SpeedTestPrivacy" xml:space="preserve"><value>M-Lab プライバシーポリシー</value></data>
+  <data name="SpeedTestTerms" xml:space="preserve"><value>M-Lab 利用規定</value></data>
+  <data name="SpeedTestDownload" xml:space="preserve"><value>ダウンロード</value></data>
+  <data name="SpeedTestUpload" xml:space="preserve"><value>アップロード</value></data>
+  <data name="SpeedTestLatency" xml:space="preserve"><value>TCP 遅延</value></data>
+  <data name="SpeedTestLatencyHelp" xml:space="preserve"><value>テスト中にサーバーが報告した TCP 往復時間の最小値です。</value></data>
+  <data name="SpeedTestChart" xml:space="preserve"><value>スループットの推移</value></data>
+  <data name="SpeedTestChartEmpty" xml:space="preserve"><value>テストを始めるとスループットが表示されます。</value></data>
+  <data name="SpeedTestElapsed" xml:space="preserve"><value>経過時間</value></data>
+  <data name="SpeedTestMbps" xml:space="preserve"><value>Mbps</value></data>
+  <data name="SpeedTestSeconds" xml:space="preserve"><value>{0:0.#} 秒</value></data>
+  <data name="SpeedTestRate" xml:space="preserve"><value>{0} Mbps</value></data>
+  <data name="SpeedTestLatencyReading" xml:space="preserve"><value>{0} ms</value></data>
+  <data name="SpeedTestReady" xml:space="preserve"><value>テストの準備完了</value></data>
+  <data name="SpeedTestFinding" xml:space="preserve"><value>テストサーバーを検索しています…</value></data>
+  <data name="SpeedTestDownloading" xml:space="preserve"><value>ダウンロードを測定しています…</value></data>
+  <data name="SpeedTestUploading" xml:space="preserve"><value>アップロードを測定しています…</value></data>
+  <data name="SpeedTestComplete" xml:space="preserve"><value>テスト完了 · {0:N1} MB を転送しました</value></data>
+  <data name="SpeedTestNoServer" xml:space="preserve"><value>利用可能な M-Lab テストサーバーがありません。後でもう一度お試しください。</value></data>
+  <data name="SpeedTestFailed" xml:space="preserve"><value>速度テストを完了できませんでした。接続を確認して、もう一度お試しください。</value></data>
+  <data name="SpeedTestRunAgain" xml:space="preserve"><value>再テスト</value></data>
+  <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon はネットワーク速度テストを開けませんでした。</value></data>
+  <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon は M-Lab のポリシーページを開けませんでした。</value></data>
 </root>

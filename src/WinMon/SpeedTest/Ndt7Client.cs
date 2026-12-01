@@ -1,0 +1,229 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Http;
+using System.Net.WebSockets;
+using System.Text.Json;
+
+namespace WinMon.SpeedTest;
+
+internal enum SpeedTestPhase { FindingServer, Download, Upload }
+
+internal readonly record struct SpeedTestPoint(double Seconds, double Mbps, SpeedTestPhase Phase);
+internal sealed record SpeedTestUpdate(SpeedTestPhase Phase, string? Server = null,
+    SpeedTestPoint? Point = null, double? Mbps = null);
+internal sealed record SpeedTestResult(double DownloadMbps, double UploadMbps, double? LatencyMs, long Bytes);
+
+internal static class Ndt7Client
+{
+    private const string LocateUrl = "https://locate.measurementlab.net/v2/nearest/ndt/ndt7";
+    private const string DownloadPath = "/ndt/v7/download";
+    private const string UploadPath = "/ndt/v7/upload";
+    private const string Subprotocol = "net.measurementlab.ndt.v7";
+    private static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(10);
+    private const int TransferTimeoutSeconds = 13;
+    private static string UserAgent => $"WinMon/{new Version(AppInfo.Version)}";
+
+    internal static async Task<SpeedTestResult> RunAsync(IProgress<SpeedTestUpdate> progress,
+        CancellationToken cancellationToken)
+    {
+        progress.Report(new(SpeedTestPhase.FindingServer));
+        var server = await LocateAsync(cancellationToken).ConfigureAwait(false);
+        progress.Report(new(SpeedTestPhase.Download, server.Download.Host));
+
+        var down = await TransferAsync(server.Download, SpeedTestPhase.Download, progress, cancellationToken)
+            .ConfigureAwait(false);
+        progress.Report(new(SpeedTestPhase.Download, Mbps: down.Counter.Mbps));
+
+        progress.Report(new(SpeedTestPhase.Upload));
+        var up = await TransferAsync(server.Upload, SpeedTestPhase.Upload, progress, cancellationToken)
+            .ConfigureAwait(false);
+        var latency = Math.Min(down.MinRttUs ?? long.MaxValue, up.MinRttUs ?? long.MaxValue);
+        return new SpeedTestResult(down.Counter.Mbps, up.Counter.Mbps,
+            latency == long.MaxValue ? null : latency / 1000d, down.Counter.Bytes + up.Counter.Bytes);
+    }
+
+    private static async Task<(Uri Download, Uri Upload)> LocateAsync(CancellationToken cancellationToken)
+    {
+        using var http = new HttpClient { Timeout = ConnectionTimeout };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        using var response = await http.GetAsync(LocateUrl, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NoContent)
+            throw new SpeedTestUnavailableException();
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false));
+        return ReadEndpoints(document.RootElement);
+    }
+
+    internal static (Uri Download, Uri Upload) ReadEndpoints(JsonElement root)
+    {
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("results", out var results) &&
+            results.ValueKind == JsonValueKind.Array)
+            foreach (var result in results.EnumerateArray())
+            {
+                if (result.ValueKind == JsonValueKind.Object && result.TryGetProperty("urls", out var urls) &&
+                    urls.ValueKind == JsonValueKind.Object &&
+                    ReadEndpoint(urls, DownloadPath) is { } download && ReadEndpoint(urls, UploadPath) is { } upload &&
+                    string.Equals(download.IdnHost, upload.IdnHost, StringComparison.OrdinalIgnoreCase) &&
+                    download.Port == upload.Port)
+                    return (download, upload);
+            }
+
+        throw new SpeedTestUnavailableException();
+    }
+
+    private static Uri? ReadEndpoint(JsonElement urls, string path)
+    {
+        if (urls.TryGetProperty("wss://" + path, out var value) && value.ValueKind == JsonValueKind.String &&
+            Uri.TryCreate(value.GetString(), UriKind.Absolute, out var uri) && uri.Scheme == "wss" &&
+            uri.AbsolutePath == path && uri.UserInfo.Length == 0 && uri.Fragment.Length == 0)
+            return uri;
+        return null;
+    }
+
+    private static async Task<TransferResult> TransferAsync(Uri endpoint, SpeedTestPhase phase,
+        IProgress<SpeedTestUpdate> progress, CancellationToken cancellationToken)
+    {
+        using var socket = new ClientWebSocket();
+        socket.Options.SetRequestHeader("User-Agent", UserAgent);
+        socket.Options.AddSubProtocol(Subprotocol);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(ConnectionTimeout);
+        await socket.ConnectAsync(endpoint, deadline.Token).ConfigureAwait(false);
+        if (socket.SubProtocol != Subprotocol) throw new InvalidDataException();
+        deadline.CancelAfter(TimeSpan.FromSeconds(TransferTimeoutSeconds));
+        return await ExchangeAsync(socket, phase, progress, deadline.Token).ConfigureAwait(false);
+    }
+
+    internal static async Task<TransferResult> ExchangeAsync(WebSocket socket, SpeedTestPhase phase,
+        IProgress<SpeedTestUpdate> progress, CancellationToken cancellationToken)
+    {
+        var clock = Stopwatch.StartNew();
+        var reading = ReceiveAsync(socket, phase, clock, progress, cancellationToken);
+        var writing = phase == SpeedTestPhase.Upload ? SendAsync(socket, clock, cancellationToken) : Task.CompletedTask;
+        var first = await Task.WhenAny(reading, writing).ConfigureAwait(false);
+        if (first.IsFaulted || first.IsCanceled) socket.Abort();
+        await Task.WhenAll(reading, writing).ConfigureAwait(false);
+
+        if (socket.CloseStatus != WebSocketCloseStatus.NormalClosure)
+            throw new InvalidDataException();
+        if (phase == SpeedTestPhase.Download && socket.State == WebSocketState.CloseReceived)
+            await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, cancellationToken).ConfigureAwait(false);
+        var result = await reading.ConfigureAwait(false);
+        if (result.Counter.Bytes <= 0) throw new InvalidDataException();
+        return result;
+    }
+
+    private static async Task SendAsync(WebSocket socket, Stopwatch clock, CancellationToken token)
+    {
+        var payload = new byte[256 * 1024];
+        Random.Shared.NextBytes(payload);
+        try
+        {
+            var length = 8192;
+            while (socket.State == WebSocketState.Open && clock.Elapsed.TotalSeconds < 10)
+            {
+                await socket.SendAsync(payload.AsMemory(0, length), WebSocketMessageType.Binary, true, token)
+                    .ConfigureAwait(false);
+                if (length < payload.Length) length *= 2;
+            }
+        }
+        catch (Exception ex) when (socket.CloseStatus == WebSocketCloseStatus.NormalClosure &&
+                                   ex is WebSocketException or InvalidOperationException)
+        {
+            // The server can close between the state check and the next send.
+        }
+
+        if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+            await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, token).ConfigureAwait(false);
+    }
+
+    private static async Task<TransferResult> ReceiveAsync(WebSocket socket, SpeedTestPhase phase,
+        Stopwatch clock, IProgress<SpeedTestUpdate> progress, CancellationToken token)
+    {
+        var buffer = new byte[64 * 1024];
+        using var text = new MemoryStream();
+        var counter = default(TransferCounter);
+        var lastSample = counter;
+        long bytes = 0;
+        long? minRttUs = null;
+        var oversized = false;
+        while (true)
+        {
+            var message = await socket.ReceiveAsync(buffer.AsMemory(), token).ConfigureAwait(false);
+            if (message.MessageType == WebSocketMessageType.Close) break;
+            if (message.MessageType == WebSocketMessageType.Binary)
+            {
+                if (phase == SpeedTestPhase.Upload) throw new InvalidDataException();
+                bytes += message.Count;
+                counter = new(bytes, clock.Elapsed.TotalSeconds);
+            }
+            else
+            {
+                oversized |= text.Length + message.Count > buffer.Length;
+                if (!oversized) text.Write(buffer, 0, message.Count);
+                if (message.EndOfMessage)
+                {
+                    if (!oversized && text.Length > 0)
+                    {
+                        var measurement = ReadMeasurement(text.GetBuffer().AsMemory(0, (int)text.Length));
+                        if (measurement.MinRttUs is { } rtt) minRttUs = Math.Min(minRttUs ?? rtt, rtt);
+                        if (phase == SpeedTestPhase.Upload && measurement.Counter is { } upload &&
+                            upload.Seconds > counter.Seconds && upload.Bytes >= counter.Bytes)
+                            counter = upload;
+                    }
+                    oversized = false;
+                    text.SetLength(0);
+                }
+            }
+
+            if (counter.Seconds - lastSample.Seconds >= 0.25)
+                ReportSample();
+        }
+
+        if (counter.Seconds - lastSample.Seconds >= 0.05 || lastSample.Seconds == 0 && counter.Seconds > 0)
+            ReportSample();
+        return new TransferResult(counter, minRttUs);
+
+        void ReportSample()
+        {
+            var interval = new TransferCounter(counter.Bytes - lastSample.Bytes, counter.Seconds - lastSample.Seconds);
+            var point = new SpeedTestPoint(counter.Seconds, interval.Mbps, phase);
+            progress.Report(new(phase, Point: point, Mbps: counter.Mbps));
+            lastSample = counter;
+        }
+    }
+
+    internal static (TransferCounter? Counter, long? MinRttUs) ReadMeasurement(ReadOnlyMemory<byte> json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            var elapsed = ReadCounter(root, "AppInfo", "ElapsedTime");
+            var bytes = ReadCounter(root, "AppInfo", "NumBytes");
+            var latency = ReadCounter(root, "TCPInfo", "MinRTT");
+            return (elapsed is > 0 and <= TransferTimeoutSeconds * 1_000_000 && bytes is >= 0
+                ? new TransferCounter(bytes.GetValueOrDefault(), elapsed.GetValueOrDefault() / 1_000_000d) : null,
+                latency > 0 ? latency : null);
+        }
+        catch (JsonException)
+        {
+            return default;
+        }
+    }
+
+    private static long? ReadCounter(JsonElement root, string section, string name) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty(section, out var group) &&
+        group.ValueKind == JsonValueKind.Object && group.TryGetProperty(name, out var value) &&
+        value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) ? number : null;
+
+    internal readonly record struct TransferCounter(long Bytes, double Seconds)
+    {
+        internal double Mbps => Seconds > 0 ? Bytes * 8d / 1_000_000 / Seconds : 0;
+    }
+
+    internal readonly record struct TransferResult(TransferCounter Counter, long? MinRttUs);
+}
+
+internal sealed class SpeedTestUnavailableException : Exception;

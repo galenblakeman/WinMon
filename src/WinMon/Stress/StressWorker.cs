@@ -73,7 +73,7 @@ internal static class StressWorker
         }
     }
 
-    internal static ProcessStartInfo LaunchInfo(string argument)
+    private static ProcessStartInfo LaunchInfo(string argument)
     {
         var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
         start.ArgumentList.Add(argument);

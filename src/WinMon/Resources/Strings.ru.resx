@@ -2438,4 +2438,33 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 сбой · Последний: {0}</value></data>
   <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>Процессов с требованием прав администратора: 1</value></data>
   <data name="MemoryModule" xml:space="preserve"><value>Модулей памяти: 1</value></data>
+  <data name="SpeedTestMenu" xml:space="preserve"><value>Проверка скорости сети…</value></data>
+  <data name="SpeedTestTitle" xml:space="preserve"><value>Проверка скорости сети</value></data>
+  <data name="SpeedTestServer" xml:space="preserve"><value>Сервер</value></data>
+  <data name="SpeedTestAutomatic" xml:space="preserve"><value>Автоматически (M-Lab)</value></data>
+  <data name="SpeedTestServerUsed" xml:space="preserve"><value>Использованный сервер</value></data>
+  <data name="SpeedTestConsent" xml:space="preserve"><value>Я согласен на сбор и публикацию моего общедоступного IP-адреса и результатов проверки сервисом M-Lab.</value></data>
+  <data name="SpeedTestPrivacy" xml:space="preserve"><value>Политика конфиденциальности M-Lab</value></data>
+  <data name="SpeedTestTerms" xml:space="preserve"><value>Политика допустимого использования M-Lab</value></data>
+  <data name="SpeedTestDownload" xml:space="preserve"><value>Загрузка</value></data>
+  <data name="SpeedTestUpload" xml:space="preserve"><value>Отправка</value></data>
+  <data name="SpeedTestLatency" xml:space="preserve"><value>Задержка TCP</value></data>
+  <data name="SpeedTestLatencyHelp" xml:space="preserve"><value>Минимальное время обмена TCP, измеренное сервером во время проверки.</value></data>
+  <data name="SpeedTestChart" xml:space="preserve"><value>Скорость передачи во времени</value></data>
+  <data name="SpeedTestChartEmpty" xml:space="preserve"><value>Скорость передачи появится после запуска проверки.</value></data>
+  <data name="SpeedTestElapsed" xml:space="preserve"><value>Прошедшее время</value></data>
+  <data name="SpeedTestMbps" xml:space="preserve"><value>Мбит/с</value></data>
+  <data name="SpeedTestSeconds" xml:space="preserve"><value>{0:0.#} с</value></data>
+  <data name="SpeedTestRate" xml:space="preserve"><value>{0} Мбит/с</value></data>
+  <data name="SpeedTestLatencyReading" xml:space="preserve"><value>{0} мс</value></data>
+  <data name="SpeedTestReady" xml:space="preserve"><value>Всё готово к проверке</value></data>
+  <data name="SpeedTestFinding" xml:space="preserve"><value>Поиск сервера для проверки…</value></data>
+  <data name="SpeedTestDownloading" xml:space="preserve"><value>Проверка скорости загрузки…</value></data>
+  <data name="SpeedTestUploading" xml:space="preserve"><value>Проверка скорости отправки…</value></data>
+  <data name="SpeedTestComplete" xml:space="preserve"><value>Проверка завершена · передано {0:N1} МБ</value></data>
+  <data name="SpeedTestNoServer" xml:space="preserve"><value>Нет доступных серверов M-Lab для проверки. Повторите попытку позже.</value></data>
+  <data name="SpeedTestFailed" xml:space="preserve"><value>Не удалось завершить проверку скорости. Проверьте подключение и повторите попытку.</value></data>
+  <data name="SpeedTestRunAgain" xml:space="preserve"><value>Повторить проверку</value></data>
+  <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon не смог открыть окно проверки скорости сети.</value></data>
+  <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon не смог открыть страницу политики M-Lab.</value></data>
 </root>

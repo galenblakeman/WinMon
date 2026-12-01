@@ -5,7 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using WinMon.Controls;
 using WinMon.Shortcuts;
-using WinMon.Stress;
+using WinMon.SpeedTest;
 
 namespace WinMon;
 
@@ -55,17 +55,25 @@ public partial class MainWindow
         SetCompactView(false);
     }
 
-    private void OnStressTest(object sender, RoutedEventArgs e)
+    private void OnStressTest(object sender, RoutedEventArgs e) =>
+        LaunchTool("--stress-test", Strings.StressLaunchFailed, Strings.StressTitle);
+
+    private void OnNetworkSpeedTest(object sender, RoutedEventArgs e) =>
+        LaunchTool(SpeedTestWindow.Argument, Strings.SpeedTestLaunchFailed, Strings.SpeedTestTitle);
+
+    private void LaunchTool(string argument, string failureMessage, string title)
     {
         if (IsClosing) return;
         try
         {
-            using var process = Process.Start(StressWorker.LaunchInfo("--stress-test"));
+            var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+            start.ArgumentList.Add(argument);
+            using var process = Process.Start(start);
         }
         catch (Win32Exception ex)
         {
-            Trace.TraceWarning("Could not launch WinMon Stress Test: {0}", ex.Message);
-            MessageDialog.ShowNotice(this, Strings.StressLaunchFailed, Strings.StressTitle);
+            Trace.TraceWarning("Could not launch WinMon tool {0}: {1}", argument, ex.NativeErrorCode);
+            MessageDialog.ShowNotice(this, failureMessage, title);
         }
     }
 }
