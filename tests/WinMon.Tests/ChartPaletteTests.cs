@@ -262,16 +262,19 @@ public sealed class ChartPaletteTests
     [Test]
     public void PaletteSwatches_FollowSelectedFinish()
     {
-        var custom = ChartPalettes.Copy("Ocean", false) with { Temperature = "#B36528" };
+        var custom = new NamedChartPalette(Guid.NewGuid(), "Night",
+            ChartPalettes.Copy("Ocean", false) with { Temperature = "#B36528" });
         foreach (var theme in new[] { "Candy", "Gunmetal" })
         foreach (var name in ChartPalettes.Names.Append(ChartPalettes.Custom))
         {
-            var choice = new PaletteChoice(name);
+            var choice = name == ChartPalettes.Custom
+                ? new PaletteChoice(custom.Selection, custom)
+                : new PaletteChoice(name);
             var finish = ThemeFinishes.For(theme);
-            choice.UpdateTheme(finish.Light, finish, custom);
-            var strokes = ChartPalettes.ChartColorsForTheme(name, finish.Light, finish, custom);
+            choice.UpdateTheme(finish.Light, finish);
+            var strokes = ChartPalettes.ChartColorsForTheme(name, finish.Light, finish, custom.Colors);
             string[] expected = [strokes[0], strokes[1], strokes[2], strokes[5], strokes[3], strokes[4],
-                ChartPalettes.TemperatureOverlayColor(name, finish.Light, finish, custom)];
+                ChartPalettes.TemperatureOverlayColor(name, finish.Light, finish, custom.Colors)];
             Assert.That(choice.Colors, Is.EqualTo(expected), $"{name} / {theme}");
         }
     }

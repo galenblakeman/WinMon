@@ -136,8 +136,7 @@ internal static class ApplicationTheme
 
     private static void ApplyThemeAccents(Func<MonitorPreferences> currentPreferences, bool light, ThemeFinishes.Finish? finish)
     {
-        var palette = currentPreferences().ChartPalette;
-        var custom = currentPreferences().CustomPalette;
+        var (palette, custom) = NamedChartPalette.ForRendering(currentPreferences());
         var colors = ChartPalettes.ColorsForTheme(palette, light, finish, custom);
         var chartColors = ChartPalettes.ChartColorsForTheme(palette, light, finish, custom);
         var keys = new[]

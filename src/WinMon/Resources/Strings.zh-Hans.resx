@@ -2543,4 +2543,39 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>首次有流量的样本 {0} · 最后一次 {1} · 峰值 {2}，时间 {3}</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>未观测到流量</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>时间戳对应延迟采集的五秒速率样本。</value></data>
+  <data name="PaletteBuiltIn" xml:space="preserve"><value>内置配色</value></data>
+  <data name="PaletteNew" xml:space="preserve"><value>新建配色…</value></data>
+  <data name="PaletteNewTitle" xml:space="preserve"><value>新建配色</value></data>
+  <data name="PaletteEdit" xml:space="preserve"><value>编辑…</value></data>
+  <data name="PaletteEditTitle" xml:space="preserve"><value>编辑配色</value></data>
+  <data name="PaletteEditNamed" xml:space="preserve"><value>编辑配色 {0}</value></data>
+  <data name="PaletteMoreNamed" xml:space="preserve"><value>配色 {0} 的操作</value></data>
+  <data name="PaletteName" xml:space="preserve"><value>名称</value></data>
+  <data name="PaletteColors" xml:space="preserve"><value>颜色</value></data>
+  <data name="PaletteEditorDone" xml:space="preserve"><value>完成</value></data>
+  <data name="PaletteNameInvalid" xml:space="preserve"><value>请输入 1–64 个字符，不能包含控制字符。</value></data>
+  <data name="PaletteNameDuplicate" xml:space="preserve"><value>已有同名的自定义配色。</value></data>
+  <data name="PaletteLibraryEmpty" xml:space="preserve"><value>创建或导入配色。</value></data>
+  <data name="PaletteInUse" xml:space="preserve"><value>正在使用</value></data>
+  <data name="PaletteSelectedForCharts" xml:space="preserve"><value>已选用于图表</value></data>
+  <data name="PaletteUseForCharts" xml:space="preserve"><value>用于图表</value></data>
+  <data name="PaletteDuplicate" xml:space="preserve"><value>复制…</value></data>
+  <data name="PaletteDelete" xml:space="preserve"><value>删除…</value></data>
+  <data name="PaletteDeleteTitle" xml:space="preserve"><value>删除配色</value></data>
+  <data name="PaletteDeleteConfirm" xml:space="preserve"><value>保存首选项时删除“{0}”吗？</value></data>
+  <data name="PaletteDeleteActive" xml:space="preserve"><value>删除“{0}”吗？保存首选项后，图表将使用经典配色。</value></data>
+  <data name="PaletteImport" xml:space="preserve"><value>导入…</value></data>
+  <data name="PaletteImportTitle" xml:space="preserve"><value>导入配色</value></data>
+  <data name="PaletteImportConfirm" xml:space="preserve"><value>要添加的配色（{0} 个）&#xA;&#xA;{1}</value></data>
+  <data name="PaletteExportOne" xml:space="preserve"><value>导出配色…</value></data>
+  <data name="PaletteExportAll" xml:space="preserve"><value>全部导出…</value></data>
+  <data name="PaletteExportComplete" xml:space="preserve"><value>已导出 {0}。取消首选项后仍会保留该文件。</value></data>
+  <data name="PaletteFileFilterLabel" xml:space="preserve"><value>WinMon 配色文件</value></data>
+  <data name="PaletteFileInvalid" xml:space="preserve"><value>这不是有效的 WinMon 配色文件。</value></data>
+  <data name="PaletteFileVersion" xml:space="preserve"><value>不支持此文件版本。</value></data>
+  <data name="PaletteFileInvalidEntry" xml:space="preserve"><value>第 {0} 个配色的名称或颜色缺失或无效。</value></data>
+  <data name="PaletteFileTooLarge" xml:space="preserve"><value>文件不能超过 1 MiB。</value></data>
+  <data name="PaletteExportTooLarge" xml:space="preserve"><value>导出内容超过 1 MiB。请逐个导出配色。</value></data>
+  <data name="PaletteFileError" xml:space="preserve"><value>{0}&#xA;&#xA;{1}</value></data>
+  <data name="PaletteFileAccess" xml:space="preserve"><value>WinMon 无法访问此文件。请检查位置和权限。</value></data>
 </root>

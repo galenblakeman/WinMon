@@ -457,14 +457,31 @@ internal sealed partial class WindowDiagnostics
             settings.Width = settings.MinWidth;
             settings.Show();
             settings.ShowCustomPaletteSettings();
-            var editor = settings.CustomPaletteEditor;
-            var temperature = editor.ColorField(6) ?? throw new InvalidOperationException(
-                "The palette editor did not show the temperature field.");
-            temperature.SetCurrentValue(TextBox.TextProperty, "#FFFFFF");
+            var midnight = new NamedChartPalette(Guid.NewGuid(), "Midnight",
+                ChartPalettes.Copy("Ocean", true) with { Temperature = "#FFFFFF" });
+            var file = Path.Combine(output, "fixture" + ChartPaletteFile.Extension);
+            ChartPaletteFile.Write(file, [midnight]);
+            try { midnight = ChartPaletteFile.Read(file, [])[0]; }
+            finally { File.Delete(file); }
+            settings.ApplyPaletteEdit(midnight);
+            settings.ApplyPaletteEdit(new NamedChartPalette(Guid.NewGuid(), "Glacier", ChartPalettes.Copy("Ocean", true)));
             settings.ScrollSettingsPageToTop();
+            settings.PaletteSelector.SelectedValue = midnight.Selection;
+            var dialog = settings.CreatePaletteDialog(midnight);
+            dialog.Show();
+            try
+            {
+                await CaptureVisualAsync((FrameworkElement)dialog.Content,
+                    Path.Combine(output, "settings-custom-palette-dialog.png"), 1, cancellationToken);
+            }
+            finally
+            {
+                dialog.Close();
+            }
             await CaptureVisualAsync((FrameworkElement)settings.Content,
                 Path.Combine(output, "settings-custom-palette-tab.png"), 1, cancellationToken);
 
+            settings.PaletteSelector.SelectedValue = "Ocean";
             settings.AppearanceTabs.SelectedIndex = 0;
             settings.UpdateLayout();
             if (!settings.PaletteFocusPreview.IsVisible || settings.PaletteSelector.SelectedValue is not "Ocean")
@@ -475,9 +492,8 @@ internal sealed partial class WindowDiagnostics
             await CaptureVisualAsync((FrameworkElement)settings.Content,
                 Path.Combine(output, "settings-built-in-palette-focus.png"), 1, cancellationToken);
 
-            settings.PaletteSelector.SelectedValue = ChartPalettes.Custom;
-            if (settings.PaletteSelector.SelectedValue is not ChartPalettes.Custom ||
-                editor.Palette.Temperature != "#FFFFFF" ||
+            settings.PaletteSelector.SelectedValue = midnight.Selection;
+            if (!Equals(settings.PaletteSelector.SelectedValue, midnight.Selection) ||
                 settings.CombinedPreview.GaugeGrid.Visibility != Visibility.Collapsed ||
                 settings.CombinedPreview.ChartPreview.TemperatureAxis == (0, 150))
                 throw new InvalidOperationException("Settings did not update the Custom palette and Focus preview.");

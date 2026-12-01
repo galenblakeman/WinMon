@@ -76,4 +76,4 @@ When loading older preferences without the new collection, convert a valid legac
 
 ## Delivery status
 
-Design proposal only. No application code has landed.
+The existing tab hosts the library. New and Edit share an owned editor dialog, and Done stages entries until Preferences Save. The library groups named entries below built-ins in the chart selector. Import validates and stages a complete file, and export writes one or all entries using the same format. The empty library presents New and Import with Export all disabled.

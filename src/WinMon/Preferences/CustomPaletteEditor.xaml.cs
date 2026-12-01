@@ -15,7 +15,7 @@ public sealed partial class CustomPaletteEditor : UserControl
     private readonly ColorRow[] _displayRows;
     private (CustomChartPalette Palette, string[] Text)? _beforeCopy;
 
-    internal CustomPaletteEditor()
+    public CustomPaletteEditor()
     {
         InitializeComponent();
         string[] labels = [Strings.CPU, Strings.Memory, Strings.Format(Strings.PaletteDiskNumber, 1),
@@ -28,7 +28,9 @@ public sealed partial class CustomPaletteEditor : UserControl
 
     internal event EventHandler? PaletteChanged;
 
-    internal bool LightAppearance { get; set; }
+    internal IReadOnlyList<NamedChartPalette> CopySources { get; set; } = [];
+
+    internal bool LightAppearance { get; private set; }
 
     internal CustomChartPalette Palette => CustomChartPalette.FromColors(_rows.Select(row => row.Value).ToArray());
 
@@ -90,12 +92,19 @@ public sealed partial class CustomPaletteEditor : UserControl
     {
         var menu = new ContextMenu { PlacementTarget = CopyButton, Placement = PlacementMode.Bottom };
         foreach (var name in ChartPalettes.Names.OrderBy(ChartPalettes.DisplayName, StringComparer.CurrentCultureIgnoreCase))
+            AddCopyChoice(ChartPalettes.DisplayName(name), ChartPalettes.Copy(name, LightAppearance));
+
+        if (CopySources.Count > 0) menu.Items.Add(new Separator());
+        foreach (var source in CopySources.OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase))
+            AddCopyChoice(source.Name, source.Colors);
+
+        void AddCopyChoice(string name, CustomChartPalette colors)
         {
-            var item = new MenuItem { Header = ChartPalettes.DisplayName(name) };
+            var item = new MenuItem { Header = new TextBlock { Text = name } };
             item.Click += (_, _) =>
             {
                 _beforeCopy = (Palette, _rows.Select(row => row.Text).ToArray());
-                SetPalette(ChartPalettes.Copy(name, LightAppearance));
+                SetPalette(colors);
                 OnColorChanged();
                 UndoButton.Visibility = Visibility.Visible;
             };

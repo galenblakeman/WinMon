@@ -545,10 +545,16 @@ internal sealed partial class WindowDiagnostics
                 await CaptureVisualAsync(visual, Path.Combine(outputDirectory, file), 1, cancellationToken);
             }
 
-            var palette = ChartPalettes.Copy("Classic", false) with { Temperature = "#F691EB" };
+            var palette = new NamedChartPalette(Guid.NewGuid(), "Night",
+                ChartPalettes.Copy("Classic", false) with { Temperature = "#F691EB" });
+            var paletteFile = Path.Combine(outputDirectory, "focus-fixture" + ChartPaletteFile.Extension);
+            ChartPaletteFile.Write(paletteFile, [palette]);
+            try { palette = ChartPaletteFile.Read(paletteFile, [])[0]; }
+            finally { File.Delete(paletteFile); }
+
             fixture.Preferences = original with
             {
-                ChartPalette = ChartPalettes.Custom, CustomPalette = palette, FocusMetric = 0
+                ChartPalette = palette.Selection, CustomPalettes = [palette], FocusMetric = 0
             };
             fixture.ApplyTheme();
             fixture.BuildChartSelectors();

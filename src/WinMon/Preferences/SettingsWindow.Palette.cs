@@ -8,16 +8,17 @@ namespace WinMon.Preferences;
 
 public sealed partial class SettingsWindow
 {
-    private readonly CustomPaletteEditor _customPaletteEditor = new();
+    private readonly CustomPaletteLibrary _paletteLibrary = new();
+    private readonly List<NamedChartPalette> _paletteDraft = [];
+    private readonly string _appliedPalette;
+    private bool _refreshingPaletteLibrary;
     private readonly CheckBox _paletteFocusPreview = CreateCheckBox(Strings.PalettePreviewCpuFocus, false);
     private readonly ObservableCollection<PaletteChoice> _paletteChoices;
-    private PaletteChoice? _customPaletteChoice;
+
     private readonly TabControl _appearanceTabs = new();
     private readonly TabItem _gaugesTab = new();
     private readonly TabItem _customPaletteTab = new();
-    private bool _customPaletteDraftInitialized;
-
-    internal CustomPaletteEditor CustomPaletteEditor => _customPaletteEditor;
+    internal CustomPaletteLibrary PaletteLibrary => _paletteLibrary;
     internal CheckBox PaletteFocusPreview => _paletteFocusPreview;
     internal TabControl AppearanceTabs => _appearanceTabs;
 
@@ -55,7 +56,7 @@ public sealed partial class SettingsWindow
         _gaugesTab.Header = Strings.SettingsGauges;
         _gaugesTab.Content = gauges;
         _customPaletteTab.Header = Strings.PaletteCustomTab;
-        _customPaletteTab.Content = _customPaletteEditor;
+        _customPaletteTab.Content = _paletteLibrary;
         _appearanceTabs.Items.Add(new TabItem { Header = Strings.AppearanceThemeAndCharts, Content = themeAndCharts });
         _appearanceTabs.Items.Add(_gaugesTab);
         _appearanceTabs.Items.Add(_customPaletteTab);
@@ -74,36 +75,20 @@ public sealed partial class SettingsWindow
                 }
                 UpdateAppearancePreview();
             }
-            else if (!_customPaletteDraftInitialized)
-            {
-                var (light, finish) = PaletteAppearance();
-                _customPaletteEditor.SetPalette(ChartPalettes.Copy(_paletteSelector.SelectedValue as string, light));
-                _customPaletteEditor.ShowEffectiveColors(light, finish, SystemParameters.HighContrast);
-                _customPaletteDraftInitialized = true;
-            }
             _page.ScrollToTop();
         };
         return _appearanceTabs;
     }
 
-    private void InitializePaletteEditor()
+    private void InitializePaletteLibrary()
     {
         _paletteFocusPreview.Checked += (_, _) => UpdateAppearancePreview();
         _paletteFocusPreview.Unchecked += (_, _) => UpdateAppearancePreview();
-        _customPaletteEditor.PaletteChanged += (_, _) =>
-        {
-            var (light, finish) = PaletteAppearance();
-            var custom = _customPaletteEditor.Palette;
-            if (_customPaletteChoice is null)
-            {
-                _customPaletteChoice = new PaletteChoice(ChartPalettes.Custom);
-                _paletteChoices.Add(_customPaletteChoice);
-            }
-            _customPaletteChoice.UpdateTheme(light, finish, custom);
-            _customPaletteEditor.ShowEffectiveColors(light, finish, SystemParameters.HighContrast);
-            UpdateAppearancePreview();
-        };
-        UpdateAppearancePreview();
+        _paletteLibrary.NewRequested += () => EditPalette(null, duplicate: false);
+        _paletteLibrary.EditRequested += palette => EditPalette(palette, duplicate: false);
+        _paletteLibrary.MenuRequested += OpenPaletteMenu;
+        _paletteLibrary.ImportRequested += ImportPalettes;
+        _paletteLibrary.ExportAllRequested += () => ExportPalettes(_paletteDraft, Strings.PaletteExportAll);
 
         Loaded += (_, _) => SystemEvents.UserPreferenceChanged += PaletteSystemPreferenceChanged;
         Unloaded += (_, _) => SystemEvents.UserPreferenceChanged -= PaletteSystemPreferenceChanged;
@@ -129,20 +114,18 @@ public sealed partial class SettingsWindow
     private void UpdatePalettePreviews()
     {
         var (light, finish) = PaletteAppearance();
-        var custom = _customPaletteChoice is null ? null : _customPaletteEditor.Palette;
-        foreach (var choice in _paletteChoices) choice.UpdateTheme(light, finish, custom);
-        if (_customPaletteDraftInitialized)
-            _customPaletteEditor.ShowEffectiveColors(light, finish, SystemParameters.HighContrast);
+        foreach (var choice in _paletteChoices) choice.UpdateTheme(light, finish);
     }
 
     private void UpdateAppearancePreview()
     {
-        var palette = _paletteSelector.SelectedValue as string ?? "Classic";
+        var selection = SelectedChartPalette;
+        var custom = NamedChartPalette.Find(_paletteDraft, selection)?.Colors;
+        var palette = custom is null ? selection : ChartPalettes.Custom;
         var unit = _temperatureUnitSelector.SelectedValue as TemperatureUnit? ?? TemperatureUnit.Celsius;
         var showGauges = ReferenceEquals(_appearanceTabs.SelectedItem, _gaugesTab);
         var theme = showGauges ? _initialPreferences.Theme : _themeSelector.SelectedValue as string ?? "Dark";
-        _appearancePreview.Update(theme, palette, SelectedGaugeStyle,
-            palette == ChartPalettes.Custom ? _customPaletteEditor.Palette : null,
+        _appearancePreview.Update(theme, palette, SelectedGaugeStyle, custom,
             !showGauges && _paletteFocusPreview.IsChecked == true, unit,
             showChart: !showGauges, showGauges: showGauges);
     }

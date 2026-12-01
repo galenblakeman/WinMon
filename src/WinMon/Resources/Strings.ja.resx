@@ -2543,4 +2543,39 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>最初に通信を観測 {0} · 最後 {1} · ピーク {2}（{3}）</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>通信は観測されませんでした</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>時刻は、遅延を伴う 5 秒間の通信速度の測定サンプルを示します。</value></data>
+  <data name="PaletteBuiltIn" xml:space="preserve"><value>組み込みパレット</value></data>
+  <data name="PaletteNew" xml:space="preserve"><value>新しいパレット…</value></data>
+  <data name="PaletteNewTitle" xml:space="preserve"><value>新しいパレット</value></data>
+  <data name="PaletteEdit" xml:space="preserve"><value>編集…</value></data>
+  <data name="PaletteEditTitle" xml:space="preserve"><value>パレットを編集</value></data>
+  <data name="PaletteEditNamed" xml:space="preserve"><value>パレット {0} を編集</value></data>
+  <data name="PaletteMoreNamed" xml:space="preserve"><value>パレット {0} の操作</value></data>
+  <data name="PaletteName" xml:space="preserve"><value>名前</value></data>
+  <data name="PaletteColors" xml:space="preserve"><value>色</value></data>
+  <data name="PaletteEditorDone" xml:space="preserve"><value>完了</value></data>
+  <data name="PaletteNameInvalid" xml:space="preserve"><value>制御文字を含まない1～64文字の名前を入力してください。</value></data>
+  <data name="PaletteNameDuplicate" xml:space="preserve"><value>この名前のカスタムパレットは既にあります。</value></data>
+  <data name="PaletteLibraryEmpty" xml:space="preserve"><value>パレットを作成またはインポートしてください。</value></data>
+  <data name="PaletteInUse" xml:space="preserve"><value>使用中</value></data>
+  <data name="PaletteSelectedForCharts" xml:space="preserve"><value>グラフ用に選択済み</value></data>
+  <data name="PaletteUseForCharts" xml:space="preserve"><value>グラフに使う</value></data>
+  <data name="PaletteDuplicate" xml:space="preserve"><value>複製…</value></data>
+  <data name="PaletteDelete" xml:space="preserve"><value>削除…</value></data>
+  <data name="PaletteDeleteTitle" xml:space="preserve"><value>パレットを削除</value></data>
+  <data name="PaletteDeleteConfirm" xml:space="preserve"><value>設定の保存時に「{0}」を削除しますか？</value></data>
+  <data name="PaletteDeleteActive" xml:space="preserve"><value>「{0}」を削除しますか？設定の保存後、グラフはクラシックを使用します。</value></data>
+  <data name="PaletteImport" xml:space="preserve"><value>インポート…</value></data>
+  <data name="PaletteImportTitle" xml:space="preserve"><value>パレットをインポート</value></data>
+  <data name="PaletteImportConfirm" xml:space="preserve"><value>追加するパレット（{0} 件）&#xA;&#xA;{1}</value></data>
+  <data name="PaletteExportOne" xml:space="preserve"><value>パレットをエクスポート…</value></data>
+  <data name="PaletteExportAll" xml:space="preserve"><value>すべてエクスポート…</value></data>
+  <data name="PaletteExportComplete" xml:space="preserve"><value>{0} をエクスポートしました。設定をキャンセルしてもファイルは残ります。</value></data>
+  <data name="PaletteFileFilterLabel" xml:space="preserve"><value>WinMon パレットファイル</value></data>
+  <data name="PaletteFileInvalid" xml:space="preserve"><value>有効な WinMon パレットファイルではありません。</value></data>
+  <data name="PaletteFileVersion" xml:space="preserve"><value>このファイルのバージョンには対応していません。</value></data>
+  <data name="PaletteFileInvalidEntry" xml:space="preserve"><value>パレット {0} の名前または色が未設定か無効です。</value></data>
+  <data name="PaletteFileTooLarge" xml:space="preserve"><value>ファイルは 1 MiB 以下にしてください。</value></data>
+  <data name="PaletteExportTooLarge" xml:space="preserve"><value>エクスポートが 1 MiB を超えています。パレットを個別にエクスポートしてください。</value></data>
+  <data name="PaletteFileError" xml:space="preserve"><value>{0}&#xA;&#xA;{1}</value></data>
+  <data name="PaletteFileAccess" xml:space="preserve"><value>WinMon はこのファイルにアクセスできませんでした。保存場所とアクセス権を確認してください。</value></data>
 </root>

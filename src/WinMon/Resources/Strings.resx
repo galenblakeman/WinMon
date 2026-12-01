@@ -2370,7 +2370,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>Theme and charts</value></data>
   <data name="PaletteDiskNumber" xml:space="preserve"><value>Disk #{0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
-    <value>Custom palette</value>
+    <value>Custom palettes</value>
   </data>
   <data name="PaletteCopyFrom" xml:space="preserve">
     <value>Copy from palette…</value>
@@ -2580,4 +2580,39 @@ Restoring throttling also failed: {1}</value></data>
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>First active sample {0} · last {1} · peak {2} at {3}</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>No traffic observed</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Timestamps refer to samples of delayed five-second rates.</value></data>
+  <data name="PaletteBuiltIn" xml:space="preserve"><value>Built-in palettes</value></data>
+  <data name="PaletteNew" xml:space="preserve"><value>New palette…</value></data>
+  <data name="PaletteNewTitle" xml:space="preserve"><value>New palette</value></data>
+  <data name="PaletteEdit" xml:space="preserve"><value>Edit…</value></data>
+  <data name="PaletteEditTitle" xml:space="preserve"><value>Edit palette</value></data>
+  <data name="PaletteEditNamed" xml:space="preserve"><value>Edit palette {0}</value></data>
+  <data name="PaletteMoreNamed" xml:space="preserve"><value>Actions for palette {0}</value></data>
+  <data name="PaletteName" xml:space="preserve"><value>Name</value></data>
+  <data name="PaletteColors" xml:space="preserve"><value>Colors</value></data>
+  <data name="PaletteEditorDone" xml:space="preserve"><value>Done</value></data>
+  <data name="PaletteNameInvalid" xml:space="preserve"><value>Enter a name of 1–64 characters without control characters.</value></data>
+  <data name="PaletteNameDuplicate" xml:space="preserve"><value>A custom palette already has this name.</value></data>
+  <data name="PaletteLibraryEmpty" xml:space="preserve"><value>Create a palette or import a palette file.</value></data>
+  <data name="PaletteInUse" xml:space="preserve"><value>In use</value></data>
+  <data name="PaletteSelectedForCharts" xml:space="preserve"><value>Selected for charts</value></data>
+  <data name="PaletteUseForCharts" xml:space="preserve"><value>Use for charts</value></data>
+  <data name="PaletteDuplicate" xml:space="preserve"><value>Duplicate…</value></data>
+  <data name="PaletteDelete" xml:space="preserve"><value>Delete…</value></data>
+  <data name="PaletteDeleteTitle" xml:space="preserve"><value>Delete palette</value></data>
+  <data name="PaletteDeleteConfirm" xml:space="preserve"><value>Delete “{0}” when you save Preferences?</value></data>
+  <data name="PaletteDeleteActive" xml:space="preserve"><value>Delete “{0}”? Charts will use Classic when you save Preferences.</value></data>
+  <data name="PaletteImport" xml:space="preserve"><value>Import…</value></data>
+  <data name="PaletteImportTitle" xml:space="preserve"><value>Import palettes</value></data>
+  <data name="PaletteImportConfirm" xml:space="preserve"><value>Palettes to add ({0})&#xA;&#xA;{1}</value></data>
+  <data name="PaletteExportOne" xml:space="preserve"><value>Export palette…</value></data>
+  <data name="PaletteExportAll" xml:space="preserve"><value>Export all…</value></data>
+  <data name="PaletteExportComplete" xml:space="preserve"><value>Exported {0}. The file is kept if you cancel Preferences.</value></data>
+  <data name="PaletteFileFilterLabel" xml:space="preserve"><value>WinMon palette files</value></data>
+  <data name="PaletteFileInvalid" xml:space="preserve"><value>This is not a valid WinMon palette file.</value></data>
+  <data name="PaletteFileVersion" xml:space="preserve"><value>This palette file version is unsupported.</value></data>
+  <data name="PaletteFileInvalidEntry" xml:space="preserve"><value>Palette {0} has a missing or invalid name or color.</value></data>
+  <data name="PaletteFileTooLarge" xml:space="preserve"><value>Palette files must be 1 MiB or smaller.</value></data>
+  <data name="PaletteExportTooLarge" xml:space="preserve"><value>The export exceeds 1 MiB. Export individual palettes.</value></data>
+  <data name="PaletteFileError" xml:space="preserve"><value>{0}&#xA;&#xA;{1}</value></data>
+  <data name="PaletteFileAccess" xml:space="preserve"><value>WinMon could not access this file. Check the location and permissions.</value></data>
 </root>
