@@ -2448,6 +2448,14 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="SpeedTestTitle" xml:space="preserve"><value>Проверка скорости сети</value></data>
   <data name="SpeedTestServer" xml:space="preserve"><value>Сервер</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>Автоматически (M-Lab)</value></data>
+  <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
+  <data name="SpeedTestProvider" xml:space="preserve"><value>Провайдер</value></data>
+  <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>Я соглашаюсь передать Cloudflare мой IP-адрес и тестовый трафик.</value></data>
+  <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Политика конфиденциальности Cloudflare</value></data>
+  <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Условия использования Cloudflare</value></data>
+  <data name="SpeedTestHttpLatency" xml:space="preserve"><value>Задержка HTTP</value></data>
+  <data name="SpeedTestHttpLatencyHelp" xml:space="preserve"><value>Медианное время прохождения трёх HTTPS-запросов туда и обратно перед передачей данных.</value></data>
+  <data name="SpeedTestMeasuringLatency" xml:space="preserve"><value>Измерение задержки…</value></data>
   <data name="SpeedTestServerUsed" xml:space="preserve"><value>Использованный сервер</value></data>
   <data name="SpeedTestConsent" xml:space="preserve"><value>Я согласен на сбор и публикацию моего общедоступного IP-адреса и результатов проверки сервисом M-Lab.</value></data>
   <data name="SpeedTestPrivacy" xml:space="preserve"><value>Политика конфиденциальности M-Lab</value></data>

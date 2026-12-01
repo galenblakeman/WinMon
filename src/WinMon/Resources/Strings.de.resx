@@ -2460,6 +2460,14 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="SpeedTestTitle" xml:space="preserve"><value>Netzwerk-Geschwindigkeitstest</value></data>
   <data name="SpeedTestServer" xml:space="preserve"><value>Server</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>Automatisch (M-Lab)</value></data>
+  <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
+  <data name="SpeedTestProvider" xml:space="preserve"><value>Anbieter</value></data>
+  <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>Ich stimme zu, dass Cloudflare meine IP-Adresse und den Testdatenverkehr erhält.</value></data>
+  <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Cloudflare-Datenschutzrichtlinie</value></data>
+  <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Cloudflare-Nutzungsbedingungen</value></data>
+  <data name="SpeedTestHttpLatency" xml:space="preserve"><value>HTTP-Latenz</value></data>
+  <data name="SpeedTestHttpLatencyHelp" xml:space="preserve"><value>Median der Antwortzeiten von drei HTTPS-Anfragen vor den Übertragungen.</value></data>
+  <data name="SpeedTestMeasuringLatency" xml:space="preserve"><value>Latenz wird gemessen…</value></data>
   <data name="SpeedTestServerUsed" xml:space="preserve"><value>Testserver</value></data>
   <data name="SpeedTestConsent" xml:space="preserve"><value>Ich stimme zu, dass M-Lab meine öffentliche IP-Adresse und die Testergebnisse erfasst und veröffentlicht.</value></data>
   <data name="SpeedTestPrivacy" xml:space="preserve"><value>M-Lab-Datenschutzerklärung</value></data>

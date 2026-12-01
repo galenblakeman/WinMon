@@ -437,9 +437,12 @@ Choose **Help → WinMon Guide** in Full view or press **F1** in either view. St
 
 Open **Tools → Network Speed Test…** from the full window or run **WinMon.exe --network-speed-test**. The tester uses its own window and can keep running if you close the monitor. Closing the tester ends the current run.
 
-Approve M-Lab's data collection in the window, then select **Start test**. The test selects a nearby M-Lab server, measures single-stream download and upload in that order. The chart overlays both phases from their own start times, with download in Mbps on the left axis and upload in Mbps on the right. **TCP latency** is the minimum round-trip time reported by that server during the test. The result shows the server and the amount of test data transferred. **Stop test** cancels an active run. **Run again** clears the previous result and starts a fresh test.
+Choose **Automatic (M-Lab)** or **Cloudflare** under **Provider**. Read the selected provider's consent text and select **Start test**. Changing providers clears the previous results and asks for consent again.
 
-The result reflects the Windows route to that server, which may go through a VPN. M-Lab publicly publishes test data, including your public IP address. [M-Lab privacy policy](https://www.measurementlab.net/privacy/) · [M-Lab acceptable use policy](https://www.measurementlab.net/aup/)
+The chart overlays download and upload from their own start times, with download in Mbps on the left axis and upload in Mbps on the right. The result shows the server and the amount of test data transferred. **Stop test** cancels an active run. **Run again** starts a fresh test with the selected provider. The results reflect your connection to that provider's server, including any VPN on the route.
+
+- **M-Lab** selects a nearby server and measures single-stream download and upload. **TCP latency** is the minimum round-trip time the server reported. M-Lab publicly publishes test data, including your public IP address. [M-Lab privacy policy](https://www.measurementlab.net/privacy/) · [M-Lab acceptable use policy](https://www.measurementlab.net/aup/)
+- **Cloudflare** measures downloads and uploads over HTTPS. **HTTP latency** is the median round-trip time of three requests before the transfers. Cloudflare receives your IP address and test traffic. [Cloudflare speed test privacy information](https://speed.cloudflare.com/) · [Cloudflare terms of use](https://www.cloudflare.com/website-terms/)
 
 ## Stress test
 

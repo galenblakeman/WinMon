@@ -5,12 +5,15 @@ using System.Net.Http;
 using System.Net.WebSockets;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Navigation;
 using Microsoft.Win32;
 using WinMon.Controls;
 using WinMon.Preferences;
 
 namespace WinMon.SpeedTest;
+
+internal enum SpeedTestProvider { MLab, Cloudflare }
 
 internal partial class SpeedTestWindow
 {
@@ -20,20 +23,21 @@ internal partial class SpeedTestWindow
 
     private const string Missing = "—";
     private readonly MonitorPreferences _preferences;
-    private readonly Func<IProgress<SpeedTestUpdate>, CancellationToken, Task<SpeedTestResult>> _measure;
+    private readonly Func<SpeedTestProvider, IProgress<SpeedTestUpdate>, CancellationToken, Task<SpeedTestResult>> _measure;
     private readonly List<SpeedTestPoint> _points = [];
     private CancellationTokenSource? _run;
     private bool _closed;
 
     internal SpeedTestWindow(MonitorPreferences preferences,
-        Func<IProgress<SpeedTestUpdate>, CancellationToken, Task<SpeedTestResult>>? measure = null)
+        Func<SpeedTestProvider, IProgress<SpeedTestUpdate>, CancellationToken, Task<SpeedTestResult>>? measure = null)
     {
         _preferences = preferences;
-        _measure = measure ?? Ndt7Client.RunAsync;
+        _measure = measure ?? ((provider, progress, token) => provider == SpeedTestProvider.Cloudflare
+            ? CloudflareSpeedTestClient.RunAsync(progress, token)
+            : Ndt7Client.RunAsync(progress, token));
         InitializeComponent();
         Chart.Points = _points;
-        ResetReadings();
-        Status.Text = Strings.SpeedTestReady;
+        Provider.SelectedIndex = 0;
         WindowTheme.Attach(this);
         SystemEvents.UserPreferenceChanged += OnThemeChanged;
     }
@@ -66,6 +70,28 @@ internal partial class SpeedTestWindow
     private void OnConsentChanged(object sender, RoutedEventArgs e)
     {
         if (RunButton is not null) RunButton.IsEnabled = Consent.IsChecked == true;
+    }
+
+    private void OnProviderChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (Provider.SelectedItem is not ComboBoxItem { Tag: SpeedTestProvider provider }) return;
+
+        var cloudflare = provider == SpeedTestProvider.Cloudflare;
+        Consent.IsChecked = false;
+        ConsentText.Text = cloudflare ? Strings.SpeedTestCloudflareConsent : Strings.SpeedTestConsent;
+        PrivacyText.Text = cloudflare ? Strings.SpeedTestCloudflarePrivacy : Strings.SpeedTestPrivacy;
+        PrivacyLink.NavigateUri = new(cloudflare
+            ? "https://www.cloudflare.com/privacypolicy/"
+            : "https://www.measurementlab.net/privacy/");
+        TermsText.Text = cloudflare ? Strings.SpeedTestCloudflareTerms : Strings.SpeedTestTerms;
+        TermsLink.NavigateUri = new(cloudflare
+            ? "https://www.cloudflare.com/website-terms/"
+            : "https://www.measurementlab.net/aup/");
+        LatencyLabel.Text = cloudflare ? Strings.SpeedTestHttpLatency : Strings.SpeedTestLatency;
+        LatencyReading.ToolTip = cloudflare ? Strings.SpeedTestHttpLatencyHelp : Strings.SpeedTestLatencyHelp;
+        RunButton.Content = Strings.StressStart;
+        Status.Text = Strings.SpeedTestReady;
+        ResetReadings();
     }
 
     private void OnPolicyNavigate(object sender, RequestNavigateEventArgs e)
@@ -101,12 +127,17 @@ internal partial class SpeedTestWindow
 
     private async Task RunAsync()
     {
+        if (Consent.IsChecked != true ||
+            Provider.SelectedItem is not ComboBoxItem { Tag: SpeedTestProvider provider }) return;
+
         using var run = new CancellationTokenSource();
         _run = run;
         ResetReadings();
+        Provider.IsEnabled = false;
         Consent.IsEnabled = false;
         RunButton.Content = Strings.StressStop;
-        Status.Text = Strings.SpeedTestFinding;
+        Status.Text = provider == SpeedTestProvider.Cloudflare
+            ? Strings.SpeedTestMeasuringLatency : Strings.SpeedTestFinding;
         SpeedTestPhase? phase = null;
         var progress = new Progress<SpeedTestUpdate>(update =>
         {
@@ -117,6 +148,7 @@ internal partial class SpeedTestWindow
                 {
                     SpeedTestPhase.Download => Strings.SpeedTestDownloading,
                     SpeedTestPhase.Upload => Strings.SpeedTestUploading,
+                    SpeedTestPhase.Latency => Strings.SpeedTestMeasuringLatency,
                     _ => Strings.SpeedTestFinding
                 };
                 phase = update.Phase;
@@ -139,7 +171,7 @@ internal partial class SpeedTestWindow
 
         try
         {
-            var result = await Task.Run(() => _measure(progress, run.Token), run.Token);
+            var result = await Task.Run(() => _measure(provider, progress, run.Token), run.Token);
             if (_closed) return;
             run.Token.ThrowIfCancellationRequested();
             DownloadValue.Text = FormatRate(result.DownloadMbps);
@@ -165,7 +197,7 @@ internal partial class SpeedTestWindow
             else
             {
                 // Exception messages and endpoint URLs can include the provider token.
-                Trace.TraceWarning("SpeedTest.RunFailed: {0}", ex.GetType().Name);
+                Trace.TraceWarning($"SpeedTest.RunFailed: {provider} {phase ?? SpeedTestPhase.FindingServer} {ex.GetType().Name}");
                 Status.Text = Strings.SpeedTestFailed;
             }
         }
@@ -175,6 +207,7 @@ internal partial class SpeedTestWindow
             if (!_closed)
             {
                 Chart.InvalidateVisual();
+                Provider.IsEnabled = true;
                 Consent.IsEnabled = true;
                 RunButton.Content = Strings.SpeedTestRunAgain;
                 RunButton.IsEnabled = Consent.IsChecked == true;

@@ -2448,6 +2448,14 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="SpeedTestTitle" xml:space="preserve"><value>ネットワーク速度テスト</value></data>
   <data name="SpeedTestServer" xml:space="preserve"><value>サーバー</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>自動 (M-Lab)</value></data>
+  <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
+  <data name="SpeedTestProvider" xml:space="preserve"><value>プロバイダー</value></data>
+  <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>IP アドレスとテストの通信データを Cloudflare と共有することに同意します。</value></data>
+  <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Cloudflare のプライバシーポリシー</value></data>
+  <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Cloudflare の利用規約</value></data>
+  <data name="SpeedTestHttpLatency" xml:space="preserve"><value>HTTP レイテンシ</value></data>
+  <data name="SpeedTestHttpLatencyHelp" xml:space="preserve"><value>転送前に行う 3 回の HTTPS リクエストの往復時間の中央値です。</value></data>
+  <data name="SpeedTestMeasuringLatency" xml:space="preserve"><value>レイテンシを測定中…</value></data>
   <data name="SpeedTestServerUsed" xml:space="preserve"><value>使用したサーバー</value></data>
   <data name="SpeedTestConsent" xml:space="preserve"><value>M-Lab が公開 IP アドレスとテスト結果を収集および公開することに同意します。</value></data>
   <data name="SpeedTestPrivacy" xml:space="preserve"><value>M-Lab プライバシーポリシー</value></data>

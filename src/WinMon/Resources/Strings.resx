@@ -2485,6 +2485,14 @@ Restoring throttling also failed: {1}</value></data>
   <data name="SpeedTestTitle" xml:space="preserve"><value>Network Speed Test</value></data>
   <data name="SpeedTestServer" xml:space="preserve"><value>Server</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>Automatic (M-Lab)</value></data>
+  <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
+  <data name="SpeedTestProvider" xml:space="preserve"><value>Provider</value></data>
+  <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>I agree to share my IP address and test traffic with Cloudflare.</value></data>
+  <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Cloudflare Privacy Policy</value></data>
+  <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Cloudflare Terms of Use</value></data>
+  <data name="SpeedTestHttpLatency" xml:space="preserve"><value>HTTP latency</value></data>
+  <data name="SpeedTestHttpLatencyHelp" xml:space="preserve"><value>Median round-trip time of three HTTPS requests before the transfers.</value></data>
+  <data name="SpeedTestMeasuringLatency" xml:space="preserve"><value>Measuring latency…</value></data>
   <data name="SpeedTestServerUsed" xml:space="preserve"><value>Tested against</value></data>
   <data name="SpeedTestConsent" xml:space="preserve"><value>I agree that M-Lab will collect and publish my public IP address and test results.</value></data>
   <data name="SpeedTestPrivacy" xml:space="preserve"><value>M-Lab Privacy Policy</value></data>

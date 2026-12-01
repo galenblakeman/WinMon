@@ -30,8 +30,14 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Foreground="{DynamicResource Muted}" Text="{Binding [SpeedTestServer], Source={x:Static r:Strings.Text}}" />
-                        <TextBlock Margin="0,3,12,0" Text="{Binding [SpeedTestAutomatic], Source={x:Static r:Strings.Text}}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="ProviderLabel" Foreground="{DynamicResource Muted}" Text="{Binding [SpeedTestProvider], Source={x:Static r:Strings.Text}}" />
+                        <ComboBox x:Name="Provider" Margin="0,3,12,0" SelectionChanged="OnProviderChanged"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=ProviderLabel}">
+                            <ComboBoxItem Tag="{x:Static local:SpeedTestProvider.MLab}"
+                                          Content="{Binding [SpeedTestAutomatic], Source={x:Static r:Strings.Text}}" />
+                            <ComboBoxItem Tag="{x:Static local:SpeedTestProvider.Cloudflare}"
+                                          Content="{Binding [SpeedTestCloudflare], Source={x:Static r:Strings.Text}}" />
+                        </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Foreground="{DynamicResource Muted}" Text="{Binding [SpeedTestServerUsed], Source={x:Static r:Strings.Text}}" />
@@ -40,15 +46,15 @@
                     </StackPanel>
                 </Grid>
                 <CheckBox x:Name="Consent" Foreground="{DynamicResource Text}" Checked="OnConsentChanged" Unchecked="OnConsentChanged">
-                    <TextBlock MaxWidth="520" Text="{Binding [SpeedTestConsent], Source={x:Static r:Strings.Text}}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ConsentText" MaxWidth="520" TextWrapping="Wrap" />
                 </CheckBox>
                 <TextBlock Margin="20,3,0,0" TextWrapping="Wrap">
-                    <Hyperlink NavigateUri="https://www.measurementlab.net/privacy/" RequestNavigate="OnPolicyNavigate"
+                    <Hyperlink x:Name="PrivacyLink" RequestNavigate="OnPolicyNavigate"
                                Foreground="{DynamicResource Text}" TextDecorations="Underline">
-                        <Run Text="{Binding [SpeedTestPrivacy], Source={x:Static r:Strings.Text}, Mode=OneWay}" />
-                    </Hyperlink><Run Text=" · " /><Hyperlink NavigateUri="https://www.measurementlab.net/aup/"
+                        <Run x:Name="PrivacyText" />
+                    </Hyperlink><Run Text=" · " /><Hyperlink x:Name="TermsLink"
                                RequestNavigate="OnPolicyNavigate" Foreground="{DynamicResource Text}" TextDecorations="Underline">
-                        <Run Text="{Binding [SpeedTestTerms], Source={x:Static r:Strings.Text}, Mode=OneWay}" />
+                        <Run x:Name="TermsText" />
                     </Hyperlink>
                 </TextBlock>
             </StackPanel>
@@ -72,8 +78,8 @@
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="2" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Margin="0,8">
-                        <StackPanel Margin="12,0" ToolTip="{Binding [SpeedTestLatencyHelp], Source={x:Static r:Strings.Text}}">
-                            <TextBlock Text="{Binding [SpeedTestLatency], Source={x:Static r:Strings.Text}}" TextWrapping="Wrap" />
+                        <StackPanel x:Name="LatencyReading" Margin="12,0">
+                            <TextBlock x:Name="LatencyLabel" TextWrapping="Wrap" />
                             <TextBlock x:Name="LatencyValue" Style="{StaticResource Reading}" />
                         </StackPanel>
                     </Border>

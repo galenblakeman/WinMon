@@ -2448,6 +2448,14 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="SpeedTestTitle" xml:space="preserve"><value>网络速度测试</value></data>
   <data name="SpeedTestServer" xml:space="preserve"><value>服务器</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>自动 (M-Lab)</value></data>
+  <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
+  <data name="SpeedTestProvider" xml:space="preserve"><value>服务提供商</value></data>
+  <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>我同意与 Cloudflare 共享我的 IP 地址和测试流量。</value></data>
+  <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Cloudflare 隐私政策</value></data>
+  <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Cloudflare 使用条款</value></data>
+  <data name="SpeedTestHttpLatency" xml:space="preserve"><value>HTTP 延迟</value></data>
+  <data name="SpeedTestHttpLatencyHelp" xml:space="preserve"><value>传输开始前发送的三次 HTTPS 请求的往返时间中位数。</value></data>
+  <data name="SpeedTestMeasuringLatency" xml:space="preserve"><value>正在测量延迟…</value></data>
   <data name="SpeedTestServerUsed" xml:space="preserve"><value>测试服务器</value></data>
   <data name="SpeedTestConsent" xml:space="preserve"><value>我同意 M-Lab 收集并公开我的公网 IP 地址和测试结果。</value></data>
   <data name="SpeedTestPrivacy" xml:space="preserve"><value>M-Lab 隐私政策</value></data>

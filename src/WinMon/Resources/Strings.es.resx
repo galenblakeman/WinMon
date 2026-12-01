@@ -2460,6 +2460,14 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="SpeedTestTitle" xml:space="preserve"><value>Prueba de velocidad de red</value></data>
   <data name="SpeedTestServer" xml:space="preserve"><value>Servidor</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>Automático (M-Lab)</value></data>
+  <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
+  <data name="SpeedTestProvider" xml:space="preserve"><value>Proveedor</value></data>
+  <data name="SpeedTestCloudflareConsent" xml:space="preserve"><value>Acepto compartir mi dirección IP y el tráfico de la prueba con Cloudflare.</value></data>
+  <data name="SpeedTestCloudflarePrivacy" xml:space="preserve"><value>Política de privacidad de Cloudflare</value></data>
+  <data name="SpeedTestCloudflareTerms" xml:space="preserve"><value>Condiciones de uso de Cloudflare</value></data>
+  <data name="SpeedTestHttpLatency" xml:space="preserve"><value>Latencia HTTP</value></data>
+  <data name="SpeedTestHttpLatencyHelp" xml:space="preserve"><value>Mediana del tiempo de ida y vuelta de tres solicitudes HTTPS antes de las transferencias.</value></data>
+  <data name="SpeedTestMeasuringLatency" xml:space="preserve"><value>Midiendo la latencia…</value></data>
   <data name="SpeedTestServerUsed" xml:space="preserve"><value>Servidor utilizado</value></data>
   <data name="SpeedTestConsent" xml:space="preserve"><value>Acepto que M-Lab recopile y publique mi dirección IP pública y los resultados de la prueba.</value></data>
   <data name="SpeedTestPrivacy" xml:space="preserve"><value>Política de privacidad de M-Lab</value></data>

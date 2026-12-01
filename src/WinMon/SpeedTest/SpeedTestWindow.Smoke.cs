@@ -40,29 +40,45 @@ internal partial class SpeedTestWindow
             window.Chart.InvalidateVisual();
             await CaptureAsync("result-light.png");
 
+            window.Provider.SelectedIndex = 1;
+            if (window.Consent.IsChecked != false || window.RunButton.IsEnabled || window._points.Count != 0 ||
+                window.ConsentText.Text != Strings.SpeedTestCloudflareConsent ||
+                window.PrivacyLink.NavigateUri.Host != "www.cloudflare.com" ||
+                window.LatencyLabel.Text != Strings.SpeedTestHttpLatency)
+                throw new InvalidOperationException("Changing provider did not reset consent and display the Cloudflare details.");
+            await CaptureAsync("cloudflare-ready-light.png");
+            window.Consent.IsChecked = true;
+            await window.RunAsync().WaitAsync(token);
+            if (window.ServerUsed.Text != "speed.cloudflare.com" || window.LatencyValue.Text !=
+                Strings.Format(Strings.SpeedTestLatencyReading, 12))
+                throw new InvalidOperationException("The Cloudflare run did not show its server and latency.");
+            await CaptureAsync("cloudflare-result-light.png");
+
             var cancelled = window.RunAsync();
             await started.Task.WaitAsync(token);
-            if (window._points.Count != 0 || window.Consent.IsEnabled ||
+            if (window._points.Count != 0 || window.Consent.IsEnabled || window.Provider.IsEnabled ||
                 window.RunButton.Content as string != Strings.StressStop || window._run is not { } run)
                 throw new InvalidOperationException("A rerun did not clear the results and enter the running state.");
             window.Stop(run);
             await cancelled.WaitAsync(token);
-            if (window.Status.Text != Strings.StressStopped || !window.Consent.IsEnabled || !window.RunButton.IsEnabled)
+            if (window.Status.Text != Strings.StressStopped || !window.Consent.IsEnabled ||
+                !window.Provider.IsEnabled || !window.RunButton.IsEnabled)
                 throw new InvalidOperationException("Stopping did not return the window to a runnable state.");
             window.Consent.IsChecked = false;
             if (window.RunButton.IsEnabled)
                 throw new InvalidOperationException("Withdrawing consent did not disable the test.");
             await File.WriteAllTextAsync(Path.Combine(output, "network-speed-smoke.txt"),
-                "Passed consent, completion with results, rerun, stop and consent withdrawal.", token);
+                "Passed provider selection, consent, completion with results, rerun, stop and consent withdrawal.", token);
         }
         finally
         {
             window.Close();
         }
 
-        async Task<SpeedTestResult> MeasureAsync(IProgress<SpeedTestUpdate> progress, CancellationToken cancellationToken)
+        async Task<SpeedTestResult> MeasureAsync(SpeedTestProvider provider, IProgress<SpeedTestUpdate> progress,
+            CancellationToken cancellationToken)
         {
-            if (Interlocked.Increment(ref attempts) == 2)
+            if (Interlocked.Increment(ref attempts) == 3)
             {
                 started.TrySetResult();
                 try
@@ -75,7 +91,9 @@ internal partial class SpeedTestWindow
                 }
             }
 
-            progress.Report(new(SpeedTestPhase.Download, "example.test"));
+            var server = provider == SpeedTestProvider.Cloudflare ? "speed.cloudflare.com" : "example.test";
+            if (provider == SpeedTestProvider.Cloudflare) progress.Report(new(SpeedTestPhase.Latency, server));
+            progress.Report(new(SpeedTestPhase.Download, server));
             for (var second = 1; second <= 10; second++)
                 progress.Report(new(SpeedTestPhase.Download, Point:
                     new SpeedTestPoint(second, second == 1 ? 360 : 480 + second % 3 * 12, SpeedTestPhase.Download)));

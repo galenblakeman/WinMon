@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace WinMon.SpeedTest;
 
-internal enum SpeedTestPhase { FindingServer, Download, Upload }
+internal enum SpeedTestPhase { FindingServer, Download, Upload, Latency }
 
 internal readonly record struct SpeedTestPoint(double Seconds, double Mbps, SpeedTestPhase Phase);
 internal sealed record SpeedTestUpdate(SpeedTestPhase Phase, string? Server = null,
