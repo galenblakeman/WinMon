@@ -42,7 +42,7 @@ Memory details show paging reads per second, standby, modified, free/zero memory
 
 ## Download and requirements
 
-**WinMon 5.4.0** adds desktop menus, keyboard shortcuts, a standalone guide, and two tools for testing your PC. The CPU/GPU stress test shows live load and reports throughput. Network Speed Test measures download, upload, and latency using M-Lab or Cloudflare. The Activity tabs share search and ranking controls, and the chart footer lets you pause or resume review. [See the walkthroughs](docs/example/README.md).
+**WinMon 5.5.0** adds Memory Speed Test and Disk Speed Test to the Tools menu. Measure memory read, write and copy bandwidth and random-access latency, or benchmark sequential reads and writes on a local drive. [See the walkthroughs](docs/example/README.md).
 
 [Download the latest release](https://github.com/galenblakeman/WinMon/releases/latest), then choose:
 
