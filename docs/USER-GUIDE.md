@@ -443,7 +443,7 @@ The result reflects the Windows route to that server, which may go through a VPN
 
 ## Stress test
 
-Open **Tools → Stress Test…** in the full WinMon window or create a shortcut that runs `WinMon.exe --stress-test`. The window has its own taskbar entry. Closing the main monitor leaves the test running. Closing the stress-test window ends it.
+Open **Tools → CPU/GPU stress test…** in the full WinMon window or create a shortcut that runs `WinMon.exe --stress-test`. The window has its own taskbar entry. Closing the main monitor leaves the test running. Closing the stress-test window ends it.
 
 Choose **CPU + GPU**, **CPU**, or **GPU**, then select a graphics adapter if needed and choose the duration. WinMon defaults to **CPU + GPU** when it finds a compatible adapter and **CPU** otherwise. Expand **Temperature limits** to set an optional stop temperature for a device that has a live sensor reading. Select **Start test**. CPU load ramps up automatically and holds at full load. The preview next to the configuration shows how busy each logical processor is in CPU-only mode. GPU and combined runs show the rendered workload. The chart pairs utilization on the left with available temperatures on the right. In combined runs both temperatures share the same scale. Labeled lines mark configured stop limits. For brief CPU sensor misses, the chart holds the last valid temperature for up to two sensor updates and less than eight seconds before showing a gap. Temperature stops still use fresh readings. Select **Stop test** to end early. The chart and the last preview stay visible with peak readings and the reason the run ended.
 

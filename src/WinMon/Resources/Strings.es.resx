@@ -2386,8 +2386,8 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Mantener encima</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Ajustes…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Exportar CSV…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>Prueba de estrés…</value></data>
-  <data name="StressTitle" xml:space="preserve"><value>WinMon — Prueba de estrés</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>Prueba de estrés de CPU/GPU…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — Prueba de estrés de CPU/GPU</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>Carga</value></data>
   <data name="StressConfiguration" xml:space="preserve"><value>Configuración</value></data>
   <data name="StressGpuPreview" xml:space="preserve"><value>Vista previa de la carga de GPU</value></data>

@@ -2411,8 +2411,8 @@ Restoring throttling also failed: {1}</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Keep on top</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Preferences…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Export CSV…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>Stress test…</value></data>
-  <data name="StressTitle" xml:space="preserve"><value>WinMon — Stress test</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>CPU/GPU stress test…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — CPU/GPU stress test</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>Workload</value></data>
   <data name="StressConfiguration" xml:space="preserve"><value>Configuration</value></data>
   <data name="StressGpuPreview" xml:space="preserve"><value>GPU workload preview</value></data>

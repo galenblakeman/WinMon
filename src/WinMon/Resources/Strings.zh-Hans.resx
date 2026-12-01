@@ -2374,8 +2374,8 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="MenuKeepOnTop" xml:space="preserve"><value>始终置顶</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>设置…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>导出 CSV…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>压力测试…</value></data>
-  <data name="StressTitle" xml:space="preserve"><value>WinMon — 压力测试</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>CPU/GPU 压力测试…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — CPU/GPU 压力测试</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>负载</value></data>
   <data name="StressConfiguration" xml:space="preserve"><value>配置</value></data>
   <data name="StressGpuPreview" xml:space="preserve"><value>GPU 负载预览</value></data>

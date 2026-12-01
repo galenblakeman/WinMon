@@ -2386,8 +2386,8 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Toujours au premier plan</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Paramètres…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Exporter en CSV…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>Test de charge…</value></data>
-  <data name="StressTitle" xml:space="preserve"><value>WinMon — Test de charge</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>Test de charge CPU/GPU…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — Test de charge CPU/GPU</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>Charge</value></data>
   <data name="StressConfiguration" xml:space="preserve"><value>Configuration</value></data>
   <data name="StressGpuPreview" xml:space="preserve"><value>Aperçu de la charge GPU</value></data>

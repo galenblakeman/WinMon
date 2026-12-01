@@ -2374,8 +2374,8 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="MenuKeepOnTop" xml:space="preserve"><value>항상 위에 표시</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>설정…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>CSV 내보내기…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>스트레스 테스트…</value></data>
-  <data name="StressTitle" xml:space="preserve"><value>WinMon — 스트레스 테스트</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>CPU/GPU 스트레스 테스트…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — CPU/GPU 스트레스 테스트</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>부하 유형</value></data>
   <data name="StressConfiguration" xml:space="preserve"><value>구성</value></data>
   <data name="StressGpuPreview" xml:space="preserve"><value>GPU 부하 미리 보기</value></data>

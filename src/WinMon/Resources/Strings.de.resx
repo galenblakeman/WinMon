@@ -2386,8 +2386,8 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Im Vordergrund</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Einstellungen…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>CSV exportieren…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>Stresstest…</value></data>
-  <data name="StressTitle" xml:space="preserve"><value>WinMon — Stresstest</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>CPU-/GPU-Stresstest…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — CPU-/GPU-Stresstest</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>Arbeitslast</value></data>
   <data name="StressConfiguration" xml:space="preserve"><value>Konfiguration</value></data>
   <data name="StressGpuPreview" xml:space="preserve"><value>Vorschau der GPU-Last</value></data>

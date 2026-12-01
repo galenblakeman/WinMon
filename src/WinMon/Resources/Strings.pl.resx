@@ -2374,8 +2374,8 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Zawsze na wierzchu</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Ustawienia…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Eksportuj CSV…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>Test obciążeniowy…</value></data>
-  <data name="StressTitle" xml:space="preserve"><value>WinMon — Test obciążeniowy</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>Test obciążeniowy CPU/GPU…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — Test obciążeniowy CPU/GPU</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>Obciążenie</value></data>
   <data name="StressConfiguration" xml:space="preserve"><value>Konfiguracja</value></data>
   <data name="StressGpuPreview" xml:space="preserve"><value>Podgląd obciążenia GPU</value></data>

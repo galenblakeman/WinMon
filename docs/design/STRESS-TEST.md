@@ -1,6 +1,6 @@
 # Standalone stress test
 
-Open **Tools → Stress Test…** from the full WinMon window or run `WinMon.exe --stress-test`. The desktop executable starts an independent window with a taskbar entry and activates it on repeat launches. Closing the main monitor leaves the test running. Closing the test window ends the workload.
+Open **Tools → CPU/GPU stress test…** from the full WinMon window or run `WinMon.exe --stress-test`. The desktop executable starts an independent window with a taskbar entry and activates it on repeat launches. Closing the main monitor leaves the test running. Closing the test window ends the workload.
 
 ## Setup, run and results
 

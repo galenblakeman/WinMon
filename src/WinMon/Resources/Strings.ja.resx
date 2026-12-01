@@ -2374,8 +2374,8 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="MenuKeepOnTop" xml:space="preserve"><value>常に手前に表示</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>設定…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>CSV をエクスポート…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>ストレステスト…</value></data>
-  <data name="StressTitle" xml:space="preserve"><value>WinMon — ストレステスト</value></data>
+  <data name="MenuStressTest" xml:space="preserve"><value>CPU/GPU ストレステスト…</value></data>
+  <data name="StressTitle" xml:space="preserve"><value>WinMon — CPU/GPU ストレステスト</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>負荷の種類</value></data>
   <data name="StressConfiguration" xml:space="preserve"><value>構成</value></data>
   <data name="StressGpuPreview" xml:space="preserve"><value>GPU 負荷のプレビュー</value></data>
