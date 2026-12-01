@@ -6,6 +6,7 @@ using MonCore.Windows.Diagnostics;
 using MonCore.Windows.Monitoring;
 using WinMon.Controls;
 using WinMon.Diagnostics;
+using WinMon.MemorySpeedTest;
 using WinMon.Monitoring;
 using WinMon.Preferences;
 using WinMon.Shortcuts;
@@ -158,14 +159,15 @@ public partial class App
             return;
         }
 
-        if (e.Args is ["--network-speed-smoke-output", var speedOutput])
+        if (e.Args is ["--network-speed-smoke-output" or "--memory-speed-smoke-output", var speedOutput])
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             base.OnStartup(e);
             var output = Path.GetFullPath(speedOutput);
             try
             {
-                await SpeedTestWindow.RunSmokeAsync(output);
+                if (e.Args[0] == "--memory-speed-smoke-output") await MemorySpeedTestWindow.RunSmokeAsync(output);
+                else await SpeedTestWindow.RunSmokeAsync(output);
                 Shutdown();
             }
             catch (Exception ex)
@@ -204,23 +206,38 @@ public partial class App
             return;
         }
 
-        if (e.Args is [SpeedTestWindow.Argument])
+        if (e.Args is [SpeedTestWindow.Argument or MemorySpeedTestWindow.Argument])
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            _instance = new Mutex(true, SpeedTestWindow.InstanceMutex, out _ownsInstance);
+            var memory = e.Args[0] == MemorySpeedTestWindow.Argument;
+            var mutex = memory ? MemorySpeedTestWindow.InstanceMutex : SpeedTestWindow.InstanceMutex;
+            var activation = memory ? MemorySpeedTestWindow.ActivationEvent : SpeedTestWindow.ActivationEvent;
+            _instance = new Mutex(true, mutex, out _ownsInstance);
             if (!_ownsInstance)
             {
-                await Task.Run(() => InstanceActivation.SignalRunningInstance(SpeedTestWindow.ActivationEvent));
+                await Task.Run(() => InstanceActivation.SignalRunningInstance(activation));
                 Shutdown();
                 return;
             }
 
             base.OnStartup(e);
             ApplicationTheme.Apply(preferences);
-            var speedTest = new SpeedTestWindow(preferences);
+            Window speedTest;
+            Action restore;
+            if (memory)
+            {
+                var window = new MemorySpeedTestWindow(preferences);
+                speedTest = window;
+                restore = window.Restore;
+            }
+            else
+            {
+                var window = new SpeedTestWindow(preferences);
+                speedTest = window;
+                restore = window.Restore;
+            }
             MainWindow = speedTest;
-            _activation = InstanceActivation.Listen(() => speedTest.Dispatcher.BeginInvoke(speedTest.Restore),
-                SpeedTestWindow.ActivationEvent);
+            _activation = InstanceActivation.Listen(() => Dispatcher.BeginInvoke(restore), activation);
             speedTest.Closed += (_, _) => Shutdown();
             speedTest.Show();
             return;

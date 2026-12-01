@@ -5,6 +5,7 @@
 - [Standalone stress test](STRESS-TEST.md) covers CPU and GPU workloads, telemetry, theming and worker lifetime.
 
 - [Network Speed Test](NETWORK-SPEED-TEST.md) describes the standalone Internet throughput tool.
+- [Memory Speed Test](MEMORY-SPEED-TEST.md) covers the standalone RAM benchmark and its measurement method.
 
 - [CLI investigations and retained recordings](CLI-INVESTIGATIONS.md) covers headless incident capture, retained history and trends, and structured per-app traffic.
 

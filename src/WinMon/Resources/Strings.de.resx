@@ -2495,4 +2495,21 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Erneut testen</value></data>
   <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon konnte den Netzwerk-Geschwindigkeitstest nicht öffnen.</value></data>
   <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon konnte die M-Lab-Richtlinie nicht öffnen.</value></data>
+  <data name="MemoryTestTitle" xml:space="preserve"><value>Speichergeschwindigkeitstest</value></data>
+  <data name="MemoryTestDescription" xml:space="preserve"><value>Misst, wie schnell dieser PC Daten im Arbeitsspeicher überträgt und abruft.</value></data>
+  <data name="MemoryTestMeasurement" xml:space="preserve"><value>Messung</value></data>
+  <data name="MemoryTestMedian" xml:space="preserve"><value>Median</value></data>
+  <data name="MemoryTestRead" xml:space="preserve"><value>Sequenzielles Lesen</value></data>
+  <data name="MemoryTestWrite" xml:space="preserve"><value>Sequenzielles Schreiben</value></data>
+  <data name="MemoryTestCopy" xml:space="preserve"><value>Speicherkopie</value></data>
+  <data name="MemoryTestLatency" xml:space="preserve"><value>Latenz bei wahlfreiem Zugriff</value></data>
+  <data name="MemoryTestChart" xml:space="preserve"><value>Bandbreite pro Durchlauf</value></data>
+  <data name="MemoryTestPass" xml:space="preserve"><value>Durchlauf</value></data>
+  <data name="MemoryTestCopyResult" xml:space="preserve"><value>Ergebnis kopieren</value></data>
+  <data name="MemoryTestDetails" xml:space="preserve"><value>{0} MiB pro Puffer · 1 Thread · {1} Durchläufe</value></data>
+  <data name="MemoryTestProgress" xml:space="preserve"><value>Bandbreitendurchlauf {0} von {1} abgeschlossen</value></data>
+  <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>
+  <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
+  <data name="MemoryTestLowMemory" xml:space="preserve"><value>Geben Sie Arbeitsspeicher frei und starten Sie den Test erneut.</value></data>
+  <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon konnte den Speichergeschwindigkeitstest nicht öffnen.</value></data>
 </root>

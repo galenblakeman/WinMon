@@ -2483,4 +2483,21 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>再テスト</value></data>
   <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon はネットワーク速度テストを開けませんでした。</value></data>
   <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon は M-Lab のポリシーページを開けませんでした。</value></data>
+  <data name="MemoryTestTitle" xml:space="preserve"><value>メモリ速度テスト</value></data>
+  <data name="MemoryTestDescription" xml:space="preserve"><value>この PC がメモリ内のデータを転送、アクセスする速度を測定します。</value></data>
+  <data name="MemoryTestMeasurement" xml:space="preserve"><value>測定項目</value></data>
+  <data name="MemoryTestMedian" xml:space="preserve"><value>中央値</value></data>
+  <data name="MemoryTestRead" xml:space="preserve"><value>シーケンシャル読み取り</value></data>
+  <data name="MemoryTestWrite" xml:space="preserve"><value>シーケンシャル書き込み</value></data>
+  <data name="MemoryTestCopy" xml:space="preserve"><value>メモリコピー</value></data>
+  <data name="MemoryTestLatency" xml:space="preserve"><value>ランダムアクセスの遅延</value></data>
+  <data name="MemoryTestChart" xml:space="preserve"><value>パス別の帯域幅</value></data>
+  <data name="MemoryTestPass" xml:space="preserve"><value>パス</value></data>
+  <data name="MemoryTestCopyResult" xml:space="preserve"><value>結果をコピー</value></data>
+  <data name="MemoryTestDetails" xml:space="preserve"><value>バッファーあたり {0} MiB · 1 スレッド · {1} パス</value></data>
+  <data name="MemoryTestProgress" xml:space="preserve"><value>帯域幅テストのパス {0}/{1} が完了しました</value></data>
+  <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>
+  <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
+  <data name="MemoryTestLowMemory" xml:space="preserve"><value>メモリを解放してからもう一度テストしてください。</value></data>
+  <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon はメモリ速度テストを開けませんでした。</value></data>
 </root>

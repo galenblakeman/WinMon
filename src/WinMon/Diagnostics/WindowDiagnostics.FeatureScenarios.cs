@@ -28,7 +28,8 @@ internal sealed partial class WindowDiagnostics
         if (!window.FileMenu.Items.Contains(window.SettingsMenuItem) ||
             !window.ToolsMenu.Items.Contains(window.HardwareInfoMenuItem) ||
             !window.ToolsMenu.Items.Contains(window.StressTestMenuItem) ||
-            !window.ToolsMenu.Items.Contains(window.NetworkSpeedTestMenuItem))
+            !window.ToolsMenu.Items.Contains(window.NetworkSpeedTestMenuItem) ||
+            !window.ToolsMenu.Items.Contains(window.MemorySpeedTestMenuItem))
             throw new InvalidOperationException("The File and Tools menus do not expose their expected commands.");
 
         var tools = window.ToolsMenu;
@@ -38,7 +39,8 @@ internal sealed partial class WindowDiagnostics
         {
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
             if (tools.Template.FindName("PART_Popup", tools) is not Popup { IsOpen: true, Child: FrameworkElement popup } ||
-                !window.StressTestMenuItem.IsVisible || !window.NetworkSpeedTestMenuItem.IsVisible)
+                !window.StressTestMenuItem.IsVisible || !window.NetworkSpeedTestMenuItem.IsVisible ||
+                !window.MemorySpeedTestMenuItem.IsVisible)
                 throw new InvalidOperationException("The Tools submenu did not become visible.");
             await CaptureGalleryVisualAsync(popup, Path.Combine(output, "tools-menu.png"), 1, cancellationToken);
         }

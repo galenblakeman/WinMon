@@ -2495,4 +2495,21 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Relancer le test</value></data>
   <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon n’a pas pu ouvrir le test de débit réseau.</value></data>
   <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon n’a pas pu ouvrir la page de politique de M-Lab.</value></data>
+  <data name="MemoryTestTitle" xml:space="preserve"><value>Test de vitesse mémoire</value></data>
+  <data name="MemoryTestDescription" xml:space="preserve"><value>Mesure la vitesse à laquelle ce PC transfère les données en mémoire et y accède.</value></data>
+  <data name="MemoryTestMeasurement" xml:space="preserve"><value>Mesure</value></data>
+  <data name="MemoryTestMedian" xml:space="preserve"><value>Résultat médian</value></data>
+  <data name="MemoryTestRead" xml:space="preserve"><value>Lecture séquentielle</value></data>
+  <data name="MemoryTestWrite" xml:space="preserve"><value>Écriture séquentielle</value></data>
+  <data name="MemoryTestCopy" xml:space="preserve"><value>Copie mémoire</value></data>
+  <data name="MemoryTestLatency" xml:space="preserve"><value>Latence d’accès aléatoire</value></data>
+  <data name="MemoryTestChart" xml:space="preserve"><value>Bande passante par passage</value></data>
+  <data name="MemoryTestPass" xml:space="preserve"><value>Passage</value></data>
+  <data name="MemoryTestCopyResult" xml:space="preserve"><value>Copier le résultat</value></data>
+  <data name="MemoryTestDetails" xml:space="preserve"><value>{0} MiB par tampon · 1 thread · {1} passages</value></data>
+  <data name="MemoryTestProgress" xml:space="preserve"><value>Passage de bande passante {0} sur {1} terminé</value></data>
+  <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>
+  <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
+  <data name="MemoryTestLowMemory" xml:space="preserve"><value>Libérez de la mémoire et relancez le test.</value></data>
+  <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon n’a pas pu ouvrir le test de vitesse mémoire.</value></data>
 </root>

@@ -1,0 +1,56 @@
+using System.Windows;
+using WinMon.Controls;
+using WinMon.Diagnostics;
+using WinMon.Preferences;
+
+namespace WinMon.MemorySpeedTest;
+
+internal partial class MemorySpeedTestWindow
+{
+    internal static async Task RunSmokeAsync(string output)
+    {
+        Directory.CreateDirectory(output);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var preferences = new MonitorPreferences { Theme = "Dark" };
+        ApplicationTheme.Apply(preferences);
+        var window = new MemorySpeedTestWindow(preferences);
+        Application.Current.MainWindow = window;
+        window.Show();
+        try
+        {
+            if (window.CopyButton.IsEnabled || window._points.Count != 0 ||
+                !ReferenceEquals(window.RunButton.Background, window.FindResource("Accent")) ||
+                !ReferenceEquals(window.RunLabel.Foreground, window.FindResource("AccentButtonText")))
+                throw new InvalidOperationException("The test must wait for an explicit start.");
+            await CaptureAsync("memory-ready-dark.png");
+
+            var cancelled = window.RunAsync();
+            window.OnRunOrStop(window.RunButton, new RoutedEventArgs());
+            await cancelled.WaitAsync(deadline.Token);
+            if (window.Status.Text != Strings.StressStopped || window.CopyButton.IsEnabled ||
+                window._points.Count != 0 || !window.RunButton.IsEnabled)
+                throw new InvalidOperationException("Stopping must reset the output and re-enable Start test.");
+
+            await window.RunAsync().WaitAsync(deadline.Token);
+            if (!window.CopyButton.IsEnabled || window._points.Count != MemoryBenchmark.PassCount ||
+                window._points.Any(point => !Valid(point.Read) || !Valid(point.Write) || !Valid(point.Copy)) ||
+                window.LatencyValue.Text == "—" || !window.ResultText().Contains(window.LatencyValue.Text, StringComparison.Ordinal))
+                throw new InvalidOperationException($"The test did not produce valid readings. {window.Status.Text}");
+            await CaptureAsync("memory-result-dark.png");
+            ApplicationTheme.Apply(new MonitorPreferences { Theme = "Light" });
+            window.Chart.InvalidateVisual();
+            await CaptureAsync("memory-result-light.png");
+
+            await File.WriteAllTextAsync(Path.Combine(output, "memory-result.txt"), window.ResultText(), deadline.Token);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        Task CaptureAsync(string file) => WindowDiagnostics.CaptureVisualAsync((FrameworkElement)window.Content,
+            Path.Combine(output, file), 1, deadline.Token);
+
+        static bool Valid(double value) => value > 0 && double.IsFinite(value);
+    }
+}

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using WinMon.Controls;
+using WinMon.MemorySpeedTest;
 using WinMon.Shortcuts;
 using WinMon.SpeedTest;
 
@@ -60,6 +61,9 @@ public partial class MainWindow
 
     private void OnNetworkSpeedTest(object sender, RoutedEventArgs e) =>
         LaunchTool(SpeedTestWindow.Argument, Strings.SpeedTestLaunchFailed, Strings.SpeedTestTitle);
+
+    private void OnMemorySpeedTest(object sender, RoutedEventArgs e) =>
+        LaunchTool(MemorySpeedTestWindow.Argument, Strings.MemoryTestLaunchFailed, Strings.MemoryTestTitle);
 
     private void LaunchTool(string argument, string failureMessage, string title)
     {

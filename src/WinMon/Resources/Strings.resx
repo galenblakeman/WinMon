@@ -2520,4 +2520,21 @@ Restoring throttling also failed: {1}</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Run again</value></data>
   <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon could not open Network Speed Test.</value></data>
   <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon could not open the M-Lab policy page.</value></data>
+  <data name="MemoryTestTitle" xml:space="preserve"><value>Memory Speed Test</value></data>
+  <data name="MemoryTestDescription" xml:space="preserve"><value>Measure how quickly this PC moves and accesses data in memory.</value></data>
+  <data name="MemoryTestMeasurement" xml:space="preserve"><value>Measurement</value></data>
+  <data name="MemoryTestMedian" xml:space="preserve"><value>Median result</value></data>
+  <data name="MemoryTestRead" xml:space="preserve"><value>Sequential read</value></data>
+  <data name="MemoryTestWrite" xml:space="preserve"><value>Sequential write</value></data>
+  <data name="MemoryTestCopy" xml:space="preserve"><value>Memory copy</value></data>
+  <data name="MemoryTestLatency" xml:space="preserve"><value>Random-access latency</value></data>
+  <data name="MemoryTestChart" xml:space="preserve"><value>Bandwidth by pass</value></data>
+  <data name="MemoryTestPass" xml:space="preserve"><value>Pass</value></data>
+  <data name="MemoryTestCopyResult" xml:space="preserve"><value>Copy result</value></data>
+  <data name="MemoryTestDetails" xml:space="preserve"><value>{0} MiB per buffer · 1 thread · {1} passes</value></data>
+  <data name="MemoryTestProgress" xml:space="preserve"><value>Bandwidth pass {0} of {1} complete</value></data>
+  <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>
+  <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
+  <data name="MemoryTestLowMemory" xml:space="preserve"><value>Free up memory and try the test again.</value></data>
+  <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon could not open Memory Speed Test.</value></data>
 </root>

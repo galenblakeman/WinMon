@@ -2483,4 +2483,21 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>重新测试</value></data>
   <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon 无法打开网络速度测试。</value></data>
   <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon 无法打开 M-Lab 政策页面。</value></data>
+  <data name="MemoryTestTitle" xml:space="preserve"><value>内存速度测试</value></data>
+  <data name="MemoryTestDescription" xml:space="preserve"><value>测量此电脑在内存中移动和访问数据的速度。</value></data>
+  <data name="MemoryTestMeasurement" xml:space="preserve"><value>测量项目</value></data>
+  <data name="MemoryTestMedian" xml:space="preserve"><value>中位数</value></data>
+  <data name="MemoryTestRead" xml:space="preserve"><value>顺序读取</value></data>
+  <data name="MemoryTestWrite" xml:space="preserve"><value>顺序写入</value></data>
+  <data name="MemoryTestCopy" xml:space="preserve"><value>内存复制</value></data>
+  <data name="MemoryTestLatency" xml:space="preserve"><value>随机访问延迟</value></data>
+  <data name="MemoryTestChart" xml:space="preserve"><value>各轮带宽</value></data>
+  <data name="MemoryTestPass" xml:space="preserve"><value>轮次</value></data>
+  <data name="MemoryTestCopyResult" xml:space="preserve"><value>复制结果</value></data>
+  <data name="MemoryTestDetails" xml:space="preserve"><value>每个缓冲区 {0} MiB · 1 个线程 · {1} 轮</value></data>
+  <data name="MemoryTestProgress" xml:space="preserve"><value>已完成第 {0}/{1} 轮带宽测试</value></data>
+  <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>
+  <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
+  <data name="MemoryTestLowMemory" xml:space="preserve"><value>请释放内存后重试。</value></data>
+  <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon 无法打开内存速度测试。</value></data>
 </root>

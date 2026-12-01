@@ -13,7 +13,7 @@ such as MonCore.Tests to build and test that project and its dependencies. Exits
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('all', 'full', 'feature', 'snapshot', 'search', 'compact', 'services', 'usage', 'connections', 'capture', 'chart', 'gauges', 'stress', 'network-speed')]
+    [ValidateSet('all', 'full', 'feature', 'snapshot', 'search', 'compact', 'services', 'usage', 'connections', 'capture', 'chart', 'gauges', 'stress', 'network-speed', 'memory-speed')]
     [string[]]$Smoke = @(),
     [switch]$Store,
     [switch]$SkipTests,
@@ -41,6 +41,7 @@ $modes = [ordered]@{
     gauges = '--gauges-smoke-output'
     stress = '--stress-smoke-output'
     'network-speed' = '--network-speed-smoke-output'
+    'memory-speed' = '--memory-speed-smoke-output'
 }
 $Smoke = @(if ($Smoke -contains 'all') { $modes.Keys } else { $Smoke | Select-Object -Unique })
 $build = Join-Path $root "artifacts/verify/$(if ($Store) { 'build-store' } else { 'build' })"

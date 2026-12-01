@@ -242,6 +242,8 @@
                                       Header="{Binding [MenuHardwareInfo], Source={x:Static resources:Strings.Text}}" />
                             <MenuItem x:Name="StressTestMenuItem" Click="OnStressTest"
                                       Header="{Binding [MenuStressTest], Source={x:Static resources:Strings.Text}}" />
+                            <MenuItem x:Name="MemorySpeedTestMenuItem" Click="OnMemorySpeedTest"
+                                      Header="{Binding [MemoryTestTitle], Source={x:Static resources:Strings.Text}}" />
                             <MenuItem x:Name="NetworkSpeedTestMenuItem" Click="OnNetworkSpeedTest"
                                       Header="{Binding [SpeedTestMenu], Source={x:Static resources:Strings.Text}}" />
                         </MenuItem>

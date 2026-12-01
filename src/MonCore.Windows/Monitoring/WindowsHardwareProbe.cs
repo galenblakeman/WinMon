@@ -43,6 +43,12 @@ public static class WindowsHardwareProbe
         return (installed, usable);
     }
 
+    public static ulong? AvailablePhysicalMemory()
+    {
+        var status = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
+        return GlobalMemoryStatusEx(ref status) ? status.AvailablePhysical : null;
+    }
+
     public static IReadOnlyList<GpuReading> Graphics()
     {
         var iid = new Guid("770aae78-f26f-4dba-a829-253c83d1b387");
