@@ -28,7 +28,7 @@ internal partial class SpeedTestWindow
             await CaptureAsync("ready-dark.png");
             window.Consent.IsChecked = true;
             await window.RunAsync().WaitAsync(token);
-            if (window._points.Count(point => point.Phase == SpeedTestPhase.Download) != 10 ||
+            if (window._points.Count(point => point.Phase == SpeedTestPhase.Download) != 11 ||
                 window._points.Count(point => point.Phase == SpeedTestPhase.Upload) != 8 ||
                 window._points.First(point => point.Phase == SpeedTestPhase.Upload).Seconds != 1 ||
                 window.DownloadValue.Text != FormatRate(482) || window.UploadValue.Text != FormatRate(94) ||
@@ -79,6 +79,7 @@ internal partial class SpeedTestWindow
             for (var second = 1; second <= 10; second++)
                 progress.Report(new(SpeedTestPhase.Download, Point:
                     new SpeedTestPoint(second, second == 1 ? 360 : 480 + second % 3 * 12, SpeedTestPhase.Download)));
+            progress.Report(new(SpeedTestPhase.Download, Point: new SpeedTestPoint(10.25, 420, SpeedTestPhase.Download)));
             progress.Report(new(SpeedTestPhase.Upload));
             for (var second = 1; second <= 8; second++)
                 progress.Report(new(SpeedTestPhase.Upload, Point:

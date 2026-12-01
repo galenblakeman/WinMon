@@ -7,6 +7,9 @@ namespace WinMon.SpeedTest;
 internal sealed class SpeedTestChart : FrameworkElement
 {
     private const int RateDivisions = 5;
+    private const int TimeDivisions = 5;
+    private const int SecondsPerDivision = 2;
+    private const int DisplaySeconds = TimeDivisions * SecondsPerDivision;
 
     internal IReadOnlyList<SpeedTestPoint> Points { get; set; } = [];
 
@@ -16,14 +19,12 @@ internal sealed class SpeedTestChart : FrameworkElement
 
         var downloadPeak = 0d;
         var uploadPeak = 0d;
-        var lastTime = 0d;
         foreach (var point in Points)
         {
             if (point.Phase == SpeedTestPhase.Download)
                 downloadPeak = Math.Max(downloadPeak, point.Mbps);
             else
                 uploadPeak = Math.Max(uploadPeak, point.Mbps);
-            lastTime = Math.Max(lastTime, point.Seconds);
         }
 
         var downloadStep = RateStep(downloadPeak);
@@ -35,8 +36,6 @@ internal sealed class SpeedTestChart : FrameworkElement
 
         var plot = new Rect(left, 18, ActualWidth - left - right, ActualHeight - 40);
         var grid = new Pen((Brush)FindResource("Line"), 1);
-        var timeDivisions = Math.Max(5, (int)Math.Ceiling(lastTime / 2));
-        var horizon = timeDivisions * 2;
         drawing.DrawText(unit, new Point(0, 0));
         drawing.DrawText(unit, new Point(ActualWidth - unit.Width, 0));
 
@@ -50,18 +49,20 @@ internal sealed class SpeedTestChart : FrameworkElement
             drawing.DrawText(upload, new Point(plot.Right + 6, y - upload.Height / 2));
         }
 
-        for (var tick = 0; tick <= timeDivisions; tick++)
+        for (var tick = 0; tick <= TimeDivisions; tick++)
         {
-            var x = plot.Left + plot.Width * tick / timeDivisions;
+            var x = plot.Left + plot.Width * tick / TimeDivisions;
             drawing.DrawLine(grid, new Point(x, plot.Top), new Point(x, plot.Bottom));
-            var label = Text(Strings.Format(Strings.SpeedTestSeconds, tick * 2));
+            var label = Text(Strings.Format(Strings.SpeedTestSeconds, tick * SecondsPerDivision));
             drawing.DrawText(label, new Point(x - label.Width / 2, plot.Bottom + 4));
         }
 
-        DrawSeries(drawing, plot, horizon, downloadStep * RateDivisions, SpeedTestPhase.Download,
+        drawing.PushClip(new RectangleGeometry(plot));
+        DrawSeries(drawing, plot, downloadStep * RateDivisions, SpeedTestPhase.Download,
             new Pen((Brush)FindResource("NetworkChartAccent"), 2));
-        DrawSeries(drawing, plot, horizon, uploadStep * RateDivisions, SpeedTestPhase.Upload,
+        DrawSeries(drawing, plot, uploadStep * RateDivisions, SpeedTestPhase.Upload,
             new Pen((Brush)FindResource("GpuChartAccent"), 2) { DashStyle = DashStyles.Dash });
+        drawing.Pop();
     }
 
     private static double RateStep(double peak)
@@ -72,7 +73,7 @@ internal sealed class SpeedTestChart : FrameworkElement
         return Math.Ceiling(step / granularity) * granularity;
     }
 
-    private void DrawSeries(DrawingContext drawing, Rect plot, double horizon, double maximum,
+    private void DrawSeries(DrawingContext drawing, Rect plot, double maximum,
         SpeedTestPhase phase, Pen pen)
     {
         var path = new StreamGeometry();
@@ -82,7 +83,7 @@ internal sealed class SpeedTestChart : FrameworkElement
             foreach (var sample in Points)
             {
                 if (sample.Phase != phase) continue;
-                var position = new Point(plot.Left + plot.Width * sample.Seconds / horizon,
+                var position = new Point(plot.Left + plot.Width * sample.Seconds / DisplaySeconds,
                     plot.Bottom - plot.Height * sample.Mbps / maximum);
                 if (count++ == 0)
                 {
