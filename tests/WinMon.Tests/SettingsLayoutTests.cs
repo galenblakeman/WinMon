@@ -188,10 +188,10 @@ public sealed class SettingsLayoutTests
                 Assert.That(Grid.GetRow(window.PaletteSelector),
                     Is.EqualTo(Grid.GetRow(AutomationProperties.GetLabeledBy(window.PaletteSelector))));
                 Assert.That(appearance, Does.Contain(window.PaletteFocusPreview));
-                Assert.That(appearance, Does.Not.Contain(window.CustomPaletteEditor));
+                Assert.That(appearance, Does.Not.Contain(window.PaletteLibrary));
                 Assert.That(palette, Does.Not.Contain(window.PaletteSelector));
                 Assert.That(palette, Does.Not.Contain(window.PaletteFocusPreview));
-                Assert.That(palette, Does.Contain(window.CustomPaletteEditor));
+                Assert.That(palette, Does.Contain(window.PaletteLibrary));
                 Assert.That(palette, Does.Not.Contain(window.ThemeSelector));
                 Assert.That(appearance, Does.Not.Contain(window.GaugeSelector));
                 Assert.That(appearance, Does.Not.Contain(window.GaugePeakWindowSelector));
@@ -451,7 +451,7 @@ public sealed class SettingsLayoutTests
     }
 
     [Test]
-    public async Task CustomPaletteEditsUseLastValidPreviewAndSurviveSelectingABuiltInPalette()
+    public void CustomPaletteDialogKeepsLastValidColorAndUpdatesThePendingChartPreview()
     {
         var window = Settings(new MonitorPreferences { Theme = "Dark", ChartPalette = "Ocean" });
         window.Resources["Surface"] = Brushes.Black;
@@ -460,7 +460,12 @@ public sealed class SettingsLayoutTests
         {
             window.Show();
             window.ShowCustomPaletteSettings();
-            var editor = window.CustomPaletteEditor;
+            var dialog = window.CreatePaletteDialog(null);
+            dialog.Resources["Surface"] = Brushes.Black;
+            dialog.Resources["Text"] = Brushes.White;
+            dialog.NameField.Text = "Midnight";
+            dialog.Show();
+            var editor = dialog.Editor;
             var field = editor.ColorField(6)!;
             var original = ChartPalettes.Copy("Ocean", false);
             Assert.That(editor.Palette, Is.EqualTo(original));
@@ -469,12 +474,9 @@ public sealed class SettingsLayoutTests
                 Does.Not.Contain("Custom"));
 
             field.SetCurrentValue(TextBox.TextProperty, "#12");
-            window.AppearanceTabs.SelectedIndex = 0;
-            Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Overlay));
-            await window.SaveAsync();
-            Assert.That(window.Result, Is.Null);
-            Assert.That(window.AppearanceTabs.SelectedIndex, Is.EqualTo(2));
-            Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Overlay));
+            Assert.That(dialog.TryAccept(), Is.False);
+            Assert.That(dialog.Result, Is.Null);
+            Assert.That(window.PaletteLibrary.Entries, Is.Empty);
             Assert.That(editor.Palette, Is.EqualTo(original));
             Assert.That(AutomationProperties.GetHelpText(field), Is.EqualTo(Strings.PaletteHexError));
 
@@ -489,13 +491,25 @@ public sealed class SettingsLayoutTests
             var edited = original with { SecondDisk = "#7853AB", Temperature = "#123ABC" };
             Assert.That(editor.Palette, Is.EqualTo(edited));
             Assert.That(window.PaletteSelector.SelectedValue, Is.EqualTo("Ocean"));
+            Assert.That(dialog.TryAccept(), Is.True);
+            var palette = dialog.Result!;
+            dialog.Close();
+            window.ApplyPaletteEdit(palette);
+            var cancelled = window.CreatePaletteDialog(palette);
+            cancelled.Resources["Surface"] = Brushes.Black;
+            cancelled.Resources["Text"] = Brushes.White;
+            cancelled.NameField.Text = "Discarded";
+            cancelled.Show();
+            cancelled.Close();
+            Assert.That(window.PaletteLibrary.Entries.Single().Entry.Name, Is.EqualTo("Midnight"));
+
             window.AppearanceTabs.SelectedIndex = 0;
-            window.PaletteSelector.SelectedValue = "Custom";
+            window.PaletteSelector.SelectedValue = palette.Selection;
             window.PaletteFocusPreview.IsChecked = true;
             Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Focus));
             Assert.That(window.CombinedPreview.ChartPreview.TemperatureAxis, Is.Not.EqualTo((0, 150)));
             window.ThemeSelector.SelectedValue = "Porcelain";
-            Assert.That(window.PaletteSelector.SelectedValue, Is.EqualTo("Custom"));
+            Assert.That(window.PaletteSelector.SelectedValue, Is.EqualTo(palette.Selection));
             if (!SystemParameters.HighContrast)
             {
                 var brush = (SolidColorBrush)window.CombinedPreview.Resources["TemperatureOverlayAccent"];
@@ -512,10 +526,10 @@ public sealed class SettingsLayoutTests
             Assert.That(window.CombinedPreview.ChartPreview.ChartType, Is.EqualTo(ResourceChartType.Overlay));
             var saved = SettingsWindow.ApplySettings(new MonitorPreferences(), new MonitorPreferences
             {
-                ChartPalette = "Classic", CustomPalette = editor.Palette
+                ChartPalette = "Classic", CustomPalettes = [palette]
             }, resetChartPreferences: true);
             Assert.That(saved.ChartPalette, Is.EqualTo("Classic"));
-            Assert.That(saved.CustomPalette, Is.EqualTo(edited));
+            Assert.That(saved.CustomPalettes!.Single().Colors, Is.EqualTo(edited));
             Assert.That(window.Result, Is.Null);
         }
         finally

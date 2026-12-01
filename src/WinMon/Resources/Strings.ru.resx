@@ -2333,7 +2333,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>Тема и графики</value></data>
   <data name="PaletteDiskNumber" xml:space="preserve"><value>Диск № {0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
-    <value>Пользовательская палитра</value>
+    <value>Пользовательские палитры</value>
   </data>
   <data name="PaletteCopyFrom" xml:space="preserve">
     <value>Скопировать из палитры…</value>
@@ -2525,4 +2525,39 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Не удалось открыть проверку скорости диска.</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} МБ/с</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} с</value></data>
+  <data name="PaletteBuiltIn" xml:space="preserve"><value>Встроенные палитры</value></data>
+  <data name="PaletteNew" xml:space="preserve"><value>Новая палитра…</value></data>
+  <data name="PaletteNewTitle" xml:space="preserve"><value>Новая палитра</value></data>
+  <data name="PaletteEdit" xml:space="preserve"><value>Изменить…</value></data>
+  <data name="PaletteEditTitle" xml:space="preserve"><value>Изменить палитру</value></data>
+  <data name="PaletteEditNamed" xml:space="preserve"><value>Изменить палитру {0}</value></data>
+  <data name="PaletteMoreNamed" xml:space="preserve"><value>Действия для палитры {0}</value></data>
+  <data name="PaletteName" xml:space="preserve"><value>Название</value></data>
+  <data name="PaletteColors" xml:space="preserve"><value>Цвета</value></data>
+  <data name="PaletteEditorDone" xml:space="preserve"><value>Готово</value></data>
+  <data name="PaletteNameInvalid" xml:space="preserve"><value>Введите от 1 до 64 символов без управляющих символов.</value></data>
+  <data name="PaletteNameDuplicate" xml:space="preserve"><value>Палитра с таким названием уже существует.</value></data>
+  <data name="PaletteLibraryEmpty" xml:space="preserve"><value>Создайте или импортируйте палитру.</value></data>
+  <data name="PaletteInUse" xml:space="preserve"><value>Используется</value></data>
+  <data name="PaletteSelectedForCharts" xml:space="preserve"><value>Выбрана для графиков</value></data>
+  <data name="PaletteUseForCharts" xml:space="preserve"><value>Использовать для графиков</value></data>
+  <data name="PaletteDuplicate" xml:space="preserve"><value>Дублировать…</value></data>
+  <data name="PaletteDelete" xml:space="preserve"><value>Удалить…</value></data>
+  <data name="PaletteDeleteTitle" xml:space="preserve"><value>Удалить палитру</value></data>
+  <data name="PaletteDeleteConfirm" xml:space="preserve"><value>Удалить «{0}» при сохранении настроек?</value></data>
+  <data name="PaletteDeleteActive" xml:space="preserve"><value>Удалить «{0}»? После сохранения графики будут использовать классическую палитру.</value></data>
+  <data name="PaletteImport" xml:space="preserve"><value>Импорт…</value></data>
+  <data name="PaletteImportTitle" xml:space="preserve"><value>Импортировать палитры</value></data>
+  <data name="PaletteImportConfirm" xml:space="preserve"><value>Палитры для добавления ({0})&#xA;&#xA;{1}</value></data>
+  <data name="PaletteExportOne" xml:space="preserve"><value>Экспортировать палитру…</value></data>
+  <data name="PaletteExportAll" xml:space="preserve"><value>Экспортировать все…</value></data>
+  <data name="PaletteExportComplete" xml:space="preserve"><value>Файл {0} экспортирован. Он сохранится при отмене настроек.</value></data>
+  <data name="PaletteFileFilterLabel" xml:space="preserve"><value>Файлы палитр WinMon</value></data>
+  <data name="PaletteFileInvalid" xml:space="preserve"><value>Недопустимый файл палитр WinMon.</value></data>
+  <data name="PaletteFileVersion" xml:space="preserve"><value>Версия файла не поддерживается.</value></data>
+  <data name="PaletteFileInvalidEntry" xml:space="preserve"><value>У палитры {0} отсутствует или недопустимо имя либо цвет.</value></data>
+  <data name="PaletteFileTooLarge" xml:space="preserve"><value>Размер файла не должен превышать 1 МиБ.</value></data>
+  <data name="PaletteExportTooLarge" xml:space="preserve"><value>Размер экспорта превышает 1 МиБ. Экспортируйте палитры по одной.</value></data>
+  <data name="PaletteFileError" xml:space="preserve"><value>{0}&#xA;&#xA;{1}</value></data>
+  <data name="PaletteFileAccess" xml:space="preserve"><value>WinMon не удалось получить доступ к файлу. Проверьте расположение и разрешения.</value></data>
 </root>

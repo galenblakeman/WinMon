@@ -301,20 +301,16 @@ public sealed partial class SettingsWindow : Window
         LanguageSelector.SelectedValue = AppLanguages.Normalize(preferences.Language);
         LanguageSelector.ToolTip = Strings.LanguageApplyNote;
         _paletteSelector = CreateSelector([], "");
-        var savedCustom = preferences.CustomPalette?.Normalize();
-        if (savedCustom is not null)
-        {
-            _customPaletteEditor.SetPalette(savedCustom);
-            _customPaletteChoice = new PaletteChoice(ChartPalettes.Custom);
-            _customPaletteDraftInitialized = true;
-        }
-
+        var (savedPalettes, selectedPalette) = NamedChartPalette.Load(preferences);
+        _paletteDraft.AddRange(savedPalettes);
+        _appliedPalette = selectedPalette;
         _paletteChoices = new(ChartPalettes.Names.Select(name => new PaletteChoice(name))
             .OrderBy(choice => choice.DisplayName, StringComparer.CurrentCultureIgnoreCase));
-        if (_customPaletteChoice is not null) _paletteChoices.Add(_customPaletteChoice);
-        _paletteSelector.ItemsSource = _paletteChoices;
+        var paletteView = new ListCollectionView(_paletteChoices);
+        paletteView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(PaletteChoice.Group)));
+        _paletteSelector.ItemsSource = paletteView;
         _paletteSelector.SelectedValuePath = nameof(PaletteChoice.Name);
-        _paletteSelector.SelectedValue = ChartPalettes.NormalizeSelection(preferences.ChartPalette, savedCustom);
+        RefreshPaletteLibrary(selectedPalette);
         TextSearch.SetTextPath(_paletteSelector, nameof(PaletteChoice.DisplayName));
         var paletteResources = new ResourceDictionary
         {
@@ -323,7 +319,7 @@ public sealed partial class SettingsWindow : Window
         _paletteSelector.ItemTemplate = paletteResources["PaletteChoiceTemplate"] as DataTemplate
                                         ?? throw new InvalidOperationException(
                                             "Palette choice template was not found.");
-        UpdatePalettePreviews();
+        _paletteSelector.GroupStyle.Add(new GroupStyle { HeaderTemplate = (DataTemplate)paletteResources["PaletteGroupHeader"] });
         var previousTheme = _themeSelector.SelectedValue as string;
         _themeSelector.SelectionChanged += (_, _) =>
         {
@@ -367,10 +363,15 @@ public sealed partial class SettingsWindow : Window
         AutomationProperties.SetHelpText(_gaugePeakWindowSelector, Strings.GaugePeakWindowExplanation);
         _appearancePreview = new AppearancePreview();
         UpdateAppearancePreview();
-        _paletteSelector.SelectionChanged += (_, _) => UpdateAppearancePreview();
+        _paletteSelector.SelectionChanged += (_, _) =>
+        {
+            if (_refreshingPaletteLibrary) return;
+            UpdatePaletteRows();
+            UpdateAppearancePreview();
+        };
         _gaugeSelector.SelectionChanged += (_, _) => UpdateAppearancePreview();
         _temperatureUnitSelector.SelectionChanged += (_, _) => UpdateAppearancePreview();
-        InitializePaletteEditor();
+        InitializePaletteLibrary();
         _retentionSelector = CreateSelector([Strings.Value10Minutes, Strings.Value30Minutes, Strings.Value60Minutes],
             RetentionLabel(preferences.RetentionSeconds));
         _startupViewSelector = CreateSelector([], "");
@@ -579,6 +580,7 @@ public sealed partial class SettingsWindow : Window
             Language = settings.Language,
             ChartPalette = settings.ChartPalette,
             CustomPalette = settings.CustomPalette,
+            CustomPalettes = settings.CustomPalettes,
             GaugeStyle = settings.GaugeStyle,
             TemperatureUnit = settings.TemperatureUnit,
             GaugePeakWindowSeconds = settings.GaugePeakWindowSeconds,
@@ -1374,16 +1376,6 @@ public sealed partial class SettingsWindow : Window
     internal async Task SaveAsync()
     {
         if (_networkMonitoringBusy || _cpuTemperatureMonitoringBusy) return;
-        if (_customPaletteDraftInitialized)
-        {
-            var invalidColor = _customPaletteEditor.ValidateColors();
-            if (invalidColor >= 0)
-            {
-                ShowCustomPaletteSettings();
-                _customPaletteEditor.FocusField(invalidColor);
-                return;
-            }
-        }
         var primary = (PrimaryDriveSelector.SelectedItem as DriveChoice)?.Name;
         var secondary = (SecondaryDriveSelector.SelectedItem as DriveChoice)?.Name;
         if (primary is null || primary == secondary)
@@ -1434,8 +1426,8 @@ public sealed partial class SettingsWindow : Window
             StartupView = _startupViewSelector.SelectedValue as StartupViewMode? ?? StartupViewMode.LastUsed,
             Theme = (_themeSelector.SelectedItem as ThemeChoice)?.Name ?? "Dark",
             Language = LanguageSelector.SelectedValue as string ?? AppLanguages.SystemDefault,
-            ChartPalette = _paletteSelector.SelectedValue as string ?? "Classic",
-            CustomPalette = _customPaletteChoice is null ? null : _customPaletteEditor.Palette,
+            ChartPalette = SelectedChartPalette,
+            CustomPalettes = _paletteDraft.ToArray(),
             GaugeStyle = SelectedGaugeStyle,
             TemperatureUnit = _temperatureUnitSelector.SelectedValue is TemperatureUnit unit
                 ? unit

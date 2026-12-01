@@ -7,21 +7,53 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class PreferenceStoreTests
 {
+    [TestCase("Ocean")]
+    [TestCase(" custom ")]
+    [Category("Integration")]
+    public async Task LegacyCustomPaletteMigratesAndKeepsSelectionAcrossRestart(string selection)
+    {
+        var colors = ChartPalettes.Copy("Ocean", false) with { Cpu = "#abcdef", Temperature = "#123456" };
+        Directory.CreateDirectory(testDirectory);
+        var legacy = new MonitorPreferences { ChartPalette = selection, CustomPalette = colors };
+        await File.WriteAllTextAsync(settingsPath, System.Text.Json.JsonSerializer.Serialize(legacy));
+        var store = new PreferenceStore(settingsPath);
+        var migrated = await store.LoadAsync();
+
+        var palette = migrated.CustomPalettes!.Single();
+        var expected = selection == "Ocean" ? "Ocean" : palette.Selection;
+        Assert.That(palette.Colors, Is.EqualTo(colors with { Cpu = "#ABCDEF" }));
+        Assert.That(palette.Id, Is.EqualTo((await store.LoadAsync()).CustomPalettes!.Single().Id));
+        Assert.That(migrated.ChartPalette, Is.EqualTo(expected));
+
+        var renamed = palette with { Name = "Night" };
+        var second = new NamedChartPalette(Guid.NewGuid(), "Day", ChartPalettes.Copy("Classic", true));
+        await store.SaveAsync(migrated with { CustomPalettes = [renamed, second] });
+        var saved = await new PreferenceStore(settingsPath).LoadAsync();
+        Assert.That(saved.ChartPalette, Is.EqualTo(expected));
+        Assert.That(saved.CustomPalettes, Is.EqualTo(new[] { renamed, second }));
+        Assert.That(saved.CustomPalette, Is.Null);
+    }
+
     [Test]
     [Category("Integration")]
-    public async Task CustomPaletteRoundTripsWithOriginalColorsEvenWhenBuiltInIsSelected()
+    public async Task EmptyLibraryPreventsLegacyResurrectionAndMalformedEntriesAreSkipped()
     {
-        var palette = ChartPalettes.Copy("Ocean", false) with { Cpu = "#abcdef", Temperature = "#123456" };
+        Directory.CreateDirectory(testDirectory);
+        var id = Guid.NewGuid();
+        var valid = new NamedChartPalette(id, "Night", ChartPalettes.Copy("Ocean", false));
+        var entry = System.Text.Json.JsonSerializer.Serialize(valid);
+        await File.WriteAllTextAsync(settingsPath,
+            $$"""{"ChartPalette":"{{valid.Selection}}","Theme":"Light","CustomPalettes":[42,{"Id":false},{{entry}}]}""");
         var store = new PreferenceStore(settingsPath);
-        await store.SaveAsync(new MonitorPreferences { ChartPalette = "Ocean", CustomPalette = palette });
-        var builtIn = await new PreferenceStore(settingsPath).LoadAsync();
-        Assert.That(builtIn.ChartPalette, Is.EqualTo("Ocean"));
-        Assert.That(builtIn.CustomPalette, Is.EqualTo(palette with { Cpu = "#ABCDEF" }));
+        var loaded = await store.LoadAsync();
+        Assert.That(loaded.CustomPalettes, Is.EqualTo(new[] { valid }));
+        Assert.That(loaded.ChartPalette, Is.EqualTo(valid.Selection));
 
-        await store.SaveAsync(builtIn with { ChartPalette = " custom " });
-        var custom = await new PreferenceStore(settingsPath).LoadAsync();
-        Assert.That(custom.ChartPalette, Is.EqualTo("Custom"));
-        Assert.That(custom.CustomPalette, Is.EqualTo(builtIn.CustomPalette));
+        await store.SaveAsync(loaded with { CustomPalettes = [], CustomPalette = valid.Colors });
+        var restarted = await store.LoadAsync();
+        Assert.That(restarted.CustomPalettes, Is.Empty);
+        Assert.That(restarted.ChartPalette, Is.EqualTo("Classic"));
+        Assert.That(restarted.Theme, Is.EqualTo("Light"));
     }
 
     [TestCase("null", TestName = "CustomPaletteNullFallsBackWithoutDiscardingOtherPreferences")]

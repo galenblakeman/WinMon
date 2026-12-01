@@ -2333,7 +2333,7 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="AppearanceThemeAndCharts" xml:space="preserve"><value>Motyw i wykresy</value></data>
   <data name="PaletteDiskNumber" xml:space="preserve"><value>Dysk nr {0}</value></data>
   <data name="PaletteCustomTab" xml:space="preserve">
-    <value>Paleta niestandardowa</value>
+    <value>Palety niestandardowe</value>
   </data>
   <data name="PaletteCopyFrom" xml:space="preserve">
     <value>Skopiuj z palety…</value>
@@ -2525,4 +2525,39 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Nie można otworzyć testu szybkości dysku.</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
+  <data name="PaletteBuiltIn" xml:space="preserve"><value>Wbudowane palety</value></data>
+  <data name="PaletteNew" xml:space="preserve"><value>Nowa paleta…</value></data>
+  <data name="PaletteNewTitle" xml:space="preserve"><value>Nowa paleta</value></data>
+  <data name="PaletteEdit" xml:space="preserve"><value>Edytuj…</value></data>
+  <data name="PaletteEditTitle" xml:space="preserve"><value>Edytuj paletę</value></data>
+  <data name="PaletteEditNamed" xml:space="preserve"><value>Edytuj paletę {0}</value></data>
+  <data name="PaletteMoreNamed" xml:space="preserve"><value>Działania dla palety {0}</value></data>
+  <data name="PaletteName" xml:space="preserve"><value>Nazwa</value></data>
+  <data name="PaletteColors" xml:space="preserve"><value>Kolory</value></data>
+  <data name="PaletteEditorDone" xml:space="preserve"><value>Gotowe</value></data>
+  <data name="PaletteNameInvalid" xml:space="preserve"><value>Wpisz od 1 do 64 znaków bez znaków sterujących.</value></data>
+  <data name="PaletteNameDuplicate" xml:space="preserve"><value>Paleta o tej nazwie już istnieje.</value></data>
+  <data name="PaletteLibraryEmpty" xml:space="preserve"><value>Utwórz lub zaimportuj paletę.</value></data>
+  <data name="PaletteInUse" xml:space="preserve"><value>W użyciu</value></data>
+  <data name="PaletteSelectedForCharts" xml:space="preserve"><value>Wybrana dla wykresów</value></data>
+  <data name="PaletteUseForCharts" xml:space="preserve"><value>Użyj dla wykresów</value></data>
+  <data name="PaletteDuplicate" xml:space="preserve"><value>Duplikuj…</value></data>
+  <data name="PaletteDelete" xml:space="preserve"><value>Usuń…</value></data>
+  <data name="PaletteDeleteTitle" xml:space="preserve"><value>Usuń paletę</value></data>
+  <data name="PaletteDeleteConfirm" xml:space="preserve"><value>Usunąć „{0}” po zapisaniu preferencji?</value></data>
+  <data name="PaletteDeleteActive" xml:space="preserve"><value>Usunąć „{0}”? Po zapisaniu wykresy będą używać palety klasycznej.</value></data>
+  <data name="PaletteImport" xml:space="preserve"><value>Importuj…</value></data>
+  <data name="PaletteImportTitle" xml:space="preserve"><value>Importuj palety</value></data>
+  <data name="PaletteImportConfirm" xml:space="preserve"><value>Palety do dodania ({0})&#xA;&#xA;{1}</value></data>
+  <data name="PaletteExportOne" xml:space="preserve"><value>Eksportuj paletę…</value></data>
+  <data name="PaletteExportAll" xml:space="preserve"><value>Eksportuj wszystko…</value></data>
+  <data name="PaletteExportComplete" xml:space="preserve"><value>Wyeksportowano {0}. Plik pozostanie po anulowaniu preferencji.</value></data>
+  <data name="PaletteFileFilterLabel" xml:space="preserve"><value>Pliki palet WinMon</value></data>
+  <data name="PaletteFileInvalid" xml:space="preserve"><value>Nieprawidłowy plik palet WinMon.</value></data>
+  <data name="PaletteFileVersion" xml:space="preserve"><value>Ta wersja pliku jest nieobsługiwana.</value></data>
+  <data name="PaletteFileInvalidEntry" xml:space="preserve"><value>Paleta {0} ma brakującą lub nieprawidłową nazwę albo kolor.</value></data>
+  <data name="PaletteFileTooLarge" xml:space="preserve"><value>Plik nie może przekraczać 1 MiB.</value></data>
+  <data name="PaletteExportTooLarge" xml:space="preserve"><value>Eksport przekracza 1 MiB. Eksportuj palety pojedynczo.</value></data>
+  <data name="PaletteFileError" xml:space="preserve"><value>{0}&#xA;&#xA;{1}</value></data>
+  <data name="PaletteFileAccess" xml:space="preserve"><value>WinMon nie ma dostępu do pliku. Sprawdź lokalizację i uprawnienia.</value></data>
 </root>
