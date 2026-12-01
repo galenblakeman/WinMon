@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using WinMon.Controls;
+using WinMon.DiskSpeed;
 using WinMon.Shortcuts;
 using WinMon.SpeedTest;
 
@@ -60,6 +61,9 @@ public partial class MainWindow
 
     private void OnNetworkSpeedTest(object sender, RoutedEventArgs e) =>
         LaunchTool(SpeedTestWindow.Argument, Strings.SpeedTestLaunchFailed, Strings.SpeedTestTitle);
+
+    private void OnDiskSpeedTest(object sender, RoutedEventArgs e) =>
+        LaunchTool(DiskSpeedTestWindow.Argument, Strings.DiskTestLaunchFailed, Strings.DiskTestTitle);
 
     private void LaunchTool(string argument, string failureMessage, string title)
     {

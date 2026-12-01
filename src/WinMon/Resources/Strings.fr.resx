@@ -2495,4 +2495,29 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Relancer le test</value></data>
   <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon n’a pas pu ouvrir le test de débit réseau.</value></data>
   <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon n’a pas pu ouvrir la page de politique de M-Lab.</value></data>
+  <data name="DiskTestTitle" xml:space="preserve"><value>Test de vitesse du disque</value></data>
+  <data name="DiskTestMenu" xml:space="preserve"><value>Test de vitesse du disque…</value></data>
+  <data name="DiskTestDrive" xml:space="preserve"><value>Lecteur</value></data>
+  <data name="DiskTestFileSize" xml:space="preserve"><value>Taille du fichier de test</value></data>
+  <data name="DiskTestTemporaryFile" xml:space="preserve"><value>Utilise un fichier de test temporaire sur le lecteur sélectionné.</value></data>
+  <data name="DiskTestSequentialRead" xml:space="preserve"><value>Lecture séquentielle</value></data>
+  <data name="DiskTestSequentialWrite" xml:space="preserve"><value>Écriture séquentielle</value></data>
+  <data name="DiskTestChartTitle" xml:space="preserve"><value>Débit au fil du temps</value></data>
+  <data name="DiskTestReadAxis" xml:space="preserve"><value>Lecture (Mo/s)</value></data>
+  <data name="DiskTestWriteAxis" xml:space="preserve"><value>Écriture (Mo/s)</value></data>
+  <data name="DiskTestElapsed" xml:space="preserve"><value>Temps écoulé depuis le début de la phase</value></data>
+  <data name="DiskTestCopyResults" xml:space="preserve"><value>Copier les résultats</value></data>
+  <data name="DiskTestFindingDrives" xml:space="preserve"><value>Recherche des lecteurs locaux…</value></data>
+  <data name="DiskTestInsufficientSpace" xml:space="preserve"><value>La taille choisie dépasse l’espace libre du lecteur.</value></data>
+  <data name="DiskTestDriveUnavailable" xml:space="preserve"><value>Le lecteur sélectionné est indisponible.</value></data>
+  <data name="DiskTestNoDrives" xml:space="preserve"><value>Aucun lecteur local prêt n’a été trouvé.</value></data>
+  <data name="DiskTestWriting" xml:space="preserve"><value>Écriture du fichier de test…</value></data>
+  <data name="DiskTestReading" xml:space="preserve"><value>Lecture du fichier de test…</value></data>
+  <data name="DiskTestComplete" xml:space="preserve"><value>Test terminé · Fichier temporaire supprimé</value></data>
+  <data name="DiskTestFailed" xml:space="preserve"><value>Le test a échoué. Vérifiez les droits d’écriture et l’espace libre du lecteur.</value></data>
+  <data name="DiskTestCopied" xml:space="preserve"><value>Résultats copiés</value></data>
+  <data name="DiskTestCopyFailed" xml:space="preserve"><value>Impossible de copier les résultats.</value></data>
+  <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Impossible d’ouvrir le test de vitesse du disque.</value></data>
+  <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} Mo/s</value></data>
+  <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
 </root>

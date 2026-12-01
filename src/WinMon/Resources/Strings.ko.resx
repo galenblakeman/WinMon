@@ -2483,4 +2483,29 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>다시 테스트</value></data>
   <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon에서 네트워크 속도 테스트를 열지 못했습니다.</value></data>
   <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon에서 M-Lab 정책 페이지를 열지 못했습니다.</value></data>
+  <data name="DiskTestTitle" xml:space="preserve"><value>디스크 속도 테스트</value></data>
+  <data name="DiskTestMenu" xml:space="preserve"><value>디스크 속도 테스트…</value></data>
+  <data name="DiskTestDrive" xml:space="preserve"><value>드라이브</value></data>
+  <data name="DiskTestFileSize" xml:space="preserve"><value>테스트 파일 크기</value></data>
+  <data name="DiskTestTemporaryFile" xml:space="preserve"><value>선택한 드라이브에서 임시 테스트 파일을 사용합니다.</value></data>
+  <data name="DiskTestSequentialRead" xml:space="preserve"><value>순차 읽기</value></data>
+  <data name="DiskTestSequentialWrite" xml:space="preserve"><value>순차 쓰기</value></data>
+  <data name="DiskTestChartTitle" xml:space="preserve"><value>시간에 따른 전송 속도</value></data>
+  <data name="DiskTestReadAxis" xml:space="preserve"><value>읽기 (MB/s)</value></data>
+  <data name="DiskTestWriteAxis" xml:space="preserve"><value>쓰기 (MB/s)</value></data>
+  <data name="DiskTestElapsed" xml:space="preserve"><value>단계 시작 후 경과 시간</value></data>
+  <data name="DiskTestCopyResults" xml:space="preserve"><value>결과 복사</value></data>
+  <data name="DiskTestFindingDrives" xml:space="preserve"><value>로컬 드라이브 검색 중…</value></data>
+  <data name="DiskTestInsufficientSpace" xml:space="preserve"><value>선택한 파일 크기가 드라이브의 여유 공간보다 큽니다.</value></data>
+  <data name="DiskTestDriveUnavailable" xml:space="preserve"><value>선택한 드라이브를 사용할 수 없습니다.</value></data>
+  <data name="DiskTestNoDrives" xml:space="preserve"><value>사용 가능한 로컬 드라이브를 찾지 못했습니다.</value></data>
+  <data name="DiskTestWriting" xml:space="preserve"><value>테스트 파일 쓰는 중…</value></data>
+  <data name="DiskTestReading" xml:space="preserve"><value>테스트 파일 읽는 중…</value></data>
+  <data name="DiskTestComplete" xml:space="preserve"><value>테스트 완료 · 임시 파일 삭제됨</value></data>
+  <data name="DiskTestFailed" xml:space="preserve"><value>테스트에 실패했습니다. 드라이브에 쓰기 권한과 여유 공간이 있는지 확인하세요.</value></data>
+  <data name="DiskTestCopied" xml:space="preserve"><value>결과를 복사했습니다</value></data>
+  <data name="DiskTestCopyFailed" xml:space="preserve"><value>결과를 복사할 수 없습니다.</value></data>
+  <data name="DiskTestLaunchFailed" xml:space="preserve"><value>디스크 속도 테스트를 열 수 없습니다.</value></data>
+  <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
+  <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} 초</value></data>
 </root>

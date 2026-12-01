@@ -2483,4 +2483,29 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>再テスト</value></data>
   <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon はネットワーク速度テストを開けませんでした。</value></data>
   <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon は M-Lab のポリシーページを開けませんでした。</value></data>
+  <data name="DiskTestTitle" xml:space="preserve"><value>ディスク速度テスト</value></data>
+  <data name="DiskTestMenu" xml:space="preserve"><value>ディスク速度テスト…</value></data>
+  <data name="DiskTestDrive" xml:space="preserve"><value>ドライブ</value></data>
+  <data name="DiskTestFileSize" xml:space="preserve"><value>テストファイルのサイズ</value></data>
+  <data name="DiskTestTemporaryFile" xml:space="preserve"><value>選択したドライブに一時テストファイルを作成します。</value></data>
+  <data name="DiskTestSequentialRead" xml:space="preserve"><value>シーケンシャル読み取り</value></data>
+  <data name="DiskTestSequentialWrite" xml:space="preserve"><value>シーケンシャル書き込み</value></data>
+  <data name="DiskTestChartTitle" xml:space="preserve"><value>転送速度の推移</value></data>
+  <data name="DiskTestReadAxis" xml:space="preserve"><value>読み取り (MB/s)</value></data>
+  <data name="DiskTestWriteAxis" xml:space="preserve"><value>書き込み (MB/s)</value></data>
+  <data name="DiskTestElapsed" xml:space="preserve"><value>各フェーズの開始からの経過時間</value></data>
+  <data name="DiskTestCopyResults" xml:space="preserve"><value>結果をコピー</value></data>
+  <data name="DiskTestFindingDrives" xml:space="preserve"><value>ローカルドライブを検索中…</value></data>
+  <data name="DiskTestInsufficientSpace" xml:space="preserve"><value>選択したファイルサイズがドライブの空き容量を超えています。</value></data>
+  <data name="DiskTestDriveUnavailable" xml:space="preserve"><value>選択したドライブは使用できません。</value></data>
+  <data name="DiskTestNoDrives" xml:space="preserve"><value>使用可能なローカルドライブが見つかりませんでした。</value></data>
+  <data name="DiskTestWriting" xml:space="preserve"><value>テストファイルを書き込み中…</value></data>
+  <data name="DiskTestReading" xml:space="preserve"><value>テストファイルを読み取り中…</value></data>
+  <data name="DiskTestComplete" xml:space="preserve"><value>テスト完了 · 一時ファイルを削除しました</value></data>
+  <data name="DiskTestFailed" xml:space="preserve"><value>テストに失敗しました。ドライブに書き込みが可能で、空き容量が十分にあることを確認してください。</value></data>
+  <data name="DiskTestCopied" xml:space="preserve"><value>結果をコピーしました</value></data>
+  <data name="DiskTestCopyFailed" xml:space="preserve"><value>結果をコピーできませんでした。</value></data>
+  <data name="DiskTestLaunchFailed" xml:space="preserve"><value>ディスク速度テストを開けませんでした。</value></data>
+  <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
+  <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} 秒</value></data>
 </root>
