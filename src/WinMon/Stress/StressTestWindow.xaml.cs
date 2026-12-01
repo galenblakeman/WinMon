@@ -92,7 +92,10 @@ internal partial class StressTestWindow
                                     devices.FirstOrDefault();
             GpuMode.IsEnabled = BothMode.IsEnabled = devices.Length != 0;
             if (devices.Length == 0)
+            {
                 GpuMode.ToolTip = BothMode.ToolTip = Strings.StressGpuUnavailable;
+                CpuMode.IsChecked = true;
+            }
 
             var restore = sensors.RestoreAsync(_preferences.CpuTemperatureMonitoringEnabled, token);
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
@@ -115,7 +118,11 @@ internal partial class StressTestWindow
         catch (Exception ex)
         {
             Trace.TraceWarning("Stress test telemetry failed: {0}", ex);
-            if (!_closed) UpdateReadings(null, null, null, null);
+            if (!_closed)
+            {
+                if (Adapter is null) CpuMode.IsChecked = true;
+                UpdateReadings(null, null, null, null);
+            }
         }
         finally
         {

@@ -36,12 +36,13 @@
                     <StackPanel Style="{StaticResource Field}">
                         <TextBlock Text="{Binding [StressWorkload], Source={x:Static r:Strings.Text}}" Margin="0,0,0,4" />
                         <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="CpuMode" GroupName="Workload" IsChecked="True" Checked="OnSelectionChanged"
+                            <RadioButton x:Name="BothMode" GroupName="Workload" IsChecked="True" Checked="OnSelectionChanged"
+                                         ToolTipService.ShowOnDisabled="True"
+                                         Style="{StaticResource ChartModeSegment}" Content="{Binding [StressBoth], Source={x:Static r:Strings.Text}}" />
+                            <RadioButton x:Name="CpuMode" GroupName="Workload" Checked="OnSelectionChanged"
                                          Style="{StaticResource ChartModeSegment}" Content="{Binding [CPU], Source={x:Static r:Strings.Text}}" />
                             <RadioButton x:Name="GpuMode" GroupName="Workload" Checked="OnSelectionChanged" ToolTipService.ShowOnDisabled="True"
                                          Style="{StaticResource ChartModeSegment}" Content="{Binding [GPU], Source={x:Static r:Strings.Text}}" />
-                            <RadioButton x:Name="BothMode" GroupName="Workload" Checked="OnSelectionChanged" ToolTipService.ShowOnDisabled="True"
-                                         Style="{StaticResource ChartModeSegment}" Content="{Binding [StressBoth], Source={x:Static r:Strings.Text}}" />
                         </StackPanel>
                     </StackPanel>
                     <StackPanel x:Name="AdapterField" Style="{StaticResource Field}">

@@ -12,10 +12,14 @@ internal partial class StressTestWindow
     {
         Directory.CreateDirectory(directory);
         await WaitForAsync(() => Adapters.ItemsSource is not null, token);
+        var defaultMode = Adapter is null ? CpuMode : BothMode;
+        if (defaultMode.IsChecked != true)
+            throw new InvalidOperationException("The default workload did not match GPU availability.");
         await CaptureSmokeAsync("stress-setup-dark", directory, token);
         ApplySmokeTheme("Light");
         await CaptureSmokeAsync("stress-setup-light", directory, token);
         ApplySmokeTheme("Dark");
+        CpuMode.IsChecked = true;
         CheckCpuTemperatureHold();
         await CaptureTemperatureChartSmokeAsync(directory, token);
 
