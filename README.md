@@ -42,7 +42,7 @@ Memory details show paging reads per second, standby, modified, free/zero memory
 
 ## Download and requirements
 
-**WinMon 5.3.1** gives each Focus chart its own time range and visible resources. Each view starts with the focused resource and remembers the extra resources you choose. Capture reports label CPU temperature consistently with other temperature readings. [See the walkthroughs](docs/example/README.md).
+**WinMon 5.4.0** adds desktop menus, keyboard shortcuts, a standalone guide, and two tools for testing your PC. The CPU/GPU stress test shows live load and reports throughput. Network Speed Test measures download, upload, and latency using M-Lab or Cloudflare. The Activity tabs share search and ranking controls, and the chart footer lets you pause or resume review. [See the walkthroughs](docs/example/README.md).
 
 [Download the latest release](https://github.com/galenblakeman/WinMon/releases/latest), then choose:
 
@@ -116,7 +116,7 @@ With the hardware sensor service enabled, choose **Temperature** in the dashboar
 | **Connections** | See apps with TCP connections and UDP endpoints. The compact **Enable monitoring** banner opens **Preferences → Process traffic**. Optional monitoring adds per-app receive/send rates, history and observed byte totals. |
 | **Usage** | Find which apps consumed CPU time, I/O and GPU time during the session or a recorded period ending at the selected capture, including apps that have exited. |
 | **CSV export** | Save retained resource, process, service and connection observations, or session usage totals, for analysis. Chart-range exports follow elapsed time even if the system clock changes. Separate connection and process-traffic exports preserve endpoints, owners, observed bytes, rates and coverage flags. |
-| **Hardware and help** | Choose **Tools → Hardware info** for hardware details or **Tools → CPU/GPU stress test…** for standalone workloads with optional temperature limits and a run summary. CPU load ramps up automatically, with a live logical-processor grid in CPU-only mode. Select a GPU by model name to see the rendered workload during GPU and combined runs. Choose **Tools → Network Speed Test…** for an on-demand Internet download and upload test with a live chart that overlays both directions on separate Mbps axes, and latency. The chart spans 10 seconds for M-Lab and adjusts to shorter Cloudflare runs. Choose automatic M-Lab or Cloudflare as the provider. Choose **Help → About WinMon** for version and update information. Open **Help → WinMon Guide** or press **F1** for walkthroughs. |
+| **Hardware and help** | Choose **Tools → Hardware info** for hardware details or **Tools → CPU/GPU stress test…** for standalone workloads with optional temperature limits and a run summary. CPU load ramps up automatically, with a live logical-processor grid in CPU-only mode. Select a GPU by model name to see the rendered workload during GPU and combined runs. Choose **Tools → Network Speed Test…** to measure Internet throughput and latency with M-Lab or Cloudflare. The live chart plots download and upload on separate Mbps axes. Open **Help → About WinMon** for version and update information, **Help → Keyboard shortcuts** for key bindings, or **Help → WinMon Guide** (**F1**) for walkthroughs. |
 
 [See feature examples](docs/example/README.md#investigate) · [Read the user guide](docs/USER-GUIDE.md)
 

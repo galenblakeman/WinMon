@@ -11,6 +11,8 @@
 - [Keep an app in view as rankings change](#keep-an-app-in-view-as-rankings-change)
 - [Keep live readings visible in less space](#keep-live-readings-visible-in-less-space)
 - [Show a cooling pump or fan under a meter](#show-a-cooling-pump-or-fan-under-a-meter)
+- [Check CPU and GPU performance under load](#check-cpu-and-gpu-performance-under-load)
+- [Measure your internet connection](#measure-your-internet-connection)
 - [Record a slowdown from the command line](#record-a-slowdown-from-the-command-line)
 - [Investigate an incident with a coding agent](#investigate-an-incident-with-a-coding-agent)
 - [Appearance examples](#appearance-examples)
@@ -19,7 +21,7 @@
 
 ### What was busy during that CPU spike?
 
-1. In Full view, choose **History** in the title bar. It opens at the CPU peak in the retained recording. Click another point on the timeline if the slowdown happened earlier.
+1. In Full view, choose **History** above the chart or press **F7**. It opens at the CPU peak in the retained recording. Click another point on the timeline if the slowdown happened earlier.
 2. Open **Compare periods**. In this recording, the first Chrome process averages 22.9% CPU before the spike, 52.1% during it, and 26.2% afterward. That's the largest change in the table and gives you a process to investigate.
 3. To keep that part of the recording, choose **Save incident…** and select a time span.
 
@@ -27,13 +29,13 @@
 
 Expand **Events** to see Windows events near the selected moment. Use **Crashes** to look for recurring failures on the timeline.
 
-If the spike is still on the main chart, [click it to inspect that moment in Capture](example_snapshot.png). The top gauges stay live. For an older spike, try **History → Longer trends**. Select the minute peak and use **Open detailed history** if it is still retained, or **Find saved incident** to look for an automatic recording that covers it. [History and retention details](../USER-GUIDE.md#catch-the-spikeeven-after-it-passes).
+If the spike is still on the main chart, [click it to inspect that moment](example_snapshot.png). Use **Pause view** in the chart footer to hold the latest observation, then choose **Resume live** to catch up. The gauges stay live. For an older spike, try **History → Longer trends**. Select the minute peak and use **Open detailed history** if it is still retained, or **Find saved incident** to look for an automatic recording that covers it. [History and retention details](../USER-GUIDE.md#catch-the-spikeeven-after-it-passes).
 
 ## Record the next spike
 
 Set WinMon to save the evidence when Chrome gets busy while you're away.
 
-1. Open **Settings → Automatic captures** and turn on **Automatic captures**.
+1. Open **File → Preferences → Automatic captures** and select the **Automatic captures** checkbox.
 2. Under **Apps & services**, choose **Add rule**. Set **Target type** to **Executable** and **Metric** to **CPU**, enter `chrome.exe`, and set a threshold and duration. Choose **Add to list**, then **Save**. The rule measures CPU as a percentage of one logical processor and combines matching processes.
 3. After the rule fires, choose **History → Open incident…** and open the matching `.wmincident` file. History opens at the trigger so you can review the readings around it, even after it has rolled out of recent history.
 
@@ -43,9 +45,9 @@ To catch sustained heat instead, configure a temperature rule under **Built-in t
 
 ## Find which app is sending data
 
-1. Open **Connections**. If you see **Enable monitoring**, select it to open **Settings → Process traffic**. Enable **Monitor network traffic by process** and choose **Save**. With monitoring running, choose **Send/s** to rank apps by recent upload rate.
+1. Open **Connections**. If you see **Enable monitoring**, select it to open **Preferences → Process traffic**. Enable **Monitor network traffic by process** and choose **Save**. With monitoring running, choose **Send/s** to rank apps by recent upload rate.
 2. Compare **Send/s** with **Sent** for the selected traffic period. In the example, WinMon's illustrative row shows 107.5 KB/s and about 18.7 MB sent over the last five minutes.
-3. Select an app and choose **Properties** to see its TCP connections and UDP endpoints. You can inspect endpoints with the monitoring service off. If you only need endpoint lists, dismiss the banner with its close button. You can enable traffic monitoring later in **Settings → Process traffic**.
+3. Select an app and choose **Properties** to see its TCP connections and UDP endpoints. You can inspect endpoints with the monitoring service off. If you only need endpoint lists, dismiss the banner with its close button. You can enable traffic monitoring later in **Preferences → Process traffic**.
 
 [![Connections showing WinMon's send rate, five-minute sent total, and the Properties button](example_connections.png)](example_connections.png)
 
@@ -55,7 +57,7 @@ From a terminal, use `WinMon.Cli traffic --duration 20 --sort sent --top 10 --fo
 
 To revisit an earlier upload spike, open **History → Longer trends**, choose **Network**, and click the send peak on the chart. **Open detailed history** jumps to that reading while it is retained. **Find saved incident** looks for an automatic capture that includes the same reading.
 
-To investigate traffic from LocalSystem or another service account, run WinMon as administrator with per-process monitoring enabled. If an older service limits collection to your Windows account, update it with **Settings → Process traffic → Repair**.
+To investigate traffic from LocalSystem or another service account, run WinMon as administrator with per-process monitoring enabled. If an older service limits collection to your Windows account, update it with **Preferences → Process traffic → Repair**.
 
 ## Compare RAM use with committed memory
 
@@ -74,8 +76,8 @@ Services sharing a host appear under a combined host total. [How WinMon identifi
 
 ## See what used CPU after an app closed
 
-1. Open **Usage**, set **Usage period** to **Session**, and sort by **CPU time**. In the example, Example Setup used 2 minutes and 38 seconds of CPU time and has zero processes still running.
-2. Check **Not attributed** for busy CPU time that WinMon couldn't assign to an app. Choose **Copy usage** to keep a plain-text summary.
+1. Open **Usage**, set **Period** to **Session**, and sort by **CPU time**. In the example, Example Setup used 2 minutes and 38 seconds of CPU time and has zero processes still running.
+2. Check **Not attributed** for busy CPU time that WinMon couldn't assign to an app. Choose **Copy** to keep a plain-text summary.
 
 [![Session Usage ranked by CPU time with Example Setup at 0:02:38 and zero running processes](example_usage.png)](example_usage.png)
 
@@ -93,7 +95,7 @@ When you need a specific PID, switch to **Individual**. See [search with App onl
 
 ## Keep live readings visible in less space
 
-1. Choose **Compact** in the title bar to keep live gauges and peak marks visible in a short window.
+1. Choose **View → Compact view** to keep live gauges and peak marks visible in a short window.
 2. To check a detail such as disk latency, drag the divider below the meters down. You can also focus the divider and press **Down** to expand the details or **Up** to collapse them.
 3. Choose **Full** to bring back the chart and activity tabs.
 
@@ -103,9 +105,21 @@ In Full view, use the [live dashboard](example_individual.png) to compare the cu
 
 ## Show a cooling pump or fan under a meter
 
-1. In Full view, choose **Focus: CPU**. If **Enable sensors** appears, use it to open **Settings → Hardware sensors**, enable hardware sensors, and choose **Save**. WinMon requests administrator approval if it needs to install the service. If you want to skip setup, dismiss the banner with its close button and return to **Settings → Hardware sensors** later.
+1. In Full view, choose **Focus: CPU**. If **Enable sensors** appears, use it to open **Preferences → Hardware sensors**, enable hardware sensors, and choose **Save**. WinMon requests administrator approval if it needs to install the service. If you want to skip setup, dismiss the banner with its close button and return to **Preferences → Hardware sensors** later.
 2. Under **Hardware sensors → Expanded metrics**, select an available pump or fan for the CPU or GPU meter and save. For a shared liquid cooling loop, you can show the same motherboard pump under both meters. WinMon remembers the GPU selection per adapter.
 3. Drag the divider below the meters down to see RPM in Full or Compact. The row shows a dash if the selected channel goes offline.
+
+## Check CPU and GPU performance under load
+
+1. Open **Tools → CPU/GPU stress test…**. Leave **CPU + GPU** selected to load both resources, or pick a single workload to measure it on its own. For a GPU workload, select the adapter by model name.
+2. Set the duration and enter any temperature limits you want to use. A limit requires a live temperature reading. Choose **Start test** and watch utilization and available temperatures as the load ramps up. CPU-only mode shows a logical-processor grid, and GPU workloads show a live preview.
+3. Review peak utilization, peak temperature where available, and throughput. To compare two runs, use the same workload, adapter, duration, and throughput version.
+
+## Measure your internet connection
+
+1. Open **Tools → Network Speed Test…** and choose **Automatic (M-Lab)** or **Cloudflare**. Read the selected provider’s consent text, then accept it and choose **Start test**.
+2. Watch the download and upload lines on their own Mbps axes. M-Lab streams data for up to about 10 seconds per direction. Cloudflare plots one point per HTTPS request and can finish in a few seconds.
+3. Compare the final download and upload rates and the transferred data total. M-Lab reports TCP latency, while Cloudflare reports HTTP latency.
 
 ## Record a slowdown from the command line
 
@@ -126,7 +140,7 @@ With WinMon MCP registered, ask the agent to use `read_incident_bundle` with the
 
 Click any preview to open the full-size image. The windows show illustrative identities and measurements. The process dashboard, History, chart and Compact views share one recording. Services, Usage and Connections use separate fixtures. Connections uses synthetic traffic. The captures include the Windows-composed caption buttons and use installed app icons where available.
 
-Captured November 29, 2026, with **WinMon 5.3.0** on Windows build **26300.10075**, x64. The main examples use the desktop build. The Store Settings image comes from an unpackaged build with `StoreBuild=true`.
+Captured November 30, 2026, with **WinMon 5.4.0** on Windows build **26300.10075**, x64. The main examples use the desktop build. The Store Preferences image comes from an unpackaged build with `StoreBuild=true`.
 
 [Regenerate and verify the examples](REGENERATING.md).
 
@@ -137,7 +151,7 @@ Captured November 29, 2026, with **WinMon 5.3.0** on Windows build **26300.10075
 <details>
 <summary>Show themes, palettes, and window variants</summary>
 
-Open **Settings → Appearance → Theme & Charts** to pick a theme and customize the chart palette. Turn on **Preview CPU Focus** to check the temperature trace against the CPU series. Switch to **Gauges** to preview a gauge style, then save. [Customize WinMon](../USER-GUIDE.md#make-it-yours).
+Open **Preferences → Appearance → Theme and charts** to pick a theme and customize the chart palette. Turn on **Preview CPU Focus** to check the temperature trace against the CPU series. Switch to **Gauges** to preview a gauge style, then save. [Customize WinMon](../USER-GUIDE.md#make-it-yours).
 
 [![Appearance settings previewing the Dark theme and Neon chart palette](example_settings.png)](example_settings.png)
 
@@ -157,7 +171,7 @@ Open **Settings → Appearance → Theme & Charts** to pick a theme and customiz
 
 [![Full view at its minimum width](example_narrow.png)](example_narrow.png)
 
-The Store manages updates for Store builds, so their Settings omit the GitHub Updates section.
+The Store manages updates for Store builds, so their Preferences omit the GitHub Updates section.
 
 [![Appearance settings in a Store build](example_settings_store.png)](example_settings_store.png)
 
