@@ -6,3 +6,4 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("WinMon.NetworkService.Tests")]
 [assembly: InternalsVisibleTo("WinMon.SensorService")]
 [assembly: InternalsVisibleTo("WinMon.SensorService.Tests")]
+[assembly: InternalsVisibleTo("WinMon")]

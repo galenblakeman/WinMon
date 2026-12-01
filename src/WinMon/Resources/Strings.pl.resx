@@ -1596,6 +1596,19 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="AutoCaptureMenuDetail" xml:space="preserve"><value>{0:T} · szczyt {1} · {2} temu</value></data>
   <data name="AutoCaptureOpenFolderCount" xml:space="preserve"><value>Otwórz folder raportów ({0})</value></data>
   <data name="AutoCaptureSettings" xml:space="preserve"><value>Ustawienia automatycznych przechwyceń…</value></data>
+  <data name="Diagnostics" xml:space="preserve"><value>Diagnostyka</value></data>
+  <data name="RecordPerformanceLog" xml:space="preserve"><value>Rejestruj dziennik wydajności</value></data>
+  <data name="PerformanceLogNote" xml:space="preserve"><value>Rejestruje czasy próbkowania i interfejsu przez maksymalnie 30 minut. Dziennik pozostaje na tym urządzeniu.</value></data>
+  <data name="PerformanceLogOff" xml:space="preserve"><value>Rejestrowanie wydajności jest wyłączone.</value></data>
+  <data name="PerformanceLogStarting" xml:space="preserve"><value>Uruchamianie rejestrowania wydajności…</value></data>
+  <data name="PerformanceLogRecording" xml:space="preserve"><value>Rejestrowanie od {0:g}. Odrzucone rekordy dziennika: {1:N0}.</value></data>
+  <data name="PerformanceLogStopping" xml:space="preserve"><value>Kończenie rejestrowania wydajności…</value></data>
+  <data name="PerformanceLogComplete" xml:space="preserve"><value>Rejestrowanie wydajności ukończone.</value></data>
+  <data name="PerformanceLogIncomplete" xml:space="preserve"><value>Rejestrowanie wydajności zakończyło się przed ukończeniem.</value></data>
+  <data name="PerformanceLogUnavailable" xml:space="preserve"><value>Rejestrowanie wydajności jest niedostępne.</value></data>
+  <data name="OpenPerformanceLogsFolder" xml:space="preserve"><value>Otwórz folder dzienników wydajności</value></data>
+  <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>Nie można otworzyć folderu dzienników wydajności.</value></data>
+  <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>Nie można zmienić rejestrowania wydajności. WinMon nadal normalnie monitoruje.</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>Ogólne</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>Monitorowanie</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Sekcje ustawień</value></data>

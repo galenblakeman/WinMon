@@ -1596,6 +1596,19 @@ Windows 健康状态：{2}</value>
   <data name="AutoCaptureMenuDetail" xml:space="preserve"><value>{0:T} · 峰值 {1} · {2} 前</value></data>
   <data name="AutoCaptureOpenFolderCount" xml:space="preserve"><value>打开报告文件夹 ({0})</value></data>
   <data name="AutoCaptureSettings" xml:space="preserve"><value>自动捕获设置…</value></data>
+  <data name="Diagnostics" xml:space="preserve"><value>诊断</value></data>
+  <data name="RecordPerformanceLog" xml:space="preserve"><value>记录性能日志</value></data>
+  <data name="PerformanceLogNote" xml:space="preserve"><value>最多记录 30 分钟的采样和界面时间。日志保留在此设备上。</value></data>
+  <data name="PerformanceLogOff" xml:space="preserve"><value>性能记录已关闭。</value></data>
+  <data name="PerformanceLogStarting" xml:space="preserve"><value>正在开始性能记录…</value></data>
+  <data name="PerformanceLogRecording" xml:space="preserve"><value>已记录 {0:g}。丢弃的日志记录: {1:N0}。</value></data>
+  <data name="PerformanceLogStopping" xml:space="preserve"><value>正在完成性能记录…</value></data>
+  <data name="PerformanceLogComplete" xml:space="preserve"><value>性能记录已完成。</value></data>
+  <data name="PerformanceLogIncomplete" xml:space="preserve"><value>性能记录在完成前已结束。</value></data>
+  <data name="PerformanceLogUnavailable" xml:space="preserve"><value>性能记录不可用。</value></data>
+  <data name="OpenPerformanceLogsFolder" xml:space="preserve"><value>打开性能日志文件夹</value></data>
+  <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>无法打开性能日志文件夹。</value></data>
+  <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>无法更改性能记录。WinMon 将继续正常监视。</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>常规</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>监视</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>设置分区</value></data>

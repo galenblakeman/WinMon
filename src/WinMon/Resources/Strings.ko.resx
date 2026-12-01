@@ -1596,6 +1596,19 @@ Windows 상태: {2}</value>
   <data name="AutoCaptureMenuDetail" xml:space="preserve"><value>{0:T} · 최고 {1} · {2} 전</value></data>
   <data name="AutoCaptureOpenFolderCount" xml:space="preserve"><value>보고서 폴더 열기({0})</value></data>
   <data name="AutoCaptureSettings" xml:space="preserve"><value>자동 캡처 설정…</value></data>
+  <data name="Diagnostics" xml:space="preserve"><value>진단</value></data>
+  <data name="RecordPerformanceLog" xml:space="preserve"><value>성능 로그 기록</value></data>
+  <data name="PerformanceLogNote" xml:space="preserve"><value>샘플링 및 인터페이스 시간을 최대 30분 동안 기록합니다. 로그는 이 장치에 유지됩니다.</value></data>
+  <data name="PerformanceLogOff" xml:space="preserve"><value>성능 기록이 꺼져 있습니다.</value></data>
+  <data name="PerformanceLogStarting" xml:space="preserve"><value>성능 기록을 시작하는 중…</value></data>
+  <data name="PerformanceLogRecording" xml:space="preserve"><value>{0:g} 동안 기록 중입니다. 삭제된 로그 레코드: {1:N0}.</value></data>
+  <data name="PerformanceLogStopping" xml:space="preserve"><value>성능 기록을 마무리하는 중…</value></data>
+  <data name="PerformanceLogComplete" xml:space="preserve"><value>성능 기록이 완료되었습니다.</value></data>
+  <data name="PerformanceLogIncomplete" xml:space="preserve"><value>성능 기록이 완료되기 전에 끝났습니다.</value></data>
+  <data name="PerformanceLogUnavailable" xml:space="preserve"><value>성능 기록을 사용할 수 없습니다.</value></data>
+  <data name="OpenPerformanceLogsFolder" xml:space="preserve"><value>성능 로그 폴더 열기</value></data>
+  <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>성능 로그 폴더를 열 수 없습니다.</value></data>
+  <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>성능 기록을 변경할 수 없습니다. WinMon은 정상적으로 모니터링을 계속합니다.</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>일반</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>모니터링</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>설정 섹션</value></data>

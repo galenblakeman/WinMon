@@ -1596,6 +1596,19 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="AutoCaptureMenuDetail" xml:space="preserve"><value>{0:T} · Spitze {1} · vor {2}</value></data>
   <data name="AutoCaptureOpenFolderCount" xml:space="preserve"><value>Berichtsordner öffnen ({0})</value></data>
   <data name="AutoCaptureSettings" xml:space="preserve"><value>Einstellungen für automatische Aufnahmen…</value></data>
+  <data name="Diagnostics" xml:space="preserve"><value>Diagnose</value></data>
+  <data name="RecordPerformanceLog" xml:space="preserve"><value>Leistungsprotokoll aufzeichnen</value></data>
+  <data name="PerformanceLogNote" xml:space="preserve"><value>Zeichnet Abtast- und Oberflächenzeiten bis zu 30 Minuten auf. Das Protokoll bleibt auf diesem Gerät.</value></data>
+  <data name="PerformanceLogOff" xml:space="preserve"><value>Leistungsaufzeichnung ist aus.</value></data>
+  <data name="PerformanceLogStarting" xml:space="preserve"><value>Leistungsaufzeichnung wird gestartet…</value></data>
+  <data name="PerformanceLogRecording" xml:space="preserve"><value>Aufzeichnung seit {0:g}. Verlorene Protokolleinträge: {1:N0}.</value></data>
+  <data name="PerformanceLogStopping" xml:space="preserve"><value>Leistungsaufzeichnung wird abgeschlossen…</value></data>
+  <data name="PerformanceLogComplete" xml:space="preserve"><value>Leistungsaufzeichnung abgeschlossen.</value></data>
+  <data name="PerformanceLogIncomplete" xml:space="preserve"><value>Leistungsaufzeichnung endete vor dem Abschluss.</value></data>
+  <data name="PerformanceLogUnavailable" xml:space="preserve"><value>Leistungsaufzeichnung ist nicht verfügbar.</value></data>
+  <data name="OpenPerformanceLogsFolder" xml:space="preserve"><value>Ordner für Leistungsprotokolle öffnen</value></data>
+  <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>Der Ordner für Leistungsprotokolle konnte nicht geöffnet werden.</value></data>
+  <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>Die Leistungsaufzeichnung konnte nicht geändert werden. WinMon überwacht weiterhin normal.</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>Allgemein</value></data>
   <data name="SettingsMonitoring" xml:space="preserve"><value>Überwachung</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Einstellungsbereiche</value></data>

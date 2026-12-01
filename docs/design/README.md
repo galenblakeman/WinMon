@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Optional performance log](PERFORMANCE-LOG.md) describes bounded desktop recordings of sampling cadence, dispatcher delay, history updates and dashboard work.
+
 - [Keyboard shortcuts dialog](KEYBOARD-SHORTCUTS.md) covers the Help menu reference and the contexts where each shortcut works.
 
 - [Standalone stress test](STRESS-TEST.md) covers CPU and GPU workloads, telemetry, theming and worker lifetime.

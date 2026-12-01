@@ -47,6 +47,35 @@ public static class LogDirectories
         return path;
     }
 
+    internal static string PreparePerformancePath(string? activeAppFolder)
+    {
+        if (IsElevated)
+            return EnsurePerformanceDirectory(PrepareElevatedAppPath(), ProtectedSecurity(false), null);
+
+        var user = CurrentUserSid();
+        var security = UserSecurity(user);
+        security.SetOwner(user);
+        if (string.Equals(activeAppFolder, AppPathFor(user), StringComparison.OrdinalIgnoreCase))
+        {
+            ValidateAppPath(user);
+            return EnsurePerformanceDirectory(AppPathFor(user), security, user);
+        }
+
+        var local = LocalPath;
+        var parent = Path.GetDirectoryName(local)!;
+        Ensure(parent, security, user);
+        Ensure(local, security, user);
+        return EnsurePerformanceDirectory(local, security, user);
+    }
+
+    private static string EnsurePerformanceDirectory(string parent, DirectorySecurity security, SecurityIdentifier? user)
+    {
+        var path = Path.Combine(parent, "Performance");
+        Ensure(path, security, user);
+        return path;
+    }
+
+
     /// <summary>Creates the protected shared tree for an authorized network-monitoring user.</summary>
     public static void Provision(string requesterSid)
     {

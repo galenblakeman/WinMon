@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using MonCore.Monitoring;
+using WinMon.Diagnostics;
 using NUnit.Framework;
 using WinMon.Monitoring;
 using WinMon.Preferences;
@@ -17,6 +18,33 @@ namespace WinMon.Tests;
 [Apartment(ApartmentState.STA)]
 public sealed class SettingsLayoutTests
 {
+    [Test]
+    public void General_PerformanceRecordingStagesToggleAndShowsLiveStatus()
+    {
+        var status = new PerformanceRecordingStatus(PerformanceRecordingState.Recording, TimeSpan.FromSeconds(12),
+            DroppedRecords: 3, Reason: null, Folder: "C:\\logs");
+        var window = new SettingsWindow(new MonitorPreferences(), () => [],
+            getPerformanceRecordingStatus: () => status);
+        try
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(window.PerformanceRecordingCheckBox.IsChecked, Is.True);
+                Assert.That(window.PerformanceRecordingRequested, Is.Null);
+                Assert.That(window.PerformanceRecordingStatus.Text, Does.Contain("12"));
+                Assert.That(window.PerformanceRecordingStatus.Text, Does.Contain("3"));
+            });
+
+            window.PerformanceRecordingCheckBox.IsChecked = false;
+
+            Assert.That(window.PerformanceRecordingRequested, Is.False);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [Test]
     public async Task Devices_GpuDefaultsToAutomaticAndKeepsManualIdentityAcrossDiscoveryAndApply()
     {

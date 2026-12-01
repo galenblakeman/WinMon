@@ -55,7 +55,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var report = JsonDocument.Parse(File.ReadAllText(reportPath));
         foreach (var name in new[] { "HardwareInfo", "PaletteRenders", "ProcessContextMenu", "CsvExportDialog",
                      "HistoricalActionsDisabled", "GroupTerminationOffered", "ThemedProcessDialogs", "ActionDrawer",
-                     "SystemCounts", "LanguageSelection", "LiveLanguageSwitching", "RecordingStatePreserved" })
+                     "SystemCounts", "LanguageSelection", "LiveLanguageSwitching", "RecordingStatePreserved",
+                     "PerformanceSettings", "PerformanceAutoStop" })
             Assert.That(report.RootElement.GetProperty(name).GetBoolean(), Is.True, name);
         Assert.Multiple(() =>
         {
@@ -74,6 +75,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(hardware.RootElement.GetArrayLength(), Is.GreaterThan(0));
         var images = Directory.GetFiles(_directory, "*.png");
         Assert.That(images.Length, Is.GreaterThan(20));
+        Assert.That(images.Select(Path.GetFileName), Does.Contain("feature-settings.png"));
+        Assert.That(images.Select(Path.GetFileName), Does.Contain("feature-settings-short.png"));
         foreach (var path in images)
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
