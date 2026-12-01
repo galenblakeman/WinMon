@@ -2530,6 +2530,8 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="DiskTestMedian" xml:space="preserve"><value>{0} · 中位数</value></data>
   <data name="DiskTestMinMax" xml:space="preserve"><value>最小值–最大值 · {0:#,0.##}–{1:#,0.##} MB/s</value></data>
   <data name="DiskTestChartPass" xml:space="preserve"><value>图表显示轮次</value></data>
+  <data name="DiskTestAllPasses" xml:space="preserve"><value>所有轮次</value></data>
+  <data name="DiskTestHighlightPass" xml:space="preserve"><value>突出显示图表轮次</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} 秒</value></data>
 </root>

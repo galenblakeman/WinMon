@@ -101,19 +101,64 @@
                         <TextBlock Text="{Binding [DiskTestChartTitle], Source={x:Static r:Strings.Text}}"
                                    FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
-                    <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,6">
-                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                            <Line X2="24" Stroke="{DynamicResource DiskChartAccent}" StrokeThickness="2" VerticalAlignment="Center" />
-                            <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource DiskChartAccent}"
-                                       Text="{Binding [DiskTestReadAxis], Source={x:Static r:Strings.Text}}" />
-                        </StackPanel>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Line X2="24" Stroke="{DynamicResource MemoryChartAccent}" StrokeThickness="2"
-                                  StrokeDashArray="3,2" VerticalAlignment="Center" />
-                            <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource MemoryChartAccent}"
-                                       Text="{Binding [DiskTestWriteAxis], Source={x:Static r:Strings.Text}}" />
-                        </StackPanel>
-                    </DockPanel>
+                    <StackPanel Grid.Row="1" Margin="0,0,0,6">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                <Line X2="24" Stroke="{Binding Foreground, ElementName=ReadLegend}" StrokeThickness="2" VerticalAlignment="Center" />
+                                <TextBlock x:Name="ReadLegend" Margin="6,0,0,0" Foreground="{DynamicResource DiskChartAccent}"
+                                           Text="{Binding [DiskTestReadAxis], Source={x:Static r:Strings.Text}}" />
+                            </StackPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Line X2="24" Stroke="{Binding Foreground, ElementName=WriteLegend}" StrokeThickness="2"
+                                      StrokeDashArray="3,2" VerticalAlignment="Center" />
+                                <TextBlock x:Name="WriteLegend" Margin="6,0,0,0" Foreground="{DynamicResource MemoryChartAccent}"
+                                           Text="{Binding [DiskTestWriteAxis], Source={x:Static r:Strings.Text}}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <ListBox x:Name="PassLegend" Margin="0,6,0,0" Padding="0" BorderThickness="0" Background="Transparent"
+                                 Visibility="Collapsed" SelectionChanged="OnLegendPassChanged"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                 AutomationProperties.Name="{Binding [DiskTestHighlightPass], Source={x:Static r:Strings.Text}}">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Margin" Value="0,0,6,3" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="Chip" Padding="8,3" CornerRadius="3" BorderThickness="1"
+                                                        BorderBrush="{DynamicResource Line}" Background="{DynamicResource Raised}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse x:Name="Swatch" Width="8" Height="8" Margin="0,0,6,0"
+                                                                 Fill="{TemplateBinding Foreground}" Visibility="Collapsed" />
+                                                        <TextBlock x:Name="ChipLabel" Foreground="{DynamicResource Text}"
+                                                                   Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="Tag" Value="Pass">
+                                                        <Setter TargetName="Swatch" Property="Visibility" Value="Visible" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Muted}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                        <Setter TargetName="ChipLabel" Property="FontWeight" Value="SemiBold" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                        <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Text}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                        </ListBox>
+                    </StackPanel>
                     <local:DiskSpeedChart Grid.Row="2" x:Name="Chart"
                                           AutomationProperties.Name="{Binding [DiskTestChartTitle], Source={x:Static r:Strings.Text}}" />
                     <TextBlock Grid.Row="3" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"

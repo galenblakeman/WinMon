@@ -221,7 +221,7 @@ internal partial class DiskSpeedTestWindow
         var number = _completedPasses.Count + 1;
         var reads = new List<DiskTestSample>();
         var writes = new List<DiskTestSample>();
-        Chart.SetSamples(reads, writes);
+        Chart.SetPasses([new(reads, writes)]);
         SetPhase(DiskTestPhase.Write);
         IProgress<DiskTestUpdate> progress = new Progress<DiskTestUpdate>(update =>
         {
@@ -248,7 +248,7 @@ internal partial class DiskSpeedTestWindow
                     (update.Phase == DiskTestPhase.Read ? finalReads : finalWrites).Add(sample);
                 progress.Report(update);
             }), run.Token);
-            return new DiskPass(result, finalReads, finalWrites);
+            return new DiskPass(result, new(finalReads, finalWrites));
         }, run.Token);
 
         void SetPhase(DiskTestPhase phase) => Status.Text = Strings.Format(Strings.DiskTestPassProgress, number,
@@ -259,19 +259,27 @@ internal partial class DiskSpeedTestWindow
     {
         if (_completedPasses.Count == 0)
         {
-            Chart.SetSamples([], []);
+            Chart.SetPasses([]);
             return;
         }
 
         (ReadValue.Text, ReadRange.Text) = Summarize(_completedPasses.Select(pass => pass.Result.ReadMegabytesPerSecond));
         (WriteValue.Text, WriteRange.Text) = Summarize(_completedPasses.Select(pass => pass.Result.WriteMegabytesPerSecond));
-        ChartPass.ItemsSource = Enumerable.Range(1, _completedPasses.Count).Select(PassLabel).ToArray();
-        ChartPass.SelectedIndex = _completedPasses.Count - 1;
+        var labels = Enumerable.Range(1, _completedPasses.Count).Select(PassLabel).ToArray();
+        PassLegend.Items.Add(new ListBoxItem { Content = Strings.AllEntries });
+        for (var index = 0; index < labels.Length; index++)
+        {
+            var item = new ListBoxItem { Content = labels[index], Tag = "Pass" };
+            item.SetResourceReference(Control.ForegroundProperty, DiskSpeedChart.PassBrushKey(index));
+            PassLegend.Items.Add(item);
+        }
+        ChartPass.ItemsSource = new[] { Strings.DiskTestAllPasses }.Concat(labels).ToArray();
+        ChartPass.SelectedIndex = 0;
         ChartPass.Visibility = Visibility.Visible;
         _report = string.Join(Environment.NewLine,
             new[]
             {
-                Strings.DiskTestTitle, $"{Strings.DiskTestDrive} — {drive.Label}",
+                AppInfo.ToolResultTitle(Strings.DiskTestTitle), $"{Strings.DiskTestDrive} — {drive.Label}",
                 $"{Strings.DiskTestFileSize} — {size.Label}", Status.Text,
                 $"{ReadHeading.Text}\t{ReadValue.Text}\t{ReadRange.Text}",
                 $"{WriteHeading.Text}\t{WriteValue.Text}\t{WriteRange.Text}", string.Empty,
@@ -285,9 +293,21 @@ internal partial class DiskSpeedTestWindow
     private void OnChartPassChanged(object sender, SelectionChangedEventArgs e)
     {
         var index = ChartPass.SelectedIndex;
-        if (index < 0 || index >= _completedPasses.Count) return;
-        var pass = _completedPasses[index];
-        Chart.SetSamples(pass.Reads, pass.Writes);
+        if (index < 0 || index > _completedPasses.Count) return;
+        var overlay = index == 0;
+        Chart.SetPasses(overlay
+            ? _completedPasses.Select(pass => pass.Traces).ToArray()
+            : [_completedPasses[index - 1].Traces], overlay);
+        PassLegend.Visibility = overlay ? Visibility.Visible : Visibility.Collapsed;
+        PassLegend.SelectedIndex = 0;
+        ReadLegend.SetResourceReference(TextBlock.ForegroundProperty, overlay ? "Muted" : "DiskChartAccent");
+        WriteLegend.SetResourceReference(TextBlock.ForegroundProperty, overlay ? "Muted" : "MemoryChartAccent");
+    }
+
+    private void OnLegendPassChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ChartPass.SelectedIndex == 0)
+            Chart.HighlightPass(Math.Max(-1, PassLegend.SelectedIndex - 1));
     }
 
     private void Stop(CancellationTokenSource run)
@@ -313,7 +333,11 @@ internal partial class DiskSpeedTestWindow
         _completedPasses.Clear();
         ChartPass.ItemsSource = null;
         ChartPass.Visibility = Visibility.Collapsed;
-        Chart.SetSamples([], []);
+        PassLegend.Items.Clear();
+        PassLegend.Visibility = Visibility.Collapsed;
+        ReadLegend.SetResourceReference(TextBlock.ForegroundProperty, "DiskChartAccent");
+        WriteLegend.SetResourceReference(TextBlock.ForegroundProperty, "MemoryChartAccent");
+        Chart.SetPasses([]);
     }
 
     private void OnCopy(object sender, RoutedEventArgs e)
@@ -346,7 +370,7 @@ internal partial class DiskSpeedTestWindow
         public void Report(DiskTestUpdate value) => report(value);
     }
 
-    private sealed record DiskPass(DiskTestResult Result, IReadOnlyList<DiskTestSample> Reads, IReadOnlyList<DiskTestSample> Writes);
+    private sealed record DiskPass(DiskTestResult Result, DiskPassTraces Traces);
     private sealed record DriveChoice(string Root, string Label);
     private sealed record TestSize(long Bytes, string Label);
 }

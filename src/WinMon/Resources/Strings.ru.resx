@@ -2530,6 +2530,8 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="DiskTestMedian" xml:space="preserve"><value>{0} · Медиана</value></data>
   <data name="DiskTestMinMax" xml:space="preserve"><value>Мин.–макс. · {0:#,0.##}–{1:#,0.##} МБ/с</value></data>
   <data name="DiskTestChartPass" xml:space="preserve"><value>Проход на графике</value></data>
+  <data name="DiskTestAllPasses" xml:space="preserve"><value>Все проходы</value></data>
+  <data name="DiskTestHighlightPass" xml:space="preserve"><value>Выделить проход на графике</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} МБ/с</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} с</value></data>
 </root>

@@ -2530,6 +2530,8 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="DiskTestMedian" xml:space="preserve"><value>{0} · Mediana</value></data>
   <data name="DiskTestMinMax" xml:space="preserve"><value>Min.–maks. · {0:#,0.##}–{1:#,0.##} MB/s</value></data>
   <data name="DiskTestChartPass" xml:space="preserve"><value>Przebieg na wykresie</value></data>
+  <data name="DiskTestAllPasses" xml:space="preserve"><value>Wszystkie przebiegi</value></data>
+  <data name="DiskTestHighlightPass" xml:space="preserve"><value>Wyróżnij przebieg na wykresie</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
 </root>

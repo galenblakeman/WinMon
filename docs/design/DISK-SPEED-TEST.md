@@ -12,6 +12,8 @@ Stop cancels between I/O operations. Closing the tool during a test requests the
 
 The summary shows the median and minimum–maximum speeds for sequential read and write across completed passes. With an even number of completed passes, the median averages the middle two speeds. **Copy results** includes the summary and one row per completed pass.
 
-The chart follows the active pass while running. Afterwards it starts on the latest completed pass, and the chart selector can display any completed pass. The plot uses the same zero-based MB/s scale on both sides. The left orange axis maps to the solid read trace and the right blue axis maps to the dashed write trace. Both traces align to zero elapsed time in their own phase. The initial interval average is drawn from the origin, and each trace ends at its last measured sample. The time axis ends at the first tick at or beyond the longer phase. The throughput axis rounds up to a tick after allowing 5% headroom above the higher peak.
+The chart follows the active pass while running. Afterwards **All passes** overlays the completed passes on shared time and throughput axes. Each pass has its own color, with solid lines for reads and dashed lines for writes. Selecting a pass in the legend highlights both of its traces and dims the others while keeping the axes fixed. Selecting **All** in the legend clears the highlight. The chart selector also offers individual passes with axes fitted to the selected pass.
+
+Both phases start at zero elapsed time. The initial interval average is drawn from the origin, and each trace ends at its last measured sample. The time axis ends at the first tick at or beyond the longest visible phase. The throughput axis rounds up to a tick after allowing 5% headroom above the highest visible peak.
 
 The implementation keeps the approved combined chart, with theme-aware WinMon accents and dynamic axes for actual samples.

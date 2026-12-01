@@ -2542,6 +2542,8 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="DiskTestMedian" xml:space="preserve"><value>{0} · Médiane</value></data>
   <data name="DiskTestMinMax" xml:space="preserve"><value>Min.–max. · {0:#,0.##}–{1:#,0.##} Mo/s</value></data>
   <data name="DiskTestChartPass" xml:space="preserve"><value>Passe du graphique</value></data>
+  <data name="DiskTestAllPasses" xml:space="preserve"><value>Toutes les passes</value></data>
+  <data name="DiskTestHighlightPass" xml:space="preserve"><value>Mettre en évidence une passe du graphique</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} Mo/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
 </root>

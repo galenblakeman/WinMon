@@ -2530,6 +2530,8 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="DiskTestMedian" xml:space="preserve"><value>{0} · 中央値</value></data>
   <data name="DiskTestMinMax" xml:space="preserve"><value>最小～最大 · {0:#,0.##}～{1:#,0.##} MB/s</value></data>
   <data name="DiskTestChartPass" xml:space="preserve"><value>グラフに表示するパス</value></data>
+  <data name="DiskTestAllPasses" xml:space="preserve"><value>すべてのパス</value></data>
+  <data name="DiskTestHighlightPass" xml:space="preserve"><value>グラフのパスを強調表示</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} 秒</value></data>
 </root>

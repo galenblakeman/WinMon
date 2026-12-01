@@ -4,15 +4,29 @@ using System.Windows.Media;
 
 namespace WinMon.DiskSpeed;
 
+internal sealed record DiskPassTraces(IReadOnlyList<DiskTestSample> Reads, IReadOnlyList<DiskTestSample> Writes);
+
 internal sealed class DiskSpeedChart : FrameworkElement
 {
-    internal IReadOnlyList<DiskTestSample> Reads { get; private set; } = [];
-    internal IReadOnlyList<DiskTestSample> Writes { get; private set; } = [];
+    private static readonly string[] PassBrushKeys =
+        ["DiskChartAccent", "MemoryChartAccent", "GpuChartAccent", "NetworkChartAccent", "SecondaryDiskChartAccent"];
+    private bool _overlay;
+    internal IReadOnlyList<DiskPassTraces> Passes { get; private set; } = [];
+    internal int HighlightedPass { get; private set; } = -1;
 
-    internal void SetSamples(IReadOnlyList<DiskTestSample> reads, IReadOnlyList<DiskTestSample> writes)
+    internal static string PassBrushKey(int index) => PassBrushKeys[index];
+
+    internal void SetPasses(IReadOnlyList<DiskPassTraces> passes, bool overlay = false)
     {
-        Reads = reads;
-        Writes = writes;
+        Passes = passes;
+        _overlay = overlay;
+        HighlightedPass = -1;
+        InvalidateVisual();
+    }
+
+    internal void HighlightPass(int index)
+    {
+        HighlightedPass = index;
         InvalidateVisual();
     }
 
@@ -20,7 +34,7 @@ internal sealed class DiskSpeedChart : FrameworkElement
     {
         base.OnRender(drawing);
         var muted = (Brush)FindResource("Muted");
-        if (Reads.Count == 0 && Writes.Count == 0)
+        if (!Passes.Any(pass => pass.Reads.Count != 0 || pass.Writes.Count != 0))
         {
             var placeholder = Label(Strings.SpeedTestChartEmpty, muted);
             drawing.DrawText(placeholder,
@@ -28,11 +42,9 @@ internal sealed class DiskSpeedChart : FrameworkElement
             return;
         }
 
-        var read = (Brush)FindResource("DiskChartAccent");
-        var write = (Brush)FindResource("MemoryChartAccent");
+        var read = _overlay ? muted : (Brush)FindResource("DiskChartAccent");
+        var write = _overlay ? muted : (Brush)FindResource("MemoryChartAccent");
         var grid = new Pen((Brush)FindResource("Line"), 1);
-        var readPen = new Pen(read, 2);
-        var writePen = new Pen(write, 2) { DashStyle = DashStyles.Dash };
 
         var (rateStep, rateDivisions) = GetRateAxis();
         var (timeStep, timeDivisions) = GetTimeAxis();
@@ -65,17 +77,36 @@ internal sealed class DiskSpeedChart : FrameworkElement
         drawing.DrawLine(new Pen(read, 1), plot.TopLeft, plot.BottomLeft);
         drawing.DrawLine(new Pen(write, 1), plot.TopRight, plot.BottomRight);
         drawing.PushClip(new RectangleGeometry(plot));
-        DrawSeries(drawing, Reads, plot, maximumTime, maximumRate, readPen);
-        DrawSeries(drawing, Writes, plot, maximumTime, maximumRate, writePen);
+        if (HighlightedPass >= 0) drawing.PushOpacity(0.22);
+        for (var index = 0; index < Passes.Count; index++)
+            if (index != HighlightedPass) DrawPass(index, thickness: 2);
+        if (HighlightedPass >= 0)
+        {
+            drawing.Pop();
+            DrawPass(HighlightedPass, thickness: 3);
+        }
         drawing.Pop();
+
+        void DrawPass(int index, double thickness)
+        {
+            var pass = Passes[index];
+            var color = _overlay ? (Brush)FindResource(PassBrushKey(index)) : null;
+            DrawSeries(drawing, pass.Reads, plot, maximumTime, maximumRate, new Pen(color ?? read, thickness));
+            DrawSeries(drawing, pass.Writes, plot, maximumTime, maximumRate,
+                new Pen(color ?? write, thickness) { DashStyle = DashStyles.Dash });
+        }
     }
 
     internal (double Step, int Divisions) GetRateAxis() =>
-        FitAxis(Math.Max(Peak(Reads), Peak(Writes)) * 1.05, targetDivisions: 5, minimumStep: 1);
+        FitAxis(Passes.Count == 0 ? 0 : Passes.Max(pass => Math.Max(Peak(pass.Reads), Peak(pass.Writes))) * 1.05,
+            targetDivisions: 5, minimumStep: 1);
 
     internal (double Step, int Divisions) GetTimeAxis() =>
-        FitAxis(Math.Max(Reads.Count == 0 ? 0 : Reads[^1].Seconds,
-            Writes.Count == 0 ? 0 : Writes[^1].Seconds), targetDivisions: 6, minimumStep: 0.01);
+        FitAxis(Passes.Count == 0 ? 0 : Passes.Max(pass => Math.Max(EndTime(pass.Reads), EndTime(pass.Writes))),
+            targetDivisions: 6, minimumStep: 0.01);
+
+    private static double EndTime(IReadOnlyList<DiskTestSample> samples) =>
+        samples.Count == 0 ? 0 : samples[^1].Seconds;
 
     private static (double Step, int Divisions) FitAxis(double extent, int targetDivisions, double minimumStep)
     {

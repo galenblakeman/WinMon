@@ -2530,6 +2530,8 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="DiskTestMedian" xml:space="preserve"><value>{0} · Mediana</value></data>
   <data name="DiskTestMinMax" xml:space="preserve"><value>Mín.–máx. · {0:#,0.##}–{1:#,0.##} MB/s</value></data>
   <data name="DiskTestChartPass" xml:space="preserve"><value>Passagem no gráfico</value></data>
+  <data name="DiskTestAllPasses" xml:space="preserve"><value>Todas as passagens</value></data>
+  <data name="DiskTestHighlightPass" xml:space="preserve"><value>Destacar passagem no gráfico</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} s</value></data>
 </root>

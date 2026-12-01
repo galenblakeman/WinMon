@@ -16,7 +16,8 @@ internal partial class DiskSpeedTestWindow
 
         var preferences = new MonitorPreferences { Theme = "Dark" };
         ApplicationTheme.Apply(preferences);
-        DiskTestResult[] rates = [new(4864.11, 3292.64), new(4300, 3600), new(5180, 3000), new(4700, 2800), new(4600, 3400)];
+        DiskTestResult[] rates = [new(4864.11, 3292.64), new(4300, 3600), new(7180, 3000), new(4700, 2800), new(4600, 3400)];
+        double[] writeIntervals = [0.055, 0.115, 0.075, 0.06, 0.05];
         var attempts = 0;
         var pauseAt = 0;
         TaskCompletionSource? paused = null;
@@ -40,21 +41,27 @@ internal partial class DiskSpeedTestWindow
                 window.RunLabel.Text != Strings.SpeedTestRunAgain || !UsesPrimaryColors() ||
                 window.Status.Text != Outcome(Strings.DiskTestComplete, 3, 3))
                 throw new InvalidOperationException("The default run did not complete three passes and offer Copy results.");
-            CheckResults(3, 4864.11, 3292.64, (4300, 5180), (3000, 3600));
+            CheckResults(3, 4864.11, 3292.64, (4300, 7180), (3000, 3600));
+            CheckOverlay(3);
+            await CaptureAsync("result-dark.png");
+            window.PassLegend.SelectedIndex = 2;
+            await CaptureAsync("highlight-dark.png");
             for (var index = 0; index < 3; index++) CheckChart(index);
             CheckChart(0);
             if (window.Chart.GetTimeAxis() != (0.1, 4) || window.Chart.GetRateAxis() != (2000, 3))
                 throw new InvalidOperationException("The axes did not fit the short run with readable ticks.");
-            await CaptureAsync("result-dark.png");
+            await CaptureAsync("individual-dark.png");
 
             ApplicationTheme.Apply(preferences with { Theme = "Light" });
             window.Chart.InvalidateVisual();
             if (!UsesPrimaryColors())
                 throw new InvalidOperationException("Run again must follow the theme accent after a palette change.");
+            window.ChartPass.SelectedIndex = 0;
+            CheckOverlay(3);
             await CaptureAsync("result-light.png");
 
             window.Passes.SelectedItem = 1;
-            if (window.CopyButton.IsEnabled || window.ChartPass.IsVisible || window.Chart.Reads.Count != 0)
+            if (window.CopyButton.IsEnabled || window.ChartPass.IsVisible || window.Chart.Passes.Count != 0)
                 throw new InvalidOperationException("Changing settings must clear the previous results.");
             attempts = 0;
             await window.RunAsync().WaitAsync(token);
@@ -64,7 +71,9 @@ internal partial class DiskSpeedTestWindow
             window.Passes.SelectedItem = 5;
             attempts = 0;
             await window.RunAsync().WaitAsync(token);
-            CheckResults(5, 4700, 3292.64, (4300, 5180), (2800, 3600));
+            CheckResults(5, 4700, 3292.64, (4300, 7180), (2800, 3600));
+            CheckOverlay(5);
+            await CaptureAsync("five-passes-light.png");
             if (attempts != 5) throw new InvalidOperationException("The five-pass test measured the wrong number of passes.");
 
             await CancelDuringAsync(3);
@@ -76,11 +85,11 @@ internal partial class DiskSpeedTestWindow
 
             await CancelDuringAsync(1);
             if (window.Status.Text != Outcome(Strings.StressStopped, 0, 5) || window.CopyButton.IsEnabled ||
-                window.ChartPass.IsVisible || window.Chart.Reads.Count != 0 || window.Chart.Writes.Count != 0)
+                window.ChartPass.IsVisible || window.PassLegend.IsVisible || window.Chart.Passes.Count != 0)
                 throw new InvalidOperationException("Stopping before the first pass completes must leave no result.");
 
             await File.WriteAllTextAsync(Path.Combine(output, "disk-speed-smoke.txt"),
-                "Passed one-, three-, and five-pass runs, medians and ranges, chart selection, copy text, Stop, and scratch cleanup.", token);
+                "Passed one-, three-, and five-pass runs, shared chart axes and pass highlighting, individual charts, copy text, Stop, and scratch cleanup.", token);
         }
         finally
         {
@@ -108,7 +117,10 @@ internal partial class DiskSpeedTestWindow
         void CheckResults(int completed, double medianRead, double medianWrite,
             (double Min, double Max) readRange, (double Min, double Max) writeRange)
         {
-            if (window.ChartPass.Items.Count != completed || window.ChartPass.SelectedIndex != completed - 1 ||
+            if (window.ChartPass.Items.Count != completed + 1 || window.ChartPass.SelectedIndex != 0 ||
+                window.ChartPass.SelectedItem as string != Strings.DiskTestAllPasses ||
+                !window.PassLegend.IsVisible || window.PassLegend.Items.Count != completed + 1 ||
+                window.Chart.Passes.Count != completed || window.Chart.HighlightedPass != -1 ||
                 !window.ChartPass.IsVisible || !window.CopyButton.IsEnabled ||
                 window.ReadValue.Text != FormatRate(medianRead) || window.WriteValue.Text != FormatRate(medianWrite) ||
                 window.ReadRange.Text != Strings.Format(Strings.DiskTestMinMax, readRange.Min, readRange.Max) ||
@@ -118,6 +130,8 @@ internal partial class DiskSpeedTestWindow
             var rows = rates.Take(completed).Select((pass, index) =>
                 $"{PassLabel(index + 1)}\t{FormatRate(pass.ReadMegabytesPerSecond)}\t{FormatRate(pass.WriteMegabytesPerSecond)}");
             var lines = window._report?.Split(Environment.NewLine);
+            if (lines?.FirstOrDefault() != $"WinMon {AppInfo.Version} - {Strings.DiskTestTitle}")
+                throw new InvalidOperationException("The copied disk result must start with the WinMon version and tool title.");
             if (lines is null || !lines.Contains(window.Status.Text, StringComparer.Ordinal) ||
                 !lines.TakeLast(completed + 1).SequenceEqual(new[]
                 {
@@ -128,12 +142,37 @@ internal partial class DiskSpeedTestWindow
 
         void CheckChart(int index)
         {
-            window.ChartPass.SelectedIndex = index;
-            var read = window.Chart.Reads;
-            var write = window.Chart.Writes;
+            window.ChartPass.SelectedIndex = index + 1;
+            if (window.PassLegend.IsVisible || window.Chart.Passes.Count != 1 || window.Chart.HighlightedPass != -1)
+                throw new InvalidOperationException("An individual view must show only its own pass.");
+            CheckTraces(window.Chart.Passes[0], index);
+        }
+
+        void CheckOverlay(int completed)
+        {
+            if (window.PassLegend.SelectedIndex != 0 || window.Chart.HighlightedPass != -1 ||
+                window.Chart.GetTimeAxis() != (0.2, 4) || window.Chart.GetRateAxis() != (2000, 4))
+                throw new InvalidOperationException("The overlay must start unhighlighted and fit the longest and fastest passes.");
+            for (var index = 0; index < completed; index++)
+            {
+                CheckTraces(window.Chart.Passes[index], index);
+                window.PassLegend.SelectedIndex = index + 1;
+                if (window.Chart.HighlightedPass != index || window.Chart.Passes.Count != completed ||
+                    window.Chart.GetTimeAxis() != (0.2, 4) || window.Chart.GetRateAxis() != (2000, 4))
+                    throw new InvalidOperationException("Selecting a pass must highlight both traces without changing the shared axes.");
+            }
+            window.PassLegend.SelectedIndex = 0;
+            if (window.Chart.HighlightedPass != -1)
+                throw new InvalidOperationException("The All legend entry must clear highlighting.");
+        }
+
+        void CheckTraces(DiskPassTraces pass, int index)
+        {
+            var (read, write) = pass;
             if (read.Count != 7 || write.Count != 7 || read[0].Seconds != 0 || write[0].Seconds != 0 ||
                 read[0].MegabytesPerSecond != rates[index].ReadMegabytesPerSecond - 40 ||
-                write[0].MegabytesPerSecond != rates[index].WriteMegabytesPerSecond - 40)
+                write[0].MegabytesPerSecond != rates[index].WriteMegabytesPerSecond - 40 ||
+                write[^1].Seconds != 6 * writeIntervals[index])
                 throw new InvalidOperationException("The chart does not show both series from the selected pass.");
         }
 
@@ -154,7 +193,7 @@ internal partial class DiskSpeedTestWindow
                 progress.Report(new(phase));
                 var read = phase == DiskTestPhase.Read;
                 for (var sample = 0; sample <= 6; sample++)
-                    progress.Report(new(phase, new(sample * (read ? 0.037 : 0.055),
+                    progress.Report(new(phase, new(sample * (read ? 0.037 : writeIntervals[attempt - 1]),
                         (read ? result.ReadMegabytesPerSecond : result.WriteMegabytesPerSecond) + (sample % 3 - 1) * 40)));
                 if (attempt == pauseAt)
                 {

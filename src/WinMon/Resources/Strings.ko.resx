@@ -2530,6 +2530,8 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="DiskTestMedian" xml:space="preserve"><value>{0} · 중앙값</value></data>
   <data name="DiskTestMinMax" xml:space="preserve"><value>최소–최대 · {0:#,0.##}–{1:#,0.##} MB/s</value></data>
   <data name="DiskTestChartPass" xml:space="preserve"><value>차트에 표시할 패스</value></data>
+  <data name="DiskTestAllPasses" xml:space="preserve"><value>모든 패스</value></data>
+  <data name="DiskTestHighlightPass" xml:space="preserve"><value>차트에서 패스 강조</value></data>
   <data name="DiskTestRate" xml:space="preserve"><value>{0:#,0.##} MB/s</value></data>
   <data name="DiskTestSeconds" xml:space="preserve"><value>{0:0.##} 초</value></data>
 </root>
