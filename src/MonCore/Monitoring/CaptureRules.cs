@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 
 namespace MonCore.Monitoring;
@@ -58,14 +59,18 @@ public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, doub
     /// <summary>The highest threshold a rule accepts; percent rules stop at 100.</summary>
     public static double MaximumThreshold(CaptureMetric metric)
     {
+        if (ThermalMetrics.IsThermal(metric)) return ThermalMetrics.IsTemperature(metric) ? 150 : 1;
+        if (CaptureRules.IsDiskLatency(metric)) return 60_000;
+        return MaximumNonThermalThreshold(metric);
+    }
+
+    private static double MaximumNonThermalThreshold(CaptureMetric metric)
+    {
         return metric switch
         {
-            CaptureMetric.CpuTemperature or CaptureMetric.GpuTemperature or CaptureMetric.PrimaryDiskTemperature or CaptureMetric.SecondaryDiskTemperature => 150,
-            CaptureMetric.CpuPerformanceLimited or CaptureMetric.GpuThermalLimited => 1,
             CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => 100_000,
             CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => 25_600,
             CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => 1_048_576,
-            CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency => 60_000,
             _ => 100
         };
     }
@@ -118,57 +123,78 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         ArgumentNullException.ThrowIfNull(full);
         List<CaptureFired>? fired = null;
         var moment = ProcessRanking.Moment(full);
-        var valid = full is { IsGap: false, TotalCpuPercent: not null };
         foreach (var state in _rules)
         {
             var rule = state.Setting;
             if (rule.Metric == CaptureMetric.Process)
             {
-                ObserveProcesses(state, full, valid || (!full.IsGap && full.IndependentProcessReadings), moment,
-                    ref fired);
+                ObserveProcesses(state, full, CanObserveProcesses(full), moment, ref fired);
                 continue;
             }
 
-            var run = state.Run;
-            var thermal = ThermalMetrics.IsThermal(rule.Metric);
-            var latency = IsDiskLatency(rule.Metric);
-            if (thermal || latency)
-            {
-                var identity = rule.Metric switch
-                {
-                    CaptureMetric.PrimaryDiskLatency => full.Resources.DiskName,
-                    CaptureMetric.SecondaryDiskLatency => full.Resources.SecondaryDiskName,
-                    _ => ThermalMetrics.Identity(rule.Metric, full.Resources)
-                };
-                var changed = run.Identity != identity && (!latency || identity.Length > 0);
-                if (changed || (run.Seen > 0 && (moment <= run.Seen || moment - run.Seen > 2.5)))
-                { run.Break(); run.Below = 0; }
-                if (changed && latency)
-                {
-                    run.Armed = true;
-                    state.LastFired = null;
-                }
-                run.Seen = moment;
-                if (!latency || identity.Length > 0) run.Identity = identity;
-            }
+            UpdateContinuity(state, full, moment);
             var value = rule.IsTargeted ? ScopedValue(rule, full, services, network) : Value(rule.Metric, full);
-            if (Step(state, run, full.IsGap ? null : value, full, moment) is { } result)
+            if (Step(state, state.Run, full.IsGap ? null : value, full, moment) is { } result)
                 (fired ??= []).Add(result);
         }
 
         return fired ?? (IReadOnlyList<CaptureFired>)[];
     }
 
+    private static bool CanObserveProcesses(MonitorSample sample) =>
+        !sample.IsGap && (sample.TotalCpuPercent is not null || sample.IndependentProcessReadings);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void UpdateContinuity(RuleState state, MonitorSample sample, double moment)
+    {
+        var metric = state.Setting.Metric;
+        var latency = IsDiskLatency(metric);
+        if (!latency && !ThermalMetrics.IsThermal(metric)) return;
+        var identity = metric switch
+        {
+            CaptureMetric.PrimaryDiskLatency => sample.Resources.DiskName,
+            CaptureMetric.SecondaryDiskLatency => sample.Resources.SecondaryDiskName,
+            _ => ThermalMetrics.Identity(metric, sample.Resources)
+        };
+        TrackContinuity(state, identity, latency, moment);
+    }
+
+    private static void TrackContinuity(RuleState state, string identity, bool latency, double moment)
+    {
+        var run = state.Run;
+        var hasIdentity = !latency || identity.Length > 0;
+        var changed = run.Identity != identity && hasIdentity;
+        if (changed || IsDiscontinuous(run.Seen, moment))
+        {
+            run.Break();
+            run.Below = 0;
+        }
+        if (changed && latency)
+        {
+            run.Armed = true;
+            state.LastFired = null;
+        }
+        run.Seen = moment;
+        if (hasIdentity) run.Identity = identity;
+    }
+
+    private static bool IsDiscontinuous(double previous, double moment) =>
+        previous > 0 && (moment <= previous || moment - previous > 2.5);
+
     private double? ScopedValue(CaptureRuleSetting rule, MonitorSample full, ServiceFrame? services, ProcessNetworkFrame? network)
     {
         var processes = ScopedProcesses(rule, full, services);
         if (processes.Count == 0) return null;
-        if (rule.IsMemory) return processes.All(p => p.PrivateBytes is not null)
-            ? processes.Sum(p => (double)p.PrivateBytes!.Value) / (1024 * 1024) : null;
-        if (!rule.IsNetwork) return processes.All(p => p.ObservedCpuPercent is not null)
-            ? processes.Sum(p => p.CpuPercent) * logicalProcessors : null;
+        if (rule.IsMemory) return ScopedMemory(processes);
+        if (!rule.IsNetwork) return ScopedCpu(processes);
         return NetworkValue(processes, network);
     }
+
+    private static double? ScopedMemory(IReadOnlyList<ProcessUsage> processes) => processes.All(p => p.PrivateBytes is not null)
+        ? processes.Sum(p => (double)p.PrivateBytes!.Value) / (1024 * 1024) : null;
+
+    private double? ScopedCpu(IReadOnlyList<ProcessUsage> processes) => processes.All(p => p.ObservedCpuPercent is not null)
+        ? processes.Sum(p => p.CpuPercent) * logicalProcessors : null;
 
     private static IReadOnlyList<ProcessUsage> ScopedProcesses(CaptureRuleSetting rule, MonitorSample full, ServiceFrame? services)
     {
@@ -223,6 +249,11 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
                 (fired ??= []).Add(result with { Process = process });
         }
 
+        ForgetAbsentProcesses(moment);
+    }
+
+    private void ForgetAbsentProcesses(double moment)
+    {
         // A lifetime missing from a valid sample has exited or become unreadable; a reused PID starts afresh.
         foreach (var (key, run) in _processRuns)
             // Seen is assigned from this exact sample's moment, so equality distinguishes current from stale runs.
@@ -233,6 +264,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         _absent.Clear();
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private CaptureFired? Step(RuleState state, Run run, double? value, MonitorSample sample, double moment)
     {
         var rule = state.Setting;
@@ -244,32 +276,48 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         }
 
         if (ThermalMetrics.IsThermal(rule.Metric) ? current >= rule.Threshold : current > rule.Threshold)
-        {
-            run.Below = 0;
-            if (!run.Armed) return null;
-            run.Values.Add(current);
-            // A run held back by the cooldown can last hours; the report needs only its recent values.
-            if (run.Values.Count > 300) run.Values.RemoveAt(0);
-            if (run.Peak is null || current > run.PeakValue)
-            {
-                run.Peak = sample;
-                run.PeakValue = current;
-            }
-
-            if (run.Values.Count < rule.Seconds ||
-                (state.LastFired is { } last && moment - last < cooldown.TotalSeconds))
-                return null;
-            var result = new CaptureFired(rule, sample, run.Peak, run.PeakValue, [.. run.Values]);
-            state.LastFired = moment;
-            run.Armed = false;
-            run.Break();
-            return result;
-        }
+            return AdvanceAbove(state, run, current, sample, moment);
 
         run.Break();
+        RearmBelow(rule, run, current);
+        return null;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private CaptureFired? AdvanceAbove(RuleState state, Run run, double current, MonitorSample sample, double moment)
+    {
+        var rule = state.Setting;
+        run.Below = 0;
+        if (!run.Armed) return null;
+        var peak = AppendReading(run, current, sample);
+        if (run.Values.Count < rule.Seconds ||
+            (state.LastFired is { } last && moment - last < cooldown.TotalSeconds))
+            return null;
+        var result = new CaptureFired(rule, sample, peak, run.PeakValue, [.. run.Values]);
+        state.LastFired = moment;
+        run.Armed = false;
+        run.Break();
+        return result;
+    }
+
+    private static MonitorSample AppendReading(Run run, double current, MonitorSample sample)
+    {
+        run.Values.Add(current);
+        // A run held back by the cooldown can last hours; the report needs only its recent values.
+        if (run.Values.Count > 300) run.Values.RemoveAt(0);
+        if (run.Peak is null || current > run.PeakValue)
+        {
+            run.Peak = sample;
+            run.PeakValue = current;
+        }
+        return run.Peak;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void RearmBelow(CaptureRuleSetting rule, Run run, double current)
+    {
         run.Below = current < rule.Threshold - Margin(rule) ? run.Below + 1 : 0;
         if (!run.Armed && run.Below >= rule.Seconds) run.Armed = true;
-        return null;
     }
 
     /// <summary>How far below the threshold a value must fall to count toward re-arming.</summary>
@@ -284,21 +332,30 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
     {
         var r = sample.Resources;
         if (ThermalMetrics.IsThermal(metric)) return sample.IsGap ? null : ThermalMetrics.Value(metric, r);
+        if (IsDiskLatency(metric)) return sample.IsGap ? null : LatencyValue(metric, r);
+        return MachineValue(metric, sample, r);
+    }
+
+    private static double? MachineValue(CaptureMetric metric, MonitorSample sample, ResourceSample r)
+    {
         return metric switch
         {
             CaptureMetric.Cpu => sample.TotalCpuPercent,
             CaptureMetric.Memory => r.MemoryPercent,
             CaptureMetric.PrimaryDisk => r.DiskActivePercent,
             CaptureMetric.SecondaryDisk => r.SecondaryDiskName.Length > 0 ? r.SecondaryDiskActivePercent : null,
-            CaptureMetric.PrimaryDiskLatency => sample.IsGap ? null : DiskMilliseconds(r.DiskName, r.DiskResponseSeconds),
-            CaptureMetric.SecondaryDiskLatency => sample.IsGap ? null : DiskMilliseconds(r.SecondaryDiskName, r.SecondaryDiskResponseSeconds),
-            CaptureMetric.Network => r is { ReceiveBytesPerSecond: { } rx, SendBytesPerSecond: { } tx }
-                ? Math.Max(rx, tx) * 8 / 1_000_000
-                : null,
+            CaptureMetric.Network => MachineNetwork(r),
             CaptureMetric.Gpu => r.GpuPercent,
             _ => null
         };
     }
+
+    private static double? MachineNetwork(ResourceSample r) => r is { ReceiveBytesPerSecond: { } rx, SendBytesPerSecond: { } tx }
+        ? Math.Max(rx, tx) * 8 / 1_000_000 : null;
+
+    private static double? LatencyValue(CaptureMetric metric, ResourceSample r) => metric == CaptureMetric.PrimaryDiskLatency
+        ? DiskMilliseconds(r.DiskName, r.DiskResponseSeconds)
+        : DiskMilliseconds(r.SecondaryDiskName, r.SecondaryDiskResponseSeconds);
 
     public static bool IsDiskLatency(CaptureMetric metric) => metric is CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency;
 

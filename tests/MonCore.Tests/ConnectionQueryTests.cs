@@ -67,6 +67,36 @@ public sealed class ConnectionQueryTests
         });
     }
 
+    [TestCase(ConnectionSortMetric.Send, 42, 43, 44)]
+    [TestCase(ConnectionSortMetric.Udp, 42, 44, 43)]
+    [TestCase(ConnectionSortMetric.Received, 43, 42, 44)]
+    [TestCase(ConnectionSortMetric.Sent, 42, 43, 44)]
+    public void SortOrdersRowsByTheSelectedMetric(ConnectionSortMetric metric, int first, int second, int third)
+    {
+        var alpha = new ProcessUsage(43, 101, "alpha", 0) { ImagePath = @"C:\apps\alpha.exe" };
+        var unobserved = new ProcessUsage(44, 102, "aardvark", 0) { ImagePath = @"C:\apps\aardvark.exe" };
+        ProcessUsage[] owners = [Owner, alpha, unobserved];
+        var endpoints = Endpoints with
+        {
+            Connections =
+            [
+                Endpoints.Connections[0],
+                new(42, 100, TransportProtocol.Udp, new IPEndPoint(IPAddress.Loopback, 5001)),
+                new(43, 101, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, 5002)),
+                new(44, 102, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, 5003))
+            ]
+        };
+        var network = new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.None,
+            [new(42, 100, 100, 900, 10, 20), new(43, 101, 500, 200, 50, 5)]);
+        var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 1, [], 0);
+        var capture = new ConnectionCapture(sample, endpoints, owners, network);
+
+        var rows = ConnectionQuery.Build(endpoints, owners, network, [capture], capture,
+            new ConnectionQueryOptions(Sort: metric, NetworkEnabled: true, TrafficSeconds: 0));
+
+        Assert.That(rows.Select(row => row.Process?.ProcessId), Is.EqualTo(new[] { first, second, third }));
+    }
+
     [Test]
     public void ExecutableTotalsSaturateAndOverflowingRatesBecomeUnavailable()
     {

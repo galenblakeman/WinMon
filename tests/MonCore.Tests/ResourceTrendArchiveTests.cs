@@ -151,6 +151,48 @@ public sealed class ResourceTrendArchiveTests
     }
 
     [Test]
+    public void Add_IntervalCrossingMinuteRetainsEveryDiskReadingWithItsOwnVolume()
+    {
+        var archive = new ResourceTrendArchive();
+        var end = DateTimeOffset.UnixEpoch.AddSeconds(62);
+        archive.Add(Sample(4, 30, end) with
+        {
+            Resources = new ResourceSample
+            {
+                DiskName = "C:", DiskActivePercent = 10, DiskReadBytesPerSecond = 20,
+                DiskWriteBytesPerSecond = 30, DiskResponseSeconds = .004,
+                SecondaryDiskName = "D:", SecondaryDiskActivePercent = 40, SecondaryDiskReadBytesPerSecond = 50,
+                SecondaryDiskWriteBytesPerSecond = 60, SecondaryDiskResponseSeconds = .008
+            }
+        });
+        var buckets = archive.Snapshot().Buckets;
+        (ResourceTrendMetric Metric, double Value, string Volume)[] readings =
+        [
+            (ResourceTrendMetric.PrimaryDiskActive, 10, "C:"), (ResourceTrendMetric.PrimaryDiskRead, 20, "C:"),
+            (ResourceTrendMetric.PrimaryDiskWrite, 30, "C:"), (ResourceTrendMetric.PrimaryDiskLatency, 4, "C:"),
+            (ResourceTrendMetric.SecondaryDiskActive, 40, "D:"), (ResourceTrendMetric.SecondaryDiskRead, 50, "D:"),
+            (ResourceTrendMetric.SecondaryDiskWrite, 60, "D:"), (ResourceTrendMetric.SecondaryDiskLatency, 8, "D:")
+        ];
+
+        Assert.That(buckets.Select(bucket => bucket.StartUtc),
+            Is.EqualTo(new[] { DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddMinutes(1) }));
+        foreach (var bucket in buckets)
+        foreach (var (metric, expected, volume) in readings)
+        {
+            var value = bucket.Values[metric];
+            Assert.Multiple(() =>
+            {
+                Assert.That(value.ObservedSeconds, Is.EqualTo(2), metric.ToString());
+                Assert.That(value.Average, Is.EqualTo(expected), metric.ToString());
+                Assert.That(value.Maximum, Is.EqualTo(expected), metric.ToString());
+                Assert.That(value.PeakUtcTicks, Is.EqualTo(end.UtcTicks), metric.ToString());
+                Assert.That(value.DeviceId, Is.EqualTo(volume), metric.ToString());
+                Assert.That(value.Break, Is.EqualTo(ResourceTrendBreak.None), metric.ToString());
+            });
+        }
+    }
+
+    [Test]
     public async Task BriefPeakAndItsTimestampSurviveSaveAndRestore()
     {
         var archive = new ResourceTrendArchive();

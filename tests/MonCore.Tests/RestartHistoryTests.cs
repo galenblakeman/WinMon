@@ -92,6 +92,23 @@ public sealed class RestartHistoryTests
         Assert.That(File.Exists(path), Is.False);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void NormalRestart_MissingSnapshotHonorsTemporaryCleanupFlag(bool consume)
+    {
+        var path = Path.Combine(_directory, RestartHistory.NormalFileName);
+        var temporary = Path.Combine(_directory, $".{RestartHistory.NormalFileName}.interrupted.tmp");
+        File.WriteAllText(temporary, "unfinished save");
+
+        var restored = RestartHistory.ReadNormal(path, Later(0), Anchor, 600, consume);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(restored, Is.Null);
+            Assert.That(File.Exists(temporary), Is.EqualTo(!consume));
+        });
+    }
+
     [Test]
     public void RoundTrip_GuardsEverySettableProperty()
     {

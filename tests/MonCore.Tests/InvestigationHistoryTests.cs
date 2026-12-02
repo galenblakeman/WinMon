@@ -17,15 +17,40 @@ public sealed class InvestigationHistoryTests
     public void CaptureInvestigation_OmitsHostWideTrafficFromRestartHistory(bool allProcesses)
     {
         var session = Session();
-        var sample = new MonitorSample(DateTimeOffset.UtcNow, 10, [], 0,
+        var process = new ProcessUsage(42, 100, "worker", 10);
+        var sample = new MonitorSample(DateTimeOffset.UtcNow, 10, [process], 0,
             MonotonicTimestamp: Stopwatch.GetTimestamp());
         var network = new ProcessNetworkFrame(100, 10, ProcessNetworkQuality.Provisional,
             [new ProcessNetworkReading(42, 100, 1_000, 200, 10, 2)]) { AllProcesses = allProcesses };
-        session.Record(sample, sample, network: network);
+        var endpoints = new NetworkConnectionsFrame([new(42, 100, TransportProtocol.Tcp, new(IPAddress.Loopback, 80))],
+            NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+        session.Record(sample, sample, connections: endpoints, network: network);
 
-        Assert.That(session.Connections.Latest?.Network, Is.SameAs(network));
-        Assert.That(session.CaptureInvestigation().Find(sample)?.Network,
-            Is.EqualTo(allProcesses ? null : network));
+        var captured = session.CaptureInvestigation().Find(sample)!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(session.Connections.Latest?.Network, Is.SameAs(network));
+            Assert.That(captured.Connections, Is.SameAs(endpoints));
+            Assert.That(captured.Network, Is.EqualTo(allProcesses ? null : network));
+            Assert.That(captured.Owners!.Select(owner => owner.Identity),
+                Is.EqualTo(allProcesses ? [] : new[] { process.Identity }));
+        });
+    }
+
+    [Test]
+    public void CaptureInvestigation_KeepsMissingConnectionObservationsUnavailable()
+    {
+        var session = Session();
+        var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 10, [], 0);
+        session.Record(sample);
+
+        var captured = session.CaptureInvestigation().Find(sample)!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(captured.Connections, Is.Null);
+            Assert.That(captured.Owners, Is.Null);
+            Assert.That(captured.Network, Is.Null);
+        });
     }
 
     [Test]

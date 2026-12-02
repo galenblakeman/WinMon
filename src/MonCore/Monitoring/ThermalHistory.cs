@@ -27,23 +27,32 @@ public sealed record ThermalHistory(CpuTemperatureReading? Cpu, double? CpuLimit
     private static bool GpuName(string? value) => value is { Length: <= 1024 } && !value.Any(char.IsControl);
     private static bool Nonnegative(double? value) => value is null || value is >= 0 and <= 1_000_000;
 
-    public bool Valid() => Temperature(Disk) && Temperature(SecondaryDisk) && Nonnegative(GpuGraphicsClockMhz) &&
-        (CpuLimit is null || CpuLimit is >= 0 and <= 100) &&
-        (Cpu is null || (IsTemperature(Cpu.Celsius) && Cpu.Generation != Guid.Empty && Name(Cpu.HardwareId) &&
-            Name(Cpu.HardwareName) && Name(Cpu.SensorId) && Name(Cpu.SensorName) && Name(Cpu.Source))) &&
-        Zones is { Length: <= 64 } && Zones.All(z => z is not null && Name(z.Name) && IsTemperature(z.Celsius)) &&
-        Zones.Select(z => z.Name).Distinct(StringComparer.Ordinal).Count() == Zones.Length &&
-        Gpus is { Length: <= 64 } && Gpus.All(g => g is not null && Name(g.AdapterId) && GpuName(g.Name) &&
-            Temperature(g.TemperatureCelsius) && Temperature(g.WarningCelsius) && Temperature(g.MaxCelsius) &&
-            Nonnegative(g.FanRpm) && Nonnegative(g.PowerPercent)) &&
-        Gpus.Select(g => g.AdapterId).Distinct(StringComparer.Ordinal).Count() == Gpus.Length;
+    public bool Valid() => ValidScalars() && ValidCpu(Cpu) && ValidZones(Zones) && ValidGpus(Gpus);
+
+    private bool ValidScalars() => Temperature(Disk) && Temperature(SecondaryDisk) && Nonnegative(GpuGraphicsClockMhz) &&
+        (CpuLimit is null || CpuLimit is >= 0 and <= 100);
+
+    private static bool ValidCpu(CpuTemperatureReading? cpu) => cpu is null ||
+        (IsTemperature(cpu.Celsius) && cpu.Generation != Guid.Empty && ValidCpuNames(cpu));
+
+    private static bool ValidCpuNames(CpuTemperatureReading cpu) => Name(cpu.HardwareId) &&
+        Name(cpu.HardwareName) && Name(cpu.SensorId) && Name(cpu.SensorName) && Name(cpu.Source);
+
+    private static bool ValidZones(ThermalZoneReading[] zones) => zones is { Length: <= 64 } &&
+        (zones.Length == 0 || (zones.All(z => z is not null && Name(z.Name) && IsTemperature(z.Celsius)) &&
+            zones.Select(z => z.Name).Distinct(StringComparer.Ordinal).Count() == zones.Length));
+
+    private static bool ValidGpus(GpuThermalReading[] gpus) => gpus is { Length: <= 64 } &&
+        (gpus.Length == 0 || (gpus.All(g => g is not null && Name(g.AdapterId) && GpuName(g.Name) && ValidGpuReadings(g)) &&
+            gpus.Select(g => g.AdapterId).Distinct(StringComparer.Ordinal).Count() == gpus.Length));
+
+    private static bool ValidGpuReadings(GpuThermalReading gpu) => Temperature(gpu.TemperatureCelsius) &&
+        Temperature(gpu.WarningCelsius) && Temperature(gpu.MaxCelsius) && Nonnegative(gpu.FanRpm) &&
+        Nonnegative(gpu.PowerPercent);
 
     internal static void Write(BinaryWriter writer, ResourceSample resources)
     {
-        if (resources.CpuTemperature is null && resources.CpuPerformanceLimitPercent is null && resources.CpuPerformanceLimitFlags is null &&
-            resources.ThermalZones is { Count: 0 } && resources.GpuThermals is { Count: 0 } &&
-            resources.DiskTemperatureCelsius is null && resources.SecondaryDiskTemperatureCelsius is null &&
-            resources.GpuGraphicsClockMhz is null)
+        if (HasNoRecordedSensors(resources))
         {
             writer.Write(0);
             return;
@@ -55,6 +64,14 @@ public sealed record ThermalHistory(CpuTemperatureReading? Cpu, double? CpuLimit
         writer.Write(bytes.Length);
         writer.Write(bytes);
     }
+
+    private static bool HasNoRecordedSensors(ResourceSample resources) =>
+        NoCpuReadings(resources) && resources.ThermalZones is { Count: 0 } && resources.GpuThermals is { Count: 0 } &&
+        resources.DiskTemperatureCelsius is null && resources.SecondaryDiskTemperatureCelsius is null &&
+        resources.GpuGraphicsClockMhz is null;
+
+    private static bool NoCpuReadings(ResourceSample resources) => resources.CpuTemperature is null &&
+        resources.CpuPerformanceLimitPercent is null && resources.CpuPerformanceLimitFlags is null;
 
     internal static ResourceSample Read(BinaryReader reader, ResourceSample resources)
     {
@@ -92,11 +109,20 @@ public static class ThermalMetrics
     {
         CaptureMetric.CpuTemperature => Temperature(r.CpuTemperature?.Celsius),
         CaptureMetric.GpuTemperature => Temperature(Gpu(r)?.TemperatureCelsius),
-        CaptureMetric.PrimaryDiskTemperature => r.DiskName.Length > 0 ? Temperature(r.DiskTemperatureCelsius) : null,
-        CaptureMetric.SecondaryDiskTemperature => r.SecondaryDiskName.Length > 0 ? Temperature(r.SecondaryDiskTemperatureCelsius) : null,
-        CaptureMetric.CpuPerformanceLimited => r.CpuPerformanceLimitPercent is >= 0 and <= 100 and var limit ? (limit < 100 ? 1 : 0) : null,
-        CaptureMetric.GpuThermalLimited => Gpu(r) is { TemperatureCelsius: { } temperature, WarningCelsius: { } warning } &&
-            ThermalHistory.IsTemperature(temperature) && ThermalHistory.IsTemperature(warning) ? (temperature >= warning ? 1 : 0) : null,
+        CaptureMetric.PrimaryDiskTemperature => DiskTemperature(r.DiskName, r.DiskTemperatureCelsius),
+        CaptureMetric.SecondaryDiskTemperature => DiskTemperature(r.SecondaryDiskName, r.SecondaryDiskTemperatureCelsius),
+        CaptureMetric.CpuPerformanceLimited => CpuLimited(r.CpuPerformanceLimitPercent),
+        CaptureMetric.GpuThermalLimited => GpuLimited(Gpu(r)),
         _ => null
     };
+
+    private static double? DiskTemperature(string diskName, double? reading) =>
+        diskName.Length > 0 ? Temperature(reading) : null;
+
+    private static double? CpuLimited(double? percent) =>
+        percent is >= 0 and <= 100 and var limit ? (limit < 100 ? 1 : 0) : null;
+
+    private static double? GpuLimited(GpuThermalReading? gpu) =>
+        gpu is { TemperatureCelsius: { } temperature, WarningCelsius: { } warning } &&
+        ThermalHistory.IsTemperature(temperature) && ThermalHistory.IsTemperature(warning) ? (temperature >= warning ? 1 : 0) : null;
 }

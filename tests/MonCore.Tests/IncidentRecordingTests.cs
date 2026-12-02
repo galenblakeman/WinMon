@@ -47,6 +47,63 @@ public sealed class IncidentRecordingTests
         Assert.That(IncidentRecording.Load(FilePath).Trigger, Is.EqualTo(trigger));
     }
 
+    [TestCase("no-selection")]
+    [TestCase("unknown-metric")]
+    [TestCase("nonfinite-threshold")]
+    [TestCase("nonfinite-value")]
+    [TestCase("hold-too-short")]
+    [TestCase("hold-too-long")]
+    [TestCase("missing-target")]
+    [TestCase("oversized-target")]
+    [TestCase("oversized-process-name")]
+    [TestCase("negative-pid")]
+    [TestCase("negative-start-token")]
+    [TestCase("unknown-lifetime-domain")]
+    public void Save_RejectsInvalidTriggerBeforeCreatingFile(string kind)
+    {
+        var source = Recording();
+        var process = source.Observations[0].Sample.Processes.Single();
+        var trigger = new IncidentTrigger(CaptureMetric.Process, 70, 5, 92, "worker", process.Identity, process.Name);
+        trigger = kind switch
+        {
+            "no-selection" => trigger,
+            "unknown-metric" => trigger with { Metric = (CaptureMetric)int.MaxValue },
+            "nonfinite-threshold" => trigger with { Threshold = double.NaN },
+            "nonfinite-value" => trigger with { Value = double.PositiveInfinity },
+            "hold-too-short" => trigger with { HoldSeconds = 0 },
+            "hold-too-long" => trigger with { HoldSeconds = 301 },
+            "missing-target" => trigger with { Target = null! },
+            "oversized-target" => trigger with { Target = new string('t', 513) },
+            "oversized-process-name" => trigger with { ProcessName = new string('p', 1025) },
+            "negative-pid" => trigger with { Process = new(-1, process.Identity.StartToken, process.Identity.Domain) },
+            "negative-start-token" => trigger with { Process = new(process.ProcessId, -1, process.Identity.Domain) },
+            "unknown-lifetime-domain" => trigger with { Process = new(process.ProcessId, 123, (ProcessLifetimeDomain)int.MaxValue) },
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        source = kind == "no-selection"
+            ? source with { Observations = [], SelectedIndex = -1, Trigger = trigger }
+            : source with { Trigger = trigger };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => source.Save(FilePath), Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("Invalid incident trigger."));
+            Assert.That(Directory.GetFiles(_directory), Is.Empty);
+        });
+    }
+
+    [TestCase(1)]
+    [TestCase(300)]
+    public void SaveLoad_PreservesTriggerAtItsInclusiveLimits(int holdSeconds)
+    {
+        var trigger = new IncidentTrigger(CaptureMetric.PrimaryDiskLatency, 70, holdSeconds, 92,
+            new string('t', 512), null, new string('p', 1024));
+        var source = Recording() with { Trigger = trigger };
+
+        source.Save(FilePath);
+
+        Assert.That(IncidentRecording.Load(FilePath).Trigger, Is.EqualTo(trigger));
+    }
+
     [Test]
     public void SaveLoad_PreservesDiskLatencySelectionAndReadings()
     {
@@ -193,6 +250,33 @@ public sealed class IncidentRecordingTests
         Assert.Throws<InvalidDataException>(() => (source with { Version = 999 }).Save(FilePath));
         Assert.That(File.ReadAllBytes(FilePath), Is.EqualTo(original));
         Assert.That(Directory.GetFiles(_directory), Has.Length.EqualTo(1));
+    }
+
+    [TestCase("sample")]
+    [TestCase("observation-owner")]
+    [TestCase("network-owner")]
+    [TestCase("started")]
+    [TestCase("stopped")]
+    public void Save_RejectsOversizedProcessNamesInEveryObservationCollection(string collection)
+    {
+        var source = Recording();
+        var frame = source.Observations[0];
+        var oversized = frame.Sample.Processes[0] with { Name = new string('p', 1025) };
+        source.Observations[0] = collection switch
+        {
+            "sample" => frame with { Sample = frame.Sample with { Processes = [oversized] } },
+            "observation-owner" => frame with { Owners = [oversized] },
+            "network-owner" => frame with { Network = frame.Network! with { Owners = [oversized] } },
+            "started" => frame with { Started = [oversized], Stopped = [] },
+            "stopped" => frame with { Started = [], Stopped = [oversized] },
+            _ => throw new ArgumentOutOfRangeException(nameof(collection))
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => source.Save(FilePath), Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("Invalid incident display name."));
+            Assert.That(Directory.GetFiles(_directory), Is.Empty);
+        });
     }
 
     [Test]

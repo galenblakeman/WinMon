@@ -91,45 +91,7 @@ public static class RestartHistory
         try
         {
             using (var stream = (createTemporary ?? CreateTemporary)(temporary))
-            {
-                var header = Header(token, appVersion, clock);
-                stream.Write(header);
-                using var buffer = new MemoryStream();
-                WriteChunk(stream, buffer, LedgerChunk, writer => WriteUsage(writer, usage));
-                var chunks = 1;
-                for (var end = samples.Count;
-                     end > 0 && clock.SecondsSince(start) < StopChunksAfterSeconds;
-                     end -= ChunkSamples)
-                {
-                    var first = Math.Max(0, end - ChunkSamples);
-                    var last = end;
-                    WriteChunk(stream, buffer, SampleChunk, writer => WriteSamples(writer, samples, first, last));
-                    if (stream.Position > maxBytes)
-                        throw new InvalidDataException("History exceeds the file size limit.");
-                    chunks++;
-                    if (investigation is not null && clock.SecondsSince(start) < StopChunksAfterSeconds)
-                    {
-                        WriteChunk(stream, buffer, InvestigationChunk, writer =>
-                        {
-                            var frames = samples.Skip(first).Take(last - first).Select(investigation.Find).ToArray();
-                            var bytes = JsonSerializer.SerializeToUtf8Bytes(frames, InvestigationHistory.Json);
-                            writer.Write(bytes.Length);
-                            writer.Write(bytes);
-                        });
-                        if (stream.Position > maxBytes) throw new InvalidDataException("History exceeds the file size limit.");
-                        chunks++;
-                    }
-                }
-
-                Span<byte> trailer = stackalloc byte[TrailerLength];
-                TrailerMagic.CopyTo(trailer);
-                BinaryPrimitives.WriteInt32LittleEndian(trailer[4..], chunks);
-                BinaryPrimitives.WriteUInt32LittleEndian(trailer[8..], Crc32.Compute(header));
-                stream.Write(trailer);
-                if (stream.Position > maxBytes) throw new InvalidDataException("History exceeds the file size limit.");
-                if (stream is FileStream file) file.Flush(true);
-                else stream.Flush();
-            }
+                WriteHistory(stream, token, appVersion, samples, usage, clock, start, maxBytes, investigation);
 
             if (clock.SecondsSince(start) > Budget.TotalSeconds)
             {
@@ -147,6 +109,60 @@ public static class RestartHistory
             TryDelete(temporary);
             return false;
         }
+    }
+
+    private static void WriteHistory(Stream stream, string token, string appVersion, IReadOnlyList<MonitorSample> samples,
+        UsageLedgerState? usage, RestartClock clock, long start, long maxBytes, InvestigationHistory? investigation)
+    {
+        var header = Header(token, appVersion, clock);
+        stream.Write(header);
+        using var buffer = new MemoryStream();
+        WriteChunk(stream, buffer, LedgerChunk, writer => WriteUsage(writer, usage));
+        var chunks = 1 + WriteSampleChunks(stream, buffer, samples, clock, start, maxBytes, investigation);
+
+        Span<byte> trailer = stackalloc byte[TrailerLength];
+        TrailerMagic.CopyTo(trailer);
+        BinaryPrimitives.WriteInt32LittleEndian(trailer[4..], chunks);
+        BinaryPrimitives.WriteUInt32LittleEndian(trailer[8..], Crc32.Compute(header));
+        stream.Write(trailer);
+        CheckSavedSize(stream, maxBytes);
+        if (stream is FileStream file) file.Flush(true);
+        else stream.Flush();
+    }
+
+    private static int WriteSampleChunks(Stream stream, MemoryStream buffer, IReadOnlyList<MonitorSample> samples,
+        RestartClock clock, long start, long maxBytes, InvestigationHistory? investigation)
+    {
+        var chunks = 0;
+        for (var end = samples.Count; end > 0 && clock.SecondsSince(start) < StopChunksAfterSeconds; end -= ChunkSamples)
+        {
+            var first = Math.Max(0, end - ChunkSamples);
+            var last = end;
+            WriteChunk(stream, buffer, SampleChunk, writer => WriteSamples(writer, samples, first, last));
+            CheckSavedSize(stream, maxBytes);
+            chunks++;
+            if (investigation is not null && clock.SecondsSince(start) < StopChunksAfterSeconds)
+            {
+                WriteChunk(stream, buffer, InvestigationChunk, writer => WriteInvestigation(writer, samples, first, last, investigation));
+                CheckSavedSize(stream, maxBytes);
+                chunks++;
+            }
+        }
+        return chunks;
+    }
+
+    private static void WriteInvestigation(BinaryWriter writer, IReadOnlyList<MonitorSample> samples,
+        int first, int last, InvestigationHistory investigation)
+    {
+        var frames = samples.Skip(first).Take(last - first).Select(investigation.Find).ToArray();
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(frames, InvestigationHistory.Json);
+        writer.Write(bytes.Length);
+        writer.Write(bytes);
+    }
+
+    private static void CheckSavedSize(Stream stream, long maxBytes)
+    {
+        if (stream.Position > maxBytes) throw new InvalidDataException("History exceeds the file size limit.");
     }
 
     // Restart formats carry Windows FILETIME identities; reject portable metadata before clocks or file creation.
@@ -192,18 +208,7 @@ public static class RestartHistory
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, sharing, 1 << 16);
             if (stream.Length > 64L * 1024 * 1024) return null;
             var contents = Read(stream, NormalToken, clock, false);
-            if (contents is null || contents.Samples.Count == 0) return null;
-            var newest = contents.Samples[^1];
-            var elapsed = (now - newest.Timestamp).TotalSeconds;
-            if (elapsed < -2 || elapsed >= retentionSeconds || newest.MonotonicTimestamp <= 0) return null;
-            var liveOffset = Math.Max(0L, checked((long)(retentionSeconds + 1) * clock.Frequency - clock.Timestamp()));
-            var targetNewest = checked(clock.Timestamp() + liveOffset - (long)(elapsed * clock.Frequency));
-            var shift = checked(targetNewest - newest.MonotonicTimestamp);
-            var cutoff = now.AddSeconds(-retentionSeconds);
-            var samples = contents.Samples.Where(s => s.Timestamp >= cutoff && s.Timestamp <= now.AddSeconds(2))
-                .Select(s => s with { MonotonicTimestamp = checked(s.MonotonicTimestamp + shift) }).ToArray();
-            if (samples.Length == 0 || samples[0].MonotonicTimestamp <= 0) return null;
-            return (samples, liveOffset, contents.Investigation?.Align(samples));
+            return contents is null || contents.Samples.Count == 0 ? null : RebaseNormalHistory(contents, clock, now, retentionSeconds);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OverflowException
                                        or ArgumentException)
@@ -215,6 +220,27 @@ public static class RestartHistory
         {
             if (consume) TryDelete(path);
         }
+    }
+
+    private static (IReadOnlyList<MonitorSample> Samples, long LiveOffset, InvestigationHistory? Investigation)? RebaseNormalHistory(
+        RestartContents contents, RestartClock clock, DateTimeOffset now, int retentionSeconds)
+    {
+        var newest = contents.Samples[^1];
+        var elapsed = (now - newest.Timestamp).TotalSeconds;
+        if (elapsed < -2 || elapsed >= retentionSeconds || newest.MonotonicTimestamp <= 0) return null;
+        var liveOffset = Math.Max(0L, checked((long)(retentionSeconds + 1) * clock.Frequency - clock.Timestamp()));
+        var targetNewest = checked(clock.Timestamp() + liveOffset - (long)(elapsed * clock.Frequency));
+        var shift = checked(targetNewest - newest.MonotonicTimestamp);
+        var samples = ShiftNormalSamples(contents.Samples, now, retentionSeconds, shift);
+        if (samples.Length == 0 || samples[0].MonotonicTimestamp <= 0) return null;
+        return (samples, liveOffset, contents.Investigation?.Align(samples));
+    }
+
+    private static MonitorSample[] ShiftNormalSamples(IReadOnlyList<MonitorSample> samples, DateTimeOffset now, int retentionSeconds, long shift)
+    {
+        var cutoff = now.AddSeconds(-retentionSeconds);
+        return samples.Where(sample => sample.Timestamp >= cutoff && sample.Timestamp <= now.AddSeconds(2))
+            .Select(sample => sample with { MonotonicTimestamp = checked(sample.MonotonicTimestamp + shift) }).ToArray();
     }
 
     public static void DeleteNormal(string path)
@@ -280,9 +306,16 @@ public static class RestartHistory
     private static bool TryReadHeader(Stream stream, string token, RestartClock clock, bool validateRestart,
         out int version, out long savedTimestamp, out long headerLength)
     {
-        version = 0;
         savedTimestamp = headerLength = 0;
         using var reader = new BinaryReader(stream, Encoding.UTF8, true);
+        if (!TryReadIdentity(reader, token, out version) || !TryReadClock(reader, clock, validateRestart, out savedTimestamp)) return false;
+        headerLength = stream.Position;
+        return true;
+    }
+
+    private static bool TryReadIdentity(BinaryReader reader, string token, out int version)
+    {
+        version = 0;
         if (!reader.ReadBytes(HeaderMagic.Length).AsSpan().SequenceEqual(HeaderMagic)) return false;
         version = reader.ReadInt32();
         if (version is < 1 or > FormatVersion)
@@ -296,6 +329,11 @@ public static class RestartHistory
             Reject("another update's token");
             return false;
         }
+        return true;
+    }
+
+    private static bool TryReadClock(BinaryReader reader, RestartClock clock, bool validateRestart, out long savedTimestamp)
+    {
         var frequency = reader.ReadInt64();
         savedTimestamp = reader.ReadInt64();
         var savedTickCount = reader.ReadInt64();
@@ -306,15 +344,17 @@ public static class RestartHistory
         }
         var timerSeconds = (clock.Timestamp() - savedTimestamp) / (double)frequency;
         var tickSeconds = (clock.TickCount() - savedTickCount) / 1000d;
-        if (validateRestart && (timerSeconds is < 0 or > MaxAgeSeconds || tickSeconds is < 0 or > MaxAgeSeconds ||
-                                Math.Abs(timerSeconds - tickSeconds) > ClockToleranceSeconds))
+        if (validateRestart && !MatchingRecentClocks(timerSeconds, tickSeconds))
         {
             Reject("monotonic clocks that do not match a recent restart");
             return false;
         }
-        headerLength = stream.Position;
         return true;
     }
+
+    private static bool MatchingRecentClocks(double timerSeconds, double tickSeconds) =>
+        !(timerSeconds is < 0 or > MaxAgeSeconds || tickSeconds is < 0 or > MaxAgeSeconds ||
+          Math.Abs(timerSeconds - tickSeconds) > ClockToleranceSeconds);
 
     private static bool TryReadTrailer(Stream stream, long headerLength, out int count)
     {
@@ -344,27 +384,12 @@ public static class RestartHistory
         UsageLedgerState? usage = null;
         var chunks = new List<List<MonitorSample>>();
         var investigation = new List<InvestigationHistory.Frame>();
+        Func<BinaryReader, List<MonitorSample>> readSamples = reader => ReadSamples(reader, version);
         Span<byte> frame = stackalloc byte[FrameLength];
         for (var i = 0; i < count && clock.SecondsSince(start) < Budget.TotalSeconds; i++)
         {
-            if (end - stream.Position < FrameLength) break;
-            stream.ReadExactly(frame);
-            var kind = frame[0];
-            var length = BinaryPrimitives.ReadInt32LittleEndian(frame[1..]);
-            var crc = BinaryPrimitives.ReadUInt32LittleEndian(frame[5..]);
-            if (length < 0 || length > end - stream.Position) break;
-            var payload = new byte[length];
-            stream.ReadExactly(payload);
-            var valid = Crc32.Compute(payload) == crc;
-            if (kind is LedgerChunk or InvestigationChunk)
-            {
-                ReadOptionalChunk(kind, payload, valid, ref usage, investigation);
-                continue;
-            }
-
-            if (kind != SampleChunk || !valid || TryParse(payload, reader => ReadSamples(reader, version)) is not
-                    { } samples) break;
-            chunks.Add(samples);
+            if (!TryReadChunk(stream, end, frame, out var chunk) ||
+                !AppendChunk(chunk, readSamples, chunks, ref usage, investigation)) break;
         }
 
         chunks.Reverse();
@@ -373,6 +398,36 @@ public static class RestartHistory
         var liveOffset = restored.Length == 0 ? 0 : Math.Max(0, restored[^1].MonotonicTimestamp - savedTimestamp);
         return new RestartContents(restored, usage, liveOffset)
         { Investigation = new InvestigationHistory(investigation) };
+    }
+
+    private readonly record struct ReadChunk(byte Kind, byte[] Payload, bool Valid);
+
+    private static bool TryReadChunk(Stream stream, long end, Span<byte> frame, out ReadChunk chunk)
+    {
+        chunk = default;
+        if (end - stream.Position < FrameLength) return false;
+        stream.ReadExactly(frame);
+        var kind = frame[0];
+        var length = BinaryPrimitives.ReadInt32LittleEndian(frame[1..]);
+        var crc = BinaryPrimitives.ReadUInt32LittleEndian(frame[5..]);
+        if (length < 0 || length > end - stream.Position) return false;
+        var payload = new byte[length];
+        stream.ReadExactly(payload);
+        chunk = new ReadChunk(kind, payload, Crc32.Compute(payload) == crc);
+        return true;
+    }
+
+    private static bool AppendChunk(ReadChunk chunk, Func<BinaryReader, List<MonitorSample>> readSamples, List<List<MonitorSample>> chunks,
+        ref UsageLedgerState? usage, List<InvestigationHistory.Frame> investigation)
+    {
+        if (chunk.Kind is LedgerChunk or InvestigationChunk)
+        {
+            ReadOptionalChunk(chunk.Kind, chunk.Payload, chunk.Valid, ref usage, investigation);
+            return true;
+        }
+        if (chunk.Kind != SampleChunk || !chunk.Valid || TryParse(chunk.Payload, readSamples) is not { } samples) return false;
+        chunks.Add(samples);
+        return true;
     }
 
     private static void ReadOptionalChunk(byte kind, byte[] payload, bool valid, ref UsageLedgerState? usage,
@@ -568,16 +623,7 @@ public static class RestartHistory
         var compacted = reader.ReadInt32();
         var intervalSeconds = reader.ReadDouble();
         var intervalCpuTicks = reader.ReadInt64();
-        IReadOnlyList<double?>? logicalProcessorPercents = null;
-        if (version >= 3 && reader.ReadBoolean())
-        {
-            var count = Count(reader);
-            if (count > MaximumLogicalProcessors) throw new InvalidDataException("Too many logical processors.");
-            var values = new double?[count];
-            for (var i = 0; i < values.Length; i++) values[i] = ReadDouble(reader);
-            logicalProcessorPercents = values;
-        }
-
+        var logicalProcessorPercents = ReadLogicalProcessors(reader, version);
         var resources = ReadResources(reader, version);
         var processes = new ProcessUsage[Count(reader)];
         for (var i = 0; i < processes.Length; i++)
@@ -621,6 +667,16 @@ public static class RestartHistory
             IntervalCpuTicks = intervalCpuTicks,
             LogicalProcessorPercents = logicalProcessorPercents
         };
+    }
+
+    private static IReadOnlyList<double?>? ReadLogicalProcessors(BinaryReader reader, int version)
+    {
+        if (version < 3 || !reader.ReadBoolean()) return null;
+        var count = Count(reader);
+        if (count > MaximumLogicalProcessors) throw new InvalidDataException("Too many logical processors.");
+        var values = new double?[count];
+        for (var i = 0; i < values.Length; i++) values[i] = ReadDouble(reader);
+        return values;
     }
 
     private static int[] ReadIds(BinaryReader reader)
@@ -688,19 +744,26 @@ public static class RestartHistory
 
     private static ResourceSample ReadResources(BinaryReader reader, int version)
     {
+        var clock = ReadDouble(reader);
+        var kernel = ReadDouble(reader);
+        var available = ReadUInt64(reader);
+        var committed = ReadUInt64(reader);
+        var commitLimit = ReadUInt64(reader);
+        var cached = ReadUInt64(reader);
+        var paging = version >= 4 ? ReadPagingMemory(reader) : default;
         var resources = new ResourceSample
         {
-            CpuClockMhz = ReadDouble(reader),
-            CpuKernelPercent = ReadDouble(reader),
-            AvailableMemoryBytes = ReadUInt64(reader),
-            CommittedBytes = ReadUInt64(reader),
-            CommitLimitBytes = ReadUInt64(reader),
-            CachedBytes = ReadUInt64(reader),
-            PagingReadsPerSecond = version >= 4 ? ReadDouble(reader) : null,
-            StandbyBytes = version >= 4 ? ReadUInt64(reader) : null,
-            ModifiedBytes = version >= 4 ? ReadUInt64(reader) : null,
-            FreeBytes = version >= 4 ? ReadUInt64(reader) : null,
-            CompressionStoreBytes = version >= 4 ? ReadUInt64(reader) : null,
+            CpuClockMhz = clock,
+            CpuKernelPercent = kernel,
+            AvailableMemoryBytes = available,
+            CommittedBytes = committed,
+            CommitLimitBytes = commitLimit,
+            CachedBytes = cached,
+            PagingReadsPerSecond = paging.Reads,
+            StandbyBytes = paging.Standby,
+            ModifiedBytes = paging.Modified,
+            FreeBytes = paging.Free,
+            CompressionStoreBytes = paging.Compressed,
             PagedPoolBytes = ReadUInt64(reader),
             NonPagedPoolBytes = ReadUInt64(reader),
             ProcessCount = ReadUInt32(reader),
@@ -745,6 +808,9 @@ public static class RestartHistory
             throw new FormatException("Invalid paging-read rate.");
         return version >= 5 ? ThermalHistory.Read(reader, resources) : resources;
     }
+
+    private static (double? Reads, ulong? Standby, ulong? Modified, ulong? Free, ulong? Compressed) ReadPagingMemory(BinaryReader reader) =>
+        (ReadDouble(reader), ReadUInt64(reader), ReadUInt64(reader), ReadUInt64(reader), ReadUInt64(reader));
 
     private static void WriteUsage(BinaryWriter writer, UsageLedgerState? usage)
     {

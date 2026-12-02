@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace MonCore.Monitoring;
 
 /// <summary>One executable's totals since the ledger started or was reset.</summary>
@@ -127,39 +129,7 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
         var windows = ReferenceEquals(_identityPolicy, ProcessIdentityPolicy.Windows);
         foreach (var process in full.Processes)
         {
-            var id = process.Identity;
-            var executableKey = windows ? null : _identityPolicy.ExecutableKey(process);
-            if (!_lifetimes.TryGetValue(id, out var lifetime))
-            {
-                // Hash the path once per lifetime, not once per second.
-                lifetime = new Lifetime(EntryFor(process), executableKey);
-                _lifetimes.Add(id, lifetime);
-                lifetime.Entry.Lifetimes++;
-            }
-            else if (windows && lifetime.Entry.NameFallback && process.ImagePath.Length > 0)
-            {
-                // The old name-only row can contain other executables. Move this lifetime's future activity only.
-                var resolved = EntryFor(process);
-                if (!ReferenceEquals(resolved, lifetime.Entry))
-                {
-                    lifetime.Entry = resolved;
-                    resolved.Lifetimes++;
-                }
-            }
-
-            // exec can replace an executable without changing its PID/start identity. Portable policies must
-            // reassign future usage instead of attributing the replacement to the previous executable.
-            if (executableKey is not null && lifetime.ExecutableKey is not null &&
-                !_identityPolicy.Comparer.Equals(lifetime.ExecutableKey, executableKey))
-            {
-                lifetime = new Lifetime(EntryFor(process), executableKey);
-                _lifetimes[id] = lifetime;
-                lifetime.Entry.Lifetimes++;
-            }
-
-            // Older snapshots did not save overflow executable keys. Establish that baseline without recounting.
-            lifetime.ExecutableKey ??= executableKey;
-
+            var lifetime = windows ? ObserveWindowsLifetime(process) : ObservePortableLifetime(process);
             lifetime.Seen = _generation;
             lifetime.Absences = 0;
             var cpu = process.CpuAvailable ? process.CpuPercent / 100 * full.IntervalCpuTicks : 0;
@@ -167,6 +137,62 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
             lifetime.Entry.Observe(process, _generation, key, cpu, full.IntervalSeconds);
         }
 
+        RetireAbsentLifetimes();
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private Lifetime ObserveWindowsLifetime(ProcessUsage process)
+    {
+        var id = process.Identity;
+        if (!_lifetimes.TryGetValue(id, out var lifetime)) return AddLifetime(process, id, null);
+        if (lifetime.Entry.NameFallback && process.ImagePath.Length > 0) ResolveNameFallback(process, lifetime);
+        return lifetime;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private Lifetime ObservePortableLifetime(ProcessUsage process)
+    {
+        var id = process.Identity;
+        var executableKey = _identityPolicy.ExecutableKey(process);
+        if (!_lifetimes.TryGetValue(id, out var lifetime)) lifetime = AddLifetime(process, id, executableKey);
+        return ReconcileExecutable(process, id, lifetime, executableKey);
+    }
+
+    private Lifetime AddLifetime(ProcessUsage process, ProcessLifetimeIdentity id, string? executableKey)
+    {
+        var lifetime = new Lifetime(EntryFor(process), executableKey);
+        _lifetimes.Add(id, lifetime);
+        lifetime.Entry.Lifetimes++;
+        return lifetime;
+    }
+
+    private void ResolveNameFallback(ProcessUsage process, Lifetime lifetime)
+    {
+        // The old name-only row can contain other executables. Move this lifetime's future activity only.
+        var resolved = EntryFor(process);
+        if (ReferenceEquals(resolved, lifetime.Entry)) return;
+        lifetime.Entry = resolved;
+        resolved.Lifetimes++;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private Lifetime ReconcileExecutable(ProcessUsage process, ProcessLifetimeIdentity id, Lifetime lifetime, string? executableKey)
+    {
+        // exec can replace an executable without changing its PID/start identity.
+        if (executableKey is not null && lifetime.ExecutableKey is not null &&
+            !_identityPolicy.Comparer.Equals(lifetime.ExecutableKey, executableKey))
+        {
+            lifetime = new Lifetime(EntryFor(process), executableKey);
+            _lifetimes[id] = lifetime;
+            lifetime.Entry.Lifetimes++;
+        }
+        // Older snapshots did not save overflow executable keys. Establish the baseline without recounting.
+        lifetime.ExecutableKey ??= executableKey;
+        return lifetime;
+    }
+
+    private void RetireAbsentLifetimes()
+    {
         foreach (var (id, lifetime) in _lifetimes)
             if (lifetime.Seen != _generation && ++lifetime.Absences >= RetireAfterAbsences)
                 _retired.Add(id);
@@ -217,14 +243,17 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
         Reset(state.Since);
         foreach (var entry in entries) _apps[entry.Key] = entry;
         foreach (var lifetime in state.Lifetimes)
-            _lifetimes[
-                    new ProcessLifetimeIdentity(lifetime.ProcessId, lifetime.CreationTicks, lifetime.LifetimeDomain)] =
-                new Lifetime(entries[lifetime.App], lifetime.ExecutableKey ??
-                    (ReferenceEquals(_identityPolicy, ProcessIdentityPolicy.Windows) || entries[lifetime.App].Key == OtherAppsKey
-                        ? null : entries[lifetime.App].Key))
-                { Seen = _generation, Absences = lifetime.Absences };
+            RestoreLifetime(lifetime, entries[lifetime.App]);
         _machineBusyTicks = state.MachineBusyTicks;
         _attributedTicks = state.AttributedTicks;
+    }
+
+    private void RestoreLifetime(UsageLifetimeState lifetime, Entry entry)
+    {
+        var key = lifetime.ExecutableKey ?? (ReferenceEquals(_identityPolicy, ProcessIdentityPolicy.Windows) || entry.Key == OtherAppsKey
+            ? null : entry.Key);
+        _lifetimes[new ProcessLifetimeIdentity(lifetime.ProcessId, lifetime.CreationTicks, lifetime.LifetimeDomain)] =
+            new Lifetime(entry, key) { Seen = _generation, Absences = lifetime.Absences };
     }
 
     private Entry EntryFor(ProcessUsage process)
@@ -287,6 +316,7 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
                 _isApp, _lastActive, Lifetimes);
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Observe(ProcessUsage process, long generation, SampleKey sample, double cpuTicks,
             double seconds)
         {
@@ -298,15 +328,23 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
 
             _running++;
             // The Other row mixes executables, so it keeps no single name.
-            if (!other)
-            {
-                _name = process.Name;
-                if (process.ImagePath.Length > 0) _imagePath = process.ImagePath;
-                if (process.AppName.Length > 0) _appName = process.AppName;
-                if (process.Publisher.Length > 0) _publisher = process.Publisher;
-            }
-
+            if (!other) UpdateMetadata(process);
             _isApp |= process.HasAppWindow == true || process.HasHadAppWindow;
+            Accumulate(process, sample, cpuTicks, seconds);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void UpdateMetadata(ProcessUsage process)
+        {
+            _name = process.Name;
+            if (process.ImagePath.Length > 0) _imagePath = process.ImagePath;
+            if (process.AppName.Length > 0) _appName = process.AppName;
+            if (process.Publisher.Length > 0) _publisher = process.Publisher;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void Accumulate(ProcessUsage process, SampleKey sample, double cpuTicks, double seconds)
+        {
             _cpuTicks += cpuTicks;
             var io = process.IoBytesPerSecond is { } rate ? rate * seconds : 0;
             _ioBytes += io;

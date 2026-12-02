@@ -88,6 +88,24 @@ public sealed class NetworkChartScaleTests
         });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void BitsPerSecond_AcceptsTheLargestFiniteResultAndRejectsConversionOverflow(bool sending)
+    {
+        ResourceSample Rates(double value) => new()
+        {
+            ReceiveBytesPerSecond = sending ? 0 : value,
+            SendBytesPerSecond = sending ? value : 0
+        };
+        var largest = double.MaxValue / 8;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(NetworkChartScale.BitsPerSecond(Rates(largest)), Is.EqualTo(double.MaxValue));
+            Assert.That(NetworkChartScale.BitsPerSecond(Rates(double.BitIncrement(largest))), Is.Null);
+        });
+    }
+
     private static MonitorSample Sample(double? receiveBytesPerSecond, double? sendBytesPerSecond, bool isGap = false)
     {
         return new MonitorSample(DateTimeOffset.UnixEpoch, null, [], 0, isGap)

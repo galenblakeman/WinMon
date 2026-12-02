@@ -7,6 +7,42 @@ namespace MonCore.Tests;
 public sealed class CrashGroupsTests
 {
     [Test]
+    public void IsValid_RequiresAllCrashFieldsForACrashAndNoneForAHang(
+        [Values(CrashKind.Crash, CrashKind.Hang)] CrashKind kind, [Range(0, 15)] int fields)
+    {
+        var signature = new CrashSignature(kind, "player.exe", "1.0",
+            Module: (fields & 1) != 0 ? "app.dll" : null,
+            ModuleVersion: (fields & 2) != 0 ? "1.0" : null,
+            ExceptionCode: (fields & 4) != 0 ? 0u : null,
+            Offset: (fields & 8) != 0 ? 0ul : null);
+
+        Assert.That(CrashSignatures.IsValid(signature), Is.EqualTo(fields == (kind == CrashKind.Crash ? 15 : 0)));
+    }
+
+    [Test]
+    public void Build_OrdersVersionsByCountThenApplicationAndModuleVersions()
+    {
+        var newest = Event("player.exe", "2.0", "app.dll", "10.0", DateTimeOffset.UnixEpoch.AddMinutes(2));
+        var oldest = Event("player.exe", "1.0", "app.dll", "2.0", DateTimeOffset.UnixEpoch);
+        var repeated = Event("player.exe", "3.0", "app.dll", "2.0", DateTimeOffset.UnixEpoch.AddMinutes(1));
+        var alternate = oldest with { CrashSignature = oldest.CrashSignature! with { ModuleVersion = "10.0" } };
+        IncidentEvent[] events = [newest, repeated, oldest, alternate, repeated];
+
+        var group = CrashGroups.Build(events).Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(group.Events, Is.EqualTo(events));
+            Assert.That(group.FirstTime, Is.EqualTo(oldest.Timestamp));
+            Assert.That(group.LastTime, Is.EqualTo(newest.Timestamp));
+            Assert.That(group.Versions, Is.EqualTo(new CrashVersionCount[]
+            {
+                new("3.0", "2.0", 2), new("1.0", "10.0", 1), new("1.0", "2.0", 1), new("2.0", "10.0", 1)
+            }));
+        });
+    }
+
+    [Test]
     public void Build_RecursAcrossVersionsAndCaseDifferencesWhileKeepingVersionCounts()
     {
         var first = Event("Player.exe", "1.0", "kernelbase.dll", "10.0");

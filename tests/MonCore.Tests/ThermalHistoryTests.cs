@@ -120,6 +120,18 @@ public sealed class ThermalHistoryTests
     }
 
     [Test]
+    public void Projection_ReturnsNoThermalReadingForUnrelatedOrUnknownMetrics()
+    {
+        var resources = Resources();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ThermalMetrics.Value(CaptureMetric.Cpu, resources), Is.Null);
+            Assert.That(ThermalMetrics.Value((CaptureMetric)int.MaxValue, resources), Is.Null);
+        });
+    }
+
+    [Test]
     public void Trends_RetainEveryTemperatureAndLimitPeakThroughSaveAndRestore()
     {
         var archive = new ResourceTrendArchive();

@@ -1,5 +1,226 @@
 # WinMon performance history
 
+## Service ownership and process retention (December 1, 2026)
+
+Compared eight alternating Release runs on x64 .NET 10 with tiered compilation disabled. The service workload captures 120 frames with up to 800 processes and 40 services. Its mixed stream includes gaps, missing hosts, and changing lifetimes. The compaction workload uses 1,000 processes with working-set, thread, and handle rankings, activity, and selected processes. Full output fingerprints and managed allocations matched.
+
+| Workload | Original median, µs/call | Updated median, µs/call | Allocated bytes/call |
+| --- | ---: | ---: | ---: |
+| Steady service capture | 97.38 | 73.81 | 11,010 |
+| Mixed service capture | 79.59 | 68.00 | 11,127 |
+| Process compaction | 54.98 | 54.31 | 5,408 |
+
+Earlier extractions made the mixed capture slower. The final version indexes ownership by PID and keeps the process creation token in each entry, so reuse still verifies both the process lifetime and its host lifetime. Raw runs are in `artifacts/coverage/moncore-remediation/service-retention-perf/`.
+
+## Incident event mapping and crash groups (December 1, 2026)
+
+Compared eight alternating Release runs on x64 .NET 10 with tiered compilation disabled. The mapping fixtures use eight events over three observations or sixty events over 600 observations, with gaps, retained process metadata, and repeating wall times. The grouping fixture uses 160 events with valid crashes, hangs, invalid signatures, and unsigned events. Complete result fingerprints and managed allocations matched in every workload.
+
+| Workload | Original median, µs/call | Updated median, µs/call | Allocated bytes/call |
+| --- | ---: | ---: | ---: |
+| Small history | 1.052 | 1.006 | 1,312 |
+| Normal history | 364.29 | 363.22 | 23,744 |
+| Repeated clocks | 384.01 | 380.41 | 24,040 |
+| Crash grouping | 46.22 | 45.77 | 69,184 |
+
+The first run had a higher updated median for repeated clocks. The repeat shown here ran after test verification had completed and did not reproduce that increase. Raw runs are in `artifacts/coverage/moncore-remediation/event-crash-perf/`.
+
+## CSV export (December 1, 2026)
+
+Compared eight alternating Release runs on x64 .NET 10 with tiered compilation disabled. The in-memory fixtures cover service, connection, network traffic, and archived Usage exports. The durable case writes and replaces the connection export on disk. Each scenario produced matching output fingerprints.
+
+| Workload | Original median, µs/call | Updated median, µs/call | Original bytes/call | Updated bytes/call |
+| --- | ---: | ---: | ---: | ---: |
+| Connections | 86.60 | 82.05 | 223,482 | 223,482 |
+| Durable connection export | 4,700.45 | 4,857.31 | 568,500 | 568,500 |
+| Network traffic | 49.47 | 49.53 | 70,936 | 70,936 |
+| Services | 31.99 | 31.86 | 72,744 | 72,744 |
+| Archived Usage | 62.58 | 59.84 | 122,544 | 122,544 |
+
+An earlier candidate repeatedly raised the services median. The final candidate trims once per field when checking for spreadsheet formulas and brings that median back to baseline. Durable write ranges overlapped across variants. Raw runs are in `artifacts/coverage/moncore-remediation/csv-perf/`.
+
+## Restart history encoding and recovery (December 1, 2026)
+
+Compared alternating Release batches on x64 .NET 10 with tiered compilation disabled. The current-format fixture has 130 samples, thermal readings, and optional Usage and investigation data. The read probe also uses the version 1 fixture and a damaged current-format stream. Restored content fingerprints and saved bytes matched in every scenario.
+
+| Workload | Original median, ms/call | Updated median, ms/call |
+| --- | ---: | ---: |
+| Read current format | 1.896 | 1.937 |
+| Read version 1 | 0.242 | 0.251 |
+| Read damaged current format | 0.817 | 0.817 |
+| Save with Usage and investigation data | 5.740 | 5.641 |
+| Ordinary save with timed durable flush | 4.951 | 4.875 |
+| Ordinary save excluding timed flush | 2.918 | 2.846 |
+
+The uninstrumented ordinary-save runs had higher updated medians in both build orders with overlapping ranges. A follow-up measured the same durable flush separately and found comparable flush and total times. The buffered-write probe also produced the same bytes, with medians of 2.950 and 2.816 ms. Raw results are in `artifacts/coverage/moncore-remediation/restart-perf/`.
+
+## Process network sessions and chart scale (December 1, 2026)
+
+Compared Release builds on x64 .NET 10 with tiered compilation disabled. Each network case ran seven alternating batches of 600 snapshots with 100 process readings and 100 flows per snapshot. The interrupted case included replays, counter resets, and generation and subscription changes. All emitted frame fingerprints matched. A separate chart probe ran eight alternating batches over 600 samples with valid, unavailable, and nonfinite rates. Chart peaks matched across builds.
+
+| Workload | Original median, µs/call | Updated median, µs/call | Original bytes/call | Updated bytes/call |
+| --- | ---: | ---: | ---: | ---: |
+| Steady snapshot | 43.77 | 43.05 | 54,426 | 54,425 |
+| Interrupted snapshot stream | 34.95 | 33.90 | 54,822 | 54,822 |
+| Network chart maximum | 3.51 | 2.99 | 32 | 32 |
+
+The chart refactor retains inlining hints for the per-sample rate conversion after the first paired probe showed a slowdown without them. Raw results are in `artifacts/coverage/moncore-remediation/network-session-perf/`.
+
+## Connection grouping and traffic totals (December 1, 2026)
+
+Compared eight alternating Release runs on x64 .NET 10 with tiered compilation disabled. Queries use 60 processes, 480 polled endpoints or 496 traffic flows, and 75 retained observations. Flow groups now merge directly into the endpoint group dictionary in the existing order. All four scenarios produced matching fingerprints, including exact received and sent counters in the totals case.
+
+| Workload | Original median, µs/call | Updated median, µs/call | Original bytes/call | Updated bytes/call |
+| --- | ---: | ---: | ---: | ---: |
+| Endpoint rows | 123.54 | 123.21 | 134,112 | 133,912 |
+| Flow-only rows | 101.64 | 101.12 | 145,808 | 145,648 |
+| Combined endpoint and flow rows | 198.27 | 196.65 | 233,888 | 233,728 |
+| Retained traffic totals | 4.48 | 4.62 | 13,216 | 13,216 |
+
+Timing ranges overlap throughout. Raw results are in `artifacts/coverage/moncore-remediation/connection-perf/paired.csv`.
+
+## Incident timeline comparisons and lifecycle changes (December 1, 2026)
+
+Compared eight alternating Release runs on x64 .NET 10 with tiered compilation disabled. The probe uses 32 frozen samples with up to 96 processes, PID reuse, and per-process traffic. All six scenarios produced matching serialized output fingerprints. Comparison rows now read each window once per identity. Network attribution builds the observed identity set directly, and lifecycle changes keep inventory order while collecting changed owners without intermediate LINQ sequences.
+
+| Workload | Original median, µs/call | Updated median, µs/call | Original bytes/call | Updated bytes/call |
+| --- | ---: | ---: | ---: | ---: |
+| Compare CPU | 357.71 | 318.54 | 337,744 | 304,968 |
+| Compare network | 551.15 | 491.41 | 855,864 | 759,224 |
+| Selected network readings | 11.10 | 9.01 | 19,936 | 17,808 |
+| Selected readings with unavailable traffic | 8.26 | 8.30 | 16,680 | 14,552 |
+| Capture lifecycle changes | 111.14 | 102.64 | 98,464 | 96,320 |
+| Changes between two adjacent samples | 5.97 | 6.12 | 9,856 | 9,856 |
+
+Timing ranges overlap throughout. Raw results are in `artifacts/coverage/moncore-remediation/timeline-perf/paired.csv`.
+
+## Usage accounting and retained history (December 1, 2026)
+
+Compared eight alternating Release runs on x64 .NET 10 with tiered compilation disabled. The probe uses 74 samples of 450 processes across midnight and 51 executable groups. The period case forces two distinct uncached queries. Ledger ingestion separates Windows name fallback from executable changes under custom identity policies. History retains the original observation arrays and reuses the end-frame comparison across each frame.
+
+| Workload | Original median, ms/call | Updated median, ms/call | Bytes/call in both builds |
+| --- | ---: | ---: | ---: |
+| Windows usage ledger ingestion | 1.243 | 1.142 | 97,760 |
+| Exact-path usage ledger ingestion | 2.131 | 2.126 | 2,527,760 |
+| Retained usage history ingestion | 1.562 | 1.555 | 1,501,416 |
+| Two period queries | 3.030 | 3.141 | 140,248 |
+| Calendar archive ingestion | 1.329 | 1.203 | 223,640 |
+| Calendar archive restore | 0.067 | 0.068 | 200,216 |
+| Filter and select usage rows | 0.00935 | 0.00948 | 2,840 |
+
+Timing ranges overlap throughout. Raw results are in `artifacts/coverage/moncore-remediation/usage-perf/paired.csv`.
+
+## MonitorSession collection and network ownership (December 1, 2026)
+
+Compared eight alternating Release runs on x64 .NET 10 with tiered compilation disabled. The collection probe timed the sampling thread between its first and final synthetic capture calls. It measured draining separately and checked published sample counts, the queue-overflow marker, and recording observations. The owner probe attached 150 traffic owners and recorded a matching endpoint inventory per call.
+
+| Workload | Original median, µs | Updated median, µs | Original and updated bytes per operation |
+| --- | ---: | ---: | ---: |
+| Collect 96 samples, recording disabled | 86.73 | 83.75 | — |
+| Collect 96 samples, recording active | 106.90 | 106.73 | — |
+| Collect 124 samples, recording active with overflow | 77.16 | 74.92 | — |
+| Drain 96 samples, recording disabled | 63.68 | 61.05 | 12,920 |
+| Drain 96 samples, recording active | 70.82 | 71.13 | 12,920 |
+| Drain 124 samples, recording active with overflow | 92.23 | 86.86 | 16,240 |
+| Attach and record endpoint owners | 31.82 | 31.26 | 3,632 |
+
+Timing ranges overlap throughout. Allocation counters covered the drain and owner operations on the calling thread. Raw results are in `artifacts/coverage/moncore-remediation/session-perf/paired.csv`.
+
+## Capture rule evaluation (December 1, 2026)
+
+Compared 14 alternating Release batches per scenario with both build orders on x64 .NET 10 with tiered compilation disabled. Each stream used 180 observations with 80 processes, service and network fixtures, and gaps. The thermal scenario alternated CPU temperatures and included a disk volume change. The probe compared every emitted capture, including the selected peak and readings.
+
+| Rule scenario | Original median, µs/observation | Updated median, µs/observation | Bytes/observation in both builds |
+| --- | ---: | ---: | ---: |
+| Application CPU, memory, and network | 19.467 | 19.975 | 1,509 |
+| Service CPU, memory, and network | 0.836 | 0.846 | 1,357 |
+| Machine readings and per-process CPU | 3.000 | 2.865 | 217 |
+| CPU temperature and primary disk response | 0.098 | 0.093 | 149 |
+
+Timing ranges overlap and the emitted capture fingerprints matched in all scenarios. Raw results are in `artifacts/coverage/moncore-remediation/capture-rules-perf/`.
+
+## Process ranking and pins (December 1, 2026)
+
+Compared seven alternating Release batches with five samples of up to 850 processes and all six ranking sorts. The probe verified matching serialized output fingerprints for each scenario. Ranking reuses the existing scratch collections and looks up current membership for individual rows when the selected sort uses it.
+
+| Ranking scenario | Original median, µs/call | Updated median, µs/call | Bytes/call in both builds |
+| --- | ---: | ---: | ---: |
+| Individual | 217.68 | 208.63 | 223,804 |
+| Individual including inactive | 220.02 | 226.44 | 269,160 |
+| Grouped, Windows identities | 186.32 | 183.57 | 32,500 |
+| Grouped, exact-path identities | 370.84 | 363.06 | 93,700 |
+
+The pin probe ran eight alternating Release batches with 12 individual and 12 grouped pins. Resolution now enumerates the pin list directly and retains the observed-row and fallback behavior. Both probes used x64 .NET 10 with tiered compilation disabled. Timing ranges overlap in all scenarios.
+
+| Pin scenario | Original median, µs/call | Updated median, µs/call | Original bytes/call | Updated bytes/call |
+| --- | ---: | ---: | ---: | ---: |
+| Resolve individual | 54.66 | 50.93 | 2,928 | 2,848 |
+| Resolve grouped | 135.03 | 131.94 | 2,928 | 2,848 |
+| Resolve unavailable | 1.95 | 1.62 | 4,560 | 4,480 |
+| Restore | 3.26 | 3.39 | 9,808 | 9,808 |
+
+Raw results are in `artifacts/coverage/moncore-remediation/ranking-perf/` and `artifacts/coverage/moncore-remediation/pins-perf/paired.csv`.
+
+## Resource trend ingestion and archive validation (December 1, 2026)
+
+Compared eight alternating Release runs per build on x64 .NET 10 with tiered compilation disabled. The probe adds 360 samples with disk, CPU, memory, network, GPU, and thermal data or restores the resulting six-minute archive. The crossing case offsets each sample by half a second. Disk readings now come directly from the existing metric iterator, and archive validation and bucket allocation reuse the enum count.
+
+| Workload | Original median, µs/call | Updated median, µs/call | Original bytes/call | Updated bytes/call |
+| --- | ---: | ---: | ---: | ---: |
+| Add 360 samples | 405.46 | 395.74 | 564,132 | 416,624 |
+| Add 360 samples with minute crossings | 386.91 | 364.90 | 572,340 | 422,328 |
+| Restore six minute buckets | 5.95 | 5.82 | 13,424 | 12,176 |
+
+Timing ranges overlap in all three cases. Raw results are in `artifacts/coverage/moncore-remediation/trend-perf/paired.csv`.
+
+## Investigation history validation and capture (December 1, 2026)
+
+Compared eight alternating Release runs per build with the same probe on x64 .NET 10 with tiered compilation disabled. Validation used 100 process owners plus service, connection, and traffic data. Capture used 100 retained observations. Host-wide traffic is omitted from the saved observation while endpoint data remains available. The refactor reads those fields directly and skips copying a connection record for each host-wide observation.
+
+| Workload | Original median, µs/call | Updated median, µs/call | Original bytes/call | Updated bytes/call |
+| --- | ---: | ---: | ---: | ---: |
+| Validate populated observation | 0.387 | 0.375 | 224 | 224 |
+| Capture with per-process traffic | 9.65 | 9.06 | 48,264 | 48,264 |
+| Capture with host-wide traffic | 9.55 | 9.06 | 53,064 | 48,264 |
+
+Raw results are in `artifacts/coverage/moncore-remediation/investigation-perf/paired.csv`.
+
+## Incident recording validation (December 1, 2026)
+
+Compared eight alternating Release runs per build with the same probe on x64 .NET 10 with tiered compilation disabled. The probe timed in-memory validation after warm-up and excluded serialization and file I/O. The refactor groups format, selection, trigger, and event checks. Process display names are checked in collection order.
+
+| Input | Original median, µs/call | Updated median, µs/call | Allocations in both builds, bytes/call |
+| --- | ---: | ---: | ---: |
+| Empty recording | 0.229 | 0.230 | 360 |
+| One observation and a trigger | 0.402 | 0.402 | 888 |
+| 64 observations and a trigger | 10.68 | 10.49 | 34,153 |
+
+Timing ranges overlap in all three cases. Raw results are in `artifacts/coverage/moncore-remediation/incident-perf/paired.csv`.
+
+## Monitor session queue draining (December 1, 2026)
+
+Compared eight alternating Release runs per build with the same synthetic capture source on x64 .NET 10 with tiered compilation disabled. Each run timed 140 complete queue drains per case after 30 warm-up drains. Sessions collected before timing. The probe checked the delivered sample count, pending-queue overflow gap, and the number of observations emitted during performance recording.
+
+| Queue workload | Original median, µs | Updated median, µs | Bytes/drain in both builds |
+| --- | ---: | ---: | ---: |
+| 96 captures, recording disabled | 61.04 | 58.59 | 12,920 |
+| 96 captures, recording active | 72.41 | 69.69 | 12,920 |
+| 124 captures, recording active with overflow | 92.80 | 88.61 | 16,240 |
+
+Timings overlap across runs. The structural change moves sample and gap notifications, performance timing, and drain completion into separate methods. Raw results are in `artifacts/coverage/moncore-remediation/drain-perf/paired.csv`.
+
+## Thermal history validation (December 1, 2026)
+
+Compared six alternating Release runs per build using the same probe and x64 .NET 10 with tiered compilation disabled. Each run checked the expected validation result and timed 250,000 calls per case after warm-up. Validation now checks scalars, CPU, thermal zones, and GPUs in separate methods. Empty zone and GPU arrays skip enumeration.
+
+| Input | Original median, ns/call | Updated median, ns/call | Bytes/call in both builds |
+| --- | ---: | ---: | ---: |
+| No readings | 50.57 | 5.33 | 0 |
+| CPU, zone, GPU, and disk readings | 491.14 | 472.97 | 832 |
+| Duplicate GPU ID | 529.53 | 526.89 | 896 |
+
+Raw results are in `artifacts/coverage/moncore-remediation/thermal-perf/paired.csv`.
+
 ## Disk Speed Test cancellation (December 1, 2026)
 
 Compared eight interleaved 256 MiB runs per version on the same NTFS volume with x64 .NET 10.0.15. Both versions use one unbuffered, write-through request at a time. The updated benchmark uses overlapped I/O so Stop can cancel the pending request.

@@ -91,53 +91,73 @@ public sealed record IncidentRecording(int Version, long Frequency, IncidentObse
             var sample = ValidateObservation(frame);
             ValidateDisplayNames(frame);
             entries += ObservationEntries(frame);
-            if (entries > 2_000_000 || frame.Network?.Processes.Select(p => (p.ProcessId, p.CreationTicks)).Distinct().Count()
-                != frame.Network?.Processes.Count)
+            if (entries > 2_000_000 || HasDuplicateTrafficLifetimes(frame.Network))
                 throw new InvalidDataException("Invalid incident traffic or observation limit.");
-            if (previous is not null && (sample.MonotonicTimestamp == 0 != (previous.MonotonicTimestamp == 0) ||
-                (sample.MonotonicTimestamp > 0 ? sample.MonotonicTimestamp <= previous.MonotonicTimestamp : sample.Timestamp <= previous.Timestamp)))
+            if (previous is not null && !IsAfter(sample, previous))
                 throw new InvalidDataException("Incident observations must be ordered.");
             previous = sample;
         }
         ValidateSpan();
     }
 
+    private static bool HasDuplicateTrafficLifetimes(ProcessNetworkFrame? network) =>
+        network?.Processes.Select(p => (p.ProcessId, p.CreationTicks)).Distinct().Count() != network?.Processes.Count;
+
+    private static bool IsAfter(MonitorSample sample, MonitorSample previous) =>
+        (sample.MonotonicTimestamp == 0) == (previous.MonotonicTimestamp == 0) &&
+        (sample.MonotonicTimestamp > 0 ? sample.MonotonicTimestamp > previous.MonotonicTimestamp : sample.Timestamp > previous.Timestamp);
+
     private void ValidateHeader()
     {
-        if (Version is < 1 or > CurrentVersion || Frequency is <= 0 or > 1_000_000_000_000 ||
-            (!Enum.IsDefined(Metric) || (Metric > CaptureMetric.Gpu && !ThermalMetrics.IsThermal(Metric) && !CaptureRules.IsDiskLatency(Metric))) ||
-            Observations is null || Observations.Length > 7200 ||
-            SelectedIndex < -1 || SelectedIndex >= Observations.Length ||
-            (Observations.Length > 0 && SelectedIndex < 0))
+        if (!HasSupportedFormat() || !IsTimelineMetric(Metric) || !HasValidSelection())
             throw new InvalidDataException("Invalid incident header or unsupported version.");
     }
+
+    private bool HasSupportedFormat() => Version is >= 1 and <= CurrentVersion &&
+        Frequency is > 0 and <= 1_000_000_000_000;
+
+    private static bool IsTimelineMetric(CaptureMetric metric) => Enum.IsDefined(metric) &&
+        (metric <= CaptureMetric.Gpu || ThermalMetrics.IsThermal(metric) || CaptureRules.IsDiskLatency(metric));
+
+    private bool HasValidSelection() => Observations is { Length: <= 7200 } &&
+        SelectedIndex >= -1 && SelectedIndex < Observations.Length && (Observations.Length == 0 || SelectedIndex >= 0);
 
     private void ValidateTrigger()
     {
         if (Trigger is not { } trigger) return;
-        if (SelectedIndex < 0 || !Enum.IsDefined(trigger.Metric) || !double.IsFinite(trigger.Threshold) ||
-            !double.IsFinite(trigger.Value) || trigger.HoldSeconds is < 1 or > 300 ||
-            trigger.Target is not { Length: <= 512 } || trigger.ProcessName is { Length: > 1024 } ||
-            (trigger.Process is { } process &&
-                (process.ProcessId < 0 || process.StartToken < 0 || !Enum.IsDefined(process.Domain))))
+        if (SelectedIndex < 0 || !HasValidTriggerReading(trigger) || !HasValidTriggerNames(trigger) ||
+            (trigger.Process is { } process && !HasValidTriggerIdentity(process)))
             throw new InvalidDataException("Invalid incident trigger.");
     }
 
+    private static bool HasValidTriggerReading(IncidentTrigger trigger) => Enum.IsDefined(trigger.Metric) &&
+        double.IsFinite(trigger.Threshold) && double.IsFinite(trigger.Value) && trigger.HoldSeconds is >= 1 and <= 300;
+
+    private static bool HasValidTriggerNames(IncidentTrigger trigger) =>
+        trigger.Target is { Length: <= 512 } && trigger.ProcessName is not { Length: > 1024 };
+
+    private static bool HasValidTriggerIdentity(ProcessLifetimeIdentity process) =>
+        process.ProcessId >= 0 && process.StartToken >= 0 && Enum.IsDefined(process.Domain);
+
     private static MonitorSample ValidateObservation(IncidentObservation frame)
     {
-        if (frame?.Sample is not { Processes: not null, Resources: not null } sample ||
-            frame.Owners is null || frame.Started is null != frame.Stopped is null ||
-            !ValidSampleMetadata(sample) || !ThermalHistory.From(sample.Resources).Valid() || !ValidObservationCollections(frame))
+        if (frame?.Sample is not { Processes: not null, Resources: not null } sample || !ValidObservation(frame, sample))
             throw new InvalidDataException("Invalid incident observation.");
         return sample;
     }
 
+    private static bool ValidObservation(IncidentObservation frame, MonitorSample sample) => frame.Owners is not null &&
+        (frame.Started is null) == (frame.Stopped is null) && ValidSampleMetadata(sample) &&
+        ThermalHistory.From(sample.Resources).Valid() && ValidObservationCollections(frame);
+
     private static bool ValidSampleMetadata(MonitorSample sample) =>
         sample.MonotonicTimestamp >= 0 && sample.UnavailableProcesses >= 0 && sample.CompactedProcesses >= 0 &&
         double.IsFinite(sample.IntervalSeconds) && sample.IntervalSeconds >= 0 &&
-        !(sample.Resources.PagingReadsPerSecond is { } pagingReads &&
-            (!double.IsFinite(pagingReads) || pagingReads < 0)) &&
+        ValidPagingReadRate(sample.Resources.PagingReadsPerSecond) &&
         sample.LogicalProcessorPercents is not { Count: > 4096 };
+
+    private static bool ValidPagingReadRate(double? reading) => reading is not { } value ||
+        (double.IsFinite(value) && value >= 0);
 
     private static bool ValidObservationCollections(IncidentObservation frame)
     {
@@ -154,15 +174,21 @@ public sealed record IncidentRecording(int Version, long Frequency, IncidentObse
 
     private static void ValidateDisplayNames(IncidentObservation frame)
     {
-        var sample = frame.Sample;
-        if (sample.Resources.DiskName is not { Length: <= 1024 } ||
-            sample.Resources.SecondaryDiskName is not { Length: <= 1024 } ||
-            sample.Resources.NetworkName is not { Length: <= 1024 } ||
-            sample.Resources.GpuName is not { Length: <= 1024 } ||
-            sample.Processes.Concat(frame.Owners).Concat(frame.Network?.Owners ?? [])
-                .Concat(frame.Started ?? []).Concat(frame.Stopped ?? []).Any(process => process.Name.Length > 1024))
+        if (!ValidResourceDisplayNames(frame.Sample.Resources) || HasOversizedProcessName(frame))
             throw new InvalidDataException("Invalid incident display name.");
     }
+
+    private static bool HasOversizedProcessName(IncidentObservation frame) =>
+        HasOversizedProcessName(frame.Sample.Processes) || HasOversizedProcessName(frame.Owners) ||
+        HasOversizedProcessName(frame.Network?.Owners) || HasOversizedProcessName(frame.Started) ||
+        HasOversizedProcessName(frame.Stopped);
+
+    private static bool HasOversizedProcessName(IReadOnlyList<ProcessUsage>? processes) =>
+        processes?.Any(process => process.Name.Length > 1024) == true;
+
+    private static bool ValidResourceDisplayNames(ResourceSample resources) =>
+        resources.DiskName is { Length: <= 1024 } && resources.SecondaryDiskName is { Length: <= 1024 } &&
+        resources.NetworkName is { Length: <= 1024 } && resources.GpuName is { Length: <= 1024 };
 
     private static long ObservationEntries(IncidentObservation frame) =>
         frame.Sample.Processes.Count + frame.Owners.Count + (frame.Network?.Processes.Count ?? 0) +
@@ -192,21 +218,27 @@ public sealed record IncidentRecording(int Version, long Frequency, IncidentObse
     {
         if (WindowsEvents is not { Events: not null, Coverage: not null } result ||
             result.Events.Count > 500 || result.Coverage.Count != 2 ||
-            result.Coverage.Select(item => item?.Log).Distinct(StringComparer.Ordinal).Count() != 2 ||
-            result.Coverage.Any(item => item?.Log is not ("Application" or "System") ||
-                                        !Enum.IsDefined(item.Status)))
+            !ValidEventLogCoverage(result.Coverage))
             throw new InvalidDataException("Invalid incident event coverage.");
     }
 
+    private static bool ValidEventLogCoverage(IReadOnlyList<IncidentEventLogCoverage> coverage) =>
+        coverage.Select(item => item?.Log).Distinct(StringComparer.Ordinal).Count() == 2 &&
+        !coverage.Any(item => item?.Log is not ("Application" or "System") || !Enum.IsDefined(item.Status));
+
     private static void ValidateEvent(IncidentEvent item)
     {
-        if (item?.Provider is not { Length: > 0 and <= 256 } ||
-            item.Message is not { Length: <= 300 } || item.Message.IndexOfAny(['\r', '\n']) >= 0 ||
-            item.EventId is < 0 or > 65535 || !Enum.IsDefined(item.Level))
+        if (!ValidEventText(item) || item.EventId is < 0 or > 65535 || !Enum.IsDefined(item.Level))
             throw new InvalidDataException("Invalid incident event.");
         ValidateEventIdentity(item);
         ValidateCrashSignature(item.CrashSignature);
     }
+
+    private static bool ValidEventText(IncidentEvent? item) => item?.Provider is { Length: > 0 and <= 256 } &&
+        ValidEventMessage(item.Message);
+
+    private static bool ValidEventMessage(string? message) => message is { Length: <= 300 } &&
+        message.IndexOfAny(['\r', '\n']) < 0;
 
     private static void ValidateEventIdentity(IncidentEvent item)
     {

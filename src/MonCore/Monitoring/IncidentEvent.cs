@@ -85,19 +85,7 @@ public static class IncidentEventMapper
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(samples);
 
-        // Only events that name a process need the lookup, and building it walks every retained process.
-        Dictionary<ProcessLifetimeIdentity, ProcessUsage>? retained = null;
-        if (result.Events.Any(item => item is { ProcessId: not null, CreationTicks: > 0 }))
-        {
-            retained = [];
-            foreach (var sample in samples)
-            foreach (var process in sample.Processes)
-                if (process.LifetimeDomain == ProcessLifetimeIdentity.WindowsFileTime) retained.TryAdd(process.Identity, process);
-            if (extraRetained is not null)
-                foreach (var process in extraRetained)
-                    if (process.LifetimeDomain == ProcessLifetimeIdentity.WindowsFileTime) retained.TryAdd(process.Identity, process);
-        }
-
+        var retained = IndexRetainedProcesses(result.Events, samples, extraRetained);
         var mapped = new IncidentEventMapping[result.Events.Count];
         var containing = new List<int>();
         for (var eventIndex = 0; eventIndex < result.Events.Count; eventIndex++)
@@ -110,6 +98,25 @@ public static class IncidentEventMapper
         }
 
         return mapped;
+    }
+
+    private static Dictionary<ProcessLifetimeIdentity, ProcessUsage>? IndexRetainedProcesses(
+        IReadOnlyList<IncidentEvent> events, IReadOnlyList<MonitorSample> samples, IEnumerable<ProcessUsage>? extraRetained)
+    {
+        // Only events that name a process need the lookup, and building it walks every retained process.
+        if (!events.Any(item => item is { ProcessId: not null, CreationTicks: > 0 })) return null;
+
+        var retained = new Dictionary<ProcessLifetimeIdentity, ProcessUsage>();
+        foreach (var sample in samples) AddRetainedProcesses(retained, sample.Processes);
+        if (extraRetained is not null) AddRetainedProcesses(retained, extraRetained);
+        return retained;
+    }
+
+    private static void AddRetainedProcesses(Dictionary<ProcessLifetimeIdentity, ProcessUsage> retained,
+        IEnumerable<ProcessUsage> processes)
+    {
+        foreach (var process in processes)
+            if (process.LifetimeDomain == ProcessLifetimeIdentity.WindowsFileTime) retained.TryAdd(process.Identity, process);
     }
 
     /// <summary>
@@ -142,23 +149,30 @@ public static class IncidentEventMapper
             if (i == samples.Count - 1) break;
             var start = sample.Timestamp.UtcTicks;
             var end = samples[i + 1].Timestamp.UtcTicks;
-            var low = Math.Min(start, end);
-            var high = Math.Max(start, end);
-            var span = high - low;
-            if (span == 0 || eventTicks < low || eventTicks > high) continue;
+            var span = ContainingSpan(start, end, eventTicks);
+            if (span == 0) continue;
             containing.Add(i);
             if (span >= bestSpan) continue;
             pair = i;
             bestSpan = span;
         }
 
-        if (samples.Count == 0) return (nearest, distance, 0, true);
-        if (samples.Count == 1) return (nearest, distance, ProcessRanking.Moment(samples[0]), true);
-        if (pair < 0) return (nearest, distance, ProcessRanking.Moment(samples[nearest ?? 0]), true);
+        if (pair < 0) return (nearest, distance, FallbackMoment(samples, nearest), true);
 
         var (moment, approximate) = Place(timestamp, samples, containing, pair);
         return (nearest, distance, moment, approximate);
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static long ContainingSpan(long start, long end, long eventTicks)
+    {
+        var low = Math.Min(start, end);
+        var high = Math.Max(start, end);
+        return eventTicks < low || eventTicks > high ? 0 : high - low;
+    }
+
+    private static double FallbackMoment(IReadOnlyList<MonitorSample> samples, int? nearest) =>
+        samples.Count == 0 ? 0 : ProcessRanking.Moment(samples[nearest ?? 0]);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static (double Moment, bool Approximate) Place(DateTimeOffset timestamp,

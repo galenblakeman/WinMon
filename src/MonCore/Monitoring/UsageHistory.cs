@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace MonCore.Monitoring;
 
 /// <summary>A bounded record of uncompacted usage intervals for Capture-mode period totals.</summary>
@@ -90,6 +92,16 @@ public sealed class UsageHistory
 
         var valid = UsageLedger.IsValid(sample);
         var observations = valid ? new Observation[sample.Processes.Count] : [];
+        var attributed = RecordObservations(sample, observations);
+        var busy = valid ? (sample.TotalCpuPercent ?? 0) / 100 * sample.IntervalCpuTicks : 0;
+        _frames.Enqueue(new Frame(SampleKey.Of(sample), Math.Max(0, sample.IntervalSeconds), valid, busy, attributed,
+            observations) { CpuComplete = sample.TotalCpuPercent is not null && sample.Processes.All(p => p.CpuAvailable) });
+        _entries += observations.Length;
+        Trim(SampleKey.Of(sample));
+    }
+
+    private double RecordObservations(MonitorSample sample, Observation[] observations)
+    {
         var attributed = 0d;
         _nextOwners.Clear();
         for (var i = 0; i < observations.Length; i++)
@@ -100,9 +112,7 @@ public sealed class UsageHistory
             var gpu = process.GpuPercent is { } percent ? percent / 100 * sample.IntervalSeconds : (double?)null;
             attributed += cpu;
             var isApp = process.HasAppWindow == true || process.HasHadAppWindow;
-            if (!_owners.TryGetValue(process.Identity, out var owner) || owner.Name != process.Name ||
-                owner.ImagePath != process.ImagePath || owner.AppName != process.AppName ||
-                owner.Publisher != process.Publisher || owner.IsApp != isApp)
+            if (!_owners.TryGetValue(process.Identity, out var owner) || !SameMetadata(owner, process, isApp))
                 owner = new Owner(process.Identity, _identityPolicy.ExecutableKey(process), process.Name,
                     process.ImagePath, process.AppName, process.Publisher, isApp);
             _nextOwners[process.Identity] = owner;
@@ -111,12 +121,13 @@ public sealed class UsageHistory
         (_owners, _nextOwners) = (_nextOwners, _owners);
         _nextOwners.Clear();
 
-        var busy = valid ? (sample.TotalCpuPercent ?? 0) / 100 * sample.IntervalCpuTicks : 0;
-        _frames.Enqueue(new Frame(SampleKey.Of(sample), Math.Max(0, sample.IntervalSeconds), valid, busy, attributed,
-            observations) { CpuComplete = sample.TotalCpuPercent is not null && sample.Processes.All(p => p.CpuAvailable) });
-        _entries += observations.Length;
-        Trim(SampleKey.Of(sample));
+        return attributed;
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool SameMetadata(Owner owner, ProcessUsage process, bool isApp) => owner.Name == process.Name &&
+        owner.ImagePath == process.ImagePath && owner.AppName == process.AppName &&
+        owner.Publisher == process.Publisher && owner.IsApp == isApp;
 
     /// <summary>Change retention and immediately discard older intervals.</summary>
     public void Resize(int capacity)
@@ -164,15 +175,7 @@ public sealed class UsageHistory
             if (previous is not null && frame.StartMoment > previous.Key.Moment + 0.000001) complete = false;
             busy += frame.MachineBusyTicks;
             attributed += frame.AttributedTicks;
-            foreach (var observation in frame.Observations)
-            {
-                if (!entries.TryGetValue(observation.Owner.Key, out var entry))
-                {
-                    var key = entries.Count >= UsageLedger.MaxApps ? UsageLedger.OtherAppsKey : observation.Owner.Key;
-                    if (!entries.TryGetValue(key, out entry)) entries.Add(key, entry = new Entry(key));
-                }
-                entry.Add(observation, frame.Key, frame.Key.Equals(end));
-            }
+            AccumulatePeriodFrame(entries, frame, end);
             previous = frame;
         }
 
@@ -180,6 +183,20 @@ public sealed class UsageHistory
             (long)Math.Round(Math.Max(0, busy - attributed)),
             frames[0].Key.Timestamp - TimeSpan.FromSeconds(frames[0].IntervalSeconds), frames[^1].Key.Timestamp,
             complete);
+    }
+
+    private static void AccumulatePeriodFrame(Dictionary<string, Entry> entries, Frame frame, SampleKey end)
+    {
+        var atEnd = frame.Key.Equals(end);
+        foreach (var observation in frame.Observations)
+        {
+            if (!entries.TryGetValue(observation.Owner.Key, out var entry))
+            {
+                var key = entries.Count >= UsageLedger.MaxApps ? UsageLedger.OtherAppsKey : observation.Owner.Key;
+                if (!entries.TryGetValue(key, out entry)) entries.Add(key, entry = new Entry(key));
+            }
+            entry.Add(observation, frame.Key, atEnd);
+        }
     }
 
     private void Trim(SampleKey latest)
@@ -220,16 +237,21 @@ public sealed class UsageHistory
             var owner = observation.Owner;
             if (_lifetimesSeen.Add(owner.Identity)) _lifetimes++;
             if (atEnd) _running++;
-            _name = owner.Name;
-            if (owner.ImagePath.Length > 0) _imagePath = owner.ImagePath;
-            if (owner.AppName.Length > 0) _appName = owner.AppName;
-            if (owner.Publisher.Length > 0) _publisher = owner.Publisher;
+            UpdateMetadata(owner);
             _isApp |= owner.IsApp;
             _cpu += observation.CpuTicks;
             _io += observation.IoBytes;
             if (observation.GpuSeconds is { } gpu) _gpu = (_gpu ?? 0) + gpu;
             if (observation.CpuTicks > 0 || observation.IoBytes > 0 || observation.GpuSeconds > 0)
                 _lastActive = sample;
+        }
+
+        private void UpdateMetadata(Owner owner)
+        {
+            _name = owner.Name;
+            if (owner.ImagePath.Length > 0) _imagePath = owner.ImagePath;
+            if (owner.AppName.Length > 0) _appName = owner.AppName;
+            if (owner.Publisher.Length > 0) _publisher = owner.Publisher;
         }
 
         public AppUsage ToUsage() => new(key, key == UsageLedger.OtherAppsKey ? "" : _name,

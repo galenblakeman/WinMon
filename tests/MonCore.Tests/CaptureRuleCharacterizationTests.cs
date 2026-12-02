@@ -26,6 +26,30 @@ public sealed class CaptureRuleCharacterizationTests
         return new([rule with { Target = target ?? (rule.IsService ? "svc" : "worker") }], TimeSpan.Zero, logical);
     }
 
+    [TestCase(CaptureMetric.Process, true)]
+    [TestCase(CaptureMetric.ApplicationCpu, true)]
+    [TestCase(CaptureMetric.ServiceCpu, true)]
+    [TestCase(CaptureMetric.Cpu, false)]
+    [TestCase(CaptureMetric.ApplicationMemory, false)]
+    [TestCase(CaptureMetric.ServiceNetwork, false)]
+    public void ProcessCpuClassificationDistinguishesWholeMachineAndOtherTargetedMetrics(CaptureMetric metric, bool expected)
+    {
+        var rule = new CaptureRuleSetting(metric, true, 1, 1);
+
+        Assert.That(rule.IsProcessCpu, Is.EqualTo(expected));
+    }
+
+    [TestCase(CaptureMetric.CpuTemperature, 150d)]
+    [TestCase(CaptureMetric.GpuThermalLimited, 1d)]
+    [TestCase(CaptureMetric.PrimaryDiskLatency, 60_000d)]
+    [TestCase(CaptureMetric.ServiceNetwork, 100_000d)]
+    [TestCase(CaptureMetric.ApplicationCpu, 25_600d)]
+    [TestCase(CaptureMetric.ServiceMemory, 1_048_576d)]
+    [TestCase(CaptureMetric.Cpu, 100d)]
+    [TestCase((CaptureMetric)int.MaxValue, 100d)]
+    public void MaximumThreshold_PreservesMetricUnitsAndFallback(CaptureMetric metric, double expected) =>
+        Assert.That(CaptureRuleSetting.MaximumThreshold(metric), Is.EqualTo(expected));
+
     [TestCase("name", 20d)]
     [TestCase("filename", 60d)]
     [TestCase("stem", 60d)]
@@ -289,6 +313,29 @@ public sealed class CaptureRuleCharacterizationTests
             Assert.That(fired.Rule, Is.EqualTo(rule));
             Assert.That(fired.Process, Is.Null);
             Assert.That(first.Run, Is.EqualTo(new[] { 24d, 28d }));
+        });
+    }
+
+    [Test]
+    public void Observe_CooldownCapsRecentReadingsAndKeepsTheEarlierPeak()
+    {
+        var engine = new CaptureRules([new(CaptureMetric.Cpu, true, 50, 1)], TimeSpan.FromSeconds(400), 4);
+        Assert.That(engine.Observe(Frame(1) with { TotalCpuPercent = 80 }), Has.Count.EqualTo(1));
+        Assert.That(engine.Observe(Frame(2)), Is.Empty);
+        var peak = Frame(3) with { TotalCpuPercent = 99 };
+        Assert.That(engine.Observe(peak), Is.Empty);
+        for (var second = 4; second <= 400; second++)
+            Assert.That(engine.Observe(Frame(second) with { TotalCpuPercent = 75 }), Is.Empty);
+
+        var final = Frame(401) with { TotalCpuPercent = 75 };
+        var fired = engine.Observe(final).Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(fired.Fired, Is.SameAs(final));
+            Assert.That(fired.Peak, Is.SameAs(peak));
+            Assert.That(fired.PeakValue, Is.EqualTo(99));
+            Assert.That(fired.Run, Is.EqualTo(Enumerable.Repeat(75d, 300)));
         });
     }
 

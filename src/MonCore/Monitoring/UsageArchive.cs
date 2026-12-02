@@ -28,6 +28,12 @@ public sealed class UsageArchive
         if (!UsageLedger.IsValid(sample) || !double.IsFinite(sample.IntervalSeconds) || sample.IntervalSeconds is <= 0 or > 60) return;
         var end = sample.Timestamp.ToUniversalTime();
         var start = end.AddSeconds(-sample.IntervalSeconds);
+        AccumulateInterval(sample, start, end);
+        Prune(end);
+    }
+
+    private void AccumulateInterval(MonitorSample sample, DateTimeOffset start, DateTimeOffset end)
+    {
         while (start < end)
         {
             var date = CalendarDate(start);
@@ -35,12 +41,21 @@ public sealed class UsageArchive
             var until = boundary < end ? boundary : end;
             var seconds = (until - start).TotalSeconds;
             if (seconds <= 0) break;
-            if (!_days.TryGetValue(date, out var day)) day = (new UsageLedger(start), 0);
-            day.Ledger.Add(sample with { Timestamp = until, IntervalSeconds = seconds,
-                IntervalCpuTicks = (long)Math.Round(sample.IntervalCpuTicks * seconds / sample.IntervalSeconds) });
-            _days[date] = (day.Ledger, day.Seconds + seconds);
+            AccumulateDay(sample, date, start, until, seconds);
             start = until;
         }
+    }
+
+    private void AccumulateDay(MonitorSample sample, DateOnly date, DateTimeOffset start, DateTimeOffset until, double seconds)
+    {
+        if (!_days.TryGetValue(date, out var day)) day = (new UsageLedger(start), 0);
+        day.Ledger.Add(sample with { Timestamp = until, IntervalSeconds = seconds,
+            IntervalCpuTicks = (long)Math.Round(sample.IntervalCpuTicks * seconds / sample.IntervalSeconds) });
+        _days[date] = (day.Ledger, day.Seconds + seconds);
+    }
+
+    private void Prune(DateTimeOffset end)
+    {
         var oldest = CalendarDate(end).AddDays(1 - RetainedDays);
         foreach (var date in _days.Keys.TakeWhile(d => d < oldest).ToArray()) _days.Remove(date);
         while (_days.Count > RetainedDays) _days.Remove(_days.Keys.First());
@@ -89,11 +104,13 @@ public sealed class UsageArchive
 
     private static void Validate(UsageArchiveState state)
     {
-        if (state.SchemaVersion != 1 || state.Days is null || state.Days.Length > RetainedDays || state.Days.Any(d => d is null) ||
-            state.Days.Select(d => d.Day).Distinct().Count() != state.Days.Length) throw new InvalidDataException("Invalid usage archive.");
+        if (state.SchemaVersion != 1 || !ValidDates(state.Days)) throw new InvalidDataException("Invalid usage archive.");
         foreach (var day in state.Days)
             ValidateDay(day);
     }
+
+    private static bool ValidDates(UsageArchiveDay[]? days) => days is { Length: <= RetainedDays } &&
+        !days.Any(day => day is null) && days.Select(day => day.Day).Distinct().Count() == days.Length;
 
     private static void ValidateDay(UsageArchiveDay day)
     {
@@ -109,17 +126,22 @@ public sealed class UsageArchive
     private static void ValidateDayMetadata(UsageArchiveDay day)
     {
         var totals = day.Totals;
-        if (!ValidTotal(day.ObservedSeconds, 1e9) || totals?.Apps is null || totals.Lifetimes is null || totals.Apps.Count > UsageLedger.MaxApps + 1 || totals.Lifetimes.Count > 100_000 ||
-            !ValidTotal(totals.MachineBusyTicks, 1e17) || !ValidTotal(totals.AttributedTicks, 1e17))
+        if (!ValidTotal(day.ObservedSeconds, 1e9) || !ValidDayTotals(totals))
             throw new InvalidDataException("Invalid usage totals.");
     }
+
+    private static bool ValidDayTotals(UsageLedgerState? totals) => totals?.Apps is not null && totals.Lifetimes is not null &&
+        totals.Apps.Count <= UsageLedger.MaxApps + 1 && totals.Lifetimes.Count <= 100_000 &&
+        ValidTotal(totals.MachineBusyTicks, 1e17) && ValidTotal(totals.AttributedTicks, 1e17);
 
     private static bool ValidApp(UsageAppState app) => app is not null && ValidAppIdentity(app) && ValidAppTotals(app);
 
     private static bool ValidAppIdentity(UsageAppState app) =>
         !string.IsNullOrEmpty(app.Key) && app.Key.Length <= 4096 &&
-        app.Name is not null && app.ImagePath is not null && app.AppName is not null && app.Publisher is not null &&
-        app.Name.Length <= 4096 && app.ImagePath.Length <= 4096 && app.AppName.Length <= 4096 && app.Publisher.Length <= 4096;
+        ValidMetadataText(app.Name) && ValidMetadataText(app.ImagePath) &&
+        ValidMetadataText(app.AppName) && ValidMetadataText(app.Publisher);
+
+    private static bool ValidMetadataText(string? value) => value is { Length: <= 4096 };
 
     private static bool ValidAppTotals(UsageAppState app) =>
         ValidTotal(app.CpuTicks, 1e17) && ValidTotal(app.IoBytes, 1e24) &&

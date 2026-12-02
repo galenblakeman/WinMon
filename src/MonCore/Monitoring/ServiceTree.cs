@@ -115,12 +115,15 @@ public sealed class ServiceFrameIndex
 /// </remarks>
 public sealed class ServiceTree
 {
-    private Dictionary<(int Pid, long Created), (int Pid, long Created)> _owners = [];
-    private Dictionary<(int Pid, long Created), (int Pid, long Created)> _nextOwners = [];
+    // Each capture has one observation per PID. A cached entry also records its lifetime for the next capture.
+    private Dictionary<int, ObservedOwner> _owners = [];
+    private Dictionary<int, ObservedOwner> _nextOwners = [];
+    private readonly record struct ObservedOwner(long CreationTicks, (int Pid, long Created) Host);
     private readonly Dictionary<int, ProcessUsage> _processes = [];
     private readonly Dictionary<int, List<ServiceObservation>> _servicesByPid = [];
     private readonly List<int> _hostPids = [];
-    private readonly Dictionary<int, ProcessUsage> _hosts = [];
+    // A null value marks a service PID whose current process lifetime could not be verified.
+    private readonly Dictionary<int, ProcessUsage?> _hosts = [];
     private readonly Dictionary<(int, long), List<ProcessUsage>> _members = [];
     private readonly Stack<List<ServiceObservation>> _spareServiceLists = [];
 
@@ -157,7 +160,18 @@ public sealed class ServiceTree
     {
         // Add, not the indexer: a duplicate PID fails the pass rather than picking one entry.
         foreach (var process in sample.Processes) _processes.Add(process.ProcessId, process);
-        foreach (var service in catalog.Services)
+        IndexHostedServices(catalog.Services);
+        foreach (var pid in _hostPids) _hosts.Add(pid, FindHost(pid, catalog.ObservedFileTime));
+    }
+
+    private ProcessUsage? FindHost(int pid, long observedFileTime) =>
+        _processes.TryGetValue(pid, out var host) && host.CreationTicks > 0 && host.CreationTicks <= observedFileTime
+            ? host
+            : null;
+
+    private void IndexHostedServices(IReadOnlyList<ServiceObservation> services)
+    {
+        foreach (var service in services)
         {
             if (!service.HasHost) continue;
             if (!_servicesByPid.TryGetValue(service.ProcessId, out var list))
@@ -169,11 +183,6 @@ public sealed class ServiceTree
 
             list.Add(service);
         }
-
-        foreach (var pid in _hostPids)
-            if (_processes.TryGetValue(pid, out var host) && host.CreationTicks > 0 &&
-                host.CreationTicks <= catalog.ObservedFileTime)
-                _hosts.Add(pid, host);
     }
 
     private void AssignOwners()
@@ -186,22 +195,21 @@ public sealed class ServiceTree
             var current = process;
             while (true)
             {
-                if (_servicesByPid.ContainsKey(current.ProcessId))
+                if (_hosts.TryGetValue(current.ProcessId, out var host))
                 {
-                    if (_hosts.TryGetValue(current.ProcessId, out var host))
-                        next[(process.ProcessId, process.CreationTicks)] = (host.ProcessId, host.CreationTicks);
+                    if (host is not null)
+                        next[process.ProcessId] = new(process.CreationTicks, (host.ProcessId, host.CreationTicks));
                     break;
                 }
 
-                if (_owners.TryGetValue((current.ProcessId, current.CreationTicks), out var owner) &&
-                    _hosts.TryGetValue(owner.Pid, out var oldHost) && oldHost.CreationTicks == owner.Created)
+                if (TryGetCurrentOwner(current, out var owner))
                 {
-                    next[(process.ProcessId, process.CreationTicks)] = owner;
+                    next[process.ProcessId] = new(process.CreationTicks, owner.Host);
                     break;
                 }
 
-                if (!_processes.TryGetValue(current.ParentProcessId, out var parent) || parent.CreationTicks <= 0 ||
-                    current.CreationTicks <= 0 || parent.CreationTicks >= current.CreationTicks) break;
+                if (!_processes.TryGetValue(current.ParentProcessId, out var parent) ||
+                    !IsOlderParent(parent.CreationTicks, current.CreationTicks)) break;
                 current = parent;
             }
         }
@@ -209,15 +217,24 @@ public sealed class ServiceTree
         (_owners, _nextOwners) = (next, _owners);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool TryGetCurrentOwner(ProcessUsage process, out ObservedOwner owner) =>
+        _owners.TryGetValue(process.ProcessId, out owner) && owner.CreationTicks == process.CreationTicks &&
+        _hosts.TryGetValue(owner.Host.Pid, out var host) && host is not null && host.CreationTicks == owner.Host.Created;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsOlderParent(long parentCreation, long childCreation) =>
+        parentCreation > 0 && parentCreation < childCreation;
+
     private void CollectMembers()
     {
         foreach (var process in _processes.Values)
         {
-            if (!_owners.TryGetValue((process.ProcessId, process.CreationTicks), out var owner)) continue;
-            if (!_members.TryGetValue(owner, out var list))
+            if (!_owners.TryGetValue(process.ProcessId, out var owner)) continue;
+            if (!_members.TryGetValue(owner.Host, out var list))
             {
                 list = _spareMemberLists.TryPop(out var spare) ? spare : [];
-                _members.Add(owner, list);
+                _members.Add(owner.Host, list);
             }
 
             list.Add(process);
@@ -230,36 +247,7 @@ public sealed class ServiceTree
         _nextHostGroups.Clear();
         _nextPendingGroups.Clear();
         _nextServiceGroups.Clear();
-        foreach (var pid in _hostPids)
-        {
-            var services = _servicesByPid[pid];
-            ServiceGroup group;
-            if (_hosts.TryGetValue(pid, out var host))
-            {
-                var lifetime = (pid, host.CreationTicks);
-                var previous = _hostGroups.GetValueOrDefault(lifetime);
-                ProcessUsage[] owned = [];
-                if (_members.TryGetValue(lifetime, out var members))
-                {
-                    members.Sort(ByProcessId);
-                    owned = [.. members];
-                }
-
-                group = new ServiceGroup(previous?.Key ?? $"host:{pid}:{host.CreationTicks}",
-                    SameServices(previous, services) ? previous!.Services : [.. services], host, owned);
-                _nextHostGroups[lifetime] = group;
-            }
-            else
-            {
-                var previous = _pendingGroups.GetValueOrDefault(pid);
-                group = SameServices(previous, services)
-                    ? previous!
-                    : new ServiceGroup($"pending:{pid}", [.. services], null, []);
-                _nextPendingGroups[pid] = group;
-            }
-
-            groups.Add(group);
-        }
+        foreach (var pid in _hostPids) groups.Add(BuildHostGroup(pid));
 
         foreach (var service in catalog.Services)
         {
@@ -274,6 +262,34 @@ public sealed class ServiceTree
         (_pendingGroups, _nextPendingGroups) = (_nextPendingGroups, _pendingGroups);
         (_serviceGroups, _nextServiceGroups) = (_nextServiceGroups, _serviceGroups);
         return groups;
+    }
+
+    private ServiceGroup BuildHostGroup(int pid)
+    {
+        var services = _servicesByPid[pid];
+        if (_hosts[pid] is { } host)
+        {
+            var lifetime = (pid, host.CreationTicks);
+            var previous = _hostGroups.GetValueOrDefault(lifetime);
+            ProcessUsage[] owned = [];
+            if (_members.TryGetValue(lifetime, out var members))
+            {
+                members.Sort(ByProcessId);
+                owned = [.. members];
+            }
+
+            var group = new ServiceGroup(previous?.Key ?? $"host:{pid}:{host.CreationTicks}",
+                SameServices(previous, services) ? previous!.Services : [.. services], host, owned);
+            _nextHostGroups[lifetime] = group;
+            return group;
+        }
+
+        var pending = _pendingGroups.GetValueOrDefault(pid);
+        var pendingGroup = SameServices(pending, services)
+            ? pending!
+            : new ServiceGroup($"pending:{pid}", [.. services], null, []);
+        _nextPendingGroups[pid] = pendingGroup;
+        return pendingGroup;
     }
 
     private void Reset()

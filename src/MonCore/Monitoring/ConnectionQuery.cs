@@ -82,19 +82,9 @@ public static class ConnectionQuery
         ArgumentNullException.ThrowIfNull(history);
         options ??= new ConnectionQueryOptions();
         ArgumentOutOfRangeException.ThrowIfNegative(options.TrafficSeconds);
-        var groups = (frame?.Available == true ? Entries(frame, processes) : Enumerable.Empty<Entry>())
-            .GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(group => Group.Create(group.Key, group))
-            .ToDictionary(group => group.Key, StringComparer.OrdinalIgnoreCase);
+        var groups = EndpointGroups(frame, processes);
         var networkMembers = NetworkMembers(processes, network);
-        foreach (var group in FlowOnlyGroups(network, networkMembers, processes))
-            if (groups.TryGetValue(group.Key, out var existing))
-                groups[group.Key] = existing with
-                {
-                    Members = existing.Members.Concat(group.Members).DistinctBy(member => member.Identity).ToArray(),
-                    Flows = existing.Flows.Concat(group.Flows).ToArray()
-                };
-            else groups.Add(group.Key, group);
+        MergeFlowGroups(network, networkMembers, processes, groups);
         var readings = Readings(network);
         var totals = options.NetworkEnabled
             ? ConnectionTrafficTotals.Build(history, capture, options.TrafficSeconds)
@@ -109,6 +99,23 @@ public static class ConnectionQuery
             .ThenBy(row => DisplayName(row.Process, options.UnknownProcessName), StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(row => row.Key, StringComparer.Ordinal)
             .ToArray();
+    }
+
+    private static Dictionary<string, Group> EndpointGroups(NetworkConnectionsFrame? frame, IReadOnlyList<ProcessUsage> processes) =>
+        (frame?.Available == true ? Entries(frame, processes) : Enumerable.Empty<Entry>())
+            .GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(group => Group.Create(group.Key, group))
+            .ToDictionary(group => group.Key, StringComparer.OrdinalIgnoreCase);
+
+    private static void MergeFlowGroup(Dictionary<string, Group> groups, Group group)
+    {
+        if (groups.TryGetValue(group.Key, out var existing))
+            groups[group.Key] = existing with
+            {
+                Members = existing.Members.Concat(group.Members).DistinctBy(member => member.Identity).ToArray(),
+                Flows = existing.Flows.Concat(group.Flows).ToArray()
+            };
+        else groups.Add(group.Key, group);
     }
 
     /// <summary>Formats an endpoint consistently for searching and detail rendering.</summary>
@@ -138,12 +145,18 @@ public static class ConnectionQuery
         var identities = members.Select(member => member.Identity).Concat(group.Flows.Select(FlowIdentity))
             .Distinct().ToArray();
         var networkSummary = CollectNetworkSummary(identities, network, readings, networkEnabled);
+        var traffic = TrafficSummary(totals, identities);
+        return new ConnectionQueryRow(group.Key, group.Process, members,
+            group.Entries.Select(entry => entry.Connection).ToArray(), networkSummary, traffic)
+            { Flows = group.Flows };
+    }
+
+    private static ConnectionTrafficSummary TrafficSummary(ConnectionTrafficTotals? totals, ProcessLifetimeIdentity[] identities)
+    {
         var available = totals?.Available == true && identities.Any(totals.Processes.ContainsKey);
         var traffic = totals?.Sum(identities) ?? (0L, 0L);
-        return new ConnectionQueryRow(group.Key, group.Process, members,
-            group.Entries.Select(entry => entry.Connection).ToArray(), networkSummary,
-            new ConnectionTrafficSummary(traffic.Received, traffic.Sent, available,
-                totals?.Incomplete == true, totals?.CoveredSeconds ?? 0)) { Flows = group.Flows };
+        return new ConnectionTrafficSummary(traffic.Received, traffic.Sent, available,
+            totals?.Incomplete == true, totals?.CoveredSeconds ?? 0);
     }
 
     private static double SortValue(ConnectionQueryRow row, ConnectionSortMetric sort)
@@ -172,43 +185,62 @@ public static class ConnectionQuery
     {
         if (!networkEnabled) return ConnectionNetworkSummary.Disabled;
         if (identities.Count == 0 || network is null) return ConnectionNetworkSummary.Unavailable;
-        var received = 0L;
-        var sent = 0L;
-        var found = 0;
-        var rates = new NetworkRates();
+        var totals = new NetworkSummaryTotals();
+        if (!AccumulateNetworkSummary(identities, network, readings, ref totals) || totals.Found == 0)
+            return ConnectionNetworkSummary.Unavailable;
+        var (receiveRate, sendRate) = totals.Rates.Finish();
+        return new ConnectionNetworkSummary(totals.Received, totals.Sent, receiveRate, sendRate,
+            network.Quality | (totals.Found == identities.Count ? ProcessNetworkQuality.None : ProcessNetworkQuality.Incomplete),
+            true, true);
+    }
+
+    private static bool AccumulateNetworkSummary(IReadOnlyList<ProcessLifetimeIdentity> identities, ProcessNetworkFrame network,
+        IReadOnlyDictionary<ProcessLifetimeIdentity, ProcessNetworkReading> readings, ref NetworkSummaryTotals totals)
+    {
         foreach (var identity in identities)
         {
             if (!readings.TryGetValue(identity, out var reading)) continue;
-            found++;
-            if (reading.ReceivedBytes < 0 || reading.SentBytes < 0) return ConnectionNetworkSummary.Unavailable;
-            received = SaturatingAdd(received, reading.ReceivedBytes);
-            sent = SaturatingAdd(sent, reading.SentBytes);
+            totals.Found++;
+            if (reading.ReceivedBytes < 0 || reading.SentBytes < 0) return false;
+            totals.Received = SaturatingAdd(totals.Received, reading.ReceivedBytes);
+            totals.Sent = SaturatingAdd(totals.Sent, reading.SentBytes);
             if (network.CurrentLifetimes is not null && !network.CurrentLifetimes.Contains(identity)) continue;
-            rates.Add(reading);
+            totals.Rates.Add(reading);
         }
+        return true;
+    }
 
-        if (found == 0) return ConnectionNetworkSummary.Unavailable;
-        var (receiveRate, sendRate) = rates.Finish();
-        return new ConnectionNetworkSummary(received, sent, receiveRate, sendRate,
-            network.Quality | (found == identities.Count ? ProcessNetworkQuality.None : ProcessNetworkQuality.Incomplete),
-            true, true);
+    private struct NetworkSummaryTotals
+    {
+        public long Received;
+        public long Sent;
+        public int Found;
+        public NetworkRates Rates;
     }
 
     private static IReadOnlyDictionary<string, IReadOnlyList<ProcessUsage>> NetworkMembers(
         IReadOnlyList<ProcessUsage> processes, ProcessNetworkFrame? network)
     {
-        var known = new Dictionary<ProcessLifetimeIdentity, ProcessUsage>();
-        foreach (var owner in network?.Owners ?? []) known[owner.Identity] = owner;
-        foreach (var process in processes)
-            if (!known.TryGetValue(process.Identity, out var owner) || process.ImagePath.Length > 0 ||
-                owner.ImagePath.Length == 0)
-                known[process.Identity] = process;
-
-        return known.Values.Where(process => process.ImagePath.Length > 0)
+        return IndexNetworkOwners(processes, network).Values.Where(process => process.ImagePath.Length > 0)
             .GroupBy(process => process.ImagePath, ProcessIdentityPolicy.Windows.Comparer)
             .ToDictionary(group => group.Key, group => (IReadOnlyList<ProcessUsage>)group.ToArray(),
                 ProcessIdentityPolicy.Windows.Comparer);
     }
+
+    private static Dictionary<ProcessLifetimeIdentity, ProcessUsage> IndexNetworkOwners(
+        IReadOnlyList<ProcessUsage> processes, ProcessNetworkFrame? network)
+    {
+        var known = new Dictionary<ProcessLifetimeIdentity, ProcessUsage>();
+        foreach (var owner in network?.Owners ?? []) known[owner.Identity] = owner;
+        foreach (var process in processes)
+            if (CanReplaceNetworkOwner(known, process))
+                known[process.Identity] = process;
+
+        return known;
+    }
+
+    private static bool CanReplaceNetworkOwner(Dictionary<ProcessLifetimeIdentity, ProcessUsage> known, ProcessUsage process) =>
+        !known.TryGetValue(process.Identity, out var owner) || process.ImagePath.Length > 0 || owner.ImagePath.Length == 0;
 
     private static IReadOnlyDictionary<ProcessLifetimeIdentity, ProcessNetworkReading> Readings(ProcessNetworkFrame? network)
     {
@@ -231,13 +263,33 @@ public static class ConnectionQuery
         return path is not null && networkMembers.TryGetValue(path, out var members) ? members : group.Members;
     }
 
-    private static IEnumerable<Group> FlowOnlyGroups(ProcessNetworkFrame? network,
-        IReadOnlyDictionary<string, IReadOnlyList<ProcessUsage>> networkMembers, IReadOnlyList<ProcessUsage> processes)
+    private static void MergeFlowGroups(ProcessNetworkFrame? network,
+        IReadOnlyDictionary<string, IReadOnlyList<ProcessUsage>> networkMembers, IReadOnlyList<ProcessUsage> processes,
+        Dictionary<string, Group> groups)
     {
-        if (network is not { FlowTrafficSupported: true } || network.Flows.Count == 0) yield break;
+        if (network is not { FlowTrafficSupported: true } || network.Flows.Count == 0) return;
         var flowsByIdentity = network.Flows.GroupBy(FlowIdentity).ToDictionary(group => group.Key,
             group => (IReadOnlyList<ProcessNetworkFlowReading>)group.ToArray());
         var represented = new HashSet<ProcessLifetimeIdentity>();
+        MergeExecutableFlowGroups(networkMembers, flowsByIdentity, represented, groups);
+        var owners = FlowOwners(network.Owners.Concat(processes));
+        MergeUnrepresentedFlowGroups(flowsByIdentity, represented, owners, groups);
+    }
+
+    private static void MergeUnrepresentedFlowGroups(
+        Dictionary<ProcessLifetimeIdentity, IReadOnlyList<ProcessNetworkFlowReading>> flowsByIdentity,
+        HashSet<ProcessLifetimeIdentity> represented, Dictionary<ProcessLifetimeIdentity, ProcessUsage> owners,
+        Dictionary<string, Group> groups)
+    {
+        foreach (var (identity, flows) in flowsByIdentity)
+            if (!represented.Contains(identity)) MergeFlowGroup(groups, LifetimeFlowGroup(identity, flows, owners));
+    }
+
+    private static void MergeExecutableFlowGroups(
+        IReadOnlyDictionary<string, IReadOnlyList<ProcessUsage>> networkMembers,
+        Dictionary<ProcessLifetimeIdentity, IReadOnlyList<ProcessNetworkFlowReading>> flowsByIdentity,
+        HashSet<ProcessLifetimeIdentity> represented, Dictionary<string, Group> groups)
+    {
         foreach (var members in networkMembers.Values)
         {
             var observed = members.Where(member => flowsByIdentity.ContainsKey(member.Identity)).ToArray();
@@ -245,15 +297,8 @@ public static class ConnectionQuery
             foreach (var member in observed) represented.Add(member.Identity);
             var process = observed.OrderBy(member => DisplayName(member), StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(member => member.ProcessId).First();
-            yield return new Group(OwnerKey(process), [], observed, process,
-                observed.SelectMany(member => flowsByIdentity[member.Identity]).ToArray());
-        }
-
-        var owners = FlowOwners(network.Owners.Concat(processes));
-        foreach (var (identity, flows) in flowsByIdentity)
-        {
-            if (represented.Contains(identity)) continue;
-            yield return LifetimeFlowGroup(identity, flows, owners);
+            MergeFlowGroup(groups, new Group(OwnerKey(process), [], observed, process,
+                observed.SelectMany(member => flowsByIdentity[member.Identity]).ToArray()));
         }
     }
 

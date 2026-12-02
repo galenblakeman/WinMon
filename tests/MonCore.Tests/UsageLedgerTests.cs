@@ -266,6 +266,27 @@ public sealed class UsageLedgerTests
         Assert.That(ledger.Apps, Is.Not.SameAs(first));
     }
 
+    [Test]
+    public void Restore_MissingAppPreservesTheCurrentLedgerAndItsRunningCounts()
+    {
+        var ledger = new UsageLedger(Start);
+        var process = Process(5, 50, "worker.exe", 10);
+        ledger.Add(Valid(1, [process]));
+        var original = ledger.Apps;
+        var state = ledger.Export();
+        var invalid = state with { Lifetimes = [state.Lifetimes[0] with { App = state.Apps.Count }] };
+
+        Assert.That(() => ledger.Restore(invalid), Throws.TypeOf<ArgumentException>().With.Property("ParamName").EqualTo("state"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(ledger.Apps, Is.SameAs(original));
+            Assert.That(ledger.RememberedLifetimes, Is.EqualTo(1));
+            Assert.That(ledger.Apps.Single().Running, Is.EqualTo(1));
+        });
+        ledger.Add(Valid(2, [process]));
+        Assert.That(ledger.Apps.Single().Lifetimes, Is.EqualTo(1));
+    }
+
     private static AppUsage App(UsageLedger ledger, string key)
     {
         return ledger.Apps.Single(app => string.Equals(app.Key, key, StringComparison.OrdinalIgnoreCase));

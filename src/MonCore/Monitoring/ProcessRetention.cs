@@ -18,24 +18,12 @@ public static class ProcessRetention
     {
         ArgumentNullException.ThrowIfNull(sample);
         if (retainAll || sample.Processes.Count <= largestByMemory) return sample;
-        // A small min-heap finds the Nth-largest working set without sorting every process each second.
-        var largest = new PriorityQueue<ProcessUsage, ulong>(largestByMemory + 1);
-        foreach (var process in sample.Processes)
-        {
-            if (process.WorkingSetBytes is not { } bytes) continue;
-            largest.Enqueue(process, bytes);
-            if (largest.Count > largestByMemory) largest.Dequeue();
-        }
-
-        // Ties at the cut-off are all kept, so ranking never depends on which equal entry survived.
-        var threshold = largest.Count == largestByMemory && largest.TryPeek(out _, out var smallest) ? smallest : 0UL;
+        var threshold = WorkingSetThreshold(sample.Processes, largestByMemory);
         var threadThreshold = CountThreshold(sample.Processes, largestByMemory, true);
         var handleThreshold = CountThreshold(sample.Processes, largestByMemory, false);
         ProcessUsage[] kept =
         [
-            .. sample.Processes.Where(p => retain?.Invoke(p) == true || p.HasHadAppWindow || p.HasAppWindow == true ||
-                                           !p.CpuAvailable || p.CpuPercent > 0 || p.IoBytesPerSecond > 0 ||
-                                           p.GpuPercent is not null ||
+            .. sample.Processes.Where(p => retain?.Invoke(p) == true || HasActivity(p) ||
                                            p.WorkingSetBytes >= threshold || p.ThreadCount >= threadThreshold ||
                                            p.HandleCount >= handleThreshold)
         ];
@@ -46,6 +34,25 @@ public static class ProcessRetention
                 Processes = kept,
                 CompactedProcesses = sample.CompactedProcesses + sample.Processes.Count - kept.Length
             };
+    }
+
+    private static bool HasActivity(ProcessUsage process) =>
+        process.HasHadAppWindow || process.HasAppWindow == true || !process.CpuAvailable ||
+        process.CpuPercent > 0 || process.IoBytesPerSecond > 0 || process.GpuPercent is not null;
+
+    private static ulong WorkingSetThreshold(IReadOnlyList<ProcessUsage> processes, int count)
+    {
+        // A small min-heap finds the Nth-largest working set without sorting every process each second.
+        var largest = new PriorityQueue<ProcessUsage, ulong>(count + 1);
+        foreach (var process in processes)
+        {
+            if (process.WorkingSetBytes is not { } bytes) continue;
+            largest.Enqueue(process, bytes);
+            if (largest.Count > count) largest.Dequeue();
+        }
+
+        // Ties at the cut-off are all kept, so ranking never depends on which equal entry survived.
+        return largest.Count == count && largest.TryPeek(out _, out var smallest) ? smallest : 0UL;
     }
 
     // Keep the largest counts even for CPU-idle processes, so historical count ranking has its top rows.

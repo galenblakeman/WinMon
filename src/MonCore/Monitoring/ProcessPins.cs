@@ -50,18 +50,22 @@ public sealed class ProcessPins(ProcessIdentityPolicy? identityPolicy = null)
         // ReSharper disable ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract, NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
         foreach (var pin in saved ?? [])
         {
-            if (pin is null || pin.ProcessId < 0 || pin.CreationTicks < 0 ||
-                string.IsNullOrWhiteSpace(pin.Name) || !Enum.IsDefined(pin.LifetimeDomain) ||
+            if (pin is null || !ValidSavedIdentity(pin) ||
                 (pin.Grouped && pin.IdentityPolicyId != _identityPolicy.Id)) continue;
-            var usage = new ProcessUsage(pin.ProcessId, pin.CreationTicks, pin.Name, 0)
-            {
-                LifetimeDomain = pin.LifetimeDomain, StartedAtUtc = pin.StartedAtUtc,
-                ImagePath = pin.ImagePath ?? "", AppName = pin.AppName ?? "", HasAppWindow = pin.HasAppWindow
-            };
+            var usage = RestoreUsage(pin);
             if (!Contains(usage, pin.Grouped)) _pins.Add(new Pin(usage, pin.Grouped));
         }
         // ReSharper restore ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract, NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
     }
+
+    private static bool ValidSavedIdentity(SavedProcessPin pin) => pin.ProcessId >= 0 && pin.CreationTicks >= 0 &&
+        !string.IsNullOrWhiteSpace(pin.Name) && Enum.IsDefined(pin.LifetimeDomain);
+
+    private static ProcessUsage RestoreUsage(SavedProcessPin pin) => new(pin.ProcessId, pin.CreationTicks, pin.Name, 0)
+    {
+        LifetimeDomain = pin.LifetimeDomain, StartedAtUtc = pin.StartedAtUtc,
+        ImagePath = pin.ImagePath ?? "", AppName = pin.AppName ?? "", HasAppWindow = pin.HasAppWindow
+    };
 
     public static SavedProcessPin[] Normalize(IEnumerable<SavedProcessPin>? saved,
         ProcessIdentityPolicy? identityPolicy = null)
@@ -98,32 +102,37 @@ public sealed class ProcessPins(ProcessIdentityPolicy? identityPolicy = null)
         bool grouped, bool historical)
     {
         var result = new List<PinnedProcess>();
-        // ReSharper disable once LoopCanBeConvertedToQuery
-        foreach (var pin in _pins.Where(p => p.Grouped == grouped))
+        foreach (var pin in _pins)
         {
-            var observed = newest?.Processes.FirstOrDefault(p => Matches(pin, p, grouped));
-            var current = observed is null ? null : averages.FirstOrDefault(p => Matches(pin, p, grouped)) ?? observed;
-            var state = newest is null || newest.IsGap ||
-                        (newest.TotalCpuPercent is null && !newest.IndependentProcessReadings)
-                ? PinnedProcessState.Unavailable
-                : current is not null
-                    ? PinnedProcessState.Present
-                    : historical
-                        ? PinnedProcessState.NotRecorded
-                        : newest.UnavailableProcesses > 0
-                            ? PinnedProcessState.Unavailable
-                            : PinnedProcessState.Exited;
-            // Missing data must never expose the saved pin's stale readings as current measurements.
-            var usage = current ?? pin.Usage with
-            {
-                CpuPercent = 0, CpuAvailable = false, GpuPercent = null, WorkingSetBytes = null, PrivateBytes = null,
-                IoBytesPerSecond = null, ThreadCount = null, HandleCount = null
-            };
-            result.Add(new PinnedProcess(usage, state));
+            if (pin.Grouped != grouped) continue;
+            var current = FindObserved(pin, newest, averages, grouped);
+            var state = ResolveState(newest, current, historical);
+            result.Add(new PinnedProcess(current ?? WithoutReadings(pin.Usage), state));
         }
 
         return [.. result];
     }
+
+    private ProcessUsage? FindObserved(Pin pin, MonitorSample? newest, IReadOnlyList<ProcessUsage> averages, bool grouped)
+    {
+        var observed = newest?.Processes.FirstOrDefault(p => Matches(pin, p, grouped));
+        return observed is null ? null : averages.FirstOrDefault(p => Matches(pin, p, grouped)) ?? observed;
+    }
+
+    private static PinnedProcessState ResolveState(MonitorSample? newest, ProcessUsage? current, bool historical)
+    {
+        if (newest is null || newest.IsGap || (newest.TotalCpuPercent is null && !newest.IndependentProcessReadings))
+            return PinnedProcessState.Unavailable;
+        if (current is not null) return PinnedProcessState.Present;
+        if (historical) return PinnedProcessState.NotRecorded;
+        return newest.UnavailableProcesses > 0 ? PinnedProcessState.Unavailable : PinnedProcessState.Exited;
+    }
+
+    private static ProcessUsage WithoutReadings(ProcessUsage usage) => usage with
+    {
+        CpuPercent = 0, CpuAvailable = false, GpuPercent = null, WorkingSetBytes = null, PrivateBytes = null,
+        IoBytesPerSecond = null, ThreadCount = null, HandleCount = null
+    };
 
     private bool Matches(Pin pin, ProcessUsage process, bool grouped)
     {

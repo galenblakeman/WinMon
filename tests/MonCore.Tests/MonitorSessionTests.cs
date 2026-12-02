@@ -869,6 +869,91 @@ public sealed class MonitorSessionTests
     }
 
     [Test]
+    public async Task PerformanceLogRecordsFailedAttemptsAndResetsPreviousStartForANewGeneration()
+    {
+        var harness = new Harness(Frame(1), _ => throw new InvalidOperationException("Fixture capture failure."), Frame(3));
+        var log = new PerformanceLog(7);
+        log.SampleRecorded = observation =>
+        {
+            if (observation.Error == SamplingError.ReadingsUnavailable) log.ActiveGeneration = 8;
+        };
+        harness.Session.PerformanceLog = log;
+
+        await harness.RunToEnd();
+        harness.Drain();
+
+        Assert.That(log.Samples.Select(observation => observation.Generation), Is.EqualTo(new[] { 7L, 7L, 8L }));
+        var first = log.Samples[0];
+        var failed = log.Samples[1];
+        var recovered = log.Samples[2];
+        Assert.Multiple(() =>
+        {
+            Assert.That(log.Samples.Select(observation => observation.AttemptId), Is.EqualTo(new[] { 1L, 2L, 3L }));
+            Assert.That(failed.Error, Is.EqualTo(SamplingError.ReadingsUnavailable));
+            Assert.That(failed.Timestamp, Is.EqualTo(failed.CapturedAt));
+            Assert.That(failed.CompactedAt, Is.Zero);
+            Assert.That(failed.ProcessCount, Is.Null);
+            Assert.That(failed.PreviousStartedAt, Is.EqualTo(first.StartedAt));
+            Assert.That(recovered.PreviousStartedAt, Is.Zero);
+            Assert.That(recovered.Error, Is.Null);
+            Assert.That(recovered.ProcessCount, Is.EqualTo(Processes));
+            Assert.That(harness.Source.Resets, Is.EqualTo(1));
+            Assert.That(harness.Session.Latest?.Timestamp.ToUnixTimeSeconds(), Is.EqualTo(3));
+        });
+    }
+
+    [Test]
+    public async Task PerformanceLogCountsSamplesStartedBeforeRecordingAsUnattributed()
+    {
+        var log = new PerformanceLog(0);
+        var harness = new Harness(options =>
+        {
+            log.ActiveGeneration = 7;
+            return Frame(1)(options);
+        }, Frame(2));
+        harness.Session.PerformanceLog = log;
+
+        await harness.RunToEnd();
+        harness.Drain();
+
+        var drain = log.Drains.Single();
+        var measured = log.Samples.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(drain.AttributedFrameCount, Is.EqualTo(1));
+            Assert.That(drain.UnattributedFrameCount, Is.EqualTo(1));
+            Assert.That(drain.FirstAttemptId, Is.EqualTo(measured.AttemptId));
+            Assert.That(drain.LastAttemptId, Is.EqualTo(measured.AttemptId));
+            Assert.That(harness.Session.History.Samples.Select(sample => sample.Timestamp.ToUnixTimeSeconds()),
+                Is.EqualTo(new[] { 1L, 2L }));
+        });
+    }
+
+    [Test]
+    public async Task Drain_PublishesLaterSamplesWhenGapAndSampleSubscribersThrow()
+    {
+        var last = MonitorSession.PendingFrameLimit + 1;
+        var harness = new Harness(Enumerable.Range(1, last).Select(Frame).ToArray());
+        var delivered = new List<long>();
+        harness.Session.LiveSampleRecorded += sample =>
+        {
+            var second = sample.Timestamp.ToUnixTimeSeconds();
+            delivered.Add(second);
+            if (sample.IsGap || second == 2) throw new InvalidOperationException("Test subscriber failure.");
+        };
+
+        await harness.RunToEnd();
+        harness.Drain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(delivered, Is.EqualTo(Enumerable.Range(1, last).Select(second => (long)second)));
+            Assert.That(harness.Session.History.Samples[0].IsGap, Is.True);
+            Assert.That(harness.Session.LatestFull?.Timestamp.ToUnixTimeSeconds(), Is.EqualTo(last));
+        });
+    }
+
+    [Test]
     public async Task PerformanceLogCountsQueueEvictionsDuringTheActiveGeneration()
     {
         var count = MonitorSession.PendingFrameLimit + 3;
@@ -1003,11 +1088,17 @@ public sealed class MonitorSessionTests
 
     private sealed class PerformanceLog(long generation) : IMonitorPerformanceLog
     {
-        public long ActiveGeneration => generation;
+        public long ActiveGeneration { get; set; } = generation;
         internal List<SamplePerformanceObservation> Samples { get; } = [];
         internal List<DrainPerformanceObservation> Drains { get; } = [];
 
-        public void Record(in SamplePerformanceObservation observation) => Samples.Add(observation);
+        internal Action<SamplePerformanceObservation>? SampleRecorded { get; set; }
+
+        public void Record(in SamplePerformanceObservation observation)
+        {
+            Samples.Add(observation);
+            SampleRecorded?.Invoke(observation);
+        }
         public void Record(in DrainPerformanceObservation observation) => Drains.Add(observation);
         public void Record(in DashboardPerformanceObservation observation) { }
     }

@@ -106,30 +106,32 @@ public sealed class ProcessNetworkSession
 
     private bool TryReplay(ProcessNetworkSnapshot snapshot, long nowQpc, out ProcessNetworkFrame replay)
     {
-        var quality = snapshot.Quality;
-        if (_hasSnapshot && snapshot.TimestampQpc < _lastTimestampQpc)
+        replay = null!;
+        if (!_hasSnapshot) return false;
+        if (snapshot.TimestampQpc < _lastTimestampQpc)
         {
-            replay = Frame(snapshot, quality | ProcessNetworkQuality.Incomplete,
+            replay = Frame(snapshot, snapshot.Quality | ProcessNetworkQuality.Incomplete,
                 snapshot.FlowTrafficSupported ? snapshot.FlowQuality | ProcessNetworkQuality.Incomplete :
                 ProcessNetworkQuality.None, _lastReadings.Values, _lastFlows.Values, nowQpc, true,
                 EmptyLifetimes, EmptyFlows);
             return true;
         }
 
-        if (_hasSnapshot && snapshot.Generation == _generation && !Reconnected(snapshot) &&
-            snapshot.Sequence <= _lastSequence)
-        {
-            var older = snapshot.Sequence < _lastSequence;
-            replay = Frame(snapshot, quality,
-                snapshot.FlowTrafficSupported ? snapshot.FlowQuality : ProcessNetworkQuality.None,
-                _lastReadings.Values, _lastFlows.Values, nowQpc, older,
-                older ? EmptyLifetimes : SnapshotIdentities(snapshot),
-                older ? EmptyFlows : SnapshotFlowIdentities(snapshot));
-            return true;
-        }
+        if (!CanReplaySequence(snapshot)) return false;
+        replay = ReplaySequence(snapshot, nowQpc);
+        return true;
+    }
 
-        replay = null!;
-        return false;
+    private bool CanReplaySequence(ProcessNetworkSnapshot snapshot) =>
+        snapshot.Generation == _generation && !Reconnected(snapshot) && snapshot.Sequence <= _lastSequence;
+
+    private ProcessNetworkFrame ReplaySequence(ProcessNetworkSnapshot snapshot, long nowQpc)
+    {
+        var older = snapshot.Sequence < _lastSequence;
+        return Frame(snapshot, snapshot.Quality,
+            snapshot.FlowTrafficSupported ? snapshot.FlowQuality : ProcessNetworkQuality.None,
+            _lastReadings.Values, _lastFlows.Values, nowQpc, older,
+            older ? EmptyLifetimes : SnapshotIdentities(snapshot), older ? EmptyFlows : SnapshotFlowIdentities(snapshot));
     }
 
     private bool Reconnected(ProcessNetworkSnapshot snapshot) =>
@@ -146,14 +148,14 @@ public sealed class ProcessNetworkSession
         ObserveQuality(snapshot, discontinuity || gap, ref quality);
 
         if (discontinuity) quality |= ProcessNetworkQuality.Discontinuity;
-        if (generationChanged || reconnected)
-        {
-            foreach (var lifetime in _lifetimes.Values)
-                lifetime.ResetGeneration();
-            foreach (var flow in _flows.Values)
-                flow.Totals.ResetGeneration();
-        }
+        if (generationChanged || reconnected) ResetCounterBaselines();
         return discontinuity;
+    }
+
+    private void ResetCounterBaselines()
+    {
+        foreach (var lifetime in _lifetimes.Values) lifetime.ResetGeneration();
+        foreach (var flow in _flows.Values) flow.Totals.ResetGeneration();
     }
 
     private void ObserveQuality(ProcessNetworkSnapshot snapshot, bool streamInterrupted, ref ProcessNetworkQuality quality)
@@ -196,33 +198,14 @@ public sealed class ProcessNetworkSession
             var identity = new ProcessLifetimeIdentity(reading.ProcessId, reading.CreationTicks,
                 ProcessLifetimeIdentity.WindowsFileTime);
             currentIdentities.Add(identity);
-            if (!_lifetimes.TryGetValue(identity, out var lifetime))
-            {
-                if (_lifetimes.Count == MaximumLifetimes)
-                {
-                    quality |= ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded;
-                    _incomplete = true;
-                    continue;
-                }
-
-                lifetime = new Lifetime();
-                _lifetimes.Add(identity, lifetime);
-            }
-
-            if (lifetime.HasBaseline &&
-                (reading.ReceivedBytes < lifetime.LastReceived || reading.SentBytes < lifetime.LastSent))
-            {
-                _incomplete = true;
-                quality |= ProcessNetworkQuality.Incomplete;
-                _ratesBlockedUntilQpc = Math.Max(_ratesBlockedUntilQpc, snapshot.TimestampQpc);
-                lifetime.ResetGeneration();
-            }
-
-            if (lifetime.Add(reading.ReceivedBytes, reading.SentBytes))
+            var lifetime = GetProcessLifetime(identity);
+            if (lifetime is null)
             {
                 _incomplete = true;
                 quality |= ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded;
+                continue;
             }
+            ObserveProcessCounters(lifetime, reading, snapshot.TimestampQpc, ref quality);
 
             var adjusted = new ProcessNetworkReading(reading.ProcessId, reading.CreationTicks,
                 lifetime.Received, lifetime.Sent, reading.ReceiveBytesPerSecond, reading.SendBytesPerSecond);
@@ -238,6 +221,35 @@ public sealed class ProcessNetworkSession
                 });
 
         return (readings, currentIdentities);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private Lifetime? GetProcessLifetime(ProcessLifetimeIdentity identity)
+    {
+        if (_lifetimes.TryGetValue(identity, out var lifetime)) return lifetime;
+        if (_lifetimes.Count == MaximumLifetimes) return null;
+        lifetime = new Lifetime();
+        _lifetimes.Add(identity, lifetime);
+        return lifetime;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ObserveProcessCounters(Lifetime lifetime, ProcessNetworkReading reading, long timestampQpc,
+        ref ProcessNetworkQuality quality)
+    {
+        if (lifetime.HasBaseline && (reading.ReceivedBytes < lifetime.LastReceived || reading.SentBytes < lifetime.LastSent))
+        {
+            _incomplete = true;
+            quality |= ProcessNetworkQuality.Incomplete;
+            _ratesBlockedUntilQpc = Math.Max(_ratesBlockedUntilQpc, timestampQpc);
+            lifetime.ResetGeneration();
+        }
+
+        if (lifetime.Add(reading.ReceivedBytes, reading.SentBytes))
+        {
+            _incomplete = true;
+            quality |= ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded;
+        }
     }
 
     private static bool ValidReading(ProcessNetworkReading reading) =>
@@ -310,17 +322,11 @@ public sealed class ProcessNetworkSession
         bool forceNoRates, IReadOnlySet<ProcessLifetimeIdentity> currentLifetimes,
         IReadOnlySet<ProcessNetworkFlowIdentity> currentFlows, bool warmingUp = false)
     {
-        var stale = nowQpc < snapshot.TimestampQpc || (nowQpc - snapshot.TimestampQpc) / (double)snapshot.Frequency > 3;
+        var stale = IsStale(snapshot, nowQpc);
         var freshWindow = snapshot.WindowStartQpc >= _ratesBlockedUntilQpc &&
                           snapshot.WindowEndQpc > snapshot.WindowStartQpc;
-        var ratesAvailable = !forceNoRates && !stale && freshWindow &&
-                             !quality.HasFlag(ProcessNetworkQuality.Unavailable) &&
-                             !quality.HasFlag(ProcessNetworkQuality.WarmingUp);
-        if (stale) quality |= ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete;
-        else if (!freshWindow)
-            quality |= warmingUp ? ProcessNetworkQuality.WarmingUp : ProcessNetworkQuality.Incomplete;
-        else if (forceNoRates) quality |= ProcessNetworkQuality.Incomplete;
-        if (_incomplete) quality |= ProcessNetworkQuality.Incomplete;
+        var ratesAvailable = CanPublishProcessRates(quality, forceNoRates, stale, freshWindow);
+        quality = PublishedProcessQuality(quality, stale, freshWindow, warmingUp, forceNoRates);
         var (flowRatesAvailable, adjustedFlowQuality) = FlowRateState(snapshot, flowQuality, ratesAvailable, stale);
         return new ProcessNetworkFrame(snapshot.TimestampQpc, snapshot.Frequency, quality,
             readings.Select(reading => ratesAvailable && currentLifetimes.Contains(new ProcessLifetimeIdentity(
@@ -352,6 +358,23 @@ public sealed class ProcessNetworkSession
             FlowTrafficSupported = snapshot.FlowTrafficSupported,
             FlowQuality = snapshot.FlowTrafficSupported ? adjustedFlowQuality : ProcessNetworkQuality.None
         };
+    }
+
+    private static bool IsStale(ProcessNetworkSnapshot snapshot, long nowQpc) =>
+        nowQpc < snapshot.TimestampQpc || (nowQpc - snapshot.TimestampQpc) / (double)snapshot.Frequency > 3;
+
+    private static bool CanPublishProcessRates(ProcessNetworkQuality quality, bool forceNoRates, bool stale, bool freshWindow) =>
+        !forceNoRates && !stale && freshWindow && !quality.HasFlag(ProcessNetworkQuality.Unavailable) &&
+        !quality.HasFlag(ProcessNetworkQuality.WarmingUp);
+
+    private ProcessNetworkQuality PublishedProcessQuality(ProcessNetworkQuality quality, bool stale, bool freshWindow,
+        bool warmingUp, bool forceNoRates)
+    {
+        if (stale) quality |= ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete;
+        else if (!freshWindow) quality |= warmingUp ? ProcessNetworkQuality.WarmingUp : ProcessNetworkQuality.Incomplete;
+        else if (forceNoRates) quality |= ProcessNetworkQuality.Incomplete;
+        if (_incomplete) quality |= ProcessNetworkQuality.Incomplete;
+        return quality;
     }
 
     private (bool RatesAvailable, ProcessNetworkQuality Quality) FlowRateState(ProcessNetworkSnapshot snapshot,
@@ -388,35 +411,13 @@ public sealed class ProcessNetworkSession
             }
 
             var identity = FlowIdentity(reading);
-            if (!_flows.TryGetValue(identity, out var flow))
-            {
-                if (_flows.Count == MaximumLifetimes)
-                {
-                    flowQuality |= ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded;
-                    continue;
-                }
-
-                flow = new FlowLifetime();
-                _flows.Add(identity, flow);
-                // The service rate includes traffic before this client baseline for a newly observed endpoint pair.
-                flow.RatesBlockedUntilQpc = snapshot.TimestampQpc;
-            }
-
-            if (flow.Totals.HasBaseline && (reading.CounterEpoch != flow.CounterEpoch ||
-                reading.ReceivedBytes < flow.Totals.LastReceived || reading.SentBytes < flow.Totals.LastSent))
-            {
-                flowQuality |= ProcessNetworkQuality.Incomplete;
-                flow.RatesBlockedUntilQpc = Math.Max(flow.RatesBlockedUntilQpc, snapshot.TimestampQpc);
-                flow.Totals.ResetGeneration();
-            }
-
-            flow.CounterEpoch = reading.CounterEpoch;
-            if (flow.Totals.Add(reading.ReceivedBytes, reading.SentBytes))
+            var flow = GetFlowLifetime(identity, snapshot.TimestampQpc);
+            if (flow is null)
             {
                 flowQuality |= ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded;
+                continue;
             }
-
-            flow.SeenAtQpc = snapshot.TimestampQpc;
+            ObserveFlowCounters(flow, reading, snapshot.TimestampQpc, ref flowQuality);
             var adjusted = reading with { ReceivedBytes = flow.Totals.Received, SentBytes = flow.Totals.Sent };
             _lastFlows[identity] = adjusted;
             flows.Add(adjusted);
@@ -427,6 +428,34 @@ public sealed class ProcessNetworkSession
             if (!currentFlows.Contains(identity))
                 flows.Add(reading with { ReceiveBytesPerSecond = null, SendBytesPerSecond = null });
         return flows;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private FlowLifetime? GetFlowLifetime(ProcessNetworkFlowIdentity identity, long timestampQpc)
+    {
+        if (_flows.TryGetValue(identity, out var lifetime)) return lifetime;
+        if (_flows.Count == MaximumLifetimes) return null;
+        // The service rate includes traffic before this client baseline for a newly observed endpoint pair.
+        lifetime = new FlowLifetime { RatesBlockedUntilQpc = timestampQpc };
+        _flows.Add(identity, lifetime);
+        return lifetime;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void ObserveFlowCounters(FlowLifetime flow, ProcessNetworkFlowReading reading, long timestampQpc,
+        ref ProcessNetworkQuality flowQuality)
+    {
+        if (flow.Totals.HasBaseline && (reading.CounterEpoch != flow.CounterEpoch ||
+            reading.ReceivedBytes < flow.Totals.LastReceived || reading.SentBytes < flow.Totals.LastSent))
+        {
+            flowQuality |= ProcessNetworkQuality.Incomplete;
+            flow.RatesBlockedUntilQpc = Math.Max(flow.RatesBlockedUntilQpc, timestampQpc);
+            flow.Totals.ResetGeneration();
+        }
+        flow.CounterEpoch = reading.CounterEpoch;
+        if (flow.Totals.Add(reading.ReceivedBytes, reading.SentBytes))
+            flowQuality |= ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded;
+        flow.SeenAtQpc = timestampQpc;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

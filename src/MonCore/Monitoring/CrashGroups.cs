@@ -19,10 +19,13 @@ public static class CrashSignatures
         if (signature is null || !Enum.IsDefined(signature.Kind) || !ValidName(signature.Application) ||
             !ValidVersion(signature.ApplicationVersion)) return false;
         var crash = signature.Kind == CrashKind.Crash;
-        return crash == signature.Module is not null && crash == signature.ModuleVersion is not null &&
-            crash == signature.ExceptionCode.HasValue && crash == signature.Offset.HasValue &&
-            (!crash || (ValidName(signature.Module!) && ValidVersion(signature.ModuleVersion!)));
+        return HasExpectedCrashFields(signature, crash) &&
+            (!crash || ValidName(signature.Module!) && ValidVersion(signature.ModuleVersion!));
     }
+
+    private static bool HasExpectedCrashFields(CrashSignature signature, bool crash) =>
+        (signature.Module is not null) == crash && (signature.ModuleVersion is not null) == crash &&
+        signature.ExceptionCode.HasValue == crash && signature.Offset.HasValue == crash;
 
     private static bool ValidName(string value) => value is { Length: > 0 and <= 260 } && !string.IsNullOrWhiteSpace(value) &&
         value.IndexOfAny(['\0', '\r', '\n', '\t', '\\', '/', ':']) < 0 && !value.Any(char.IsControl);
@@ -63,15 +66,15 @@ public static class CrashGroups
         _ => null
     };
 
-    private static CrashGroup Create(CrashGroupKey key, List<IncidentEvent> events)
-    {
-        var versions = events.Select(item => item.CrashSignature!).GroupBy(signature =>
+    private static CrashGroup Create(CrashGroupKey key, List<IncidentEvent> events) =>
+        new(key, events.Count, events.Min(item => item.Timestamp), events.Max(item => item.Timestamp), CountVersions(events), events);
+
+    private static CrashVersionCount[] CountVersions(List<IncidentEvent> events) =>
+        events.Select(item => item.CrashSignature!).GroupBy(signature =>
                 new VersionKey(signature.ApplicationVersion, signature.ModuleVersion), new VersionComparer())
             .Select(group => new CrashVersionCount(group.First().ApplicationVersion, group.First().ModuleVersion, group.Count()))
             .OrderByDescending(item => item.Count).ThenBy(item => item.ApplicationVersion, StringComparer.OrdinalIgnoreCase)
             .ThenBy(item => item.ModuleVersion, StringComparer.OrdinalIgnoreCase).ToArray();
-        return new CrashGroup(key, events.Count, events.Min(item => item.Timestamp), events.Max(item => item.Timestamp), versions, events);
-    }
 
     private sealed record VersionKey(string ApplicationVersion, string? ModuleVersion);
 

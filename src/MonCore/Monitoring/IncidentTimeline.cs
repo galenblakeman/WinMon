@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace MonCore.Monitoring;
 
 /// <summary>On-demand analysis of a frozen set of retained observations.</summary>
@@ -19,45 +21,58 @@ public static class IncidentTimeline
     public static Comparison Compare(IReadOnlyList<MonitorSample> samples, MonitorSample selected, CaptureMetric metric,
         IReadOnlyDictionary<SampleKey, ConnectionCapture>? traffic)
     {
+        var windows = ComparisonWindows(samples, selected);
+        var resource = windows.Select(window => Mean(window.Select(sample => CaptureRules.Value(metric, sample)))).ToArray();
+        var processes = windows.Select(window => ThermalMetrics.IsThermal(metric)
+            ? new Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)>() : ProcessMeans(window, metric, traffic)).ToArray();
+        return new(resource[0], resource[1], resource[2], CompareProcesses(processes));
+    }
+
+    private static List<MonitorSample>[] ComparisonWindows(IReadOnlyList<MonitorSample> samples, MonitorSample selected)
+    {
         var windows = new List<MonitorSample>[] { [], [], [] };
         foreach (var sample in samples)
         {
             if (sample.IsGap) continue;
-            var offset = sample.MonotonicTimestamp > 0 && selected.MonotonicTimestamp > 0
-                ? (sample.MonotonicTimestamp - selected.MonotonicTimestamp) / (double)System.Diagnostics.Stopwatch.Frequency
-                : (sample.Timestamp - selected.Timestamp).TotalSeconds;
+            var offset = SecondsBetween(selected, sample);
             if (offset is < -15 or >= 15) continue;
             windows[offset < -5 ? 0 : offset < 5 ? 1 : 2].Add(sample);
         }
-        var resource = windows.Select(window => Mean(window.Select(sample => CaptureRules.Value(metric, sample)))).ToArray();
-        var processes = windows.Select(window => ThermalMetrics.IsThermal(metric)
-            ? new Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)>() : ProcessMeans(window, metric, traffic)).ToArray();
-        var rows = processes.SelectMany(window => window.Keys).Distinct().Select(identity =>
-        {
-            var owner = processes.Last(window => window.ContainsKey(identity))[identity].Process;
-            var readings = processes.Select(window => window.TryGetValue(identity, out var value)
-                ? value.Reading : new Reading(null, 0)).ToArray();
-            return new ProcessComparison(owner, readings[0], readings[1], readings[2]);
-        }).OrderByDescending(row => row.Change.HasValue)
+        return windows;
+    }
+
+    private static ProcessComparison[] CompareProcesses(
+        Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)>[] processes) =>
+        processes.SelectMany(window => window.Keys).Distinct().Select(identity => CompareProcess(processes, identity))
+            .OrderByDescending(row => row.Change.HasValue)
             .ThenByDescending(row => Math.Abs(row.Change ?? 0))
             .ThenByDescending(row => row.During.Average)
             .ThenBy(row => row.Process.ProcessId).Take(10).ToArray();
-        return new(resource[0], resource[1], resource[2], rows);
+
+    private static ProcessComparison CompareProcess(
+        Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)>[] processes, ProcessLifetimeIdentity identity)
+    {
+        var before = processes[0].GetValueOrDefault(identity);
+        var during = processes[1].GetValueOrDefault(identity);
+        var after = processes[2].GetValueOrDefault(identity);
+        return new ProcessComparison(after.Process ?? during.Process ?? before.Process,
+            before.Reading ?? new Reading(null, 0), during.Reading ?? new Reading(null, 0), after.Reading ?? new Reading(null, 0));
     }
 
     private static Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)> ProcessMeans(
-        IReadOnlyList<MonitorSample> window, CaptureMetric metric, IReadOnlyDictionary<SampleKey, ConnectionCapture>? traffic)
-    {
-        if (metric != CaptureMetric.Network)
-            return window.SelectMany(sample => sample.Processes)
-                .Where(process => process.CreationTicks > 0).GroupBy(process => process.Identity)
-                .ToDictionary(group => group.Key, group => (group.Last(),
-                    Mean(group.Select(process => ProcessValue(process, metric)))));
-        return window.SelectMany(sample => ProcessValues(sample, metric,
-                traffic?.GetValueOrDefault(SampleKey.Of(sample))))
+        IReadOnlyList<MonitorSample> window, CaptureMetric metric, IReadOnlyDictionary<SampleKey, ConnectionCapture>? traffic) =>
+        metric == CaptureMetric.Network ? NetworkProcessMeans(window, traffic) : ScalarProcessMeans(window, metric);
+
+    private static Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)> ScalarProcessMeans(
+        IReadOnlyList<MonitorSample> window, CaptureMetric metric) => window.SelectMany(sample => sample.Processes)
+            .Where(process => process.CreationTicks > 0).GroupBy(process => process.Identity)
+            .ToDictionary(group => group.Key, group => (group.Last(), Mean(group.Select(process => ProcessValue(process, metric)))));
+
+    private static Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)> NetworkProcessMeans(
+        IReadOnlyList<MonitorSample> window, IReadOnlyDictionary<SampleKey, ConnectionCapture>? traffic) =>
+        window.SelectMany(sample => NetworkProcessValues(sample, traffic?.GetValueOrDefault(SampleKey.Of(sample))))
             .Where(row => row.Process.CreationTicks > 0).GroupBy(row => row.Process.Identity)
             .ToDictionary(group => group.Key, group => (group.Last().Process, Mean(group.Select(row => row.Value))));
-    }
 
     private static Reading Mean(IEnumerable<double?> readings)
     {
@@ -106,29 +121,54 @@ public static class IncidentTimeline
 
     private static IEnumerable<ProcessReading> NetworkProcessValues(MonitorSample sample, ConnectionCapture? traffic)
     {
-        if (traffic is not null && !SampleKey.Of(sample).Matches(traffic.Sample)) traffic = null;
+        traffic = MatchingTraffic(sample, traffic);
         var frame = traffic?.Network;
-        var readings = (frame?.Processes ?? []).ToDictionary(reading =>
-            new ProcessLifetimeIdentity(reading.ProcessId, reading.CreationTicks, ProcessLifetimeIdentity.WindowsFileTime));
-        // Incomplete session totals can coexist with recovered, validated window rates.
-        var valid = !sample.IsGap && frame is not null &&
-            (frame.Quality & ~(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete)) == ProcessNetworkQuality.None;
+        var readings = IndexNetworkReadings(frame);
+        var valid = CanUseNetworkReadings(sample, frame);
         var observed = sample.Processes.Concat(traffic?.Owners ?? []).ToArray();
-        var known = observed.Select(process => process.Identity).ToHashSet();
-        return observed.Concat((frame?.Owners ?? []).Where(process => !known.Contains(process.Identity))
-                .Select(process => process with { CpuAvailable = false, WorkingSetBytes = null,
-                    IoBytesPerSecond = null, GpuPercent = null }))
-            .DistinctBy(process => process.Identity).Select(process =>
-        {
-            double? rate = null;
-            if (valid && process.CreationTicks > 0 && readings.TryGetValue(process.Identity, out var reading) &&
-                (frame!.CurrentLifetimes is null || frame.CurrentLifetimes.Contains(process.Identity)) &&
-                reading.ReceiveBytesPerSecond is >= 0 and var receive &&
-                reading.SendBytesPerSecond is >= 0 and var send && double.IsFinite(receive + send))
-                rate = receive + send;
-            return new ProcessReading(process, rate);
-        });
+        var known = new HashSet<ProcessLifetimeIdentity>(observed.Length);
+        foreach (var process in observed) known.Add(process.Identity);
+        return IncludeTrafficOnlyOwners(frame, observed, known)
+            .DistinctBy(process => process.Identity).Select(process => new ProcessReading(process,
+                valid ? NetworkRate(process, frame!, readings) : null));
     }
+
+    private static ConnectionCapture? MatchingTraffic(MonitorSample sample, ConnectionCapture? traffic) =>
+        traffic is not null && SampleKey.Of(sample).Matches(traffic.Sample) ? traffic : null;
+
+    private static IEnumerable<ProcessUsage> IncludeTrafficOnlyOwners(ProcessNetworkFrame? frame, ProcessUsage[] observed,
+        HashSet<ProcessLifetimeIdentity> known)
+    {
+        var owners = frame?.Owners ?? [];
+        return owners is ProcessUsage[] { Length: 0 } ? observed : observed.Concat(UnseenOwners(owners, known));
+    }
+
+    private static IEnumerable<ProcessUsage> UnseenOwners(IReadOnlyList<ProcessUsage> owners, HashSet<ProcessLifetimeIdentity> known) =>
+        owners.Where(process => !known.Contains(process.Identity)).Select(process => process with
+        { CpuAvailable = false, WorkingSetBytes = null, IoBytesPerSecond = null, GpuPercent = null });
+
+    private static Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading> IndexNetworkReadings(ProcessNetworkFrame? frame) =>
+        (frame?.Processes ?? []).ToDictionary(reading =>
+            new ProcessLifetimeIdentity(reading.ProcessId, reading.CreationTicks, ProcessLifetimeIdentity.WindowsFileTime));
+
+    // Incomplete session totals can coexist with recovered, validated window rates.
+    private static bool CanUseNetworkReadings(MonitorSample sample, ProcessNetworkFrame? frame) =>
+        !sample.IsGap && frame is not null &&
+        (frame.Quality & ~(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete)) == ProcessNetworkQuality.None;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static double? NetworkRate(ProcessUsage process, ProcessNetworkFrame frame,
+        Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading> readings)
+    {
+        if (process.CreationTicks <= 0 || !readings.TryGetValue(process.Identity, out var reading)) return null;
+        if (frame.CurrentLifetimes is { } current && !current.Contains(process.Identity)) return null;
+        return SumNetworkRates(reading);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static double? SumNetworkRates(ProcessNetworkReading reading) =>
+        reading.ReceiveBytesPerSecond is >= 0 and var receive && reading.SendBytesPerSecond is >= 0 and var send &&
+        double.IsFinite(receive + send) ? receive + send : null;
 
     public static IReadOnlyList<ProcessUsage> Contributors(MonitorSample sample, CaptureMetric metric) =>
         Contributors(sample, metric, null);
@@ -148,17 +188,20 @@ public static class IncidentTimeline
     public static (IReadOnlyList<ProcessUsage> Started, IReadOnlyList<ProcessUsage> Stopped)? Changes(
         MonitorSample? before, MonitorSample after)
     {
-        if (before is null || before.IsGap || after.IsGap ||
-            before.CompactedProcesses != 0 || after.CompactedProcesses != 0 ||
-            before.UnavailableProcesses != 0 || after.UnavailableProcesses != 0 ||
-            before.Processes.Any(p => p.CreationTicks <= 0) || after.Processes.Any(p => p.CreationTicks <= 0))
-            return null;
+        if (before is null || !CompleteProcessLists(before, after) || !HaveKnownLifetimes(before, after)) return null;
         if (!Connected(before, after)) return null;
         var previous = before.Processes.Select(p => p.Identity).ToHashSet();
         var current = after.Processes.Select(p => p.Identity).ToHashSet();
         return (after.Processes.Where(p => !previous.Contains(p.Identity)).ToArray(),
             before.Processes.Where(p => !current.Contains(p.Identity)).ToArray());
     }
+
+    private static bool CompleteProcessLists(MonitorSample before, MonitorSample after) =>
+        !before.IsGap && !after.IsGap && before.CompactedProcesses == 0 && after.CompactedProcesses == 0 &&
+        before.UnavailableProcesses == 0 && after.UnavailableProcesses == 0;
+
+    private static bool HaveKnownLifetimes(MonitorSample before, MonitorSample after) =>
+        !before.Processes.Any(p => p.CreationTicks <= 0) && !after.Processes.Any(p => p.CreationTicks <= 0);
 
     /// <summary>Freeze lifecycle differences from existing uncompacted Usage inventories; missing keys mean unknown.</summary>
     public static IReadOnlyDictionary<SampleKey, (IReadOnlyList<ProcessUsage> Started, IReadOnlyList<ProcessUsage> Stopped)>
@@ -173,15 +216,27 @@ public static class IncidentTimeline
             var before = samples[i - 1];
             var after = samples[i];
             if (!TryLifecycleInventories(before, after, frames, out var previous, out var current)) continue;
-            oldIds.Clear();
-            newIds.Clear();
-            foreach (var observation in previous.Observations) oldIds.Add(observation.Owner.Identity);
-            foreach (var observation in current.Observations) newIds.Add(observation.Owner.Identity);
-            changes[SampleKey.Of(after)] = (
-                current.Observations.Where(p => !oldIds.Contains(p.Owner.Identity)).Select(p => Process(p.Owner)).ToArray(),
-                previous.Observations.Where(p => !newIds.Contains(p.Owner.Identity)).Select(p => Process(p.Owner)).ToArray());
+            changes[SampleKey.Of(after)] = InventoryChanges(previous, current, oldIds, newIds);
         }
         return changes;
+    }
+
+    private static (IReadOnlyList<ProcessUsage> Started, IReadOnlyList<ProcessUsage> Stopped) InventoryChanges(
+        UsageHistory.Frame previous, UsageHistory.Frame current, HashSet<ProcessLifetimeIdentity> oldIds, HashSet<ProcessLifetimeIdentity> newIds)
+    {
+        oldIds.Clear();
+        newIds.Clear();
+        foreach (var observation in previous.Observations) oldIds.Add(observation.Owner.Identity);
+        foreach (var observation in current.Observations) newIds.Add(observation.Owner.Identity);
+        return (OwnersMissingFrom(current.Observations, oldIds), OwnersMissingFrom(previous.Observations, newIds));
+    }
+
+    private static ProcessUsage[] OwnersMissingFrom(UsageHistory.Observation[] observations, HashSet<ProcessLifetimeIdentity> other)
+    {
+        List<ProcessUsage>? changes = null;
+        foreach (var observation in observations)
+            if (!other.Contains(observation.Owner.Identity)) (changes ??= []).Add(Process(observation.Owner));
+        return changes?.ToArray() ?? [];
     }
 
     private static bool TryLifecycleInventories(MonitorSample before, MonitorSample after,
@@ -189,16 +244,22 @@ public static class IncidentTimeline
     {
         previous = null!;
         current = null!;
-        if (before.IsGap || after.IsGap || before.UnavailableProcesses != 0 || after.UnavailableProcesses != 0 ||
-            !Connected(before, after) ||
-            !frames.TryGetValue(SampleKey.Of(before), out var previousFrame) || !previousFrame.Valid ||
-            !frames.TryGetValue(SampleKey.Of(after), out var currentFrame) || !currentFrame.Valid ||
-            previousFrame.Observations.Any(p => p.Owner.Identity.StartToken <= 0) ||
-            currentFrame.Observations.Any(p => p.Owner.Identity.StartToken <= 0)) return false;
+        if (!AdjacentInventories(before, after) || !TryGetValidInventory(frames, before, out var previousFrame) ||
+            !TryGetValidInventory(frames, after, out var currentFrame) ||
+            !InventoryHasKnownLifetimes(previousFrame) || !InventoryHasKnownLifetimes(currentFrame)) return false;
         previous = previousFrame;
         current = currentFrame;
         return true;
     }
+
+    private static bool AdjacentInventories(MonitorSample before, MonitorSample after) =>
+        !before.IsGap && !after.IsGap && before.UnavailableProcesses == 0 && after.UnavailableProcesses == 0 && Connected(before, after);
+
+    private static bool TryGetValidInventory(Dictionary<SampleKey, UsageHistory.Frame> frames, MonitorSample sample,
+        out UsageHistory.Frame frame) => frames.TryGetValue(SampleKey.Of(sample), out frame!) && frame.Valid;
+
+    private static bool InventoryHasKnownLifetimes(UsageHistory.Frame frame) =>
+        !frame.Observations.Any(p => p.Owner.Identity.StartToken <= 0);
 
     private static ProcessUsage Process(UsageHistory.Owner owner) => new(owner.Identity.ProcessId,
         owner.Identity.StartToken, owner.Name, 0)
@@ -206,11 +267,10 @@ public static class IncidentTimeline
         LifetimeDomain = owner.Identity.Domain, CpuAvailable = false
     };
 
-    private static bool Connected(MonitorSample before, MonitorSample after)
-    {
-        var seconds = before.MonotonicTimestamp > 0 && after.MonotonicTimestamp > 0
+    private static bool Connected(MonitorSample before, MonitorSample after) => SecondsBetween(before, after) is > 0 and <= 5;
+
+    private static double SecondsBetween(MonitorSample before, MonitorSample after) =>
+        before.MonotonicTimestamp > 0 && after.MonotonicTimestamp > 0
             ? (after.MonotonicTimestamp - before.MonotonicTimestamp) / (double)System.Diagnostics.Stopwatch.Frequency
             : (after.Timestamp - before.Timestamp).TotalSeconds;
-        return seconds is > 0 and <= 5;
-    }
 }

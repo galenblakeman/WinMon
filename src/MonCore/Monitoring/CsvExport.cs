@@ -37,19 +37,8 @@ public static class CsvExport
             using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16))
             using (var writer = new StreamWriter(file, new UTF8Encoding(true), 1 << 16))
             {
-                switch (kind)
-                {
-                    case CsvExportKind.ResourceHistory: WriteResources(writer, samples); break;
-                    case CsvExportKind.ProcessSamples: WriteProcesses(writer, samples); break;
-                    case CsvExportKind.UsageTotals:
-                        WriteUsage(writer, usagePeriod?.Apps ?? apps, usagePeriod?.Since ?? usageSince,
-                            usagePeriod?.MachineBusyTicks ?? machineBusyTicks,
-                            usagePeriod?.NotAttributedTicks ?? notAttributedTicks, usagePeriod); break;
-                    case CsvExportKind.Services: WriteServices(writer, services ?? []); break;
-                    case CsvExportKind.Connections: WriteConnections(writer, connections ?? []); break;
-                    case CsvExportKind.NetworkTraffic: WriteNetworkTraffic(writer, connections ?? []); break;
-                    default: throw new ArgumentOutOfRangeException(nameof(kind));
-                }
+                WriteRows(writer, kind, samples, apps, usageSince, machineBusyTicks, notAttributedTicks,
+                    services, connections, usagePeriod);
 
                 // Reach the disk before the rename, so a power loss cannot leave the replaced file empty.
                 writer.Flush();
@@ -63,6 +52,28 @@ public static class CsvExport
             if (File.Exists(temporary)) File.Delete(temporary);
         }
     }
+
+    private static void WriteRows(TextWriter writer, CsvExportKind kind, IReadOnlyList<MonitorSample> samples,
+        IReadOnlyList<AppUsage> apps, DateTimeOffset usageSince, long machineBusyTicks, long notAttributedTicks,
+        IReadOnlyList<ServiceFrame>? services, IReadOnlyList<ConnectionCapture>? connections, UsagePeriod? period)
+    {
+        switch (kind)
+        {
+            case CsvExportKind.ResourceHistory: WriteResources(writer, samples); break;
+            case CsvExportKind.ProcessSamples: WriteProcesses(writer, samples); break;
+            case CsvExportKind.UsageTotals:
+                WriteSelectedUsage(writer, apps, usageSince, machineBusyTicks, notAttributedTicks, period); break;
+            case CsvExportKind.Services: WriteServices(writer, services ?? []); break;
+            case CsvExportKind.Connections: WriteConnections(writer, connections ?? []); break;
+            case CsvExportKind.NetworkTraffic: WriteNetworkTraffic(writer, connections ?? []); break;
+            default: throw new ArgumentOutOfRangeException(nameof(kind));
+        }
+    }
+
+    private static void WriteSelectedUsage(TextWriter writer, IReadOnlyList<AppUsage> apps, DateTimeOffset since,
+        long machineBusyTicks, long notAttributedTicks, UsagePeriod? period) =>
+        WriteUsage(writer, period?.Apps ?? apps, period?.Since ?? since, period?.MachineBusyTicks ?? machineBusyTicks,
+            period?.NotAttributedTicks ?? notAttributedTicks, period);
 
     private static void WriteResources(TextWriter writer, IReadOnlyList<MonitorSample> samples)
     {
@@ -133,46 +144,55 @@ public static class CsvExport
         if (period?.Archived == true) columns[10] = "daily_lifetime_observations";
         Row(writer, period is null ? columns : [.. columns, "until_utc", "coverage_complete"]);
         foreach (var app in apps.OrderByDescending(app => app.CpuTicks))
-            UsageRow(Utc(since), app.Key == UsageLedger.OtherAppsKey ? "other_apps" : Safe(app.Key),
-                app.Key == UsageLedger.OtherAppsKey ? "Other apps" : Safe(app.Name),
-                Safe(app.AppName), Safe(app.ImagePath),
-                Safe(app.Publisher),
-                Number(app.CpuTicks / (double)TimeSpan.TicksPerSecond), Share(app.CpuTicks, machineBusyTicks),
-                Number(app.IoBytes), Number(app.GpuSeconds), Number(app.Lifetimes), period?.Archived == true ? null : Number(app.Running),
-                Bool(app.IsApp), app.LastActive is { } active ? Utc(active.Timestamp) : null, "false");
-        UsageRow(Utc(since), "not_attributed", null, null, null, null,
+            WriteUsageApp(writer, app, since, machineBusyTicks, period);
+        UsageRow(writer, period, Utc(since), "not_attributed", null, null, null, null,
             Number(notAttributedTicks / (double)TimeSpan.TicksPerSecond),
             Share(notAttributedTicks, machineBusyTicks), null, null, null, null, null, null, "true");
-
-        void UsageRow(params string?[] values) =>
-            Row(writer, period is null ? values : [.. values, Utc(period.Latest), Bool(period.Complete)]);
     }
+
+    private static void WriteUsageApp(TextWriter writer, AppUsage app, DateTimeOffset since, long machineBusyTicks, UsagePeriod? period)
+    {
+        var other = app.Key == UsageLedger.OtherAppsKey;
+        UsageRow(writer, period, Utc(since), other ? "other_apps" : Safe(app.Key), other ? "Other apps" : Safe(app.Name),
+            Safe(app.AppName), Safe(app.ImagePath), Safe(app.Publisher),
+            Number(app.CpuTicks / (double)TimeSpan.TicksPerSecond), Share(app.CpuTicks, machineBusyTicks),
+            Number(app.IoBytes), Number(app.GpuSeconds), Number(app.Lifetimes), period?.Archived == true ? null : Number(app.Running),
+            Bool(app.IsApp), app.LastActive is { } active ? Utc(active.Timestamp) : null, "false");
+    }
+
+    private static void UsageRow(TextWriter writer, UsagePeriod? period, params string?[] values) =>
+        Row(writer, period is null ? values : [.. values, Utc(period.Latest), Bool(period.Complete)]);
 
     private static void WriteServices(TextWriter writer, IReadOnlyList<ServiceFrame> frames)
     {
         Row(writer, "timestamp_utc", "available", "service_name", "display_name", "state", "pid",
             "controls_accepted", "shared_host", "host_creation_ticks", "host_name", "host_image_path",
             "host_cpu_percent", "host_private_bytes", "host_io_bytes_per_second");
-        foreach (var frame in frames)
-        {
-            if (!frame.Available || frame.Groups.Count == 0)
-            {
-                Row(writer, Utc(frame.Sample.Timestamp), Bool(frame.Available), null, null, null, null,
-                    null, null, null, null, null, null, null, null);
-                continue;
-            }
+        foreach (var frame in frames) WriteServiceFrame(writer, frame);
+    }
 
-            foreach (var group in frame.Groups)
-            foreach (var service in group.Services)
-            {
-                var host = group.Host;
-                Row(writer, Utc(frame.Sample.Timestamp), "true", Safe(service.Name), Safe(service.DisplayName),
-                    Number((long)service.State), Number(service.ProcessId), Number((long)service.ControlsAccepted),
-                    Bool(group.Shared), Number(host?.CreationTicks), Safe(host?.Name ?? ""),
-                    Safe(host?.ImagePath ?? ""), Number(host?.ObservedCpuPercent), Number(host?.PrivateBytes),
-                    Number(host?.IoBytesPerSecond));
-            }
+    private static void WriteServiceFrame(TextWriter writer, ServiceFrame frame)
+    {
+        if (!frame.Available || frame.Groups.Count == 0)
+        {
+            Row(writer, Utc(frame.Sample.Timestamp), Bool(frame.Available), null, null, null, null,
+                null, null, null, null, null, null, null, null);
+            return;
         }
+
+        foreach (var group in frame.Groups)
+        foreach (var service in group.Services)
+            WriteServiceRow(writer, frame, group, service);
+    }
+
+    private static void WriteServiceRow(TextWriter writer, ServiceFrame frame, ServiceGroup group, ServiceObservation service)
+    {
+        var host = group.Host;
+        var (name, path) = OwnerText(host);
+        Row(writer, Utc(frame.Sample.Timestamp), "true", Safe(service.Name), Safe(service.DisplayName),
+            Number((long)service.State), Number(service.ProcessId), Number((long)service.ControlsAccepted),
+            Bool(group.Shared), Number(host?.CreationTicks), name, path, Number(host?.ObservedCpuPercent),
+            Number(host?.PrivateBytes), Number(host?.IoBytesPerSecond));
     }
 
     private static void WriteConnections(TextWriter writer, IReadOnlyList<ConnectionCapture> captures)
@@ -180,32 +200,38 @@ public static class CsvExport
         Row(writer, "timestamp_utc", "ipv4_available", "ipv6_available", "pid", "creation_ticks",
             "name", "image_path", "protocol", "local_address", "local_port", "remote_address", "remote_port",
             "tcp_state");
-        foreach (var (monitorSample, frame, readOnlyList, _) in captures)
-        {
-            if (frame is null || !frame.Available || frame.Connections.Count == 0)
-            {
-                Row(writer, Utc(monitorSample.Timestamp), Bool(frame?.Ipv4.Available ?? false),
-                    Bool(frame?.Ipv6.Available ?? false), null, null, null, null, null, null, null, null, null, null);
-                continue;
-            }
+        foreach (var capture in captures) WriteConnectionCapture(writer, capture);
+    }
 
-            var owners = readOnlyList.ToDictionary(owner => (owner.ProcessId, owner.CreationTicks));
-            foreach (var connection in frame.Connections)
-            {
-                var owner = connection.ProcessCreationTicks is { } created
-                    ? owners.GetValueOrDefault((connection.ProcessId, created))
-                    : null;
-                WriteConnectionRow(writer, monitorSample.Timestamp, frame, connection, owner);
-            }
+    private static void WriteConnectionCapture(TextWriter writer, ConnectionCapture capture)
+    {
+        var (sample, frame, processOwners, _) = capture;
+        if (frame is null || !frame.Available || frame.Connections.Count == 0)
+        {
+            WriteEmptyConnectionRow(writer, sample.Timestamp, frame);
+            return;
+        }
+
+        var owners = processOwners.ToDictionary(owner => (owner.ProcessId, owner.CreationTicks));
+        foreach (var connection in frame.Connections)
+        {
+            var owner = connection.ProcessCreationTicks is { } created
+                ? owners.GetValueOrDefault((connection.ProcessId, created))
+                : null;
+            WriteConnectionRow(writer, sample.Timestamp, frame, connection, owner);
         }
     }
+
+    private static void WriteEmptyConnectionRow(TextWriter writer, DateTimeOffset timestamp, NetworkConnectionsFrame? frame) =>
+        Row(writer, Utc(timestamp), Bool(frame?.Ipv4.Available ?? false),
+            Bool(frame?.Ipv6.Available ?? false), null, null, null, null, null, null, null, null, null, null);
 
     private static void WriteConnectionRow(TextWriter writer, DateTimeOffset timestamp,
         NetworkConnectionsFrame frame, NetworkConnection connection, ProcessUsage? owner)
     {
+        var (name, path) = OwnerText(owner);
         Row(writer, Utc(timestamp), Bool(frame.Ipv4.Available), Bool(frame.Ipv6.Available),
-            Number(connection.ProcessId), Number(connection.ProcessCreationTicks), Safe(owner?.Name ?? ""),
-            Safe(owner?.ImagePath ?? ""), connection.Protocol.ToString(),
+            Number(connection.ProcessId), Number(connection.ProcessCreationTicks), name, path, connection.Protocol.ToString(),
             Safe(connection.LocalEndpoint.Address.ToString()), Number(connection.LocalEndpoint.Port),
             Safe(connection.RemoteEndpoint?.Address.ToString() ?? ""),
             Number(connection.RemoteEndpoint?.Port), connection.State?.ToString());
@@ -215,31 +241,42 @@ public static class CsvExport
     {
         Row(writer, "timestamp_utc", "quality_flags", "pid", "creation_ticks", "name", "image_path",
             "received_bytes", "sent_bytes", "receive_bytes_per_second", "send_bytes_per_second");
-        foreach (var capture in captures)
-        {
-            var network = capture.Network;
-            var quality = Number((long)(network?.Quality ?? ProcessNetworkQuality.Unavailable));
-            if (network is null || network.Processes.Count == 0)
-            {
-                Row(writer, Utc(capture.Sample.Timestamp), quality, null, null, null, null, null, null, null, null);
-                continue;
-            }
+        foreach (var capture in captures) WriteNetworkCapture(writer, capture);
+    }
 
-            var owners = capture.Owners.Concat(network.Owners).DistinctBy(owner => owner.Identity)
-                .ToDictionary(owner => owner.Identity);
-            foreach (var reading in network.Processes)
-            {
-                var owner = owners.GetValueOrDefault(new ProcessLifetimeIdentity(reading.ProcessId,
-                    reading.CreationTicks, ProcessLifetimeIdentity.WindowsFileTime));
-                var unavailable = network.Quality.HasFlag(ProcessNetworkQuality.Unavailable);
-                Row(writer, Utc(capture.Sample.Timestamp), quality, Number(reading.ProcessId),
-                    Number(reading.CreationTicks), Safe(owner?.Name ?? ""), Safe(owner?.ImagePath ?? ""),
-                    Number(reading.ReceivedBytes), Number(reading.SentBytes),
-                    Number(unavailable ? null : reading.ReceiveBytesPerSecond),
-                    Number(unavailable ? null : reading.SendBytesPerSecond));
-            }
+    private static void WriteNetworkCapture(TextWriter writer, ConnectionCapture capture)
+    {
+        var network = capture.Network;
+        var quality = Number((long)(network?.Quality ?? ProcessNetworkQuality.Unavailable));
+        if (network is null || network.Processes.Count == 0)
+        {
+            Row(writer, Utc(capture.Sample.Timestamp), quality, null, null, null, null, null, null, null, null);
+            return;
+        }
+
+        var owners = capture.Owners.Concat(network.Owners).DistinctBy(owner => owner.Identity)
+            .ToDictionary(owner => owner.Identity);
+        var unavailable = network.Quality.HasFlag(ProcessNetworkQuality.Unavailable);
+        foreach (var reading in network.Processes)
+        {
+            var owner = owners.GetValueOrDefault(new ProcessLifetimeIdentity(reading.ProcessId,
+                reading.CreationTicks, ProcessLifetimeIdentity.WindowsFileTime));
+            WriteNetworkRow(writer, capture.Sample.Timestamp, quality, reading, owner, unavailable);
         }
     }
+
+    private static void WriteNetworkRow(TextWriter writer, DateTimeOffset timestamp, string quality,
+        ProcessNetworkReading reading, ProcessUsage? owner, bool unavailable)
+    {
+        var (name, path) = OwnerText(owner);
+        Row(writer, Utc(timestamp), quality, Number(reading.ProcessId),
+            Number(reading.CreationTicks), name, path, Number(reading.ReceivedBytes), Number(reading.SentBytes),
+            Number(unavailable ? null : reading.ReceiveBytesPerSecond),
+            Number(unavailable ? null : reading.SendBytesPerSecond));
+    }
+
+    private static (string Name, string Path) OwnerText(ProcessUsage? owner) =>
+        (Safe(owner?.Name ?? ""), Safe(owner?.ImagePath ?? ""));
 
     private static string? Share(long part, long whole)
     {
@@ -248,12 +285,8 @@ public static class CsvExport
 
     private static string Safe(string value)
     {
-        return value.TrimStart().StartsWith('=') ||
-               value.TrimStart().StartsWith('+') ||
-               value.TrimStart().StartsWith('-') ||
-               value.TrimStart().StartsWith('@')
-            ? "'" + value
-            : value;
+        var trimmed = value.TrimStart();
+        return trimmed.Length > 0 && trimmed[0] is '=' or '+' or '-' or '@' ? "'" + value : value;
     }
 
     private static string Utc(DateTimeOffset timestamp)

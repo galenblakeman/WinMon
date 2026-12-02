@@ -20,16 +20,23 @@ public sealed class InvestigationHistory
     internal static bool Valid(Frame frame) => ValidServices(frame.Services) && ValidOwners(frame.Owners) &&
         ValidConnections(frame.Connections) && ValidNetwork(frame.Network) && ValidUsage(frame.Usage);
 
-    private static bool ValidProcess(ProcessUsage process) => process?.Name != null &&
-                                                              process.ImagePath is not null && process.AppName is not null && process.Publisher is not null &&
-                                                              process.ProductName is not null && process.FileVersion is not null && process.ProductVersion is not null &&
-                                                              process.GpuEngine is not null && process.GpuId is not null && process.MemberIds is not null;
+    private static bool ValidProcess(ProcessUsage? process) => process?.Name is not null &&
+        process.ImagePath is not null && process.AppName is not null && process.Publisher is not null &&
+        ValidProcessDetails(process);
+
+    private static bool ValidProcessDetails(ProcessUsage process) => process.ProductName is not null &&
+        process.FileVersion is not null && process.ProductVersion is not null && process.GpuEngine is not null &&
+        process.GpuId is not null && process.MemberIds is not null;
 
     private static bool ValidServices(IReadOnlyList<ServiceGroup>? groups) =>
-        groups is null || (groups.Count <= ServiceHistory.MaximumObservations &&
-                           groups.All(group => group?.Services is { Count: > 0 } &&
-                                               group.Services.All(service => service?.Name != null && service.DisplayName is not null) &&
-                                               group.Processes is not null && group.Processes.All(ValidProcess) && (group.Host is null || ValidProcess(group.Host))));
+        groups is null || (groups.Count <= ServiceHistory.MaximumObservations && groups.All(ValidServiceGroup));
+
+    private static bool ValidServiceGroup(ServiceGroup? group) => group?.Services is { Count: > 0 } &&
+        group.Services.All(service => service?.Name is not null && service.DisplayName is not null) &&
+        ValidServiceProcesses(group);
+
+    private static bool ValidServiceProcesses(ServiceGroup group) =>
+        group.Processes is not null && group.Processes.All(ValidProcess) && (group.Host is null || ValidProcess(group.Host));
 
     private static bool ValidOwners(IReadOnlyList<ProcessUsage>? owners) =>
         owners is null || (owners.Count <= 100_000 && owners.All(ValidProcess));
@@ -42,10 +49,12 @@ public sealed class InvestigationHistory
 
     private static bool ValidNetwork(ProcessNetworkFrame? network) =>
         network is null || (network.Processes is not null && network.Flows is not null &&
-                            network.Owners is not null && network.Owners.All(ValidProcess) &&
-                            network.Processes.Count <= 100_000 && network.Flows.Count <= 100_000 &&
-                            network.Processes.All(reading => reading is not null) && network.Flows.All(flow =>
-                                flow?.LocalEndpoint != null && flow.RemoteEndpoint is not null));
+                            network.Owners is not null && network.Owners.All(ValidProcess) && ValidTrafficRows(network));
+
+    private static bool ValidTrafficRows(ProcessNetworkFrame network) =>
+        network.Processes.Count <= 100_000 && network.Flows.Count <= 100_000 &&
+        network.Processes.All(reading => reading is not null) &&
+        network.Flows.All(flow => flow?.LocalEndpoint is not null && flow.RemoteEndpoint is not null);
 
     private static bool ValidUsage(UsageHistory.Frame? usage) =>
         usage is null || (usage.Observations is { Length: <= 500_000 } &&
@@ -63,12 +72,16 @@ public sealed class InvestigationHistory
             var key = SampleKey.Of(sample);
             services.TryGetValue(key, out var service);
             connections.TryGetValue(key, out var connection);
-            if (connection is { Network.AllProcesses: true })
-                connection = connection with { Network = null, Owners = [] };
-            return new Frame(key, service?.Groups, service?.Available == true, connection?.Connections,
-                connection?.Owners, connection?.Network, usage.GetValueOrDefault(key));
+            var (endpoints, owners, network) = CapturedConnection(connection);
+            return new Frame(key, service?.Groups, service?.Available == true, endpoints, owners, network,
+                usage.GetValueOrDefault(key));
         }));
     }
+
+    private static (NetworkConnectionsFrame? Endpoints, IReadOnlyList<ProcessUsage>? Owners, ProcessNetworkFrame? Network)
+        CapturedConnection(ConnectionCapture? capture) => capture is null ? (null, null, null) :
+            capture.Network?.AllProcesses == true ? (capture.Connections, [], null) :
+            (capture.Connections, capture.Owners, capture.Network);
 
     internal InvestigationHistory Align(IReadOnlyList<MonitorSample> samples)
     {

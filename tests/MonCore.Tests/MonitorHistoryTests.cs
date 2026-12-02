@@ -164,6 +164,25 @@ public sealed class MonitorHistoryTests
         });
     }
 
+    [Test]
+    public void SampleList_IndexOfUsesTheVisiblePrefixAndReplacement()
+    {
+        MonitorSample[] samples = [Sample(1), Sample(2), Sample(3)];
+        var replacement = Sample(4);
+        var replaced = new SampleList(samples, 2, replacement);
+        var prefix = new SampleList(samples, 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(prefix.IndexOf(samples[1]), Is.EqualTo(1));
+            Assert.That(replaced.IndexOf(samples[0]), Is.Zero);
+            Assert.That(replaced.IndexOf(replacement with { }), Is.EqualTo(1));
+            Assert.That(replaced.IndexOf(samples[1]), Is.EqualTo(-1));
+            Assert.That(replaced.IndexOf(samples[2]), Is.EqualTo(-1));
+            Assert.That(new SampleList(samples, 0).IndexOf(samples[0]), Is.EqualTo(-1));
+        });
+    }
+
     private static MonitorSample Sample(int seconds)
     {
         return new MonitorSample(

@@ -1,20 +1,26 @@
+using System.Runtime.CompilerServices;
+
 namespace MonCore.Monitoring;
 
 /// <summary>Calculates portable network throughput values and chart limits.</summary>
 public static class NetworkChartScale
 {
     /// <summary>Returns the busier network direction in bits per second when both directions are available.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double? BitsPerSecond(ResourceSample resources)
     {
         ArgumentNullException.ThrowIfNull(resources);
 
         if (resources is not { ReceiveBytesPerSecond: { } receive, SendBytesPerSecond: { } send } ||
-            !double.IsFinite(receive) || !double.IsFinite(send) || receive < 0 || send < 0)
+            !ValidRate(receive) || !ValidRate(send))
             return null;
 
         var bits = Math.Max(receive, send) * 8;
         return double.IsFinite(bits) ? bits : null;
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool ValidRate(double rate) => double.IsFinite(rate) && rate >= 0;
 
     /// <summary>
     ///     Rounds the visible network peak, in bits per second, up to a 1-2-5 step of bytes per second with a 100 KB/s
