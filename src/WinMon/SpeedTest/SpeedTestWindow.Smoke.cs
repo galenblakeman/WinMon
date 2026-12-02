@@ -79,6 +79,21 @@ internal partial class SpeedTestWindow
             if (window.Status.Text != Strings.StressStopped || !window.Consent.IsEnabled ||
                 !window.Provider.IsEnabled || !window.RunButton.IsEnabled || window.CopyButton.IsEnabled)
                 throw new InvalidOperationException("Stopping did not return the window to a runnable state.");
+
+            await window.RunAsync().WaitAsync(token);
+            if (window.Chart.GetTimeAxis() != (6, 2d) || window._points.Count != 2)
+                throw new InvalidOperationException("A Cloudflare run with points after ten seconds must show both phases.");
+            await CaptureAsync("cloudflare-slow-result-light.png");
+
+            window.Provider.SelectedIndex = 0;
+            window.Consent.IsChecked = true;
+            await window.RunAsync().WaitAsync(token);
+            var interrupted = Strings.Format(Strings.SpeedTestInterrupted, 200);
+            if (window.Status.Text != interrupted || window.UploadValue.Text != Missing ||
+                !window.CopyButton.IsEnabled || window._resultText?.Contains(interrupted, StringComparison.Ordinal) != true)
+                throw new InvalidOperationException("An interrupted run must keep its available results and identify the interruption.");
+            await CaptureAsync("mlab-interrupted-result-light.png");
+
             window.Consent.IsChecked = false;
             if (window.RunButton.IsEnabled)
                 throw new InvalidOperationException("Withdrawing consent did not disable the test.");
@@ -93,7 +108,8 @@ internal partial class SpeedTestWindow
         async Task<SpeedTestResult> MeasureAsync(SpeedTestProvider provider, IProgress<SpeedTestUpdate> progress,
             CancellationToken cancellationToken)
         {
-            if (Interlocked.Increment(ref attempts) == 3)
+            var attempt = Interlocked.Increment(ref attempts);
+            if (attempt == 3)
             {
                 started.TrySetResult();
                 try
@@ -108,6 +124,20 @@ internal partial class SpeedTestWindow
 
             var cloudflare = provider == SpeedTestProvider.Cloudflare;
             var server = cloudflare ? "speed.cloudflare.com" : "example.test";
+            if (attempt >= 4)
+            {
+                if (cloudflare)
+                {
+                    progress.Report(new(SpeedTestPhase.Download, server, new(10.65, 0.075, SpeedTestPhase.Download)));
+                    progress.Report(new(SpeedTestPhase.Upload, Point: new(11.1, 0.072, SpeedTestPhase.Upload)));
+                }
+                else
+                {
+                    progress.Report(new(SpeedTestPhase.Download, server, new(2, 482, SpeedTestPhase.Download)));
+                }
+                await Application.Current.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background, cancellationToken);
+                return cloudflare ? new(0.075, 0.072, 12, 200_000) : new(482, null, 12, 200_000_000, Interrupted: true);
+            }
             if (cloudflare) progress.Report(new(SpeedTestPhase.Latency, server));
             progress.Report(new(SpeedTestPhase.Download, server));
             for (var second = 1; second <= 10; second++)

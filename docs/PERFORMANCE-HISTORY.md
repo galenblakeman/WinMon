@@ -1,5 +1,16 @@
 # WinMon performance history
 
+## Disk Speed Test cancellation (December 1, 2026)
+
+Compared eight interleaved 256 MiB runs per version on the same NTFS volume with x64 .NET 10.0.15. Both versions use one unbuffered, write-through request at a time. The updated benchmark uses overlapped I/O so Stop can cancel the pending request.
+
+| Throughput | Synchronous median (range), MB/s | Cancellable median (range), MB/s |
+| --- | ---: | ---: |
+| Read | 3,500 (1,830–3,664) | 3,424 (1,700–3,819) |
+| Write | 2,209 (1,067–2,610) | 2,282 (1,043–2,554) |
+
+The ranges overlap. The local probe measured throughput on a working volume. Raw results are in `artifacts/disk-cancellation-perf/throughput.txt`.
+
 ## Memory Speed Test read throughput (December 1, 2026)
 
 The sequential read loop now uses four independent SIMD accumulators and combines them after timing. Both versions scan the same 256 MiB in 4 MiB blocks with one worker. Release measurements ran on an AMD Ryzen 9 9950X3D with x64 .NET 10.0.15.

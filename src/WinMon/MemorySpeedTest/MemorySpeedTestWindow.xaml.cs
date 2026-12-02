@@ -68,7 +68,7 @@ internal partial class MemorySpeedTestWindow
         await RunAsync();
     }
 
-    private async Task RunAsync()
+    private async Task RunAsync(Action? beforeLatencyPass = null)
     {
         using var run = new CancellationTokenSource();
         _run = run;
@@ -87,7 +87,7 @@ internal partial class MemorySpeedTestWindow
 
         try
         {
-            var passes = await Task.Run(() => MemoryBenchmark.Run(progress, run.Token), run.Token);
+            var passes = await Task.Run(() => MemoryBenchmark.Run(progress, run.Token, beforeLatencyPass), run.Token);
             run.Token.ThrowIfCancellationRequested();
             if (_closed) return;
             _points.Clear();

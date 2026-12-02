@@ -11,7 +11,8 @@ internal enum SpeedTestPhase { FindingServer, Download, Upload, Latency }
 internal readonly record struct SpeedTestPoint(double Seconds, double Mbps, SpeedTestPhase Phase);
 internal sealed record SpeedTestUpdate(SpeedTestPhase Phase, string? Server = null,
     SpeedTestPoint? Point = null, double? Mbps = null);
-internal sealed record SpeedTestResult(double DownloadMbps, double UploadMbps, double? LatencyMs, long Bytes);
+internal sealed record SpeedTestResult(double? DownloadMbps, double? UploadMbps, double? LatencyMs,
+    long Bytes, bool Interrupted = false);
 
 internal static class Ndt7Client
 {
@@ -32,14 +33,20 @@ internal static class Ndt7Client
 
         var down = await TransferAsync(server.Download, SpeedTestPhase.Download, progress, cancellationToken)
             .ConfigureAwait(false);
-        progress.Report(new(SpeedTestPhase.Download, Mbps: down.Counter.Mbps));
-
+        if (down.Counter.Bytes > 0)
+            progress.Report(new(SpeedTestPhase.Download, Mbps: down.Counter.Mbps));
         progress.Report(new(SpeedTestPhase.Upload));
         var up = await TransferAsync(server.Upload, SpeedTestPhase.Upload, progress, cancellationToken)
             .ConfigureAwait(false);
         var latency = Math.Min(down.MinRttUs ?? long.MaxValue, up.MinRttUs ?? long.MaxValue);
-        return new SpeedTestResult(down.Counter.Mbps, up.Counter.Mbps,
-            latency == long.MaxValue ? null : latency / 1000d, down.Counter.Bytes + up.Counter.Bytes);
+        var bytes = down.Counter.Bytes + up.Counter.Bytes;
+        if (bytes == 0) throw new InvalidDataException();
+        var interrupted = down.Interrupted || up.Interrupted;
+        if (interrupted)
+            Trace.TraceWarning("NDT7 ended early (download: {0}, upload: {1}).", down.Interrupted, up.Interrupted);
+        return new SpeedTestResult(down.Counter.Bytes > 0 ? down.Counter.Mbps : null,
+            up.Counter.Bytes > 0 ? up.Counter.Mbps : null, latency == long.MaxValue ? null : latency / 1000d,
+            bytes, interrupted);
     }
 
     private static async Task<(Uri Download, Uri Upload)> LocateAsync(CancellationToken cancellationToken)
@@ -91,27 +98,38 @@ internal static class Ndt7Client
         deadline.CancelAfter(ConnectionTimeout);
         await socket.ConnectAsync(endpoint, deadline.Token).ConfigureAwait(false);
         if (socket.SubProtocol != Subprotocol) throw new InvalidDataException();
-        deadline.CancelAfter(TimeSpan.FromSeconds(TransferTimeoutSeconds));
-        return await ExchangeAsync(socket, phase, progress, deadline.Token).ConfigureAwait(false);
+        return await ExchangeAsync(socket, phase, progress, cancellationToken).ConfigureAwait(false);
     }
 
     internal static async Task<TransferResult> ExchangeAsync(WebSocket socket, SpeedTestPhase phase,
         IProgress<SpeedTestUpdate> progress, CancellationToken cancellationToken)
     {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(TransferTimeoutSeconds));
         var clock = Stopwatch.StartNew();
-        var reading = ReceiveAsync(socket, phase, clock, progress, cancellationToken);
-        var writing = phase == SpeedTestPhase.Upload ? SendAsync(socket, clock, cancellationToken) : Task.CompletedTask;
+        var reading = ReceiveAsync(socket, phase, clock, progress, deadline.Token);
+        var writing = phase == SpeedTestPhase.Upload ? SendAsync(socket, clock, deadline.Token) : Task.CompletedTask;
         var first = await Task.WhenAny(reading, writing).ConfigureAwait(false);
-        if (first.IsFaulted || first.IsCanceled) socket.Abort();
-        await Task.WhenAll(reading, writing).ConfigureAwait(false);
+        if (first.IsFaulted || first.IsCanceled || reading.IsCompletedSuccessfully && reading.Result.Interrupted)
+            socket.Abort();
+        var interrupted = false;
+        try
+        {
+            await Task.WhenAll(reading, writing).ConfigureAwait(false);
+            if (phase == SpeedTestPhase.Download && socket.State == WebSocketState.CloseReceived)
+                await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, deadline.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (reading.IsCompletedSuccessfully && IsTransportInterruption(ex))
+        {
+            interrupted = true;
+        }
 
-        if (socket.CloseStatus != WebSocketCloseStatus.NormalClosure)
-            throw new InvalidDataException();
-        if (phase == SpeedTestPhase.Download && socket.State == WebSocketState.CloseReceived)
-            await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
         var result = await reading.ConfigureAwait(false);
-        if (result.Counter.Bytes <= 0) throw new InvalidDataException();
-        return result;
+        interrupted |= result.Interrupted;
+        if (!interrupted && (socket.CloseStatus != WebSocketCloseStatus.NormalClosure || result.Counter.Bytes <= 0))
+            throw new InvalidDataException();
+        return result with { Interrupted = interrupted };
     }
 
     private static async Task SendAsync(WebSocket socket, Stopwatch clock, CancellationToken token)
@@ -149,9 +167,19 @@ internal static class Ndt7Client
         long? minRttUs = null;
         bool? useTcpCounters = null;
         var oversized = false;
+        var interrupted = false;
         while (true)
         {
-            var message = await socket.ReceiveAsync(buffer.AsMemory(), token).ConfigureAwait(false);
+            ValueWebSocketReceiveResult message;
+            try
+            {
+                message = await socket.ReceiveAsync(buffer.AsMemory(), token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (IsTransportInterruption(ex))
+            {
+                interrupted = true;
+                break;
+            }
             if (message.MessageType == WebSocketMessageType.Close) break;
             if (message.MessageType == WebSocketMessageType.Binary)
             {
@@ -191,7 +219,7 @@ internal static class Ndt7Client
 
         if (counter.Seconds - lastSample.Seconds >= 0.05 || lastSample.Seconds == 0 && counter.Seconds > 0)
             ReportSample();
-        return new TransferResult(counter, minRttUs);
+        return new TransferResult(counter, minRttUs, interrupted);
 
         void ReportSample()
         {
@@ -201,6 +229,12 @@ internal static class Ndt7Client
             lastSample = counter;
         }
     }
+
+    private static bool IsTransportInterruption(Exception error) => error is IOException or OperationCanceledException ||
+        error is WebSocketException
+        {
+            WebSocketErrorCode: WebSocketError.ConnectionClosedPrematurely or WebSocketError.NativeError
+        };
 
     private static (TransferCounter? AppCounter, TransferCounter? TcpCounter, long? MinRttUs)
         ReadMeasurement(ReadOnlyMemory<byte> json)
@@ -238,7 +272,7 @@ internal static class Ndt7Client
         internal double Mbps => Seconds > 0 ? Bytes * 8d / 1_000_000 / Seconds : 0;
     }
 
-    internal readonly record struct TransferResult(TransferCounter Counter, long? MinRttUs);
+    internal readonly record struct TransferResult(TransferCounter Counter, long? MinRttUs, bool Interrupted);
 }
 
 internal sealed class SpeedTestUnavailableException : Exception;

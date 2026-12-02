@@ -2491,6 +2491,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="SpeedTestDownloading" xml:space="preserve"><value>正在测试下载速度…</value></data>
   <data name="SpeedTestUploading" xml:space="preserve"><value>正在测试上传速度…</value></data>
   <data name="SpeedTestComplete" xml:space="preserve"><value>测试完成 · 已传输 {0:N1} MB</value></data>
+  <data name="SpeedTestInterrupted" xml:space="preserve"><value>测试中断 · 已传输 {0:N1} MB</value></data>
   <data name="SpeedTestNoServer" xml:space="preserve"><value>没有可用的 M-Lab 测试服务器。请稍后重试。</value></data>
   <data name="SpeedTestFailed" xml:space="preserve"><value>未能完成速度测试。请检查网络连接并重试。</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>重新测试</value></data>

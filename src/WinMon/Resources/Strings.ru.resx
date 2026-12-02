@@ -2491,6 +2491,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="SpeedTestDownloading" xml:space="preserve"><value>Проверка скорости загрузки…</value></data>
   <data name="SpeedTestUploading" xml:space="preserve"><value>Проверка скорости отправки…</value></data>
   <data name="SpeedTestComplete" xml:space="preserve"><value>Проверка завершена · передано {0:N1} МБ</value></data>
+  <data name="SpeedTestInterrupted" xml:space="preserve"><value>Проверка прервана · передано {0:N1} МБ</value></data>
   <data name="SpeedTestNoServer" xml:space="preserve"><value>Нет доступных серверов M-Lab для проверки. Повторите попытку позже.</value></data>
   <data name="SpeedTestFailed" xml:space="preserve"><value>Не удалось завершить проверку скорости. Проверьте подключение и повторите попытку.</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Повторить проверку</value></data>

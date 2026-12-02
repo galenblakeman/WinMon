@@ -25,6 +25,7 @@ internal partial class DiskSpeedTestWindow
         window.Loaded -= window.OnLoaded;
         var root = Path.GetPathRoot(output)!;
         window.SetDrives([new(root, $"{root} · Windows SSD")]);
+        await window._selectionRefresh.WaitAsync(token);
         Application.Current.MainWindow = window;
         window.Show();
         try
@@ -61,6 +62,7 @@ internal partial class DiskSpeedTestWindow
             await CaptureAsync("result-light.png");
 
             window.Passes.SelectedItem = 1;
+            await window._selectionRefresh.WaitAsync(token);
             if (window.CopyButton.IsEnabled || window.ChartPass.IsVisible || window.Chart.Passes.Count != 0)
                 throw new InvalidOperationException("Changing settings must clear the previous results.");
             attempts = 0;
@@ -69,6 +71,7 @@ internal partial class DiskSpeedTestWindow
             if (attempts != 1) throw new InvalidOperationException("The one-pass test measured more than one pass.");
 
             window.Passes.SelectedItem = 5;
+            await window._selectionRefresh.WaitAsync(token);
             attempts = 0;
             await window.RunAsync().WaitAsync(token);
             CheckResults(5, 4700, 3292.64, (4300, 7180), (2800, 3600));

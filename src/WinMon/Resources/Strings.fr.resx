@@ -2503,6 +2503,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="SpeedTestDownloading" xml:space="preserve"><value>Test du débit descendant…</value></data>
   <data name="SpeedTestUploading" xml:space="preserve"><value>Test du débit montant…</value></data>
   <data name="SpeedTestComplete" xml:space="preserve"><value>Test terminé · {0:N1} Mo transférés</value></data>
+  <data name="SpeedTestInterrupted" xml:space="preserve"><value>Test interrompu · {0:N1} Mo transférés</value></data>
   <data name="SpeedTestNoServer" xml:space="preserve"><value>Aucun serveur de test M-Lab n’est disponible. Réessayez plus tard.</value></data>
   <data name="SpeedTestFailed" xml:space="preserve"><value>Le test de débit a échoué. Vérifiez votre connexion et réessayez.</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Relancer le test</value></data>

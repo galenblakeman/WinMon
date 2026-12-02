@@ -25,6 +25,8 @@ internal partial class DiskSpeedTestWindow
     private bool _closePending;
     private bool _closed;
     private bool _canRun;
+    private int _selectionVersion;
+    private Task _selectionRefresh = Task.CompletedTask;
     private string? _report;
 
     internal DiskSpeedTestWindow(MonitorPreferences preferences,
@@ -103,7 +105,7 @@ internal partial class DiskSpeedTestWindow
         var systemRoot = Path.GetPathRoot(Environment.SystemDirectory);
         Drives.SelectedItem = drives.FirstOrDefault(drive =>
             string.Equals(drive.Root, systemRoot, StringComparison.OrdinalIgnoreCase)) ?? drives.FirstOrDefault();
-        if (Drives.SelectedItem is null) RefreshSelection();
+        if (Drives.SelectedItem is null) _selectionRefresh = RefreshSelectionAsync();
     }
 
     private static DriveChoice[] FindDrives() => DriveInfo.GetDrives().Select(DescribeDrive)
@@ -128,19 +130,23 @@ internal partial class DiskSpeedTestWindow
     {
         if (RunButton is null || _run is not null) return;
         ResetResults();
-        RefreshSelection();
+        _selectionRefresh = RefreshSelectionAsync();
     }
 
-    private void RefreshSelection()
+    private async Task RefreshSelectionAsync()
     {
+        var version = ++_selectionVersion;
         _canRun = false;
+        SetRunButton(Strings.StressStart, active: false);
+        RunButton.IsEnabled = false;
         FreeSpace.Text = Missing;
         SpaceWarning.Visibility = Visibility.Collapsed;
         if (Drives.SelectedItem is DriveChoice drive && Sizes.SelectedItem is TestSize size)
         {
             try
             {
-                var available = new DriveInfo(drive.Root).AvailableFreeSpace;
+                var available = await Task.Run(() => AvailableSpace(drive));
+                if (_closed || version != _selectionVersion) return;
                 FreeSpace.Text = Strings.Format(Strings.CapacityGiB, available / (double)GiB);
                 _canRun = available >= size.Bytes;
                 SpaceWarning.Visibility = _canRun ? Visibility.Collapsed : Visibility.Visible;
@@ -148,6 +154,7 @@ internal partial class DiskSpeedTestWindow
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                if (_closed || version != _selectionVersion) return;
                 Status.Text = Strings.DiskTestDriveUnavailable;
             }
         }
@@ -156,9 +163,10 @@ internal partial class DiskSpeedTestWindow
             Status.Text = Strings.DiskTestNoDrives;
         }
 
-        SetRunButton(Strings.StressStart, active: false);
         RunButton.IsEnabled = _canRun;
     }
+
+    private static long AvailableSpace(DriveChoice drive) => new DriveInfo(drive.Root).AvailableFreeSpace;
 
     private async void OnRunOrStop(object sender, RoutedEventArgs e)
     {
@@ -173,7 +181,6 @@ internal partial class DiskSpeedTestWindow
 
     private async Task RunAsync()
     {
-        RefreshSelection();
         if (!_canRun || Drives.SelectedItem is not DriveChoice drive || Sizes.SelectedItem is not TestSize size ||
             Passes.SelectedItem is not int passCount)
             return;
@@ -187,6 +194,16 @@ internal partial class DiskSpeedTestWindow
         string outcome;
         try
         {
+            Status.Text = Strings.DiskTestFindingDrives;
+            var available = await Task.Run(() => AvailableSpace(drive)).WaitAsync(run.Token);
+            FreeSpace.Text = Strings.Format(Strings.CapacityGiB, available / (double)GiB);
+            _canRun = available >= size.Bytes;
+            SpaceWarning.Visibility = _canRun ? Visibility.Collapsed : Visibility.Visible;
+            if (!_canRun)
+            {
+                Status.Text = string.Empty;
+                return;
+            }
             while (_completedPasses.Count < passCount)
             {
                 run.Token.ThrowIfCancellationRequested();
@@ -207,13 +224,15 @@ internal partial class DiskSpeedTestWindow
         {
             _run = null;
             Drives.IsEnabled = Sizes.IsEnabled = Passes.IsEnabled = true;
+            SetRunButton(Strings.StressStart, active: false);
+            RunButton.IsEnabled = _canRun;
+            if (_closePending) Close();
         }
 
-        RefreshSelection();
+        if (_closed) return;
         var completed = Strings.Format(Strings.DiskTestPassesCompleted, _completedPasses.Count, passCount);
         Status.Text = $"{outcome} · {completed}";
         ShowResults(drive, size);
-        if (_closePending) Close();
     }
 
     private async Task<DiskPass> RunPassAsync(DriveChoice drive, TestSize size, int passCount, CancellationTokenSource run)

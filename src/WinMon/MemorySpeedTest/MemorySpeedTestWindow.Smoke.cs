@@ -24,12 +24,28 @@ internal partial class MemorySpeedTestWindow
                 throw new InvalidOperationException("The test must wait for an explicit start.");
             await CaptureAsync("memory-ready-dark.png");
 
-            var cancelled = window.RunAsync();
-            window.OnRunOrStop(window.RunButton, new RoutedEventArgs());
+            var latencyStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var continueLatency = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var latencyPasses = 0;
+            var cancelled = window.RunAsync(() =>
+            {
+                latencyPasses++;
+                latencyStarted.TrySetResult();
+                continueLatency.Task.GetAwaiter().GetResult();
+            });
+            try
+            {
+                await latencyStarted.Task.WaitAsync(deadline.Token);
+                window.OnRunOrStop(window.RunButton, new RoutedEventArgs());
+            }
+            finally
+            {
+                continueLatency.TrySetResult();
+            }
             await cancelled.WaitAsync(deadline.Token);
             if (window.Status.Text != Strings.StressStopped || window.CopyButton.IsEnabled ||
-                window._points.Count != 0 || !window.RunButton.IsEnabled)
-                throw new InvalidOperationException("Stopping must reset the output and re-enable Start test.");
+                window._points.Count != 0 || !window.RunButton.IsEnabled || latencyPasses != 1)
+                throw new InvalidOperationException("Stopping during latency must skip the remaining passes and re-enable Start test.");
 
             await window.RunAsync().WaitAsync(deadline.Token);
             if (!window.CopyButton.IsEnabled || window._points.Count != MemoryBenchmark.PassCount ||

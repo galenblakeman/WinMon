@@ -7,7 +7,7 @@ namespace WinMon.SpeedTest;
 internal sealed class SpeedTestChart : FrameworkElement
 {
     private const int RateDivisions = 5;
-    private const int MaximumDisplaySeconds = 10;
+    private const int MLabDisplaySeconds = 10;
 
     internal IReadOnlyList<SpeedTestPoint> Points { get; set; } = [];
     internal bool UseAdaptiveTimeAxis { get; set; }
@@ -68,10 +68,10 @@ internal sealed class SpeedTestChart : FrameworkElement
 
     internal (int Divisions, double SecondsPerDivision) GetTimeAxis()
     {
-        if (!UseAdaptiveTimeAxis) return (MaximumDisplaySeconds / 2, 2);
+        if (!UseAdaptiveTimeAxis) return (MLabDisplaySeconds / 2, 2);
 
         var elapsed = Points.Count == 0 ? 0 : Points.Max(point => point.Seconds);
-        var seconds = Math.Clamp(elapsed, 1, MaximumDisplaySeconds);
+        var seconds = Math.Max(elapsed, 1);
         var step = seconds switch
         {
             <= 1 => 0.2,
@@ -82,9 +82,9 @@ internal sealed class SpeedTestChart : FrameworkElement
         return ((int)Math.Ceiling(seconds / step), step);
     }
 
-    private static double RateStep(double peak)
+    private double RateStep(double peak)
     {
-        var step = Math.Max(10, peak) / RateDivisions;
+        var step = (UseAdaptiveTimeAxis && peak > 0 ? peak : Math.Max(10, peak)) / RateDivisions;
         // Use five shared grid divisions and round each axis independently.
         var granularity = Math.Pow(10, Math.Floor(Math.Log10(step))) / RateDivisions;
         return Math.Ceiling(step / granularity) * granularity;
@@ -114,7 +114,7 @@ internal sealed class SpeedTestChart : FrameworkElement
         if (count > 1) drawing.DrawGeometry(null, pen, path);
     }
 
-    private FormattedText RateLabel(double rate) => Text(rate.ToString("0.#", CultureInfo.CurrentCulture));
+    private FormattedText RateLabel(double rate) => Text(rate.ToString("0.###", CultureInfo.CurrentCulture));
 
     private FormattedText Text(string text) => new(text, CultureInfo.CurrentUICulture,
         FlowDirection, new Typeface("Segoe UI"), 11, (Brush)FindResource("Muted"),

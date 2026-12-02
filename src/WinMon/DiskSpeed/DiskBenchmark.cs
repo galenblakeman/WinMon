@@ -19,8 +19,10 @@ internal static class DiskBenchmark
     private const uint GenericReadWrite = 0xC0000000;
     private const uint CreateNew = 1;
     private const uint DeleteOnClose = 0x04000000;
+    private const uint OverlappedIo = 0x40000000;
     private const uint NoBuffering = 0x20000000;
     private const uint WriteThrough = 0x80000000;
+    private const int IoPending = 997;
 
     internal static DiskTestResult Run(string directory, long bytes, IProgress<DiskTestUpdate> progress,
         CancellationToken token)
@@ -54,12 +56,11 @@ internal static class DiskBenchmark
 
             token.ThrowIfCancellationRequested();
             using var file = CreateFile(path, GenericReadWrite, 0, 0, CreateNew,
-                NoBuffering | WriteThrough | DeleteOnClose, 0);
+                NoBuffering | WriteThrough | DeleteOnClose | OverlappedIo, 0);
             if (file.IsInvalid) throw new Win32Exception();
 
             progress.Report(new(DiskTestPhase.Write));
             var write = Measure(file, buffer, bytes, DiskTestPhase.Write, progress, token);
-            if (SetFilePointerEx(file, 0, 0, 0) == 0) throw new Win32Exception();
 
             progress.Report(new(DiskTestPhase.Read));
             var read = Measure(file, buffer, bytes, DiskTestPhase.Read, progress, token);
@@ -75,17 +76,54 @@ internal static class DiskBenchmark
     private static double Measure(SafeFileHandle file, nint buffer, long bytes, DiskTestPhase phase,
         IProgress<DiskTestUpdate> progress, CancellationToken token)
     {
+        using var completed = new EventWaitHandle(false, EventResetMode.ManualReset);
+        var operations = new DiskOperation[1];
+        var pinned = GCHandle.Alloc(operations, GCHandleType.Pinned);
+        try
+        {
+            return Measure(file, buffer, bytes, phase, progress, token,
+                completed.SafeWaitHandle.DangerousGetHandle(), operations, pinned.AddrOfPinnedObject());
+        }
+        finally
+        {
+            pinned.Free();
+        }
+    }
+
+    private static double Measure(SafeFileHandle file, nint buffer, long bytes, DiskTestPhase phase,
+        IProgress<DiskTestUpdate> progress, CancellationToken token, nint completed, DiskOperation[] operations,
+        nint operation)
+    {
         var start = Stopwatch.GetTimestamp();
         var sampleStart = 0d;
         var sampleBytes = 0L;
         var elapsed = 0d;
+        // Only one request is in flight. Keep its buffer and completion event alive until it retires.
+        using var registration = token.UnsafeRegister(_ => CancelIoEx(file, operation), null);
         for (long offset = 0; offset < bytes; offset += BlockSize)
         {
+            operations[0] = new DiskOperation(0, 0, offset, completed);
             token.ThrowIfCancellationRequested();
             var success = phase == DiskTestPhase.Write
-                ? WriteFile(file, buffer, BlockSize, out var transferred, 0)
-                : ReadFile(file, buffer, BlockSize, out transferred, 0);
-            if (success == 0) throw new Win32Exception();
+                ? WriteFile(file, buffer, BlockSize, 0, operation)
+                : ReadFile(file, buffer, BlockSize, 0, operation);
+            if (success == 0)
+            {
+                var error = Marshal.GetLastPInvokeError();
+                if (error != IoPending)
+                {
+                    token.ThrowIfCancellationRequested();
+                    throw new Win32Exception(error);
+                }
+            }
+            // Cancellation may have raced submission, before Windows knew about this request.
+            if (token.IsCancellationRequested) CancelIoEx(file, operation);
+            if (GetOverlappedResult(file, operation, out var transferred, 1) == 0)
+            {
+                var error = Marshal.GetLastPInvokeError();
+                token.ThrowIfCancellationRequested();
+                throw new Win32Exception(error);
+            }
             if (transferred != BlockSize) throw new IOException();
 
             elapsed = Stopwatch.GetElapsedTime(start).TotalSeconds;
@@ -115,11 +153,17 @@ internal static class DiskBenchmark
         uint disposition, uint flags, nint template);
 
     [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
-    private static extern int WriteFile(SafeFileHandle file, nint buffer, uint count, out uint transferred, nint overlapped);
+    private static extern int WriteFile(SafeFileHandle file, nint buffer, uint count, nint transferred, nint overlapped);
 
     [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
-    private static extern int ReadFile(SafeFileHandle file, nint buffer, uint count, out uint transferred, nint overlapped);
+    private static extern int ReadFile(SafeFileHandle file, nint buffer, uint count, nint transferred, nint overlapped);
 
     [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
-    private static extern int SetFilePointerEx(SafeFileHandle file, long distance, nint newPosition, uint origin);
+    private static extern int GetOverlappedResult(SafeFileHandle file, nint overlapped, out uint transferred, int wait);
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern int CancelIoEx(SafeFileHandle file, nint overlapped);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct DiskOperation(nint Internal, nint InternalHigh, long Offset, nint Event);
 }

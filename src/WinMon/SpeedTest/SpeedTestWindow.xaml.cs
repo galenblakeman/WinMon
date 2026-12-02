@@ -178,12 +178,13 @@ internal partial class SpeedTestWindow
             var result = await Task.Run(() => _measure(provider, progress, run.Token), run.Token);
             if (_closed) return;
             run.Token.ThrowIfCancellationRequested();
-            DownloadValue.Text = FormatRate(result.DownloadMbps);
-            UploadValue.Text = FormatRate(result.UploadMbps);
+            DownloadValue.Text = result.DownloadMbps is { } download ? FormatRate(download) : Missing;
+            UploadValue.Text = result.UploadMbps is { } upload ? FormatRate(upload) : Missing;
             var milliseconds = result.LatencyMs?.ToString("0.#", CultureInfo.CurrentCulture);
             LatencyValue.Text = milliseconds is null ? Strings.Unavailable :
                 Strings.Format(Strings.SpeedTestLatencyReading, milliseconds);
-            Status.Text = Strings.Format(Strings.SpeedTestComplete, result.Bytes / 1_000_000d);
+            Status.Text = Strings.Format(result.Interrupted ? Strings.SpeedTestInterrupted : Strings.SpeedTestComplete,
+                result.Bytes / 1_000_000d);
             _resultText = string.Join(Environment.NewLine, AppInfo.ToolResultTitle(Strings.SpeedTestTitle),
                 $"{Strings.SpeedTestProvider}\t{providerItem.Content}",
                 $"{Strings.SpeedTestServerUsed}\t{ServerUsed.Text}",

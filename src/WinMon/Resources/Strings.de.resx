@@ -2503,6 +2503,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="SpeedTestDownloading" xml:space="preserve"><value>Download wird getestet…</value></data>
   <data name="SpeedTestUploading" xml:space="preserve"><value>Upload wird getestet…</value></data>
   <data name="SpeedTestComplete" xml:space="preserve"><value>Test abgeschlossen · {0:N1} MB übertragen</value></data>
+  <data name="SpeedTestInterrupted" xml:space="preserve"><value>Test unterbrochen · {0:N1} MB übertragen</value></data>
   <data name="SpeedTestNoServer" xml:space="preserve"><value>Kein M-Lab-Testserver verfügbar. Versuchen Sie es später erneut.</value></data>
   <data name="SpeedTestFailed" xml:space="preserve"><value>Der Geschwindigkeitstest konnte nicht abgeschlossen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Erneut testen</value></data>

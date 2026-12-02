@@ -59,6 +59,47 @@ public sealed class NetworkSpeedTestTests
         });
     }
 
+    [Test]
+    public async Task InterruptedUploadKeepsTheLastUsableReport()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var token = deadline.Token;
+        var (clientSocket, serverSocket) = await ConnectSocketsAsync(token);
+        using var client = clientSocket;
+        using var server = serverSocket;
+        var sampled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var upload = Ndt7Client.ExchangeAsync(client, SpeedTestPhase.Upload,
+            new Samples(() => sampled.TrySetResult()), token);
+
+        var report = """{"AppInfo":{"ElapsedTime":500000,"NumBytes":1000000},"TCPInfo":{"MinRTT":18000}}"""u8.ToArray();
+        await server.SendAsync(report.AsMemory(), WebSocketMessageType.Text, true, token);
+        await sampled.Task.WaitAsync(token);
+        server.Abort();
+        var result = await upload;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Interrupted, Is.True);
+            Assert.That(result.Counter.Bytes, Is.EqualTo(1_000_000));
+            Assert.That(result.Counter.Mbps, Is.EqualTo(16));
+            Assert.That(result.MinRttUs, Is.EqualTo(18000));
+        });
+    }
+
+    [Test]
+    public async Task UserCancellationDoesNotTurnIntoAnInterruptedResult()
+    {
+        using var user = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var (clientSocket, serverSocket) = await ConnectSocketsAsync(user.Token);
+        using var client = clientSocket;
+        using var server = serverSocket;
+        var download = Ndt7Client.ExchangeAsync(client, SpeedTestPhase.Download, new Samples(), user.Token);
+
+        await user.CancelAsync();
+
+        Assert.CatchAsync<OperationCanceledException>(async () => await download);
+    }
+
     [TestCase(false, TestName = "UploadUsesApplicationCountersAcrossFragmentedReports")]
     [TestCase(true, TestName = "UploadUsesMlabTcpCountersAcrossFragmentedReports")]
     public async Task UploadUsesServerReportedBytesAndTimeAcrossFragmentedReports(bool tcpCounters)
@@ -129,9 +170,13 @@ public sealed class NetworkSpeedTestTests
         }
     }
 
-    private sealed class Samples : IProgress<SpeedTestUpdate>
+    private sealed class Samples(Action? onReport = null) : IProgress<SpeedTestUpdate>
     {
         internal List<SpeedTestUpdate> Updates { get; } = [];
-        public void Report(SpeedTestUpdate value) => Updates.Add(value);
+        public void Report(SpeedTestUpdate value)
+        {
+            Updates.Add(value);
+            onReport?.Invoke();
+        }
     }
 }

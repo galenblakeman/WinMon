@@ -2503,6 +2503,7 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="SpeedTestDownloading" xml:space="preserve"><value>Probando la descarga…</value></data>
   <data name="SpeedTestUploading" xml:space="preserve"><value>Probando la subida…</value></data>
   <data name="SpeedTestComplete" xml:space="preserve"><value>Prueba completada · {0:N1} MB transferidos</value></data>
+  <data name="SpeedTestInterrupted" xml:space="preserve"><value>Prueba interrumpida · {0:N1} MB transferidos</value></data>
   <data name="SpeedTestNoServer" xml:space="preserve"><value>No hay ningún servidor de M-Lab disponible. Vuelve a intentarlo más tarde.</value></data>
   <data name="SpeedTestFailed" xml:space="preserve"><value>No se pudo completar la prueba. Comprueba la conexión y vuelve a intentarlo.</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Repetir prueba</value></data>

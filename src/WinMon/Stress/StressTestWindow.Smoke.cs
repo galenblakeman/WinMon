@@ -147,9 +147,9 @@ internal partial class StressTestWindow
             if (_points[^1].CpuTemperature is not null)
                 throw new InvalidOperationException("An expired CPU reading should leave a chart gap.");
 
-            _cpuLimit = 90;
-            UpdateReadings(90, null, null, null, cpuTemperatureForDisplay: 70);
-            if (_stopReason != StressOutcome.SensorLost || !run.IsCancellationRequested)
+            using var safety = new StressSafety(run, 90, null, Stopwatch.GetTimestamp());
+            safety.Observe(Stopwatch.GetTimestamp(), null, null);
+            if (safety.Reason != StressOutcome.SensorLost || !run.IsCancellationRequested)
                 throw new InvalidOperationException("A held CPU reading should not satisfy an active stop limit.");
         }
         finally

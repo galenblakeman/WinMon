@@ -2528,6 +2528,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="SpeedTestDownloading" xml:space="preserve"><value>Testing download…</value></data>
   <data name="SpeedTestUploading" xml:space="preserve"><value>Testing upload…</value></data>
   <data name="SpeedTestComplete" xml:space="preserve"><value>Test complete · {0:N1} MB transferred</value></data>
+  <data name="SpeedTestInterrupted" xml:space="preserve"><value>Test interrupted · {0:N1} MB transferred</value></data>
   <data name="SpeedTestNoServer" xml:space="preserve"><value>No M-Lab test server is available. Try again later.</value></data>
   <data name="SpeedTestFailed" xml:space="preserve"><value>The speed test could not finish. Check your connection and try again.</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Run again</value></data>

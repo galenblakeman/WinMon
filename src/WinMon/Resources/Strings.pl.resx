@@ -2491,6 +2491,7 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="SpeedTestDownloading" xml:space="preserve"><value>Testowanie pobierania…</value></data>
   <data name="SpeedTestUploading" xml:space="preserve"><value>Testowanie wysyłania…</value></data>
   <data name="SpeedTestComplete" xml:space="preserve"><value>Test ukończony · przesłano {0:N1} MB</value></data>
+  <data name="SpeedTestInterrupted" xml:space="preserve"><value>Test przerwany · przesłano {0:N1} MB</value></data>
   <data name="SpeedTestNoServer" xml:space="preserve"><value>Żaden serwer testowy M-Lab nie jest dostępny. Spróbuj ponownie później.</value></data>
   <data name="SpeedTestFailed" xml:space="preserve"><value>Nie udało się zakończyć testu szybkości. Sprawdź połączenie i spróbuj ponownie.</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Testuj ponownie</value></data>

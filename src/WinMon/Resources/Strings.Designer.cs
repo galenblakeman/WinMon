@@ -1381,6 +1381,7 @@ public static partial class Strings
     public static string SpeedTestFinding => Get(nameof(SpeedTestFinding));
     public static string SpeedTestHttpLatency => Get(nameof(SpeedTestHttpLatency));
     public static string SpeedTestHttpLatencyHelp => Get(nameof(SpeedTestHttpLatencyHelp));
+    public static string SpeedTestInterrupted => Get(nameof(SpeedTestInterrupted));
     public static string SpeedTestLatency => Get(nameof(SpeedTestLatency));
     public static string SpeedTestLatencyHelp => Get(nameof(SpeedTestLatencyHelp));
     public static string SpeedTestLatencyReading => Get(nameof(SpeedTestLatencyReading));

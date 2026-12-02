@@ -20,7 +20,8 @@ internal static class MemoryBenchmark
     private const int LatencyReads = 1 << 20;
     private const int BatchReads = 1 << 12;
 
-    internal static MemoryPass[] Run(IProgress<MemoryBandwidth> progress, CancellationToken token)
+    internal static MemoryPass[] Run(IProgress<MemoryBandwidth> progress, CancellationToken token,
+        Action? beforeLatencyPass = null)
     {
         token.ThrowIfCancellationRequested();
         // Leave headroom for WinMon and other processes, including under memory pressure.
@@ -52,6 +53,7 @@ internal static class MemoryBenchmark
         _ = Latency(source, ref node, BatchReads, token);
         for (var pass = 0; pass < PassCount; pass++)
         {
+            beforeLatencyPass?.Invoke();
             passes[pass] = new(bandwidth[pass], Latency(source, ref node, LatencyReads, token));
         }
 

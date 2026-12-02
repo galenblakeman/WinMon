@@ -27,6 +27,7 @@ internal partial class StressTestWindow
     };
     private readonly List<StressPoint> _points = [];
     private CancellationTokenSource? _run;
+    private StressSafety? _safety;
     private StressOutcome? _stopReason, _outcome;
     private double? _cpuLimit, _gpuLimit, _cpuPeak, _gpuPeak, _cpuUsagePeak, _gpuUsagePeak;
     private double? _cpuPercent, _gpuPercent, _cpuTemperature, _gpuTemperature;
@@ -106,12 +107,19 @@ internal partial class StressTestWindow
                 var adapter = UsesGpu ? Adapter : null;
                 var cpu = UsesCpu;
                 var worker = _worker;
-                var metrics = await Task.Run(() => telemetry.Read(cpu, adapter, worker), token);
+                var safety = _safety;
+                var (metrics, temperatures, timestamp) = await Task.Run(() =>
+                {
+                    var metrics = telemetry.Read(cpu, adapter, worker);
+                    var timestamp = Stopwatch.GetTimestamp();
+                    var temperatures = cpu ? sensors.GetReadings(timestamp) : default;
+                    safety?.Observe(timestamp, temperatures.Fresh?.Celsius, metrics.GpuTemperature);
+                    return (metrics, temperatures, timestamp);
+                }, token);
                 if (token.IsCancellationRequested) break;
                 if (cpu != UsesCpu || adapter != (UsesGpu ? Adapter : null)) continue;
-                var temperatures = cpu ? sensors.GetReadings(Stopwatch.GetTimestamp()) : default;
                 UpdateReadings(metrics.Cpu, metrics.Gpu, temperatures.Fresh?.Celsius, metrics.GpuTemperature,
-                    worker == _worker ? metrics.WorkerGpu : null, metrics.Processors, temperatures.Display?.Celsius);
+                    worker == _worker ? metrics.WorkerGpu : null, metrics.Processors, temperatures.Display?.Celsius, timestamp);
             } while (await timer.WaitForNextTickAsync(token));
 
             await restore;
@@ -186,7 +194,7 @@ internal partial class StressTestWindow
         GpuLimit.IsEnabled = HasFreshSample && _gpuTemperature is not null || !string.IsNullOrWhiteSpace(GpuLimit.Text);
     }
 
-    private bool HasFreshSample => _lastSample != 0 && Stopwatch.GetElapsedTime(_lastSample) < TimeSpan.FromSeconds(4);
+    private bool HasFreshSample => _lastSample != 0 && Stopwatch.GetElapsedTime(_lastSample) < StressSafety.Freshness;
 
     private async void OnRunOrStop(object sender, RoutedEventArgs e) => await RunOrStopAsync();
 
@@ -215,6 +223,9 @@ internal partial class StressTestWindow
         SetStatus(Strings.StressStarting);
         using var run = new CancellationTokenSource();
         _run = run;
+        var safety = _safety = _cpuLimit is not null || _gpuLimit is not null
+            ? new StressSafety(run, _cpuLimit, _gpuLimit, _lastSample)
+            : null;
         if (adapter is not null) _previewTimer.Start();
         StressOutcome outcome;
         StressWork? work = null;
@@ -240,6 +251,8 @@ internal partial class StressTestWindow
         }
         finally
         {
+            safety?.Dispose();
+            _safety = null;
             _elapsed.Stop();
             _previewTimer.Stop();
             _worker = null;
@@ -247,8 +260,13 @@ internal partial class StressTestWindow
         }
 
         if (_closed) return;
+        if (safety is not null)
+        {
+            var (cpu, gpu) = safety.StopTemperatures;
+            (_cpuPeak, _gpuPeak) = (Peak(_cpuPeak, cpu), Peak(_gpuPeak, gpu));
+        }
         ShowPreview(null, EventArgs.Empty);
-        _outcome = _stopReason ?? outcome;
+        _outcome = safety?.Reason ?? _stopReason ?? outcome;
         _resultWork = work;
         ShowThroughput();
         Chart.Seconds = _outcome == StressOutcome.Completed ? _duration : _elapsed.Elapsed.TotalSeconds;
@@ -327,23 +345,19 @@ internal partial class StressTestWindow
     {
         if (!HasFreshSample) UpdateLimitFields();
         if (_run is not { IsCancellationRequested: false }) return;
-        if (!HasFreshSample && (_cpuLimit is not null || _gpuLimit is not null))
-            Stop(StressOutcome.SensorLost);
-        else if (_elapsed.IsRunning)
+        if (_elapsed.IsRunning)
             UpdateRunningStatus();
     }
 
     private void UpdateReadings(double? cpu, double? gpu, double? cpuTemperature, double? gpuTemperature,
-        double? workerGpu = null, IReadOnlyList<double?>? processors = null, double? cpuTemperatureForDisplay = null)
+        double? workerGpu = null, IReadOnlyList<double?>? processors = null, double? cpuTemperatureForDisplay = null,
+        long timestamp = 0)
     {
-        _lastSample = Stopwatch.GetTimestamp();
+        _lastSample = timestamp;
         (_cpuPercent, _gpuPercent, _cpuTemperature, _gpuTemperature) = (cpu, gpu, cpuTemperature, gpuTemperature);
         _cpuTemperatureForDisplay = cpuTemperatureForDisplay ?? cpuTemperature;
         if (_run is { IsCancellationRequested: false })
         {
-            if (StressLimits.Check(_cpuLimit, _gpuLimit, cpuTemperature, gpuTemperature) is { } reason)
-                Stop(reason);
-
             if (_elapsed.IsRunning)
             {
                 (_cpuPeak, _gpuPeak) = (Peak(_cpuPeak, cpuTemperature), Peak(_gpuPeak, gpuTemperature));
