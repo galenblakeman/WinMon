@@ -4,7 +4,7 @@
 
 WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, network and GPU activity on one timeline, then look back at a spike to see which apps and services were active.
 
-[**Download WinMon**](https://github.com/galenblakeman/WinMon/releases/latest) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
+[**Download WinMon 5.6.0**](https://github.com/galenblakeman/WinMon/releases/tag/v5.6.0) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
 
 **Windows x64 · Signed installer or portable ZIP · No separate .NET installation**
 
@@ -21,6 +21,8 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 ## Make it yours
 
 Keep live gauges in an always-on-top Compact view, or customize the full dashboard with themes and named chart palettes you can import and export. Check hardware temperatures where supported, stress-test your CPU or GPU, and benchmark memory, disk and internet speeds from the Tools menu.
+
+The Disk Speed Test compares repeated passes and lets you inspect individual results. The Network Speed Test keeps available M-Lab results when a connection drops and fits the Cloudflare chart to completed requests.
 
 Use the optional [performance log](docs/USER-GUIDE.md#record-winmon-performance) to investigate slow WinMon updates.
 

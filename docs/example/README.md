@@ -12,6 +12,7 @@
 - [Keep live readings visible in less space](#keep-live-readings-visible-in-less-space)
 - [Show a cooling pump or fan under a meter](#show-a-cooling-pump-or-fan-under-a-meter)
 - [Check CPU and GPU performance under load](#check-cpu-and-gpu-performance-under-load)
+- [Compare memory and disk speed](#compare-memory-and-disk-speed)
 - [Measure your internet connection](#measure-your-internet-connection)
 - [Record a slowdown from the command line](#record-a-slowdown-from-the-command-line)
 - [Investigate an incident with a coding agent](#investigate-an-incident-with-a-coding-agent)
@@ -115,11 +116,23 @@ In Full view, use the [live dashboard](example_individual.png) to compare the cu
 2. Set the duration and enter any temperature limits you want to use. A limit requires a live temperature reading. Choose **Start test** and watch utilization and available temperatures as the load ramps up. CPU-only mode shows a logical-processor grid, and GPU workloads show a live preview.
 3. Review peak utilization, peak temperature where available, and throughput. To compare two runs, use the same workload, adapter, duration, and throughput version.
 
+With a temperature limit enabled, WinMon stops the workload if it reaches the limit or loses a fresh sensor reading. The cutoff also works while the window is busy.
+
+## Compare memory and disk speed
+
+1. Open **Tools → Memory Speed Test…** and select **Start test**. Compare sequential read, write and copy throughput, then check random-access latency.
+2. Open **Tools → Disk Speed Test…**. Choose a drive, file size and number of passes. Use **All passes** to compare the read and write traces or choose a single pass for more detail.
+3. If you stop a disk run, you can still copy the results from the passes that finished.
+
 ## Measure your internet connection
 
 1. Open **Tools → Network Speed Test…** and choose **Automatic (M-Lab)** or **Cloudflare**. Read the selected provider’s consent text, then accept it and choose **Start test**.
-2. Watch the download and upload lines on their own Mbps axes. M-Lab streams data for up to about 10 seconds per direction. Cloudflare plots one point per HTTPS request and can finish in a few seconds.
+2. Watch the download and upload on their own Mbps axes. M-Lab uses a fixed ten-second chart. Cloudflare plots one point per HTTPS request and extends the chart when a request takes longer.
 3. Compare the final download and upload rates and the transferred data total. M-Lab reports TCP latency, while Cloudflare reports HTTP latency.
+
+If the M-Lab connection drops, WinMon labels the result **Test interrupted** and keeps the readings it collected. Here the download finished and the upload reading is unavailable.
+
+[![Interrupted M-Lab test showing a 482 Mbps download, an unavailable upload, and the copied-result action](example_network_interrupted.png)](example_network_interrupted.png)
 
 ## Record a slowdown from the command line
 
@@ -140,7 +153,7 @@ With WinMon MCP registered, ask the agent to use `read_incident_bundle` with the
 
 Click any preview to open the full-size image. The windows show illustrative identities and measurements. The process dashboard, History, chart and Compact views share one recording. Services, Usage and Connections use separate fixtures. Connections uses synthetic traffic. The captures include the Windows-composed caption buttons and use installed app icons where available.
 
-Captured November 30, 2026, with **WinMon 5.4.0** on Windows build **26300.10075**, x64. The main examples use the desktop build. The Store Preferences image comes from an unpackaged build with `StoreBuild=true`.
+The dashboard and appearance examples were captured November 30, 2026, with **WinMon 5.4.0** on Windows build **26300.10075**, x64. The Store Preferences image comes from an unpackaged build with `StoreBuild=true`. The interrupted M-Lab example uses simulated traffic in the desktop network smoke.
 
 [Regenerate and verify the examples](REGENERATING.md).
 
