@@ -179,6 +179,24 @@ public sealed class InvestigationToolsTests
         Assert.That(Json(await tools.GetResourceTrends("Cpu", filePath: file)).GetProperty("status").GetString(), Is.EqualTo("unavailable"));
     }
 
+    [TestCase("MemoryBytes", "bytes")]
+    [TestCase("PrimaryDiskRead", "bytesPerSecond")]
+    [TestCase("SecondaryDiskWrite", "bytesPerSecond")]
+    [TestCase("Send", "bytesPerSecond")]
+    [TestCase("CpuPerformanceLimited", "indicator")]
+    [TestCase("GpuThermalLimited", "indicator")]
+    public async Task ResourceTrendReportsMetricUnitWithNoObservations(string metric, string unit)
+    {
+        var absent = Path.Combine(_folder, "absent.json.gz");
+        await using var owner = OfflineOwner();
+        var tools = new DiagnosticTools(owner);
+
+        var reply = Json(await tools.GetResourceTrends(metric, endUtc: Start, filePath: absent));
+
+        Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("notObserved"));
+        Assert.That(reply.GetProperty("data").GetProperty("unit").GetString(), Is.EqualTo(unit));
+    }
+
     [Test]
     public async Task TrendBudgetPreservesPeakAndCursorAcrossTargetChanges()
     {

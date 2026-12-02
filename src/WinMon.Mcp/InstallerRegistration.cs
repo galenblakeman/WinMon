@@ -89,6 +89,12 @@ internal sealed class InstallerRegistration
             return InstallerRegistrationExitCode.Failed;
         }
 
+        return RegisterAbsentEntry(client, command, target, addArguments, error);
+    }
+
+    private InstallerRegistrationExitCode RegisterAbsentEntry(string client, string command, string target,
+        Func<string, IReadOnlyList<string>> addArguments, TextWriter error)
+    {
         // Intent records an interrupted attempt, but cannot establish ownership of a matching entry.
         WriteRecord(new InstallerRegistrationRecord(client, target, "") { Pending = true });
         var added = _run(command, addArguments(target));
@@ -134,8 +140,7 @@ internal sealed class InstallerRegistration
         }
         if (record.Pending && current.Status == RegistrationState.Found)
             return PreserveUnverifiedEntry(error);
-        if (current.Status != RegistrationState.Found || !current.Value!.IsExactDefault ||
-            !SamePath(current.Value.ExecutablePath, target) || current.Value.Fingerprint != record.Fingerprint)
+        if (!MatchesOwnedEntry(current, target, record.Fingerprint))
         {
             error.WriteLine("The WinMon MCP entry changed and was preserved.");
             return InstallerRegistrationExitCode.Conflict;
@@ -150,6 +155,10 @@ internal sealed class InstallerRegistration
         DeleteRecord(client);
         return InstallerRegistrationExitCode.Success;
     }
+
+    private static bool MatchesOwnedEntry(CurrentResult current, string target, string fingerprint) =>
+        current.Status == RegistrationState.Found && current.Value!.IsExactDefault &&
+        SamePath(current.Value.ExecutablePath, target) && current.Value.Fingerprint == fingerprint;
 
     private static InstallerRegistrationExitCode PreserveUnverifiedEntry(TextWriter error)
     {

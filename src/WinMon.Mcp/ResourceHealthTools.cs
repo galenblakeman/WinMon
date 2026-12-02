@@ -49,11 +49,21 @@ internal sealed partial class DiagnosticTools
         var disk = ReadDiskHealthAsync(volume, token);
         var cpu = includeSensorService ? ReadCpuSensorsAsync(token) : Task.FromResult(new LiveCpuSensors("notRequested", null));
         await Task.WhenAll(disk, cpu);
-        var (latency, latencyUtc, diskTemperature) = await disk;
+        var diskReading = await disk;
         var sensors = await cpu;
         var frame = await owner.CurrentAsync(token);
         var resources = frame is not null && owner.IsFresh(frame) ? frame.Frame.Full.Resources : null;
         var observedUtc = owner.UtcNow;
+        var result = ProjectResourceHealth(volume, diskReading, sensors, resources, observedUtc);
+        return ResourceHealthResponse(result, frame, observedUtc, includeSensorService,
+            resources?.GpuThermals.Count ?? 0);
+    }
+
+    private static LiveResourceHealth ProjectResourceHealth(string volume,
+        (double? Latency, DateTimeOffset? LatencyUtc, double? Temperature) disk,
+        LiveCpuSensors sensors, ResourceSample? resources, DateTimeOffset observedUtc)
+    {
+        var (latency, latencyUtc, diskTemperature) = disk;
         var diskFresh = latencyUtc is { } captured && observedUtc - captured is { TotalSeconds: >= 0 and <= 5 };
         var cpuFresh = sensors.ReadAt is { } readAt &&
             Stopwatch.GetElapsedTime(readAt) is { TotalSeconds: >= 0 and <= 5 };
@@ -64,17 +74,22 @@ internal sealed partial class DiagnosticTools
             return new LiveGpuHealth(Responses.Text(gpu.Name), gpu.AdapterId == resources.GpuId,
                 temperature, warning, temperature.HasValue && warning.HasValue ? temperature >= warning : null);
         }).ToArray() ?? [];
-        var result = new LiveResourceHealth(volume, diskFresh ? latency : null, diskFresh ? latencyUtc : null,
+        return new LiveResourceHealth(volume, diskFresh ? latency : null, diskFresh ? latencyUtc : null,
             ThermalMetrics.Temperature(diskTemperature), sensors.ReadAt.HasValue && !cpuFresh ? "stale" : sensors.State,
             cpuFresh ? ThermalMetrics.Temperature(sensors.Celsius) : null, resources?.CpuPerformanceLimitPercent,
             resources?.CpuPerformanceLimitFlags, gpus);
+    }
+
+    private static CallToolResult ResourceHealthResponse(LiveResourceHealth result, PublishedFrame? frame,
+        DateTimeOffset observedUtc, bool includeSensorService, int gpuCount)
+    {
         var availability = result.MetricAvailability;
         var available = availability.Values.Count(value => value);
         var expected = availability.Count - (includeSensorService ? 0 : 1);
         var status = available == 0 ? "unavailable" : available == expected ? "ok" : "partial";
         return Responses.Result(new DiagnosticResponse(1, observedUtc, status, available > 0 ? "current" : "unavailable",
             frame?.Frame.Full.IntervalSeconds ?? 0, available == 0, 0, frame?.Frame.Error?.ToString(), result,
-            (resources?.GpuThermals.Count ?? 0) > gpus.Length, gpus.Length));
+            gpuCount > result.Gpus.Length, result.Gpus.Length));
     }
 
     private async Task<(double? Latency, DateTimeOffset? LatencyUtc, double? Temperature)> ReadDiskHealthAsync(

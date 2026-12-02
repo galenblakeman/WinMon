@@ -1,5 +1,11 @@
 # WinMon performance history
 
+## MCP diagnostic requests (December 2, 2026)
+
+Three alternating pairs of fresh processes compared Debug MCP assemblies using the same dependencies and fixed inputs. Full serialized response hashes matched for all five workloads. Median times in microseconds per request were 4.30 to 4.83 for a small response, 1,004.61 to 1,074.33 for an oversized response, 2,128.86 to 1,952.70 for a 240-minute trend archive, 1,860.98 to 1,639.51 for a 31-observation incident bundle, and 185.47 to 199.00 for resource health with synthetic readings. File I/O and scheduling varied across pairs. Median allocations differed by less than 1% in every workload.
+
+Four additional processes compared optimized Release assemblies using seven alternating response-serialization batches per process. Median times were 4.34 to 4.35 µs for an under-budget reply and 1,369.86 to 1,327.81 µs for a reply that required trimming. Both paired timing intervals included parity. Response hashes matched, and the under-budget reply allocated 2,912 bytes in both versions. The health workload used an injected frame source and volume reader. Raw measurements and summaries are in `artifacts/coverage/winmon-mcp-crap-remediation/bench/` and `artifacts/coverage/winmon-mcp-crap-remediation/paired-response/`.
+
 ## Disk counter query setup (December 1, 2026)
 
 Eight alternating Release process pairs captured eight native frames per batch on .NET 10 x64 with tiered compilation disabled, reversing order for the last four pairs. Warmed batches took 69.01–80.53 ms before extraction and 67.85–103.05 ms afterward, including several slower batches in the first two updated runs; later updated runs were 67.85–90.48 ms. All batches reported zero sampling errors. Live system inventory and allocations varied, so this comparison does not establish a precise effect on frame time or allocation. The harness and baseline build are in `artifacts/coverage/moncore-windows-crap-20261201/frame-capture-bench/`.

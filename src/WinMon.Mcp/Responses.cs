@@ -110,23 +110,25 @@ internal static class Responses
                 IsError = response.Status is "invalidInput" or "busy" or "identityMismatch"
             };
             if (JsonSerializer.SerializeToUtf8Bytes(result, Json).Length <= MaximumBytes) return result;
-            (object? Data, int Count) trimmed = response.Data switch
-            {
-                UsageResult usage => (usage with { Apps = usage.Apps.Take(usage.Apps.Length / 2).ToArray() }, usage.Apps.Length / 2),
-                ArchivedUsageResult usage => (usage with { Apps = usage.Apps.Take(usage.Apps.Length / 2).ToArray() }, usage.Apps.Length / 2),
-                ResourceTrendsResult trends when trends.Points.Length > 1 => TrimTrends(trends),
-                IncidentBundleResult incident when incident.Points.Length > 0 || incident.Events.Length > 0 => TrimIncident(incident),
-                HistoryResult history => (history with { Points = history.Points.TakeLast(history.Points.Length / 2).ToArray() }, history.Points.Length / 2),
-                PerformanceResult performance => (performance with { Trend = performance.Trend.Take(performance.Trend.Length / 2).ToArray() }, performance.Trend.Length / 2),
-                ConnectionResult connections => (connections with { Connections = connections.Connections.Take(connections.Connections.Length / 2).ToArray() }, connections.Connections.Length / 2),
-                TrafficResult traffic => (traffic with { Processes = traffic.Processes.Take(traffic.Processes.Length / 2).ToArray() }, traffic.Processes.Length / 2),
-                CrashListResult crashes => TrimCrash(crashes),
-                Array entries => (entries.Cast<object>().Take(entries.Length / 2).ToArray(), entries.Length / 2),
-                _ => (null, 0)
-            };
+            var trimmed = TrimDiagnosticData(response.Data);
             response = response with { Data = trimmed.Data, ReturnedCount = trimmed.Count, Truncated = true };
         }
     }
+
+    private static (object? Data, int Count) TrimDiagnosticData(object? data) => data switch
+    {
+        UsageResult usage => (usage with { Apps = usage.Apps.Take(usage.Apps.Length / 2).ToArray() }, usage.Apps.Length / 2),
+        ArchivedUsageResult usage => (usage with { Apps = usage.Apps.Take(usage.Apps.Length / 2).ToArray() }, usage.Apps.Length / 2),
+        ResourceTrendsResult trends when trends.Points.Length > 1 => TrimTrends(trends),
+        IncidentBundleResult incident when incident.Points.Length > 0 || incident.Events.Length > 0 => TrimIncident(incident),
+        HistoryResult history => (history with { Points = history.Points.TakeLast(history.Points.Length / 2).ToArray() }, history.Points.Length / 2),
+        PerformanceResult performance => (performance with { Trend = performance.Trend.Take(performance.Trend.Length / 2).ToArray() }, performance.Trend.Length / 2),
+        ConnectionResult connections => (connections with { Connections = connections.Connections.Take(connections.Connections.Length / 2).ToArray() }, connections.Connections.Length / 2),
+        TrafficResult traffic => (traffic with { Processes = traffic.Processes.Take(traffic.Processes.Length / 2).ToArray() }, traffic.Processes.Length / 2),
+        CrashListResult crashes => TrimCrash(crashes),
+        Array entries => (entries.Cast<object>().Take(entries.Length / 2).ToArray(), entries.Length / 2),
+        _ => (null, 0)
+    };
 
     private static (ResourceTrendsResult Data, int Count) TrimTrends(ResourceTrendsResult source)
     {

@@ -24,18 +24,9 @@ internal sealed partial class DiagnosticTools
         CancellationToken cancellationToken = default)
     {
         if (!TrendMetrics.Contains(metric, StringComparer.OrdinalIgnoreCase) || hours is < 1 or > 168 ||
-            limit is < 1 or > 240 || (filePath is not null && !IsLocalDiagnosticPath(filePath)))
+            limit is < 1 or > 240 || (filePath is not null && !IsLocalDiagnosticPath(filePath)) ||
+            !TryGetTrendWindow(hours, endUtc, beforeUtc, out var start, out var end, out var cursor))
             return Invalid();
-
-        const long minute = TimeSpan.TicksPerMinute;
-        var ticks = (endUtc ?? owner.UtcNow).UtcTicks;
-        var roundedEnd = ticks + (minute - ticks % minute) % minute;
-        if (roundedEnd > DateTimeOffset.MaxValue.UtcTicks || roundedEnd < hours * TimeSpan.TicksPerHour)
-            return Invalid();
-        var end = new DateTimeOffset(roundedEnd, TimeSpan.Zero);
-        var start = end.AddHours(-hours);
-        var cursor = (beforeUtc ?? end).ToUniversalTime();
-        if (cursor <= start || cursor > end || cursor.UtcTicks % minute != 0) return Invalid();
 
         if (!await _trendSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
         try
@@ -44,26 +35,9 @@ internal sealed partial class DiagnosticTools
                 "WinMon", "resource-trends.json.gz");
             var archive = await ResourceTrendArchive.LoadAsync(path, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            var saved = archive.Snapshot();
-            var selected = Enum.Parse<ResourceTrendMetric>(metric, ignoreCase: true);
-            var peakOnly = ResourceTrendArchive.IsThermal(selected);
-            var matches = saved.Buckets.Where(bucket => bucket.StartUtc >= start && bucket.StartUtc < end &&
-                    bucket.Values.ContainsKey(selected))
-                .Select(bucket => (bucket.StartUtc, Value: bucket.Values[selected])).ToArray();
-            var readable = matches.Where(point => point.Value.Average.HasValue).ToArray();
-            var sum = readable.Sum(point => point.Value.ObservedSeconds);
-            var mixedTargets = matches.Any(point => point.Value.Break == ResourceTrendBreak.ResourceChanged) ||
-                readable.Select(point => point.Value.DeviceId).Distinct(StringComparer.Ordinal).Skip(1).Any();
-            var peak = readable.OrderByDescending(point => point.Value.Maximum).ThenByDescending(point => point.StartUtc)
-                .Select(point => ProjectTrendPoint(point.StartUtc, point.Value, peakOnly)).FirstOrDefault();
-            var page = matches.Where(point => point.StartUtc < cursor).TakeLast(limit + 1).ToArray();
-            var points = page.TakeLast(limit).Select(point => ProjectTrendPoint(point.StartUtc, point.Value, peakOnly)).ToArray();
-            var result = new ResourceTrendsResult(selected.ToString(), TrendUnit(selected),
-                peakOnly ? "minutePeak" : "weightedAverage", start, end,
-                saved.Buckets.FirstOrDefault()?.StartUtc, saved.Buckets.LastOrDefault()?.StartUtc,
-                sum, sum / (hours * 3600d), sum > 0 && !mixedTargets && !peakOnly ? readable.Sum(point => point.Value.WeightedSum) / sum : null,
-                mixedTargets, peak, page.Length > limit ? points[0].MinuteUtc : null, points);
-            return Historical(sum > 0 ? "ok" : "notObserved", result, points.Length, page.Length > limit);
+            var result = ProjectTrendWindow(archive, metric, hours, start, end, cursor, limit);
+            return Historical(result.ObservedSeconds > 0 ? "ok" : "notObserved", result,
+                result.Points.Length, result.NextBeforeUtc.HasValue);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
             JsonException or ArgumentException or OverflowException)
@@ -71,6 +45,47 @@ internal sealed partial class DiagnosticTools
             return Historical("unavailable");
         }
         finally { _trendSlot.Release(); }
+    }
+
+    private bool TryGetTrendWindow(int hours, DateTimeOffset? endUtc, DateTimeOffset? beforeUtc,
+        out DateTimeOffset start, out DateTimeOffset end, out DateTimeOffset cursor)
+    {
+        const long minute = TimeSpan.TicksPerMinute;
+        var ticks = (endUtc ?? owner.UtcNow).UtcTicks;
+        var roundedEnd = ticks + (minute - ticks % minute) % minute;
+        if (roundedEnd > DateTimeOffset.MaxValue.UtcTicks || roundedEnd < hours * TimeSpan.TicksPerHour)
+        {
+            start = end = cursor = default;
+            return false;
+        }
+        end = new DateTimeOffset(roundedEnd, TimeSpan.Zero);
+        start = end.AddHours(-hours);
+        cursor = (beforeUtc ?? end).ToUniversalTime();
+        return cursor > start && cursor <= end && cursor.UtcTicks % minute == 0;
+    }
+
+    private static ResourceTrendsResult ProjectTrendWindow(ResourceTrendArchive archive, string metric,
+        int hours, DateTimeOffset start, DateTimeOffset end, DateTimeOffset cursor, int limit)
+    {
+        var saved = archive.Snapshot();
+        var selected = Enum.Parse<ResourceTrendMetric>(metric, ignoreCase: true);
+        var peakOnly = ResourceTrendArchive.IsThermal(selected);
+        var matches = saved.Buckets.Where(bucket => bucket.StartUtc >= start && bucket.StartUtc < end &&
+                bucket.Values.ContainsKey(selected))
+            .Select(bucket => (bucket.StartUtc, Value: bucket.Values[selected])).ToArray();
+        var readable = matches.Where(point => point.Value.Average.HasValue).ToArray();
+        var sum = readable.Sum(point => point.Value.ObservedSeconds);
+        var mixedTargets = matches.Any(point => point.Value.Break == ResourceTrendBreak.ResourceChanged) ||
+            readable.Select(point => point.Value.DeviceId).Distinct(StringComparer.Ordinal).Skip(1).Any();
+        var peak = readable.OrderByDescending(point => point.Value.Maximum).ThenByDescending(point => point.StartUtc)
+            .Select(point => ProjectTrendPoint(point.StartUtc, point.Value, peakOnly)).FirstOrDefault();
+        var page = matches.Where(point => point.StartUtc < cursor).TakeLast(limit + 1).ToArray();
+        var points = page.TakeLast(limit).Select(point => ProjectTrendPoint(point.StartUtc, point.Value, peakOnly)).ToArray();
+        return new ResourceTrendsResult(selected.ToString(), TrendUnit(selected),
+            peakOnly ? "minutePeak" : "weightedAverage", start, end,
+            saved.Buckets.FirstOrDefault()?.StartUtc, saved.Buckets.LastOrDefault()?.StartUtc,
+            sum, sum / (hours * 3600d), sum > 0 && !mixedTargets && !peakOnly ? readable.Sum(point => point.Value.WeightedSum) / sum : null,
+            mixedTargets, peak, page.Length > limit ? points[0].MinuteUtc : null, points);
     }
 
     private static ResourceTrendPoint ProjectTrendPoint(DateTimeOffset minute, ResourceTrendValue value, bool peakOnly)
