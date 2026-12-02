@@ -30,10 +30,18 @@ internal static class TerminalCharts
         var result = new char[width];
         Array.Fill(result, ' ');
         if (samples.Count == 0 || maximum <= minimum || !double.IsFinite(maximum)) return new string(result);
+        CollectSparklineBuckets(samples, values, width, out var sums, out var counts, out var gaps);
+        RenderSparkline(result, sums, counts, gaps, maximum, minimum, unicode);
+        return new string(result);
+    }
+
+    private static void CollectSparklineBuckets(IReadOnlyList<MonitorSample> samples,
+        IReadOnlyList<double?> values, int width, out double[] sums, out int[] counts, out bool[] gaps)
+    {
         var end = ProcessRanking.Moment(samples[^1]);
-        var sums = new double[width];
-        var counts = new int[width];
-        var gaps = new bool[width];
+        sums = new double[width];
+        counts = new int[width];
+        gaps = new bool[width];
         double? previous = null;
         var previousBucket = -1;
         for (var i = 0; i < samples.Count; i++)
@@ -48,14 +56,18 @@ internal static class TerminalCharts
             previous = moment;
             previousBucket = bucket;
         }
-        for (var i = 0; i < width; i++)
+    }
+
+    private static void RenderSparkline(char[] result, double[] sums, int[] counts, bool[] gaps,
+        double maximum, double minimum, bool unicode)
+    {
+        for (var i = 0; i < result.Length; i++)
         {
             if (gaps[i] || counts[i] == 0) continue;
             var average = sums[i] / counts[i];
             var level = average == 0 ? 0 : (int)Math.Clamp(Math.Round((average - minimum) / (maximum - minimum) * 8), 1, 8);
             result[i] = (unicode ? "─▁▂▃▄▅▆▇█" : "_.:-=+*#@")[level];
         }
-        return new string(result);
     }
 
     internal static IRenderable Summary(MonitorSample sample, IReadOnlyList<MonitorSample> history,
@@ -68,33 +80,43 @@ internal static class TerminalCharts
         var network = $"{Strings.Network} {SafeText(r.NetworkName)} RX {NetworkRate(r.ReceiveBytesPerSecond)} / TX {NetworkRate(r.SendBytesPerSecond)}";
         var memory = $"{Strings.Memory} {GaugeReadoutText.Memory(r.UsedMemoryBytes, r.TotalMemoryBytes)}";
         var download = DirectionRate(r.ReceiveBytesPerSecond, unicode ? "↓" : "RX ");
-        if (height < GaugeMinHeight)
-            return new Rows(Line(width, ($"{Strings.CPU} {Percent(sample.TotalCpuPercent)}", TerminalChrome.Cpu),
-                (separator, null), (memory, TerminalChrome.Memory), (separator, null), ($"{Strings.Network} {download}", TerminalChrome.Network),
-                (separator, null), ($"{Strings.GPU} {Percent(r.GpuPercent)}", TerminalChrome.Gpu)),
-                Line(width, (disk, TerminalChrome.Disk)), Line(width, (network, TerminalChrome.Network)));
+        if (height < GaugeMinHeight) return ShortSummary(sample, width, separator, disk, network, memory, download);
         var visible = history.Where(s => ProcessRanking.Moment(s) >= ProcessRanking.Moment(sample) - HistorySeconds).ToArray();
         var networkScale = NetworkChartScale.Maximum(visible.Where(s => SameAdapter(s.Resources, r)));
         var networkLevel = DownloadLevel(r.ReceiveBytesPerSecond, networkScale);
-        if (!Wide(width, height))
-        {
-            var diskLabel = $"{Strings.Disk} {SafeText(r.DiskName)}";
-            var labelWidth = Math.Min(16, new[] { Strings.CPU, Strings.Memory, diskLabel, Strings.Network, Strings.GPU }
-                .Max(label => new Segment(label).CellCount()));
-            IRenderable Row(string label, double? value, string details, Style style, string? display = null) =>
-                Line(width, ($"{Pad(label, labelWidth)} [{Gauge(value, 10, unicode)}] " +
-                    $"{display ?? Pad(Percent(value), 6)} {details}", style));
-            return new Rows(
-                Row(Strings.CPU, sample.TotalCpuPercent, GaugeReadoutText.CpuClock(r.CpuClockMhz), TerminalChrome.Cpu),
-                Row(Strings.Memory, r.MemoryPercent, GaugeReadoutText.Memory(r.UsedMemoryBytes, r.TotalMemoryBytes), TerminalChrome.Memory),
-                Row(diskLabel, r.DiskActivePercent,
-                    $"{Strings.ReadWriteIO} {Rate(r.DiskReadBytesPerSecond)} / {Rate(r.DiskWriteBytesPerSecond)}", TerminalChrome.Disk),
-                Row(Strings.Network, networkLevel,
-                    $"{DirectionRate(r.SendBytesPerSecond, unicode ? "↑" : "TX ")} {SafeText(r.NetworkName)}",
-                    TerminalChrome.Network, download),
-                Row(Strings.GPU, r.GpuPercent, GaugeReadoutText.GpuMemory(r.GpuMemoryUsedBytes, r.GpuMemoryTotalBytes), TerminalChrome.Gpu));
-        }
+        if (!Wide(width, height)) return CompactSummary(sample, width, unicode, r, networkLevel, download);
 
+        return WideSummary(sample, visible, width, unicode, r, networkScale, networkLevel, download);
+    }
+
+    private static IRenderable ShortSummary(MonitorSample sample, int width, string separator, string disk, string network,
+        string memory, string download) =>
+        new Rows(Line(width, ($"{Strings.CPU} {Percent(sample.TotalCpuPercent)}", TerminalChrome.Cpu),
+            (separator, null), (memory, TerminalChrome.Memory), (separator, null), ($"{Strings.Network} {download}", TerminalChrome.Network),
+            (separator, null), ($"{Strings.GPU} {Percent(sample.Resources.GpuPercent)}", TerminalChrome.Gpu)),
+            Line(width, (disk, TerminalChrome.Disk)), Line(width, (network, TerminalChrome.Network)));
+
+    private static IRenderable CompactSummary(MonitorSample sample, int width, bool unicode, ResourceSample resources,
+        double? networkLevel, string download)
+    {
+        var diskLabel = $"{Strings.Disk} {SafeText(resources.DiskName)}";
+        var labelWidth = Math.Min(16, new[] { Strings.CPU, Strings.Memory, diskLabel, Strings.Network, Strings.GPU }
+            .Max(label => new Segment(label).CellCount()));
+        return new Rows(
+            CompactRow(Strings.CPU, sample.TotalCpuPercent, GaugeReadoutText.CpuClock(resources.CpuClockMhz), TerminalChrome.Cpu, null, width, labelWidth, unicode),
+            CompactRow(Strings.Memory, resources.MemoryPercent, GaugeReadoutText.Memory(resources.UsedMemoryBytes, resources.TotalMemoryBytes), TerminalChrome.Memory, null, width, labelWidth, unicode),
+            CompactRow(diskLabel, resources.DiskActivePercent, $"{Strings.ReadWriteIO} {Rate(resources.DiskReadBytesPerSecond)} / {Rate(resources.DiskWriteBytesPerSecond)}", TerminalChrome.Disk, null, width, labelWidth, unicode),
+            CompactRow(Strings.Network, networkLevel, $"{DirectionRate(resources.SendBytesPerSecond, unicode ? "↑" : "TX ")} {SafeText(resources.NetworkName)}", TerminalChrome.Network, download, width, labelWidth, unicode),
+            CompactRow(Strings.GPU, resources.GpuPercent, GaugeReadoutText.GpuMemory(resources.GpuMemoryUsedBytes, resources.GpuMemoryTotalBytes), TerminalChrome.Gpu, null, width, labelWidth, unicode));
+    }
+
+    private static IRenderable CompactRow(string label, double? value, string details, Style style, string? display,
+        int width, int labelWidth, bool unicode) =>
+        Line(width, ($"{Pad(label, labelWidth)} [{Gauge(value, 10, unicode)}] {display ?? Pad(Percent(value), 6)} {details}", style));
+
+    private static IRenderable WideSummary(MonitorSample sample, MonitorSample[] visible, int width, bool unicode,
+        ResourceSample r, double networkScale, double? networkLevel, string download)
+    {
         // Memory barely moves on a 0-100 scale, so its history zooms to the range it covered.
         var memoryRange = visible.Select(s => s.Resources.MemoryPercent).OfType<double>().Where(double.IsFinite).ToArray();
         var memoryLow = memoryRange.Length == 0 ? 0 : Math.Min(95, Math.Floor(memoryRange.Min()));
@@ -111,14 +133,7 @@ internal static class TerminalCharts
         Span<int> labelWidths = stackalloc int[5];
         for (var i = 0; i < cells.Length; i++)
         {
-            var metric = i;
-            var series = visible.Select(s => metric switch
-            {
-                0 => s.TotalCpuPercent, 1 => s.Resources.MemoryPercent,
-                2 => s.Resources.DiskName == r.DiskName ? s.Resources.DiskActivePercent : null,
-                3 => SameAdapter(s.Resources, r) ? DownloadLevel(s.Resources.ReceiveBytesPerSecond, networkScale) : null,
-                _ => s.Resources.GpuPercent
-            }).ToArray();
+            var series = MetricSeries(visible, i, r, networkScale);
             labels[i] = TerminalText.Fit(labels[i], inner - 2);
             labelWidths[i] = labels[i].Length;
             cells[i] = [
@@ -136,6 +151,23 @@ internal static class TerminalCharts
 
         string Box(string text) => (unicode ? "│ " : "| ") + Pad(text, inner - 2) + (unicode ? " │" : " |");
     }
+
+    private static double?[] MetricSeries(MonitorSample[] samples, int metric, ResourceSample current, double networkScale)
+    {
+        var values = new double?[samples.Length];
+        for (var i = 0; i < samples.Length; i++)
+            values[i] = HistoryValue(samples[i], metric, current, networkScale);
+        return values;
+    }
+
+    private static double? HistoryValue(MonitorSample sample, int metric, ResourceSample current, double networkScale) => metric switch
+    {
+        0 => sample.TotalCpuPercent,
+        1 => sample.Resources.MemoryPercent,
+        2 => sample.Resources.DiskName == current.DiskName ? sample.Resources.DiskActivePercent : null,
+        3 => SameAdapter(sample.Resources, current) ? DownloadLevel(sample.Resources.ReceiveBytesPerSecond, networkScale) : null,
+        _ => sample.Resources.GpuPercent
+    };
 
     private static bool SameAdapter(ResourceSample first, ResourceSample second) =>
         first.NetworkId == second.NetworkId && first.NetworkName == second.NetworkName;

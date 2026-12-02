@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.CommandLine.Parsing;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 
@@ -62,11 +63,7 @@ internal static class HistoryCommands
         var file = new Option<string>("--file") { Description = Strings.CliRecordingArchiveFile };
         var cli = new Option<bool>("--cli") { Description = Strings.CliWatch };
         var days = new Option<int>("--days") { Description = Strings.FlightRecorderTrendRange, DefaultValueFactory = _ => 1 };
-        days.Validators.Add(result =>
-        {
-            if (int.TryParse(result.Tokens.LastOrDefault()?.Value, out var value) && value is not (1 or 7))
-                result.AddError(Strings.CliArchiveDays);
-        });
+        days.Validators.Add(ValidateTrendDays);
         var metric = new Option<ResourceTrendMetric>("--metric") { Description = Strings.FlightRecorderResource };
         var format = ReportCommand.Format();
         var command = new Command("trends", Strings.FlightRecorderLongerTrends) { file, cli, days, metric, format };
@@ -167,6 +164,12 @@ internal static class HistoryCommands
         var useCli = result.GetValue(cli);
         if (explicitPath is not null && useCli) throw new ArgumentException("--file / --cli");
         return explicitPath ?? ReportCommand.DataPath(useCli ? cliName : desktopName);
+    }
+
+    private static void ValidateTrendDays(OptionResult result)
+    {
+        if (int.TryParse(result.Tokens.LastOrDefault()?.Value, out var value) && value is not (1 or 7))
+            result.AddError(Strings.CliArchiveDays);
     }
 
     private sealed record TrendRow(DateTimeOffset StartUtc, double? Average, double? Peak, DateTimeOffset? PeakUtc,

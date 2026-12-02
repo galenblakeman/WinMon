@@ -1,5 +1,20 @@
 # WinMon performance history
 
+## CLI change-risk remediation (December 2, 2026)
+
+Desktop Release coverage measured 732 methods after the refactor. The count above CRAP 30 went from 22 to zero, with a maximum of 30. The timed runs used the original and revised Release assemblies with common prepared inputs, four pairs per suite, seven batches per workload and tiered compilation disabled. Keyboard transitions, 98 prepared terminal views and six resource-summary fingerprints matched. The view and chart timings used the revision before the final keyboard dispatch tuning.
+
+| Workload | Before | After | Paired time ratio, 95% interval | Bytes per operation |
+|---|---:|---:|---:|---:|
+| Keyboard sort | 9.32 ns | 9.23 ns | 0.922–1.027 | 0 → 0 |
+| Keyboard tab options | 16.42 ns | 26.48 ns | 1.528–1.732 | 0 → 0 |
+| Keyboard details | 15.57 ns | 18.72 ns | 1.142–1.306 | 0 → 0 |
+| Keyboard filter at its length limit | 8.15 ns | 10.73 ns | 1.276–1.394 | 0 → 0 |
+| Wide Unicode Processes view construction | 250.78 µs | 229.32 µs | 0.72–1.10 | 198,551 → 195,983 |
+| Wide Unicode resource summary | 163.61 µs | 130.68 µs | 0.53–1.25 | 114,904 → 114,120 |
+
+The option, details and filter paths now dispatch through separate helpers. Their additional measured cost was 2.58–10.06 ns per prepared cycle. Sorting retained its measured cost after moving number keys onto the direct path. Scrolling and pause intervals included parity, and pin toggling saved 32 bytes per cycle. Rendering intervals were wide and included parity in all scenarios. These measurements cover synthetic inputs and Spectre rendering. Raw samples and the coverage run are in `artifacts/coverage/winmon-cli-crap-remediation/`.
+
 ## MCP diagnostic requests (December 2, 2026)
 
 Three alternating pairs of fresh processes compared Debug MCP assemblies using the same dependencies and fixed inputs. Full serialized response hashes matched for all five workloads. Median times in microseconds per request were 4.30 to 4.83 for a small response, 1,004.61 to 1,074.33 for an oversized response, 2,128.86 to 1,952.70 for a 240-minute trend archive, 1,860.98 to 1,639.51 for a 31-observation incident bundle, and 185.47 to 199.00 for resource health with synthetic readings. File I/O and scheduling varied across pairs. Median allocations differed by less than 1% in every workload.

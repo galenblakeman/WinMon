@@ -133,7 +133,13 @@ public abstract class ToolUpdateTests
         var recent = Stage($"{Product.AssetStem}-2.0.0-Setup-x64.exe", old: false);
         var portable = Stage($"{Product.AssetStem}-1.0.0-win-x64.zip", old: true);
         var invalidVersion = Stage($"{Product.AssetStem}-notes-Setup-x64.exe", old: true);
+        var revision = Stage($"{Product.AssetStem}-1.2.3.4-Setup-x64.exe", old: true);
+        var missingBuild = Stage($"{Product.AssetStem}-1.2-Setup-x64.exe", old: true);
+        var badCase = Stage($"{Product.AssetStem.ToLowerInvariant()}-2.1.0-Setup-x64.exe", old: true);
         var unrelatedFolder = Stage($"{Product.AssetStem}-1.0.0-Setup-x64.exe", old: true, "personal");
+        var mixedFolder = Guid.NewGuid().ToString("N");
+        var mixedInstaller = Stage($"{Product.AssetStem}-1.0.0-Setup-x64.exe", old: true, mixedFolder);
+        var mixedNote = Stage("readme.txt", old: true, mixedFolder);
         var active = Directory.CreateDirectory(Path.Combine(_root, Guid.NewGuid().ToString("N"))).FullName;
         var locked = Stage($"{Product.AssetStem}-3.0.0-Setup-x64.exe", old: true);
         using var inUse = new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -148,7 +154,12 @@ public abstract class ToolUpdateTests
             Assert.That(File.Exists(recent), Is.True);
             Assert.That(File.Exists(portable), Is.True);
             Assert.That(File.Exists(invalidVersion), Is.True);
+            Assert.That(File.Exists(revision), Is.True);
+            Assert.That(File.Exists(missingBuild), Is.True);
+            Assert.That(File.Exists(badCase), Is.True);
             Assert.That(File.Exists(unrelatedFolder), Is.True);
+            Assert.That(File.Exists(mixedInstaller), Is.False);
+            Assert.That(File.Exists(mixedNote), Is.True);
             Assert.That(Directory.Exists(active), Is.True);
             Assert.That(File.Exists(locked), Is.True);
         });

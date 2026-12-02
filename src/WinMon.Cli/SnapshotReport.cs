@@ -69,27 +69,45 @@ public sealed record SnapshotReport(int SchemaVersion, string Machine, DateTimeO
     public Table BuildProcessTable()
     {
         var table = new Table().Border(TableBorder.Simple);
-        foreach (var label in new[] { "PID", Strings.ProcessColumn, "CPU %", Strings.ProcessWorkingSetLabel, Strings.IO })
-            table.AddColumn(new TableColumn(new Text(label)));
-        if (Sort is "gpu" or "threads" or "handles")
-            table.AddColumn(new TableColumn(new Text(Sort switch
-            {
-                "gpu" => Strings.GPU + " %", "threads" => Strings.Threads, _ => Strings.Handles
-            })));
+        AddProcessColumns(table);
         foreach (var process in Processes)
-        {
-            var cells = new List<Text>
-            {
-                new(process.Pid.ToString(CultureInfo.InvariantCulture)), new Text(SafeText(process.Name)).Ellipsis(),
-                new(Percent(process.CpuPercent)), new(Memory(process.WorkingSetBytes)), new(Rate(process.IoBytesPerSecond))
-            };
-            if (Sort is "gpu" or "threads" or "handles")
-                cells.Add(new Text(Sort == "gpu" ? Percent(process.GpuPercent) :
-                    (Sort == "threads" ? process.Threads : process.Handles)?.ToString(CultureInfo.CurrentCulture) ?? Strings.Unavailable));
-            table.AddRow(cells.ToArray());
-        }
+            table.AddRow(ProcessCells(process));
         return table;
     }
+
+    private void AddProcessColumns(Table table)
+    {
+        foreach (var label in new[] { "PID", Strings.ProcessColumn, "CPU %", Strings.ProcessWorkingSetLabel, Strings.IO })
+            table.AddColumn(new TableColumn(new Text(label)));
+        if (MetricColumnLabel() is { } metricLabel) table.AddColumn(new TableColumn(new Text(metricLabel)));
+    }
+
+    private Text[] ProcessCells(SnapshotProcess process)
+    {
+        var cells = new List<Text>
+        {
+            new(process.Pid.ToString(CultureInfo.InvariantCulture)), new Text(SafeText(process.Name)).Ellipsis(),
+            new(Percent(process.CpuPercent)), new(Memory(process.WorkingSetBytes)), new(Rate(process.IoBytesPerSecond))
+        };
+        if (MetricValue(process) is { } value) cells.Add(new Text(value));
+        return cells.ToArray();
+    }
+
+    private string? MetricColumnLabel() => Sort switch
+    {
+        "gpu" => Strings.GPU + " %",
+        "threads" => Strings.Threads,
+        "handles" => Strings.Handles,
+        _ => null
+    };
+
+    private string? MetricValue(SnapshotProcess process) => Sort switch
+    {
+        "gpu" => Percent(process.GpuPercent),
+        "threads" => process.Threads?.ToString(CultureInfo.CurrentCulture) ?? Strings.Unavailable,
+        "handles" => process.Handles?.ToString(CultureInfo.CurrentCulture) ?? Strings.Unavailable,
+        _ => null
+    };
 
     // Terminal control characters in process names and native error messages must never execute.
     public static string SafeText(string value) => string.Concat(value.Where(c => !char.IsControl(c) &&

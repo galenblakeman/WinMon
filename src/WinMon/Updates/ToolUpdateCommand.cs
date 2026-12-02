@@ -14,6 +14,7 @@ internal static class ToolUpdateCommand
 {
     private const string LatestReleaseUrl = "https://api.github.com/repos/galenblakeman/WinMon/releases/latest";
     private static readonly TimeSpan InstallerRetention = TimeSpan.FromDays(7);
+    private const string InstallerSuffix = "-Setup-x64.exe";
 
     internal static async Task<int> RunAsync(ToolUpdateProduct product, ToolUpdateAction action, TextWriter output,
         TextWriter error, CancellationToken cancellationToken, ToolUpdateDependencies? dependencies = null)
@@ -162,7 +163,6 @@ internal static class ToolUpdateCommand
     {
         var cutoff = DateTime.UtcNow - InstallerRetention;
         var prefix = product.AssetStem + "-";
-        const string suffix = "-Setup-x64.exe";
         try
         {
             var staging = new DirectoryInfo(root);
@@ -170,29 +170,38 @@ internal static class ToolUpdateCommand
             foreach (var folder in staging.EnumerateDirectories())
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                try
-                {
-                    if (!Guid.TryParseExact(folder.Name, "N", out _) || folder.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
-                    var removedInstaller = false;
-                    foreach (var file in folder.EnumerateFiles(prefix + "*" + suffix))
-                    {
-                        var name = file.Name;
-                        if (!name.StartsWith(prefix, StringComparison.Ordinal) || !name.EndsWith(suffix, StringComparison.Ordinal) ||
-                            name.Length <= prefix.Length + suffix.Length ||
-                            !Version.TryParse(name.AsSpan(prefix.Length, name.Length - prefix.Length - suffix.Length), out var version) ||
-                            version.Build < 0 || version.Revision >= 0 || file.LastWriteTimeUtc >= cutoff ||
-                            file.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
-                        file.Delete();
-                        removedInstaller = true;
-                    }
-                    if (removedInstaller && !folder.EnumerateFileSystemInfos().Any()) folder.Delete();
-                }
-                catch (IOException) { } // A running installer or another invocation can hold the file.
-                catch (UnauthorizedAccessException) { }
+                PruneInstallerFolder(folder, prefix, cutoff);
             }
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+
+    private static void PruneInstallerFolder(DirectoryInfo folder, string prefix, DateTime cutoff)
+    {
+        try
+        {
+            if (!Guid.TryParseExact(folder.Name, "N", out _) || folder.Attributes.HasFlag(FileAttributes.ReparsePoint)) return;
+            var removedInstaller = false;
+            foreach (var file in folder.EnumerateFiles(prefix + "*" + InstallerSuffix))
+            {
+                if (!IsVersionedInstaller(file.Name, prefix) || file.LastWriteTimeUtc >= cutoff ||
+                    file.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
+                file.Delete();
+                removedInstaller = true;
+            }
+            if (removedInstaller && !folder.EnumerateFileSystemInfos().Any()) folder.Delete();
+        }
+        catch (IOException) { } // A running installer or another invocation can hold the file.
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private static bool IsVersionedInstaller(string name, string prefix)
+    {
+        if (!name.StartsWith(prefix, StringComparison.Ordinal) || !name.EndsWith(InstallerSuffix, StringComparison.Ordinal) ||
+            name.Length <= prefix.Length + InstallerSuffix.Length) return false;
+        var versionText = name.AsSpan(prefix.Length, name.Length - prefix.Length - InstallerSuffix.Length);
+        return Version.TryParse(versionText, out var version) && version.Build >= 0 && version.Revision < 0;
     }
 
     private static void TryDelete(string directory)

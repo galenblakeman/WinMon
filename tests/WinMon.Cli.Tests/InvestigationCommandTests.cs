@@ -10,6 +10,35 @@ namespace WinMon.Cli.Tests;
 public sealed class InvestigationCommandTests
 {
     [Test, Category("Integration")]
+    public async Task IncidentRecordWritesThePeakFromAnUntriggeredCapture()
+    {
+        using var directory = new FixtureDirectory();
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var path = directory.File("recorded.wmincident");
+        var start = DateTimeOffset.UtcNow.AddDays(-2);
+        var tick = Stopwatch.GetTimestamp();
+        var samples = new[]
+        {
+            Sample(start, 10) with { MonotonicTimestamp = tick },
+            Sample(start.AddSeconds(1), 80) with { MonotonicTimestamp = tick + Stopwatch.Frequency }
+        };
+        var result = await CliCommand.Create(() => new SequenceSource(samples), output, error)
+            .Parse(["incident", "record", path, "--metric", "Cpu", "--duration", "1"]).InvokeAsync();
+
+        Assert.That(result, Is.Zero, error.ToString());
+        var recording = IncidentRecording.Load(path);
+        Assert.Multiple(() =>
+        {
+            Assert.That(output.ToString().Trim(), Is.EqualTo(path));
+            Assert.That(recording.Metric, Is.EqualTo(CaptureMetric.Cpu));
+            Assert.That(recording.SelectedIndex, Is.EqualTo(1));
+            Assert.That(recording.Observations.Select(row => row.Sample.TotalCpuPercent), Is.EqualTo(new[] { 10d, 80d }));
+            Assert.That(recording.Trigger, Is.Null);
+        });
+    }
+
+    [Test, Category("Integration")]
     public async Task IncidentInspectSelectsPeakAndMapsSavedEventsWithoutStartingSampling()
     {
         using var directory = new FixtureDirectory();
@@ -176,6 +205,16 @@ public sealed class InvestigationCommandTests
             Assert.That(rows[1438].GetProperty("peakUtc").GetDateTimeOffset(), Is.EqualTo(peak));
             Assert.That(rows[1439].GetProperty("average").ValueKind, Is.EqualTo(JsonValueKind.Null));
         });
+
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var command = CliCommand.Create(new FixedClock(end), output: output, error: error);
+        Assert.That(await command.Parse(["history", "trends", "--file", path]).InvokeAsync(), Is.Zero, error.ToString());
+        Assert.Multiple(() =>
+        {
+            Assert.That(output.ToString(), Does.Contain("2026-01-01T11:58"));
+            Assert.That(output.ToString(), Does.Not.Contain("2026-01-01T11:59"));
+        });
     }
 
     [Test, Category("Integration")]
@@ -262,6 +301,52 @@ public sealed class InvestigationCommandTests
             Assert.That(report.Available, Is.False);
             Assert.That(report.Incomplete, Is.True);
             Assert.That(report.Apps, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void TrafficFiltersKnownOwnerAndSortsRequestedRate()
+    {
+        var start = DateTimeOffset.UtcNow.AddSeconds(-4);
+        var alpha = new ProcessUsage(7, 70, "alpha", 0) { AppName = "Alpha", ImagePath = @"C:\Alpha.exe" };
+        var beta = new ProcessUsage(8, 80, "beta", 0) { AppName = "Beta", ImagePath = @"C:\Beta.exe" };
+        var initial = new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.None, []);
+        var current = new ProcessNetworkFrame(5, 1, ProcessNetworkQuality.None,
+            [new(7, 70, 5, 15, 2, 9), new(8, 80, 20, 4, 8, 1)]) { Owners = [alpha, beta] };
+
+        ConnectionCapture[] captures =
+            [new(Sample(start, 2), null, [], initial), new(Sample(start.AddSeconds(4), 2), null, [], current)];
+        var sorted = TrafficCommand.CreateReport(captures, NetworkTrafficState.Active, 4, "send", "", 0);
+        var report = TrafficCommand.CreateReport(captures, NetworkTrafficState.Active, 4, "send", "beta", 1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sorted.Apps.Select(app => app.Name), Is.EqualTo(new[] { "Alpha", "Beta" }));
+            Assert.That(report.MatchedApps, Is.EqualTo(1));
+            Assert.That(report.Apps, Has.Count.EqualTo(1));
+            Assert.That(report.Apps[0].Name, Is.EqualTo("Beta"));
+            Assert.That(report.Apps[0].SendBytesPerSecond, Is.EqualTo(1));
+            Assert.That(report.Apps[0].ReceivedBytes, Is.EqualTo(20));
+        });
+    }
+
+    [Test]
+    public void TrafficExcludesWarmingUpIntervalsFromTotals()
+    {
+        var start = DateTimeOffset.UtcNow.AddSeconds(-2);
+        var warmingUp = new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.WarmingUp, [new(7, 70, 50, 50, 2, 2)]);
+        var current = new ProcessNetworkFrame(3, 1, ProcessNetworkQuality.None, [new(7, 70, 70, 70, 3, 3)]);
+
+        var report = TrafficCommand.CreateReport(
+            [new(Sample(start, 2), null, [], warmingUp), new(Sample(start.AddSeconds(2), 2), null, [], current)],
+            NetworkTrafficState.Active, 2, "received", "", 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(report.Incomplete, Is.True);
+            Assert.That(report.Available, Is.True);
+            Assert.That(report.ObservedSeconds, Is.Zero);
+            Assert.That(report.Apps.Single().ReceivedBytes, Is.EqualTo(70));
         });
     }
 

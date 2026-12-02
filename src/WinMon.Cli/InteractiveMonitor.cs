@@ -65,54 +65,18 @@ public static class InteractiveMonitor
                     var dirty = true;
                     while (!token.IsCancellationRequested && !state.Quit)
                     {
-                        if (hardwareTask is { IsCompleted: true })
-                        {
-                            try { if (!hardwareTask.IsCanceled && !hardwareTask.IsFaulted) state.Hardware = hardwareTask.Result; }
-                            catch (Exception) { state.HardwareReadFailed = true; }
-                            if (hardwareTask.IsFaulted)
-                            {
-                                _ = hardwareTask.Exception;
-                                state.HardwareReadFailed = true;
-                            }
-                            state.HardwareLoading = false;
-                            hardwareTask = null;
-                            dirty = true;
-                        }
+                        if (CompleteHardwareRead(state, ref hardwareTask)) dirty = true;
                         var hardwareRefresh = state.TakeHardwareRefreshRequest();
                         if (state.Tab == TerminalTab.Hardware && (!state.HardwareReadAttempted || hardwareRefresh))
                         {
                             StartHardwareRead();
                             dirty = true;
                         }
-                        if (deliveries.TryDequeue(out var deliver)) { deliver(); if (!state.Paused) dirty = true; }
+                        if (Deliver(deliveries, state)) dirty = true;
                         var currentSize = (console.Profile.Width, console.Profile.Height);
                         if (size != currentSize) { size = currentSize; dirty = true; }
-                        if (traffic is not null && state.LiveNetworkStatus != traffic.Sample.State)
-                        { state.NetworkStatus = traffic.Sample.State; if (!state.Paused) dirty = true; }
-                        for (var i = 0; i < 32 && !state.Quit && console.Input.IsKeyAvailable(); i++)
-                        {
-                            if (console.Input.ReadKey(true) is { } key)
-                                state.Handle(key, PageSize(state, size.Width, size.Height));
-                            if (state.NetworkEnabled != traffic is not null)
-                            {
-                                var previous = Interlocked.Exchange(ref traffic, null);
-                                if (previous is not null)
-                                {
-                                    previous.DisposeAsync().AsTask().GetAwaiter().GetResult();
-                                    trafficTask.GetAwaiter().GetResult();
-                                }
-                                if (state.NetworkEnabled)
-                                {
-                                    var next = new NetworkTrafficClient();
-                                    trafficTask = next.Run(stopToken);
-                                    Volatile.Write(ref traffic, next);
-                                }
-                                else trafficTask = Task.CompletedTask;
-                                state.NetworkStatus = NetworkTrafficState.NotStarted;
-                            }
-                            preferences?.Observe();
-                            dirty = true;
-                        }
+                        if (UpdateTrafficStatus(state, traffic)) dirty = true;
+                        if (HandleInput(console, state, size, stopToken, ref traffic, ref trafficTask, preferences)) dirty = true;
                         var settingsFailed = state.SettingsSaveFailed;
                         preferences?.Flush();
                         if (settingsFailed != state.SettingsSaveFailed) dirty = true;
@@ -144,30 +108,141 @@ public static class InteractiveMonitor
         return token.IsCancellationRequested ? 130 : 0;
     }
 
+    private static bool CompleteHardwareRead(InteractiveState state, ref Task<HardwareInventorySnapshot>? hardwareTask)
+    {
+        if (hardwareTask is not { IsCompleted: true }) return false;
+        ApplyHardwareResult(state, hardwareTask);
+        state.HardwareLoading = false;
+        hardwareTask = null;
+        return true;
+    }
+
+    private static void ApplyHardwareResult(InteractiveState state, Task<HardwareInventorySnapshot> hardwareTask)
+    {
+        if (hardwareTask.IsFaulted)
+        {
+            ObserveHardwareFailure(state, hardwareTask);
+            return;
+        }
+        if (!hardwareTask.IsCanceled) SetHardware(state, hardwareTask);
+    }
+
+    private static void SetHardware(InteractiveState state, Task<HardwareInventorySnapshot> hardwareTask)
+    {
+        try
+        {
+            state.Hardware = hardwareTask.Result;
+        }
+        catch (Exception)
+        {
+            state.HardwareReadFailed = true;
+        }
+    }
+
+    private static void ObserveHardwareFailure(InteractiveState state, Task<HardwareInventorySnapshot> hardwareTask)
+    {
+        _ = hardwareTask.Exception;
+        state.HardwareReadFailed = true;
+    }
+
+    private static bool Deliver(ConcurrentQueue<Action> deliveries, InteractiveState state)
+    {
+        if (!deliveries.TryDequeue(out var deliver)) return false;
+        deliver();
+        return !state.Paused;
+    }
+
+    private static bool UpdateTrafficStatus(InteractiveState state, NetworkTrafficClient? traffic)
+    {
+        if (traffic is null || state.LiveNetworkStatus == traffic.Sample.State) return false;
+        state.NetworkStatus = traffic.Sample.State;
+        return !state.Paused;
+    }
+
+    private static bool HandleInput(IAnsiConsole console, InteractiveState state, (int Width, int Height) size,
+        CancellationToken stopToken, ref NetworkTrafficClient? traffic, ref Task trafficTask, CliSettingsSession? preferences)
+    {
+        var handled = false;
+        for (var i = 0; i < 32 && !state.Quit && console.Input.IsKeyAvailable(); i++)
+        {
+            if (console.Input.ReadKey(true) is { } key) state.Handle(key, PageSize(state, size.Width, size.Height));
+            if (state.NetworkEnabled != (traffic is not null)) SwitchTraffic(state, stopToken, ref traffic, ref trafficTask);
+            preferences?.Observe();
+            handled = true;
+        }
+        return handled;
+    }
+
+    private static void SwitchTraffic(InteractiveState state, CancellationToken stopToken, ref NetworkTrafficClient? traffic,
+        ref Task trafficTask)
+    {
+        var previous = Interlocked.Exchange(ref traffic, null);
+        if (previous is not null)
+        {
+            previous.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            trafficTask.GetAwaiter().GetResult();
+        }
+        if (state.NetworkEnabled)
+        {
+            var next = new NetworkTrafficClient();
+            trafficTask = next.Run(stopToken);
+            Volatile.Write(ref traffic, next);
+        }
+        else trafficTask = Task.CompletedTask;
+        state.NetworkStatus = NetworkTrafficState.NotStarted;
+    }
+
     public static TerminalTable Query(InteractiveState state)
     {
-        var settings = state.Active;
-        var data = state.Observations;
-        var capture = data.Connections.LastOrDefault();
-        if (state.Paused && state.DisplayedFrame is { } displayed && capture is not null && !SampleKey.Of(displayed.Full).Matches(capture.Sample)) capture = null;
         return state.Tab switch
         {
             TerminalTab.Hardware => state.HardwareTable,
-            TerminalTab.Services => ServicesTab.Build(data.Services, settings.Sort, state.Query, settings.Status, settings.Workers, 0),
-            TerminalTab.Usage => data.UsageAvailable ? UsageTab.Build(data.Usage, data.UsageSince, data.MachineBusyTicks,
-                state.DisplayedFrame?.Full.Timestamp, settings.Sort, state.Query, settings.AppsOnly, 0) with
-                { Note = data.PeriodUsage ? Strings.Format(Strings.CliUsagePeriod, state.UsagePeriodSeconds,
-                    data.UsageSince.ToLocalTime(), state.DisplayedFrame?.Full.Timestamp.ToLocalTime()) +
-                    (data.UsageComplete ? "" : " " + Strings.UsagePeriodPartial) :
-                    string.Format(CultureInfo.CurrentCulture, Strings.UsageReportSince, data.UsageSince.LocalDateTime) }
-                : new TerminalTable([], [], Strings.UsagePeriodUnavailable),
-            TerminalTab.Connections => ConnectionsTab.Build(capture?.Connections, capture?.Owners ?? [],
-                capture?.Network, data.Connections, capture, new ConnectionQueryOptions((ConnectionSortMetric)settings.Sort,
-                    settings.AppsOnly, state.Query, state.NetworkEnabled, settings.TrafficSeconds, Strings.ConnectionsUnknownProcess)),
-            _ => ProcessesTab.Build(state.DisplayedSamples, state.Sort, state.Query, settings.Grouped,
-                settings.AppsOnly, state.Query.Trim().Length > 0 || settings.Top == 0,
-                settings.Pins.Values.ToArray(), state.Paused, settings.SavedPins.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase))
+            TerminalTab.Services => ServiceTable(state),
+            TerminalTab.Usage => UsageTable(state),
+            TerminalTab.Connections => ConnectionTable(state),
+            _ => ProcessTable(state)
         };
+    }
+
+    private static TerminalTable ServiceTable(InteractiveState state)
+    {
+        var settings = state.Active;
+        return ServicesTab.Build(state.Observations.Services, settings.Sort, state.Query, settings.Status, settings.Workers, 0);
+    }
+
+    private static TerminalTable UsageTable(InteractiveState state)
+    {
+        var data = state.Observations;
+        if (!data.UsageAvailable) return new TerminalTable([], [], Strings.UsagePeriodUnavailable);
+        var settings = state.Active;
+        var note = data.PeriodUsage
+            ? Strings.Format(Strings.CliUsagePeriod, state.UsagePeriodSeconds, data.UsageSince.ToLocalTime(), state.DisplayedFrame?.Full.Timestamp.ToLocalTime()) +
+              (data.UsageComplete ? "" : " " + Strings.UsagePeriodPartial)
+            : string.Format(CultureInfo.CurrentCulture, Strings.UsageReportSince, data.UsageSince.LocalDateTime);
+        return UsageTab.Build(data.Usage, data.UsageSince, data.MachineBusyTicks, state.DisplayedFrame?.Full.Timestamp,
+            settings.Sort, state.Query, settings.AppsOnly, 0) with { Note = note };
+    }
+
+    private static TerminalTable ConnectionTable(InteractiveState state)
+    {
+        var data = state.Observations;
+        var capture = CurrentCapture(state, data.Connections.LastOrDefault());
+        var settings = state.Active;
+        return ConnectionsTab.Build(capture?.Connections, capture?.Owners ?? [], capture?.Network, data.Connections, capture,
+            new ConnectionQueryOptions((ConnectionSortMetric)settings.Sort, settings.AppsOnly, state.Query,
+                state.NetworkEnabled, settings.TrafficSeconds, Strings.ConnectionsUnknownProcess));
+    }
+
+    private static ConnectionCapture? CurrentCapture(InteractiveState state, ConnectionCapture? capture) =>
+        state.Paused && state.DisplayedFrame is { } displayed && capture is not null && !SampleKey.Of(displayed.Full).Matches(capture.Sample)
+            ? null : capture;
+
+    private static TerminalTable ProcessTable(InteractiveState state)
+    {
+        var settings = state.Active;
+        return ProcessesTab.Build(state.DisplayedSamples, state.Sort, state.Query, settings.Grouped, settings.AppsOnly,
+            state.Query.Trim().Length > 0 || settings.Top == 0, settings.Pins.Values.ToArray(), state.Paused,
+            settings.SavedPins.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase));
     }
 
     public static IRenderable BuildView(InteractiveState state, int top, int pageSize, int width, int height) =>
@@ -307,9 +382,7 @@ public static class InteractiveMonitor
         var rows = result.Rows.Skip(state.Offset).Take(pageSize).ToArray();
         if (state.Active.RevealSort)
         {
-            var column = sortColumn;
-            if (column > state.Active.ColumnOffset + slots) state.Active.ColumnOffset = column - slots;
-            if (column < state.Active.ColumnOffset + 1) state.Active.ColumnOffset = Math.Max(0, column - 1);
+            RevealSortColumn(state.Active, sortColumn, slots);
             state.Active.RevealSort = false;
         }
         state.Active.ColumnOffset = Math.Clamp(state.Active.ColumnOffset, 0, Math.Max(0, result.Columns.Length - 1 - slots));
@@ -317,42 +390,74 @@ public static class InteractiveMonitor
         columnsHidden = indices.Length < result.Columns.Length - 1;
         var nameWidth = state.Tab == TerminalTab.Hardware ? Math.Min(25, width / 3) : Math.Clamp(width - 3 - 15 * indices.Length, 22, 40);
         var valueWidth = state.Tab == TerminalTab.Hardware ? Math.Max(1, width - nameWidth - 5) : 13;
-        bool Right(int index) => !(state.Tab == TerminalTab.Hardware || (state.Tab == TerminalTab.Services && index == 1) || (state.Tab == TerminalTab.Usage && index == 6));
-        var keys = state.Tab switch { TerminalTab.Services => 4, TerminalTab.Usage => 5, _ => 6 };
-        var header = new Paragraph("  ");
-        foreach (var index in indices.Prepend(0))
-        {
-            // The digit is the key that sorts by this column.
-            var key = Enumerable.Range(0, keys).Where(k => KeyColumn(state, k) == index)
-                .Select(k => (k + 1).ToString(CultureInfo.InvariantCulture)).FirstOrDefault("");
-            var arrow = index != sortColumn ? "" : index == 0 ? "↑" : "↓";
-            var cell = Cell((arrow + key).Length > 0 ? $"{arrow}{key} {result.Columns[index]}" : result.Columns[index],
-                index == 0 ? nameWidth : valueWidth, index != 0 && Right(index));
-            var start = cell.Length - cell.TrimStart().Length;
-            var style = index == sortColumn ? TerminalChrome.Accent : Style.Plain;
-            header.Append((index == 0 ? " " : "  ") + cell[..start]).Append(cell.Substring(start, arrow.Length), style)
-                .Append(cell.Substring(start + arrow.Length, key.Length), TerminalChrome.Key)
-                .Append(cell[(start + arrow.Length + key.Length)..], style);
-        }
+        var header = TableHeader(state, result, indices, sortColumn, nameWidth, valueWidth);
         var lines = new List<IRenderable> { new Text(" "), header, new Text(new string('─', 3 + nameWidth + (valueWidth + 2) * indices.Length)) };
-        foreach (var row in rows)
-        {
-            var selected = row.Key == state.Active.SelectedKey;
-            var pinned = state.Active.Pins.ContainsKey(row.Key);
-            var style = selected ? TerminalChrome.Selected : Style.Plain;
-            var line = new Paragraph((selected ? ">" : " ") + (pinned ? "*" : " "),
-                    pinned ? new Style(TerminalChrome.Gold, style.Background, style.Decoration) : style)
-                .Append(" " + Cell(row.Cells[0], nameWidth, false), style);
-            foreach (var index in indices)
-            {
-                var value = row.Cells.ElementAtOrDefault(index);
-                line.Append("  " + Cell(value is null || value == Strings.Unavailable ? Strings.MissingReading : value, valueWidth, Right(index)), style);
-            }
-            lines.Add(line);
-        }
+        AddTableRows(lines, state, rows, indices, nameWidth, valueWidth);
         lines.Add(new Text(" "));
         return new Rows(lines);
     }
+
+    private static void RevealSortColumn(TerminalTabState settings, int column, int slots)
+    {
+        if (column > settings.ColumnOffset + slots) settings.ColumnOffset = column - slots;
+        if (column < settings.ColumnOffset + 1) settings.ColumnOffset = Math.Max(0, column - 1);
+    }
+
+    private static Paragraph TableHeader(InteractiveState state, TerminalTable result, int[] indices, int sortColumn,
+        int nameWidth, int valueWidth)
+    {
+        var header = new Paragraph("  ");
+        foreach (var index in indices.Prepend(0)) AppendHeaderCell(header, state, result.Columns[index], index, sortColumn, nameWidth, valueWidth);
+        return header;
+    }
+
+    private static void AppendHeaderCell(Paragraph header, InteractiveState state, string label, int index, int sortColumn,
+        int nameWidth, int valueWidth)
+    {
+        var key = SortKey(state, index);
+        var arrow = index != sortColumn ? "" : index == 0 ? "↑" : "↓";
+        var cell = Cell((arrow + key).Length > 0 ? $"{arrow}{key} {label}" : label, index == 0 ? nameWidth : valueWidth,
+            index != 0 && IsRightAligned(state.Tab, index));
+        var start = cell.Length - cell.TrimStart().Length;
+        var style = index == sortColumn ? TerminalChrome.Accent : Style.Plain;
+        header.Append((index == 0 ? " " : "  ") + cell[..start]).Append(cell.Substring(start, arrow.Length), style)
+            .Append(cell.Substring(start + arrow.Length, key.Length), TerminalChrome.Key)
+            .Append(cell[(start + arrow.Length + key.Length)..], style);
+    }
+
+    private static string SortKey(InteractiveState state, int column)
+    {
+        var keys = state.Tab switch { TerminalTab.Services => 4, TerminalTab.Usage => 5, _ => 6 };
+        for (var key = 0; key < keys; key++)
+            if (KeyColumn(state, key) == column) return (key + 1).ToString(CultureInfo.InvariantCulture);
+        return "";
+    }
+
+    private static void AddTableRows(List<IRenderable> lines, InteractiveState state, TerminalRow[] rows, int[] indices,
+        int nameWidth, int valueWidth)
+    {
+        foreach (var row in rows) lines.Add(TableRow(state, row, indices, nameWidth, valueWidth));
+    }
+
+    private static Paragraph TableRow(InteractiveState state, TerminalRow row, int[] indices, int nameWidth, int valueWidth)
+    {
+        var selected = row.Key == state.Active.SelectedKey;
+        var pinned = state.Active.Pins.ContainsKey(row.Key);
+        var style = selected ? TerminalChrome.Selected : Style.Plain;
+        var line = new Paragraph((selected ? ">" : " ") + (pinned ? "*" : " "),
+                pinned ? new Style(TerminalChrome.Gold, style.Background, style.Decoration) : style)
+            .Append(" " + Cell(row.Cells[0], nameWidth, false), style);
+        foreach (var index in indices)
+        {
+            var value = row.Cells.ElementAtOrDefault(index);
+            line.Append("  " + Cell(value is null || value == Strings.Unavailable ? Strings.MissingReading : value,
+                valueWidth, IsRightAligned(state.Tab, index)), style);
+        }
+        return line;
+    }
+
+    private static bool IsRightAligned(TerminalTab tab, int index) =>
+        !(tab == TerminalTab.Hardware || (tab == TerminalTab.Services && index == 1) || (tab == TerminalTab.Usage && index == 6));
 
     private static string Cell(string text, int width, bool right)
     {

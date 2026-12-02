@@ -147,15 +147,8 @@ public static class CliCommand
         {
             // Return the task before entering the input loop so the invoker can install cancellation handling.
             await Task.Yield();
-            var suppressColors = result.GetValue(watchNoColor) || Environment.GetEnvironmentVariable("NO_COLOR") is not null;
-            var console = AnsiConsole.Create(new AnsiConsoleSettings
-            {
-                Out = new AnsiConsoleOutput(output),
-                ColorSystem = suppressColors ? ColorSystemSupport.NoColors : ColorSystemSupport.Detect,
-                Enrichment = new() { UseDefaultEnrichers = !suppressColors }
-            });
-            if (runWatch is null && (Console.IsInputRedirected || Console.IsOutputRedirected || !ReferenceEquals(output, Console.Out) ||
-                !console.Profile.Capabilities.Ansi))
+            var console = CreateWatchConsole(output, result.GetValue(watchNoColor));
+            if (runWatch is null && !SupportsWatchTerminal(console, output))
             {
                 error.WriteLine(Strings.CliTerminalRequired);
                 return 1;
@@ -163,22 +156,8 @@ public static class CliCommand
             try
             {
                 var saved = settingsStore.Load(() => error.WriteLine(Strings.CliSettingsLoadFailed));
-                if (IsExplicit(result, tab)) saved.ActiveTab = Enum.Parse<TerminalTab>(result.GetValue(tab)!, true);
-                var active = saved.Tabs[(int)saved.ActiveTab];
-                if (IsExplicit(result, watchTop)) active.Top = result.GetValue(watchTop);
-                if (IsExplicit(result, watchSort))
-                {
-                    active.Sort = ResolveSort(saved.ActiveTab.ToString().ToLowerInvariant(), result.GetValue(watchSort)!);
-                    if (active.Sort < 0) throw new ArgumentException(Strings.CliSort);
-                }
-                if (saved.ActiveTab == TerminalTab.Services && active.Sort == 3 && active.Top != 0)
-                {
-                    if (IsExplicit(result, watchSort)) throw new ArgumentException(Strings.CliSort);
-                    active.Sort = 0;
-                }
-                if (IsExplicit(result, grouped)) saved.Tabs[0].Grouped = result.GetValue(grouped);
-                if (IsExplicit(result, appsOnly) && saved.ActiveTab is not (TerminalTab.Services or TerminalTab.Hardware)) active.AppsOnly = result.GetValue(appsOnly);
-                if (IsExplicit(result, network)) saved.Network = result.GetValue(network);
+                ApplyWatchTabOptions(result, saved, tab, watchTop, watchSort);
+                ApplyWatchDisplayOptions(result, saved, grouped, appsOnly, network);
                 var state = new InteractiveState(ProcessSort.Cpu, "");
                 state.RestorePreferences(saved);
                 state.Active.Filter = state.Active.Draft = result.GetValue(watchFilter) ?? "";
@@ -209,6 +188,49 @@ public static class CliCommand
             TrafficCommand.Create(createSource ?? (() => new WindowsFrameSource()), output, error),
             CrashCommand.Create(output, error, readCrashes)
         };
+    }
+
+    private static IAnsiConsole CreateWatchConsole(TextWriter output, bool noColor)
+    {
+        var suppressColors = noColor || Environment.GetEnvironmentVariable("NO_COLOR") is not null;
+        return AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Out = new AnsiConsoleOutput(output),
+            ColorSystem = suppressColors ? ColorSystemSupport.NoColors : ColorSystemSupport.Detect,
+            Enrichment = new() { UseDefaultEnrichers = !suppressColors }
+        });
+    }
+
+    private static bool SupportsWatchTerminal(IAnsiConsole console, TextWriter output) =>
+        !Console.IsInputRedirected && !Console.IsOutputRedirected && ReferenceEquals(output, Console.Out) &&
+        console.Profile.Capabilities.Ansi;
+
+    private static void ApplyWatchTabOptions(ParseResult result, CliPreferences saved, Option<string> tab,
+        Option<int> top, Option<string> sort)
+    {
+        if (IsExplicit(result, tab)) saved.ActiveTab = Enum.Parse<TerminalTab>(result.GetValue(tab)!, true);
+        var active = saved.Tabs[(int)saved.ActiveTab];
+        if (IsExplicit(result, top)) active.Top = result.GetValue(top);
+        var explicitSort = IsExplicit(result, sort);
+        if (explicitSort)
+        {
+            active.Sort = ResolveSort(saved.ActiveTab.ToString().ToLowerInvariant(), result.GetValue(sort)!);
+            if (active.Sort < 0) throw new ArgumentException(Strings.CliSort);
+        }
+        if (saved.ActiveTab == TerminalTab.Services && active.Sort == 3 && active.Top != 0)
+        {
+            if (explicitSort) throw new ArgumentException(Strings.CliSort);
+            active.Sort = 0;
+        }
+    }
+
+    private static void ApplyWatchDisplayOptions(ParseResult result, CliPreferences saved, Option<bool> grouped,
+        Option<bool> appsOnly, Option<bool> network)
+    {
+        if (IsExplicit(result, grouped)) saved.Tabs[0].Grouped = result.GetValue(grouped);
+        if (IsExplicit(result, appsOnly) && saved.ActiveTab is not (TerminalTab.Services or TerminalTab.Hardware))
+            saved.Tabs[(int)saved.ActiveTab].AppsOnly = result.GetValue(appsOnly);
+        if (IsExplicit(result, network)) saved.Network = result.GetValue(network);
     }
 
     private static Command CreateUpdateCommand(TextWriter output, TextWriter error,

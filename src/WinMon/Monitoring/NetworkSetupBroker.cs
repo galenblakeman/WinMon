@@ -20,6 +20,14 @@ internal sealed class NetworkSetupBroker
         ("WinMon.NetworkSetup.Manifest.sig", "network-service-manifest.sig")
     ];
 
+    private static readonly HashSet<string> FailurePhases = new(StringComparer.Ordinal)
+    {
+        "prepare", "archive", "helper", "policy", "protect", "inventory", "verify", "stop", "swap", "service",
+        "registration", "unknown"
+    };
+
+    private static readonly HashSet<string> Operations = new(StringComparer.Ordinal) { "install", "remove" };
+
     internal static bool IsAvailable => Supported && Assets.All(asset =>
         typeof(NetworkSetupBroker).Assembly.GetManifestResourceInfo(asset.Resource) is not null);
 
@@ -50,15 +58,10 @@ internal sealed class NetworkSetupBroker
 
     internal async Task RunAsync(string operation, Func<CancellationToken, Task> verify, CancellationToken token)
     {
-        if (!IsAvailable) throw new InvalidOperationException("Signed network setup is unavailable.");
-        // Developer contract errors are not display labels; the UI translates operation failures separately.
-        // ReSharper disable once LocalizableElement
-        if (operation is not ("install" or "remove"))
-            throw new ArgumentException("Invalid setup operation.", nameof(operation));
+        ValidateRequest(operation);
         Trace.TraceInformation("Network.SetupStart operation=" + operation);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(90));
-        var setupToken = timeout.Token;
         var root = Path.Combine(Path.GetTempPath(), "WinMon.NetworkSetup." + Guid.NewGuid().ToString("N"));
         var pipeName = "WinMon.NetworkSetup." + Guid.NewGuid().ToString("N");
         var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -67,48 +70,13 @@ internal sealed class NetworkSetupBroker
         var waitForHelper = false;
         try
         {
-            await Task.Run(() => Extract(root, setupToken), setupToken).ConfigureAwait(false);
-            var version = typeof(NetworkSetupBroker).Assembly.GetName().Version!.ToString(3);
-            using var package = await Task.Run(() => NetworkSetupPackage.Open(root, version), timeout.Token)
-                .ConfigureAwait(false);
-            var startInfo = new ProcessStartInfo(package.HelperStream.Name)
-            {
-                UseShellExecute = true,
-                Verb = "runas",
-                WindowStyle = ProcessWindowStyle.Hidden,
-                Arguments = $"--pipe {pipeName} --token {nonce}",
-                WorkingDirectory = root
-            };
-            process = await SetupHelperLaunch.StartAsync(startInfo, "Network setup did not start.", setupToken)
-                .ConfigureAwait(false);
-            // Hold the process handle across the exchange so a reused PID cannot authenticate a replacement.
-            _ = process.Handle;
-            await pipe.WaitForConnectionAsync(timeout.Token).ConfigureAwait(false);
-            if (NetworkSetupPipe.ClientProcessId(pipe) != process.Id || process.HasExited)
-                throw new UnauthorizedAccessException("Unexpected network setup process.");
-            await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupRequest(NetworkSetupWire.Version, nonce, operation),
-                NetworkSetupWireJsonContext.Default.NetworkSetupRequest, timeout.Token).ConfigureAwait(false);
-            await ExpectAsync(pipe, "ready", timeout.Token).ConfigureAwait(false);
-            // Dropping this pipe on cancellation or failed health verification makes setup roll back.
-            await verify(timeout.Token).ConfigureAwait(false);
-            timeout.Token.ThrowIfCancellationRequested();
-            await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupCommit(NetworkSetupWire.Version, true),
-                NetworkSetupWireJsonContext.Default.NetworkSetupCommit, timeout.Token).ConfigureAwait(false);
-            await ExpectAsync(pipe, "complete", timeout.Token).ConfigureAwait(false);
-            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
-            if (process.ExitCode != 0) throw new InvalidOperationException("Network setup failed.");
+            using var package = await OpenPackageAsync(root, timeout.Token).ConfigureAwait(false);
+            process = await SetupHelperLaunch.StartAsync(CreateStartInfo(package.HelperStream.Name, root, pipeName, nonce),
+                "Network setup did not start.", timeout.Token).ConfigureAwait(false);
+            await ConnectAndVerifyAsync(pipe, process, nonce, operation, verify, timeout.Token).ConfigureAwait(false);
+            await CompleteAsync(pipe, process, timeout.Token).ConfigureAwait(false);
             Trace.TraceInformation("Network.SetupComplete operation=" + operation);
-            if (operation == "install")
-                try
-                {
-                    LogDirectories.ValidateAppPath();
-                    LogDirectories.ValidateServicePath();
-                }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-                                                      or SecurityException)
-                {
-                    Trace.TraceWarning("Logging.SharedProvisionUnavailable: {0}", exception);
-                }
+            if (operation == "install") ValidateLoggingDirectories();
         }
         catch
         {
@@ -120,28 +88,113 @@ internal sealed class NetworkSetupBroker
         }
         finally
         {
-            if (waitForHelper && process is not null && !process.HasExited)
-            {
-                using var exitTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-                try
-                {
-                    await process.WaitForExitAsync(exitTimeout.Token).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
-                }
-            }
-
-            process?.Dispose();
-            // Only this generated directory is removed; never accept a helper-supplied cleanup path.
-            try
-            {
-                if (Directory.Exists(root)) Directory.Delete(root, true);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-            }
+            await CleanupAsync(process, root, waitForHelper).ConfigureAwait(false);
         }
+    }
+
+    private static void ValidateRequest(string operation)
+    {
+        EnsureBundleAvailable();
+        EnsureValidOperation(operation);
+    }
+
+    private static void EnsureBundleAvailable()
+    {
+        if (!IsAvailable) throw new InvalidOperationException("Signed network setup is unavailable.");
+    }
+
+    private static void EnsureValidOperation(string operation)
+    {
+        // Developer contract errors are not display labels; the UI translates operation failures separately.
+        // ReSharper disable once LocalizableElement
+        if (!Operations.Contains(operation))
+            throw new ArgumentException("Invalid setup operation.", nameof(operation));
+    }
+
+    private static async Task<NetworkSetupPackage> OpenPackageAsync(string root, CancellationToken token)
+    {
+        await Task.Run(() => Extract(root, token), token).ConfigureAwait(false);
+        var version = typeof(NetworkSetupBroker).Assembly.GetName().Version!.ToString(3);
+        return await Task.Run(() => NetworkSetupPackage.Open(root, version), token).ConfigureAwait(false);
+    }
+
+    private static ProcessStartInfo CreateStartInfo(string helperPath, string root, string pipeName, string nonce) => new(helperPath)
+    {
+        UseShellExecute = true,
+        Verb = "runas",
+        WindowStyle = ProcessWindowStyle.Hidden,
+        Arguments = $"--pipe {pipeName} --token {nonce}",
+        WorkingDirectory = root
+    };
+
+    private static async Task ConnectAndVerifyAsync(System.IO.Pipes.NamedPipeServerStream pipe, Process process, string nonce, string operation,
+        Func<CancellationToken, Task> verify, CancellationToken token)
+    {
+        // Hold the process handle across the exchange so a reused PID cannot authenticate a replacement.
+        _ = process.Handle;
+        await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
+        if (NetworkSetupPipe.ClientProcessId(pipe) != process.Id || process.HasExited)
+            throw new UnauthorizedAccessException("Unexpected network setup process.");
+        await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupRequest(NetworkSetupWire.Version, nonce, operation),
+            NetworkSetupWireJsonContext.Default.NetworkSetupRequest, token).ConfigureAwait(false);
+        await ExpectAsync(pipe, "ready", token).ConfigureAwait(false);
+        // Dropping this pipe on cancellation or failed health verification makes setup roll back.
+        await verify(token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+    }
+
+    private static async Task CompleteAsync(Stream pipe, Process process, CancellationToken token)
+    {
+        await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupCommit(NetworkSetupWire.Version, true),
+            NetworkSetupWireJsonContext.Default.NetworkSetupCommit, token).ConfigureAwait(false);
+        await ExpectAsync(pipe, "complete", token).ConfigureAwait(false);
+        await process.WaitForExitAsync(token).ConfigureAwait(false);
+        if (process.ExitCode != 0) throw new InvalidOperationException("Network setup failed.");
+    }
+
+    private static void ValidateLoggingDirectories()
+    {
+        try
+        {
+            LogDirectories.ValidateAppPath();
+            LogDirectories.ValidateServicePath();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            Trace.TraceWarning("Logging.SharedProvisionUnavailable: {0}", exception);
+        }
+    }
+
+    private static Task CleanupAsync(Process? process, string root, bool waitForHelper)
+    {
+        if (ShouldWaitForHelper(process, waitForHelper)) return CleanupAfterWaitingAsync(process!, root);
+        process?.Dispose();
+        Cleanup(root);
+        return Task.CompletedTask;
+    }
+
+    private static bool ShouldWaitForHelper(Process? process, bool waitForHelper) =>
+        waitForHelper && process is not null && !process.HasExited;
+
+    private static async Task CleanupAfterWaitingAsync(Process process, string root)
+    {
+        await WaitForHelperAsync(process).ConfigureAwait(false);
+        process.Dispose();
+        Cleanup(root);
+    }
+
+    private static async Task WaitForHelperAsync(Process process)
+    {
+        using var exitTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        try { await process.WaitForExitAsync(exitTimeout.Token).ConfigureAwait(false); }
+        catch (OperationCanceledException) { }
+    }
+
+    private static void Cleanup(string root)
+    {
+        // Only this generated directory is removed; never accept a helper-supplied cleanup path.
+        try { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
     internal static async Task ExpectAsync(Stream pipe, string phase, CancellationToken token)
@@ -161,11 +214,7 @@ internal sealed class NetworkSetupBroker
             throw new InvalidDataException("Unexpected network setup response.");
     }
 
-    private static bool IsFailurePhase(string? phase)
-    {
-        return phase is "prepare" or "archive" or "helper" or "policy" or "protect" or "inventory" or "verify" or "stop"
-            or "swap" or "service" or "registration" or "unknown";
-    }
+    private static bool IsFailurePhase(string? phase) => phase is not null && FailurePhases.Contains(phase);
 
     private static void Extract(string root, CancellationToken token)
     {
