@@ -9,6 +9,7 @@ using WinMon.Diagnostics;
 using WinMon.DiskSpeed;
 using WinMon.MemorySpeedTest;
 using WinMon.Monitoring;
+using WinMon.PerformanceTests;
 using WinMon.Preferences;
 using WinMon.Shortcuts;
 using WinMon.SpeedTest;
@@ -141,9 +142,10 @@ public partial class App
             base.OnStartup(e);
             var smokePreferences = new MonitorPreferences { Theme = "Dark" };
             ApplicationTheme.Apply(smokePreferences);
-            var stress = new StressTestWindow(smokePreferences);
-            MainWindow = stress;
-            stress.Show();
+            var stress = new StressTestView(smokePreferences);
+            var host = new PerformanceTestsWindow(smokePreferences, PerformanceTestKind.Stress, stress);
+            MainWindow = host;
+            host.Show();
             var output = Path.GetFullPath(stressOutput);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
             try
@@ -170,13 +172,13 @@ public partial class App
                 switch (e.Args[0])
                 {
                     case "--memory-speed-smoke-output":
-                        await MemorySpeedTestWindow.RunSmokeAsync(output);
+                        await MemorySpeedTestView.RunSmokeAsync(output);
                         break;
                     case "--disk-speed-smoke-output":
-                        await DiskSpeedTestWindow.RunSmokeAsync(output);
+                        await DiskSpeedTestView.RunSmokeAsync(output);
                         break;
                     default:
-                        await SpeedTestWindow.RunSmokeAsync(output);
+                        await SpeedTestView.RunSmokeAsync(output);
                         break;
                 }
                 Shutdown();
@@ -195,84 +197,44 @@ public partial class App
         var preferences = await preferenceStore.LoadAsync();
         Trace.TraceInformation("Startup.PreferencesLoaded elapsedMs={0}", _startupTime.ElapsedMilliseconds);
         AppLanguages.Apply(preferences.Language);
-        if (e.Args is ["--stress-test"])
+        if (e.Args is [PerformanceTestsWindow.Argument or "--stress-test" or "--memory-speed-test"
+            or "--disk-speed-test" or "--network-speed-test"])
         {
+            PerformanceTestKind? initial = e.Args[0] switch
+            {
+                "--stress-test" => PerformanceTestKind.Stress,
+                "--memory-speed-test" => PerformanceTestKind.Memory,
+                "--disk-speed-test" => PerformanceTestKind.Disk,
+                "--network-speed-test" => PerformanceTestKind.Network,
+                _ => null
+            };
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            _instance = new Mutex(true, @"Local\WinMon.StressTest", out _ownsInstance);
+            _instance = new Mutex(true, PerformanceTestsWindow.InstanceMutex, out _ownsInstance);
             if (!_ownsInstance)
             {
-                await Task.Run(() => InstanceActivation.SignalRunningInstance(StressTestWindow.ActivationEvent));
+                await Task.Run(() => InstanceActivation.SignalRunningInstance(PerformanceTestsWindow.ActivationEvent(initial)));
                 Shutdown();
                 return;
             }
 
             base.OnStartup(e);
             ApplicationTheme.Apply(preferences);
-            var stress = new StressTestWindow(preferences);
-            MainWindow = stress;
-            _activation = InstanceActivation.Listen(() => stress.Dispatcher.BeginInvoke(stress.Restore),
-                StressTestWindow.ActivationEvent);
-            stress.Closed += (_, _) => Shutdown();
-            stress.Show();
-            return;
-        }
-
-        if (e.Args is [SpeedTestWindow.Argument or MemorySpeedTestWindow.Argument])
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var memory = e.Args[0] == MemorySpeedTestWindow.Argument;
-            var mutex = memory ? MemorySpeedTestWindow.InstanceMutex : SpeedTestWindow.InstanceMutex;
-            var activation = memory ? MemorySpeedTestWindow.ActivationEvent : SpeedTestWindow.ActivationEvent;
-            _instance = new Mutex(true, mutex, out _ownsInstance);
-            if (!_ownsInstance)
+            var host = new PerformanceTestsWindow(preferences, initial ?? PerformanceTestKind.Stress);
+            MainWindow = host;
+            var listeners = new List<IDisposable>
             {
-                await Task.Run(() => InstanceActivation.SignalRunningInstance(activation));
+                InstanceActivation.Listen(() => Dispatcher.BeginInvoke(() => host.Restore(null)),
+                    PerformanceTestsWindow.ActivationEvent(null))
+            };
+            foreach (var kind in Enum.GetValues<PerformanceTestKind>())
+                listeners.Add(InstanceActivation.Listen(() => Dispatcher.BeginInvoke(() => host.Restore(kind)),
+                    PerformanceTestsWindow.ActivationEvent(kind)));
+            host.Closed += (_, _) =>
+            {
+                foreach (var listener in listeners) listener.Dispose();
                 Shutdown();
-                return;
-            }
-
-            base.OnStartup(e);
-            ApplicationTheme.Apply(preferences);
-            Window speedTest;
-            Action restore;
-            if (memory)
-            {
-                var window = new MemorySpeedTestWindow(preferences);
-                speedTest = window;
-                restore = window.Restore;
-            }
-            else
-            {
-                var window = new SpeedTestWindow(preferences);
-                speedTest = window;
-                restore = window.Restore;
-            }
-            MainWindow = speedTest;
-            _activation = InstanceActivation.Listen(() => Dispatcher.BeginInvoke(restore), activation);
-            speedTest.Closed += (_, _) => Shutdown();
-            speedTest.Show();
-            return;
-        }
-
-        if (e.Args is [DiskSpeedTestWindow.Argument])
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            _instance = new Mutex(true, DiskSpeedTestWindow.InstanceMutex, out _ownsInstance);
-            if (!_ownsInstance)
-            {
-                await Task.Run(() => InstanceActivation.SignalRunningInstance(DiskSpeedTestWindow.ActivationEvent));
-                Shutdown();
-                return;
-            }
-
-            base.OnStartup(e);
-            ApplicationTheme.Apply(preferences);
-            var diskSpeedTest = new DiskSpeedTestWindow(preferences);
-            MainWindow = diskSpeedTest;
-            _activation = InstanceActivation.Listen(() => diskSpeedTest.Dispatcher.BeginInvoke(diskSpeedTest.Restore),
-                DiskSpeedTestWindow.ActivationEvent);
-            diskSpeedTest.Closed += (_, _) => Shutdown();
-            diskSpeedTest.Show();
+            };
+            host.Show();
             return;
         }
 

@@ -1,0 +1,26 @@
+<UserControl x:Class="WinMon.PerformanceTests.PerformanceTestFooter" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:WinMon.Controls"
+             xmlns:r="clr-namespace:WinMon.Resources">
+    <Grid Margin="20,10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+            <TextBlock x:Name="RunHeading" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed" />
+            <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
+                       AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="CopyButton" Padding="12,5" IsEnabled="False"
+                    controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Copy}"
+                    Content="{Binding [CopyResult], Source={x:Static r:Strings.Text}}" />
+            <Button x:Name="RunButton" controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Start}" Margin="8,0,0,0" Padding="16,5" MinWidth="104"
+                    AutomationProperties.Name="{Binding Text, ElementName=RunLabel}">
+                <TextBlock x:Name="RunLabel" Foreground="{Binding Foreground, ElementName=RunButton}" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

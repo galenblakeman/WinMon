@@ -2629,4 +2629,12 @@ Restoring throttling also failed: {1}</value></data>
   <data name="PaletteExportTooLarge" xml:space="preserve"><value>The export exceeds 1 MiB. Export individual palettes.</value></data>
   <data name="PaletteFileError" xml:space="preserve"><value>{0}&#xA;&#xA;{1}</value></data>
   <data name="PaletteFileAccess" xml:space="preserve"><value>WinMon could not access this file. Check the location and permissions.</value></data>
+  <data name="PerformanceTestsTitle" xml:space="preserve"><value>Performance Tests</value></data>
+  <data name="PerformanceTestsMenu" xml:space="preserve"><value>Performance Tests…</value></data>
+  <data name="PerformanceTestsStress" xml:space="preserve"><value>CPU/GPU Stress Test</value></data>
+  <data name="PerformanceTestsRunning" xml:space="preserve"><value>Running</value></data>
+  <data name="PerformanceTestsActive" xml:space="preserve"><value>{0} is running</value></data>
+  <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>Stop the running test and close Performance Tests?</value></data>
+  <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Stop and close</value></data>
+  <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>Could not open Performance Tests.</value></data>
 </root>

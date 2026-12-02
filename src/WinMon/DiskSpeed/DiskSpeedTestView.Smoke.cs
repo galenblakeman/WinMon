@@ -1,11 +1,13 @@
 using System.Windows;
+using System.Windows.Threading;
 using WinMon.Controls;
 using WinMon.Diagnostics;
+using WinMon.PerformanceTests;
 using WinMon.Preferences;
 
 namespace WinMon.DiskSpeed;
 
-internal partial class DiskSpeedTestWindow
+internal partial class DiskSpeedTestView
 {
     internal static async Task RunSmokeAsync(string output)
     {
@@ -21,13 +23,17 @@ internal partial class DiskSpeedTestWindow
         var attempts = 0;
         var pauseAt = 0;
         TaskCompletionSource? paused = null;
-        var window = new DiskSpeedTestWindow(preferences, Measure);
+        TaskCompletionSource? allowCleanup = null;
+        var window = new DiskSpeedTestView(Measure);
         window.Loaded -= window.OnLoaded;
         var root = Path.GetPathRoot(output)!;
         window.SetDrives([new(root, $"{root} · Windows SSD")]);
         await window._selectionRefresh.WaitAsync(token);
-        Application.Current.MainWindow = window;
-        window.Show();
+        var host = new PerformanceTestsWindow(preferences, PerformanceTestKind.Disk, window);
+        Application.Current.MainWindow = host;
+        var hostClosed = false;
+        host.Closed += (_, _) => hostClosed = true;
+        host.Show();
         try
         {
             if (!window.RunButton.IsEnabled || window.CopyButton.IsEnabled || attempts != 0 ||
@@ -91,12 +97,14 @@ internal partial class DiskSpeedTestWindow
                 window.ChartPass.IsVisible || window.PassLegend.IsVisible || window.Chart.Passes.Count != 0)
                 throw new InvalidOperationException("Stopping before the first pass completes must leave no result.");
 
+            await VerifyCloseDuringRunAsync();
+
             await File.WriteAllTextAsync(Path.Combine(output, "disk-speed-smoke.txt"),
-                "Passed one-, three-, and five-pass runs, shared chart axes and pass highlighting, individual charts, copy text, Stop, and scratch cleanup.", token);
+                "Passed one-, three-, and five-pass runs, shared chart axes and pass highlighting, individual charts, copy text, exclusive runs across pages, Stop, close confirmation, and scratch cleanup.", token);
         }
         finally
         {
-            window.Close();
+            if (!hostClosed) host.Close();
         }
 
         async Task CancelDuringAsync(int pass)
@@ -104,17 +112,76 @@ internal partial class DiskSpeedTestWindow
             attempts = 0;
             pauseAt = pass;
             paused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var cancelled = window.RunAsync();
+            var cancelled = host.RunOrStopAsync(PerformanceTestKind.Disk);
             await paused.Task.WaitAsync(token);
-            if (window._run is not { } running || window.Drives.IsEnabled || window.Sizes.IsEnabled ||
+            if (window._run is null || window.Drives.IsEnabled || window.Sizes.IsEnabled ||
                 window.Passes.IsEnabled || window.ChartPass.IsVisible || window.CopyButton.IsEnabled ||
                 window.RunLabel.Text != Strings.StressStop ||
                 !ReferenceEquals(window.RunButton.Background, window.FindResource("Raised")))
                 throw new InvalidOperationException("The running test must lock setup and offer Stop.");
-            window.Stop(running);
+            host.Restore(PerformanceTestKind.Memory);
+            await host.RunOrStopAsync(PerformanceTestKind.Memory);
+            if (host.PageContent.Content is not MemorySpeedTest.MemorySpeedTestView memory ||
+                !ReferenceEquals(host.FooterContent.Content, window.Footer) ||
+                window.Footer.RunHeading.Visibility != Visibility.Visible ||
+                memory.Footer.Status.Text != Strings.SpeedTestReady || cancelled.IsCompleted)
+                throw new InvalidOperationException("Switching pages must preserve the active Disk run and block Memory from starting.");
+            if (pass == 3)
+            {
+                await CaptureAsync("memory-while-disk-running-light.png");
+                host.Restore(PerformanceTestKind.Disk);
+                await CaptureAsync("disk-running-light.png");
+                host.Restore(PerformanceTestKind.Memory);
+            }
+
+            await host.RunOrStopAsync(PerformanceTestKind.Disk);
             await cancelled.WaitAsync(token);
+            if (!ReferenceEquals(host.FooterContent.Content, memory.Footer))
+                throw new InvalidOperationException("Stopping the Disk run must restore the selected Memory page's actions.");
+            host.Restore(PerformanceTestKind.Disk);
+            await host.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, token);
+            if (!ReferenceEquals(host.PageContent.Content, window))
+                throw new InvalidOperationException("Returning to Disk must reuse the page that owns the result.");
             if (!window.RunButton.IsEnabled || !window.Drives.IsEnabled || !window.Sizes.IsEnabled || !window.Passes.IsEnabled)
                 throw new InvalidOperationException("Stop must return to a runnable state.");
+        }
+
+        async Task VerifyCloseDuringRunAsync()
+        {
+            attempts = 0;
+            pauseAt = 1;
+            paused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            allowCleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var run = host.RunOrStopAsync(PerformanceTestKind.Disk);
+            try
+            {
+                await paused.Task.WaitAsync(token);
+                await ReplyToCloseAsync(false);
+                if (hostClosed || run.IsCompleted || window._run?.IsCancellationRequested != false)
+                    throw new InvalidOperationException("Cancel must keep the test running and the window open.");
+
+                await ReplyToCloseAsync(true);
+                if (hostClosed || run.IsCompleted || window._run?.IsCancellationRequested != true)
+                    throw new InvalidOperationException("Stop and close must cancel the run and wait for cleanup.");
+            }
+            finally
+            {
+                allowCleanup.TrySetResult();
+            }
+            await run.WaitAsync(token);
+            if (!hostClosed)
+                throw new InvalidOperationException("The window must close once the cancelled test finishes cleanup.");
+        }
+
+        async Task ReplyToCloseAsync(bool confirm)
+        {
+            host.Close();
+            await host.Dispatcher.InvokeAsync(() =>
+            {
+                var prompt = Application.Current.Windows.OfType<MessageDialog>().Single(dialog => dialog.Owner == host);
+                prompt.DialogResult = confirm;
+            }, DispatcherPriority.Background, token);
+            await host.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle, token);
         }
 
         void CheckResults(int completed, double medianRead, double medianWrite,
@@ -202,6 +269,7 @@ internal partial class DiskSpeedTestWindow
                 {
                     paused!.TrySetResult();
                     cancellation.WaitHandle.WaitOne();
+                    allowCleanup?.Task.GetAwaiter().GetResult();
                     cancellation.ThrowIfCancellationRequested();
                 }
             }
@@ -243,7 +311,7 @@ internal partial class DiskSpeedTestWindow
             }
         }
 
-        Task CaptureAsync(string file) => WindowDiagnostics.CaptureVisualAsync((FrameworkElement)window.Content,
+        Task CaptureAsync(string file) => WindowDiagnostics.CaptureVisualAsync((FrameworkElement)host.Content,
             Path.Combine(output, file), 1, token);
     }
 

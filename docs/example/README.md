@@ -112,7 +112,7 @@ In Full view, use the [live dashboard](example_individual.png) to compare the cu
 
 ## Check CPU and GPU performance under load
 
-1. Open **Tools → CPU/GPU stress test…**. Leave **CPU + GPU** selected to load both resources, or pick a single workload to measure it on its own. For a GPU workload, select the adapter by model name.
+1. Open **Tools → Performance Tests…** and choose **CPU/GPU Stress Test**. Leave **CPU + GPU** selected to load both resources, or pick a single workload to measure it on its own. For a GPU workload, select the adapter by model name.
 2. Set the duration and enter any temperature limits you want to use. A limit requires a live temperature reading. Choose **Start test** and watch utilization and available temperatures as the load ramps up. CPU-only mode shows a logical-processor grid, and GPU workloads show a live preview.
 3. Review peak utilization, peak temperature where available, and throughput. To compare two runs, use the same workload, adapter, duration, and throughput version.
 
@@ -120,13 +120,13 @@ With a temperature limit enabled, WinMon stops the workload if it reaches the li
 
 ## Compare memory and disk speed
 
-1. Open **Tools → Memory Speed Test…** and select **Start test**. Compare sequential read, write and copy throughput, then check random-access latency.
-2. Open **Tools → Disk Speed Test…**. Choose a drive, file size and number of passes. Use **All passes** to compare the read and write traces or choose a single pass for more detail.
+1. Open **Tools → Performance Tests…**, choose **Memory Speed Test**, and select **Start test**. Compare sequential read, write and copy throughput, then check random-access latency.
+2. Open **Tools → Performance Tests…** and choose **Disk Speed Test**. Select a drive, file size and number of passes. Use **All passes** to compare the read and write traces or choose a single pass for more detail.
 3. If you stop a disk run, you can still copy the results from the passes that finished.
 
 ## Measure your internet connection
 
-1. Open **Tools → Network Speed Test…** and choose **Automatic (M-Lab)** or **Cloudflare**. Read the selected provider’s consent text, then accept it and choose **Start test**.
+1. Open **Tools → Performance Tests…**, select **Network Speed Test**, and choose **Automatic (M-Lab)** or **Cloudflare**. Read the selected provider’s consent text, then accept it and choose **Start test**.
 2. Watch the download and upload on their own Mbps axes. M-Lab uses a fixed ten-second chart. Cloudflare plots one point per HTTPS request and extends the chart when a request takes longer.
 3. Compare the final download and upload rates and the transferred data total. M-Lab reports TCP latency, while Cloudflare reports HTTP latency.
 

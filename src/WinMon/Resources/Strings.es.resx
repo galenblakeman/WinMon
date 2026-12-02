@@ -2604,4 +2604,12 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="PaletteExportTooLarge" xml:space="preserve"><value>La exportación supera 1 MiB. Exporta las paletas por separado.</value></data>
   <data name="PaletteFileError" xml:space="preserve"><value>{0}&#xA;&#xA;{1}</value></data>
   <data name="PaletteFileAccess" xml:space="preserve"><value>WinMon no pudo acceder al archivo. Comprueba la ubicación y los permisos.</value></data>
+  <data name="PerformanceTestsTitle" xml:space="preserve"><value>Pruebas de rendimiento</value></data>
+  <data name="PerformanceTestsMenu" xml:space="preserve"><value>Pruebas de rendimiento…</value></data>
+  <data name="PerformanceTestsStress" xml:space="preserve"><value>Prueba de estrés de CPU y GPU</value></data>
+  <data name="PerformanceTestsRunning" xml:space="preserve"><value>En ejecución</value></data>
+  <data name="PerformanceTestsActive" xml:space="preserve"><value>{0} en ejecución</value></data>
+  <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>¿Detener la prueba activa y cerrar Pruebas de rendimiento?</value></data>
+  <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Detener y cerrar</value></data>
+  <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>No se pudieron abrir las pruebas de rendimiento.</value></data>
 </root>

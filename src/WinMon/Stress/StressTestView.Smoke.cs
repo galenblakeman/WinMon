@@ -6,7 +6,7 @@ using WinMon.Preferences;
 
 namespace WinMon.Stress;
 
-internal partial class StressTestWindow
+internal partial class StressTestView
 {
     internal async Task RunSmokeAsync(string directory, CancellationToken token)
     {
@@ -200,7 +200,7 @@ internal partial class StressTestWindow
     }
 
     private Task CaptureSmokeAsync(string name, string directory, CancellationToken token) =>
-        WindowDiagnostics.CaptureVisualAsync((FrameworkElement)Content, Path.Combine(directory, name + ".png"), 1, token);
+        WindowDiagnostics.CaptureVisualAsync((FrameworkElement)Window.GetWindow(this).Content, Path.Combine(directory, name + ".png"), 1, token);
 
     private static async Task WaitForAsync(Func<bool> condition, CancellationToken token)
     {

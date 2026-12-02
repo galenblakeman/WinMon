@@ -2592,4 +2592,12 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="PaletteExportTooLarge" xml:space="preserve"><value>Размер экспорта превышает 1 МиБ. Экспортируйте палитры по одной.</value></data>
   <data name="PaletteFileError" xml:space="preserve"><value>{0}&#xA;&#xA;{1}</value></data>
   <data name="PaletteFileAccess" xml:space="preserve"><value>WinMon не удалось получить доступ к файлу. Проверьте расположение и разрешения.</value></data>
+  <data name="PerformanceTestsTitle" xml:space="preserve"><value>Тесты производительности</value></data>
+  <data name="PerformanceTestsMenu" xml:space="preserve"><value>Тесты производительности…</value></data>
+  <data name="PerformanceTestsStress" xml:space="preserve"><value>Стресс-тест ЦП и ГП</value></data>
+  <data name="PerformanceTestsRunning" xml:space="preserve"><value>Выполняется</value></data>
+  <data name="PerformanceTestsActive" xml:space="preserve"><value>Выполняется тест «{0}»</value></data>
+  <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>Остановить текущий тест и закрыть окно тестов производительности?</value></data>
+  <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Остановить и закрыть</value></data>
+  <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>Не удалось открыть тесты производительности.</value></data>
 </root>

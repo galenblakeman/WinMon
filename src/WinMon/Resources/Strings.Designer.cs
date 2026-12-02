@@ -1102,6 +1102,14 @@ public static partial class Strings
     public static string PerformanceLogStarting => Get(nameof(PerformanceLogStarting));
     public static string PerformanceLogStopping => Get(nameof(PerformanceLogStopping));
     public static string PerformanceLogUnavailable => Get(nameof(PerformanceLogUnavailable));
+    public static string PerformanceTestsActive => Get(nameof(PerformanceTestsActive));
+    public static string PerformanceTestsCloseRunning => Get(nameof(PerformanceTestsCloseRunning));
+    public static string PerformanceTestsLaunchFailed => Get(nameof(PerformanceTestsLaunchFailed));
+    public static string PerformanceTestsMenu => Get(nameof(PerformanceTestsMenu));
+    public static string PerformanceTestsRunning => Get(nameof(PerformanceTestsRunning));
+    public static string PerformanceTestsStopAndClose => Get(nameof(PerformanceTestsStopAndClose));
+    public static string PerformanceTestsStress => Get(nameof(PerformanceTestsStress));
+    public static string PerformanceTestsTitle => Get(nameof(PerformanceTestsTitle));
     public static string PhysicalCoreCountUnavailable => Get(nameof(PhysicalCoreCountUnavailable));
     public static string PhysicalCores => Get(nameof(PhysicalCores));
     public static string PhysicalCoresInThisSocketLogicalProcessorsInThisSocket => Get(nameof(PhysicalCoresInThisSocketLogicalProcessorsInThisSocket));

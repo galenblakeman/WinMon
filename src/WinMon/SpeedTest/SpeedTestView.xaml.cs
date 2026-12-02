@@ -10,68 +10,45 @@ using System.Windows.Controls;
 using System.Windows.Navigation;
 using Microsoft.Win32;
 using WinMon.Controls;
-using WinMon.Preferences;
+using WinMon.PerformanceTests;
 
 namespace WinMon.SpeedTest;
 
 internal enum SpeedTestProvider { MLab, Cloudflare }
 
-internal partial class SpeedTestWindow
+internal partial class SpeedTestView : PerformanceTestPage
 {
-    internal const string Argument = "--network-speed-test";
-    internal const string InstanceMutex = @"Local\WinMon.NetworkSpeedTest";
-    internal const string ActivationEvent = @"Local\WinMon.NetworkSpeedTest.Show";
-
     private const string Missing = "—";
-    private readonly MonitorPreferences _preferences;
     private readonly Func<SpeedTestProvider, IProgress<SpeedTestUpdate>, CancellationToken, Task<SpeedTestResult>> _measure;
     private readonly List<SpeedTestPoint> _points = [];
     private CancellationTokenSource? _run;
     private string? _resultText;
     private bool _closed;
 
-    internal SpeedTestWindow(MonitorPreferences preferences,
+    internal SpeedTestView(
         Func<SpeedTestProvider, IProgress<SpeedTestUpdate>, CancellationToken, Task<SpeedTestResult>>? measure = null)
     {
-        _preferences = preferences;
         _measure = measure ?? ((provider, progress, token) => provider == SpeedTestProvider.Cloudflare
             ? CloudflareSpeedTestClient.RunAsync(progress, token)
             : Ndt7Client.RunAsync(progress, token));
         InitializeComponent();
+        EnableCopy(OnCopy);
         Chart.Points = _points;
+        RunButton.IsEnabled = false;
         Provider.SelectedIndex = 0;
-        WindowTheme.Attach(this);
-        SystemEvents.UserPreferenceChanged += OnThemeChanged;
     }
 
-    internal void Restore()
-    {
-        if (_closed) return;
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Activate();
-    }
+    internal override void RefreshChart() => Chart.InvalidateVisual();
 
-    protected override void OnClosed(EventArgs e)
+    internal override void ClosePage()
     {
         _closed = true;
-        SystemEvents.UserPreferenceChanged -= OnThemeChanged;
         _run?.Cancel();
-        base.OnClosed(e);
-    }
-
-    private void OnThemeChanged(object sender, UserPreferenceChangedEventArgs e)
-    {
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (_closed) return;
-            ApplicationTheme.Apply(_preferences);
-            Chart.InvalidateVisual();
-        });
     }
 
     private void OnConsentChanged(object sender, RoutedEventArgs e)
     {
-        if (RunButton is not null) RunButton.IsEnabled = Consent.IsChecked == true;
+        RunButton.IsEnabled = Consent.IsChecked == true;
     }
 
     private void OnProviderChanged(object sender, SelectionChangedEventArgs e)
@@ -108,11 +85,11 @@ internal partial class SpeedTestWindow
         catch (Win32Exception ex)
         {
             Trace.TraceWarning("SpeedTest.PolicyOpenFailed: {0}", ex.NativeErrorCode);
-            MessageDialog.ShowNotice(this, Strings.SpeedTestOpenPolicyFailed, Strings.SpeedTestTitle);
+            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.SpeedTestOpenPolicyFailed, Strings.SpeedTestTitle);
         }
     }
 
-    private async void OnRunOrStop(object sender, RoutedEventArgs e)
+    internal override async Task RunOrStopAsync()
     {
         if (_run is { } running)
         {
@@ -255,7 +232,7 @@ internal partial class SpeedTestWindow
         catch (ExternalException ex)
         {
             Trace.TraceWarning("SpeedTest.ClipboardFailed: {0}", ex.ErrorCode);
-            MessageDialog.ShowNotice(this, Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
+            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
         }
     }
 

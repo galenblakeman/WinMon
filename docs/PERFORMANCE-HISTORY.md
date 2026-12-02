@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Shared Performance Tests window (December 2, 2026)
+
+Four alternating Release pairs compared the main dashboard before and after consolidation using the same build command and runtime, with tiered compilation disabled. The median of the per-run median live frame times was 5.18 ms before and 5.41 ms after. Individual medians ranged from 4.54–6.04 ms before and 4.76–6.21 ms after, with two pairs faster and two slower. Median allocation was 526,218 bytes per frame in both builds, and all eight pixel hashes matched. The timing spread leaves the size of any change uncertain. This comparison covers the dashboard with Performance Tests closed. The paired JSON and PNGs are in `artifacts/performance-tests/paired-matched-builds/`.
+
 ## Disk counter query setup (December 1, 2026)
 
 Eight alternating Release process pairs captured eight native frames per batch on .NET 10 x64 with tiered compilation disabled, reversing order for the last four pairs. Warmed batches took 69.01–80.53 ms before extraction and 67.85–103.05 ms afterward, including several slower batches in the first two updated runs; later updated runs were 67.85–90.48 ms. All batches reported zero sampling errors. Live system inventory and allocations varied, so this comparison does not establish a precise effect on frame time or allocation. The harness and baseline build are in `artifacts/coverage/moncore-windows-crap-20261201/frame-capture-bench/`.
