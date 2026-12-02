@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Reflection;
+using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
@@ -7,6 +9,22 @@ namespace MonCore.Windows.Tests;
 [TestFixture]
 public sealed class TemperatureCollectorTests
 {
+    [Test]
+    public void TemperatureCapability_AcceptsEachExistingResourceSignal()
+    {
+        var method = typeof(WindowsResourceSampler).GetMethod("HasTemperatureReading", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var hasReading = method.CreateDelegate<Func<ResourceSample, ResourceSample, bool>>();
+        var empty = new ResourceSample();
+        Assert.That(hasReading(empty, empty), Is.False);
+        Assert.That(hasReading(empty with { CpuTemperature = new(Guid.Empty, "cpu", "CPU", "sensor", "Sensor", 40, "test") }, empty), Is.True);
+        Assert.That(hasReading(empty with { CpuPerformanceLimitPercent = 0 }, empty), Is.True);
+        Assert.That(hasReading(empty with { ThermalZones = [new("zone", 30, false)] }, empty), Is.True);
+        Assert.That(hasReading(empty, empty with { GpuThermals = [new("gpu", "GPU", null, null, null, null, null)] }), Is.True);
+        Assert.That(hasReading(empty with { DiskTemperatureCelsius = 0 }, empty), Is.True);
+        Assert.That(hasReading(empty with { SecondaryDiskTemperatureCelsius = 0 }, empty), Is.True);
+        Assert.That(hasReading(empty, empty with { DiskTemperatureCelsius = 30 }), Is.False);
+    }
+
     [Test]
     public void FailedMemoryCollection_LeavesThermalZonesEmptyAndAllowsRecovery()
     {

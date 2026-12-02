@@ -255,22 +255,33 @@ public sealed class WindowsHistoryEventReader
             provider == "Application Hang" && id == 1002 ? CrashKind.Hang : (CrashKind?)null;
         if (kind is null) return null;
         if (fields.DuplicateNames) return null;
-        var named = fields.Named.Count > 0;
-        var applicationText = named ? fields.Named.GetValueOrDefault("AppName") :
-            kind == CrashKind.Hang && fields.Values.Count == 10 ? fields.Values[0] : null;
-        var versionText = named ? fields.Named.GetValueOrDefault("AppVersion") :
-            kind == CrashKind.Hang && fields.Values.Count == 10 ? fields.Values[1] : null;
+        ReadApplicationFields(fields, kind.Value, out var applicationText, out var versionText);
         if (!TryReadName(applicationText, out var application) || !TryReadVersion(versionText, out var applicationVersion)) return null;
         if (kind == CrashKind.Hang)
         {
             var signature = new CrashSignature(kind.Value, application, applicationVersion);
             return CrashSignatures.IsValid(signature) ? signature : null;
         }
+        return ReadCrashDetails(fields, application, applicationVersion);
+    }
+
+    private static void ReadApplicationFields(EventDataFields fields, CrashKind kind, out string? application,
+        out string? version)
+    {
+        var named = fields.Named.Count > 0;
+        application = named ? fields.Named.GetValueOrDefault("AppName") :
+            kind == CrashKind.Hang && fields.Values.Count == 10 ? fields.Values[0] : null;
+        version = named ? fields.Named.GetValueOrDefault("AppVersion") :
+            kind == CrashKind.Hang && fields.Values.Count == 10 ? fields.Values[1] : null;
+    }
+
+    private static CrashSignature? ReadCrashDetails(EventDataFields fields, string application, string applicationVersion)
+    {
         if (!TryReadName(fields.Named.GetValueOrDefault("ModuleName"), out var module) ||
             !TryReadVersion(fields.Named.GetValueOrDefault("ModuleVersion"), out var moduleVersion) ||
             !TryParseUnsignedHex(fields.Named.GetValueOrDefault("ExceptionCode"), uint.MaxValue, out var exceptionCode) ||
             !TryParseUnsignedHex(fields.Named.GetValueOrDefault("FaultingOffset"), ulong.MaxValue, out var offset)) return null;
-        var crash = new CrashSignature(kind.Value, application, applicationVersion, module, moduleVersion, (uint)exceptionCode, offset);
+        var crash = new CrashSignature(CrashKind.Crash, application, applicationVersion, module, moduleVersion, (uint)exceptionCode, offset);
         return CrashSignatures.IsValid(crash) ? crash : null;
     }
 

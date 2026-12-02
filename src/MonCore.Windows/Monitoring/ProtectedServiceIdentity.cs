@@ -46,27 +46,83 @@ internal static class ProtectedServiceIdentity
         throw new TimeoutException("Privileged WinMon service did not start in time.");
     }
 
-    internal static void Verify(ProtectedServiceEndpoint endpoint, SafePipeHandle pipe)
+    internal static void Verify(ProtectedServiceEndpoint endpoint, SafePipeHandle pipe) =>
+        Verify(endpoint, pipe, NativeVerificationOperations.Instance);
+
+    internal static void Verify(ProtectedServiceEndpoint endpoint, SafePipeHandle pipe, IVerificationOperations operations)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        if (!GetNamedPipeServerProcessId(pipe, out var processId) || processId == 0)
+        if (!operations.GetPipeProcessId(pipe, out var processId) || processId == 0)
             throw new UnauthorizedAccessException("Cannot identify privileged service pipe server.");
-        using var service = Open(endpoint, ServiceQueryStatus | ServiceQueryConfig);
-        if (!ConfigurationMatches(endpoint, QueryConfiguration(service)))
+        using var service = operations.OpenService(endpoint);
+        if (!service.IsTrusted(endpoint))
             throw new UnauthorizedAccessException("Registered service configuration is not trusted.");
-        var status = QueryStatus(service);
-        if (status.CurrentState != ServiceRunning || status.ProcessId != processId)
+        var status = service.Status();
+        if (status.State != ServiceRunning || status.ProcessId != processId)
             throw new UnauthorizedAccessException("Service pipe is not owned by the registered service.");
-        using var process = OpenProcess(ProcessQueryLimitedInformation, false, processId);
-        if (process.IsInvalid)
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Cannot inspect privileged service process.");
-        if (!GetProcessTimes(process, out var created, out var exited, out _, out _) || exited != 0)
+        using var process = operations.OpenProcess(processId);
+        if (!process.Times(out var created, out var exited) || exited != 0)
             throw new UnauthorizedAccessException("Service process is no longer running.");
-        var localSystem = IsLocalSystem(process, endpoint, service);
-        var recheck = QueryStatus(service);
-        if (!localSystem || !GetProcessTimes(process, out var recheckedCreated, out exited, out _, out _) || exited != 0 ||
-            recheckedCreated != created || recheck.CurrentState != ServiceRunning || recheck.ProcessId != processId)
+        var localSystem = process.IsLocalSystem(endpoint, service);
+        var recheck = service.Status();
+        if (!localSystem || !process.Times(out var recheckedCreated, out exited) || exited != 0 ||
+            recheckedCreated != created || recheck.State != ServiceRunning || recheck.ProcessId != processId)
             throw new UnauthorizedAccessException("Service identity changed.");
+    }
+
+    internal interface IVerificationOperations
+    {
+        bool GetPipeProcessId(SafePipeHandle pipe, out uint processId);
+        IVerificationService OpenService(ProtectedServiceEndpoint endpoint);
+        IVerificationProcess OpenProcess(uint processId);
+    }
+
+    internal interface IVerificationService : IDisposable
+    {
+        bool IsTrusted(ProtectedServiceEndpoint endpoint);
+        (uint State, uint ProcessId) Status();
+    }
+
+    internal interface IVerificationProcess : IDisposable
+    {
+        bool Times(out long creation, out long exit);
+        bool IsLocalSystem(ProtectedServiceEndpoint endpoint, IVerificationService service);
+    }
+
+    private sealed class NativeVerificationOperations : IVerificationOperations
+    {
+        internal static readonly NativeVerificationOperations Instance = new();
+        public bool GetPipeProcessId(SafePipeHandle pipe, out uint processId) => GetNamedPipeServerProcessId(pipe, out processId);
+        public IVerificationService OpenService(ProtectedServiceEndpoint endpoint) =>
+            new NativeVerificationService(Open(endpoint, ServiceQueryStatus | ServiceQueryConfig));
+        public IVerificationProcess OpenProcess(uint processId)
+        {
+            var process = ProtectedServiceIdentity.OpenProcess(ProcessQueryLimitedInformation, false, processId);
+            if (!process.IsInvalid) return new NativeVerificationProcess(process);
+            var error = Marshal.GetLastWin32Error();
+            process.Dispose();
+            throw new Win32Exception(error, "Cannot inspect privileged service process.");
+        }
+    }
+
+    private sealed class NativeVerificationService(SafeServiceHandle handle) : IVerificationService
+    {
+        internal SafeServiceHandle Handle => handle;
+        public bool IsTrusted(ProtectedServiceEndpoint endpoint) => ConfigurationMatches(endpoint, QueryConfiguration(handle));
+        public (uint State, uint ProcessId) Status()
+        {
+            var status = QueryStatus(handle);
+            return (status.CurrentState, status.ProcessId);
+        }
+        public void Dispose() => handle.Dispose();
+    }
+
+    private sealed class NativeVerificationProcess(SafeProcessHandle handle) : IVerificationProcess
+    {
+        public bool Times(out long creation, out long exit) => GetProcessTimes(handle, out creation, out exit, out _, out _);
+        public bool IsLocalSystem(ProtectedServiceEndpoint endpoint, IVerificationService service) =>
+            ProtectedServiceIdentity.IsLocalSystem(handle, endpoint, ((NativeVerificationService)service).Handle);
+        public void Dispose() => handle.Dispose();
     }
 
     internal static bool ConfigurationMatches(ProtectedServiceEndpoint endpoint, uint serviceType, string? account,

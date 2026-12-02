@@ -1,5 +1,93 @@
 # WinMon performance history
 
+## Disk counter query setup (December 1, 2026)
+
+Eight alternating Release process pairs captured eight native frames per batch on .NET 10 x64 with tiered compilation disabled, reversing order for the last four pairs. Warmed batches took 69.01–80.53 ms before extraction and 67.85–103.05 ms afterward, including several slower batches in the first two updated runs; later updated runs were 67.85–90.48 ms. All batches reported zero sampling errors. Live system inventory and allocations varied, so this comparison does not establish a precise effect on frame time or allocation. The harness and baseline build are in `artifacts/coverage/moncore-windows-crap-20261201/frame-capture-bench/`.
+
+## Disk inventory matching (December 1, 2026)
+
+Two alternating Release process runs compared disk inventory projection on .NET 10 x64 with tiered compilation disabled. For 30,000 one-disk projections, warmed batches took 29.02–31.35 ms before and 27.01–30.25 ms afterward, with allocations falling from 47,287,696 to 43,447,568 bytes. For 30 projections of 256 disks, batches took 174.90–194.45 ms before and 175.81–180.02 ms afterward, with allocations falling from 37,276,888 to 36,261,080 bytes. These are synthetic row projections, not WMI or physical-disk measurements. The harness and original-source build are in `artifacts/coverage/moncore-windows-crap-20261201/disk-inventory-bench/`.
+
+## GPU counter buffer reuse (December 1, 2026)
+
+The invalid-counter stress harness ran two Release processes after adding controlled counter reads and separating buffer reuse. Warmed batches of 20,000 unavailable readings took 94.60–98.86 ms and allocated 12,000,040–12,000,800 bytes, compared with 93.19–99.60 ms and the same allocation range before this change. This measures the native error path; successful PDH counters and a hardware GPU were not available for a performance comparison. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/gpu-stress-bench/`.
+
+## GPU sample resource attachment (December 1, 2026)
+
+The existing invalid-counter stress harness ran three Release processes after extracting resource attachment, with 20,000 calls per batch and tiered compilation disabled. Warmed batches took 94.21–100.52 ms and allocated 12,000,040–12,000,800 bytes, comparable to the earlier 93.19–99.60 ms and 12,000,040–12,000,800 bytes. It exercises counter failure, not successful hardware collection. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/gpu-stress-bench/`.
+
+## CPU process usage reuse (December 1, 2026)
+
+A Release harness sampled 520 controlled processes 500 times per batch on .NET 10 x64 with tiered compilation disabled. Across three process runs, warmed idle batches took 35.02–38.80 ms before extraction and 35.81–39.19 ms afterward; active batches took 25.65–29.40 ms before and 26.06–30.47 ms afterward. Each warmed idle batch allocated 59,156,064 bytes and each active batch 127,796,064 bytes. These ranges overlap and include run-to-run variation; the harness is in `artifacts/coverage/moncore-windows-crap-20261201/cpu-sampling-bench/`.
+
+## Resource temperature availability (December 1, 2026)
+
+Three Release process runs on .NET 10 x64 with tiered compilation disabled captured eight timed native frames per batch outside the sandbox. Warmed batches took 77.28–91.86 ms before extracting the temperature-availability predicate and 78.24–84.84 ms afterward. All batches reported zero sampling errors. Allocations varied with the live process and service inventory, so these runs do not establish an allocation comparison. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/frame-capture-bench/`.
+
+## Windows frame capture stages (December 1, 2026)
+
+Three Release process runs on .NET 10 x64 with tiered compilation disabled captured eight timed native frames per batch outside the sandbox. Warmed batches took 79.00–105.72 ms before stage extraction and 78.47–86.23 ms afterward. All batches reported zero sampling errors. Allocations varied with the live process and service inventory, so these runs do not establish an allocation comparison. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/frame-capture-bench/`.
+
+## GPU device cache (December 1, 2026)
+
+A Release harness called the already-warm device cache one million times per batch on .NET 10 x64 with tiered compilation disabled. Across four process runs, final warmed batches took 15.93–15.98 ms before the discovery seam and 15.93–16.18 ms afterward. Each warmed batch allocated 40 bytes. This measures cache hits, not adapter discovery or hardware counters. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/gpu-devices-bench/`.
+
+## GPU thermal adapter refresh (December 1, 2026)
+
+A Release harness performed 5,000 resets and refreshes of a controlled two-physical-GPU adapter per batch on .NET 10 x64 with tiered compilation disabled. Across four process runs, final warmed batches took 5.82–5.98 ms before extraction and 5.89–9.49 ms afterward, with three updated runs between 5.89 and 6.00 ms. Each batch returned 10,000 readings and allocated 23,080,040 bytes. The 9.49 ms outlier occurred while focused tests were running. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/gpu-thermal-refresh-bench/`; native driver behavior was not measured.
+
+## NVMe volume discovery (December 1, 2026)
+
+A Release harness discovered local volumes 100 times per batch on .NET 10 x64 with tiered compilation disabled. Across four process runs, final warmed batches took 3.49–3.77 ms before the discovery boundary and 3.54–3.80 ms afterward. Each batch returned 200 volumes and allocated 121,640 bytes after warm-up. The test covers the local machine's volume configuration. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/nvme-discover-bench/`.
+
+## Network service process lookup (December 1, 2026)
+
+Four Release process runs on .NET 10 x64 with tiered compilation disabled queried the running network service 500 times per batch outside the sandbox. Final warmed batches took 62.32–64.47 ms before the test boundary and 62.39–63.16 ms afterward. Each batch returned 500 readable PIDs and allocated 32,040 bytes after warm-up. This measures the running-service path on this machine. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/service-process-bench/`.
+
+## NVMe health query (December 1, 2026)
+
+A Release harness attempted 10,000 reads of an unavailable physical disk per batch on .NET 10 x64 with tiered compilation disabled. Across four process runs, final warmed batches took 5.91–6.22 ms before the query seam and 5.90–6.39 ms afterward. All attempts returned unavailable and each warmed batch allocated 2,800,040 bytes. This measures the failed-open path, not a successful hardware query. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/nvme-read-bench/`.
+
+## Thermal counter array reading (December 1, 2026)
+
+A Release harness called the native thermal array entry point one million times with an unavailable counter per batch on .NET 10 x64 with tiered compilation disabled. Across four process runs, final warmed batches took 2.66–2.73 ms before extraction and 2.29–2.30 ms afterward. Every batch returned an empty list and allocated 40 bytes after warm-up. This measures the unavailable-counter fast path, not a real PDH query or decoded array. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/thermal-counter-bench/`.
+
+## Protected service verification (December 1, 2026)
+
+Four alternating Release process runs on .NET 10 x64 with tiered compilation disabled each rejected 10,000 invalid pipe handles per batch. Warmed batches took 19.14–19.92 ms before the verification seam and 19.02–20.20 ms afterward. Each batch rejected all handles and allocated 2,960,040 bytes. This measures the early native rejection path, not successful installed-service verification. The harness and original-source build are in `artifacts/coverage/moncore-windows-crap-20261201/protected-identity-bench/`.
+
+## NVMe volume sampling (December 1, 2026)
+
+A Release harness sampled an empty volume list one million times per batch on .NET 10 x64 with tiered compilation disabled. Across four process runs, final warmed batches took 10.62–11.02 ms before the per-disk read seam and 10.63–10.99 ms afterward. Each batch returned no readings and allocated 112,000,040 bytes. This measures empty-list overhead, not native NVMe queries. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/nvme-volumes-bench/`.
+
+## Disk temperature polling (December 1, 2026)
+
+A Release harness called the default disk temperature reader one million times with no configured volume per batch on .NET 10 x64 with tiered compilation disabled. Across four process runs, final warmed batches took 18.47–19.23 ms before the injected clock and read starter and 17.80–18.79 ms afterward. Each batch returned one million unavailable readings. Warmed allocation fell from 24,000,040 bytes to 40 bytes per batch after moving task creation out of the polling method. This fixture measures the idle polling path, not a storage query. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/disk-temperature-bench/`.
+
+## GPU stress sampling seam (December 1, 2026)
+
+Four alternating Release process runs on .NET 10 x64 with tiered compilation disabled exercised 20,000 calls per batch with an empty thermal source and an invalid PDH counter. Warmed batches took 93.74–99.23 ms before the seam and 93.19–99.60 ms afterward, with 20,000 unavailable readings in each batch. Allocations ranged from 12,320,040 to 12,320,800 bytes before and from 12,000,040 to 12,000,800 bytes afterward. This fixture measures warm-up and the native counter failure path. It does not measure a working GPU counter. The benchmark and original-source build are in `artifacts/coverage/moncore-windows-crap-20261201/gpu-stress-bench/`.
+
+## Thermal-zone history (December 1, 2026)
+
+A Release harness performed 20,000 updates of eight thermal zones per batch on .NET 10 x64 with tiered compilation disabled. Six alternating original and updated process runs yielded warmed batches of 12.55–13.31 ms and 12.60–13.24 ms respectively. Each batch returned 160,000 readings and allocated 40,000,976 bytes. An inlining hint on the history update preserved the measured path. The harness and original-source build are in `artifacts/coverage/moncore-windows-crap-20261201/thermal-bench/`.
+
+## Crash signature parsing (December 1, 2026)
+
+A Release harness parsed 10,000 alternating Application Error and Application Hang XML records per batch on .NET 10 x64 with tiered compilation disabled. Six alternating original and updated process runs yielded warmed batches of 52.29–54.93 ms and 52.22–54.51 ms respectively. Each batch produced 10,000 signatures and allocated 144,360,760 bytes. The harness and original-source build are in `artifacts/coverage/moncore-windows-crap-20261201/crash-signature-bench/`.
+
+## GPU engine instance parsing (December 1, 2026)
+
+A Release harness parsed 200,000 mixed valid and invalid counter names per batch on .NET 10 x64 with tiered compilation disabled. Across four process runs, the final warmed batch took 15.35–15.58 ms before extraction and 14.63–15.40 ms afterward. Each batch produced 150,000 parsed instances and allocated 38,000,040 bytes. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/gpu-parser-bench/`.
+
+## Process suspension parsing (December 1, 2026)
+
+A Release harness parsed a matching 64-thread process record 200,000 times per batch on .NET 10 x64. Across four process runs, the last warmed batch took 9.66–9.93 ms before extraction and 9.31–9.53 ms afterward. Every batch returned 200,000 matching results. The harness copies the production parser into `artifacts/coverage/moncore-windows-crap-20261201/suspension-bench/`; these timings cover parsing rather than the native system query.
+
+## Sensor validation (December 1, 2026)
+
+A focused Release harness validated two million mixed board, GPU fan, NVMe and invalid GPU power readings per batch on .NET 10 x64. Across four process runs, the last batch took 20.1–34.7 ms before the extraction and 20.0–21.5 ms after it. Each process accepted nine million readings across six batches. Tiered compilation was enabled and earlier batches included warm-up, so these timings characterize this fixture rather than end-to-end sampling. The harness is in `artifacts/coverage/moncore-windows-crap-20261201/sensor-bench/`.
+
 ## Service ownership and process retention (December 1, 2026)
 
 Compared eight alternating Release runs on x64 .NET 10 with tiered compilation disabled. The service workload captures 120 frames with up to 800 processes and 40 services. Its mixed stream includes gaps, missing hosts, and changing lifetimes. The compaction workload uses 1,000 processes with working-set, thread, and handle rankings, activity, and selected processes. Full output fingerprints and managed allocations matched.

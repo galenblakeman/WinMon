@@ -55,20 +55,25 @@ public static class SensorSnapshotValidation
     public static void Validate(SensorSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        if (!Enum.IsDefined(snapshot.Quality) || snapshot.Sequence < 0 || snapshot.UpdatedAt < 0 ||
-            snapshot.Frequency != System.Diagnostics.Stopwatch.Frequency ||
-            snapshot.FailureReason?.Length > 1024 ||
-            snapshot.Quality is SensorServiceQuality.Complete && snapshot.CpuTemperature is null ||
-            snapshot.CpuTemperature is { } reading && !IsValid(reading, snapshot.UpdatedAt) ||
-            snapshot.Fans is { } fans && !ValidFans(fans) ||
-            snapshot.CpuPackagePower is { } power && !IsValid(power, snapshot.UpdatedAt) ||
-            snapshot.Sensors is { } sensors && (sensors.Count > MaximumHardwareSensors ||
-                sensors.Any(sensor => !IsValidHardwareSensor(sensor, snapshot.UpdatedAt))))
+        if (!ValidHeader(snapshot) || !ValidReadings(snapshot))
             throw new InvalidDataException("Sensor service snapshot is invalid.");
         if ((snapshot.CpuTemperature is not null || snapshot.Fans is { Count: > 0 } ||
              snapshot.CpuPackagePower is not null || snapshot.Sensors is { Count: > 0 }) && snapshot.Generation == Guid.Empty)
             throw new InvalidDataException("Sensor service generation is missing.");
     }
+
+    private static bool ValidHeader(SensorSnapshot snapshot) =>
+        Enum.IsDefined(snapshot.Quality) && snapshot.Sequence >= 0 && snapshot.UpdatedAt >= 0 &&
+        snapshot.Frequency == System.Diagnostics.Stopwatch.Frequency &&
+        snapshot.FailureReason?.Length is not > 1024 &&
+        (snapshot.Quality is not SensorServiceQuality.Complete || snapshot.CpuTemperature is not null);
+
+    private static bool ValidReadings(SensorSnapshot snapshot) =>
+        (snapshot.CpuTemperature is not { } reading || IsValid(reading, snapshot.UpdatedAt)) &&
+        (snapshot.Fans is not { } fans || ValidFans(fans)) &&
+        (snapshot.CpuPackagePower is not { } power || IsValid(power, snapshot.UpdatedAt)) &&
+        (snapshot.Sensors is not { } sensors || (sensors.Count <= MaximumHardwareSensors &&
+            sensors.All(sensor => IsValidHardwareSensor(sensor, snapshot.UpdatedAt))));
 
     private static bool IsValid(CpuSensorReading reading, long updatedAt) =>
         Text(reading.HardwareId) && Text(reading.HardwareName) && Text(reading.SensorId) &&
@@ -86,16 +91,24 @@ public static class SensorSnapshotValidation
     public static bool IsValidHardwareSensor(HardwareSensorReading? sensor, long updatedAt) =>
         sensor is { LastReadAt: > 0 } && sensor.LastReadAt <= updatedAt && (sensor.Kind switch
         {
-            HardwareSensorKind.BoardTemperature => sensor.Target is null && Text(sensor.Name) && sensor.Value is >= -40 and <= 150,
-            HardwareSensorKind.BoardVoltage => sensor.Target is null && Text(sensor.Name) && sensor.Value is >= -30 and <= 30,
+            HardwareSensorKind.BoardTemperature => ValidBoardSensor(sensor, -40, 150),
+            HardwareSensorKind.BoardVoltage => ValidBoardSensor(sensor, -30, 30),
             HardwareSensorKind.GpuTemperature => IsGpuSensor(sensor) && sensor.Value is > 0 and <= 150,
-            HardwareSensorKind.GpuPower => IsGpuSensor(sensor) && sensor.Value is > 0 and <= MaximumCpuPackageWatts,
-            HardwareSensorKind.GpuFan => IsGpuSensor(sensor) && sensor.Value is >= 0 and <= 30000 &&
-                (sensor.SensorId is null || Text(sensor.SensorId)),
+            HardwareSensorKind.GpuPower => ValidGpuPower(sensor),
+            HardwareSensorKind.GpuFan => ValidGpuFan(sensor),
             HardwareSensorKind.NvmeEnduranceUsed => IsNvmeSensor(sensor) && sensor.Value is >= 0 and <= 255,
             HardwareSensorKind.NvmeAvailableSpare => IsNvmeSensor(sensor) && sensor.Value is >= 0 and <= 100,
             _ => false
         });
+
+    private static bool ValidBoardSensor(HardwareSensorReading sensor, double minimum, double maximum) =>
+        sensor.Target is null && Text(sensor.Name) && sensor.Value >= minimum && sensor.Value <= maximum;
+
+    private static bool ValidGpuFan(HardwareSensorReading sensor) => IsGpuSensor(sensor) &&
+        sensor.Value is >= 0 and <= 30000 && (sensor.SensorId is null || Text(sensor.SensorId));
+
+    private static bool ValidGpuPower(HardwareSensorReading sensor) => IsGpuSensor(sensor) &&
+        sensor.Value is > 0 and <= MaximumCpuPackageWatts;
 
     private static bool IsVolume(string? value) => value is { Length: 2 } && char.IsAsciiLetter(value[0]) && value[1] == ':';
     private static bool IsGpuSensor(HardwareSensorReading sensor) => Text(sensor.Target) && !IsVolume(sensor.Target) && Text(sensor.Name);

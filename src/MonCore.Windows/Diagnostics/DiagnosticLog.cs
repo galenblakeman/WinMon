@@ -89,11 +89,16 @@ public sealed class DiagnosticLog : TraceListener
             return elevated;
         }
 
-        var log = CreateApp(LogDirectories.AppPath, LogDirectories.LocalPath, LogDirectories.ValidateAppPath);
+        return StartOrdinaryApp(LogDirectories.AppPath, LogDirectories.LocalPath, LogDirectories.ValidateAppPath);
+    }
+
+    internal static DiagnosticLog? StartOrdinaryApp(string shared, string local, Action validateShared)
+    {
+        var log = CreateApp(shared, local, validateShared);
         if (log is null) return null;
         Attach(log);
         AppFolder = log.Folder;
-        if (string.Equals(log.Folder, LogDirectories.LocalPath, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(log.Folder, local, StringComparison.OrdinalIgnoreCase))
             Trace.TraceInformation("Logging.LocalAppDataFallback");
         return log;
     }

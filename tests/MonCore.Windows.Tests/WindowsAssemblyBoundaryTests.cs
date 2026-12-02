@@ -31,4 +31,29 @@ public sealed class WindowsAssemblyBoundaryTests
             Assert.That(source.Capabilities.ProcessMetrics.HasFlag(ProcessMetricCapabilities.Gpu), Is.True);
         });
     }
+
+    [Test, Category("Integration")]
+    public void WindowsFrameSource_CapturesTimedAndUntimedFrames()
+    {
+        using var source = new WindowsFrameSource();
+        var options = new SamplingOptions();
+        var first = source.Capture(options);
+        var performance = default(CollectorPerformanceObservation);
+        var second = ((IPerformanceFrameSource)source).Capture(options, ref performance);
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Full, Is.Not.Null);
+            Assert.That(second.Full, Is.Not.Null);
+            Assert.That(performance.ServiceEnumerationOutcome, Is.AnyOf(CollectorStageOutcome.Available, CollectorStageOutcome.Unavailable));
+            Assert.That(performance.CpuOutcome, Is.AnyOf(CollectorStageOutcome.Available, CollectorStageOutcome.Unavailable));
+            Assert.That(performance.ResourceOutcome, Is.EqualTo(CollectorStageOutcome.Available));
+            Assert.That(performance.ConnectionsOutcome, Is.AnyOf(CollectorStageOutcome.Available, CollectorStageOutcome.Unavailable));
+            Assert.That(performance.ServiceTreeOutcome, Is.EqualTo(CollectorStageOutcome.Available));
+            Assert.That(performance.ServiceEnumerationTicks, Is.GreaterThanOrEqualTo(0));
+            Assert.That(performance.CpuTicks, Is.GreaterThanOrEqualTo(0));
+            Assert.That(performance.ResourceTicks, Is.GreaterThanOrEqualTo(0));
+            Assert.That(performance.ConnectionsTicks, Is.GreaterThanOrEqualTo(0));
+            Assert.That(performance.ServiceTreeTicks, Is.GreaterThanOrEqualTo(0));
+        });
+    }
 }

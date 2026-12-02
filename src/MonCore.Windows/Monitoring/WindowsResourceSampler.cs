@@ -157,12 +157,15 @@ internal sealed class WindowsResourceSampler : IDisposable
         }
 
         var sampled = _gpu.Sample(cpu with { Resources = result }, reset, gpuDeviceId, includeGpuDeviceIdentity);
-        if (result.CpuTemperature is not null || result.CpuPerformanceLimitPercent is not null || result.ThermalZones.Count > 0 ||
-            sampled.Resources.GpuThermals.Count > 0 || result.DiskTemperatureCelsius is not null ||
-            result.SecondaryDiskTemperatureCelsius is not null)
+        if (HasTemperatureReading(result, sampled.Resources))
             Volatile.Write(ref _hasTemperature, true);
         return sampled;
     }
+
+    private static bool HasTemperatureReading(ResourceSample resources, ResourceSample sampledResources) =>
+        resources.CpuTemperature is not null || resources.CpuPerformanceLimitPercent is not null || resources.ThermalZones.Count > 0 ||
+        sampledResources.GpuThermals.Count > 0 || resources.DiskTemperatureCelsius is not null ||
+        resources.SecondaryDiskTemperatureCelsius is not null;
 
     public void Reset()
     {
@@ -214,21 +217,11 @@ internal sealed class WindowsResourceSampler : IDisposable
 
             if (name is null) return ("", null, null, null, null, null, null, null, null);
             var space = _spaceReader.Read(name, Stopwatch.GetTimestamp());
+            var free = space?.Free;
+            var total = space?.Total;
             try
             {
-                if (_query is null)
-                {
-                    Check(Native.PdhOpenQueryW(null, UIntPtr.Zero, out var opened));
-                    _query = opened;
-                    Check(Native.PdhAddEnglishCounterW(_query, $@"\LogicalDisk({name})\% Idle Time", UIntPtr.Zero,
-                        out _idleCounter));
-                    Check(Native.PdhAddEnglishCounterW(_query, $@"\LogicalDisk({name})\Disk Bytes/sec", UIntPtr.Zero,
-                        out _bytesCounter));
-                    _readCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Disk Read Bytes/sec");
-                    _writeCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Disk Write Bytes/sec");
-                    _responseCounter = AddDiskResponseCounter(_query, name);
-                    _queueCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Current Disk Queue Length");
-                }
+                EnsureQuery(name);
 
                 Check(Native.PdhCollectQueryData(_query));
                 var now = Stopwatch.GetTimestamp();
@@ -236,7 +229,7 @@ internal sealed class WindowsResourceSampler : IDisposable
                 var valid = _baseline && interval is > 0 and <= 5;
                 _timestamp = now;
                 _baseline = true;
-                if (!valid) return (name, null, null, null, null, null, null, space?.Free, space?.Total);
+                if (!valid) return (name, null, null, null, null, null, null, free, total);
                 var idle = ReadCounter(_idleCounter);
                 var bytes = ReadCounter(_bytesCounter);
                 var read = ReadCounter(_readCounter);
@@ -246,16 +239,32 @@ internal sealed class WindowsResourceSampler : IDisposable
                 // Reconnects need a fresh query and two observations, never a stale delta.
                 if (idle is not null && bytes is not null)
                     return (name, Math.Clamp(100 - idle.Value, 0, 100), bytes, read, write, response, queue,
-                        space?.Free, space?.Total);
+                        free, total);
                 ResetQuery();
-                return (name, null, null, null, null, null, null, space?.Free, space?.Total);
+                return (name, null, null, null, null, null, null, free, total);
             }
             catch (Win32Exception ex)
             {
                 Trace.TraceWarning("Disk {0} counters unavailable: {1}", name, ex.Message);
                 ResetQuery();
-                return (name, null, null, null, null, null, null, space?.Free, space?.Total);
+                return (name, null, null, null, null, null, null, free, total);
             }
+        }
+
+        [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_query))]
+        private void EnsureQuery(string name)
+        {
+            if (_query is not null) return;
+            Check(Native.PdhOpenQueryW(null, UIntPtr.Zero, out var opened));
+            _query = opened;
+            Check(Native.PdhAddEnglishCounterW(_query, $@"\LogicalDisk({name})\% Idle Time", UIntPtr.Zero,
+                out _idleCounter));
+            Check(Native.PdhAddEnglishCounterW(_query, $@"\LogicalDisk({name})\Disk Bytes/sec", UIntPtr.Zero,
+                out _bytesCounter));
+            _readCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Disk Read Bytes/sec");
+            _writeCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Disk Write Bytes/sec");
+            _responseCounter = AddDiskResponseCounter(_query, name);
+            _queueCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Current Disk Queue Length");
         }
 
         public void Reset()

@@ -127,17 +127,37 @@ public static class WindowsHardwareInventory
             disk = UniqueDiskMatch(disks?.Where(d => d.Number("Number") == number));
         var id = disk?.Text("UniqueId");
         // An ID can only come from a row matched in disks.
-        var medium = disksIncomplete || media is TruncatedHardwareRows ||
-            string.IsNullOrWhiteSpace(id) || disk!.Number("UniqueIdFormat") is null ? null :
-            UniqueDiskMatch(media?.Where(m => string.Equals(m.Text("UniqueId"), id, StringComparison.OrdinalIgnoreCase) &&
-                m.Number("UniqueIdFormat") == disk.Number("UniqueIdFormat")));
-        var unique = !disksIncomplete && id is not null &&
-            disks!.Count(d => string.Equals(d.Text("UniqueId"), id, StringComparison.OrdinalIgnoreCase)) == 1;
-        var letters = number is null || partitions is null ? null : partitions.Where(p => p.Number("DiskNumber") == number)
-            .Select(p => Letter(p.Text("DriveLetter"))).Where(x => x is not null).Cast<string>().Distinct().Order().ToArray();
+        var (medium, unique) = MatchDiskMedia(disks, media, disk, id, disksIncomplete);
+        var letters = DiskLetters(partitions, number);
         return new HardwareDisk(number, Text(drive,"Model"), Text(drive,"Manufacturer"), drive.Number("Size"),
             medium is not null && unique ? medium.Number("MediaType") : null, disk?.Number("BusType"), disk?.Number("HealthStatus"), letters);
     }
+
+    private static (HardwareRow? Medium, bool Unique) MatchDiskMedia(IReadOnlyList<HardwareRow>? disks,
+        IReadOnlyList<HardwareRow>? media, HardwareRow? disk, string? id, bool disksIncomplete)
+    {
+        HardwareRow? medium = null;
+        var mediaMatches = 0;
+        if (!disksIncomplete && media is not TruncatedHardwareRows && !string.IsNullOrWhiteSpace(id) &&
+            disk!.Number("UniqueIdFormat") is not null && media is not null)
+        {
+            foreach (var item in media)
+                if (string.Equals(item.Text("UniqueId"), id, StringComparison.OrdinalIgnoreCase) &&
+                    item.Number("UniqueIdFormat") == disk.Number("UniqueIdFormat"))
+                { medium = item; mediaMatches++; }
+        }
+        if (mediaMatches != 1) medium = null;
+        var diskMatches = 0;
+        if (!disksIncomplete && id is not null)
+            foreach (var item in disks!)
+                if (string.Equals(item.Text("UniqueId"), id, StringComparison.OrdinalIgnoreCase)) diskMatches++;
+        var unique = diskMatches == 1;
+        return (medium, unique);
+    }
+
+    private static string[]? DiskLetters(IReadOnlyList<HardwareRow>? partitions, ulong? number) =>
+        number is null || partitions is null ? null : partitions.Where(p => p.Number("DiskNumber") == number)
+            .Select(p => Letter(p.Text("DriveLetter"))).Where(x => x is not null).Cast<string>().Distinct().Order().ToArray();
 
     private static HardwareRow? UniqueDiskMatch(IEnumerable<HardwareRow>? rows)
     {

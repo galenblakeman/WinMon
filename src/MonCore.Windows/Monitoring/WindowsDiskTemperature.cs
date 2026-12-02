@@ -10,11 +10,20 @@ internal sealed class WindowsDiskTemperature
 {
     private static readonly long Interval = 15 * Stopwatch.Frequency;
     private static readonly long MaximumAge = 30 * Stopwatch.Frequency;
+    private readonly Func<long> _timestamp;
+    private readonly Func<string, Task<(double? Celsius, long ReadAt)>> _startRead;
     private string? _volume;
     private Task<(double? Celsius, long ReadAt)>? _pending;
     private long _nextRead;
     private (double? Celsius, long ReadAt) _last;
     private bool _discardPending;
+
+    internal WindowsDiskTemperature(Func<long>? timestamp = null,
+        Func<string, Task<(double? Celsius, long ReadAt)>>? startRead = null)
+    {
+        _timestamp = timestamp ?? Stopwatch.GetTimestamp;
+        _startRead = startRead ?? StartRead;
+    }
 
     internal double? Read(string? volume)
     {
@@ -24,7 +33,7 @@ internal sealed class WindowsDiskTemperature
             _volume = volume;
         }
 
-        var now = Stopwatch.GetTimestamp();
+        var now = _timestamp();
         if (_pending is { IsCompleted: true } finished)
         {
             if (finished.IsCompletedSuccessfully && !_discardPending) _last = finished.Result;
@@ -37,11 +46,14 @@ internal sealed class WindowsDiskTemperature
             volume is { Length: 2 } && char.IsAsciiLetter(volume[0]) && volume[1] == ':')
         {
             _nextRead = now + Interval;
-            _pending = Task.Run(() => (Query(volume), Stopwatch.GetTimestamp()));
+            _pending = _startRead(volume);
         }
 
         return now - _last.ReadAt <= MaximumAge ? _last.Celsius : null;
     }
+
+    private static Task<(double? Celsius, long ReadAt)> StartRead(string volume) =>
+        Task.Run(() => (Query(volume), Stopwatch.GetTimestamp()));
 
     internal void Reset()
     {

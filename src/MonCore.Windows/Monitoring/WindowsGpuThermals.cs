@@ -67,25 +67,30 @@ internal sealed class WindowsGpuThermals(WindowsGpuThermals.IApi? api = null, Fu
             {
                 var info = Marshal.PtrToStructure<Info>(IntPtr.Add(adapters.Items, checked((int)i * stride)));
                 if (info.Handle == 0) continue;
-                var retained = false;
-                try
-                {
-                    var count = Query<uint>(info.Handle, PhysicalCount) ?? 1;
-                    if (count is 0 or > 32) continue;
-                    var name = ReadAdapterName(info.Handle);
-                    for (uint physical = 0; physical < count; physical++)
-                    {
-                        var caps = Query<Caps>(info.Handle, PerfCaps, physical);
-                        var id = $"0x{info.LuidHigh:X8}_0x{info.LuidLow:X8}/{physical}".ToLowerInvariant();
-                        _adapters.Add(new Adapter(info.Handle, physical, id, name ?? id, caps?.MaxFan,
-                            Temperature(caps?.Warning ?? 0), Temperature(caps?.Maximum ?? 0)));
-                    }
-                    retained = true;
-                }
-                finally { if (!retained) Close(info.Handle); }
+                AddAdapter(info);
             }
         }
         finally { Marshal.FreeHGlobal(adapters.Items); }
+    }
+
+    private void AddAdapter(Info info)
+    {
+        var retained = false;
+        try
+        {
+            var count = Query<uint>(info.Handle, PhysicalCount) ?? 1;
+            if (count is 0 or > 32) return;
+            var name = ReadAdapterName(info.Handle);
+            for (uint physical = 0; physical < count; physical++)
+            {
+                var caps = Query<Caps>(info.Handle, PerfCaps, physical);
+                var id = $"0x{info.LuidHigh:X8}_0x{info.LuidLow:X8}/{physical}".ToLowerInvariant();
+                _adapters.Add(new Adapter(info.Handle, physical, id, name ?? id, caps?.MaxFan,
+                    Temperature(caps?.Warning ?? 0), Temperature(caps?.Maximum ?? 0)));
+            }
+            retained = true;
+        }
+        finally { if (!retained) Close(info.Handle); }
     }
 
     public void Reset() { DisposeAdapters(); _refreshAt = 0; HasTemperature = false; }

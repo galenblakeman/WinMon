@@ -214,10 +214,7 @@ public sealed class WindowsCpuSampler : IDisposable
             var io = ResourceRates.PerSecond(priorCpuTicks.ReadBytes, process.ReadBytes, elapsedSeconds) +
                      ResourceRates.PerSecond(priorCpuTicks.WriteBytes, process.WriteBytes, elapsedSeconds);
             var idle = cpu == 0 && io == 0;
-            var usage = idle && previousSlot < _idleUsages.Length && _idleUsages[previousSlot] is { } previous &&
-                        SameProcessDetails(previous, process) &&
-                        (previous.AppName, previous.ProductName, previous.Publisher, previous.FileVersion,
-                            previous.ProductVersion) == appNames
+            var usage = idle && ReusableIdleUsage(previousSlot, process, appNames) is { } previous
                 ? previous
                 : new ProcessUsage(process.ProcessId, process.CreationTicks, process.Name, cpu, process.WorkingSetBytes, io)
                 {
@@ -251,6 +248,16 @@ public sealed class WindowsCpuSampler : IDisposable
         previous.ThreadCount == current.ThreadCount && previous.HandleCount == current.HandleCount &&
         previous.ImagePath == (current.ImagePath ?? "") && previous.HasAppWindow == current.HasAppWindow &&
         previous.HasHadAppWindow == current.HasHadAppWindow;
+
+    private ProcessUsage? ReusableIdleUsage(int previousSlot, in ProcessCpuTimes process,
+        (string Description, string Product, string Publisher, string FileVersion, string ProductVersion) appNames) =>
+        previousSlot < _idleUsages.Length && _idleUsages[previousSlot] is { } previous &&
+        SameProcessDetails(previous, process) && SameAppDetails(previous, appNames) ? previous : null;
+
+    private static bool SameAppDetails(ProcessUsage previous,
+        (string Description, string Product, string Publisher, string FileVersion, string ProductVersion) appNames) =>
+        (previous.AppName, previous.ProductName, previous.Publisher, previous.FileVersion,
+            previous.ProductVersion) == appNames;
 
     private static readonly Comparison<ProcessUsage> BusiestFirst = (left, right) =>
     {

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace MonCore.Windows.Monitoring;
 
@@ -15,27 +16,42 @@ internal static partial class WindowsNvmeHealth
 
     internal readonly record struct Volume(string Letter, string Id, uint DiskNumber);
 
-    internal static unsafe IReadOnlyList<Volume> DiscoverVolumes(CancellationToken token)
+    internal static IReadOnlyList<Volume> DiscoverVolumes(CancellationToken token) =>
+        DiscoverVolumes(DriveInfo.GetDrives(), static drive => drive.DriveType, static drive => drive.Name,
+            VolumeName, WindowsDiskTemperature.DiskNumberFromPath, token);
+
+    internal static IReadOnlyList<Volume> DiscoverVolumes<T>(IReadOnlyList<T> drives, Func<T, DriveType> driveType,
+        Func<T, string> driveName, Func<string, string?> volumeName, Func<string, uint?> diskNumber,
+        CancellationToken token)
     {
         var volumes = new List<Volume>();
-        const int capacity = 50; // One volume GUID path, its trailing slash and null terminator.
-        var path = stackalloc char[capacity];
-        foreach (var drive in DriveInfo.GetDrives())
+        for (var index = 0; index < drives.Count; index++)
         {
+            var drive = drives[index];
             token.ThrowIfCancellationRequested();
-            if (drive.DriveType != DriveType.Fixed || drive.Name is not { Length: 3 } root ||
-                GetVolumeNameForVolumeMountPointW(root, path, capacity) == 0)
+            if (driveType(drive) != DriveType.Fixed || driveName(drive) is not { Length: 3 } root ||
+                volumeName(root) is not { } id)
                 continue;
 
-            var id = new string(path);
             // Open the identified volume directly. Its letter may be reassigned during discovery.
-            if (WindowsDiskTemperature.DiskNumberFromPath(id[..^1]) is { } number)
+            if (diskNumber(id[..^1]) is { } number)
                 volumes.Add(new(root[..2], id, number));
         }
         return volumes;
     }
 
+    private static unsafe string? VolumeName(string root)
+    {
+        const int capacity = 50; // One volume GUID path, its trailing slash and null terminator.
+        var path = stackalloc char[capacity];
+        return GetVolumeNameForVolumeMountPointW(root, path, capacity) == 0 ? null : new string(path);
+    }
+
     internal static IReadOnlyList<HardwareSensorReading> ReadVolumes(IReadOnlyList<Volume> volumes, CancellationToken token)
+        => ReadVolumes(volumes, token, Read);
+
+    internal static IReadOnlyList<HardwareSensorReading> ReadVolumes(IReadOnlyList<Volume> volumes, CancellationToken token,
+        Func<uint, (byte Endurance, byte? Spare, long ReadAt)?> read)
     {
         var disks = new Dictionary<uint, (byte Endurance, byte? Spare, long ReadAt)?>();
         var readings = new List<HardwareSensorReading>();
@@ -44,7 +60,7 @@ internal static partial class WindowsNvmeHealth
             token.ThrowIfCancellationRequested();
             var number = volume.DiskNumber;
             if (!disks.TryGetValue(number, out var health))
-                disks[number] = health = Read(number);
+                disks[number] = health = read(number);
             if (health is not { } data) continue;
             readings.Add(new(HardwareSensorKind.NvmeEnduranceUsed, volume.Letter, null, data.Endurance, data.ReadAt));
             if (data.Spare is { } spare)
@@ -56,12 +72,18 @@ internal static partial class WindowsNvmeHealth
     [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
     private static unsafe partial int GetVolumeNameForVolumeMountPointW(string mountPoint, char* volumeName, uint capacity);
 
-    private static (byte Endurance, byte? Spare, long ReadAt)? Read(uint diskNumber)
+    internal delegate bool StorageQuery(SafeFileHandle disk, byte[] request, byte[] data, out int count);
+
+    private static (byte Endurance, byte? Spare, long ReadAt)? Read(uint diskNumber) =>
+        Read(diskNumber, WindowsDiskTemperature.Open, WindowsDiskTemperature.QueryStorageProperty, Stopwatch.GetTimestamp);
+
+    internal static (byte Endurance, byte? Spare, long ReadAt)? Read(uint diskNumber,
+        Func<string, uint, SafeFileHandle> open, StorageQuery query, Func<long> timestamp)
     {
         const uint genericRead = 0x80000000;
         const uint storageDeviceProtocolSpecificProperty = 50;
         const uint nvmeHealthLogPage = 0x02;
-        using var disk = WindowsDiskTemperature.Open(FormattableString.Invariant($"PhysicalDrive{diskNumber}"), genericRead);
+        using var disk = open(FormattableString.Invariant($"PhysicalDrive{diskNumber}"), genericRead);
         if (disk.IsInvalid) return null;
 
         var request = new byte[DescriptorBytes + HealthLogBytes];
@@ -72,12 +94,12 @@ internal static partial class WindowsNvmeHealth
         BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(24), ProtocolHeaderBytes);
         BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(28), HealthLogBytes);
         var data = new byte[request.Length];
-        if (!WindowsDiskTemperature.QueryStorageProperty(disk, request, data, out var count) ||
+        if (!query(disk, request, data, out var count) ||
             count < DescriptorBytes || count > data.Length ||
             Parse(data.AsSpan(0, count)) is not { } health)
             return null;
 
-        return (health.Endurance, health.Spare, Stopwatch.GetTimestamp());
+        return (health.Endurance, health.Spare, timestamp());
     }
 
     internal static (byte Endurance, byte? Spare)? Parse(ReadOnlySpan<byte> descriptor)

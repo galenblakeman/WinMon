@@ -58,41 +58,8 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
         var serviceTreeOutcome = CollectorStageOutcome.NotMeasured;
         var resourcesStartedAt = 0L;
         var serviceTreeStartedAt = 0L;
-        ServiceCatalog? catalog = null;
-        var serviceEnumerationStartedAt = 0L;
-        try
-        {
-            serviceEnumerationStartedAt = timed ? Stopwatch.GetTimestamp() : 0;
-            catalog = _services.Read();
-            if (timed) serviceEnumerationTicks = Stopwatch.GetTimestamp() - serviceEnumerationStartedAt;
-            if (timed) serviceEnumerationOutcome = CollectorStageOutcome.Available;
-        }
-        catch (Exception ex) when (ex is Win32Exception or UnauthorizedAccessException)
-        {
-            if (timed) serviceEnumerationTicks = Stopwatch.GetTimestamp() - serviceEnumerationStartedAt;
-            if (timed) serviceEnumerationOutcome = CollectorStageOutcome.Unavailable;
-            Trace.TraceWarning("Service enumeration unavailable: {0}", ex.Message);
-        }
-
-        MonitorSample sample;
-        SamplingError? error = null;
-        var cpuStartedAt = 0L;
-        try
-        {
-            cpuStartedAt = timed ? Stopwatch.GetTimestamp() : 0;
-            sample = _cpu.Sample();
-            if (timed) cpuTicks = Stopwatch.GetTimestamp() - cpuStartedAt;
-            if (timed) cpuOutcome = CollectorStageOutcome.Available;
-        }
-        catch (Exception ex) when (ex is Win32Exception or PlatformNotSupportedException)
-        {
-            if (timed) cpuTicks = Stopwatch.GetTimestamp() - cpuStartedAt;
-            if (timed) cpuOutcome = CollectorStageOutcome.Unavailable;
-            _cpu.Reset();
-            error = ex is PlatformNotSupportedException ? SamplingError.CpuUnsupported : SamplingError.CpuUnavailable;
-            Trace.TraceWarning("CPU sampling unavailable: {0}", ex.Message);
-            sample = new MonitorSample(DateTimeOffset.Now, null, [], 0, false, Stopwatch.GetTimestamp());
-        }
+        var catalog = ReadServiceCatalog(timed, ref serviceEnumerationTicks, ref serviceEnumerationOutcome);
+        var sample = ReadCpu(timed, ref cpuTicks, ref cpuOutcome, out var error);
 
         try
         {
@@ -105,28 +72,7 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
                 resourceTicks = Stopwatch.GetTimestamp() - resourcesStartedAt;
                 resourceOutcome = CollectorStageOutcome.Available;
             }
-            NetworkConnectionsFrame? connections = null;
-            var connectionsStartedAt = 0L;
-            try
-            {
-                connectionsStartedAt = timed ? Stopwatch.GetTimestamp() : 0;
-                connections = _connections.Capture();
-                if (timed)
-                {
-                    connectionsTicks = Stopwatch.GetTimestamp() - connectionsStartedAt;
-                    connectionsOutcome = CollectorStageOutcome.Available;
-                }
-            }
-            // Endpoint history is optional: an unexpected IP Helper failure must not discard the resource sample.
-            catch (Exception ex)
-            {
-                if (timed)
-                {
-                    connectionsTicks = Stopwatch.GetTimestamp() - connectionsStartedAt;
-                    connectionsOutcome = CollectorStageOutcome.Unavailable;
-                }
-                Trace.TraceWarning("Connection enumeration unavailable: {0}", ex.Message);
-            }
+            var connections = ReadConnections(timed, ref connectionsTicks, ref connectionsOutcome);
 
             serviceTreeStartedAt = timed ? Stopwatch.GetTimestamp() : 0;
             var services = _serviceTree.Capture(full, catalog);
@@ -155,6 +101,76 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
                     cpuTicks, cpuOutcome, resourceTicks, resourceOutcome, connectionsTicks, connectionsOutcome,
                     serviceTreeTicks, serviceTreeOutcome);
             }
+        }
+    }
+
+    private ServiceCatalog? ReadServiceCatalog(bool timed, ref long ticks, ref CollectorStageOutcome outcome)
+    {
+        var started = 0L;
+        try
+        {
+            started = timed ? Stopwatch.GetTimestamp() : 0;
+            var catalog = _services.Read();
+            if (timed) ticks = Stopwatch.GetTimestamp() - started;
+            if (timed) outcome = CollectorStageOutcome.Available;
+            return catalog;
+        }
+        catch (Exception ex) when (ex is Win32Exception or UnauthorizedAccessException)
+        {
+            if (timed) ticks = Stopwatch.GetTimestamp() - started;
+            if (timed) outcome = CollectorStageOutcome.Unavailable;
+            Trace.TraceWarning("Service enumeration unavailable: {0}", ex.Message);
+            return null;
+        }
+    }
+
+    private MonitorSample ReadCpu(bool timed, ref long ticks, ref CollectorStageOutcome outcome, out SamplingError? error)
+    {
+        error = null;
+        var started = 0L;
+        try
+        {
+            started = timed ? Stopwatch.GetTimestamp() : 0;
+            var sample = _cpu.Sample();
+            if (timed) ticks = Stopwatch.GetTimestamp() - started;
+            if (timed) outcome = CollectorStageOutcome.Available;
+            return sample;
+        }
+        catch (Exception ex) when (ex is Win32Exception or PlatformNotSupportedException)
+        {
+            if (timed) ticks = Stopwatch.GetTimestamp() - started;
+            if (timed) outcome = CollectorStageOutcome.Unavailable;
+            _cpu.Reset();
+            error = ex is PlatformNotSupportedException ? SamplingError.CpuUnsupported : SamplingError.CpuUnavailable;
+            Trace.TraceWarning("CPU sampling unavailable: {0}", ex.Message);
+            return new MonitorSample(DateTimeOffset.Now, null, [], 0, false, Stopwatch.GetTimestamp());
+        }
+    }
+
+    private NetworkConnectionsFrame? ReadConnections(bool timed, ref long ticks, ref CollectorStageOutcome outcome)
+    {
+        var started = 0L;
+        try
+        {
+            started = timed ? Stopwatch.GetTimestamp() : 0;
+            var connections = _connections.Capture();
+            if (timed)
+            {
+                ticks = Stopwatch.GetTimestamp() - started;
+                outcome = CollectorStageOutcome.Available;
+            }
+            return connections;
+        }
+        // Endpoint history is optional: an unexpected IP Helper failure must not discard the resource sample.
+        catch (Exception ex)
+        {
+            if (timed)
+            {
+                ticks = Stopwatch.GetTimestamp() - started;
+                outcome = CollectorStageOutcome.Unavailable;
+            }
+            Trace.TraceWarning("Connection enumeration unavailable: {0}", ex.Message);
+            return null;
         }
     }
 

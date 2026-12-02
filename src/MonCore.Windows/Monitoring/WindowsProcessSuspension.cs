@@ -47,21 +47,24 @@ public static class WindowsProcessSuspension
             if (recordLength < ProcessHeaderSize || recordLength > entry.Length) return null;
             if (BinaryPrimitives.ReadInt64LittleEndian(entry[ProcessId..]) == processId &&
                 BinaryPrimitives.ReadInt64LittleEndian(entry[CreateTime..]) == creationTicks)
-            {
-                var threads = BinaryPrimitives.ReadUInt32LittleEndian(entry[NumberOfThreads..]);
-                if (threads == 0 || threads > 100_000 || ProcessHeaderSize + (ulong)threads * ThreadSize > (ulong)recordLength) return null;
-                for (var index = 0; index < threads; index++)
-                {
-                    var thread = entry.Slice(ProcessHeaderSize + index * ThreadSize, ThreadSize);
-                    if (BinaryPrimitives.ReadInt32LittleEndian(thread[ThreadState..]) != Waiting ||
-                        BinaryPrimitives.ReadInt32LittleEndian(thread[WaitReason..]) is not (Suspended or WrSuspended)) return false;
-                }
-                return true;
-            }
+                return ParseThreads(entry, recordLength);
             if (next == 0) break;
             offset += recordLength;
         }
         return null;
+    }
+
+    private static bool? ParseThreads(ReadOnlySpan<byte> entry, int recordLength)
+    {
+        var threads = BinaryPrimitives.ReadUInt32LittleEndian(entry[NumberOfThreads..]);
+        if (threads == 0 || threads > 100_000 || ProcessHeaderSize + (ulong)threads * ThreadSize > (ulong)recordLength) return null;
+        for (var index = 0; index < threads; index++)
+        {
+            var thread = entry.Slice(ProcessHeaderSize + index * ThreadSize, ThreadSize);
+            if (BinaryPrimitives.ReadInt32LittleEndian(thread[ThreadState..]) != Waiting ||
+                BinaryPrimitives.ReadInt32LittleEndian(thread[WaitReason..]) is not (Suspended or WrSuspended)) return false;
+        }
+        return true;
     }
 
     [DllImport("ntdll.dll")] private static extern uint NtQuerySystemInformation(int informationClass, [Out] byte[] buffer, int length, out int returnLength);

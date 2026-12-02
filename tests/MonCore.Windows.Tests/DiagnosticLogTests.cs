@@ -161,6 +161,61 @@ public sealed class DiagnosticLogTests
         Assert.That(Directory.Exists(local), Is.False);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    [NonParallelizable]
+    public void StartOrdinaryApp_AttachesSelectedDestinationAndRecordsFallback(bool fallback)
+    {
+        var savedFolder = DiagnosticLog.AppFolder;
+        var shared = Path.Combine(_folder, "shared");
+        var local = Path.Combine(_folder, "local");
+        try
+        {
+            using var log = DiagnosticLog.StartOrdinaryApp(shared, local, () =>
+            {
+                if (fallback) throw new UnauthorizedAccessException();
+            });
+            Assert.That(log, Is.Not.Null);
+            Assert.Multiple(() =>
+            {
+                Assert.That(DiagnosticLog.AppFolder, Is.EqualTo(fallback ? local : shared));
+                Assert.That(Trace.Listeners.Cast<TraceListener>(), Does.Contain(log));
+            });
+            log!.Stop();
+            Assert.That(File.ReadAllText(Path.Combine(log.Folder, "winmon.log")),
+                fallback ? Does.Contain("Logging.LocalAppDataFallback") : Does.Not.Contain("Logging.LocalAppDataFallback"));
+            Assert.That(Trace.Listeners.Cast<TraceListener>(), Does.Not.Contain(log));
+        }
+        finally
+        {
+            typeof(DiagnosticLog).GetProperty(nameof(DiagnosticLog.AppFolder))!.SetValue(null, savedFolder);
+        }
+    }
+
+    [Test]
+    [NonParallelizable]
+    public void StartOrdinaryApp_WhenBothDestinationsFailDoesNotChangeAppFolder()
+    {
+        var savedFolder = DiagnosticLog.AppFolder;
+        Directory.CreateDirectory(_folder);
+        var occupied = Path.Combine(_folder, "occupied");
+        File.WriteAllText(occupied, "keep");
+        Assert.That(DiagnosticLog.StartOrdinaryApp(occupied, occupied, () => { }), Is.Null);
+        Assert.That(DiagnosticLog.AppFolder, Is.EqualTo(savedFolder));
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("   ")]
+    [TestCase("invalid:name")]
+    [TestCase("nested/path")]
+    [TestCase("nested\\path")]
+    public void StartService_RejectsInvalidComponentNames(string? component)
+    {
+        var error = Assert.Catch<ArgumentException>(() => DiagnosticLog.StartService(component!));
+        Assert.That(error!.ParamName, Is.EqualTo("component"));
+    }
+
     [Test]
     public async Task RotationFailure_IsNonfatalAndReportsLossAfterRecovery()
     {

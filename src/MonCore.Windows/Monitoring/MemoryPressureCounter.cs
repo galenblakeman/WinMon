@@ -103,7 +103,7 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         return result;
     }
 
-    private sealed class NativeMemoryPressurePdh : IMemoryPressurePdh
+    internal sealed class NativeMemoryPressurePdh : IMemoryPressurePdh
     {
         private const string PagingReadsPath = @"\Memory\Page Reads/sec";
         private static readonly long RetryDelay = 30 * Stopwatch.Frequency;
@@ -215,30 +215,40 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
             return value is >= 0 and <= ulong.MaxValue ? (ulong)value.Value : null;
         }
 
-        private static IReadOnlyList<ThermalZoneRaw> ReadZones(IntPtr counter, bool highPrecision)
+        internal delegate uint ReadCounterArray(IntPtr counter, uint format, ref uint bytes, out uint count, IntPtr buffer);
+
+        internal static IReadOnlyList<ThermalZoneRaw> ReadZones(IntPtr counter, bool highPrecision) =>
+            counter == IntPtr.Zero ? [] : ReadZones(counter, highPrecision, Native.PdhGetFormattedCounterArrayW);
+
+        internal static IReadOnlyList<ThermalZoneRaw> ReadZones(IntPtr counter, bool highPrecision, ReadCounterArray read)
         {
             if (counter == IntPtr.Zero) return [];
             uint bytes = 0;
-            var status = Native.PdhGetFormattedCounterArrayW(counter, PdhFmtDouble, ref bytes, out _, IntPtr.Zero);
+            var status = read(counter, PdhFmtDouble, ref bytes, out _, IntPtr.Zero);
             if (status == 0 && bytes == 0) return [];
             if (status != 0x800007D2 || bytes is 0 or > 1024 * 1024) return [];
             var buffer = Marshal.AllocHGlobal(checked((int)bytes));
             try
             {
-                status = Native.PdhGetFormattedCounterArrayW(counter, PdhFmtDouble, ref bytes, out var count, buffer);
+                status = read(counter, PdhFmtDouble, ref bytes, out var count, buffer);
                 if (status != 0 || count > 4096 || (ulong)count * (uint)Marshal.SizeOf<CounterItem>() > bytes) return [];
-                var result = new List<ThermalZoneRaw>((int)count);
-                var stride = Marshal.SizeOf<CounterItem>();
-                for (var i = 0; i < count; i++)
-                {
-                    var item = IntPtr.Add(buffer, checked((int)i * stride));
-                    var value = Marshal.PtrToStructure<CounterItem>(item);
-                    if (value.Value.Status is 0 or 1 && double.IsFinite(value.Value.Value))
-                        result.Add(new ThermalZoneRaw(Marshal.PtrToStringUni(value.Name) ?? "", value.Value.Value, highPrecision));
-                }
-                return result;
+                return DecodeZones(buffer, count, highPrecision);
             }
             finally { Marshal.FreeHGlobal(buffer); }
+        }
+
+        private static IReadOnlyList<ThermalZoneRaw> DecodeZones(IntPtr buffer, uint count, bool highPrecision)
+        {
+            var result = new List<ThermalZoneRaw>((int)count);
+            var stride = Marshal.SizeOf<CounterItem>();
+            for (var i = 0; i < count; i++)
+            {
+                var item = IntPtr.Add(buffer, checked((int)i * stride));
+                var value = Marshal.PtrToStructure<CounterItem>(item);
+                if (value.Value.Status is 0 or 1 && double.IsFinite(value.Value.Value))
+                    result.Add(new ThermalZoneRaw(Marshal.PtrToStringUni(value.Name) ?? "", value.Value.Value, highPrecision));
+            }
+            return result;
         }
 
         private const uint PdhFmtDouble = 0x00000200;

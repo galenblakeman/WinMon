@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -9,6 +10,54 @@ namespace MonCore.Windows.Tests;
 [TestFixture]
 public sealed class GpuThermalLifetimeTests
 {
+    [Test, Category("Integration")]
+    public void DeviceDiscovery_ReturnsUniquePersistentIds()
+    {
+        var devices = WindowsGpuDevices.Discover();
+        Assert.Multiple(() =>
+        {
+            Assert.That(devices.Select(device => device.Id), Is.All.Not.Empty);
+            Assert.That(devices.Select(device => device.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+                Is.EqualTo(devices.Length));
+        });
+    }
+
+    [Test]
+    public void DeviceDiscovery_RefreshesAfterIntervalOrAdapterChangeAndRetriesFailure()
+    {
+        var calls = 0;
+        var fail = false;
+        WindowsGpuDevice[] Discover()
+        {
+            calls++;
+            if (fail) throw new InvalidOperationException("discovery failed");
+            return [new WindowsGpuDevice("device-" + calls, "GPU", "adapter")];
+        }
+        using var sampler = new WindowsGpuSampler(discoverDevices: Discover);
+        var method = typeof(WindowsGpuSampler).GetMethod("RefreshDevices", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var refresh = method.CreateDelegate<Action<string?>>(sampler);
+        var devices = typeof(WindowsGpuSampler).GetField("_devices", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var devicesRead = typeof(WindowsGpuSampler).GetField("_devicesRead", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        refresh("first");
+        devicesRead.SetValue(sampler, Stopwatch.GetTimestamp() - 29 * Stopwatch.Frequency);
+        refresh("first");
+        Assert.That(calls, Is.EqualTo(1));
+        devicesRead.SetValue(sampler, Stopwatch.GetTimestamp() - 31 * Stopwatch.Frequency);
+        refresh("first");
+        Assert.That(calls, Is.EqualTo(2));
+        refresh("FIRST");
+        Assert.That(calls, Is.EqualTo(3));
+        Assert.That(((WindowsGpuDevice[])devices.GetValue(sampler)!).Single().Id, Is.EqualTo("device-3"));
+        fail = true;
+        Assert.Throws<InvalidOperationException>(() => refresh("second"));
+        Assert.That(((WindowsGpuDevice[])devices.GetValue(sampler)!).Single().Id, Is.EqualTo("device-3"));
+        fail = false;
+        refresh("second");
+        Assert.That(calls, Is.EqualTo(5));
+        Assert.That(((WindowsGpuDevice[])devices.GetValue(sampler)!).Single().Id, Is.EqualTo("device-5"));
+    }
+
     [Test]
     public void GraphicsClock_UsesTheRequestedPhysicalAdapterAndDropsFailedReadings()
     {
@@ -83,6 +132,84 @@ public sealed class GpuThermalLifetimeTests
     }
 
     [Test]
+    public void Sample_UsesSelectedDeviceAndFallsBackWhenItIsMissing()
+    {
+        WindowsGpuSampler.EngineCounter[] counters =
+        [new("pid_7_luid_0x00000000_0x0000002a_phys_1_eng_0_engtype_3D", 30)];
+        using var sampler = new WindowsGpuSampler(new WindowsGpuThermals(new FakeApi(), () => 1),
+            collectEngineData: () => 0, readStressCounters: () => counters,
+            discoverDevices: () => [new WindowsGpuDevice("chosen", "Test GPU", "0x00000000_0x0000002a/1")]);
+        var sample = new MonitorSample(DateTimeOffset.UnixEpoch, null, [], 0, false, 1);
+        Assert.That(sampler.Sample(sample, false, "chosen", true).Resources.GpuPercent, Is.Null);
+        var selected = sampler.Sample(sample, false, "chosen", true).Resources;
+        var missing = sampler.Sample(sample, false, "missing", true).Resources;
+        counters = [];
+        var idle = sampler.Sample(sample, false, "chosen", true).Resources;
+        Assert.Multiple(() =>
+        {
+            Assert.That(selected.GpuPercent, Is.EqualTo(30));
+            Assert.That(selected.GpuDeviceInstanceId, Is.EqualTo("chosen"));
+            Assert.That(selected.GpuName, Is.EqualTo("Test GPU"));
+            Assert.That(missing.GpuPercent, Is.Null);
+            Assert.That(missing.GpuDeviceInstanceId, Is.Null);
+            Assert.That(idle.GpuPercent, Is.Null);
+            Assert.That(idle.GpuDeviceInstanceId, Is.EqualTo("chosen"));
+        });
+    }
+
+    [Test]
+    public void StressMetrics_WarmsUpThenFiltersAdapterEngineAndWorker()
+    {
+        var api = new FakeApi();
+        var reads = 0;
+        WindowsGpuSampler.EngineCounter[] counters =
+        [
+            new("pid_7_luid_0x00000000_0x0000002a_phys_1_eng_0_engtype_3D", 20),
+            new("pid_8_luid_0x00000000_0x0000002a_phys_1_eng_0_engtype_3D", 30),
+            new("pid_7_luid_0x00000000_0x0000002a_phys_1_eng_1_engtype_Copy", 90),
+            new("pid_7_luid_0x00000000_0x0000002a_phys_0_eng_0_engtype_3D", 80)
+        ];
+        using var sampler = new WindowsGpuSampler(new WindowsGpuThermals(api, () => 1),
+            collectEngineData: () => 0, readStressCounters: () => { reads++; return counters; });
+        const string adapter = "0x00000000_0x0000002a/1";
+
+        var warmup = sampler.ReadStressMetrics(adapter, 7);
+        var observed = sampler.ReadStressMetrics(adapter, 7);
+        var withoutWorker = sampler.ReadStressMetrics(adapter, null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(warmup, Is.EqualTo(((double?)null, (double?)62, (double?)null)));
+            Assert.That(observed, Is.EqualTo(((double?)50, (double?)62, (double?)20)));
+            Assert.That(withoutWorker, Is.EqualTo(((double?)50, (double?)62, (double?)null)));
+            Assert.That(reads, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void StressMetrics_CollectionFailureRetainsTemperatureAndRestartsWarmup()
+    {
+        var api = new FakeApi();
+        var status = 0u;
+        var reads = 0;
+        using var sampler = new WindowsGpuSampler(new WindowsGpuThermals(api, () => 1),
+            collectEngineData: () => status, readStressCounters: () => { reads++; return []; });
+        const string adapter = "0x00000000_0x0000002a/1";
+        sampler.ReadStressMetrics(adapter, null);
+        sampler.ReadStressMetrics(adapter, null);
+        status = 5;
+        var failed = sampler.ReadStressMetrics(adapter, null);
+        status = 0;
+        var restarted = sampler.ReadStressMetrics(adapter, null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(failed, Is.EqualTo(((double?)null, (double?)62, (double?)null)));
+            Assert.That(restarted, Is.EqualTo(((double?)null, (double?)62, (double?)null)));
+            Assert.That(reads, Is.EqualTo(1));
+            Assert.That(api.Closed, Is.Empty);
+        });
+    }
+
+    [Test]
     public void FailedPerformanceQuery_DoesNotReuseThePreviousTemperature()
     {
         var api = new FakeApi();
@@ -109,6 +236,16 @@ public sealed class GpuThermalLifetimeTests
             Assert.That(api.Closed, Is.EqualTo(new uint[] { 7 }));
             Assert.That(api.PerformanceCalls, Is.Zero);
         });
+    }
+
+    [Test]
+    public void CapabilityQueryException_ClosesTheUnretainedAdapter()
+    {
+        var api = new FakeApi { ThrowOnCaps = true };
+        using var collector = new WindowsGpuThermals(api, () => 1);
+        Assert.Throws<InvalidOperationException>(() => collector.Read());
+        Assert.That(api.Closed, Is.EqualTo(new uint[] { 7 }));
+        Assert.That(api.PerformanceCalls, Is.Zero);
     }
 
     [TestCase(0u)]
@@ -151,6 +288,7 @@ public sealed class GpuThermalLifetimeTests
         public uint EnumeratedCount { get; init; } = 1;
         public bool FailPerformance { get; set; }
         public bool FailEnumeration { get; set; }
+        public bool ThrowOnCaps { get; init; }
         public int EnumerationCalls { get; private set; }
         public int CapsCalls { get; private set; }
         public int PerformanceCalls { get; private set; }
@@ -183,6 +321,7 @@ public sealed class GpuThermalLifetimeTests
                     return 0;
                 case 63:
                     CapsCalls++;
+                    if (ThrowOnCaps) throw new InvalidOperationException("caps failed");
                     Marshal.StructureToPtr(new WindowsGpuThermals.Caps { Physical = physical, MaxFan = 3600, Warning = 830, Maximum = 880 }, query.Data, false);
                     return 0;
                 case 62:

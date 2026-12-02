@@ -106,6 +106,42 @@ public sealed class SensorServiceProtocolTests
         });
     }
 
+    [TestCase(HardwareSensorKind.BoardTemperature, null, "Board", -40, true)]
+    [TestCase(HardwareSensorKind.BoardTemperature, null, "Board", 151, false)]
+    [TestCase(HardwareSensorKind.BoardVoltage, null, "Board", -30, true)]
+    [TestCase(HardwareSensorKind.BoardVoltage, "C:", "Board", 1, false)]
+    [TestCase(HardwareSensorKind.GpuTemperature, "gpu/1", "GPU", 150, true)]
+    [TestCase(HardwareSensorKind.GpuTemperature, "C:", "GPU", 50, false)]
+    [TestCase(HardwareSensorKind.GpuPower, "gpu/1", "GPU", 2000, true)]
+    [TestCase(HardwareSensorKind.GpuPower, "gpu/1", "GPU", 0, false)]
+    [TestCase(HardwareSensorKind.GpuFan, "gpu/1", "Fan", 0, true)]
+    [TestCase(HardwareSensorKind.GpuFan, "gpu/1", "Fan", 30001, false)]
+    [TestCase(HardwareSensorKind.NvmeEnduranceUsed, "C:", null, 255, true)]
+    [TestCase(HardwareSensorKind.NvmeEnduranceUsed, "C:", null, 1.5, false)]
+    [TestCase(HardwareSensorKind.NvmeAvailableSpare, "D:", null, 100, true)]
+    [TestCase(HardwareSensorKind.NvmeAvailableSpare, "D:", "Disk", 50, false)]
+    [TestCase((HardwareSensorKind)999, null, null, 0, false)]
+    public void HardwareSensorValidation_EnforcesKindSpecificBounds(
+        HardwareSensorKind kind, string? target, string? name, double value, bool expected)
+    {
+        var sensor = new HardwareSensorReading(kind, target, name, value, 10);
+        Assert.That(SensorSnapshotValidation.IsValidHardwareSensor(sensor, 10), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void HardwareSensorValidation_RejectsInvalidTimeAndFanIdentity()
+    {
+        var fan = new HardwareSensorReading(HardwareSensorKind.GpuFan, "gpu/1", "Fan", 10, 10);
+        Assert.Multiple(() =>
+        {
+            Assert.That(SensorSnapshotValidation.IsValidHardwareSensor(null, 10), Is.False);
+            Assert.That(SensorSnapshotValidation.IsValidHardwareSensor(fan with { LastReadAt = 0 }, 10), Is.False);
+            Assert.That(SensorSnapshotValidation.IsValidHardwareSensor(fan, 9), Is.False);
+            Assert.That(SensorSnapshotValidation.IsValidHardwareSensor(fan with { SensorId = " " }, 10), Is.False);
+            Assert.That(SensorSnapshotValidation.IsValidHardwareSensor(fan with { SensorId = "fan/1" }, 10), Is.True);
+        });
+    }
+
     [Test]
     public void CurrentSnapshot_PreservesSensorIdentityMeaningAndGeneration()
     {

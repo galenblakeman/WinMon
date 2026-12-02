@@ -25,6 +25,32 @@ public sealed class WindowsProcessSuspensionTests
         });
     }
 
+    [Test]
+    public void Parse_HandlesRecordBoundariesAndWaitReasons()
+    {
+        var first = Entry(7, 1, (5, 5));
+        var second = Entry(42, 100, (5, 12));
+        BinaryPrimitives.WriteUInt32LittleEndian(first, (uint)first.Length);
+        var combined = first.Concat(second).ToArray();
+        var invalidNext = Entry(42, 100, (5, 5));
+        BinaryPrimitives.WriteUInt32LittleEndian(invalidNext, (uint)invalidNext.Length + 1);
+        var shortRecord = Entry(42, 100, (5, 5));
+        BinaryPrimitives.WriteUInt32LittleEndian(shortRecord, 16);
+        var excessiveThreads = Entry(42, 100, (5, 5));
+        BinaryPrimitives.WriteUInt32LittleEndian(excessiveThreads.AsSpan(4), 100_001);
+        Assert.Multiple(() =>
+        {
+            Assert.That(WindowsProcessSuspension.Parse(combined, 42, 100), Is.True);
+            Assert.That(WindowsProcessSuspension.Parse(second, 42, 101), Is.Null);
+            Assert.That(WindowsProcessSuspension.Parse(Entry(42, 100), 42, 100), Is.Null);
+            Assert.That(WindowsProcessSuspension.Parse(excessiveThreads, 42, 100), Is.Null);
+            Assert.That(WindowsProcessSuspension.Parse(invalidNext, 42, 100), Is.Null);
+            Assert.That(WindowsProcessSuspension.Parse(shortRecord, 42, 100), Is.Null);
+            Assert.That(WindowsProcessSuspension.Parse(Entry(42, 100, (5, 0)), 42, 100), Is.False);
+            Assert.That(WindowsProcessSuspension.Parse(new byte[255], 42, 100), Is.Null);
+        });
+    }
+
     private static byte[] Entry(int pid, long created, params (int State, int Reason)[] threads)
     {
         var bytes = new byte[0x100 + 0x50 * threads.Length];

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using MonCore.Monitoring;
 
 namespace MonCore.Windows.Monitoring;
@@ -21,13 +22,7 @@ internal sealed class WindowsThermalZones(Func<long>? timestamp = null) : IDispo
             var celsius = ToCelsius(item.Kelvin, item.HighPrecision);
             if (celsius is null || string.IsNullOrWhiteSpace(item.Name)) continue;
             names.Add(item.Name);
-            if (!_history.TryGetValue(item.Name, out var history) || history.HighPrecision != item.HighPrecision ||
-                Math.Abs(history.Celsius - celsius.Value) > 0.001)
-                history = new History(celsius.Value, now, cpu, cpu, item.HighPrecision);
-            else if (cpu is { } current)
-                history = history with { MinimumCpu = history.MinimumCpu is { } min ? Math.Min(min, current) : current,
-                    MaximumCpu = history.MaximumCpu is { } max ? Math.Max(max, current) : current };
-            _history[item.Name] = history;
+            var history = UpdateHistory(item, celsius.Value, now, cpu);
             var varied = history.MinimumCpu is { } low && history.MaximumCpu is { } high && high - low > 20;
             result.Add(new ThermalZoneReading(item.Name, celsius.Value,
                 item.HighPrecision && varied && now - history.ChangedAt >= 10 * 60 * Stopwatch.Frequency));
@@ -35,6 +30,19 @@ internal sealed class WindowsThermalZones(Func<long>? timestamp = null) : IDispo
         foreach (var missing in _history.Keys.Where(key => !names.Contains(key)).ToArray()) _history.Remove(missing);
         if (result.Count != 0) HasTemperature = true;
         return result;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private History UpdateHistory(ThermalZoneRaw item, double celsius, long now, double? cpu)
+    {
+        if (!_history.TryGetValue(item.Name, out var history) || history.HighPrecision != item.HighPrecision ||
+            Math.Abs(history.Celsius - celsius) > 0.001)
+            history = new History(celsius, now, cpu, cpu, item.HighPrecision);
+        else if (cpu is { } current)
+            history = history with { MinimumCpu = history.MinimumCpu is { } min ? Math.Min(min, current) : current,
+                MaximumCpu = history.MaximumCpu is { } max ? Math.Max(max, current) : current };
+        _history[item.Name] = history;
+        return history;
     }
 
     internal static double? ToCelsius(double kelvin, bool highPrecision)
