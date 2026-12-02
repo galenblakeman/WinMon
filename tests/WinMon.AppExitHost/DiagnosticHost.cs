@@ -77,11 +77,11 @@ internal static class DiagnosticHost
             // Never call product startup: it owns real logging, activation, mutexes and sampling.
             events.Add("host.startup");
             var constructor = typeof(MainWindow).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)
-                .Single(value => value.GetParameters().Length == 3 && value.GetParameters()[0].ParameterType == typeof(bool));
+                .Single(value => value.GetParameters().Length == 4 && value.GetParameters()[0].ParameterType == typeof(bool));
             var storeType = constructor.GetParameters()[2].ParameterType;
             var store = storeType.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, null,
                 [typeof(string)], null)!.Invoke([Path.Combine(root, "settings.json")]);
-            _window = (MainWindow)constructor.Invoke([true, null, store]);
+            _window = (MainWindow)constructor.Invoke([true, null, store, null]);
             var loaded = typeof(MainWindow).GetMethod("OnLoaded",
                 BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null,
                 [typeof(object), typeof(RoutedEventArgs)], null)!;
