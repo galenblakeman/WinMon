@@ -114,9 +114,9 @@ public sealed class ResourceTrendRenderCharacterizationTests
         var secondary = PreparedTrendRender.Points(Secondary(prepared).Geometry);
         Assert.That(primary, Has.Length.EqualTo(primaryPoints));
         Assert.That(secondary, Has.Length.EqualTo(2));
-        PointIs(secondary[0], 34, 58);
-        PointIs(secondary[1], 74, 8);
-        if (primaryPoints > 0) { PointIs(primary[0], 34, 103); PointIs(primary[1], 74, 93); }
+        PointIs(secondary[0], 64, 58);
+        PointIs(secondary[1], 98, 8);
+        if (primaryPoints > 0) { PointIs(primary[0], 64, 103); PointIs(primary[1], 98, 93); }
         Assert.That(((SolidColorBrush)Secondary(prepared).Pen.Brush).Color, Is.EqualTo(Colors.Lime));
         Assert.That(Secondary(prepared).Pen.DashStyle.Dashes, Is.EqualTo(DashStyles.Dot.Dashes));
     }

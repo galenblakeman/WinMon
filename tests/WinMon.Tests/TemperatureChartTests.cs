@@ -249,17 +249,22 @@ public sealed class TemperatureChartTests
             window.UpdateTrends(new(2, DateTimeOffset.UnixEpoch.AddMinutes(1), []));
             var metric = (ComboBox)window.FindName("Metric");
             var trendMetric = (ComboBox)window.FindName("TrendMetric");
-            metric.SelectedIndex = trendMetric.SelectedIndex = 6;
+            metric.SelectedIndex = 6;
+            var cpuTemperatureTrend = CaptureReportText.MetricName(CaptureMetric.CpuTemperature, new ResourceSample());
+            trendMetric.SelectedItem = cpuTemperatureTrend;
+            Assert.That(trendMetric.SelectedItem, Is.EqualTo(cpuTemperatureTrend));
             window.ConfigureTemperatureCharts(false);
             Assert.That(metric.Items.Count, Is.EqualTo(10));
-            Assert.That(trendMetric.Items.Count, Is.EqualTo(10));
+            Assert.That(trendMetric.Items.Count, Is.EqualTo(12));
+            Assert.That(trendMetric.Items, Does.Contain(WinMon.Resources.Strings.FlightRecorderTrendCommitUtilization)
+                .And.Contain(WinMon.Resources.Strings.DetailPagingReads));
             Assert.That(metric.SelectedIndex, Is.EqualTo(0));
             Assert.That(trendMetric.SelectedIndex, Is.EqualTo(0));
             Assert.That(((CpuGraph)window.FindName("Graph")).ChartType, Is.EqualTo(ResourceChartType.Overlay));
             Assert.That(window.Recording().Observations[1].Sample.Resources.CpuTemperature!.Celsius, Is.EqualTo(90));
             window.ConfigureTemperatureCharts(true);
             Assert.That(metric.Items.Count, Is.EqualTo(14));
-            Assert.That(trendMetric.Items.Count, Is.EqualTo(14));
+            Assert.That(trendMetric.Items.Count, Is.EqualTo(16));
         }
         finally { window.Close(); }
     }
