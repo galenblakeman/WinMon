@@ -8,6 +8,8 @@ namespace WinMon.Mcp;
 internal sealed partial class DiagnosticTools
 {
     private static readonly TimeSpan DiagnosisWindow = TimeSpan.FromSeconds(15);
+    private readonly Func<DateTimeOffset, DateTimeOffset, CancellationToken, IncidentEventResult> _readDiagnosisEvents =
+        readDiagnosisEvents ?? new WindowsHistoryEventReader().Read;
     private static readonly (ResourceTrendMetric Metric, string Name, double Threshold)[] DiagnosisTrendMetrics =
     [
         (ResourceTrendMetric.Cpu, "cpu", 85),
@@ -32,21 +34,25 @@ internal sealed partial class DiagnosticTools
             .Where(sample => sample.Timestamp >= start && sample.Timestamp <= end).ToArray();
         var diagnosis = SystemDiagnosis.Analyze(symptom, start, end, frames, "mcpSessionHistory");
         var userData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var winMonFolder = Path.Combine(userData, "WinMon");
+        var winMonFolder = diagnosisDataDirectory ?? (userData.Length == 0 ? "" : Path.Combine(userData, "WinMon"));
         var lookup = await Task.Run(() => FindIncident(Path.Combine(winMonFolder, "Captures"), incident, token), token);
+        var coverage = diagnosis.Coverage;
         if (lookup.Recording is { } recording)
         {
             var samples = recording.Observations.Select(row => row.Sample)
                 .Where(sample => sample.Timestamp >= start && sample.Timestamp <= end).ToArray();
             var saved = SystemDiagnosis.Analyze(symptom, start, end, samples, "desktopIncident");
-            return AddEventContext(saved with { Coverage = [.. saved.Coverage, lookup.Coverage] },
-                recording.WindowsEvents, "savedIncidentEvents", application);
+            coverage = [.. coverage, .. saved.Coverage];
+            if (saved.Verdict != "insufficientEvidence") diagnosis = saved;
         }
 
-        diagnosis = diagnosis with { Coverage = [.. diagnosis.Coverage, lookup.Coverage] };
-        if (diagnosis.Verdict == "insufficientEvidence" && userData.Length != 0 && IsLocalDiagnosticPath(winMonFolder))
+        diagnosis = diagnosis with { Coverage = [.. coverage, lookup.Coverage] };
+        if (diagnosis.Verdict == "insufficientEvidence" && IsLocalDiagnosticPath(winMonFolder))
             diagnosis = await AddArchivedTrendsAsync(diagnosis, Path.Combine(winMonFolder, "resource-trends.json.gz"), token);
-        return await AddWindowsContextAsync(diagnosis, application, token);
+
+        return lookup.Recording is { } matched
+            ? AddEventContext(diagnosis, matched.WindowsEvents, "savedIncidentEvents", application)
+            : await AddWindowsContextAsync(diagnosis, application, token);
     }
 
     internal static (IncidentRecording? Recording, DiagnosisSource Coverage) FindIncident(
@@ -72,6 +78,7 @@ internal sealed partial class DiagnosticTools
             var unreadable = 0;
             IncidentRecording? best = null;
             var bestDistance = TimeSpan.MaxValue;
+            var foundAmbiguous = false;
             foreach (var candidate in candidates.Take(fileLimit)
                          .OrderBy(file => (new DateTimeOffset(file.LastWriteTimeUtc) - incident).Duration())
                          .ThenBy(file => file.Name, StringComparer.Ordinal).Take(readLimit))
@@ -81,20 +88,42 @@ internal sealed partial class DiagnosticTools
                 IncidentRecording recording;
                 try { recording = IncidentRecording.Load(candidate.FullName); }
                 catch (Exception ex) when (IsArchiveFailure(ex)) { unreadable++; continue; }
-                if (recording.Observations.Length == 0 || incident < recording.Observations[0].Sample.Timestamp ||
-                    incident > recording.Observations[^1].Sample.Timestamp) continue;
+                var matches = CountWallTimeMatches(recording.Observations, incident);
+                if (matches > 1) foundAmbiguous = true;
+                if (matches != 1) continue;
                 var distance = (recording.Observations[recording.SelectedIndex].Sample.Timestamp - incident).Duration();
                 if (distance >= bestDistance) continue;
                 best = recording;
                 bestDistance = distance;
             }
             token.ThrowIfCancellationRequested();
-            var status = best is not null ? "matched" : candidates.Length > readLimit || unreadable > 0 ? "partial" : "notObserved";
+            var status = best is not null ? "matched" : foundAmbiguous ? "ambiguous"
+                : candidates.Length > readLimit || unreadable > 0 ? "partial" : "notObserved";
             return (best, new(source, status, reads, unreadable));
         }
         catch (Exception ex) when (ex is DirectoryNotFoundException or FileNotFoundException)
         { return (null, new(source, "notObserved", 0, 0)); }
         catch (Exception ex) when (IsArchiveFailure(ex)) { return (null, new(source, "unavailable", 0, 0)); }
+    }
+
+    private static int CountWallTimeMatches(IncidentObservation[] observations, DateTimeOffset incident)
+    {
+        if (observations.Length == 0) return 0;
+        var start = observations[0].Sample.Timestamp;
+        var previous = start;
+        var matches = 0;
+        // A backward clock change starts another pass through local wall time.
+        foreach (var row in observations.AsSpan(1))
+        {
+            var timestamp = row.Sample.Timestamp;
+            if (timestamp <= previous)
+            {
+                if (incident >= start && incident <= previous) matches++;
+                start = timestamp;
+            }
+            previous = timestamp;
+        }
+        return matches + (incident >= start && incident <= previous ? 1 : 0);
     }
 
     private static async Task<SystemDiagnosis> AddArchivedTrendsAsync(SystemDiagnosis diagnosis, string path, CancellationToken token)
@@ -140,11 +169,10 @@ internal sealed partial class DiagnosticTools
         }
     }
 
-    private static async Task<SystemDiagnosis> AddWindowsContextAsync(SystemDiagnosis diagnosis, string application,
+    private async Task<SystemDiagnosis> AddWindowsContextAsync(SystemDiagnosis diagnosis, string application,
         CancellationToken token)
     {
-        var reader = new WindowsHistoryEventReader();
-        var result = await Task.Run(() => reader.Read(diagnosis.StartUtc, diagnosis.EndUtc, token), token);
+        var result = await Task.Run(() => _readDiagnosisEvents(diagnosis.StartUtc, diagnosis.EndUtc, token), token);
         token.ThrowIfCancellationRequested();
         return AddEventContext(diagnosis, result, "windowsEvents", application);
     }

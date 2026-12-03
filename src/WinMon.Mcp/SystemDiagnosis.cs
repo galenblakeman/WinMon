@@ -178,9 +178,12 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
         ];
         var flagged = measurements.Where(measurement => measurement.ElevatedObservations > 0).ToArray();
         var usableMetrics = measurements.Count(measurement => measurement.ValidObservations > 0);
-        var coverage = new DiagnosisSource(source,
-            usableMetrics == 0 ? "notObserved" : usable.Length < samples.Count || usableMetrics < measurements.Length ? "partial" : "observed",
-            usable.Length, samples.Count(sample => sample.IsGap));
+        var windowSeconds = (end - start).TotalSeconds;
+        var gaps = samples.Count(sample => sample.IsGap && sample.Timestamp >= start && sample.Timestamp <= end);
+        var complete = gaps == 0 && windowSeconds > 0 &&
+            measurements.All(row => row.ValidObservations > 0 && row.ObservedSeconds >= windowSeconds - .001);
+        var coverage = new DiagnosisSource(source, usableMetrics == 0 ? "notObserved" : complete ? "observed" : "partial",
+            usable.Length, gaps);
         var verdict = flagged.Length > 0 ? "resourcePressureObserved" :
             usableMetrics == 0 ? "insufficientEvidence" : "noPressureObserved";
         var summary = flagged.Length > 0
@@ -211,8 +214,24 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
             return new(source, metric, unit, peak.Value, peak.Sample?.Timestamp.ToUniversalTime(), matches.Length,
                 matches.Count(row => row.Value >= threshold), threshold,
                 contributor.Value is { } amount ? new(DiagnosisLabel(contributor.Name), amount, metric == "memoryCommit" ? "bytes" : unit) : null,
+                ObservedSeconds: ObservedTime(matches.Select(row => row.Sample), start),
                 Target: peak.Sample is not null && target is not null ? DiagnosisLabel(target(peak.Sample)) : null);
         }
+    }
+
+    private static double ObservedTime(IEnumerable<MonitorSample> samples, DateTimeOffset start)
+    {
+        var covered = 0d;
+        var coveredUntil = 0d;
+        foreach (var sample in samples.OrderBy(row => row.Timestamp))
+        {
+            if (!double.IsFinite(sample.IntervalSeconds) || sample.IntervalSeconds <= 0) continue;
+            var end = (sample.Timestamp - start).TotalSeconds;
+            var intervalStart = Math.Max(0, end - sample.IntervalSeconds);
+            covered += Math.Max(0, end - Math.Max(intervalStart, coveredUntil));
+            coveredUntil = end;
+        }
+        return covered;
     }
 
     private static double? CommitPercent(MonitorSample sample) =>
