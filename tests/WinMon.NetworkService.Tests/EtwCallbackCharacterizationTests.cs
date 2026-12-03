@@ -33,12 +33,11 @@ public sealed class EtwCallbackCharacterizationTests
     [TestCase(false, 1, 42, int.MinValue)]
     [TestCase(true, 0, 42, 0)]
     [TestCase(false, 1, 0, 0)]
-    public async Task InvalidHeadersRejectBeforeReadingAddressesOrClock(bool endpoint, byte version, int pid, int bytes)
+    public async Task InvalidHeadersRejectBeforeReadingAddressesOrClock(bool send, byte version, int pid, int bytes)
     {
         await using var fixture = new EtwCallbackFixture();
         using var header = new EtwHeader(version, pid, clock: false);
-        if (endpoint) fixture.Packet(header.Data, bytes, true, TransportProtocol.Tcp, null!, 1, null!, 2);
-        else fixture.Aggregate(header.Data, bytes, false);
+        fixture.Packet(header.Data, bytes, send, TransportProtocol.Tcp, null!, 1, null!, 2);
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Count, Is.Zero);
@@ -77,12 +76,11 @@ public sealed class EtwCallbackCharacterizationTests
 
     [TestCase(true)]
     [TestCase(false)]
-    public async Task ValidZeroBytesIgnoreAddressesClockAndFlowAmbiguity(bool endpoint)
+    public async Task ValidZeroBytesIgnoreAddressesClockAndFlowAmbiguity(bool send)
     {
         await using var fixture = new EtwCallbackFixture();
         using var header = new EtwHeader(clock: false);
-        if (endpoint) fixture.Packet(header.Data, 0, true, TransportProtocol.Tcp, null!, 0, null!, 65535);
-        else fixture.Aggregate(header.Data, 0, true);
+        fixture.Packet(header.Data, 0, send, TransportProtocol.Tcp, null!, 0, null!, 65535);
         AssertClean(fixture);
     }
 
@@ -162,27 +160,25 @@ public sealed class EtwCallbackCharacterizationTests
         Assert.That(fixture.Ambiguous, Is.EqualTo(1));
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task MissingEventThrowsBeforeValidationAndQualityChanges(bool endpoint)
+    [Test]
+    public async Task MissingEventThrowsBeforeValidationAndQualityChanges()
     {
         await using var fixture = new EtwCallbackFixture();
-        if (endpoint)
-            Assert.Throws<NullReferenceException>(() => fixture.Packet(null!, -1, true, TransportProtocol.Tcp, Source, -1, Destination, -1));
-        else Assert.Throws<NullReferenceException>(() => fixture.Aggregate(null!, -1, false));
+        Assert.Throws<NullReferenceException>(() => fixture.Packet(null!, -1, true, TransportProtocol.Tcp, Source, -1, Destination, -1));
         AssertClean(fixture);
     }
 
     [TestCase(999, 0)]
     [TestCase(1000, 0)]
     [TestCase(1001, 1)]
-    public async Task AggregatePacketsClampNonpositiveRelativeTimeAndKeepDirection(long timestamp, int milliseconds)
+    public async Task PacketsClampNonpositiveRelativeTimeAndKeepDirection(long timestamp, int milliseconds)
     {
         await using var fixture = new EtwCallbackFixture();
         using var header = new EtwHeader(timestamp: timestamp);
-        fixture.Aggregate(header.Data, 7, false);
+        fixture.Packet(header.Data, 7, false, TransportProtocol.Tcp, Source, 1, Destination, 2);
         Assert.That(fixture.Take(), Is.EqualTo(new QueuedPacket("Network", 42,
-            17 + (long)Math.Round(milliseconds / 1000d * Stopwatch.Frequency), 7, false, null, null, 0, null, 0)));
+            17 + (long)Math.Round(milliseconds / 1000d * Stopwatch.Frequency), 7, false,
+            TransportProtocol.Tcp, Destination, 2, Source, 1)));
         AssertClean(fixture);
     }
 
@@ -216,7 +212,7 @@ public sealed class EtwCallbackCharacterizationTests
         fixture.Packet(header.Data, 0, true, TransportProtocol.Tcp, null!, 1, null!, 2);
         Assert.That(fixture.Dropped, Is.Zero);
         fixture.Packet(header.Data, 1, true, TransportProtocol.Tcp, Source, 1, Destination, 2);
-        fixture.Aggregate(header.Data, 2, false);
+        fixture.Packet(header.Data, 2, false, TransportProtocol.Tcp, Source, 1, Destination, 2);
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Count, Is.EqualTo(262_144));
@@ -226,7 +222,7 @@ public sealed class EtwCallbackCharacterizationTests
             Assert.That(fixture.Take(), Is.EqualTo(new QueuedPacket("Network", 42, EtwCallbackFixture.TwoSeconds,
                 1, true, TransportProtocol.Tcp, Source, 1, Destination, 2)));
         });
-        fixture.Aggregate(header.Data, 3, false);
+        fixture.Packet(header.Data, 3, false, TransportProtocol.Tcp, Source, 1, Destination, 2);
         Assert.That(fixture.Count, Is.EqualTo(262_144));
         Assert.That(fixture.Dropped, Is.EqualTo(2));
     }
@@ -237,10 +233,10 @@ public sealed class EtwCallbackCharacterizationTests
         await using var fixture = new EtwCallbackFixture();
         using var invalid = new EtwHeader(version: 0);
         using var header = new EtwHeader();
-        fixture.Aggregate(invalid.Data, 1, true);
+        fixture.Packet(invalid.Data, 1, true, TransportProtocol.Tcp, Source, 1, Destination, 2);
         await fixture.Collector.DisposeAsync();
         fixture.Packet(header.Data, 1, true, TransportProtocol.Tcp, Source, 1, Destination, 2);
-        fixture.Aggregate(header.Data, 2, false);
+        fixture.Packet(header.Data, 2, false, TransportProtocol.Tcp, Source, 1, Destination, 2);
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Count, Is.Zero);

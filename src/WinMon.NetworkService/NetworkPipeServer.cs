@@ -17,7 +17,8 @@ internal sealed class NetworkPipeServer(
     Func<string, bool, CancellationToken, Task<IAsyncDisposable>> subscribe,
     Func<string, bool, ProcessNetworkSnapshot> snapshot,
     string pipeName = NetworkServiceProtocol.PipeName,
-    TimeProvider? snapshotClock = null)
+    TimeProvider? snapshotClock = null,
+    Func<bool, NamedPipeServerStream>? createPipe = null)
 {
     private const int MaximumClients = 8;
     private readonly SemaphoreSlim _clients = new(MaximumClients, MaximumClients);
@@ -35,45 +36,53 @@ internal sealed class NetworkPipeServer(
 
     internal async Task RunAsync(CancellationToken token)
     {
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(token);
         NamedPipeServerStream? pending = null;
         try
         {
             pending = CreatePipe(); // FIRST_PIPE_INSTANCE anchor: never leave the name unowned while running.
             while (!token.IsCancellationRequested)
             {
-                await _clients.WaitAsync(token).ConfigureAwait(false);
                 var pipe = pending ?? throw new InvalidOperationException("Network service listener was lost.");
-                pending = null;
+                await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                if (!_clients.Wait(0))
+                {
+                    // Keep the spare instance as the name anchor and close this excess connection.
+                    pipe.Disconnect();
+                    continue;
+                }
                 try
                 {
-                    using var stopRegistration = token.Register(pipe.Dispose);
-                    await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
                     pending = CreatePipe(); // Create the replacement before giving up the connected instance.
-                    var handler = HandleAsync(pipe, token);
-                    pipe = null; // The handler owns it and the reserved slot.
-                    _handlers.TryAdd(handler, 0);
-                    _ = handler.ContinueWith(completed => _handlers.TryRemove(completed, out _),
-                        CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                }
-                catch (OperationCanceledException) when (token.IsCancellationRequested)
-                {
-                    pipe?.Dispose();
-                    _clients.Release();
-                    break;
                 }
                 catch
                 {
-                    pipe?.Dispose();
                     _clients.Release();
                     throw;
                 }
+
+                var handler = HandleAsync(pipe, stopping.Token);
+                _handlers.TryAdd(handler, 0);
+                _ = handler.ContinueWith(completed => _handlers.TryRemove(completed, out _),
+                    CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
         }
         finally
         {
-            pending?.Dispose();
+            stopping.Cancel();
             var handlers = _handlers.Keys.ToArray();
-            if (handlers.Length != 0) await Task.WhenAll(handlers).ConfigureAwait(false);
+            try
+            {
+                await Task.WhenAll(handlers).ConfigureAwait(false);
+            }
+            finally
+            {
+                pending?.Dispose();
+            }
         }
     }
 
@@ -108,8 +117,10 @@ internal sealed class NetworkPipeServer(
 
     private NamedPipeServerStream CreatePipe()
     {
-        return ProtectedServicePipe.CreateServer(pipeName, allowedSids, _serverSid, MaximumClients,
-            NetworkServiceProtocol.MaximumMessageBytes, Interlocked.Exchange(ref _firstInstance, 0) == 1);
+        var firstInstance = Interlocked.Exchange(ref _firstInstance, 0) == 1;
+        return createPipe?.Invoke(firstInstance) ??
+            ProtectedServicePipe.CreateServer(pipeName, allowedSids, _serverSid, MaximumClients,
+                NetworkServiceProtocol.MaximumMessageBytes, firstInstance);
     }
 
     private async Task ServeAsync(NamedPipeServerStream pipe, string sid, CancellationToken stopping)
@@ -183,9 +194,7 @@ internal sealed class NetworkPipeServer(
                         var current = PrepareSnapshot(sid, allProcesses, request.SupportsFlowCounterEpochs,
                             subscriptionId, ref lastSnapshot, ref generation, ref sequence);
                         stage = PipeStage.Write;
-                        await NetworkServiceProtocol.WriteAsync(pipe,
-                                new NetworkServiceResponse(NetworkServiceProtocol.Version, "ok", current),
-                                timeout.Token)
+                        await NetworkServiceProtocol.WriteSnapshotAsync(pipe, current, FitSnapshot, timeout.Token)
                             .ConfigureAwait(false);
                         break;
                     case "unsubscribe" when lease is not null:
@@ -266,10 +275,10 @@ internal sealed class NetworkPipeServer(
             sequence = 0;
         }
 
-        return FitSnapshot(current with
+        return current with
         {
             SubscriptionId = subscriptionId, Sequence = checked(++sequence), AllProcesses = allProcesses
-        });
+        };
     }
 
     internal static ProcessNetworkSnapshot FitSnapshot(ProcessNetworkSnapshot snapshot)

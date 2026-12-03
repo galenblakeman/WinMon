@@ -112,7 +112,7 @@ public sealed class CollectorEventProcessingTests
     {
         await using var f = new CollectorRuntimeFixture();
         using var invalid = new EtwHeader(version: 0, clock: false);
-        f.Queue.Aggregate(invalid.Data, 1, false);
+        f.Queue.Packet(invalid.Data, 1, false, TransportProtocol.Tcp, null!, 1, null!, 2);
         Assert.That(f.State.RateGap, Is.EqualTo(1));
         f.Queue.Network(42, Tick(8), 9, false);
         Assert.That(f.Queue.Batch(), Is.False);

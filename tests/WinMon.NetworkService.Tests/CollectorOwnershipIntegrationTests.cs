@@ -30,7 +30,8 @@ public sealed class CollectorOwnershipIntegrationTests
             Assert.That(state.Cached(process.Id), Is.EqualTo(expected
                 ? new CachedOwner(creation.ToFileTimeUtc(), created, verified) : null));
             Assert.That(state.Rejected(process.Id), Is.Null);
-            Assert.That(collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
+            Assert.That(collector.CoverageReasons, Is.EqualTo(expected
+                ? ProcessNetworkIncompleteReason.None : ProcessNetworkIncompleteReason.AmbiguousLifetime));
         });
         if (!expected) return;
         Assert.That(state.Ledger.Add(process.Id, eventQpc, verified, false, 20), Is.True);

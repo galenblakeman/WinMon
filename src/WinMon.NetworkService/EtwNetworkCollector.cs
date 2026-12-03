@@ -172,7 +172,9 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             if (Failed || _ledger is null || _source is null) return Unavailable();
             var now = Timestamp();
             DrainPendingQuality(now);
-            var snapshot = (ownerSid is null ? _ledger.SnapshotAllProcesses(now) : _ledger.Snapshot(ownerSid, now)) with
+            var snapshot = (ownerSid is null
+                ? _ledger.SnapshotAllProcesses(now, _allProcessesSince)
+                : _ledger.Snapshot(ownerSid, now)) with
             {
                 DroppedEvents = Interlocked.Read(ref _droppedEvents)
             };
@@ -203,18 +205,6 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         kernel.UdpIpRecvIPV6 += data => Enqueue(data, data.size, false, TransportProtocol.Udp, data.saddr, data.sport, data.daddr, data.dport);
         kernel.ProcessStart += data => Enqueue(new(CollectorEventKind.Start, data.ProcessID, EventQpc(data), 0, false));
         kernel.ProcessStop += data => Enqueue(new(CollectorEventKind.Stop, data.ProcessID, EventQpc(data), 0, false));
-    }
-
-    private void Enqueue(TraceEvent data, int bytes, bool send)
-    {
-        if (data.Version < 1 || data.ProcessID <= 0 || bytes < 0)
-        {
-            SignalIncomplete(ProcessNetworkIncompleteReason.InvalidEvent, true);
-            return;
-        }
-
-        if (bytes == 0) return;
-        Enqueue(new(CollectorEventKind.Network, data.ProcessID, EventQpc(data), bytes, send));
     }
 
     private void Enqueue(TraceEvent data, int bytes, bool send, TransportProtocol protocol, IPAddress source,
@@ -368,6 +358,14 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             return true;
         if (_rejectedUntil.TryGetValue(processId, out var rejected))
         {
+            // The known foreign identity cannot explain a packet from before its lifetime.
+            if (rejected.OtherOwnerCreationTicks != 0 &&
+                eventQpc <= ToSessionQpc(DateTime.FromFileTimeUtc(rejected.OtherOwnerCreationTicks)))
+            {
+                SignalIncomplete(ProcessNetworkIncompleteReason.AmbiguousLifetime);
+                return false;
+            }
+
             if (verifiedQpc <= rejected.UntilQpc)
             {
                 if (rejected.Unknown) SignalIncomplete(ProcessNetworkIncompleteReason.OwnershipUnavailable);
@@ -418,19 +416,20 @@ internal sealed class EtwNetworkCollector : INetworkCollector
 
         var createdQpc = ToSessionQpc(DateTime.FromFileTimeUtc(owner.CreationTicks));
         var mayCollectOwner = eventQpc >= _allProcessesSince || _allowedSids.Contains(owner.Sid);
-        if (!mayCollectOwner)
-        {
-            if (_allProcessesSince == long.MaxValue)
-                Reject(processId, verifiedQpc, otherOwnerCreationTicks: owner.CreationTicks);
-            return _ledger.HasExitedLifetime(processId, eventQpc);
-        }
+        if (!mayCollectOwner && _allProcessesSince == long.MaxValue)
+            Reject(processId, verifiedQpc, otherOwnerCreationTicks: owner.CreationTicks);
 
         // Fresh owner evidence invalidates older rejections even when this event is too early.
         if (eventQpc <= createdQpc)
         {
-            _rejectedUntil.Remove(processId);
-            return _ledger.HasExitedLifetime(processId, eventQpc);
+            if (mayCollectOwner) _rejectedUntil.Remove(processId);
+            var retained = _ledger.HasExitedLifetime(processId, eventQpc);
+            if (observedTraffic && !retained) SignalIncomplete(ProcessNetworkIncompleteReason.AmbiguousLifetime);
+            return retained;
         }
+
+        if (!mayCollectOwner)
+            return _ledger.HasExitedLifetime(processId, eventQpc);
 
         if (_owners.TryGetValue(processId, out var previous))
         {

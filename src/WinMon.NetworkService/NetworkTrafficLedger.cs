@@ -191,9 +191,10 @@ internal sealed class NetworkTrafficLedger
         return BuildSnapshot(ownerSid, nowQpc);
     }
 
-    internal ProcessNetworkSnapshot SnapshotAllProcesses(long nowQpc) => BuildSnapshot(null, nowQpc);
+    internal ProcessNetworkSnapshot SnapshotAllProcesses(long nowQpc, long scopeStartedQpc = 0) =>
+        BuildSnapshot(null, nowQpc, scopeStartedQpc);
 
-    private ProcessNetworkSnapshot BuildSnapshot(string? ownerSid, long nowQpc)
+    private ProcessNetworkSnapshot BuildSnapshot(string? ownerSid, long nowQpc, long scopeStartedQpc = 0)
     {
         if (nowQpc < 0) throw new ArgumentOutOfRangeException(nameof(nowQpc));
         if (_lastSnapshotQpc != long.MinValue && nowQpc < _lastSnapshotQpc) Discontinue(nowQpc);
@@ -202,7 +203,8 @@ internal sealed class NetworkTrafficLedger
 
         var windowEnd = Math.Max(0, nowQpc / _frequency * _frequency - HoldbackTicks);
         var windowStart = Math.Max(0, windowEnd - RateWindowTicks);
-        var ratesAvailable = windowEnd > _startedQpc + RateWindowTicks && windowStart >= _ratesUnavailableUntilQpc;
+        var ratesAvailable = windowEnd > _startedQpc + RateWindowTicks &&
+                             windowStart >= Math.Max(_ratesUnavailableUntilQpc, scopeStartedQpc);
         var quality = SnapshotQuality(ratesAvailable);
 
         var owned = ownerSid is null ? _lifetimes.ToArray() : _lifetimes

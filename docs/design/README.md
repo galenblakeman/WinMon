@@ -51,6 +51,7 @@
 
 - [Network collector corrections](NETWORK-COLLECTOR-CORRECTIONS.md) bounds inferred process lifetimes by native verification and keeps queue batches from starving reconciliation.
 - [Network service audit fixes](NETWORK-SERVICE-AUDIT-FIXES.md) restores ownership verification after transient probe failures and bounds endpoint retention across long-running connections.
+- [Network service reliability audit fixes](NETWORK-SERVICE-RELIABILITY.md) covers scope warm-up, late packet quality, pipe availability and power transitions.
 
 - [CLI report corrections](CLI-REPORT-CORRECTIONS.md) gives archived activity an explicit date/time and bounds connection-report output work before formatting.
 - [CLI activity and recovery changes](CLI-AUDIT-FIXES.md) covers report coverage, archive errors, settings retries and update staging cleanup.

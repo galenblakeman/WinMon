@@ -35,6 +35,7 @@ internal sealed class NetworkMonitoringService : ServiceBase
     private CancellationTokenSource? _lifetime;
     private NetworkCollectorManager? _collectors;
     private Task? _run;
+    private Task _powerTransition = Task.CompletedTask;
     private readonly object _state = new();
 
     internal NetworkMonitoringService()
@@ -87,18 +88,19 @@ internal sealed class NetworkMonitoringService : ServiceBase
     protected override bool OnPowerEvent(PowerBroadcastStatus powerStatus)
     {
         Trace.TraceInformation("Service.Power state={0}", powerStatus);
-        NetworkCollectorManager? collectors;
-        CancellationToken token;
+        if (powerStatus is not (PowerBroadcastStatus.Suspend or PowerBroadcastStatus.ResumeAutomatic
+            or PowerBroadcastStatus.ResumeSuspend))
+            return true;
+
         lock (_state)
         {
-            collectors = _collectors;
+            var collectors = _collectors;
             if (collectors is null || _lifetime is null) return true;
-            token = _lifetime.Token;
+            var token = _lifetime.Token;
+            _powerTransition = _powerTransition.ContinueWith(
+                _ => ApplyPowerStateAsync(collectors, powerStatus == PowerBroadcastStatus.Suspend, token),
+                CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
         }
-
-        if (powerStatus is PowerBroadcastStatus.Suspend or PowerBroadcastStatus.ResumeAutomatic
-            or PowerBroadcastStatus.ResumeSuspend)
-            _ = ApplyPowerStateAsync(collectors, powerStatus == PowerBroadcastStatus.Suspend, token);
         return true;
     }
 
@@ -130,14 +132,17 @@ internal sealed class NetworkMonitoringService : ServiceBase
     {
         CancellationTokenSource? lifetime;
         Task? run;
+        Task powerTransition;
         NetworkCollectorManager? collectors;
         lock (_state)
         {
             lifetime = _lifetime;
             run = _run;
+            powerTransition = _powerTransition;
             collectors = _collectors;
             _lifetime = null;
             _run = null;
+            _powerTransition = Task.CompletedTask;
             _collectors = null;
         }
 
@@ -146,7 +151,8 @@ internal sealed class NetworkMonitoringService : ServiceBase
         lifetime.Cancel();
         try
         {
-            if (run is not null && !run.Wait(TimeSpan.FromSeconds(15))) ExitCode = 1;
+            if (!Task.WhenAll(run ?? Task.CompletedTask, powerTransition).Wait(TimeSpan.FromSeconds(15)))
+                ExitCode = 1;
             collectors?.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
         }
         catch (Exception ex)

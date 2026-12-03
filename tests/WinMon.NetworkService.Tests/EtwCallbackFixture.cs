@@ -78,15 +78,12 @@ internal sealed class EtwCallbackFixture : IAsyncDisposable
         Packet = typeof(EtwNetworkCollector).GetMethod("Enqueue", Members, [typeof(TraceEvent), typeof(int), typeof(bool),
             typeof(TransportProtocol), typeof(IPAddress), typeof(int), typeof(IPAddress), typeof(int)])!
             .CreateDelegate<Action<TraceEvent, int, bool, TransportProtocol, IPAddress, int, IPAddress, int>>(Collector);
-        Aggregate = typeof(EtwNetworkCollector).GetMethod("Enqueue", Members, [typeof(TraceEvent), typeof(int), typeof(bool)])!
-            .CreateDelegate<Action<TraceEvent, int, bool>>(Collector);
         var channel = Field("_events").GetValue(Collector)!;
         _reader = typeof(Channel<>).MakeGenericType(EventType).GetProperty("Reader")!.GetValue(channel)!;
     }
 
     internal EtwNetworkCollector Collector { get; }
     internal Action<TraceEvent, int, bool, TransportProtocol, IPAddress, int, IPAddress, int> Packet { get; }
-    internal Action<TraceEvent, int, bool> Aggregate { get; }
     internal int Count => (int)ReaderType.GetProperty("Count")!.GetValue(_reader)!;
     internal long Dropped => Read<long>("_droppedEvents");
     internal int RateGap => Read<int>("_rateGapPending");

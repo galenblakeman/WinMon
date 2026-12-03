@@ -10,9 +10,11 @@ internal static class LocalServiceWire
 {
     internal const int MaximumMessageBytes = 2 * 1024 * 1024;
     internal const int MaximumRequestBytes = 4096;
-    public static async Task WriteAsync<T>(Stream stream, T value, CancellationToken token)
+    public static async Task WriteAsync<T>(Stream stream, T value, CancellationToken token) =>
+        await WritePayloadAsync(stream, JsonSerializer.SerializeToUtf8Bytes(value), token).ConfigureAwait(false);
+
+    internal static async Task WritePayloadAsync(Stream stream, ReadOnlyMemory<byte> bytes, CancellationToken token)
     {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(value);
         if (bytes.Length is <= 0 or > MaximumMessageBytes)
             throw new InvalidDataException("Local service message is too large.");
         var length = new byte[sizeof(int)];

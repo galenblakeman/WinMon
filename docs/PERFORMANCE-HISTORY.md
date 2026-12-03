@@ -1,5 +1,17 @@
 # WinMon performance history
 
+## Network service snapshot serialization (December 3, 2026)
+
+A Release replay with tiered compilation disabled compared the original size-then-serialize path with the new writer. Eight alternating pairs wrote batches of 40 prebuilt snapshots to an in-memory sink. The table reports medians per reply. Complete framed replies matched byte for byte in all three cases.
+
+| Snapshot | Baseline time | Current time | Baseline allocations | Current allocations |
+| --- | ---: | ---: | ---: | ---: |
+| 50 processes, 100 flows | 0.37 ms | 0.14 ms | 73 KiB | 35 KiB |
+| 600 processes, 5,000 flows | 10.36 ms | 5.12 ms | 5.58 MiB | 2.76 MiB |
+| 8,192 processes, 8,192 flows, trimmed | 23.20 ms | 24.33 ms | 7.62 MiB | 6.69 MiB |
+
+The largest snapshot is guaranteed to exceed the frame cap from row counts alone, so both versions use the same trimming and serialization path. Timing ranges overlapped and allocations varied with serializer buffer reuse. The largest-case medians do not establish a timing or allocation improvement. Replies whose size cannot be determined from row counts may still need a second serialization if they exceed the limit. This replay excludes pipe I/O and live ETW. The harness and raw batches are in `artifacts/network-service-audit/`.
+
 ## Large Usage lists (December 3, 2026)
 
 A Release STA harness drove the WPF Usage view with 4,096 synthetic apps before and after the audit fixes. It ran baseline, candidate, candidate, baseline with tiered compilation disabled. Each process warmed up three times and measured nine batches. The harness timed the Usage view updates and collection notifications without painting the window.

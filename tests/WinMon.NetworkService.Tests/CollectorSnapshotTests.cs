@@ -8,6 +8,37 @@ namespace WinMon.NetworkService.Tests;
 public sealed class CollectorSnapshotTests
 {
     [Test]
+    public async Task OnlyAllProcessRatesWarmUpAfterEachScopeChange()
+    {
+        await using var f = new CollectorRuntimeFixture();
+        Assert.That(f.Register(), Is.True);
+        f.Native.OwnerRead = pid => new(pid, Birth(1), pid == 42 ? Owner : "S-1-5-21-unprovisioned");
+
+        foreach (var scopeStart in new[] { 20, 40 })
+        {
+            f.Clock.At(scopeStart);
+            f.Collector.SetCollectAllProcesses(true);
+            f.Queue.Network(42, Tick(scopeStart), 50, false);
+            f.Queue.Network(43, Tick(scopeStart), 75, false);
+            f.Queue.Batch();
+            f.Clock.At(scopeStart + 7);
+            var scoped = f.Collector.Snapshot(Owner);
+            var wide = f.Collector.SnapshotAllProcesses();
+            Assert.Multiple(() =>
+            {
+                Assert.That(scoped.Processes.Single().ReceiveBytesPerSecond, Is.Not.Null);
+                Assert.That(wide.Processes.Single(row => row.ProcessId == 43).ReceiveBytesPerSecond, Is.Null);
+                Assert.That(wide.Quality.HasFlag(ProcessNetworkQuality.WarmingUp), Is.True);
+                Assert.That(wide.FlowQuality.HasFlag(ProcessNetworkQuality.WarmingUp), Is.True);
+            });
+            f.Clock.At(scopeStart + 8);
+            Assert.That(f.Collector.SnapshotAllProcesses().Processes.Single(row => row.ProcessId == 43)
+                .ReceiveBytesPerSecond, Is.EqualTo(15));
+            f.Collector.SetCollectAllProcesses(false);
+        }
+    }
+
+    [Test]
     public async Task SnapshotReadersShareReconciledLossAndAResetReverifiesExistingProcesses()
     {
         await using var f = new CollectorRuntimeFixture();

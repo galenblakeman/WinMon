@@ -163,7 +163,8 @@ public sealed class CollectorOwnershipCharacterizationTests
             Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "owner:42" }));
             Assert.That(f.State.Cached(42), Is.EqualTo(expected ? new CachedOwner(Birth, Created, Created + 10) : null));
             Assert.That(f.State.Rejected(42), Is.Null);
-            Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
+            Assert.That(f.Collector.CoverageReasons, Is.EqualTo(expected
+                ? ProcessNetworkIncompleteReason.None : ProcessNetworkIncompleteReason.AmbiguousLifetime));
         });
     }
 
@@ -442,6 +443,20 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.That(f.Ensure(42, Created + delta, Created + 10), Is.EqualTo(expected));
         Assert.That(f.Probe.Calls, Is.EqualTo(expected ? Array.Empty<string>() : new[] { "owner:42" }));
         Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(Birth, Created, Created + 2)));
+        Assert.That(f.Collector.CoverageReasons, Is.EqualTo(expected
+            ? ProcessNetworkIncompleteReason.None : ProcessNetworkIncompleteReason.AmbiguousLifetime));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PacketBeforeForeignSuccessorMarksCoverageIncomplete(bool cached)
+    {
+        await using var f = new Fixture();
+        f.Probe.Owner = pid => new(pid, Birth, Other);
+        if (cached) Assert.That(f.Register(), Is.False);
+
+        Assert.That(f.Ensure(42, Created - 1, Created + 10), Is.False);
+        Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.AmbiguousLifetime));
     }
 
     [TestCase("same")]

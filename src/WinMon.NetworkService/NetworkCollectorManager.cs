@@ -63,10 +63,12 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
                 await failed.DisposeAsync().ConfigureAwait(false);
             }
 
-            if (_collector is null && !_suspended) await StartAsync(token).ConfigureAwait(false);
+            if (_collector is null && !_suspended)
+                await StartAsync(token, allProcesses).ConfigureAwait(false);
+            else if (allProcesses && _allProcessesSubscribers == 0)
+                _collector?.SetCollectAllProcesses(true);
             if (allProcesses)
             {
-                if (_allProcessesSubscribers == 0) _collector?.SetCollectAllProcesses(true);
                 _allProcessesSubscribers++;
             }
             _subscribers++;
@@ -123,12 +125,12 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
         }
     }
 
-    private async Task StartAsync(CancellationToken token)
+    private async Task StartAsync(CancellationToken token, bool allProcesses = false)
     {
         var candidate = _create();
         try
         {
-            if (_allProcessesSubscribers > 0) candidate.SetCollectAllProcesses(true);
+            if (allProcesses || _allProcessesSubscribers > 0) candidate.SetCollectAllProcesses(true);
             await candidate.StartAsync(token).ConfigureAwait(false);
         }
         catch (Exception exception)

@@ -155,6 +155,101 @@ public sealed partial class NetworkPipeTests
     }
 
     [Test]
+    public async Task SnapshotThatFitsUsesTheSameWireBytesWithoutCallingTheTrimmer()
+    {
+        var snapshot = EmptySnapshot() with
+        {
+            Flows = [new ProcessNetworkFlowReading(42, 100, TransportProtocol.Tcp, "127.0.0.1:54321",
+                "127.0.0.1:443", 20, 10, 4, 2)]
+        };
+        using var expected = new MemoryStream();
+        using var actual = new MemoryStream();
+        await NetworkServiceProtocol.WriteAsync(expected, new NetworkServiceResponse(1, "ok", snapshot),
+            CancellationToken.None);
+        await NetworkServiceProtocol.WriteSnapshotAsync(actual, snapshot,
+            _ => throw new AssertionException("A response that fits needs no trimming."), CancellationToken.None);
+        Assert.That(actual.ToArray(), Is.EqualTo(expected.ToArray()));
+    }
+
+    [Test]
+    [Category("Integration")]
+    public async Task ExcessConnectionsClosePromptlyWhileExistingClientsKeepTheirSlots()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var pipeName = $"WinMon-NetworkCapacity-{Guid.NewGuid():N}";
+        using var stop = new CancellationTokenSource();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var server = new NetworkPipeServer([identity.User!.Value],
+            (_, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { })),
+            _ => EmptySnapshot(), pipeName);
+        var running = server.RunAsync(stop.Token);
+        var clients = new List<NamedPipeClientStream>();
+        try
+        {
+            for (var index = 0; index < 8; index++)
+            {
+                var client = await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token);
+                clients.Add(client);
+                await NetworkServiceProtocol.WriteAsync(client, new NetworkServiceRequest(1, "subscribe"), timeout.Token);
+                Assert.That((await NetworkServiceProtocol.ReadAsync<NetworkServiceResponse>(client, timeout.Token)).Status,
+                    Is.EqualTo("ok"));
+            }
+
+            for (var index = 0; index < 2; index++)
+            {
+                await using var excess = await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token);
+                Assert.That(await excess.ReadAsync(new byte[1], timeout.Token), Is.Zero);
+            }
+            await NetworkServiceProtocol.WriteAsync(clients[0], new NetworkServiceRequest(1, "status"), timeout.Token);
+            Assert.That((await NetworkServiceProtocol.ReadAsync<NetworkServiceResponse>(clients[0], timeout.Token)).Status,
+                Is.EqualTo("ok"));
+        }
+        finally
+        {
+            foreach (var client in clients) await client.DisposeAsync();
+            await stop.CancelAsync();
+            try { await running.WaitAsync(TimeSpan.FromSeconds(5)); }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        }
+    }
+
+    [Test]
+    [Category("Integration")]
+    public async Task ReplacementFailureDisconnectsExistingClientsAndReleasesTheirLeases()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var sid = identity.User!.Value;
+        var pipeName = $"WinMon-NetworkListenerFailure-{Guid.NewGuid():N}";
+        using var stop = new CancellationTokenSource();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var instances = 0;
+        var server = new NetworkPipeServer([sid],
+            (_, _, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => released.TrySetResult())),
+            (_, _) => EmptySnapshot(), pipeName, createPipe: first =>
+            {
+                if (++instances == 3) throw new IOException("Replacement listener failed.");
+                return ProtectedServicePipe.CreateServer(pipeName, [sid], sid, 8,
+                    NetworkServiceProtocol.MaximumMessageBytes, first);
+            });
+        var running = server.RunAsync(stop.Token);
+        try
+        {
+            await using var first = await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token);
+            await NetworkServiceProtocol.WriteAsync(first, new NetworkServiceRequest(1, "subscribe"), timeout.Token);
+            Assert.That((await NetworkServiceProtocol.ReadAsync<NetworkServiceResponse>(first, timeout.Token)).Status,
+                Is.EqualTo("ok"));
+
+            await using var second = await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token);
+            var failure = Assert.ThrowsAsync<IOException>(async () => await running.WaitAsync(timeout.Token));
+            Assert.That(failure!.Message, Is.EqualTo("Replacement listener failed."));
+            Assert.That(released.Task.IsCompletedSuccessfully, Is.True);
+            Assert.That(await first.ReadAsync(new byte[1], timeout.Token), Is.Zero);
+        }
+        finally { await stop.CancelAsync(); }
+    }
+
+    [Test]
     public void Protocol_RejectsOversizedFrameBeforeAllocation()
     {
         using var stream = new MemoryStream();
