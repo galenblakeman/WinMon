@@ -7,7 +7,8 @@ using Win32Exception = System.ComponentModel.Win32Exception;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable]
+// The window test shares Application.Current with the other STA fixtures.
+[TestFixture, NonParallelizable, Apartment(ApartmentState.STA)]
 public sealed class AppStartupCharacterizationTests
 {
     private static IEnumerable<TestCaseData> CommandLines()
@@ -74,7 +75,6 @@ public sealed class AppStartupCharacterizationTests
     [TestCase("NetworkSpeed", ".Network", "SpeedTestView")]
     [TestCase("MemorySpeed", ".Memory", "MemorySpeedTestView")]
     [TestCase("DiskSpeed", ".Disk", "DiskSpeedTestView")]
-    [Apartment(ApartmentState.STA)]
     public void PerformanceToolsShareAWindowAndActivateTheRequestedPage(string kind, string activationSuffix, string pageName)
     {
         var mode = Enum.Parse<StartupMode>(kind);

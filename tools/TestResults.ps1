@@ -73,7 +73,17 @@ function Get-TestSummary([string]$Path, [bool]$Store = $false) {
             'LogSecurityFactories_CreateAndValidateIsolatedProtectedFolders', 'ExistingLogLocations_AreValidatedWithoutProvisioning')) {
         $expectedSkips["WinMon.NetworkSetup.Tests/$name"] = 'OneTimeSetUp: Requires elevation for read-only service inspection and protected temporary log folders.'
     }
-    foreach ($project in @('MonCore.Windows.Tests', 'WinMon.NetworkSetup.Tests')) {
+    # SensorSetup compiles these fixtures from the same sources as NetworkSetup.
+    foreach ($name in @('ProtectedInventory_RoundTripsNestedFilesAndRejectsMissingPayload',
+            'ElevatedSecureFactories_ProtectNewStagingChildrenAndLockImmediately',
+            'RecoveryValidatesProtectedTreeBeforeAcceptingMissingFiles',
+            'InstalledWinMonConfigurationIsAcceptedWithoutTakingOwnershipOfItsQueryHandle',
+            'AlreadyStoppedServiceReturnsIdempotentlyWithQueryOnlyAccessAndCallerOwnership',
+            'StoppedReadOnlyServicePreservesTheReportedStartFailure',
+            'VerifyPublisher_ExtractsAuthenticodeCertificateBeforeRejectingAnotherPublisher')) {
+        $expectedSkips["WinMon.SensorSetup.Tests/$name"] = $expectedSkips["WinMon.NetworkSetup.Tests/$name"]
+    }
+    foreach ($project in @('MonCore.Windows.Tests', 'WinMon.NetworkSetup.Tests', 'WinMon.SensorSetup.Tests')) {
         foreach ($name in @('SignedPackage_VerifiesPinsLocksAndReleasesAssets', 'SignedPackage_FailedAssetVerificationReleasesBothHandles')) {
             $expectedSkips["$project/$name"] = 'Requires a signed network setup release bundle via WINMON_NETWORK_SETUP_TEST_PACKAGE.'
         }

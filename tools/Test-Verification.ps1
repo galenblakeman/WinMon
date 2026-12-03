@@ -67,6 +67,13 @@ try {
     Write-Report ($pass + $skip.Replace('permission to query its configuration.', 'an unexpected prerequisite.')) 1 -Skipped 1
     Assert-Check (!(Get-TestSummary $path).Passed) 'A changed installed-service query prerequisite must fail.'
 
+    $path = Join-Path $directory 'WinMon.SensorSetup.Tests.trx'
+    Write-Report ($pass + $skip) 1 -Skipped 1
+    Assert-Check ((Get-TestSummary $path).Passed) 'Sensor Setup must recognize the prerequisite of its linked test.'
+    Write-Report ($pass + $skip.Replace('permission to query its configuration.', 'an unexpected prerequisite.')) 1 -Skipped 1
+    Assert-Check (!(Get-TestSummary $path).Passed) 'Sensor Setup must reject changed prerequisites for linked tests.'
+
+    $path = Join-Path $directory 'WinMon.NetworkSetup.Tests.trx'
     $skip = '<UnitTestResult testName="InstalledRegistrationCaptureReturnsIndependentAllowedValuesWithoutChangingTheKey" outcome="NotExecuted"><Output><ErrorInfo><Message>Requires the existing trusted WinMon network-service uninstall registration and read permission.</Message></ErrorInfo></Output></UnitTestResult>'
     Write-Report ($pass + $skip) 1 -Skipped 1
     Assert-Check ((Get-TestSummary $path).Passed) 'The installed-registration prerequisite must be reported explicitly.'
