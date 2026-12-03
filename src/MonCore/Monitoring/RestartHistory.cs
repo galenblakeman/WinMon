@@ -50,7 +50,7 @@ public static class RestartHistory
     public const string FileName = "restart-history.bin";
     public const string NormalFileName = "history.bin";
     private const string NormalToken = "normal-exit";
-    public const int FormatVersion = 5;
+    public const int FormatVersion = 6;
     public const int ChunkSamples = 60;
     private const int MaximumLogicalProcessors = 64;
     public static readonly TimeSpan Budget = TimeSpan.FromSeconds(1.5);
@@ -779,6 +779,14 @@ public static class RestartHistory
         Write(writer, r.ReceivedBytesSinceStart);
         Write(writer, r.SentBytesSinceStart);
         ThermalHistory.Write(writer, r);
+        writer.Write(r.NetworkProbe is not null);
+        if (r.NetworkProbe is { } probe)
+        {
+            if (!probe.IsValid()) throw new FormatException("Invalid network probe reading.");
+            writer.Write(probe.Target);
+            writer.Write((byte)probe.Outcome);
+            Write(writer, probe.RoundTripMilliseconds);
+        }
     }
 
     private static ResourceSample ReadResources(BinaryReader reader, int version)
@@ -845,7 +853,11 @@ public static class RestartHistory
         };
         if (resources.PagingReadsPerSecond is { } rate && (!double.IsFinite(rate) || rate < 0))
             throw new FormatException("Invalid paging-read rate.");
-        return version >= 5 ? ThermalHistory.Read(reader, resources) : resources;
+        if (version >= 5) resources = ThermalHistory.Read(reader, resources);
+        if (version < 6 || !reader.ReadBoolean()) return resources;
+        var probe = new NetworkProbeReading(reader.ReadString(), (NetworkProbeOutcome)reader.ReadByte(), ReadInt64(reader));
+        if (!probe.IsValid()) throw new FormatException("Invalid network probe reading.");
+        return resources with { NetworkProbe = probe };
     }
 
     private static (double? Reads, ulong? Standby, ulong? Modified, ulong? Free, ulong? Compressed) ReadPagingMemory(BinaryReader reader) =>

@@ -154,6 +154,7 @@ public sealed record IncidentRecording(int Version, long Frequency, IncidentObse
         sample.MonotonicTimestamp >= 0 && sample.UnavailableProcesses >= 0 && sample.CompactedProcesses >= 0 &&
         double.IsFinite(sample.IntervalSeconds) && sample.IntervalSeconds >= 0 &&
         ValidPagingReadRate(sample.Resources.PagingReadsPerSecond) &&
+        (sample.Resources.NetworkProbe?.IsValid() ?? true) &&
         sample.LogicalProcessorPercents is not { Count: > 4096 };
 
     private static bool ValidPagingReadRate(double? reading) => reading is not { } value ||

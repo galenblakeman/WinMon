@@ -38,6 +38,8 @@ public sealed record SamplingOptions(
 
     public Guid ProcessNetworkSessionId { get; init; }
 
+    public IReadOnlyList<string> NetworkProbeTargets { get; init; } = [];
+
     /// <summary>Latest validated CPU temperature from the optional local sensor service.</summary>
     public CpuTemperatureReading? CpuTemperature { get; init; }
     public IReadOnlyList<HardwareFanReading> HardwareFans { get; init; } = [];

@@ -123,6 +123,8 @@ public sealed partial class SettingsWindow : Window
     private Task? _networkLoadTask;
     private readonly CheckBox _keepHistoryCheckBox;
     private readonly CheckBox _keepResourceTrendsCheckBox;
+    private readonly CheckBox _networkProbesCheckBox;
+    private readonly TextBox _networkProbeTargets;
     private readonly CheckBox _processNetworkMonitoringCheckBox;
     private readonly CheckBox _cpuTemperatureMonitoringCheckBox;
     private readonly TextBlock _cpuTemperatureMonitoringStatus = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
@@ -396,6 +398,8 @@ public sealed partial class SettingsWindow : Window
         _keepHistoryCheckBox = CreateCheckBox(Strings.KeepHistoryAcrossRestarts,
             preferences.KeepHistoryAcrossRestarts);
         _keepResourceTrendsCheckBox = CreateCheckBox(Strings.KeepResourceTrends, preferences.KeepResourceTrends);
+        _networkProbesCheckBox = CreateCheckBox(Strings.NetworkProbesEnable, preferences.NetworkProbesEnabled);
+        _networkProbeTargets = new TextBox { Text = string.Join(", ", preferences.NetworkProbeTargets), MaxLength = 768 };
         _processNetworkMonitoringCheckBox = CreateCheckBox(Strings.NetworkProcessMonitoringEnabled,
             preferences.ProcessNetworkMonitoringEnabled);
         _cpuTemperatureMonitoringCheckBox = CreateCheckBox(Strings.SensorEnableHardware,
@@ -651,6 +655,8 @@ public sealed partial class SettingsWindow : Window
             RetentionSeconds = settings.RetentionSeconds,
             KeepHistoryAcrossRestarts = settings.KeepHistoryAcrossRestarts,
             KeepResourceTrends = settings.KeepResourceTrends,
+            NetworkProbesEnabled = settings.NetworkProbesEnabled,
+            NetworkProbeTargets = settings.NetworkProbeTargets,
             ProcessNetworkMonitoringEnabled = settings.ProcessNetworkMonitoringEnabled,
             CpuTemperatureMonitoringEnabled = settings.CpuTemperatureMonitoringEnabled,
             MinimizeToTray = settings.MinimizeToTray,
@@ -1214,6 +1220,9 @@ public sealed partial class SettingsWindow : Window
         page.Children.Add(CreateHeading(Strings.Network));
         page.Children.Add(DeviceField(Strings.NetworkInterfaceLabel, NetworkInterfaceSelector));
         page.Children.Add(Note(Strings.NetworkSelectionNote));
+        page.Children.Add(_networkProbesCheckBox);
+        page.Children.Add(Field(Strings.NetworkProbeTargets, _networkProbeTargets));
+        page.Children.Add(Note(Strings.NetworkProbesSettingsHelp));
         page.Children.Add(CreateHeading(Strings.GPU));
         page.Children.Add(DeviceField(Strings.GpuDeviceLabel, GpuSelector));
         page.Children.Add(_gpuStatus);
@@ -1488,6 +1497,15 @@ public sealed partial class SettingsWindow : Window
             return;
         }
 
+        var probeTargets = _networkProbeTargets.Text.Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (probeTargets.Length > NetworkProbeReading.MaximumTargets || probeTargets.Any(target => !NetworkProbeReading.IsValidTarget(target)) ||
+            (_networkProbesCheckBox.IsChecked == true && probeTargets.Length == 0))
+        {
+            Reject(SettingsSection.Devices, _networkProbeTargets, Strings.NetworkProbeTargetsInvalid, Strings.NetworkProbesEnable);
+            return;
+        }
+
         // Only a chosen folder is probed; the default is created when the first report is written.
         if (autoCapture is { Enabled: true, Folder: { } folder } && !AutoCaptureSection.CanWrite(folder))
         {
@@ -1502,7 +1520,7 @@ public sealed partial class SettingsWindow : Window
         if (!await ApplyServiceChangesAsync(processNetworkMonitoringEnabled, cpuTemperatureMonitoringEnabled)) return;
 
         Result = ApplySettings(_initialPreferences,
-            ReadSettings(primary, secondary, autoCapture, processNetworkMonitoringEnabled, cpuTemperatureMonitoringEnabled),
+            ReadSettings(primary, secondary, autoCapture, processNetworkMonitoringEnabled, cpuTemperatureMonitoringEnabled, probeTargets),
             ResetChartPreferencesRequested);
         DialogResult = true;
     }
@@ -1523,7 +1541,7 @@ public sealed partial class SettingsWindow : Window
     }
 
     private MonitorPreferences ReadSettings(string primary, string? secondary, AutoCapturePreferences autoCapture,
-        bool processNetworkMonitoringEnabled, bool cpuTemperatureMonitoringEnabled)
+        bool processNetworkMonitoringEnabled, bool cpuTemperatureMonitoringEnabled, string[] probeTargets)
     {
         return new MonitorPreferences
         {
@@ -1546,6 +1564,8 @@ public sealed partial class SettingsWindow : Window
             RetentionSeconds = SelectedRetention(),
             KeepHistoryAcrossRestarts = _keepHistoryCheckBox.IsChecked == true,
             KeepResourceTrends = _keepResourceTrendsCheckBox.IsChecked == true,
+            NetworkProbesEnabled = _networkProbesCheckBox.IsChecked == true,
+            NetworkProbeTargets = probeTargets,
             ProcessNetworkMonitoringEnabled = processNetworkMonitoringEnabled,
             CpuTemperatureMonitoringEnabled = cpuTemperatureMonitoringEnabled,
             MinimizeToTray = _minimizeToTrayCheckBox.IsChecked == true,

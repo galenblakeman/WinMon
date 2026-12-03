@@ -124,7 +124,8 @@ public sealed class TrendDetailCharacterizationTests
                 graph.SetData([bucket], ResourceTrendMetric.Receive, Start, Start.AddMinutes(1), null);
                 graph.Measure(new Size(400, 200));
                 graph.Arrange(new Rect(0, 0, 400, 200));
-                graph.SelectAt(new Point(35, 93));
+                var plot = graph.PlotBounds();
+                graph.SelectAt(new Point(plot.Left + 1, plot.Top + plot.Height / 2));
             }
             else
             {
@@ -137,6 +138,49 @@ public sealed class TrendDetailCharacterizationTests
             Assert.That(window.Selection, Is.SameAs(clickReceivePeak ? receive : send));
         }
         finally { window.Close(); }
+    }
+
+    [Test]
+    public void HistoryShowsProbeRepliesAndTimeoutsAlongsideNetworkTraffic()
+    {
+        var reply = WithProbe(5, NetworkProbeOutcome.Reply, 24);
+        var timeout = WithProbe(10, NetworkProbeOutcome.Timeout, null);
+        var archive = new ResourceTrendArchive();
+        archive.Add(reply);
+        archive.Add(timeout);
+        var window = new FlightRecorderWindow([reply, timeout]);
+        try
+        {
+            window.Metric.SelectedItem = Strings.Network;
+            window.Select(0);
+            Assert.That(window.SelectedProbe.Text, Does.Contain("router.example").And.Contain("24 ms"));
+            window.Select(1);
+            Assert.That(window.SelectedProbe.Text, Does.Contain(Strings.NetworkProbeTimedOut));
+            Assert.That(window.Graph.Markers.Select(marker => marker.Tag), Does.Contain(timeout));
+
+            window.UpdateTrends(archive.Snapshot(Start.AddMinutes(1)));
+            window.HistoryMode.SelectedIndex = 1;
+            window.TrendMetric.SelectedItem = Strings.Network;
+            window.SelectTrendMinuteForFixture(Start);
+            Assert.Multiple(() =>
+            {
+                Assert.That(window.TrendProbeDetails.Visibility, Is.EqualTo(Visibility.Visible));
+                Assert.That(window.TrendProbeSummary.Text, Does.Contain("router.example").And.Contain("24 ms").And.Contain("Timeouts 1"));
+                Assert.That(window.TrendLegend.Text, Does.Contain(Strings.NetworkProbeTimeoutLegend));
+            });
+            window.TrendMetric.SelectedItem = Strings.CPU;
+            Assert.That(window.TrendProbeDetails.Visibility, Is.EqualTo(Visibility.Collapsed));
+        }
+        finally { window.Close(); }
+
+        static MonitorSample WithProbe(int second, NetworkProbeOutcome outcome, long? latency)
+        {
+            var sample = Sample(second, ResourceTrendMetric.Receive, 4000);
+            return sample with { Resources = sample.Resources with
+            {
+                NetworkId = "eth", NetworkName = "Ethernet", NetworkProbe = new("router.example", outcome, latency)
+            } };
+        }
     }
 
     [Test]

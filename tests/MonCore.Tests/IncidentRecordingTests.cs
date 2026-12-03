@@ -35,6 +35,24 @@ public sealed class IncidentRecordingTests
                     IsGap = true }, null, [], [owner], [])], CaptureMetric.Network, 1);
     }
 
+    [TestCase(NetworkProbeOutcome.Reply, 12L)]
+    [TestCase(NetworkProbeOutcome.Timeout, null)]
+    [TestCase(NetworkProbeOutcome.Unavailable, null)]
+    public void SaveLoad_PreservesNetworkProbeBesideTraffic(NetworkProbeOutcome outcome, long? latency)
+    {
+        var source = Recording();
+        var frame = source.Observations[0];
+        var probe = new NetworkProbeReading("router.example", outcome, latency);
+        source.Observations[0] = frame with { Sample = frame.Sample with { Resources = frame.Sample.Resources with { NetworkProbe = probe } } };
+        source.Save(FilePath);
+        var sample = IncidentRecording.Load(FilePath).Observations[0].Sample;
+        Assert.Multiple(() =>
+        {
+            Assert.That(sample.Resources.NetworkProbe, Is.EqualTo(probe));
+            Assert.That(sample.Resources.ReceiveBytesPerSecond, Is.EqualTo(10));
+        });
+    }
+
     [Test]
     public void SaveLoad_PreservesTriggeringProcessLifetime()
     {

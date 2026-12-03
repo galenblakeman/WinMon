@@ -224,11 +224,16 @@ public sealed class PreferenceStore
             // Persisted JSON can contain an explicit null despite the non-nullable declaration.
             // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
             AutoCapture = (preferences.AutoCapture ?? new AutoCapturePreferences()).Normalized(),
+            NetworkProbeTargets = NormalizeProbeTargets(preferences.NetworkProbeTargets),
             ShowShortcut = HotkeyGesture.Normalize(preferences.ShowShortcut)
         };
 
         return RestoreChartConfiguration(normalized);
     }
+
+    private static string[] NormalizeProbeTargets(string[]? targets) => (targets ?? [])
+        .Where(MonCore.Monitoring.NetworkProbeReading.IsValidTarget)
+        .Distinct(StringComparer.OrdinalIgnoreCase).Take(MonCore.Monitoring.NetworkProbeReading.MaximumTargets).ToArray();
 
     private static MonitorPreferences RestoreChartConfiguration(MonitorPreferences normalized)
     {

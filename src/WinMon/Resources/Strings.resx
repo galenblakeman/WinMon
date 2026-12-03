@@ -2664,4 +2664,31 @@ Restoring throttling also failed: {1}</value></data>
   <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
     <value>Commit utilization</value>
   </data>
+  <data name="NetworkProbesEnable" xml:space="preserve">
+    <value>Record network latency</value>
+  </data>
+  <data name="NetworkProbeTargets" xml:space="preserve">
+    <value>Probe targets</value>
+  </data>
+  <data name="NetworkProbesSettingsHelp" xml:space="preserve">
+    <value>Enter up to three hostnames or IP addresses, separated by commas. WinMon sends one ping every five seconds, rotating through the targets.</value>
+  </data>
+  <data name="NetworkProbeTargetsInvalid" xml:space="preserve">
+    <value>Enter valid hostnames or IP addresses for up to three targets. To enable probing, enter at least one.</value>
+  </data>
+  <data name="NetworkProbeMilliseconds" xml:space="preserve">
+    <value>{0:0.#} ms</value>
+  </data>
+  <data name="NetworkProbeTimedOut" xml:space="preserve">
+    <value>Timed out</value>
+  </data>
+  <data name="NetworkProbeObservation" xml:space="preserve">
+    <value>{0} · {1} · Probe at {2:T}</value>
+  </data>
+  <data name="NetworkProbeMinuteSummary" xml:space="preserve">
+    <value>{0} · RTT avg {1} / peak {2} · Replies {3} · Timeouts {4} · Unavailable {5}</value>
+  </data>
+  <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
+    <value>Ticks mark probe timeouts</value>
+  </data>
 </root>

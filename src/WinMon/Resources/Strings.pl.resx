@@ -2627,4 +2627,31 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
     <value>Wykorzystanie limitu pamięci zadeklarowanej</value>
   </data>
+  <data name="NetworkProbesEnable" xml:space="preserve">
+    <value>Rejestruj opóźnienie sieci</value>
+  </data>
+  <data name="NetworkProbeTargets" xml:space="preserve">
+    <value>Cele pingowania</value>
+  </data>
+  <data name="NetworkProbesSettingsHelp" xml:space="preserve">
+    <value>Wpisz do trzech nazw hostów lub adresów IP, oddzielając je przecinkami. WinMon wysyła ping co pięć sekund, kolejno do każdego celu.</value>
+  </data>
+  <data name="NetworkProbeTargetsInvalid" xml:space="preserve">
+    <value>Wpisz do trzech prawidłowych nazw hostów lub adresów IP. Do włączenia pomiaru potrzebny jest co najmniej jeden cel.</value>
+  </data>
+  <data name="NetworkProbeMilliseconds" xml:space="preserve">
+    <value>{0:0.#} ms</value>
+  </data>
+  <data name="NetworkProbeTimedOut" xml:space="preserve">
+    <value>Przekroczono limit czasu</value>
+  </data>
+  <data name="NetworkProbeObservation" xml:space="preserve">
+    <value>{0} · {1} · Ping o {2:T}</value>
+  </data>
+  <data name="NetworkProbeMinuteSummary" xml:space="preserve">
+    <value>{0} · RTT średnia {1} / szczyt {2} · odpowiedzi {3} · przekroczenia czasu {4} · niedostępne {5}</value>
+  </data>
+  <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
+    <value>Znaczniki wskazują przekroczenia czasu</value>
+  </data>
 </root>

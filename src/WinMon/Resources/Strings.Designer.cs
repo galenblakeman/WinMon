@@ -952,6 +952,15 @@ public static partial class Strings
     public static string NetworkAutomaticCurrent => Get(nameof(NetworkAutomaticCurrent));
     public static string NetworkInterfaceLabel => Get(nameof(NetworkInterfaceLabel));
     public static string NetworkInterfaceUnavailable => Get(nameof(NetworkInterfaceUnavailable));
+    public static string NetworkProbeMilliseconds => Get(nameof(NetworkProbeMilliseconds));
+    public static string NetworkProbeMinuteSummary => Get(nameof(NetworkProbeMinuteSummary));
+    public static string NetworkProbeObservation => Get(nameof(NetworkProbeObservation));
+    public static string NetworkProbesEnable => Get(nameof(NetworkProbesEnable));
+    public static string NetworkProbesSettingsHelp => Get(nameof(NetworkProbesSettingsHelp));
+    public static string NetworkProbeTargets => Get(nameof(NetworkProbeTargets));
+    public static string NetworkProbeTargetsInvalid => Get(nameof(NetworkProbeTargetsInvalid));
+    public static string NetworkProbeTimedOut => Get(nameof(NetworkProbeTimedOut));
+    public static string NetworkProbeTimeoutLegend => Get(nameof(NetworkProbeTimeoutLegend));
     public static string NetworkProcessMonitoringActive => Get(nameof(NetworkProcessMonitoringActive));
     public static string NetworkProcessMonitoringCancelled => Get(nameof(NetworkProcessMonitoringCancelled));
     public static string NetworkProcessMonitoringDisabled => Get(nameof(NetworkProcessMonitoringDisabled));

@@ -23,6 +23,7 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
     private readonly WindowsServices.Reader _services = new();
     private readonly ServiceTree _serviceTree = new();
     private readonly WindowsConnections.Reader _connections = new();
+    private NetworkProbeSampler? _networkProbes;
 
     /// <summary>Prepare the native performance counter provider before the first capture.</summary>
     /// <remarks>Call on a background thread. Each sampler opens and owns its own query.</remarks>
@@ -67,6 +68,12 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
             var full = _resources.Sample(sample, options.PrimaryDrive, options.SecondaryDrive,
                 options.NetworkInterfaceId, options.CpuTemperature, options.HardwareFans, options.IncludeDiskTemperatures,
                 options.GpuDeviceId, options.IncludeGpuDeviceIdentity);
+            if (options.NetworkProbeTargets.Count > 0 || _networkProbes is not null)
+            {
+                _networkProbes ??= new NetworkProbeSampler(TimeProvider.System, NetworkProbeSampler.ProbeAsync);
+                if (_networkProbes.Capture(options.NetworkProbeTargets) is { } reading)
+                    full = full with { Resources = full.Resources with { NetworkProbe = reading } };
+            }
             if (timed)
             {
                 resourceTicks = Stopwatch.GetTimestamp() - resourcesStartedAt;
@@ -182,6 +189,7 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
 
     public void Dispose()
     {
+        _networkProbes?.Dispose();
         _resources.Dispose();
         _cpu.Dispose();
     }

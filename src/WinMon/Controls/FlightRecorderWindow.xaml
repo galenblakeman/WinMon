@@ -138,6 +138,8 @@
                            AutomationProperties.Name="{Binding [FlightRecorderTimeline], Source={x:Static r:Strings.Text}}"/>
         <StackPanel x:Name="DetailSelection" Grid.Row="3" Margin="0,2">
             <TextBlock x:Name="SelectedTime" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+            <TextBlock x:Name="SelectedProbe" Visibility="Collapsed" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Text}" AutomationProperties.LiveSetting="Polite"/>
             <TextBlock Text="{Binding [FlightRecorderAttribution], Source={x:Static r:Strings.Text}}"
                        MaxHeight="34" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"
                        ToolTip="{Binding [FlightRecorderAttribution], Source={x:Static r:Strings.Text}}"/>
@@ -309,6 +311,10 @@
                     <Button x:Name="OpenTrendDetail" Content="{Binding [FlightRecorderOpenDetailed], Source={x:Static r:Strings.Text}}" Click="OnOpenTrendDetail"/>
                 </WrapPanel>
                 <TextBlock x:Name="TrendSelection" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,6,0,0"/>
+                <ScrollViewer x:Name="TrendProbeDetails" Visibility="Collapsed" MaxHeight="72" Margin="0,4,0,0"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <TextBlock x:Name="TrendProbeSummary" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                </ScrollViewer>
             </StackPanel>
         </Grid>
         <Grid x:Name="SavedIncidentSurface" Grid.Row="1" Grid.RowSpan="4" Visibility="Collapsed">

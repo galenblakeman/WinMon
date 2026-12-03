@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace MonCore.Monitoring;
 
 /// <summary>Immutable system resources for a single interval. Null means unavailable, never zero.</summary>
@@ -17,6 +19,8 @@ public sealed record ResourceSample
     public ulong? CommitLimitBytes { get; init; }
     public ulong? CachedBytes { get; init; }
     public double? PagingReadsPerSecond { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NetworkProbeReading? NetworkProbe { get; init; }
     public ulong? StandbyBytes { get; init; }
     public ulong? ModifiedBytes { get; init; }
     public ulong? FreeBytes { get; init; }

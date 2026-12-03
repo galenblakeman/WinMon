@@ -131,7 +131,11 @@ internal partial class FlightRecorderWindow : Window
         Graph.MetricLabels = [Strings.CPU, Strings.Memory, Strings.Disk, Strings.Network, Strings.GPU, Strings.Disk];
         Graph.SampleSelected += (_, sample) => Select(Array.IndexOf(_samples, sample));
         Graph.LiveRequested += (_, _) => Select(_samples.Length - 1);
-        Graph.MarkerSelected += (_, marker) => SelectEvent(marker.Tag as IncidentEventMapping);
+        Graph.MarkerSelected += (_, marker) =>
+        {
+            if (marker.Tag is MonitorSample sample) Select(Array.IndexOf(_samples, sample));
+            else SelectEvent(marker.Tag as IncidentEventMapping);
+        };
         TrendGraph.BucketSelected += (_, bucket) => SelectTrend(bucket);
         HistoryMode.SelectedIndex = 0;
         Update(samples, changes, traffic);
@@ -228,6 +232,7 @@ internal partial class FlightRecorderWindow : Window
         Graph.ChartType = ThermalMetrics.IsTemperature(SelectedMetric) ? WinMon.Preferences.ResourceChartType.Temperature : WinMon.Preferences.ResourceChartType.Overlay;
         Graph.TemperatureUnit = TemperatureUnit;
         Graph.SetData(_samples, seconds, sample);
+        ShowSelectedProbe(sample);
         if (sample is null)
         {
             SelectedTime.Text = Strings.FlightRecorderEmpty;
@@ -319,7 +324,11 @@ internal partial class FlightRecorderWindow : Window
         else Select(_index);
     }
 
-    private void OnMetricChanged(object sender, SelectionChangedEventArgs e) => FindPeak();
+    private void OnMetricChanged(object sender, SelectionChangedEventArgs e)
+    {
+        FindPeak();
+        RefreshMarkerSelection();
+    }
     private async void OnRefresh(object sender, RoutedEventArgs e)
     {
         if (HistoryMode.SelectedIndex == 2) await RefreshSavedIncidentsAsync();
@@ -367,6 +376,7 @@ internal partial class FlightRecorderWindow : Window
         {
             TrendCoverage.Text = _trendNotice ?? Strings.FlightRecorderTrendEmpty;
             TrendSelection.Text = "";
+            ShowTrendProbes(null);
             TrendPrevious.IsEnabled = TrendNext.IsEnabled = OpenTrendDetail.IsEnabled = false;
             TrendGraph.SetData([], SelectedTrendMetric, DateTimeOffset.UtcNow - SelectedTrendRange, DateTimeOffset.UtcNow, null);
             return;
@@ -389,6 +399,9 @@ internal partial class FlightRecorderWindow : Window
         }
         if (_trendSelection is { } selection)
             _trendSelection = _trendBuckets.MinBy(bucket => Math.Abs((bucket.StartUtc - selection.StartUtc).Ticks));
+        if (SelectedTrendMetric == ResourceTrendMetric.Receive &&
+            _trendBuckets.Any(bucket => bucket.NetworkProbes?.Any(probe => probe.Timeouts > 0) == true))
+            TrendLegend.Text += " · " + Strings.NetworkProbeTimeoutLegend;
         var observed = _trendBuckets.Where(bucket => bucket.Values.TryGetValue(SelectedTrendMetric, out var value) && value.Average is not null)
             .Sum(bucket => bucket.Values[SelectedTrendMetric].ObservedSeconds);
         var coverage = _trendBuckets.Length == 0 ? Strings.FlightRecorderTrendEmpty :
@@ -413,10 +426,12 @@ internal partial class FlightRecorderWindow : Window
         if (_trendSelection is not { } bucket)
         {
             TrendSelection.Text = "";
+            ShowTrendProbes(null);
             TrendPrevious.IsEnabled = TrendNext.IsEnabled = OpenTrendDetail.IsEnabled = false;
             return;
         }
         UpdateTrendSelectionText(bucket);
+        ShowTrendProbes(SelectedTrendMetric == ResourceTrendMetric.Receive ? bucket.NetworkProbes : null);
         var index = Array.IndexOf(_trendBuckets, bucket);
         TrendPrevious.IsEnabled = index > 0;
         TrendNext.IsEnabled = index >= 0 && index < _trendBuckets.Length - 1;
@@ -994,9 +1009,15 @@ internal partial class FlightRecorderWindow : Window
                 item.Approximate ? Strings.FlightRecorderEventApproximate : "" }.Where(text => text.Length > 0)) + " · " : "") + EventMessage(item.Event);
     private void RefreshMarkerSelection()
     {
-        Graph.Markers = _eventMappings.OrderBy(item => item.Moment).Select(item => new ChartMarker(item.Moment, EventBrush(item.Event.Level), EventTooltip(item),
+        var markers = _eventMappings.Select(item => new ChartMarker(item.Moment, EventBrush(item.Event.Level), EventTooltip(item),
             item.Event == _selectedEvent?.Event || _selectedCrashGroup?.Events.Any(member => ReferenceEquals(member, item.Event)) == true,
-            item, EventPattern(item.Event.Level))).ToArray();
+            item, EventPattern(item.Event.Level)));
+        if (SelectedMetric == CaptureMetric.Network)
+            markers = markers.Concat(_samples.Where(sample => !sample.IsGap &&
+                    sample.Resources.NetworkProbe is { Outcome: NetworkProbeOutcome.Timeout })
+                .Select(sample => new ChartMarker(CpuGraph.Moment(sample), "NetworkAccent", ProbeText(sample),
+                    false, sample, ChartMarkerPattern.Diamond)));
+        Graph.Markers = markers.OrderBy(marker => marker.Moment).ToArray();
         Graph.InvalidateVisual();
     }
     private static string FormatEventCoverage(IncidentEventResult result, bool pending)

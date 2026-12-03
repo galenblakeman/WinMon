@@ -7,6 +7,25 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class PreferenceStoreTests
 {
+    [Test]
+    public async Task NetworkProbesDefaultOffAndPersistOnlyThreeValidDistinctTargets()
+    {
+        Directory.CreateDirectory(testDirectory);
+        var store = new PreferenceStore(settingsPath);
+        Assert.That((await store.LoadAsync()).NetworkProbesEnabled, Is.False);
+        await store.SaveAsync(new MonitorPreferences
+        {
+            NetworkProbesEnabled = true,
+            NetworkProbeTargets = ["Router.example", "router.example", "https://invalid.example", "192.0.2.1", "2001:db8::1", "extra.example"]
+        });
+        var saved = await store.LoadAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.That(saved.NetworkProbesEnabled, Is.True);
+            Assert.That(saved.NetworkProbeTargets, Is.EqualTo(new[] { "Router.example", "192.0.2.1", "2001:db8::1" }));
+        });
+    }
+
     [TestCase("Ocean")]
     [TestCase(" custom ")]
     [Category("Integration")]

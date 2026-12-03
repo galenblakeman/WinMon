@@ -2627,4 +2627,31 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
     <value>コミット使用率</value>
   </data>
+  <data name="NetworkProbesEnable" xml:space="preserve">
+    <value>ネットワーク遅延を記録</value>
+  </data>
+  <data name="NetworkProbeTargets" xml:space="preserve">
+    <value>Ping の対象</value>
+  </data>
+  <data name="NetworkProbesSettingsHelp" xml:space="preserve">
+    <value>ホスト名または IP アドレスをコンマ区切りで最大 3 件入力します。WinMon は 5 秒ごとに対象を切り替えて Ping を送信します。</value>
+  </data>
+  <data name="NetworkProbeTargetsInvalid" xml:space="preserve">
+    <value>有効なホスト名または IP アドレスを最大 3 件入力してください。有効にするには少なくとも 1 件必要です。</value>
+  </data>
+  <data name="NetworkProbeMilliseconds" xml:space="preserve">
+    <value>{0:0.#} ms</value>
+  </data>
+  <data name="NetworkProbeTimedOut" xml:space="preserve">
+    <value>タイムアウト</value>
+  </data>
+  <data name="NetworkProbeObservation" xml:space="preserve">
+    <value>{0} · {1} · Ping 時刻 {2:T}</value>
+  </data>
+  <data name="NetworkProbeMinuteSummary" xml:space="preserve">
+    <value>{0} · RTT 平均 {1} / ピーク {2} · 応答 {3} 件 · タイムアウト {4} 件 · 取得不可 {5} 件</value>
+  </data>
+  <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
+    <value>目盛りは Ping のタイムアウトを示します</value>
+  </data>
 </root>

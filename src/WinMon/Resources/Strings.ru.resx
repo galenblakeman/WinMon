@@ -2627,4 +2627,31 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
     <value>Использование лимита выделения памяти</value>
   </data>
+  <data name="NetworkProbesEnable" xml:space="preserve">
+    <value>Записывать задержку сети</value>
+  </data>
+  <data name="NetworkProbeTargets" xml:space="preserve">
+    <value>Цели проверки</value>
+  </data>
+  <data name="NetworkProbesSettingsHelp" xml:space="preserve">
+    <value>Введите до трёх имён узлов или IP-адресов через запятую. WinMon посылает один эхо-запрос каждые пять секунд, по очереди меняя цель.</value>
+  </data>
+  <data name="NetworkProbeTargetsInvalid" xml:space="preserve">
+    <value>Введите до трёх допустимых имён узлов или IP-адресов. Для включения нужна хотя бы одна цель.</value>
+  </data>
+  <data name="NetworkProbeMilliseconds" xml:space="preserve">
+    <value>{0:0.#} мс</value>
+  </data>
+  <data name="NetworkProbeTimedOut" xml:space="preserve">
+    <value>Время ожидания истекло</value>
+  </data>
+  <data name="NetworkProbeObservation" xml:space="preserve">
+    <value>{0} · {1} · Запрос в {2:T}</value>
+  </data>
+  <data name="NetworkProbeMinuteSummary" xml:space="preserve">
+    <value>{0} · RTT среднее {1} / пик {2} · ответов {3} · тайм-аутов {4} · недоступно {5}</value>
+  </data>
+  <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
+    <value>Метки обозначают тайм-ауты запросов</value>
+  </data>
 </root>

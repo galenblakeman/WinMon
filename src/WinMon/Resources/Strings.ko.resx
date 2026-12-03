@@ -2627,4 +2627,31 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
     <value>커밋 사용률</value>
   </data>
+  <data name="NetworkProbesEnable" xml:space="preserve">
+    <value>네트워크 지연 시간 기록</value>
+  </data>
+  <data name="NetworkProbeTargets" xml:space="preserve">
+    <value>핑 대상</value>
+  </data>
+  <data name="NetworkProbesSettingsHelp" xml:space="preserve">
+    <value>호스트 이름 또는 IP 주소를 쉼표로 구분하여 최대 3개 입력하세요. WinMon은 대상을 번갈아 가며 5초마다 핑을 보냅니다.</value>
+  </data>
+  <data name="NetworkProbeTargetsInvalid" xml:space="preserve">
+    <value>유효한 호스트 이름 또는 IP 주소를 최대 3개 입력하세요. 활성화하려면 최소 1개가 필요합니다.</value>
+  </data>
+  <data name="NetworkProbeMilliseconds" xml:space="preserve">
+    <value>{0:0.#} ms</value>
+  </data>
+  <data name="NetworkProbeTimedOut" xml:space="preserve">
+    <value>시간 초과</value>
+  </data>
+  <data name="NetworkProbeObservation" xml:space="preserve">
+    <value>{0} · {1} · 핑 시각 {2:T}</value>
+  </data>
+  <data name="NetworkProbeMinuteSummary" xml:space="preserve">
+    <value>{0} · RTT 평균 {1} / 최고 {2} · 응답 {3}개 · 시간 초과 {4}개 · 사용 불가 {5}개</value>
+  </data>
+  <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
+    <value>눈금은 핑 시간 초과를 나타냅니다</value>
+  </data>
 </root>

@@ -57,6 +57,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
                 .Where(pair => pair.Value?.Average is not null).ToArray() : [];
         if (values.Length == 0 && secondaryValues.Length == 0)
         {
+            if (_metric == ResourceTrendMetric.Receive) DrawProbeTimeouts(drawing, bounds);
             DrawKeyboardFocus(drawing);
             return;
         }
@@ -71,6 +72,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         DrawPrimarySeries(drawing, values, bounds, width, maximum, accent);
         if (secondaryValues.Length > 0)
             DrawBinnedLine(drawing, secondaryValues, bounds, width, maximum, Resource("NetworkAccent", Brushes.MediumPurple));
+        if (_metric == ResourceTrendMetric.Receive) DrawProbeTimeouts(drawing, bounds);
         if (_selected >= 0 && _selected < _buckets.Count)
         {
             var x = bounds.Left + Column(_buckets[_selected].StartUtc, bounds, width);
@@ -78,6 +80,22 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             drawing.DrawLine(selectionPen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
         }
         DrawKeyboardFocus(drawing);
+    }
+
+    private void DrawProbeTimeouts(DrawingContext drawing, Rect bounds)
+    {
+        var brush = Resource("NetworkAccent", Brushes.MediumPurple);
+        var width = Math.Max(1, (int)Math.Floor(bounds.Width));
+        // Draw at most one mark per pixel when a long range has many timeouts.
+        var lastColumn = -1;
+        foreach (var bucket in _buckets)
+        {
+            if (bucket.NetworkProbes?.Any(probe => probe.Timeouts > 0) != true) continue;
+            var column = Column(bucket.StartUtc, bounds, width);
+            if (column == lastColumn) continue;
+            lastColumn = column;
+            drawing.DrawRectangle(brush, null, new Rect(bounds.Left + column, bounds.Top, 1, 4));
+        }
     }
 
     private void DrawTimeGuides(DrawingContext drawing, Rect bounds, Brush line, Brush muted)
@@ -188,10 +206,11 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         BucketSelected?.Invoke(this, _buckets[_selected]);
     }
 
-    private Rect PlotBounds()
+    internal Rect PlotBounds()
     {
         var rail = ResourceTrendArchive.IsDiskLatency(_metric) ? 72 :
-            ResourceTrendArchive.IsTemperature(_metric) || _metric == ResourceTrendMetric.PagingReadsPerSecond ? 64 : 34;
+            ResourceTrendArchive.IsTemperature(_metric) ||
+            _metric is ResourceTrendMetric.PagingReadsPerSecond or ResourceTrendMetric.Receive ? 64 : 34;
         return new Rect(rail, 8, Math.Max(0, ActualWidth - rail - 8), Math.Max(0, ActualHeight - 30));
     }
 

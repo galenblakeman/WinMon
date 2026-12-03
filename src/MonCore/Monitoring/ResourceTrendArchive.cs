@@ -50,7 +50,11 @@ public sealed record ResourceTrendValue(double WeightedSum, double ObservedSecon
 
 /// <summary>One UTC-aligned minute of independently available resource measurements.</summary>
 public sealed record ResourceTrendBucket(DateTimeOffset StartUtc,
-    IReadOnlyDictionary<ResourceTrendMetric, ResourceTrendValue> Values);
+    IReadOnlyDictionary<ResourceTrendMetric, ResourceTrendValue> Values)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NetworkProbeMinute[]? NetworkProbes { get; init; }
+}
 
 /// <summary>Serializable bounded state for <see cref="ResourceTrendArchive"/>.</summary>
 public sealed record ResourceTrendArchiveState(int SchemaVersion, DateTimeOffset EndUtc, ResourceTrendBucket[] Buckets);
@@ -102,6 +106,15 @@ public sealed class ResourceTrendArchive
         catch (ArgumentOutOfRangeException) { return; }
         if (!TryAdvanceClock(sample, start, end, out var clockChanged)) return;
         AccumulateInterval(sample, start, end, clockChanged);
+        if (!clockChanged && sample.Resources.NetworkProbe is { } probe && probe.IsValid())
+        {
+            // A completed probe belongs to one minute and must never be split across minute boundaries.
+            var tick = end.UtcTicks - 1;
+            var key = tick - tick % TimeSpan.TicksPerMinute;
+            if (!_buckets.TryGetValue(key, out var bucket))
+                _buckets.Add(key, bucket = new MutableBucket(new DateTimeOffset(key, TimeSpan.Zero)));
+            bucket.AddProbe(probe);
+        }
         _breakNext = false;
         Prune(end);
     }
@@ -261,6 +274,7 @@ public sealed class ResourceTrendArchive
         {
             var bucket = new MutableBucket(item.StartUtc);
             foreach (var value in item.Values) bucket.Restore(value.Key, value.Value, archive.InternDevice(value.Value.DeviceId, value.Value.DeviceLabel));
+            bucket.RestoreProbes(item.NetworkProbes);
             archive._buckets.Add(item.StartUtc.UtcTicks, bucket);
         }
         archive.BreakContinuity();
@@ -403,6 +417,10 @@ public sealed class ResourceTrendArchive
             throw new InvalidDataException("Invalid resource trend bucket.");
         foreach (var pair in bucket.Values)
             ValidateValue(pair.Key, pair.Value, bucket.StartUtc.UtcTicks);
+        if (bucket.NetworkProbes is { } probes && (probes.Length > NetworkProbeMinute.MaximumTargetsPerMinute ||
+            probes.Any(probe => probe is null || !probe.IsValid()) ||
+            probes.Select(probe => probe.Target).Distinct(StringComparer.OrdinalIgnoreCase).Count() != probes.Length))
+            throw new InvalidDataException("Invalid network probe trends.");
     }
 
     private static void ValidateValue(ResourceTrendMetric metric, ResourceTrendValue value, long minute)
@@ -446,6 +464,7 @@ public sealed class ResourceTrendArchive
         public DateTimeOffset StartUtc => new(_startTicks, TimeSpan.Zero);
         private readonly MetricValue[] _values = new MetricValue[MetricCount];
         private uint _present;
+        private Dictionary<string, NetworkProbeMinute>? _probes;
 
         public void Add(ResourceTrendMetric metric, double? value, int device, double seconds, long observedAt)
         {
@@ -501,7 +520,25 @@ public sealed class ResourceTrendArchive
                     value.Minimum, value.Maximum, device.Label, value.Break)
                 { DeviceId = device.Id, DeviceLabel = device.Label, PeakUtcTicks = value.PeakUtcTicks == 0 ? null : value.PeakUtcTicks });
             }
-            return new ResourceTrendBucket(StartUtc, values);
+            return new ResourceTrendBucket(StartUtc, values) { NetworkProbes = _probes?.Values.ToArray() };
+        }
+
+        public void RestoreProbes(NetworkProbeMinute[]? probes)
+        {
+            if (probes is { Length: > 0 })
+                _probes = probes.ToDictionary(probe => probe.Target, StringComparer.OrdinalIgnoreCase);
+        }
+
+        public void AddProbe(NetworkProbeReading reading)
+        {
+            _probes ??= new(StringComparer.OrdinalIgnoreCase);
+            if (!_probes.TryGetValue(reading.Target, out var minute))
+            {
+                if (_probes.Count >= NetworkProbeMinute.MaximumTargetsPerMinute) return;
+                minute = new NetworkProbeMinute(reading.Target, 0, 0, 0, 0, null);
+            }
+            if (minute.Attempts < NetworkProbeMinute.MaximumAttemptsPerTarget)
+                _probes[reading.Target] = minute.Add(reading);
         }
 
         public void MarkBreak(ResourceTrendBreak reason)

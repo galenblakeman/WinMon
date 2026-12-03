@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Network latency probes](NETWORK-LATENCY-PROBES.md) records scheduling, per-target outcomes and navigation in History.
+
 - [Memory pressure in Longer trends](MEMORY-PRESSURE-TRENDS.md) covers commit utilization and paging reads across the desktop and historical MCP diagnosis.
 
 - [History recovery and saved incident discovery](HISTORY-RECOVERY-AND-INCIDENTS.md) covers detailed checkpoints, the History list, and explicit MCP diagnosis inputs.

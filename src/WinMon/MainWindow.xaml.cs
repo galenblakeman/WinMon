@@ -249,6 +249,7 @@ public partial class MainWindow
         {
             ProcessNetwork = network?.Snapshot,
             ProcessNetworkSessionId = network?.SessionId ?? Guid.Empty,
+            NetworkProbeTargets = !_diagnosticMode && preferences.NetworkProbesEnabled ? preferences.NetworkProbeTargets : [],
             CpuTemperature = CurrentCpuTemperature(),
             HardwareFans = _cpuTemperature?.Fans ?? [],
             IncludeDiskTemperatures = !_diagnosticMode,

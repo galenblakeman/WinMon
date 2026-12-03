@@ -2639,4 +2639,31 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
     <value>Uso del límite de memoria comprometida</value>
   </data>
+  <data name="NetworkProbesEnable" xml:space="preserve">
+    <value>Registrar latencia de red</value>
+  </data>
+  <data name="NetworkProbeTargets" xml:space="preserve">
+    <value>Destinos de ping</value>
+  </data>
+  <data name="NetworkProbesSettingsHelp" xml:space="preserve">
+    <value>Introduce hasta tres nombres de host o direcciones IP separados por comas. WinMon envía un ping cada cinco segundos y alterna los destinos.</value>
+  </data>
+  <data name="NetworkProbeTargetsInvalid" xml:space="preserve">
+    <value>Introduce hasta tres nombres de host o direcciones IP válidos. Indica al menos uno para activar el sondeo.</value>
+  </data>
+  <data name="NetworkProbeMilliseconds" xml:space="preserve">
+    <value>{0:0.#} ms</value>
+  </data>
+  <data name="NetworkProbeTimedOut" xml:space="preserve">
+    <value>Tiempo de espera agotado</value>
+  </data>
+  <data name="NetworkProbeObservation" xml:space="preserve">
+    <value>{0} · {1} · Ping a las {2:T}</value>
+  </data>
+  <data name="NetworkProbeMinuteSummary" xml:space="preserve">
+    <value>{0} · RTT media {1} / pico {2} · {3} respuestas · {4} tiempos de espera agotados · {5} no disponibles</value>
+  </data>
+  <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
+    <value>Las marcas indican tiempos de espera agotados</value>
+  </data>
 </root>

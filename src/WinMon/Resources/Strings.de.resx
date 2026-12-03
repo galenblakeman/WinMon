@@ -2639,4 +2639,31 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
     <value>Auslastung des Commit-Limits</value>
   </data>
+  <data name="NetworkProbesEnable" xml:space="preserve">
+    <value>Netzwerklatenz aufzeichnen</value>
+  </data>
+  <data name="NetworkProbeTargets" xml:space="preserve">
+    <value>Ping-Ziele</value>
+  </data>
+  <data name="NetworkProbesSettingsHelp" xml:space="preserve">
+    <value>Bis zu drei Hostnamen oder IP-Adressen durch Kommas trennen. WinMon sendet alle fünf Sekunden einen Ping an das jeweils nächste Ziel.</value>
+  </data>
+  <data name="NetworkProbeTargetsInvalid" xml:space="preserve">
+    <value>Geben Sie bis zu drei gültige Hostnamen oder IP-Adressen ein. Zum Aktivieren ist mindestens ein Ziel nötig.</value>
+  </data>
+  <data name="NetworkProbeMilliseconds" xml:space="preserve">
+    <value>{0:0.#} ms</value>
+  </data>
+  <data name="NetworkProbeTimedOut" xml:space="preserve">
+    <value>Zeitüberschreitung</value>
+  </data>
+  <data name="NetworkProbeObservation" xml:space="preserve">
+    <value>{0} · {1} · Ping um {2:T}</value>
+  </data>
+  <data name="NetworkProbeMinuteSummary" xml:space="preserve">
+    <value>{0} · RTT Ø {1} / Spitze {2} · {3} Antworten · {4} Zeitüberschreitungen · {5} nicht verfügbar</value>
+  </data>
+  <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
+    <value>Striche markieren Ping-Zeitüberschreitungen</value>
+  </data>
 </root>

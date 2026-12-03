@@ -226,7 +226,14 @@ internal sealed partial class WindowDiagnostics
                             [ResourceTrendMetric.Send] = new(index * 50_000d, 60, index * 700, index * 900, "Ethernet", ResourceTrendBreak.None),
                             [ResourceTrendMetric.PrimaryDiskLatency] = new(180, 60, 1, index % 721 == 0 ? 45 : 6, "C:", ResourceTrendBreak.None)
                                 { DeviceLabel = "C:", PeakUtcTicks = minute.AddSeconds(9).UtcTicks }
-                        });
+                        })
+                    {
+                        NetworkProbes = index is 3600 or 7200 ? null :
+                        [
+                            new("router.example", 4, index % 721 < 4 ? 1 : 0, 0, 24, 9),
+                            new("remote.example", 3, index % 719 < 7 || minute == trendEnd.AddMinutes(-1) ? 1 : 0, 1, 204, 88)
+                        ]
+                    };
                 }).ToArray();
                 var trend = new ResourceTrendArchiveState(3, trendEnd, trendBuckets);
                 recorder.UpdateTrends(trend);

@@ -490,6 +490,7 @@ public sealed class RestartHistoryTests
         var resources = RestartHistory.Read(path, Token, Later(10))!.Samples.Single().Resources;
         Assert.That(resources.CpuClockMhz, Is.EqualTo(4300));
         Assert.That(resources.PagingReadsPerSecond, Is.EqualTo(12.5));
+        Assert.That(resources.NetworkProbe, Is.Null);
         if (version == 4)
         {
             Assert.That(resources.CpuTemperature, Is.Null);
@@ -505,6 +506,17 @@ public sealed class RestartHistoryTests
         }
     }
 
+    [Test]
+    public void Fixture_FormatVersion6RetainsNetworkProbe()
+    {
+        var path = Path.Combine(_directory, RestartHistory.FileName);
+        File.Copy(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "restart-history-v6.bin"), path);
+        var samples = RestartHistory.Read(path, Token, Later(10))!.Samples;
+        Assert.That(samples.Where(sample => sample.Resources.NetworkProbe is not null)
+            .Select(sample => sample.Resources.NetworkProbe),
+            Is.EqualTo(new[] { new NetworkProbeReading("router.example", NetworkProbeOutcome.Reply, 23) }));
+    }
+
     // Regenerates the checked-in fixture. Run it only when deliberately introducing a new format version.
     [Test]
     [Explicit("Writes the format fixture into the source tree.")]
@@ -514,7 +526,12 @@ public sealed class RestartHistoryTests
         ledger.Add(Valid(1, [Process(7, 70, "app", 20, @"C:\app.exe"), Process(8, 80, "tool", 10)]));
         var path = Path.Combine(SourceDirectory(), "Fixtures", $"restart-history-v{RestartHistory.FormatVersion}.bin");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        Assert.That(RestartHistory.Save(path, Token, "fixture", Samples(75), ledger.Export(), Fixed()), Is.True);
+        var samples = Samples(75);
+        samples[0] = samples[0] with
+        {
+            Resources = samples[0].Resources with { NetworkProbe = new("router.example", NetworkProbeOutcome.Reply, 23) }
+        };
+        Assert.That(RestartHistory.Save(path, Token, "fixture", samples, ledger.Export(), Fixed()), Is.True);
     }
 
     private const string FixtureName = "restart-history-v1.bin";
@@ -675,7 +692,8 @@ public sealed class RestartHistoryTests
             (nameof(ResourceSample.CpuPerformanceLimitPercent) or nameof(ResourceSample.CpuPerformanceLimitFlags)
             or nameof(ResourceSample.ThermalZones) or nameof(ResourceSample.GpuThermals) or nameof(ResourceSample.CpuTemperature)
             or nameof(ResourceSample.HardwareFans) or nameof(ResourceSample.DiskTemperatureCelsius)
-            or nameof(ResourceSample.SecondaryDiskTemperatureCelsius) or nameof(ResourceSample.GpuDeviceInstanceId)));
+            or nameof(ResourceSample.SecondaryDiskTemperatureCelsius) or nameof(ResourceSample.GpuDeviceInstanceId)
+            or nameof(ResourceSample.NetworkProbe)));
     }
 
     private static object? Default(Type type)

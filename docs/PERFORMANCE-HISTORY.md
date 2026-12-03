@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Network latency probe recording (December 3, 2026)
+
+A Release replay compared the previous and current minute-archive code with probes disabled. Two processes per build alternated over 36,000 one-second samples; two warm-up passes were excluded per process. Median recording times were 93.24 ms before and 90.40 ms after. Freezing 10,080 minutes took medians of 12.51 and 11.63 ms. Both timing ranges overlapped. Recording and freezing allocated 4,800 and 80,640 extra bytes respectively, corresponding to one additional reference per bucket in the replay. This comparison excludes native collection, enabled probes, serialization and WPF rendering. The harness and raw measurements are in `artifacts/network-probe-measurement/`.
+
 ## Commit and paging resource trends (December 3, 2026)
 
 A Release harness replayed 36,000 one-second samples with CPU, physical memory, disk, GPU, network, commit, and paging readings. Four processes per build alternated the pre-change and revised MonCore binaries, with two warm-up passes excluded per process. Median recording time increased from 79.67 ms to 84.96 ms, about 0.15 microseconds per sample. Allocation increased from 28.72 MiB to 28.77 MiB over the replay.

@@ -2627,4 +2627,31 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
     <value>已提交内存使用率</value>
   </data>
+  <data name="NetworkProbesEnable" xml:space="preserve">
+    <value>记录网络延迟</value>
+  </data>
+  <data name="NetworkProbeTargets" xml:space="preserve">
+    <value>探测目标</value>
+  </data>
+  <data name="NetworkProbesSettingsHelp" xml:space="preserve">
+    <value>输入最多三个主机名或 IP 地址，用逗号分隔。WinMon 每五秒发送一次 Ping，并轮流探测各个目标。</value>
+  </data>
+  <data name="NetworkProbeTargetsInvalid" xml:space="preserve">
+    <value>请输入最多三个有效的主机名或 IP 地址。启用探测至少需要一个目标。</value>
+  </data>
+  <data name="NetworkProbeMilliseconds" xml:space="preserve">
+    <value>{0:0.#} 毫秒</value>
+  </data>
+  <data name="NetworkProbeTimedOut" xml:space="preserve">
+    <value>超时</value>
+  </data>
+  <data name="NetworkProbeObservation" xml:space="preserve">
+    <value>{0} · {1} · 探测时间 {2:T}</value>
+  </data>
+  <data name="NetworkProbeMinuteSummary" xml:space="preserve">
+    <value>{0} · RTT 平均 {1} / 峰值 {2} · 应答 {3} 次 · 超时 {4} 次 · 不可用 {5} 次</value>
+  </data>
+  <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
+    <value>刻线表示探测超时</value>
+  </data>
 </root>

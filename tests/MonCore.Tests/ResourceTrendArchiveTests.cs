@@ -9,6 +9,46 @@ namespace MonCore.Tests;
 public sealed class ResourceTrendArchiveTests
 {
     [Test]
+    public async Task NetworkProbeMinutesKeepTargetsAndOutcomesSeparateFromTraffic()
+    {
+        var start = DateTimeOffset.UnixEpoch.AddDays(1);
+        var archive = new ResourceTrendArchive();
+        Add(1, "router.example", NetworkProbeOutcome.Reply, 12);
+        Add(2, "router.example", NetworkProbeOutcome.Reply, 18);
+        Add(3, "remote.example", NetworkProbeOutcome.Unavailable, null);
+        Add(60, "router.example", NetworkProbeOutcome.Timeout, null, 2);
+        var folder = Directory.CreateTempSubdirectory("WinMonProbeTrends-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "resource-trends.json.gz");
+            await ResourceTrendArchive.SaveAsync(path, archive.Snapshot());
+            var bucket = (await ResourceTrendArchive.LoadAsync(path)).Snapshot().Buckets.Single();
+            var probes = bucket.NetworkProbes!.ToDictionary(probe => probe.Target);
+            Assert.Multiple(() =>
+            {
+                Assert.That(bucket.StartUtc, Is.EqualTo(start));
+                Assert.That(bucket.Values[ResourceTrendMetric.Receive].Average, Is.EqualTo(2048));
+                Assert.That(probes["router.example"], Is.EqualTo(new NetworkProbeMinute("router.example", 2, 1, 0, 30, 18)));
+                Assert.That(probes["router.example"].AverageRoundTripMilliseconds, Is.EqualTo(15));
+                Assert.That(probes["remote.example"], Is.EqualTo(new NetworkProbeMinute("remote.example", 0, 0, 1, 0, null)));
+                Assert.That(probes["remote.example"].AverageRoundTripMilliseconds, Is.Null);
+            });
+        }
+        finally { folder.Delete(recursive: true); }
+
+        void Add(int second, string target, NetworkProbeOutcome outcome, long? latency, double interval = 1) =>
+            archive.Add(new MonitorSample(start.AddSeconds(second), null, [], 0)
+            {
+                IntervalSeconds = interval,
+                Resources = new ResourceSample
+                {
+                    NetworkId = "eth", NetworkName = "Ethernet", ReceiveBytesPerSecond = 2048,
+                    NetworkProbe = new(target, outcome, latency)
+                }
+            });
+    }
+
+    [Test]
     public async Task MemoryPressureTrendsRoundTripWithIndependentReadingsAndCoverage()
     {
         var start = DateTimeOffset.UnixEpoch.AddDays(1);

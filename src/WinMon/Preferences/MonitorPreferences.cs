@@ -273,6 +273,8 @@ public sealed record MonitorPreferences
 
     /// <summary>Keep one-minute machine resource averages while WinMon runs.</summary>
     public bool KeepResourceTrends { get; init; } = true;
+    public bool NetworkProbesEnabled { get; init; }
+    public string[] NetworkProbeTargets { get; init; } = [];
 
     /// <summary>Collect network send and receive throughput for individual processes when the optional service is active.</summary>
     public bool ProcessNetworkMonitoringEnabled { get; init; }

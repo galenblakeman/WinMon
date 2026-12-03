@@ -336,6 +336,28 @@ public sealed partial class SettingsSaveCharacterizationTests
     }
 
     [TestCase(false), TestCase(true)]
+    public void NetworkLatencySettingsApplyOnlyWhenSaved(bool enabled)
+    {
+        var initial = Preferences();
+        var window = Window(initial);
+        Assert.That(RunDialog(window, async () =>
+        {
+            Check(window, SettingsSection.Devices, Strings.NetworkProbesEnable).IsChecked = enabled;
+            var targets = Descendants(window).OfType<TextBox>().Single(control =>
+                AutomationProperties.GetName(control) == Strings.NetworkProbeTargets);
+            targets.Text = "router.example, 192.0.2.1, ROUTER.EXAMPLE";
+            Assert.That(initial.NetworkProbeTargets, Is.Empty);
+            await window.SaveAsync();
+        }), Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(window.Result!.NetworkProbesEnabled, Is.EqualTo(enabled));
+            Assert.That(window.Result.NetworkProbeTargets, Is.EqualTo(new[] { "router.example", "192.0.2.1" }));
+            Assert.That(initial.NetworkProbesEnabled, Is.False);
+        });
+    }
+
+    [TestCase(false), TestCase(true)]
     public void ChartResetIsAppliedOnlyWhenRequestedAndAccepted(bool reset)
     {
         var initial = Preferences();
