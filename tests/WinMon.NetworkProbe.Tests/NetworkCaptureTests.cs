@@ -16,7 +16,7 @@ public sealed class NetworkCaptureTests
             new(42, 100, true, false, false, 20),
             new(42, 100, true, true, true, 100),
             new(42, 100, false, false, false, 100)
-        ], 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        ], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
         Assert.That(NetworkCapture.ReachedByteTargets(snapshot, true, false, sent, received), Is.EqualTo(reached));
     }
@@ -34,7 +34,7 @@ public sealed class NetworkCaptureTests
             new(42, 100, true, true, false, 7),
             new(42, 100, false, false, true, 9),
             new(42, 100, false, true, false, 11)
-        ], 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        ], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         Assert.That(NetworkCapture.Count(snapshot, tcp, ipv6, send), Is.EqualTo(expected));
     }
 }

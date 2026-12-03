@@ -42,7 +42,8 @@ internal sealed class NetworkCapture : IDisposable
     {
         // Accessing Source starts a session, so enable the kernel provider before opening the consumer.
         _session.EnableKernelProvider(KernelTraceEventParser.Keywords.NetworkTCPIP | KernelTraceEventParser.Keywords.Process);
-        var kernel = _session.Source.Kernel;
+        var source = _session.Source;
+        var kernel = source.Kernel;
         kernel.TcpIpSend += e => Add(e, e.size, true, false, true);
         kernel.TcpIpRecv += e => Add(e, e.size, true, false, false);
         kernel.TcpIpSendIPV6 += e => Add(e, e.size, true, true, true);
@@ -58,7 +59,7 @@ internal sealed class NetworkCapture : IDisposable
             Interlocked.Increment(ref _processStops);
             lock (_gate) _ledger.Stop(e.ProcessID, e.TimeStamp.ToUniversalTime());
         };
-        _consumer = Task.Run(() => _session.Source.Process());
+        _consumer = Task.Run(() => source.Process());
     }
 
     private void Add(TraceEvent data, int size, bool tcp, bool ipv6, bool send)
@@ -127,13 +128,29 @@ internal sealed class NetworkCapture : IDisposable
     internal static long Count(CaptureSnapshot snapshot, bool tcp, bool ipv6, bool send) =>
         snapshot.Rows.Where(row => row.Tcp == tcp && row.Ipv6 == ipv6 && row.Send == send).Sum(row => row.Bytes);
 
-    internal CaptureSnapshot Snapshot()
+    internal TraceLoss ReadLoss() => TraceSessionStatistics.Read(SessionName);
+
+    internal CaptureSnapshot Snapshot() => Snapshot(DateTime.UtcNow, ReadLoss());
+
+    internal async Task<CaptureSnapshot> CompleteAsync(CancellationToken token)
+    {
+        var consumer = _consumer ?? throw new InvalidOperationException("ETW capture was not started.");
+        await EnsureConsumerRunningAsync("ETW consumer stopped before the capture completed.");
+        token.ThrowIfCancellationRequested();
+        var completedAt = DateTime.UtcNow;
+        var loss = TraceSessionStatistics.StopAndRead(SessionName);
+        _session.StopOnDispose = false;
+        await consumer.WaitAsync(TimeSpan.FromSeconds(10), token);
+        return Snapshot(completedAt, loss);
+    }
+
+    private CaptureSnapshot Snapshot(DateTime timestampUtc, TraceLoss loss)
     {
         lock (_gate)
-            return new CaptureSnapshot(_ledger.Snapshot(DateTime.UtcNow), _session.EventsLost,
+            return new CaptureSnapshot(_ledger.Snapshot(timestampUtc), loss.EventsLost,
                 Interlocked.Read(ref _networkEvents), _unattributedWorkerEvents, _payloadPidMismatches,
                 _checkedPayloads.Count, Interlocked.Read(ref _processStarts), Interlocked.Read(ref _processStops),
-                _zeroSizeWorkerEvents, _unsupportedWorkerEvents);
+                _zeroSizeWorkerEvents, _unsupportedWorkerEvents, loss.RealTimeBuffersLost);
     }
 
     public void Dispose()
@@ -149,4 +166,4 @@ internal sealed class NetworkCapture : IDisposable
 
 internal sealed record CaptureSnapshot(IReadOnlyList<NetworkLedgerRow> Rows, long EventsLost, long NetworkEvents,
     long UnattributedWorkerEvents, long PayloadPidMismatches, int PayloadKindsChecked, long WorkerStarts, long WorkerStops,
-    long ZeroSizeWorkerEvents, long UnsupportedWorkerEvents);
+    long ZeroSizeWorkerEvents, long UnsupportedWorkerEvents, long RealTimeBuffersLost);

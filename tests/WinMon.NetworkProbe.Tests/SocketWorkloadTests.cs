@@ -108,6 +108,34 @@ public sealed class SocketWorkloadTests
     }
 
     [Test]
+    public async Task ReportUnderAFileIsRejectedBeforeStartingTheCapture()
+    {
+        var parent = Path.GetTempFileName();
+        var originalError = Console.Error;
+        var originalOutput = Console.Out;
+        using var error = new StringWriter();
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetError(error);
+            Console.SetOut(output);
+            var exitCode = await Program.Main(["--output", Path.Combine(parent, "report.json")]);
+            Assert.Multiple(() =>
+            {
+                Assert.That(exitCode, Is.EqualTo(2));
+                Assert.That(error.ToString(), Does.Contain("Cannot create report"));
+                Assert.That(output.ToString(), Is.Empty);
+            });
+        }
+        finally
+        {
+            Console.SetError(originalError);
+            Console.SetOut(originalOutput);
+            File.Delete(parent);
+        }
+    }
+
+    [Test]
     public async Task MissingArguments_ReportsUsage()
     {
         var error = Console.Error;

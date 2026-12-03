@@ -1,6 +1,6 @@
 # ETW network prototype
 
-This is the first increment of [optional per-process network monitoring](../../docs/design/PER-PROCESS-NETWORK.md). It is a standalone development tool, not the Windows service or a shipping WinMon feature. It installs nothing and changes no WinMon preferences. Its TraceEvent 3.1.23 dependency is experimental and isolated from all shipping projects.
+This is the first increment of [optional per-process network monitoring](../../docs/design/PER-PROCESS-NETWORK.md). It is a standalone development tool, not the Windows service or a shipping WinMon feature. It installs nothing and changes no WinMon preferences. Its TraceEvent 3.2.8 dependency is experimental and isolated from all shipping projects.
 
 ## Build and test
 
@@ -22,7 +22,7 @@ Use an elevated PowerShell on an approved Windows test machine. The user authori
 $LASTEXITCODE
 ```
 
-Choose a new report path for each run; existing reports are never overwritten. The tool has a 90-second cancellation budget plus bounded ETW cleanup. It creates a uniquely named `WinMon-NetworkProbe-<pid>-<guid>` system logger with `NoRestartOnCreate`, so it does not replace another trace session. Normal completion, Ctrl+C and handled failures dispose that session and terminate the controlled worker. It records whether the session was removed. It does not create ETL files or retain packet contents or endpoints.
+Choose a new report path for each run. The tool reserves it before starting the worker and preserves any existing report. The tool has a 90-second cancellation budget plus bounded ETW cleanup. It creates a uniquely named `WinMon-NetworkProbe-<pid>-<guid>` system logger with `NoRestartOnCreate`, so it does not replace another trace session. Normal completion, Ctrl+C and handled failures dispose that session and terminate the controlled worker. It records whether the session was removed. It does not create ETL files or retain packet contents or endpoints.
 
 The worker binds loopback sockets and is the only process for which byte rows are retained. The collector receives system-wide network metadata to measure callback volume, then discards unrelated events. This tool has no production cross-user authorization or IPC. Do not distribute it as the service.
 
@@ -36,13 +36,13 @@ The suite takes about 45 seconds on the measured development box:
 6. Exercise three seconds each of sustained TCP and high-event-rate UDP traffic per family.
 7. Exit the worker, drain events and stop the trace.
 
-Both socket ends belong to the worker, so each one-way payload is sent once and received once under that PID. Each scenario flushes/drains until its known byte targets arrive or ten seconds elapse. Exit code 0 requires all scenarios, exact controlled send/receive payload comparisons, all eight direction/protocol/family payload PID checks, no lost events, no rejected positive-byte worker events and session cleanup. IPv6 unavailable, a mismatch, loss, cancellation or permission failure yields exit code 1 and a report. Invalid arguments or an existing output file yield exit code 2. `CapturePassed` describes only this suite, not release readiness.
+Both socket ends belong to the worker, so each one-way payload is sent once and received once under that PID. Each scenario flushes/drains until its known byte targets arrive or ten seconds elapse. The probe stops the session and waits for the consumer before taking its final snapshot. Exit code 0 requires all scenarios, exact send/receive totals for each phase and across the finished capture, all eight direction/protocol/family payload PID checks, zero ETW event and real-time buffer loss, zero rejected positive-byte worker events, and session cleanup. IPv6 unavailable, a mismatch, loss, cancellation or ETW permission failure yields exit code 1 and a report. Invalid arguments or an output path the probe cannot reserve yield exit code 2. `CapturePassed` describes only this suite, not release readiness.
 
-Zero-byte events are counted separately and contribute no bytes. Do not classify them as missing traffic. Only send/receive events contribute bytes; TCP copy/retransmission events are not added a second time. The pinned TraceEvent parser fixes up `ProcessID` from the payload before dispatch; the tool independently compares the raw payload PID for the first event of each of the eight categories. Version-zero network events use older layouts and are explicitly rejected/count as unsupported in this prototype. See the [3.1.23 kernel parser source](https://github.com/microsoft/perfview/blob/v3.1.23/src/TraceEvent/Parsers/KernelTraceEventParser.cs).
+Zero-byte events are counted separately and contribute no bytes. Do not classify them as missing traffic. Only send/receive events contribute bytes; TCP copy/retransmission events are not added a second time. The pinned TraceEvent parser fixes up `ProcessID` from the payload before dispatch; the tool independently compares the raw payload PID for the first event of each of the eight categories. Version-zero network events use older layouts and are explicitly rejected/count as unsupported in this prototype. See the [3.2.8 kernel parser source](https://github.com/microsoft/perfview/blob/v3.2.8/src/TraceEvent/Parsers/KernelTraceEventParser.cs).
 
 ## Reading the JSON
 
-Each phase contains known payload bytes, observed bytes, ETW event loss and collector process CPU milliseconds, allocated bytes, private bytes and wall-clock duration. The final snapshot contains cumulative worker rows identified by PID and creation FILETIME, event counts, sampled PID mismatches and cleanup state. Report metadata includes OS, runtime, library version and actual token elevation.
+Each phase contains observed bytes, workload payload bytes when applicable, and collector process CPU milliseconds, allocated bytes, private bytes and wall-clock duration. During traced phases, including traced idle, `EventsLost` counts events ETW failed to record and `RealTimeBuffersLost` counts buffers ETW failed to deliver to the consumer. The final snapshot contains the session's final loss counts, cumulative worker rows identified by PID and creation FILETIME, event counts and sampled PID mismatches. Report metadata includes cleanup state, OS, runtime, library version and actual token elevation.
 
 Phase durations include workload execution and the time required to drain its events. Do not divide phase bytes by that duration and present it as link throughput. CPU excludes workload execution and Windows kernel/provider overhead. Allocations use the runtime's process-wide approximate total and can be reported in batches. The initial TCP phase includes JIT/parser warmup. These measurements do not establish production service performance budgets.
 
