@@ -4,7 +4,7 @@
 
 WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, network and GPU activity on one timeline, then look back at a spike to see which apps and services were active.
 
-[**Download WinMon 5.6.0**](https://github.com/galenblakeman/WinMon/releases/tag/v5.6.0) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
+[**Download WinMon 5.7.0**](https://github.com/galenblakeman/WinMon/releases/tag/v5.7.0) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
 
 **Windows x64 · Signed installer or portable ZIP · No separate .NET installation**
 
