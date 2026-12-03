@@ -2633,4 +2633,10 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="SavedIncidentSelection" xml:space="preserve">
     <value>Momento guardado · {0:g}</value>
   </data>
+  <data name="FlightRecorderTrendPhysicalMemory" xml:space="preserve">
+    <value>Memoria física usada</value>
+  </data>
+  <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
+    <value>Uso del límite de memoria comprometida</value>
+  </data>
 </root>

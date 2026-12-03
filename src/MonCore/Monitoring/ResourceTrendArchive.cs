@@ -22,7 +22,8 @@ public enum ResourceTrendMetric
     Send,
     Gpu,
     CpuTemperature, GpuTemperature, PrimaryDiskTemperature, SecondaryDiskTemperature, CpuPerformanceLimited, GpuThermalLimited,
-    PrimaryDiskLatency, SecondaryDiskLatency
+    PrimaryDiskLatency, SecondaryDiskLatency,
+    CommitUtilizationPercent, PagingReadsPerSecond
 }
 
 /// <summary>Why a minute cannot be connected to the preceding resource trend point.</summary>
@@ -319,6 +320,8 @@ public sealed class ResourceTrendArchive
         yield return (ResourceTrendMetric.Cpu, sample.TotalCpuPercent, "", "");
         yield return (ResourceTrendMetric.MemoryBytes, resources.UsedMemoryBytes, "", "");
         yield return (ResourceTrendMetric.MemoryPercent, resources.MemoryPercent, "", "");
+        yield return (ResourceTrendMetric.CommitUtilizationPercent, resources.GetCommitUtilizationPercent(), "", "");
+        yield return (ResourceTrendMetric.PagingReadsPerSecond, resources.PagingReadsPerSecond, "", "");
         yield return (ResourceTrendMetric.PrimaryDiskActive, resources.DiskActivePercent, resources.DiskName, resources.DiskName);
         yield return (ResourceTrendMetric.PrimaryDiskRead, resources.DiskReadBytesPerSecond, resources.DiskName, resources.DiskName);
         yield return (ResourceTrendMetric.PrimaryDiskWrite, resources.DiskWriteBytesPerSecond, resources.DiskName, resources.DiskName);

@@ -10,12 +10,14 @@ internal sealed partial class DiagnosticTools
     private static readonly TimeSpan DiagnosisWindow = TimeSpan.FromSeconds(15);
     private readonly Func<DateTimeOffset, DateTimeOffset, CancellationToken, IncidentEventResult> _readDiagnosisEvents =
         readDiagnosisEvents ?? new WindowsHistoryEventReader().Read;
-    private static readonly (ResourceTrendMetric Metric, string Name, double Threshold)[] DiagnosisTrendMetrics =
+    private static readonly (ResourceTrendMetric Metric, string Name, double? Threshold)[] DiagnosisTrendMetrics =
     [
         (ResourceTrendMetric.Cpu, "cpu", 85),
         (ResourceTrendMetric.MemoryPercent, "physicalMemoryUsed", 90),
         (ResourceTrendMetric.PrimaryDiskLatency, "diskLatency", 50),
-        (ResourceTrendMetric.Gpu, "gpuEngine", 95)
+        (ResourceTrendMetric.Gpu, "gpuEngine", 95),
+        (ResourceTrendMetric.CommitUtilizationPercent, SystemDiagnosis.CommitMetric, SystemDiagnosis.CommitTriageThreshold),
+        (ResourceTrendMetric.PagingReadsPerSecond, SystemDiagnosis.PagingMetric, null)
     ];
 
     private async Task<CallToolResult> DiagnoseRecordedAsync(string symptom, DateTimeOffset incident, string application,
@@ -41,7 +43,7 @@ internal sealed partial class DiagnosticTools
         var start = center - DiagnosisWindow;
         var end = center + DiagnosisWindow;
         MonitorSample[] samples = matches == 1 ? IncidentSamples(recording, range, start, end) : [];
-        var diagnosis = SystemDiagnosis.Analyze(symptom, start, end, samples, source);
+        var diagnosis = SystemDiagnosis.Analyze(symptom, start, end, samples, source, includePagingReads: true);
         if (matches != 1)
             diagnosis = diagnosis with { Coverage = [new(source, matches > 1 ? "ambiguous" : "notObserved", 0, 0)] };
         else
@@ -59,7 +61,7 @@ internal sealed partial class DiagnosticTools
         var end = incident + DiagnosisWindow;
         var frames = owner.ReadAfter(0).Select(frame => frame.Frame.Full)
             .Where(sample => sample.Timestamp >= start && sample.Timestamp <= end).ToArray();
-        var diagnosis = SystemDiagnosis.Analyze(symptom, start, end, frames, "mcpSessionHistory");
+        var diagnosis = SystemDiagnosis.Analyze(symptom, start, end, frames, "mcpSessionHistory", includePagingReads: true);
         var userData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var winMonFolder = diagnosisDataDirectory ?? (userData.Length == 0 ? "" : Path.Combine(userData, "WinMon"));
         var lookup = await Task.Run(() => FindIncident(captureFolder ?? Path.Combine(winMonFolder, "Captures"), incident, token,
@@ -68,14 +70,16 @@ internal sealed partial class DiagnosticTools
         if (lookup.Recording is { } recording)
         {
             var samples = IncidentSamples(recording, lookup.ObservationRange, start, end);
-            var saved = SystemDiagnosis.Analyze(symptom, start, end, samples, "desktopIncident");
+            var saved = SystemDiagnosis.Analyze(symptom, start, end, samples, "desktopIncident", includePagingReads: true);
             coverage = [.. coverage, .. saved.Coverage];
             diagnosis = diagnosis.WithRecordedMeasurements(saved);
         }
 
         diagnosis = diagnosis with { Coverage = [.. coverage, lookup.Coverage] };
-        if (diagnosis.Verdict == "insufficientEvidence" && IsLocalDiagnosticPath(winMonFolder))
-            diagnosis = await AddArchivedTrendsAsync(diagnosis, Path.Combine(winMonFolder, "resource-trends.json.gz"), token);
+        var useAllTrendMetrics = diagnosis.Verdict is "insufficientEvidence" or "resourceContextOnly";
+        if (IsLocalDiagnosticPath(winMonFolder) &&
+            (useAllTrendMetrics || diagnosis.Measurements.Any(row => IsHistoricalMemoryMetric(row.Metric) && !row.Peak.HasValue)))
+            diagnosis = await AddArchivedTrendsAsync(diagnosis, Path.Combine(winMonFolder, "resource-trends.json.gz"), useAllTrendMetrics, token);
 
         if (lookup.Recording is { } matched)
         {
@@ -166,7 +170,10 @@ internal sealed partial class DiagnosticTools
         return (matches, range);
     }
 
-    private static async Task<SystemDiagnosis> AddArchivedTrendsAsync(SystemDiagnosis diagnosis, string path, CancellationToken token)
+    private static bool IsHistoricalMemoryMetric(string metric) => metric is SystemDiagnosis.CommitMetric or SystemDiagnosis.PagingMetric;
+
+    private static async Task<SystemDiagnosis> AddArchivedTrendsAsync(SystemDiagnosis diagnosis, string path,
+        bool useAllTrendMetrics, CancellationToken token)
     {
         const string source = "desktopTrendMinutes";
         try
@@ -174,29 +181,45 @@ internal sealed partial class DiagnosticTools
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
                 return diagnosis with { Coverage = [.. diagnosis.Coverage, new(source, "unavailable", 0, 0)] };
             var archive = await ResourceTrendArchive.LoadAsync(path, token);
-            var minutes = archive.Snapshot().Buckets.Where(bucket =>
-                bucket.StartUtc < diagnosis.EndUtc && bucket.StartUtc.AddMinutes(1) > diagnosis.StartUtc).ToArray();
+            var minutes = archive.GetBuckets(diagnosis.EndUtc, diagnosis.EndUtc - diagnosis.StartUtc);
+            var observed = diagnosis.Measurements.Where(row => row.Peak.HasValue).Select(row => row.Metric).ToHashSet();
             var measurements = new List<DiagnosisMeasurement>();
             foreach (var (metric, name, threshold) in DiagnosisTrendMetrics)
             {
+                if (observed.Contains(name) || (!useAllTrendMetrics && !IsHistoricalMemoryMetric(name))) continue;
                 var points = minutes.Where(bucket => bucket.Values.TryGetValue(metric, out var point) && point.Average.HasValue)
                     .Select(bucket => bucket.Values[metric]).OrderByDescending(point => point.Maximum).ToArray();
                 if (points.Length == 0) continue;
                 var peak = points[0];
                 measurements.Add(new(source, name, TrendUnit(metric), peak.Maximum,
                     peak.PeakUtcTicks is { } ticks ? new DateTimeOffset(ticks, TimeSpan.Zero) : null, points.Length,
-                    points.Count(point => point.Maximum >= threshold), threshold, null,
+                    threshold is { } limit ? points.Count(point => point.Maximum >= limit) : null, threshold, null,
                     points.Sum(point => point.ObservedSeconds), SystemDiagnosis.DiagnosisLabel(peak.DeviceLabel)));
             }
 
             if (measurements.Count == 0)
-                return diagnosis with { Coverage = [.. diagnosis.Coverage, new(source, "notObserved", minutes.Length, 0)] };
+                return diagnosis with { Coverage = [.. diagnosis.Coverage, new(source, "notObserved", minutes.Count, 0)] };
+            var coverage = new DiagnosisSource(source, "minuteAggregatesOnly", minutes.Count, 0);
+            if (!useAllTrendMetrics)
+            {
+                var byMetric = measurements.ToDictionary(row => row.Metric);
+                return diagnosis with
+                {
+                    Summary = diagnosis.Verdict == "noPressureObserved"
+                        ? "Available detailed readings stayed below triage thresholds. Desktop minute peaks may fall outside the requested window."
+                        : diagnosis.Summary + " Desktop minute peaks may fall outside the requested window.",
+                    Coverage = [.. diagnosis.Coverage, coverage],
+                    Measurements = diagnosis.Measurements.Select(row => byMetric.GetValueOrDefault(row.Metric, row)).ToArray()
+                };
+            }
             return diagnosis with
             {
                 Verdict = "aggregateContextOnly",
                 Summary = "Desktop minute aggregates overlap the incident window. A minute peak may have occurred outside the requested window. Process attribution is unavailable.",
-                Coverage = [.. diagnosis.Coverage, new(source, "minuteAggregatesOnly", minutes.Length, 0)],
-                Measurements = [.. measurements]
+                NextCheck = measurements.Any(row => row.Metric == SystemDiagnosis.CommitMetric && row.ElevatedObservations > 0)
+                    ? SystemDiagnosis.Next(SystemDiagnosis.CommitMetric) : diagnosis.NextCheck,
+                Coverage = [.. diagnosis.Coverage, coverage],
+                Measurements = [.. measurements, .. diagnosis.Measurements.Where(row => row.Peak.HasValue)]
             };
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)

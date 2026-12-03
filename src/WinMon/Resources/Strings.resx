@@ -2658,4 +2658,10 @@ Restoring throttling also failed: {1}</value></data>
   <data name="SavedIncidentSelection" xml:space="preserve">
     <value>Recorded selection · {0:g}</value>
   </data>
+  <data name="FlightRecorderTrendPhysicalMemory" xml:space="preserve">
+    <value>Physical memory used</value>
+  </data>
+  <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
+    <value>Commit utilization</value>
+  </data>
 </root>

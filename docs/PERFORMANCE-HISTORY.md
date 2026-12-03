@@ -1,5 +1,11 @@
 # WinMon performance history
 
+## Commit and paging resource trends (December 3, 2026)
+
+A Release harness replayed 36,000 one-second samples with CPU, physical memory, disk, GPU, network, commit, and paging readings. Four processes per build alternated the pre-change and revised MonCore binaries, with two warm-up passes excluded per process. Median recording time increased from 79.67 ms to 84.96 ms, about 0.15 microseconds per sample. Allocation increased from 28.72 MiB to 28.77 MiB over the replay.
+
+Freezing 10,080 populated minute buckets allocated 19.23 MiB before and 21.07 MiB after, including the two additional metric values per bucket. Snapshot medians were 9.76 and 16.12 ms with overlapping ranges. This synthetic comparison excludes collection, serialization and WPF rendering. The harness and measurements are in `artifacts/memory-pressure-trends-measurement/`.
+
 ## Detailed history checkpoints (December 3, 2026)
 
 A Release harness recorded 1,800 synthetic samples with 450,000 process rows and Usage intervals. The previous live path did no periodic save. Reading the existing cached sample list took about 0.0004 ms in the six warm trials. Preparing the added investigation snapshot took a median 0.57 ms and allocated 634 KiB on the calling thread. The background atomic save took a median 657 ms and wrote a 9.66 MiB file. The first trial took 9.45 ms to prepare and 1.25 s to save. This ran alongside verification and excluded live collectors and WPF rendering. The harness and raw measurements are in `artifacts/history-checkpoint-measurement/`.

@@ -2621,4 +2621,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="SavedIncidentSelection" xml:space="preserve">
     <value>Сохранённый момент · {0:g}</value>
   </data>
+  <data name="FlightRecorderTrendPhysicalMemory" xml:space="preserve">
+    <value>Используемая физическая память</value>
+  </data>
+  <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
+    <value>Использование лимита выделения памяти</value>
+  </data>
 </root>

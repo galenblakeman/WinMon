@@ -2621,4 +2621,10 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="SavedIncidentSelection" xml:space="preserve">
     <value>기록된 선택 시각 · {0:g}</value>
   </data>
+  <data name="FlightRecorderTrendPhysicalMemory" xml:space="preserve">
+    <value>사용 중인 실제 메모리</value>
+  </data>
+  <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
+    <value>커밋 사용률</value>
+  </data>
 </root>

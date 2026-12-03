@@ -185,6 +185,8 @@ public sealed class InvestigationToolsTests
     [TestCase("Send", "bytesPerSecond")]
     [TestCase("CpuPerformanceLimited", "indicator")]
     [TestCase("GpuThermalLimited", "indicator")]
+    [TestCase("CommitUtilizationPercent", "percent")]
+    [TestCase("PagingReadsPerSecond", "readsPerSecond")]
     public async Task ResourceTrendReportsMetricUnitWithNoObservations(string metric, string unit)
     {
         var absent = Path.Combine(_folder, "absent.json.gz");

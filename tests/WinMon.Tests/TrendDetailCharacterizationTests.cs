@@ -15,6 +15,7 @@ public sealed class TrendDetailCharacterizationTests
 {
     private static readonly DateTimeOffset Start = new(2025, 2, 11, 12, 0, 0, TimeSpan.Zero);
     private static readonly ResourceTrendMetric[] Metrics = [ResourceTrendMetric.Cpu, ResourceTrendMetric.MemoryBytes,
+        ResourceTrendMetric.CommitUtilizationPercent, ResourceTrendMetric.PagingReadsPerSecond,
         ResourceTrendMetric.PrimaryDiskActive, ResourceTrendMetric.SecondaryDiskActive, ResourceTrendMetric.Receive,
         ResourceTrendMetric.Gpu];
 
@@ -28,6 +29,8 @@ public sealed class TrendDetailCharacterizationTests
         resources = metric switch
         {
             ResourceTrendMetric.MemoryBytes => resources with { UsedMemoryBytes = value is { } used ? (ulong)used : null },
+            ResourceTrendMetric.CommitUtilizationPercent => resources with { CommittedBytes = value is { } commit ? (ulong)commit : null, CommitLimitBytes = 100 },
+            ResourceTrendMetric.PagingReadsPerSecond => resources with { PagingReadsPerSecond = value },
             ResourceTrendMetric.PrimaryDiskActive => resources with { DiskActivePercent = value },
             ResourceTrendMetric.SecondaryDiskActive => resources with { SecondaryDiskActivePercent = value },
             ResourceTrendMetric.Receive => resources with { ReceiveBytesPerSecond = value },
@@ -66,6 +69,31 @@ public sealed class TrendDetailCharacterizationTests
             window.HistoryMode.SelectedIndex = 1;
             window.SelectTrendMinuteForFixture(Start);
             Assert.That(window.TrendSelection.Text, Does.Contain("Peak 98.0%"));
+            Open(window);
+            Assert.That(window.Selection, Is.SameAs(peak));
+        }
+        finally { window.Close(); }
+    }
+
+    [TestCase(ResourceTrendMetric.CommitUtilizationPercent, "96.0%")]
+    [TestCase(ResourceTrendMetric.PagingReadsPerSecond, "96.0/s")]
+    public void MemoryPressureTrendsShowTheirOwnUnitsAndOpenTheirExactPeak(ResourceTrendMetric metric, string peakText)
+    {
+        var peak = Sample(5, metric, 96);
+        var midpoint = Sample(30, metric, 4);
+        var archive = new ResourceTrendArchive();
+        archive.Add(peak);
+        archive.Add(midpoint);
+        var window = new FlightRecorderWindow([peak, midpoint]);
+        try
+        {
+            window.UpdateTrends(archive.Snapshot(Start.AddMinutes(1)));
+            window.HistoryMode.SelectedIndex = 1;
+            Assert.That(window.TrendMetric.Items.Cast<string>(), Does.Contain(Strings.FlightRecorderTrendPhysicalMemory));
+            window.TrendMetric.SelectedItem = metric == ResourceTrendMetric.CommitUtilizationPercent
+                ? Strings.FlightRecorderTrendCommitUtilization : Strings.DetailPagingReads;
+            window.SelectTrendMinuteForFixture(Start);
+            Assert.That(window.TrendSelection.Text, Does.Contain(peakText));
             Open(window);
             Assert.That(window.Selection, Is.SameAs(peak));
         }

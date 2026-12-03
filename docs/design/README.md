@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Memory pressure in Longer trends](MEMORY-PRESSURE-TRENDS.md) covers commit utilization and paging reads across the desktop and historical MCP diagnosis.
+
 - [History recovery and saved incident discovery](HISTORY-RECOVERY-AND-INCIDENTS.md) covers detailed checkpoints, the History list, and explicit MCP diagnosis inputs.
 
 - [MCP system diagnosis](MCP-SYSTEM-DIAGNOSIS.md) describes symptom-driven investigation, source coverage, and support reports.

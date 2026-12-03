@@ -91,7 +91,7 @@ internal static class SnapshotText
         return bytes is { } value ? UsageText.Bytes(value) : Strings.MissingReading;
     }
 
-    private static string PerSecond(double? value)
+    internal static string PerSecond(double? value)
     {
         return value is { } rate ? rate.ToString("0.0", CultureInfo.CurrentCulture) + "/s" : Strings.MissingReading;
     }

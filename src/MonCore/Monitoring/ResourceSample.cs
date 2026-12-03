@@ -41,6 +41,10 @@ public sealed record ResourceSample
     public ulong? TotalMemoryBytes { get; init; }
     public ulong? UsedMemoryBytes { get; init; }
 
+    /// <summary>Committed bytes as a percentage of the sampled commit limit.</summary>
+    public double? GetCommitUtilizationPercent() =>
+        CommitLimitBytes is > 0 and var limit && CommittedBytes is { } committed ? 100d * committed / limit : null;
+
     public double? MemoryPercent => TotalMemoryBytes is > 0 && UsedMemoryBytes is { } used
         ? 100d * used / TotalMemoryBytes.Value
         : null;

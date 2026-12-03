@@ -255,6 +255,78 @@ public sealed class SystemDiagnosisTests
         finally { folder.Delete(recursive: true); }
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task HistoricalDiagnosisReportsArchivedCommitAndPagingWithoutSubstitutingPhysicalMemory(bool hasDetailedCpu)
+    {
+        var root = Directory.CreateTempSubdirectory("WinMonDiagnosisMemory-");
+        try
+        {
+            if (hasDetailedCpu)
+                SaveCapture(root.CreateSubdirectory("Captures").FullName, [Observation(-1, 25, 1), Observation(1, 40, 2)]);
+            var archive = new ResourceTrendArchive();
+            archive.Add(new MonitorSample(IncidentUtc.AddSeconds(5), 91, [], 0)
+            {
+                IntervalSeconds = 2,
+                Resources = new ResourceSample
+                {
+                    UsedMemoryBytes = 250, TotalMemoryBytes = 1000, CommittedBytes = 960, CommitLimitBytes = 1000,
+                    PagingReadsPerSecond = 128
+                }
+            });
+            await ResourceTrendArchive.SaveAsync(Path.Combine(root.FullName, "resource-trends.json.gz"), archive.Snapshot());
+            await using var owner = new SamplingOwner(() => throw new AssertionException("History must not sample."), new HistoricalClock());
+            var tools = new DiagnosticTools(owner, diagnosisDataDirectory: root.FullName,
+                readDiagnosisEvents: (_, _, _) => IncidentEventResult.Unknown);
+
+            var result = await tools.DiagnoseSystem(incidentUtc: IncidentUtc);
+            var diagnosis = result.StructuredContent!.Value.GetProperty("data");
+            var measurements = diagnosis.GetProperty("measurements").EnumerateArray().ToDictionary(row => row.GetProperty("metric").GetString()!);
+            var commit = measurements["memoryCommit"];
+            var paging = measurements["pagingReads"];
+            Assert.Multiple(() =>
+            {
+                Assert.That(diagnosis.GetProperty("verdict").GetString(),
+                    Is.EqualTo(hasDetailedCpu ? "noPressureObserved" : "aggregateContextOnly"));
+                Assert.That(measurements["cpu"].GetProperty("peak").GetDouble(), Is.EqualTo(hasDetailedCpu ? 40 : 91));
+                if (!hasDetailedCpu)
+                    Assert.That(measurements["physicalMemoryUsed"].GetProperty("peak").GetDouble(), Is.EqualTo(25));
+                Assert.That(commit.GetProperty("peak").GetDouble(), Is.EqualTo(96));
+                Assert.That(commit.GetProperty("source").GetString(), Is.EqualTo("desktopTrendMinutes"));
+                Assert.That(commit.GetProperty("peakUtc").GetDateTimeOffset(), Is.EqualTo(IncidentUtc.AddSeconds(5)));
+                Assert.That(commit.GetProperty("observedSeconds").GetDouble(), Is.EqualTo(2));
+                Assert.That(commit.GetProperty("triageThreshold").GetDouble(), Is.EqualTo(90));
+                Assert.That(paging.GetProperty("peak").GetDouble(), Is.EqualTo(128));
+                Assert.That(paging.GetProperty("unit").GetString(), Is.EqualTo("readsPerSecond"));
+                Assert.That(paging.GetProperty("triageThreshold").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.Null));
+                Assert.That(paging.GetProperty("contributor").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.Null));
+            });
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Test]
+    public void HistoricalPagingOnlyReportsContextAndKeepsMissingCommitUnobserved()
+    {
+        var start = IncidentUtc.AddSeconds(-2);
+        var sample = new MonitorSample(IncidentUtc, null, [], 0)
+        {
+            Resources = new ResourceSample { PagingReadsPerSecond = 0, UsedMemoryBytes = 100, TotalMemoryBytes = 100 },
+            IntervalSeconds = 1
+        };
+        var result = SystemDiagnosis.Analyze("slow", start, IncidentUtc, [sample], "desktopIncident", includePagingReads: true);
+        var paging = result.Measurements.Single(row => row.Metric == "pagingReads");
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Verdict, Is.EqualTo("resourceContextOnly"));
+            Assert.That(result.Measurements.Single(row => row.Metric == "memoryCommit").Peak, Is.Null);
+            Assert.That(paging.Peak, Is.Zero);
+            Assert.That(paging.ObservedSeconds, Is.EqualTo(1));
+            Assert.That(paging.ElevatedObservations, Is.Null);
+            Assert.That(result.Timeline!.Single().PagingReadsPerSecond, Is.Zero);
+        });
+    }
+
     [Test]
     public async Task HistoricalToolExcludesTheOtherPassThroughWallTime()
     {

@@ -638,6 +638,7 @@ public static partial class Strings
     public static string FlightRecorderTrend24Hours => Get(nameof(FlightRecorderTrend24Hours));
     public static string FlightRecorderTrend7Days => Get(nameof(FlightRecorderTrend7Days));
     public static string FlightRecorderTrendClockChanged => Get(nameof(FlightRecorderTrendClockChanged));
+    public static string FlightRecorderTrendCommitUtilization => Get(nameof(FlightRecorderTrendCommitUtilization));
     public static string FlightRecorderTrendCoverage => Get(nameof(FlightRecorderTrendCoverage));
     public static string FlightRecorderTrendDetailedUnavailable => Get(nameof(FlightRecorderTrendDetailedUnavailable));
     public static string FlightRecorderTrendDevice => Get(nameof(FlightRecorderTrendDevice));
@@ -650,6 +651,7 @@ public static partial class Strings
     public static string FlightRecorderTrendNoReading => Get(nameof(FlightRecorderTrendNoReading));
     public static string FlightRecorderTrendPeak => Get(nameof(FlightRecorderTrendPeak));
     public static string FlightRecorderTrendPeakLegend => Get(nameof(FlightRecorderTrendPeakLegend));
+    public static string FlightRecorderTrendPhysicalMemory => Get(nameof(FlightRecorderTrendPhysicalMemory));
     public static string FlightRecorderTrendPrimaryDisk => Get(nameof(FlightRecorderTrendPrimaryDisk));
     public static string FlightRecorderTrendRange => Get(nameof(FlightRecorderTrendRange));
     public static string FlightRecorderTrendReceive => Get(nameof(FlightRecorderTrendReceive));

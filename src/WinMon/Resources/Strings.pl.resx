@@ -2621,4 +2621,10 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="SavedIncidentSelection" xml:space="preserve">
     <value>Zapisany moment · {0:g}</value>
   </data>
+  <data name="FlightRecorderTrendPhysicalMemory" xml:space="preserve">
+    <value>Używana pamięć fizyczna</value>
+  </data>
+  <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
+    <value>Wykorzystanie limitu pamięci zadeklarowanej</value>
+  </data>
 </root>

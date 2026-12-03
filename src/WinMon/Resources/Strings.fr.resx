@@ -2633,4 +2633,10 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="SavedIncidentSelection" xml:space="preserve">
     <value>Moment enregistré · {0:g}</value>
   </data>
+  <data name="FlightRecorderTrendPhysicalMemory" xml:space="preserve">
+    <value>Mémoire physique utilisée</value>
+  </data>
+  <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
+    <value>Utilisation de la limite d’engagement</value>
+  </data>
 </root>

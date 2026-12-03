@@ -2621,4 +2621,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="SavedIncidentSelection" xml:space="preserve">
     <value>記録された選択時刻 · {0:g}</value>
   </data>
+  <data name="FlightRecorderTrendPhysicalMemory" xml:space="preserve">
+    <value>使用中の物理メモリ</value>
+  </data>
+  <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
+    <value>コミット使用率</value>
+  </data>
 </root>

@@ -218,6 +218,10 @@ internal sealed partial class WindowDiagnostics
                             [ResourceTrendMetric.MemoryBytes] = new((8 + index / 630d) * 1_073_741_824 * 60, 60,
                                 0, 32d * 1_073_741_824, "", ResourceTrendBreak.None),
                             [ResourceTrendMetric.MemoryPercent] = new((25 + index / 201.6) * 60, 60, 0, 100, "", ResourceTrendBreak.None),
+                            [ResourceTrendMetric.CommitUtilizationPercent] = new(76 * 60, 60, 65, 93, "", ResourceTrendBreak.None)
+                                { PeakUtcTicks = minute.AddSeconds(20).UtcTicks },
+                            [ResourceTrendMetric.PagingReadsPerSecond] = new(14 * 60, 60, 0, 120, "", ResourceTrendBreak.None)
+                                { PeakUtcTicks = minute.AddSeconds(32).UtcTicks },
                             [ResourceTrendMetric.Receive] = new(index * 100_000d, 60, index * 1_500, index * 1_800, "Ethernet", ResourceTrendBreak.None),
                             [ResourceTrendMetric.Send] = new(index * 50_000d, 60, index * 700, index * 900, "Ethernet", ResourceTrendBreak.None),
                             [ResourceTrendMetric.PrimaryDiskLatency] = new(180, 60, 1, index % 721 == 0 ? 45 : 6, "C:", ResourceTrendBreak.None)
@@ -235,12 +239,18 @@ internal sealed partial class WindowDiagnostics
                     throw new InvalidOperationException("Longer trends must render its selected minute and preserve chart space.");
                 await CaptureGalleryWindowAsync(recorder,
                     Path.Combine(output, $"flight-recorder-trends-{theme.ToLowerInvariant()}-{width:0}.png"), cancellationToken);
-                foreach (var metric in new[] { 1, 4 })
+                foreach (var (label, name) in new[]
                 {
-                    recorder.TrendMetric.SelectedIndex = metric;
+                    (Strings.FlightRecorderTrendPhysicalMemory, "memory"),
+                    (Strings.FlightRecorderTrendCommitUtilization, "commit"),
+                    (Strings.DetailPagingReads, "paging"),
+                    (Strings.Network, "network")
+                })
+                {
+                    recorder.TrendMetric.SelectedItem = label;
                     recorder.UpdateLayout();
                     await CaptureGalleryWindowAsync(recorder,
-                        Path.Combine(output, $"flight-recorder-trends-{(metric == 1 ? "memory" : "network")}-{theme.ToLowerInvariant()}-{width:0}.png"), cancellationToken);
+                        Path.Combine(output, $"flight-recorder-trends-{name}-{theme.ToLowerInvariant()}-{width:0}.png"), cancellationToken);
                 }
                 recorder.TrendMetric.SelectedItem = CaptureReportText.MetricName(CaptureMetric.PrimaryDiskLatency, new ResourceSample());
                 recorder.UpdateLayout();

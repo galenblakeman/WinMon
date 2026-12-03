@@ -49,6 +49,7 @@ internal partial class FlightRecorderWindow : Window
     private string? _trendNotice;
     private bool _updatingTrends;
     private static readonly ResourceTrendMetric[] AllTrendMetrics = [ResourceTrendMetric.Cpu, ResourceTrendMetric.MemoryBytes,
+        ResourceTrendMetric.CommitUtilizationPercent, ResourceTrendMetric.PagingReadsPerSecond,
         ResourceTrendMetric.PrimaryDiskActive, ResourceTrendMetric.SecondaryDiskActive, ResourceTrendMetric.Receive,
         ResourceTrendMetric.Gpu, ResourceTrendMetric.CpuTemperature, ResourceTrendMetric.GpuTemperature,
         ResourceTrendMetric.PrimaryDiskTemperature, ResourceTrendMetric.SecondaryDiskTemperature,
@@ -547,7 +548,7 @@ internal partial class FlightRecorderWindow : Window
 
     private static CaptureMetric DetailMetric(ResourceTrendMetric metric) => metric switch
     {
-        ResourceTrendMetric.MemoryBytes => CaptureMetric.Memory,
+        ResourceTrendMetric.MemoryBytes or ResourceTrendMetric.CommitUtilizationPercent or ResourceTrendMetric.PagingReadsPerSecond => CaptureMetric.Memory,
         ResourceTrendMetric.PrimaryDiskActive => CaptureMetric.PrimaryDisk,
         ResourceTrendMetric.SecondaryDiskActive => CaptureMetric.SecondaryDisk,
         ResourceTrendMetric.Receive or ResourceTrendMetric.Send => CaptureMetric.Network,
@@ -557,7 +558,9 @@ internal partial class FlightRecorderWindow : Window
     private string TrendMetricName(ResourceTrendMetric metric) => metric switch
     {
         ResourceTrendMetric.Cpu => Strings.CPU,
-        ResourceTrendMetric.MemoryBytes => Strings.Memory,
+        ResourceTrendMetric.MemoryBytes => Strings.FlightRecorderTrendPhysicalMemory,
+        ResourceTrendMetric.CommitUtilizationPercent => Strings.FlightRecorderTrendCommitUtilization,
+        ResourceTrendMetric.PagingReadsPerSecond => Strings.DetailPagingReads,
         ResourceTrendMetric.PrimaryDiskActive => Strings.FlightRecorderTrendPrimaryDisk,
         ResourceTrendMetric.SecondaryDiskActive => Strings.FlightRecorderTrendSecondaryDisk,
         ResourceTrendMetric.Receive => Strings.Network,
@@ -573,6 +576,7 @@ internal partial class FlightRecorderWindow : Window
             ? value > 0 ? Strings.SettingsOn : Strings.SettingsOff : SelectedTrendMetric switch
     {
         ResourceTrendMetric.MemoryBytes => TableMetricText.Memory((ulong)value),
+        ResourceTrendMetric.PagingReadsPerSecond => SnapshotText.PerSecond(value),
         ResourceTrendMetric.PrimaryDiskLatency or ResourceTrendMetric.SecondaryDiskLatency => CaptureReportText.Latency(value),
         ResourceTrendMetric.Receive or ResourceTrendMetric.Send or ResourceTrendMetric.PrimaryDiskRead or
             ResourceTrendMetric.PrimaryDiskWrite or ResourceTrendMetric.SecondaryDiskRead or ResourceTrendMetric.SecondaryDiskWrite =>
@@ -605,6 +609,8 @@ internal partial class FlightRecorderWindow : Window
     {
         ResourceTrendMetric.Cpu => sample.TotalCpuPercent,
         ResourceTrendMetric.MemoryBytes => sample.Resources.UsedMemoryBytes,
+        ResourceTrendMetric.CommitUtilizationPercent => sample.Resources.GetCommitUtilizationPercent(),
+        ResourceTrendMetric.PagingReadsPerSecond => sample.Resources.PagingReadsPerSecond,
         ResourceTrendMetric.PrimaryDiskActive => sample.Resources.DiskActivePercent,
         ResourceTrendMetric.SecondaryDiskActive => sample.Resources.SecondaryDiskActivePercent,
         ResourceTrendMetric.Receive => sample.Resources.ReceiveBytesPerSecond,

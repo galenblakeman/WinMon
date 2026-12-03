@@ -2621,4 +2621,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="SavedIncidentSelection" xml:space="preserve">
     <value>记录的选定时间 · {0:g}</value>
   </data>
+  <data name="FlightRecorderTrendPhysicalMemory" xml:space="preserve">
+    <value>已用物理内存</value>
+  </data>
+  <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
+    <value>已提交内存使用率</value>
+  </data>
 </root>

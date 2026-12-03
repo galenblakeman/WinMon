@@ -2633,4 +2633,10 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="SavedIncidentSelection" xml:space="preserve">
     <value>Aufgezeichneter Zeitpunkt · {0:g}</value>
   </data>
+  <data name="FlightRecorderTrendPhysicalMemory" xml:space="preserve">
+    <value>Belegter physischer Speicher</value>
+  </data>
+  <data name="FlightRecorderTrendCommitUtilization" xml:space="preserve">
+    <value>Auslastung des Commit-Limits</value>
+  </data>
 </root>

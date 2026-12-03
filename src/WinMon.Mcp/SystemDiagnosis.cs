@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MonCore.Monitoring;
@@ -119,12 +120,13 @@ internal sealed partial class DiagnosticTools
 internal sealed record DiagnosisSource(string Source, string Status, int Observations, int Gaps);
 internal sealed record DiagnosisActor(string? Name, double Value, string Unit);
 internal sealed record DiagnosisMeasurement(string Source, string Metric, string Unit, double? Peak, DateTimeOffset? PeakUtc,
-    int ValidObservations, int ElevatedObservations, double TriageThreshold, DiagnosisActor? Contributor,
+    int ValidObservations, int? ElevatedObservations, double? TriageThreshold, DiagnosisActor? Contributor,
     double? ObservedSeconds = null, string? Target = null);
 internal sealed record DiagnosisEvent(string Source, DateTimeOffset Utc, string Provider, int EventId, string Level,
     string? Application);
 internal sealed record DiagnosisTimelinePoint(string Source, DateTimeOffset Utc, bool Gap, double? CpuPercent,
-    double? CommitPercent, double? DiskLatencyMilliseconds, double? GpuEnginePercent);
+    double? CommitPercent, double? DiskLatencyMilliseconds, double? GpuEnginePercent,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? PagingReadsPerSecond);
 internal sealed record DiagnosisFailure(string Kind, string? Application, string? Module, string? ExceptionCode, string? Offset,
     int Count, DateTimeOffset FirstUtc, DateTimeOffset LastUtc, CrashVersionObservation[] Versions);
 internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, DateTimeOffset EndUtc, string Verdict,
@@ -132,6 +134,11 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
     DiagnosisEvent[] Events, DiagnosisFailure[] Failures, CrashCoverageObservation? CrashCoverage = null, DateTimeOffset? FailureWindowStartUtc = null,
     DateTimeOffset? FailureWindowEndUtc = null, DiagnosisTimelinePoint[]? Timeline = null)
 {
+    internal const string CommitMetric = "memoryCommit";
+    internal const string PagingMetric = "pagingReads";
+    internal const double CommitTriageThreshold = 90;
+    private const double DiskLatencyThreshold = 50;
+
     internal SystemDiagnosis ForSharing(bool includeNames) => includeNames ? this : this with
     {
         Measurements = Measurements.Select(row => row with
@@ -151,7 +158,7 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
             time < StartUtc || time > EndUtc)
             return this with { Coverage = [.. Coverage, new(source, "notObserved", 0, 0)] };
 
-        var threshold = Measurements.First(row => row.Metric == "diskLatency").TriageThreshold;
+        const double threshold = DiskLatencyThreshold;
         var measurement = new DiagnosisMeasurement(source, "diskLatency", "milliseconds", value, time.ToUniversalTime(),
             1, value >= threshold ? 1 : 0, threshold, null, Target: DiagnosisLabel(volume));
         var updated = this with
@@ -173,17 +180,20 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
     }
 
     internal static SystemDiagnosis Analyze(string symptom, DateTimeOffset start, DateTimeOffset end,
-        IReadOnlyList<MonitorSample> samples, string source)
+        IReadOnlyList<MonitorSample> samples, string source, bool includePagingReads = false)
     {
         var usable = samples.Where(sample => !sample.IsGap && sample.Timestamp >= start && sample.Timestamp <= end).ToArray();
         DiagnosisMeasurement[] measurements =
         [
             Measure("cpu", "percent", 85, sample => sample.TotalCpuPercent, process => process.ObservedCpuPercent),
-            Measure("memoryCommit", "percent", 90, CommitPercent, process => process.PrivateBytes),
-            Measure("diskLatency", "milliseconds", 50, sample => sample.Resources.DiskResponseSeconds * 1000,
+            Measure(CommitMetric, "percent", CommitTriageThreshold, sample => sample.Resources.GetCommitUtilizationPercent(),
+                process => process.PrivateBytes),
+            Measure("diskLatency", "milliseconds", DiskLatencyThreshold, sample => sample.Resources.DiskResponseSeconds * 1000,
                 target: sample => sample.Resources.DiskName),
             Measure("gpuEngine", "percent", 95, sample => sample.Resources.GpuPercent, target: sample => sample.Resources.GpuName)
         ];
+        if (includePagingReads)
+            measurements = [.. measurements, Measure(PagingMetric, "readsPerSecond", null, sample => sample.Resources.PagingReadsPerSecond)];
         var usableMetrics = measurements.Count(measurement => measurement.ValidObservations > 0);
         var windowSeconds = (end - start).TotalSeconds;
         var gaps = samples.Count(sample => sample.IsGap && sample.Timestamp >= start && sample.Timestamp <= end);
@@ -195,13 +205,14 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
             .OrderBy(sample => sample.Timestamp).ToArray();
         var displayed = LimitTimeline(timeline)
             .Select(sample => new DiagnosisTimelinePoint(source, sample.Timestamp.ToUniversalTime(), sample.IsGap,
-                ValidTimelineValue(sample, sample.TotalCpuPercent), ValidTimelineValue(sample, CommitPercent(sample)),
-                ValidTimelineValue(sample, sample.Resources.DiskResponseSeconds * 1000), ValidTimelineValue(sample, sample.Resources.GpuPercent))).ToArray();
+                ValidTimelineValue(sample, sample.TotalCpuPercent), ValidTimelineValue(sample, sample.Resources.GetCommitUtilizationPercent()),
+                ValidTimelineValue(sample, sample.Resources.DiskResponseSeconds * 1000), ValidTimelineValue(sample, sample.Resources.GpuPercent),
+                includePagingReads ? ValidTimelineValue(sample, sample.Resources.PagingReadsPerSecond) : null)).ToArray();
         var (verdict, summary, nextCheck) = Summarize(measurements);
         return new(symptom, start.ToUniversalTime(), end.ToUniversalTime(), verdict, summary, nextCheck,
             [coverage], measurements, [], [], Timeline: displayed);
 
-        DiagnosisMeasurement Measure(string metric, string unit, double threshold, Func<MonitorSample, double?> value,
+        DiagnosisMeasurement Measure(string metric, string unit, double? threshold, Func<MonitorSample, double?> value,
             Func<ProcessUsage, double?>? actor = null, Func<MonitorSample, string>? target = null)
         {
             var matches = usable.Select(sample => (Sample: sample, Value: value(sample)))
@@ -212,8 +223,8 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
                     .Where(row => row.Value is { } reading && double.IsFinite(reading) && reading > 0)
                     .OrderByDescending(row => row.Value).FirstOrDefault() : default;
             return new(source, metric, unit, peak.Value, peak.Sample?.Timestamp.ToUniversalTime(), matches.Length,
-                matches.Count(row => row.Value >= threshold), threshold,
-                contributor.Value is { } amount ? new(DiagnosisLabel(contributor.Name), amount, metric == "memoryCommit" ? "bytes" : unit) : null,
+                threshold is { } limit ? matches.Count(row => row.Value >= limit) : null, threshold,
+                contributor.Value is { } amount ? new(DiagnosisLabel(contributor.Name), amount, metric == CommitMetric ? "bytes" : unit) : null,
                 ObservedSeconds: ObservedTime(matches.Select(row => row.Sample), start),
                 Target: peak.Sample is not null && target is not null ? DiagnosisLabel(target(peak.Sample)) : null);
         }
@@ -243,8 +254,10 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
             return ("resourcePressureObserved",
                 "One or more recorded resources crossed a triage threshold. This establishes resource pressure during the measured window; the symptom's cause remains open.",
                 Next(flagged.Metric));
-        return measurements.Any(measurement => measurement.ValidObservations > 0)
-            ? ("noPressureObserved", "Available readings stayed below the triage thresholds during the measured window.", Next(null))
+        if (measurements.Any(row => row.ValidObservations > 0 && row.TriageThreshold.HasValue))
+            return ("noPressureObserved", "Available readings stayed below the triage thresholds during the measured window.", Next(null));
+        return measurements.Any(row => row.ValidObservations > 0)
+            ? ("resourceContextOnly", "Paging activity was observed. More evidence is needed to assess memory pressure.", Next(PagingMetric))
             : ("insufficientEvidence", "No usable resource readings cover this window.", Next(null));
     }
 
@@ -270,10 +283,6 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
         return covered;
     }
 
-    private static double? CommitPercent(MonitorSample sample) =>
-        sample.Resources is { CommittedBytes: { } used, CommitLimitBytes: > 0 } resources
-            ? 100d * used / resources.CommitLimitBytes.Value : null;
-
     private static double? ValidTimelineValue(MonitorSample sample, double? value) =>
         !sample.IsGap && value is { } number && double.IsFinite(number) && number >= 0 ? value : null;
 
@@ -286,7 +295,8 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
     internal static string Next(string? metric) => metric switch
     {
         "cpu" => "Sample the leading process if the symptom persists. For short spikes or thread attribution, record CPU usage with Windows Performance Recorder and inspect it in Windows Performance Analyzer.",
-        "memoryCommit" => "Sample process private bytes over time and inspect system commit and paging before attributing the pressure to an application.",
+        CommitMetric => "Sample process private bytes over time and inspect system commit and paging before attributing the pressure to an application.",
+        PagingMetric => "Compare paging reads with commit utilization and disk response time during the symptom.",
         "diskLatency" => "Check the affected volume and storage events. Use a Windows Performance Recorder disk I/O trace for physical I/O attribution.",
         "gpuEngine" => "Compare the busiest GPU engine and its process utilization while the symptom recurs.",
         _ => "Repeat the measurement during the symptom or enable WinMon desktop automatic captures for a recurring spike."

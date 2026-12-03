@@ -9,6 +9,47 @@ namespace MonCore.Tests;
 public sealed class ResourceTrendArchiveTests
 {
     [Test]
+    public async Task MemoryPressureTrendsRoundTripWithIndependentReadingsAndCoverage()
+    {
+        var start = DateTimeOffset.UnixEpoch.AddDays(1);
+        var archive = new ResourceTrendArchive();
+        Add(1, 1, new() { UsedMemoryBytes = 50, TotalMemoryBytes = 100, CommittedBytes = 200, CommitLimitBytes = 400,
+            PagingReadsPerSecond = 0 });
+        Add(3, 2, new() { UsedMemoryBytes = 25, TotalMemoryBytes = 100, CommittedBytes = 416, CommitLimitBytes = 400 });
+        Add(4, 1, new() { UsedMemoryBytes = 10, TotalMemoryBytes = 100, CommittedBytes = 100, CommitLimitBytes = 0,
+            PagingReadsPerSecond = 30 });
+        Add(5, 1, new() { PagingReadsPerSecond = -1 });
+        var folder = Directory.CreateTempSubdirectory("WinMonMemoryTrends-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "resource-trends.json.gz");
+            await ResourceTrendArchive.SaveAsync(path, archive.Snapshot());
+            var readings = (await ResourceTrendArchive.LoadAsync(path)).Snapshot().Buckets.Single().Values;
+            var commit = readings[ResourceTrendMetric.CommitUtilizationPercent];
+            var paging = readings[ResourceTrendMetric.PagingReadsPerSecond];
+            var physical = readings[ResourceTrendMetric.MemoryPercent];
+            Assert.Multiple(() =>
+            {
+                Assert.That(commit.Average, Is.EqualTo(86));
+                Assert.That(commit.Maximum, Is.EqualTo(104));
+                Assert.That(commit.PeakUtcTicks, Is.EqualTo(start.AddSeconds(3).UtcTicks));
+                Assert.That(commit.ObservedSeconds, Is.EqualTo(3));
+                Assert.That(paging.Average, Is.EqualTo(15));
+                Assert.That(paging.Minimum, Is.Zero);
+                Assert.That(paging.Maximum, Is.EqualTo(30));
+                Assert.That(paging.PeakUtcTicks, Is.EqualTo(start.AddSeconds(4).UtcTicks));
+                Assert.That(paging.ObservedSeconds, Is.EqualTo(2));
+                Assert.That(physical.Average, Is.EqualTo(27.5));
+                Assert.That(physical.ObservedSeconds, Is.EqualTo(4));
+            });
+        }
+        finally { folder.Delete(recursive: true); }
+
+        void Add(int second, double interval, ResourceSample readings) =>
+            archive.Add(new MonitorSample(start.AddSeconds(second), null, [], 0) { IntervalSeconds = interval, Resources = readings });
+    }
+
+    [Test]
     public void HistoricalReadsFilterTheirRangeWithoutDiscardingNewerBuckets()
     {
         var archive = new ResourceTrendArchive();
@@ -230,6 +271,8 @@ public sealed class ResourceTrendArchiveTests
         {
             Assert.That(buckets[0].Values[ResourceTrendMetric.Cpu].Average, Is.EqualTo(55));
             Assert.That(buckets[0].Values[ResourceTrendMetric.Cpu].PeakUtcTicks, Is.Null);
+            Assert.That(buckets[0].Values.ContainsKey(ResourceTrendMetric.CommitUtilizationPercent), Is.False);
+            Assert.That(buckets[0].Values.ContainsKey(ResourceTrendMetric.PagingReadsPerSecond), Is.False);
             Assert.That(buckets[1].Values[ResourceTrendMetric.Cpu].PeakUtcTicks, Is.EqualTo(anchor.AddSeconds(61).UtcTicks));
         });
     }
