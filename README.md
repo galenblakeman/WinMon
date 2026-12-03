@@ -15,6 +15,7 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 - **See what’s using your PC now.** Rank processes by resource use, pin apps you want to follow, and see which apps have open connections. Optional per-app traffic monitoring adds live send and receive rates.
 - **Investigate a spike after it passes.** Open History to compare activity before, during and after a spike. Review the newest matching events from the Application and System logs, then save the incident to reopen or share. Enable history across restarts to keep the most recent observations that fit on a normal exit.
 - **Catch the next slowdown.** Set automatic captures for sustained spikes in system, app or service activity. Use 24-hour and 7-day trends to spot recurring peaks.
+- **Keep evidence across sign-out.** WinMon attempts to finish pending automatic incidents with the samples collected so far when Windows signs out.
 
 ![WinMon History comparing process activity around a CPU spike](docs/example/example_history.png)
 
@@ -30,7 +31,7 @@ Use the optional [performance log](docs/USER-GUIDE.md#record-winmon-performance)
 
 ## Use WinMon from a terminal or coding agent
 
-- **WinMon CLI** gives you an interactive terminal dashboard, scriptable JSON reports and incident recording. [CLI guide](docs/USER-GUIDE.md#command-line)
+- **WinMon CLI** gives you an interactive terminal dashboard, scriptable JSON reports, incident recording and export from saved history archives. [CLI guide](docs/USER-GUIDE.md#command-line)
 - **WinMon MCP** answers questions like “Why is my PC slow?” in Codex and Claude Code. Historical diagnosis combines local performance readings and saved incidents, and checks Windows event logs when saved event coverage is incomplete. [MCP setup and diagnostic examples](docs/MCP.md)
 
 Both tools have their own installer and portable ZIP. [Download packages](https://github.com/galenblakeman/WinMon/releases/latest) · [Migrate from older bundled releases](docs/INSTALLER-MIGRATION.md)

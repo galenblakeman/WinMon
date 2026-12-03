@@ -39,78 +39,59 @@ public static class CliCommand
         format.AcceptOnlyFromAmong("table", "json");
         var noColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
         var snapshot = new Command("snapshot", Strings.CliSnapshot) { top, sort, filter, format, noColor };
-        snapshot.SetAction(async (result, token) =>
+        ReportCommand.SetAction(snapshot, error, async (result, token) =>
         {
-            try
+            using var source = (createSource ?? (() => new WindowsFrameSource()))();
+            source.Capture(new SamplingOptions());
+            await Task.Delay(TimeSpan.FromSeconds(1), samplingClock, token);
+            var frame = source.Capture(new SamplingOptions());
+            token.ThrowIfCancellationRequested();
+            var report = SnapshotReport.Create(frame, Environment.MachineName, result.GetValue(top),
+                Enum.Parse<ProcessSort>(result.GetValue(sort)!, true), result.GetValue(filter) ?? "");
+            if (result.GetValue(format) == "json")
+                await output.WriteLineAsync(JsonSerializer.Serialize(report, SnapshotReport.JsonOptions));
+            else
             {
-                using var source = (createSource ?? (() => new WindowsFrameSource()))();
-                source.Capture(new SamplingOptions());
-                await Task.Delay(TimeSpan.FromSeconds(1), samplingClock, token);
-                var frame = source.Capture(new SamplingOptions());
-                token.ThrowIfCancellationRequested();
-                var report = SnapshotReport.Create(frame, Environment.MachineName, result.GetValue(top),
-                    Enum.Parse<ProcessSort>(result.GetValue(sort)!, true), result.GetValue(filter) ?? "");
-                if (result.GetValue(format) == "json")
-                    await output.WriteLineAsync(JsonSerializer.Serialize(report, SnapshotReport.JsonOptions));
-                else
+                var redirected = Console.IsOutputRedirected || !ReferenceEquals(output, Console.Out);
+                var suppressColors = result.GetValue(noColor) || redirected ||
+                                     Environment.GetEnvironmentVariable("NO_COLOR") is not null;
+                var console = AnsiConsole.Create(new AnsiConsoleSettings
                 {
-                    var redirected = Console.IsOutputRedirected || !ReferenceEquals(output, Console.Out);
-                    var suppressColors = result.GetValue(noColor) || redirected ||
-                                         Environment.GetEnvironmentVariable("NO_COLOR") is not null;
-                    var console = AnsiConsole.Create(new AnsiConsoleSettings
-                    {
-                        Out = new AnsiConsoleOutput(output),
-                        Ansi = redirected ? AnsiSupport.No : AnsiSupport.Detect,
-                        ColorSystem = suppressColors ? ColorSystemSupport.NoColors : ColorSystemSupport.Detect,
-                        Enrichment = new() { UseDefaultEnrichers = !suppressColors },
-                        Interactive = InteractionSupport.No
-                    });
-                    report.Render(console);
-                }
-                return 0;
+                    Out = new AnsiConsoleOutput(output),
+                    Ansi = redirected ? AnsiSupport.No : AnsiSupport.Detect,
+                    ColorSystem = suppressColors ? ColorSystemSupport.NoColors : ColorSystemSupport.Detect,
+                    Enrichment = new() { UseDefaultEnrichers = !suppressColors },
+                    Interactive = InteractionSupport.No
+                });
+                report.Render(console);
             }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { return 130; }
-            catch (Exception ex)
-            {
-                await error.WriteLineAsync(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed,
-                    SnapshotReport.SafeText(ex.Message)));
-                return 1;
-            }
+            return 0;
         });
         var hardwareFormat = new Option<string>("--format") { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
         hardwareFormat.AcceptOnlyFromAmong("table", "json");
         var hardwareNoColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
         var identifiers = new Option<bool>("--include-identifiers") { Description = Strings.CliHardwareIdentifiers };
         var hardware = new Command("hardware", Strings.CliHardware) { hardwareFormat, hardwareNoColor, identifiers };
-        hardware.SetAction(async (result, token) =>
+        ReportCommand.SetAction(hardware, error, async (result, token) =>
         {
-            try
+            var reader = readHardware ?? WindowsHardwareInventory.Read;
+            var inventory = await Task.Run(() => reader(result.GetValue(identifiers), token), token);
+            token.ThrowIfCancellationRequested();
+            if (result.GetValue(hardwareFormat) == "json")
+                await output.WriteLineAsync(JsonSerializer.Serialize(inventory, SnapshotReport.JsonOptions));
+            else
             {
-                var reader = readHardware ?? WindowsHardwareInventory.Read;
-                var inventory = await Task.Run(() => reader(result.GetValue(identifiers), token), token);
-                token.ThrowIfCancellationRequested();
-                if (result.GetValue(hardwareFormat) == "json")
-                    await output.WriteLineAsync(JsonSerializer.Serialize(inventory, SnapshotReport.JsonOptions));
-                else
+                var console = AnsiConsole.Create(new AnsiConsoleSettings
                 {
-                    var console = AnsiConsole.Create(new AnsiConsoleSettings
-                    {
-                        Out = new AnsiConsoleOutput(output),
-                        Ansi = AnsiSupport.No,
-                        ColorSystem = ColorSystemSupport.NoColors,
-                        Enrichment = new() { UseDefaultEnrichers = false }, Interactive = InteractionSupport.No
-                    });
-                    HardwareReport.Render(console, inventory);
-                    if (!inventory.IdentifiersIncluded) await output.WriteLineAsync(Strings.CliHardwareIdentifiersOmitted);
-                }
-                return inventory.Status == "unavailable" ? 1 : 0;
+                    Out = new AnsiConsoleOutput(output),
+                    Ansi = AnsiSupport.No,
+                    ColorSystem = ColorSystemSupport.NoColors,
+                    Enrichment = new() { UseDefaultEnrichers = false }, Interactive = InteractionSupport.No
+                });
+                HardwareReport.Render(console, inventory);
+                if (!inventory.IdentifiersIncluded) await output.WriteLineAsync(Strings.CliHardwareIdentifiersOmitted);
             }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { return 130; }
-            catch (Exception ex)
-            {
-                await error.WriteLineAsync(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, SnapshotReport.SafeText(ex.Message)));
-                return 1;
-            }
+            return inventory.Status == "unavailable" ? 1 : 0;
         });
         var watchTop = CreateTopOption(0);
         var watchSort = new Option<string>("--sort") { Description = Strings.CliSort, DefaultValueFactory = _ => "auto" };

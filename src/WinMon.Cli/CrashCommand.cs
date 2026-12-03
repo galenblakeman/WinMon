@@ -24,27 +24,18 @@ internal static class CrashCommand
         });
         var command = new Command("crashes", Strings.CliCrashes)
             { days, filter, format, noColor };
-        command.SetAction(async (result, cancellationToken) =>
+        ReportCommand.SetAction(command, error, async (result, cancellationToken) =>
         {
-            try
-            {
-                var now = DateTimeOffset.UtcNow;
-                var crashes = await Task.Run(() => (readCrashes ?? new WindowsHistoryEventReader().ReadCrashes)(
-                    now.AddDays(-result.GetValue(days)), now, cancellationToken), cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
-                var report = CrashReport.Create(result.GetValue(days), result.GetValue(filter)!, crashes);
-                if (result.GetValue(format) == "json")
-                    await output.WriteLineAsync(JsonSerializer.Serialize(report, SnapshotReport.JsonOptions));
-                else
-                    CrashReport.Render(output, report, result.GetValue(noColor));
-                return 0;
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return 130; }
-            catch (Exception ex)
-            {
-                await error.WriteLineAsync(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, SnapshotReport.SafeText(ex.Message)));
-                return 1;
-            }
+            var now = DateTimeOffset.UtcNow;
+            var crashes = await Task.Run(() => (readCrashes ?? new WindowsHistoryEventReader().ReadCrashes)(
+                now.AddDays(-result.GetValue(days)), now, cancellationToken), cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            var report = CrashReport.Create(result.GetValue(days), result.GetValue(filter)!, crashes);
+            if (result.GetValue(format) == "json")
+                await output.WriteLineAsync(JsonSerializer.Serialize(report, SnapshotReport.JsonOptions));
+            else
+                CrashReport.Render(output, report, result.GetValue(noColor));
+            return 0;
         });
         return command;
     }

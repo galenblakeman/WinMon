@@ -6,6 +6,8 @@ Standalone activity reports count valid time for the selected source. Connection
 
 `watch` keeps pending settings changes through failed writes. Retry delays start at five seconds and rise to one minute. Exiting gives pending changes one final attempt, and a successful save clears the warning.
 
+A live settings flush defers for another debounce interval when another writer holds the lock. Explicit settings commands and the final flush still wait for up to two seconds to acquire it.
+
 On `update install`, the CLI and MCP updater each prune their own installer downloads older than seven days. Cleanup leaves recent installers, portable ZIPs and unrelated files in place. The shared implementation also preserves a staged installer held open by another process.
 
 All six audit findings landed. Scope for verification was the affected CLI and MCP tests and a synthetic before-and-after measurement of activity reports. The updater cleanup was exercised with staged files and a simulated release response. See the [performance history](../PERFORMANCE-HISTORY.md#standalone-cli-activity-reports-november-28-2026) for the measurement.

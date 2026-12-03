@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Globalization;
 using System.Text.Json;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -38,31 +37,22 @@ internal static class ActivityCommands
             if (int.TryParse(result.Tokens.LastOrDefault()?.Value, out var value) && value is < 1 or > 60)
                 result.AddError(Strings.CliCollectionRange);
         });
-        command.SetAction(async (result, token) =>
+        ReportCommand.SetAction(command, error, async (result, token) =>
         {
-            try
+            using var source = (createSource ?? (() => new WindowsFrameSource()))();
+            var samples = new ActivitySamples(name, source.Capture(new SamplingOptions()).Full.Timestamp);
+            for (var i = 0; i < result.GetValue(duration); i++)
             {
-                using var source = (createSource ?? (() => new WindowsFrameSource()))();
-                var samples = new ActivitySamples(name, source.Capture(new SamplingOptions()).Full.Timestamp);
-                for (var i = 0; i < result.GetValue(duration); i++)
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(1), samplingClock, token);
-                    samples.Add(source.Capture(new SamplingOptions()));
-                }
-                token.ThrowIfCancellationRequested();
-                var report = ActivityReport.Create(samples, Array.IndexOf(sorts, result.GetValue(sort)),
-                    result.GetValue(filter)!, result.GetValue(top));
-                if (result.GetValue(format) == "json")
-                    await output.WriteLineAsync(JsonSerializer.Serialize(report.Data, SnapshotReport.JsonOptions));
-                else Render(report.Table, output, result.GetValue(noColor));
-                return 0;
+                await Task.Delay(TimeSpan.FromSeconds(1), samplingClock, token);
+                samples.Add(source.Capture(new SamplingOptions()));
             }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { return 130; }
-            catch (Exception ex)
-            {
-                await error.WriteLineAsync(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, SnapshotReport.SafeText(ex.Message)));
-                return 1;
-            }
+            token.ThrowIfCancellationRequested();
+            var report = ActivityReport.Create(samples, Array.IndexOf(sorts, result.GetValue(sort)),
+                result.GetValue(filter)!, result.GetValue(top));
+            if (result.GetValue(format) == "json")
+                await output.WriteLineAsync(JsonSerializer.Serialize(report.Data, SnapshotReport.JsonOptions));
+            else Render(report.Table, output, result.GetValue(noColor));
+            return 0;
         });
         return command;
     }

@@ -126,12 +126,12 @@ public sealed class InvestigationCommandTests
     }
 
     [Test, Category("Integration")]
-    public async Task HistoryExportReadsNormalSnapshotAndLeavesPendingWriterFileAlone()
+    public async Task HistoryExportReadsOldSnapshotAndLeavesPendingWriterFileAlone()
     {
         using var directory = new FixtureDirectory();
         var path = directory.File("history.bin");
         var destination = directory.File("resources.csv");
-        var now = DateTimeOffset.UtcNow;
+        var now = DateTimeOffset.UtcNow.AddHours(-2);
         var tick = Stopwatch.GetTimestamp();
         var frames = new[]
         {
@@ -159,11 +159,35 @@ public sealed class InvestigationCommandTests
     }
 
     [Test, Category("Integration")]
-    public async Task HistoryInvestigateSelectsTheRequestedTimeInsteadOfTheResourcePeak()
+    public async Task HistoryExportPreservesArchiveWhenTheDestinationUsesAnotherPathForm()
+    {
+        using var directory = new FixtureDirectory();
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var path = directory.File("history.bin");
+        var sample = Sample(DateTimeOffset.UtcNow, 42) with { MonotonicTimestamp = Stopwatch.GetTimestamp() };
+        Assert.That(RestartHistory.SaveNormal(path, "5.2.4", [sample], RestartClock.System), Is.True);
+        var original = await File.ReadAllBytesAsync(path);
+        var destination = @"\\?\" + path;
+        Assert.That(Path.GetFullPath(destination), Is.Not.EqualTo(Path.GetFullPath(path)));
+
+        var result = await CliCommand.Create(output: output, error: error)
+            .Parse(["history", "export", "--file", path, "--output", destination]).InvokeAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.EqualTo(1));
+            Assert.That(output.ToString(), Is.Empty);
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(original));
+        });
+    }
+
+    [Test, Category("Integration")]
+    public async Task HistoryInvestigateSelectsTheRequestedTimeInAnOldSnapshot()
     {
         using var directory = new FixtureDirectory();
         var path = directory.File("history.bin");
-        var now = DateTimeOffset.UtcNow;
+        var now = DateTimeOffset.UtcNow.AddHours(-2);
         var tick = Stopwatch.GetTimestamp();
         var requested = now.AddSeconds(-15);
         var earlier = Sample(requested, 12) with { MonotonicTimestamp = tick - 15 * Stopwatch.Frequency };
@@ -285,6 +309,32 @@ public sealed class InvestigationCommandTests
             Assert.That(report.Apps[1].Name, Is.Null);
             Assert.That(report.Apps[1].Lifetimes.Single().CreationTicks, Is.EqualTo(300));
             Assert.That(report.Apps[1].ReceiveBytesPerSecond, Is.Null);
+        });
+    }
+
+    [Test]
+    public void TrafficCollectorPreservesCoverageForOneCounterSession()
+    {
+        var session = new MonitorSession(() => throw new InvalidOperationException(), () => new SamplingOptions(), _ => { });
+        var collector = new TrafficCommand.TrafficCollector(2);
+        var start = DateTimeOffset.UtcNow;
+        var counterSession = Guid.NewGuid();
+        for (var second = 0; second <= 2; second++)
+        {
+            var sample = Sample(start.AddSeconds(second), 0);
+            var frame = new ProcessNetworkFrame(second + 1, 1, ProcessNetworkQuality.None,
+                [new(7, 70, 10 * second, 0, 10, 0)]) { CounterSessionId = counterSession };
+            session.Record(sample, network: frame);
+            collector.Observe(session, sample);
+        }
+
+        var report = TrafficCommand.CreateReport(collector.Complete(), NetworkTrafficState.Active, 2, "received", "", 20);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(report.ObservedSeconds, Is.EqualTo(2));
+            Assert.That(report.Incomplete, Is.False);
+            Assert.That(report.Apps.Single().ReceivedBytes, Is.EqualTo(20));
         });
     }
 

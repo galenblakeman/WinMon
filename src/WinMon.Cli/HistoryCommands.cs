@@ -28,7 +28,8 @@ internal static class HistoryCommands
             if (!IncidentCommands.IsResourceMetric(selectedMetric))
                 throw new ArgumentException(Strings.FlightRecorderResource, "--metric");
             var input = ResolvePath(result, file, cli, RestartHistory.NormalFileName, CliHistoryFile);
-            var session = ReadHistory(input, clock.GetUtcNow());
+            using var archive = OpenHistory(input, FileShare.Read | FileShare.Delete);
+            var session = ReadHistory(archive, result.GetValue(file) is null ? clock.GetUtcNow() : null);
             var samples = session.History.Samples.ToArray();
             var timestamp = result.GetValue(at);
             var selection = timestamp.HasValue
@@ -124,7 +125,10 @@ internal static class HistoryCommands
             var destination = Path.GetFullPath(result.GetValue(path)!);
             if (StringComparer.OrdinalIgnoreCase.Equals(Path.GetFullPath(input), destination))
                 throw new ArgumentException(Strings.ExportFileName, "--output");
-            var session = ReadHistory(input, clock.GetUtcNow());
+            // Keep the source open without delete sharing until the CSV is published. This also
+            // protects it when different Windows paths resolve to the same file.
+            using var archive = OpenHistory(input, FileShare.Read);
+            var session = ReadHistory(archive, result.GetValue(file) is null ? clock.GetUtcNow() : null);
             var span = result.GetValue(seconds);
             var selected = CsvExport.SelectSamples(session.History.Samples, span);
             var start = SampleKey.Of(selected[0]).Moment;
@@ -144,13 +148,27 @@ internal static class HistoryCommands
         return command;
     }
 
-    private static MonitorSession ReadHistory(string input, DateTimeOffset now)
+    private static FileStream OpenHistory(string path, FileShare sharing) =>
+        new(path, FileMode.Open, FileAccess.Read, sharing, 1 << 16);
+
+    private static MonitorSession ReadHistory(Stream input, DateTimeOffset? liveTime)
     {
-        var restored = RestartHistory.ReadNormal(input, RestartClock.System, now, 3600, consume: false);
-        if (restored is null) throw new InvalidDataException(Strings.ExportNoData);
-        var (samples, _, investigation) = restored.Value;
+        const int retentionSeconds = 3600;
+        IReadOnlyList<MonitorSample> samples;
+        InvestigationHistory? investigation;
+        if (liveTime is { } now)
+        {
+            (samples, _, investigation) = RestartHistory.ReadNormal(input, RestartClock.System, now, retentionSeconds)
+                ?? throw new InvalidDataException(Strings.ExportNoData);
+        }
+        else
+        {
+            var archive = RestartHistory.ReadNormalArchive(input, RestartClock.System)
+                ?? throw new InvalidDataException(Strings.ExportNoData);
+            (samples, investigation) = (archive.Samples, archive.Investigation);
+        }
         var session = new MonitorSession(() => new WindowsFrameSource(), () => new SamplingOptions(), _ => { });
-        session.History.Resize(3600);
+        session.History.Resize(retentionSeconds);
         foreach (var sample in samples) session.Record(sample);
         session.RestoreInvestigation(investigation);
         if (session.History.Samples.Count == 0) throw new InvalidDataException(Strings.ExportNoData);

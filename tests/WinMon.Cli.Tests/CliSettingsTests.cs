@@ -551,6 +551,45 @@ public sealed class CliSettingsTests
         public override long GetTimestamp() => Milliseconds;
     }
 
+    [Test, Category("Integration")]
+    public async Task LiveSettingsFlushDefersWhileAnotherWriterHoldsTheLock()
+    {
+        using var acquired = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var writer = Task.Run(() => _store.Update(saved =>
+        {
+            acquired.Set();
+            if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException();
+            saved.Network = false;
+        }));
+        var clock = new ManualClock();
+        var state = State(new());
+        var session = new CliSettingsSession(_store, state, () => Assert.Fail("A busy lock is a deferral.")) { Clock = clock };
+        try
+        {
+            Assert.That(acquired.Wait(TimeSpan.FromSeconds(5)), Is.True);
+            Key(state, ConsoleKey.G);
+            session.Observe();
+            clock.Milliseconds = 500;
+            session.Flush();
+            Assert.That(File.Exists(_store.Path), Is.False);
+        }
+        finally
+        {
+            release.Set();
+            await writer;
+        }
+
+        clock.Milliseconds = 1000;
+        session.Flush();
+        var saved = _store.Load();
+        Assert.Multiple(() =>
+        {
+            Assert.That(saved.Network, Is.False);
+            Assert.That(saved.Tabs[0].Grouped, Is.True);
+        });
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     [Category("Integration")]

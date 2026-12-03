@@ -137,7 +137,7 @@ internal static class TrafficCommand
     private static string Bytes(long? bytes) => bytes is { } value ? Controls.UsageText.Bytes(value) : Strings.MissingReading;
     private static string Rate(double? rate) => rate is { } value ? Controls.TableMetricText.IoRate(value) : Strings.MissingReading;
 
-    private sealed class TrafficCollector(int seconds)
+    internal sealed class TrafficCollector(int seconds)
     {
         private readonly List<ConnectionCapture> _history = [];
         private ConnectionCapture? _latest;
@@ -162,7 +162,8 @@ internal static class TrafficCommand
         {
             if (_latest is not { } previous) return;
             var coverage = previous.Network is { } frame
-                ? new ProcessNetworkFrame(frame.TimestampQpc, frame.Frequency, frame.Quality, []) { AllProcesses = frame.AllProcesses }
+                ? new ProcessNetworkFrame(frame.TimestampQpc, frame.Frequency, frame.Quality, [])
+                    { AllProcesses = frame.AllProcesses, CounterSessionId = frame.CounterSessionId }
                 : null;
             _history.Add(previous with { Network = coverage });
         }

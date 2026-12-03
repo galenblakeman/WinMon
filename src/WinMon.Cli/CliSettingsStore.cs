@@ -44,15 +44,20 @@ public sealed class CliSettingsStore(string? path = null)
 
     public void Update(Action<CliPreferences> update, bool reset = false)
     {
+        if (!TryUpdate(update, waitForLock: true, reset)) throw new IOException("CLI settings are busy.");
+    }
+
+    internal bool TryUpdate(Action<CliPreferences> update, bool waitForLock, bool reset = false)
+    {
         var mutexName = "Local\\WinMon.Cli.Settings." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.ToUpperInvariant())));
         using var mutex = new Mutex(false, mutexName);
         var acquired = false;
         string? temporary = null;
         try
         {
-            try { acquired = mutex.WaitOne(TimeSpan.FromSeconds(2)); }
+            try { acquired = mutex.WaitOne(waitForLock ? TimeSpan.FromSeconds(2) : TimeSpan.Zero); }
             catch (AbandonedMutexException) { acquired = true; }
-            if (!acquired) throw new IOException("CLI settings are busy.");
+            if (!acquired) return false;
             CliPreferences preferences;
             try { preferences = reset ? new() : Read(); }
             catch (JsonException)
@@ -71,6 +76,7 @@ public sealed class CliSettingsStore(string? path = null)
                 stream.Flush(true);
             }
             MoveIntoPlace(temporary, Path);
+            return true;
         }
         finally
         {
@@ -130,7 +136,12 @@ public sealed class CliSettingsSession(CliSettingsStore store, InteractiveState 
                 (Failed && Clock.GetElapsedTime(_failedAt) < _retryDelay)))) return;
         try
         {
-            store.Update(current => CliPreferences.Merge(before, after, current));
+            if (!store.TryUpdate(current => CliPreferences.Merge(before, after, current), waitForLock: force))
+            {
+                if (force) throw new IOException("CLI settings are busy.");
+                _changedAt = Clock.GetTimestamp();
+                return;
+            }
             _before = _after = null;
             Failed = state.SettingsSaveFailed = false;
         }

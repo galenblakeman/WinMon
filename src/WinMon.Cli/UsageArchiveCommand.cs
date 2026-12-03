@@ -20,36 +20,27 @@ internal static class UsageArchiveCommand
         format.AcceptOnlyFromAmong("table", "json");
         var noColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
         var command = new Command("usage-history", Strings.CliUsageHistory) { file, days, ending, format, noColor };
-        command.SetAction(async (result, token) =>
+        ReportCommand.SetAction(command, error, async (result, token) =>
         {
-            try
-            {
-                var date = result.GetValue(ending) is { } explicitDate
-                    ? DateOnly.ParseExact(explicitDate, "yyyy-MM-dd", CultureInfo.InvariantCulture) : (DateOnly?)null;
-                if (date is { } supplied && (supplied.DayNumber < result.GetValue(days) || supplied == DateOnly.MaxValue))
-                { await error.WriteLineAsync(Strings.CliArchiveEnding); return 1; }
-                var archive = await UsageArchive.LoadAsync(result.GetValue(file)!,
-                    requireExisting: result.GetResult(file) is { Implicit: false }, token);
-                var last = date ?? archive.CalendarDate((clock ?? TimeProvider.System).GetUtcNow());
-                var (period, observedSeconds) = archive.Query(last.AddDays(1 - result.GetValue(days)), last);
-                token.ThrowIfCancellationRequested();
-                if (result.GetValue(format) == "json")
-                    await output.WriteLineAsync(JsonSerializer.Serialize(new { schemaVersion = 1, timeZone = archive.TimeZoneId,
-                        period.Since, period.Latest,
-                        ObservedSeconds = observedSeconds, period.MachineBusyTicks, period.NotAttributedTicks,
-                        complete = false, apps = period.Apps.Select(a => new { a.Name, a.AppName, a.ImagePath,
-                            a.CpuTicks, a.IoBytes, a.GpuSeconds, dailyLifetimeObservations = a.Lifetimes, running = (int?)null,
-                            lastActiveUtc = a.LastActive?.Timestamp.ToUniversalTime() }) }, SnapshotReport.JsonOptions));
-                else ActivityCommands.Render(UsageTab.Build(period.Apps, period.Since, period.MachineBusyTicks,
-                    period.Latest, 0, "", false, 0, true) with { Note = Strings.Format(Strings.UsageArchiveObserved, observedSeconds) }, output, result.GetValue(noColor));
-                return 0;
-            }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { return 130; }
-            catch (Exception ex)
-            {
-                await error.WriteLineAsync(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, SnapshotReport.SafeText(ex.Message)));
-                return 1;
-            }
+            var date = result.GetValue(ending) is { } explicitDate
+                ? DateOnly.ParseExact(explicitDate, "yyyy-MM-dd", CultureInfo.InvariantCulture) : (DateOnly?)null;
+            if (date is { } supplied && (supplied.DayNumber < result.GetValue(days) || supplied == DateOnly.MaxValue))
+            { await error.WriteLineAsync(Strings.CliArchiveEnding); return 1; }
+            var archive = await UsageArchive.LoadAsync(result.GetValue(file)!,
+                requireExisting: result.GetResult(file) is { Implicit: false }, token);
+            var last = date ?? archive.CalendarDate((clock ?? TimeProvider.System).GetUtcNow());
+            var (period, observedSeconds) = archive.Query(last.AddDays(1 - result.GetValue(days)), last);
+            token.ThrowIfCancellationRequested();
+            if (result.GetValue(format) == "json")
+                await output.WriteLineAsync(JsonSerializer.Serialize(new { schemaVersion = 1, timeZone = archive.TimeZoneId,
+                    period.Since, period.Latest,
+                    ObservedSeconds = observedSeconds, period.MachineBusyTicks, period.NotAttributedTicks,
+                    complete = false, apps = period.Apps.Select(a => new { a.Name, a.AppName, a.ImagePath,
+                        a.CpuTicks, a.IoBytes, a.GpuSeconds, dailyLifetimeObservations = a.Lifetimes, running = (int?)null,
+                        lastActiveUtc = a.LastActive?.Timestamp.ToUniversalTime() }) }, SnapshotReport.JsonOptions));
+            else ActivityCommands.Render(UsageTab.Build(period.Apps, period.Since, period.MachineBusyTicks,
+                period.Latest, 0, "", false, 0, true) with { Note = Strings.Format(Strings.UsageArchiveObserved, observedSeconds) }, output, result.GetValue(noColor));
+            return 0;
         });
         return command;
     }

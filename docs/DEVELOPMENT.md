@@ -34,7 +34,7 @@ Standalone activity reports retain only the last full frame. Usage updates its o
 
 The CLI assembly and executable are named `WinMon.Cli`. Release configuration mirrors WinMon: a default `win-x64` runtime identifier, self-contained deployment, single-file publishing, uncompressed assemblies, native-library self-extraction, optimization and embedded symbols. `dotnet publish src/WinMon.Cli/WinMon.Cli.csproj -c Release -m:1 -p:UseSharedCompilation=false` writes `src/WinMon.Cli/bin/Release/net10.0-windows/win-x64/publish/WinMon.Cli.exe`. Debug retains the framework-dependent development build.
 
-CLI investigation commands reuse IncidentRecording, IncidentTimeline, CaptureRules, ResourceTrendArchive, RestartHistory, and CsvExport. Headless collection drains MonitorSession on one owner and uses the normal network service subscription and lifetime accounting. Watch recording is opt-in, uses separate single-writer archives, and leaves live counters fresh when restoring retained observations. Read-only history commands leave the writer's temporary files alone. See [CLI investigations and retained recordings](design/CLI-INVESTIGATIONS.md).
+CLI investigation commands reuse IncidentRecording, IncidentTimeline, CaptureRules, ResourceTrendArchive, RestartHistory, and CsvExport. Headless collection drains MonitorSession on one owner and uses the normal network service subscription and lifetime accounting. `traffic` keeps counter-session IDs in its lightweight coverage samples. Watch recording is opt-in, uses separate single-writer archives, and leaves live counters fresh when restoring retained observations. Explicit detailed-history paths preserve archived observation times and bypass the live age cutoff. CSV export keeps a read handle open without delete sharing until publication to protect its source from replacement through another path. See [CLI investigations and retained recordings](design/CLI-INVESTIGATIONS.md).
 
 Incident recording validates command options before starting the sampler. Its collector owns the lead window, trigger selection and tail window. Traffic collection retains lifetime counters from the final observation and reduces earlier observations to interval coverage. Report grouping, sorting and formatting consume those retained observations after sampling stops.
 
@@ -554,6 +554,8 @@ Full-view section headers occupy the full-width layout grid. Gauges keep 20-DIP 
 The update-footer smoke checks that the footer avoids the process list when the layout rows fit the available height. On smaller desktops, row minimums can overflow even at the initial window size; the footer intentionally overlays the bottom there. Footer visibility is also checked at 300 DIPs and the minimum window height.
 
 WinMon samples once a second all day, so its own cost is a feature. Measure structural or hot-path changes before and after, and add the results to the top of the [performance history](PERFORMANCE-HISTORY.md).
+
+Desktop capture rules reset their qualifying and rearm counts when observation time repeats, moves backward, or advances by more than 2.5 seconds. Automatic incidents retain process starts and stops from the full Usage inventories when available. Normal exit attempts preferences and opt-in history saves independently. Windows sign-out skips its preferences write while a Settings apply is pending. It queues partial incidents before checkpointing the archives, then waits up to three seconds for the capture file writers.
 
 ### Benchmark the UI thread
 

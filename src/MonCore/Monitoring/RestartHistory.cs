@@ -224,9 +224,7 @@ public static class RestartHistory
         {
             var sharing = consume ? FileShare.Read : FileShare.Read | FileShare.Delete;
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, sharing, 1 << 16);
-            if (stream.Length > 64L * 1024 * 1024) return null;
-            var contents = Read(stream, NormalToken, clock, false);
-            return contents is null || contents.Samples.Count == 0 ? null : RebaseNormalHistory(contents, clock, now, retentionSeconds);
+            return ReadNormal(stream, clock, now, retentionSeconds);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OverflowException
                                        or ArgumentException)
@@ -239,6 +237,18 @@ public static class RestartHistory
             if (consume) TryDelete(path);
         }
     }
+
+    /// <summary>Restore recent observations from a caller-owned normal-exit snapshot stream.</summary>
+    public static (IReadOnlyList<MonitorSample> Samples, long LiveOffset, InvestigationHistory? Investigation)? ReadNormal(
+        Stream stream, RestartClock clock, DateTimeOffset now, int retentionSeconds)
+    {
+        var contents = ReadNormalArchive(stream, clock);
+        return contents is null || contents.Samples.Count == 0 ? null : RebaseNormalHistory(contents, clock, now, retentionSeconds);
+    }
+
+    /// <summary>Read a bounded normal-exit snapshot with its original observation timestamps.</summary>
+    public static RestartContents? ReadNormalArchive(Stream stream, RestartClock clock) =>
+        !stream.CanSeek || stream.Length > 64L * 1024 * 1024 ? null : Read(stream, NormalToken, clock, validateRestart: false);
 
     private static (IReadOnlyList<MonitorSample> Samples, long LiveOffset, InvestigationHistory? Investigation)? RebaseNormalHistory(
         RestartContents contents, RestartClock clock, DateTimeOffset now, int retentionSeconds)

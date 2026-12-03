@@ -21,3 +21,5 @@ The optional watch flags each acquire a separate writer lock. RestartHistory res
 ## What landed
 
 The CLI supports one incident per threshold command invocation and writes a reopenable incident directly. The WPF rule manager continues to handle multiple concurrent rules, notifications and companion text reports. The CLI can read either product's archives and keeps its own recordings when the corresponding watch flags are enabled. Headless CPU package and secondary disk capture would need the device and sensor configuration work separately.
+
+Explicit detailed-history paths remain readable after the live window expires. CSV publication holds the source open against replacement, including through an alternate Windows path. Traffic coverage samples retain their counter-session ID when dropping per-process data, so one session contributes its full observed range.
