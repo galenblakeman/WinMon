@@ -15,7 +15,7 @@ namespace MonCore.Windows.Monitoring;
 /// and I/O transfer counts for every process without opening process handles, so access-restricted processes are
 /// measured too. The buffer is pinned and reused, and a process name string is reused for the life of the process.
 /// </remarks>
-internal sealed class WindowsCpuSnapshotProvider : ICpuSnapshotProvider
+internal sealed class WindowsCpuSnapshotProvider(bool includeProcesses = true) : ICpuSnapshotProvider
 {
     private const int SystemProcessInformation = 5;
     private const int SystemProcessorPerformanceInformation = 8;
@@ -40,7 +40,7 @@ internal sealed class WindowsCpuSnapshotProvider : ICpuSnapshotProvider
     private const int ReadTransferCount = 0xE8;
     private const int WriteTransferCount = 0xF0;
 
-    private byte[] _buffer = GC.AllocateUninitializedArray<byte>(1024 * 1024, true);
+    private byte[] _buffer = includeProcesses ? GC.AllocateUninitializedArray<byte>(1024 * 1024, true) : [];
     private Dictionary<(int, long), string> _names = [];
     private Dictionary<(int, long), string> _nextNames = [];
     private readonly ProcessImagePathProvider _paths = new();
@@ -67,6 +67,10 @@ internal sealed class WindowsCpuSnapshotProvider : ICpuSnapshotProvider
         if (!NativeMethods.GetSystemTimes(out var idleTime, out var kernelTime, out var userTime))
             throw new Win32Exception(Marshal.GetLastPInvokeError(), "GetSystemTimes failed.");
         var logicalProcessorTimes = TryQueryLogicalProcessorTimes();
+        var systemTimes = new SystemCpuTimes(NativeMethods.ToLong(idleTime), NativeMethods.ToLong(kernelTime),
+            NativeMethods.ToLong(userTime));
+        if (!includeProcesses)
+            return new CpuSnapshot(DateTimeOffset.Now, Stopwatch.GetTimestamp(), systemTimes, [], 0, logicalProcessorTimes);
 
         var length = Query();
         (_processes, _spareProcesses) = (_spareProcesses, _processes);
@@ -91,10 +95,7 @@ internal sealed class WindowsCpuSnapshotProvider : ICpuSnapshotProvider
         return new CpuSnapshot(
             DateTimeOffset.Now, // Local offset: views format sample times as wall-clock text.
             Stopwatch.GetTimestamp(),
-            new SystemCpuTimes(
-                NativeMethods.ToLong(idleTime),
-                NativeMethods.ToLong(kernelTime),
-                NativeMethods.ToLong(userTime)),
+            systemTimes,
             available,
             unavailable,
             logicalProcessorTimes);

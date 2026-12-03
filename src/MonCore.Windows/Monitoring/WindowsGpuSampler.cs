@@ -21,7 +21,6 @@ internal sealed class WindowsGpuSampler : IDisposable
     private readonly Func<uint> _collectEngineData;
     private readonly Func<EngineCounter[]>? _readStressCounters;
     private readonly Func<WindowsGpuDevice[]> _discoverDevices;
-    internal bool HasTemperature => _thermals.HasTemperature;
     private long _timestamp;
 
     private long _collectionFileTime;

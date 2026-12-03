@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
@@ -6,6 +7,26 @@ namespace MonCore.Windows.Tests;
 [TestFixture]
 public sealed class DiskSpaceReaderTests
 {
+    [Test]
+    public void StalledRefreshExpiresOldSpaceWithoutStartingAnotherRead()
+    {
+        var pending = new TaskCompletionSource<(ulong Free, ulong Total)?>();
+        var calls = 0;
+        var reader = new WindowsResourceSampler.DiskSpaceReader(_ => ++calls == 1
+            ? Task.FromResult<(ulong, ulong)?>((100, 200))
+            : pending.Task);
+        var second = Stopwatch.Frequency;
+
+        reader.Read("C:", 0);
+        Assert.That(reader.Read("C:", second), Is.EqualTo((100UL, 200UL)));
+        Assert.That(reader.Read("C:", 31 * second), Is.EqualTo((100UL, 200UL)));
+        Assert.That(reader.Read("C:", 62 * second), Is.Null);
+        Assert.That(calls, Is.EqualTo(2));
+
+        pending.SetResult((75, 200));
+        Assert.That(reader.Read("C:", 63 * second), Is.EqualTo((75UL, 200UL)));
+    }
+
     [Test]
     public void ResetKeepsOnePendingReadAndDropsThePreviousVolumesResult()
     {

@@ -1,5 +1,17 @@
 # WinMon performance history
 
+## Windows process metadata and stress telemetry (December 3, 2026)
+
+A Release harness ran two pairs in baseline/current/current/baseline order with tiered compilation disabled. The process replay measured `WindowsCpuSampler.Sample` with stable lifetimes. The common case used 520 processes across 100 paths. The crowded case used 1,025 distinct cache keys, with each metadata miss reading the version of the same local binary. The stress case called the native CPU telemetry on this workstation. Each column reports the median of eight batch means.
+
+| Per sample | Baseline time | Current time | Baseline bytes | Current bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Common process replay | 97.71 µs | 72.46 µs | 6,992 | 6,992 |
+| Crowded process replay | 250.30 ms | 195.63 µs | 2,044,640 | 11,072 |
+| Native CPU stress telemetry | 2.67 ms | 2.48 ms | 4,489 | 4,014 |
+
+The crowded replay made 1,025 metadata reads per measured sample before the change and zero after warm-up with the change. Common-case batch times overlapped at roughly 55–133 µs, and stress times varied from about 1.6–14.6 ms across both versions. Those timings do not establish a wall-clock improvement for either case. The stress smoke verified ramp-up, completion, and Stop with live per-processor counters. This machine had no compatible GPU for a sustained-load check. The harness and raw results are in `artifacts/moncore-windows-audit/comparison/`.
+
 ## MonCore connection history recording (December 3, 2026)
 
 Four alternating Release pairs exercised `MonitorSession.Record` with 1,800 retained observations, one process, and one traffic reading per observation. Each process warmed up with 3,600 observations and measured batches of 2,000, with tiered compilation disabled. The median of per-run medians fell from 22.51 to 1.70 ms per batch, and allocations fell from 1,280 to 1,240 bytes per observation. The workload used prebuilt traffic frames and excluded native collection, the exporter and WPF rendering. The harness and raw measurements are in `artifacts/moncore-audit-perf/`.

@@ -100,14 +100,41 @@ public sealed class WindowsCpuSamplerTests
         });
     }
 
-    [Test]
+    [TestCase(true)]
+    [TestCase(false)]
     [NUnit.Framework.Category("Integration")]
-    public void Provider_CapturesLogicalProcessorCounters()
+    public void Provider_CapturesLogicalProcessorCounters(bool includeProcesses)
     {
-        var snapshot = new WindowsCpuSnapshotProvider().Capture();
+        var snapshot = new WindowsCpuSnapshotProvider(includeProcesses).Capture();
 
         Assert.That(snapshot.LogicalProcessorTimes, Is.Not.Null.And.Not.Empty);
         Assert.That(snapshot.LogicalProcessorTimes!.All(times => times.TotalTicks >= times.IdleTicks), Is.True);
+        Assert.That(snapshot.Processes.Count > 0, Is.EqualTo(includeProcesses));
+    }
+
+    [Test]
+    public void Sample_ReusesMetadataWhenActivePathsExceedTheCacheLimit()
+    {
+        var reads = 0;
+        var metadata = new ProcessAppNameProvider(path =>
+        {
+            reads++;
+            return (path, "", "", "", "");
+        });
+        var processes = Enumerable.Range(1, 1025)
+            .Select(i => new ProcessCpuTimes(i, i, "app", 50, ReadBytes: 0, WriteBytes: 0,
+                ImagePath: $@"C:\Apps\p{i}.exe")).ToArray();
+        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
+            Snapshot(1, 1000, 100, processes), Snapshot(2, 2000, 200, processes),
+            Snapshot(3, 3000, 300, processes)), metadata);
+
+        sampler.Sample();
+        var first = sampler.Sample();
+        var next = sampler.Sample();
+
+        Assert.That(reads, Is.EqualTo(processes.Length));
+        Assert.That(next.Processes, Has.Count.EqualTo(processes.Length));
+        Assert.That(next.Processes[0], Is.SameAs(first.Processes[0]));
     }
 
     [Test]

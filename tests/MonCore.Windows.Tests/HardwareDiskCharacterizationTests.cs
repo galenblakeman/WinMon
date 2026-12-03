@@ -236,6 +236,19 @@ public sealed class HardwareDiskCharacterizationTests
     }
 
     [Test]
+    public void TruncatedPartitionResultsLeaveDriveLettersUnavailable()
+    {
+        var query = Complete();
+        var mappedPartition = query[Providers[3]]!.Single();
+        var rows = Enumerable.Repeat(Row(("DiskNumber", 2)), 256).Append(mappedPartition);
+        query[Providers[3]] = WmiHardwareQuery.ReadRows(rows, row => row, () => false);
+
+        var section = Read(query).Disks;
+        Assert.That(section.Truncated, Is.True);
+        Assert.That(section.Data!.Items.Single().DriveLetters, Is.Null);
+    }
+
+    [Test]
     public void NativeRowCapKeepsDirectStorageFieldsWhenThePrimaryDiskProviderIsUnavailable()
     {
         var query = Complete();

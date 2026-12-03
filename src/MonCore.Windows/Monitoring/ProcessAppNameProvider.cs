@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Security;
+using MonCore.Monitoring;
 
 namespace MonCore.Windows.Monitoring;
 
@@ -12,8 +13,7 @@ internal sealed class ProcessAppNameProvider
 
     private readonly Dictionary<string, Entry> _cache = new(StringComparer.OrdinalIgnoreCase);
 
-    // Dictionary order is not insertion order once an entry is removed: a removal's slot takes the next insert.
-    private readonly Queue<string> _added = new();
+    private HashSet<string>? _activePaths;
 
     private readonly Func<string, (string Description, string Product, string Publisher, string FileVersion, string
         ProductVersion)> _read;
@@ -50,14 +50,23 @@ internal sealed class ProcessAppNameProvider
             entry = new Entry(("", "", "", "", ""), _clock.GetTimestamp());
         }
 
-        if (!exists)
-        {
-            if (_cache.Count >= Capacity) _cache.Remove(_added.Dequeue());
-            _added.Enqueue(path);
-        }
-
         _cache[path] = entry;
         return entry.Names;
+    }
+
+    internal void PruneInactivePaths(IReadOnlyList<ProcessCpuTimes> processes)
+    {
+        if (_cache.Count <= Capacity) return;
+
+        var activePaths = _activePaths ??= new(StringComparer.OrdinalIgnoreCase);
+        foreach (var process in processes)
+            if (!string.IsNullOrEmpty(process.ImagePath)) activePaths.Add(process.ImagePath);
+
+        // Active paths can exceed the cache's usual limit. Evicting them in scan order causes a miss
+        // on every path in the next sample. The native snapshot already caps the active process count.
+        foreach (var path in _cache.Keys)
+            if (!activePaths.Contains(path)) _cache.Remove(path);
+        activePaths.Clear();
     }
 
     internal void Invalidate(string? path)

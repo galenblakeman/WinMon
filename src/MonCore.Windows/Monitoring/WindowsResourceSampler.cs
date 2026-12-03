@@ -61,7 +61,7 @@ internal sealed class WindowsResourceSampler : IDisposable
         return (milliseconds, timestamp, await temperature.ConfigureAwait(false));
     }
 
-    private static async Task<(double? Milliseconds, DateTimeOffset? TimestampUtc)> ReadVolumeLatencyAsync(
+    internal static async Task<(double? Milliseconds, DateTimeOffset? TimestampUtc)> ReadVolumeLatencyAsync(
         string volume, CancellationToken token)
     {
         try
@@ -285,9 +285,12 @@ internal sealed class WindowsResourceSampler : IDisposable
 
     internal sealed class DiskSpaceReader(Func<string, Task<(ulong Free, ulong Total)?>>? read = null)
     {
+        private static readonly long RefreshInterval = 30 * Stopwatch.Frequency;
+        private static readonly long MaximumAge = 2 * RefreshInterval;
         private readonly Func<string, Task<(ulong Free, ulong Total)?>> _read = read ?? StartRead;
         private Task<(ulong Free, ulong Total)?>? _pending;
         private (ulong Free, ulong Total)? _space;
+        private long _observedAt;
         private long _nextRead;
         private bool _discardPending;
 
@@ -295,7 +298,11 @@ internal sealed class WindowsResourceSampler : IDisposable
         {
             if (_pending is { IsCompleted: true } finished)
             {
-                if (finished.IsCompletedSuccessfully && !_discardPending) _space = finished.Result;
+                if (finished.IsCompletedSuccessfully && !_discardPending)
+                {
+                    _space = finished.Result;
+                    _observedAt = now;
+                }
                 _ = finished.Exception;
                 _pending = null;
                 _discardPending = false;
@@ -303,11 +310,11 @@ internal sealed class WindowsResourceSampler : IDisposable
 
             if (_pending is null && now >= _nextRead)
             {
-                _nextRead = now + 30 * Stopwatch.Frequency;
+                _nextRead = now + RefreshInterval;
                 _pending = _read(name);
             }
 
-            return _space;
+            return now - _observedAt <= MaximumAge ? _space : null;
         }
 
         internal void Reset()

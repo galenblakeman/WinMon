@@ -221,27 +221,37 @@ public sealed class WindowsHistoryEventReaderTests
     }
 
     [Test]
-    public void ReadCore_GlobalCapLeavesTheUnqueriedLogUnknown()
+    public void ReadCore_ApplicationFloodKeepsNewestApplicationAndSystemEvents()
     {
         var enumerated = 0;
         var disposed = false;
         var result = WindowsHistoryEventReader.ReadCore(Read, CancellationToken.None);
-        Assert.That(result.Events, Has.Count.EqualTo(WindowsHistoryEventReader.MaximumEvents));
-        Assert.That(result.LimitReached, Is.True);
-        Assert.That(result.Coverage, Is.EqualTo([new IncidentEventLogCoverage("Application", IncidentEventCoverageStatus.Unknown),
-            new IncidentEventLogCoverage("System", IncidentEventCoverageStatus.Unknown)]));
-        Assert.That(enumerated, Is.EqualTo(500));
-        Assert.That(disposed, Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Events.Select(item => item.Timestamp), Is.EqualTo(Enumerable.Range(251, 250)
+                .Select(i => DateTimeOffset.UnixEpoch.AddSeconds(i)).Append(DateTimeOffset.UnixEpoch)));
+            Assert.That(result.Events[^1].Provider, Is.EqualTo("disk"));
+            Assert.That(result.LimitReached, Is.True);
+            Assert.That(result.Coverage, Is.EqualTo([new IncidentEventLogCoverage("Application", IncidentEventCoverageStatus.Unknown),
+                new IncidentEventLogCoverage("System", IncidentEventCoverageStatus.Complete)]));
+            Assert.That(enumerated, Is.EqualTo(251));
+            Assert.That(disposed, Is.True);
+        });
 
         IEnumerable<IncidentEvent> Read(string log, CancellationToken token)
         {
-            Assert.That(log, Is.EqualTo("Application"));
+            if (log == "System")
+            {
+                yield return new IncidentEvent(DateTimeOffset.UnixEpoch, "disk", 7, IncidentEventLevel.Error, "");
+                yield break;
+            }
             try
             {
-                for (var i = 0; i < 501; i++)
+                for (var i = 500; i >= 0; i--)
                 {
                     enumerated++;
-                    yield return new IncidentEvent(DateTimeOffset.UnixEpoch, "Application Error", 1000, IncidentEventLevel.Error, "");
+                    yield return new IncidentEvent(DateTimeOffset.UnixEpoch.AddSeconds(i), "Application Error", 1000,
+                        IncidentEventLevel.Error, "");
                 }
             }
             finally { disposed = true; }
@@ -249,18 +259,19 @@ public sealed class WindowsHistoryEventReaderTests
     }
 
     [Test]
-    public void ReadCore_SharesOneBudgetAcrossBothLogs()
+    public void ReadCore_ExactPerLogCapIsComplete()
     {
         var systemReads = 0;
         var result = WindowsHistoryEventReader.ReadCore(Read, CancellationToken.None);
         Assert.That(result.Events, Has.Count.EqualTo(500));
-        Assert.That(systemReads, Is.EqualTo(200));
+        Assert.That(systemReads, Is.EqualTo(250));
+        Assert.That(result.LimitReached, Is.False);
         Assert.That(result.Coverage.Select(item => item.Status),
-            Is.EqualTo(new[] { IncidentEventCoverageStatus.Complete, IncidentEventCoverageStatus.Unknown }));
+            Is.EqualTo(new[] { IncidentEventCoverageStatus.Complete, IncidentEventCoverageStatus.Complete }));
 
         IEnumerable<IncidentEvent> Read(string log, CancellationToken token)
         {
-            for (var i = 0; i < 300; i++)
+            for (var i = 0; i < 250; i++)
             {
                 if (log == "System") systemReads++;
                 yield return new IncidentEvent(DateTimeOffset.UnixEpoch, log, 1, IncidentEventLevel.Warning, "");

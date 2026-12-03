@@ -53,7 +53,7 @@ public sealed class WindowsHistoryEventReader
         return ReadCore(ReadNativeLog, cancellationToken);
 
         IEnumerable<IncidentEvent> ReadNativeLog(string log, CancellationToken token) =>
-            ReadLog(log, startUtc, endUtc, started, budget, token);
+            ReadLog(log, startUtc, endUtc, started, log == "Application" ? budget / 2 : budget, token);
     }
 
     internal CrashEventResult ReadCrashes(DateTimeOffset startUtc, DateTimeOffset endUtc, TimeSpan budget,
@@ -107,31 +107,31 @@ public sealed class WindowsHistoryEventReader
         var events = new List<IncidentEvent>(MaximumEvents);
         var coverage = new List<IncidentEventLogCoverage>(2);
         var limit = false;
+        const int eventsPerLog = MaximumEvents / 2;
         foreach (var log in new[] { "Application", "System" })
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (events.Count == MaximumEvents)
-            {
-                coverage.Add(new IncidentEventLogCoverage(log, IncidentEventCoverageStatus.Unknown));
-                limit = true;
-                continue;
-            }
+            var first = events.Count;
             var status = IncidentEventCoverageStatus.Complete;
             try
             {
                 foreach (var item in reader(log, cancellationToken))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    if (events.Count - first == eventsPerLog)
+                    {
+                        limit = true;
+                        status = IncidentEventCoverageStatus.Unknown;
+                        break;
+                    }
                     events.Add(item);
-                    if (events.Count < MaximumEvents) continue;
-                    limit = true;
-                    status = IncidentEventCoverageStatus.Unknown;
-                    break;
                 }
             }
             catch (TimeoutException) { status = IncidentEventCoverageStatus.TimedOut; }
             catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or XmlException or InvalidDataException)
             { status = IncidentEventCoverageStatus.Unreadable; }
+            // Keep the newest records under the cap and publish them in forward log order.
+            events.Reverse(first, events.Count - first);
             coverage.Add(new IncidentEventLogCoverage(log, status));
         }
         return new IncidentEventResult(events, coverage, limit);
@@ -172,7 +172,7 @@ public sealed class WindowsHistoryEventReader
         TimeSpan budget, CancellationToken cancellationToken)
     {
         return ReadQuery(BuildQuery(log, startUtc, endUtc), started, budget, cancellationToken,
-            includeMessage: true, newestFirst: false);
+            includeMessage: true, newestFirst: true);
     }
 
     private static IEnumerable<IncidentEvent> ReadQuery(string queryText, Stopwatch started, TimeSpan budget,

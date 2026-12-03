@@ -9,7 +9,6 @@ internal sealed class WindowsThermalZones(Func<long>? timestamp = null) : IDispo
 {
     private readonly Func<long> _timestamp = timestamp ?? Stopwatch.GetTimestamp;
     private readonly Dictionary<string, History> _history = new(StringComparer.OrdinalIgnoreCase);
-    public bool HasTemperature { get; private set; }
 
     public IReadOnlyList<ThermalZoneReading> Read(IReadOnlyList<ThermalZoneRaw> raw, double? cpuPercent, bool reset)
     {
@@ -28,7 +27,6 @@ internal sealed class WindowsThermalZones(Func<long>? timestamp = null) : IDispo
                 item.HighPrecision && varied && now - history.ChangedAt >= 10 * 60 * Stopwatch.Frequency));
         }
         foreach (var missing in _history.Keys.Where(key => !names.Contains(key)).ToArray()) _history.Remove(missing);
-        if (result.Count != 0) HasTemperature = true;
         return result;
     }
 
@@ -51,7 +49,7 @@ internal sealed class WindowsThermalZones(Func<long>? timestamp = null) : IDispo
         var celsius = (highPrecision ? kelvin / 10 : kelvin) - 273.15;
         return celsius is >= 1 and <= 150 ? celsius : null;
     }
-    public void Reset() { _history.Clear(); HasTemperature = false; }
+    public void Reset() => _history.Clear();
     public void Dispose() => Reset();
     private sealed record History(double Celsius, long ChangedAt, double? MinimumCpu, double? MaximumCpu, bool HighPrecision);
 }

@@ -155,9 +155,14 @@ public static class WindowsHardwareInventory
         return (medium, unique);
     }
 
-    private static string[]? DiskLetters(IReadOnlyList<HardwareRow>? partitions, ulong? number) =>
-        number is null || partitions is null ? null : partitions.Where(p => p.Number("DiskNumber") == number)
+    private static string[]? DiskLetters(IReadOnlyList<HardwareRow>? partitions, ulong? number)
+    {
+        if (number is null || partitions is null) return null;
+        var letters = partitions.Where(p => p.Number("DiskNumber") == number)
             .Select(p => Letter(p.Text("DriveLetter"))).Where(x => x is not null).Cast<string>().Distinct().Order().ToArray();
+        // A truncated prefix can establish a mapping, but an empty prefix cannot establish its absence.
+        return letters.Length == 0 && IsTruncated(partitions) ? null : letters;
+    }
 
     private static HardwareRow? UniqueDiskMatch(IEnumerable<HardwareRow>? rows)
     {

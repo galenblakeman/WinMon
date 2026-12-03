@@ -249,11 +249,12 @@ public sealed class InvestigationToolsTests
         string? requested = null;
         var connection = new SensorConnection();
         await using var owner = new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
-        var tools = new DiagnosticTools(owner, readVolumeHealth: (volume, _) =>
+        var tools = new DiagnosticTools(owner, readVolumeLatency: (volume, _) =>
         {
             requested = volume;
-            return Task.FromResult<(double?, DateTimeOffset?, double?)>((2.5, DateTimeOffset.UtcNow, 40));
-        }, connectSensors: _ => Task.FromResult<ISensorTemperatureConnection>(connection));
+            return Task.FromResult<(double?, DateTimeOffset?)>((2.5, DateTimeOffset.UtcNow));
+        }, readVolumeTemperature: (_, _) => Task.FromResult<double?>(40),
+            connectSensors: _ => Task.FromResult<ISensorTemperatureConnection>(connection));
         Assert.That((await tools.GetLiveResourceHealth(@"C:\Windows")).IsError, Is.True);
         var result = Json(await tools.GetLiveResourceHealth("d:"));
         var data = result.GetProperty("data");
@@ -276,7 +277,8 @@ public sealed class InvestigationToolsTests
     {
         await using var owner = new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
         var tools = new DiagnosticTools(owner,
-            readVolumeHealth: (_, _) => Task.FromResult<(double?, DateTimeOffset?, double?)>((9, DateTimeOffset.UtcNow.AddMinutes(-1), null)),
+            readVolumeLatency: (_, _) => Task.FromResult<(double?, DateTimeOffset?)>((9, DateTimeOffset.UtcNow.AddMinutes(-1))),
+            readVolumeTemperature: (_, _) => Task.FromResult<double?>(null),
             connectSensors: _ => throw new UnauthorizedAccessException("private service details"));
         var result = Json(await tools.GetLiveResourceHealth("C:"));
         var data = result.GetProperty("data");
@@ -292,18 +294,20 @@ public sealed class InvestigationToolsTests
     }
 
     [Test]
-    public async Task LiveResourceHealthReturnsPartialResultsWhileOneDiskQueryIsStalled()
+    public async Task LiveResourceHealthKeepsLatencyWhileTemperatureProbeIsStalled()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        var pending = new TaskCompletionSource<(double?, DateTimeOffset?, double?)>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = new TaskCompletionSource<double?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var requests = 0;
         await using var owner = new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
-        var tools = new DiagnosticTools(owner, readVolumeHealth: (_, _) =>
-        {
-            Interlocked.Increment(ref requests);
-            return pending.Task;
-        });
+        var tools = new DiagnosticTools(owner,
+            readVolumeLatency: (volume, _) => Task.FromResult<(double?, DateTimeOffset?)>(
+                (volume == "C:" ? 2.5 : 4.5, DateTimeOffset.UtcNow)),
+            readVolumeTemperature: (_, _) =>
+            {
+                Interlocked.Increment(ref requests);
+                return pending.Task;
+            });
         try
         {
             var c = Json(await tools.GetLiveResourceHealth("C:", false, deadline.Token));
@@ -313,11 +317,12 @@ public sealed class InvestigationToolsTests
                 Assert.That(requests, Is.EqualTo(1));
                 Assert.That(pending.Task.IsCompleted, Is.False);
                 Assert.That(d.GetProperty("data").GetProperty("volume").GetString(), Is.EqualTo("D:"));
+                Assert.That(c.GetProperty("data").GetProperty("diskLatencyMilliseconds").GetDouble(), Is.EqualTo(2.5));
+                Assert.That(d.GetProperty("data").GetProperty("diskLatencyMilliseconds").GetDouble(), Is.EqualTo(4.5));
                 foreach (var result in new[] { c, d })
                 {
                     var data = result.GetProperty("data");
                     Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("partial"));
-                    Assert.That(data.GetProperty("diskLatencyMilliseconds").ValueKind, Is.EqualTo(JsonValueKind.Null));
                     Assert.That(data.GetProperty("diskTemperatureCelsius").ValueKind, Is.EqualTo(JsonValueKind.Null));
                     Assert.That(data.GetProperty("cpuPerformanceLimitPercent").GetDouble(), Is.EqualTo(80));
                     Assert.That(data.GetProperty("gpus")[0].GetProperty("temperatureCelsius").GetDouble(), Is.EqualTo(92));

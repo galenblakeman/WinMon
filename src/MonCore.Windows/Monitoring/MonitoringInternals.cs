@@ -7,3 +7,4 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("WinMon.SensorService")]
 [assembly: InternalsVisibleTo("WinMon.SensorService.Tests")]
 [assembly: InternalsVisibleTo("WinMon")]
+[assembly: InternalsVisibleTo("WinMon.Mcp")]

@@ -77,7 +77,7 @@ public class ProcessAppNameProviderTests
     }
 
     [Test]
-    public void Get_FullCache_EvictsTheOldestPath()
+    public void PruneInactivePaths_OverCapacityKeepsActivePaths()
     {
         var reads = new List<string>();
         var provider = new ProcessAppNameProvider(path =>
@@ -86,16 +86,16 @@ public class ProcessAppNameProviderTests
             return (path, "", "", "", "");
         });
         for (var i = 0; i < 1024; i++) provider.Get($@"C:\Apps\p{i}.exe");
-        provider.Get(@"C:\Apps\a.exe");
-        provider.Get(@"C:\Apps\b.exe");
+        const string activePath = @"C:\Apps\p0.exe";
+        const string inactivePath = @"C:\Apps\a.exe";
+        provider.Get(inactivePath);
+        provider.PruneInactivePaths([new ProcessCpuTimes(1, 1, "app", 0, ImagePath: activePath)]);
         reads.Clear();
 
-        provider.Get(@"C:\Apps\a.exe");
-        provider.Get(@"C:\Apps\b.exe");
-        provider.Get(@"C:\Apps\p2.exe");
-        provider.Get(@"C:\Apps\p0.exe");
+        provider.Get(activePath);
+        provider.Get(inactivePath);
 
-        Assert.That(reads, Is.EqualTo(new[] { @"C:\Apps\p0.exe" }));
+        Assert.That(reads, Is.EqualTo(new[] { inactivePath }));
     }
 
     [Test]

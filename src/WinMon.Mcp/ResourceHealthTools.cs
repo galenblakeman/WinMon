@@ -11,9 +11,12 @@ namespace WinMon.Mcp;
 internal sealed partial class DiagnosticTools
 {
     private readonly SemaphoreSlim _resourceHealthSlot = new(1, 1);
-    private readonly SemaphoreSlim _volumeHealthSlot = new(1, 1);
-    private readonly Func<string, CancellationToken, Task<(double? LatencyMilliseconds, DateTimeOffset? LatencyUtc, double? TemperatureCelsius)>>
-        _readVolumeHealth = readVolumeHealth ?? WindowsFrameSource.ReadVolumeHealthAsync;
+    private readonly SemaphoreSlim _volumeLatencySlot = new(1, 1);
+    private readonly SemaphoreSlim _volumeTemperatureSlot = new(1, 1);
+    private readonly Func<string, CancellationToken, Task<(double? Milliseconds, DateTimeOffset? TimestampUtc)>>
+        _readVolumeLatency = readVolumeLatency ?? WindowsResourceSampler.ReadVolumeLatencyAsync;
+    private readonly Func<string, CancellationToken, Task<double?>> _readVolumeTemperature = readVolumeTemperature ??
+        ((volume, _) => Task.FromResult(WindowsDiskTemperature.Query(volume)));
     private readonly Func<CancellationToken, Task<ISensorTemperatureConnection>> _connectSensors = connectSensors ??
         (async token => await SensorServiceClient.ConnectAsync(token).ConfigureAwait(false));
 
@@ -95,16 +98,30 @@ internal sealed partial class DiagnosticTools
     private async Task<(double? Latency, DateTimeOffset? LatencyUtc, double? Temperature)> ReadDiskHealthAsync(
         string volume, CancellationToken token)
     {
-        if (!await _volumeHealthSlot.WaitAsync(0, token)) return default;
+        var latency = ReadDiskProbeAsync(_volumeLatencySlot, _readVolumeLatency, volume, token);
+        var temperature = ReadDiskProbeAsync(_volumeTemperatureSlot, _readVolumeTemperature, volume, token);
+        await Task.WhenAll(latency, temperature);
+        var (milliseconds, timestamp) = await latency;
+        return (milliseconds, timestamp, await temperature);
+    }
+
+    private async Task<T?> ReadDiskProbeAsync<T>(SemaphoreSlim slot, Func<string, CancellationToken, Task<T>> probe,
+        string volume, CancellationToken token)
+    {
+        if (!await slot.WaitAsync(0, token)) return default;
         // A synchronous storage call can outlive the request. Keep its own slot until it returns.
         var read = Task.Run(async () =>
         {
-            try { return await _readVolumeHealth(volume, token).ConfigureAwait(false); }
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                return await probe(volume, token).ConfigureAwait(false);
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
             {
                 return default;
             }
-            finally { _volumeHealthSlot.Release(); }
+            finally { slot.Release(); }
         });
         _ = read.ContinueWith(task => _ = task.Exception, CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);

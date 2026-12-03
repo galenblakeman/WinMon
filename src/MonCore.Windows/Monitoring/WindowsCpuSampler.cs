@@ -67,6 +67,7 @@ public sealed class WindowsCpuSampler : IDisposable
 
         var elapsedSeconds = (current.MonotonicTimestamp - prior.MonotonicTimestamp) / (double)Stopwatch.Frequency;
         var usages = CreateProcessUsages(prior.Processes, current.Processes, totalDelta, elapsedSeconds);
+        _appNames.PruneInactivePaths(current.Processes);
         Rebaseline(current);
         var kernelDelta = current.SystemTimes.KernelTicks - prior.SystemTimes.KernelTicks - idleDelta;
         return new MonitorSample(

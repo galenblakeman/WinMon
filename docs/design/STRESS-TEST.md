@@ -24,4 +24,6 @@ The standalone stress window puts the configuration on the left and the preview 
 
 Copy result captures the run outcome and elapsed time, workload and adapter, peak readings, and any available throughput scores as plain text.
 
+Stress telemetry reads the same total and per-processor CPU counters as live monitoring. Its sampler skips process and window enumeration because the stress window only needs CPU utilization.
+
 The stress smoke captures WPF content in Dark and Light and verifies CPU load after ramp-up, completion, and Stop. On a compatible adapter it also checks that the preview updates in GPU-only and combined runs. It checks the selected adapter's 3D counter filtered to the worker process, with a target of at least 85% utilization in at least 80% of samples after warmup.
