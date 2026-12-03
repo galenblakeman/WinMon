@@ -171,7 +171,8 @@ public sealed class ResourceTrendIngestionTests
 
     private static IEnumerable<TestCaseData> NumericLimits()
     {
-        foreach (var metric in Enum.GetValues<ResourceTrendMetric>().Where(m => !ResourceTrendArchive.IsThermal(m) && m is not (ResourceTrendMetric.MemoryBytes or ResourceTrendMetric.MemoryPercent)))
+        foreach (var metric in Enum.GetValues<ResourceTrendMetric>().Where(m => !ResourceTrendArchive.IsThermal(m) &&
+            m is not (ResourceTrendMetric.MemoryBytes or ResourceTrendMetric.MemoryPercent or ResourceTrendMetric.CommitUtilizationPercent)))
         {
             var limit = metric is ResourceTrendMetric.Cpu or ResourceTrendMetric.PrimaryDiskActive or ResourceTrendMetric.SecondaryDiskActive or ResourceTrendMetric.Gpu ? 100d : 1e20;
             yield return new TestCaseData(metric, 0d, true);
@@ -200,6 +201,7 @@ public sealed class ResourceTrendIngestionTests
             ResourceTrendMetric.Receive => resources with { ReceiveBytesPerSecond = reading },
             ResourceTrendMetric.Send => resources with { SendBytesPerSecond = reading },
             ResourceTrendMetric.Gpu => resources with { GpuPercent = reading },
+            ResourceTrendMetric.PagingReadsPerSecond => resources with { PagingReadsPerSecond = reading },
             _ => resources
         };
         return Sample(second) with { TotalCpuPercent = metric == ResourceTrendMetric.Cpu ? reading : 10, Resources = resources };
@@ -217,6 +219,22 @@ public sealed class ResourceTrendIngestionTests
             Assert.That(values[metric].Average, Is.EqualTo(reading));
             Assert.That(values[metric].ObservedSeconds, Is.EqualTo(1));
             Assert.That(values[metric].Break, Is.EqualTo(ResourceTrendBreak.None));
+        }
+    }
+
+    [TestCase(0UL, true)]
+    [TestCase(1_000_000_000_000_000_000UL, true)]
+    [TestCase(1_000_000_000_000_001_024UL, false)]
+    public void Add_CommitUtilizationKeepsInclusiveReadingLimits(ulong committedBytes, bool accepted)
+    {
+        var archive = new ResourceTrendArchive();
+        archive.Add(Sample(1) with { Resources = new ResourceSample { CommittedBytes = committedBytes, CommitLimitBytes = 1 } });
+        var values = archive.Snapshot().Buckets.Single().Values;
+        Assert.That(values.ContainsKey(ResourceTrendMetric.CommitUtilizationPercent), Is.EqualTo(accepted));
+        if (accepted)
+        {
+            Assert.That(values[ResourceTrendMetric.CommitUtilizationPercent].Average, Is.EqualTo(100d * committedBytes));
+            Assert.That(values[ResourceTrendMetric.CommitUtilizationPercent].ObservedSeconds, Is.EqualTo(1));
         }
     }
 
