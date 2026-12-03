@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Shared Performance Tests window (December 2, 2026)
+
+Four alternating Release pairs compared the main dashboard before and after consolidation using the same build command and runtime, with tiered compilation disabled. The median of the per-run median live frame times was 5.18 ms before and 5.41 ms after. Individual medians ranged from 4.54–6.04 ms before and 4.76–6.21 ms after, with two pairs faster and two slower. Median allocation was 526,218 bytes per frame in both builds, and all eight pixel hashes matched. The timing spread leaves the size of any change uncertain. This comparison covers the dashboard with Performance Tests closed. The paired JSON and PNGs are in `artifacts/performance-tests/paired-matched-builds/`.
+
 ## Window startup and shutdown (December 2, 2026)
 
 Eight alternating pairs of fresh Release processes loaded and closed an isolated WPF window through its normal event handlers. The initial window state and close results matched. Median startup went from 65.32 to 66.15 ms, with a paired timing ratio interval of 0.95–1.19. Median shutdown went from 150.07 to 154.35 ms, with an interval of 0.93–1.14. The harness used diagnostic preferences, a hidden window handle and temporary paths. Windows blocked service enumeration and some optional performance counters in that environment.

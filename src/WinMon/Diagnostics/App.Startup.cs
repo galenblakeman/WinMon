@@ -2,6 +2,7 @@ using System.Windows;
 using WinMon.Controls;
 using WinMon.DiskSpeed;
 using WinMon.MemorySpeedTest;
+using WinMon.PerformanceTests;
 using WinMon.Preferences;
 using WinMon.SpeedTest;
 using WinMon.Stress;
@@ -81,9 +82,10 @@ public partial class App
         base.OnStartup(e);
         var smokePreferences = new MonitorPreferences { Theme = "Dark" };
         ApplicationTheme.Apply(smokePreferences);
-        var stress = new StressTestWindow(smokePreferences);
-        MainWindow = stress;
-        stress.Show();
+        var stress = new StressTestView(smokePreferences);
+        var host = new PerformanceTestsWindow(smokePreferences, PerformanceTestKind.Stress, stress);
+        MainWindow = host;
+        host.Show();
         var output = Path.GetFullPath(stressOutput);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         try
@@ -110,13 +112,13 @@ public partial class App
             switch (e.Args[0])
             {
                 case "--memory-speed-smoke-output":
-                    await MemorySpeedTestWindow.RunSmokeAsync(output);
+                    await MemorySpeedTestView.RunSmokeAsync(output);
                     break;
                 case "--disk-speed-smoke-output":
-                    await DiskSpeedTestWindow.RunSmokeAsync(output);
+                    await DiskSpeedTestView.RunSmokeAsync(output);
                     break;
                 default:
-                    await SpeedTestWindow.RunSmokeAsync(output);
+                    await SpeedTestView.RunSmokeAsync(output);
                     break;
             }
             Shutdown();

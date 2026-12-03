@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Performance Tests](PERFORMANCE-TESTS.md) covers the shared test window, navigation, and run lifetime.
+
 - [Optional performance log](PERFORMANCE-LOG.md) describes bounded desktop recordings of sampling cadence, dispatcher delay, history updates and dashboard work.
 - [Row history clipboard summaries](ROW-HISTORY-CLIPBOARD.md) covers support-ticket summaries for Processes, Services and Connections.
 

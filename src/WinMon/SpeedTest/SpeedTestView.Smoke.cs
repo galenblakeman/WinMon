@@ -3,11 +3,12 @@ using System.Windows;
 using System.Windows.Threading;
 using WinMon.Controls;
 using WinMon.Diagnostics;
+using WinMon.PerformanceTests;
 using WinMon.Preferences;
 
 namespace WinMon.SpeedTest;
 
-internal partial class SpeedTestWindow
+internal partial class SpeedTestView
 {
     internal static async Task RunSmokeAsync(string output)
     {
@@ -18,9 +19,10 @@ internal partial class SpeedTestWindow
         ApplicationTheme.Apply(preferences);
         var attempts = 0;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var window = new SpeedTestWindow(preferences, MeasureAsync);
-        Application.Current.MainWindow = window;
-        window.Show();
+        var window = new SpeedTestView(MeasureAsync);
+        var host = new PerformanceTestsWindow(preferences, PerformanceTestKind.Network, window);
+        Application.Current.MainWindow = host;
+        host.Show();
         try
         {
             if (window.RunButton.IsEnabled || window.CopyButton.IsEnabled || attempts != 0 ||
@@ -102,7 +104,7 @@ internal partial class SpeedTestWindow
         }
         finally
         {
-            window.Close();
+            host.Close();
         }
 
         async Task<SpeedTestResult> MeasureAsync(SpeedTestProvider provider, IProgress<SpeedTestUpdate> progress,
@@ -156,7 +158,7 @@ internal partial class SpeedTestWindow
             return new SpeedTestResult(482, 94, 12, cloudflare ? 144_400_000 : 720_000_000);
         }
 
-        Task CaptureAsync(string file) => WindowDiagnostics.CaptureVisualAsync((FrameworkElement)window.Content,
+        Task CaptureAsync(string file) => WindowDiagnostics.CaptureVisualAsync((FrameworkElement)host.Content,
             Path.Combine(output, file), 1, token);
     }
 }

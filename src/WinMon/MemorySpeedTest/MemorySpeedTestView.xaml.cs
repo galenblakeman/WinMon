@@ -2,60 +2,38 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.Win32;
 using WinMon.Controls;
-using WinMon.Preferences;
+using WinMon.PerformanceTests;
 
 namespace WinMon.MemorySpeedTest;
 
-internal partial class MemorySpeedTestWindow
+internal partial class MemorySpeedTestView : PerformanceTestPage
 {
-    internal const string Argument = "--memory-speed-test";
-    internal const string InstanceMutex = @"Local\WinMon.MemorySpeedTest";
-    internal const string ActivationEvent = @"Local\WinMon.MemorySpeedTest.Show";
 
-    private readonly MonitorPreferences _preferences;
     private readonly List<MemoryBandwidth> _points = [];
     private CancellationTokenSource? _run;
     private bool _closed;
 
-    internal MemorySpeedTestWindow(MonitorPreferences preferences)
+    internal MemorySpeedTestView()
     {
-        _preferences = preferences;
         InitializeComponent();
+        EnableCopy(OnCopy);
         Chart.Points = _points;
         RunDetails.Text = Strings.Format(Strings.MemoryTestDetails, MemoryBenchmark.BufferMiB, MemoryBenchmark.PassCount);
         Status.Text = Strings.SpeedTestReady;
         ResetReadings();
         SetRunning(false);
-        WindowTheme.Attach(this);
-        SystemEvents.UserPreferenceChanged += OnThemeChanged;
     }
 
-    internal void Restore()
-    {
-        if (_closed) return;
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Activate();
-    }
+    internal override void RefreshChart() => Chart.InvalidateVisual();
 
-    protected override void OnClosed(EventArgs e)
+    internal override void ClosePage()
     {
         _closed = true;
-        SystemEvents.UserPreferenceChanged -= OnThemeChanged;
         _run?.Cancel();
-        base.OnClosed(e);
     }
 
-    private void OnThemeChanged(object sender, UserPreferenceChangedEventArgs e) =>
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (_closed) return;
-            ApplicationTheme.Apply(_preferences);
-            Chart.InvalidateVisual();
-        });
-
-    private async void OnRunOrStop(object sender, RoutedEventArgs e)
+    internal override async Task RunOrStopAsync()
     {
         if (_run is { } running)
         {
@@ -144,7 +122,7 @@ internal partial class MemorySpeedTestWindow
         catch (ExternalException ex)
         {
             Trace.TraceWarning("MemorySpeedTest.ClipboardFailed: {0}", ex.ErrorCode);
-            MessageDialog.ShowNotice(this, Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
+            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
         }
     }
 

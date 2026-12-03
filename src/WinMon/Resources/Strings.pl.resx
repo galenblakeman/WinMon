@@ -2592,4 +2592,12 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="PaletteExportTooLarge" xml:space="preserve"><value>Eksport przekracza 1 MiB. Eksportuj palety pojedynczo.</value></data>
   <data name="PaletteFileError" xml:space="preserve"><value>{0}&#xA;&#xA;{1}</value></data>
   <data name="PaletteFileAccess" xml:space="preserve"><value>WinMon nie ma dostępu do pliku. Sprawdź lokalizację i uprawnienia.</value></data>
+  <data name="PerformanceTestsTitle" xml:space="preserve"><value>Testy wydajności</value></data>
+  <data name="PerformanceTestsMenu" xml:space="preserve"><value>Testy wydajności…</value></data>
+  <data name="PerformanceTestsStress" xml:space="preserve"><value>Test obciążeniowy CPU/GPU</value></data>
+  <data name="PerformanceTestsRunning" xml:space="preserve"><value>W toku</value></data>
+  <data name="PerformanceTestsActive" xml:space="preserve"><value>Trwa test: {0}</value></data>
+  <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>Zatrzymać bieżący test i zamknąć okno Testy wydajności?</value></data>
+  <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Zatrzymaj i zamknij</value></data>
+  <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>Nie można otworzyć testów wydajności.</value></data>
 </root>

@@ -6,12 +6,10 @@ using MonCore.Windows.Diagnostics;
 using MonCore.Windows.Monitoring;
 using WinMon.Controls;
 using WinMon.Diagnostics;
-using WinMon.DiskSpeed;
-using WinMon.MemorySpeedTest;
 using WinMon.Monitoring;
+using WinMon.PerformanceTests;
 using WinMon.Preferences;
 using WinMon.Shortcuts;
-using WinMon.SpeedTest;
 using WinMon.Stress;
 using WinMon.Updates;
 
@@ -121,16 +119,26 @@ public partial class App
 
     internal static bool TryGetTool(StartupMode mode, out string mutex, out string activation)
     {
-        (mutex, activation) = mode switch
+        if (mode is StartupMode.PerformanceTests or StartupMode.Stress or StartupMode.NetworkSpeed
+            or StartupMode.MemorySpeed or StartupMode.DiskSpeed)
         {
-            StartupMode.Stress => (@"Local\WinMon.StressTest", StressTestWindow.ActivationEvent),
-            StartupMode.NetworkSpeed => (SpeedTestWindow.InstanceMutex, SpeedTestWindow.ActivationEvent),
-            StartupMode.MemorySpeed => (MemorySpeedTestWindow.InstanceMutex, MemorySpeedTestWindow.ActivationEvent),
-            StartupMode.DiskSpeed => (DiskSpeedTestWindow.InstanceMutex, DiskSpeedTestWindow.ActivationEvent),
-            _ => ("", "")
-        };
-        return mutex.Length != 0;
+            mutex = PerformanceTestsWindow.InstanceMutex;
+            activation = PerformanceTestsWindow.ActivationEvent(InitialPerformanceTest(mode));
+            return true;
+        }
+
+        mutex = activation = "";
+        return false;
     }
+
+    private static PerformanceTestKind? InitialPerformanceTest(StartupMode mode) => mode switch
+    {
+        StartupMode.Stress => PerformanceTestKind.Stress,
+        StartupMode.MemorySpeed => PerformanceTestKind.Memory,
+        StartupMode.DiskSpeed => PerformanceTestKind.Disk,
+        StartupMode.NetworkSpeed => PerformanceTestKind.Network,
+        _ => null
+    };
 
     private async Task StartStandaloneToolAsync(StartupEventArgs e, StartupMode mode, MonitorPreferences preferences,
         string mutex, string activation)
@@ -146,31 +154,25 @@ public partial class App
 
         base.OnStartup(e);
         ApplicationTheme.Apply(preferences);
-        var (window, restore) = CreateToolWindow(mode, preferences);
+        var window = CreateToolWindow(mode, preferences);
         MainWindow = window;
-        _activation = InstanceActivation.Listen(() => window.Dispatcher.BeginInvoke(restore), activation);
-        window.Closed += (_, _) => Shutdown();
+
+        var listeners = new List<IDisposable> { Listen(null) };
+        foreach (var kind in Enum.GetValues<PerformanceTestKind>()) listeners.Add(Listen(kind));
+        window.Closed += (_, _) =>
+        {
+            foreach (var listener in listeners) listener.Dispose();
+            Shutdown();
+        };
         window.Show();
+
+        IDisposable Listen(PerformanceTestKind? kind) => InstanceActivation.Listen(
+            () => window.Dispatcher.BeginInvoke(() => window.Restore(kind)),
+            PerformanceTestsWindow.ActivationEvent(kind));
     }
 
-    internal static (Window Window, Action Restore) CreateToolWindow(StartupMode mode, MonitorPreferences preferences)
-    {
-        switch (mode)
-        {
-            case StartupMode.Stress:
-                var stress = new StressTestWindow(preferences);
-                return (stress, stress.Restore);
-            case StartupMode.MemorySpeed:
-                var memory = new MemorySpeedTestWindow(preferences);
-                return (memory, memory.Restore);
-            case StartupMode.DiskSpeed:
-                var disk = new DiskSpeedTestWindow(preferences);
-                return (disk, disk.Restore);
-            default:
-                var speed = new SpeedTestWindow(preferences);
-                return (speed, speed.Restore);
-        }
-    }
+    internal static PerformanceTestsWindow CreateToolWindow(StartupMode mode, MonitorPreferences preferences) =>
+        new(preferences, InitialPerformanceTest(mode) ?? PerformanceTestKind.Stress);
 
     private async Task StartMonitorAsync(StartupEventArgs e, StartupMode mode, MonitorPreferences preferences,
         PreferenceStore preferenceStore)

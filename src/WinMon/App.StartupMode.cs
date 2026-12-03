@@ -1,6 +1,4 @@
-using WinMon.DiskSpeed;
-using WinMon.MemorySpeedTest;
-using WinMon.SpeedTest;
+using WinMon.PerformanceTests;
 using WinMon.Stress;
 
 namespace WinMon;
@@ -16,6 +14,7 @@ internal enum StartupMode
     Profile,
     StressDiagnostic,
     BenchmarkDiagnostic,
+    PerformanceTests,
     Stress,
     NetworkSpeed,
     MemorySpeed,
@@ -60,10 +59,11 @@ public partial class App
                 ["--network-speed-smoke-output"] = (2, StartupMode.BenchmarkDiagnostic),
                 ["--memory-speed-smoke-output"] = (2, StartupMode.BenchmarkDiagnostic),
                 ["--disk-speed-smoke-output"] = (2, StartupMode.BenchmarkDiagnostic),
+                [PerformanceTestsWindow.Argument] = (1, StartupMode.PerformanceTests),
                 ["--stress-test"] = (1, StartupMode.Stress),
-                [SpeedTestWindow.Argument] = (1, StartupMode.NetworkSpeed),
-                [MemorySpeedTestWindow.Argument] = (1, StartupMode.MemorySpeed),
-                [DiskSpeedTestWindow.Argument] = (1, StartupMode.DiskSpeed),
+                ["--network-speed-test"] = (1, StartupMode.NetworkSpeed),
+                ["--memory-speed-test"] = (1, StartupMode.MemorySpeed),
+                ["--disk-speed-test"] = (1, StartupMode.DiskSpeed),
                 ["--install-network-service"] = (1, StartupMode.InstallNetwork),
                 ["--install-sensor-service"] = (1, StartupMode.InstallSensors)
             };

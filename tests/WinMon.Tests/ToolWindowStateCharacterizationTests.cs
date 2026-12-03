@@ -68,19 +68,19 @@ public sealed class ToolWindowStateCharacterizationTests
     [Test]
     public void MemoryRunButtonCanStopAnActiveRunAndReturnsToStart()
     {
-        var window = new MemorySpeedTestWindow(new MonitorPreferences());
+        var window = new MemorySpeedTestView();
         try
         {
-            var setRunning = typeof(MemorySpeedTestWindow).GetMethod("SetRunning", Instance)!
+            var setRunning = typeof(MemorySpeedTestView).GetMethod("SetRunning", Instance)!
                 .CreateDelegate<Action<bool>>(window);
-            Assert.That(window.RunLabel.Text, Is.EqualTo(Strings.StressStart));
+            Assert.That(window.Footer.RunLabel.Text, Is.EqualTo(Strings.StressStart));
             setRunning(true);
-            Assert.That(window.RunLabel.Text, Is.EqualTo(Strings.StressStop));
-            Assert.That(window.RunButton.IsEnabled, Is.True);
+            Assert.That(window.Footer.RunLabel.Text, Is.EqualTo(Strings.StressStop));
+            Assert.That(window.Footer.RunButton.IsEnabled, Is.True);
             setRunning(false);
-            Assert.That(window.RunLabel.Text, Is.EqualTo(Strings.StressStart));
+            Assert.That(window.Footer.RunLabel.Text, Is.EqualTo(Strings.StressStart));
         }
-        finally { window.Close(); }
+        finally { window.ClosePage(); }
     }
 
     [Test]
@@ -102,7 +102,7 @@ public sealed class ToolWindowStateCharacterizationTests
     [Test]
     public void StressOutcomeTextDistinguishesSafetyAndGpuFailures()
     {
-        var format = typeof(StressTestWindow).GetMethod("OutcomeText", Static)!
+        var format = typeof(StressTestView).GetMethod("OutcomeText", Static)!
             .CreateDelegate<Func<StressOutcome, string>>();
         var cases = new (StressOutcome Outcome, string Text)[]
         {
@@ -117,17 +117,17 @@ public sealed class ToolWindowStateCharacterizationTests
     [Test]
     public void StressLimitsReflectFreshnessAndKeepAnEnteredLimitEditable()
     {
-        var window = new StressTestWindow(new MonitorPreferences());
+        var window = new StressTestView(new MonitorPreferences());
         try
         {
             window.CpuMode.IsChecked = true;
-            var parse = typeof(StressTestWindow).GetMethod("TryLimit", Instance)!.CreateDelegate<ReadLimit>(window);
+            var parse = typeof(StressTestView).GetMethod("TryLimit", Instance)!.CreateDelegate<ReadLimit>(window);
             Assert.That(parse(window.CpuLimit, true, null, out var limit), Is.True);
             Assert.That(limit, Is.Null);
             window.CpuLimit.Text = "75";
             Assert.That(parse(window.CpuLimit, true, 60, out _), Is.False);
-            Assert.That(window.Status.Text, Is.EqualTo(Strings.StressSensorRequired));
-            var show = typeof(StressTestWindow).GetMethod("UpdateReadings", Instance)!.CreateDelegate<Readings>(window);
+            Assert.That(window.Footer.Status.Text, Is.EqualTo(Strings.StressSensorRequired));
+            var show = typeof(StressTestView).GetMethod("UpdateReadings", Instance)!.CreateDelegate<Readings>(window);
             show(31, null, 60, null, null, [31, null], null, Stopwatch.GetTimestamp());
             Assert.That(window.CpuLimit.IsEnabled, Is.True);
             Assert.That(window.CpuUsage.Text, Is.EqualTo(0.31.ToString("P0")));
@@ -138,25 +138,25 @@ public sealed class ToolWindowStateCharacterizationTests
             Assert.That(parse(window.CpuLimit, true, 60, out limit), Is.True);
             Assert.That(limit, Is.EqualTo(75));
             Assert.That(parse(window.CpuLimit, true, 75, out _), Is.False);
-            Assert.That(window.Status.Text, Is.EqualTo(Strings.StressLimitReached));
+            Assert.That(window.Footer.Status.Text, Is.EqualTo(Strings.StressLimitReached));
             window.CpuLimit.Text = "bad";
             Assert.That(parse(window.CpuLimit, true, 60, out _), Is.False);
-            Assert.That(window.Status.Text, Is.EqualTo(Strings.StressInvalidLimit));
+            Assert.That(window.Footer.Status.Text, Is.EqualTo(Strings.StressInvalidLimit));
             show(null, null, null, null, null, null, null, 0);
             Assert.That(window.CpuLimit.IsEnabled, Is.True);
             Assert.That(window.GpuLimit.IsEnabled, Is.False);
         }
-        finally { window.Close(); }
+        finally { window.ClosePage(); }
     }
 
     [Test]
     public void StressResultsReflectSampledPeaksAndCompletedThroughput()
     {
         using var run = new CancellationTokenSource();
-        var window = new StressTestWindow(new MonitorPreferences());
+        var window = new StressTestView(new MonitorPreferences());
         try
         {
-            var type = typeof(StressTestWindow);
+            var type = typeof(StressTestView);
             window.Adapters.ItemsSource = new[] { new WindowsGpuDevice("fixture-id", "Fixture GPU", "fixture-adapter") };
             window.Adapters.SelectedIndex = 0;
             window.BothMode.IsChecked = true;
@@ -167,7 +167,7 @@ public sealed class ToolWindowStateCharacterizationTests
             var show = type.GetMethod("UpdateReadings", Instance)!.CreateDelegate<Readings>(window);
             var tick = type.GetMethod("OnWatchdog", Instance)!.CreateDelegate<EventHandler>(window);
             tick(window, EventArgs.Empty);
-            Assert.That(window.Status.Text, Does.Contain("00:"));
+            Assert.That(window.Footer.Status.Text, Does.Contain("00:"));
             show(84, 68, 61, 66, 51, null, 63, Stopwatch.GetTimestamp());
             show(42, 20, 50, 56, 24, null, null, Stopwatch.GetTimestamp());
             Assert.That(window.Chart.Points, Has.Count.EqualTo(2));
@@ -187,13 +187,13 @@ public sealed class ToolWindowStateCharacterizationTests
                 Assert.That(result, Does.Contain(window.GpuThroughput.Text));
             });
         }
-        finally { window.Close(); }
+        finally { window.ClosePage(); }
     }
 
     [Test]
     public void StressRunPublishesTheCompletedScoreAndRestoresControls()
     {
-        var window = new StressTestWindow(new MonitorPreferences());
+        var window = new StressTestView(new MonitorPreferences());
         var priorContext = SynchronizationContext.Current;
         try
         {
@@ -210,35 +210,35 @@ public sealed class ToolWindowStateCharacterizationTests
             });
             PumpStressDispatcher(starting);
             Assert.That(window.Settings.IsEnabled, Is.True);
-            Assert.That(window.CopyButton.IsEnabled, Is.True);
+            Assert.That(window.Footer.CopyButton.IsEnabled, Is.True);
             Assert.That(window.ThroughputHeader.Text, Is.EqualTo(Strings.Format(Strings.StressThroughput, StressWork.Version)));
-            Assert.That(window.Status.Text, Does.Contain(Strings.StressCompleted));
+            Assert.That(window.Footer.Status.Text, Does.Contain(Strings.StressCompleted));
         }
-        finally { SynchronizationContext.SetSynchronizationContext(priorContext); window.Close(); }
+        finally { SynchronizationContext.SetSynchronizationContext(priorContext); window.ClosePage(); }
     }
 
     [Test]
     public void StressLoadPublishesAdapterAvailabilityAndCancelsOnClose()
     {
-        var window = new StressTestWindow(new MonitorPreferences());
+        var window = new StressTestView(new MonitorPreferences());
         var priorContext = SynchronizationContext.Current;
         var closed = false;
         try
         {
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
             window.CpuMode.IsChecked = true;
-            var lifetime = (CancellationTokenSource)typeof(StressTestWindow).GetField("_lifetime", Instance)!.GetValue(window)!;
+            var lifetime = (CancellationTokenSource)typeof(StressTestView).GetField("_lifetime", Instance)!.GetValue(window)!;
             window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
             PumpStressDispatcher(WaitForAsync(() => window.Adapters.ItemsSource is not null && window.ProcessorPreview.ItemsSource is not null));
             Assert.That(window.GpuMode.IsEnabled, Is.EqualTo(window.Adapters.Items.Count > 0));
-            window.Close();
+            window.ClosePage();
             closed = true;
             Assert.That(lifetime.IsCancellationRequested, Is.True);
         }
         finally
         {
             SynchronizationContext.SetSynchronizationContext(priorContext);
-            if (!closed) window.Close();
+            if (!closed) window.ClosePage();
         }
     }
 

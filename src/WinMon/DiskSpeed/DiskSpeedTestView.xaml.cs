@@ -3,38 +3,33 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.Win32;
 using WinMon.Controls;
-using WinMon.Preferences;
+using WinMon.PerformanceTests;
 
 namespace WinMon.DiskSpeed;
 
-internal partial class DiskSpeedTestWindow
+internal partial class DiskSpeedTestView : PerformanceTestPage
 {
-    internal const string Argument = "--disk-speed-test";
-    internal const string InstanceMutex = @"Local\WinMon.DiskSpeedTest";
-    internal const string ActivationEvent = @"Local\WinMon.DiskSpeedTest.Show";
     private const string Missing = "—";
     private const long MiB = 1024 * 1024;
     private const long GiB = 1024 * MiB;
 
-    private readonly MonitorPreferences _preferences;
     private readonly Func<string, long, IProgress<DiskTestUpdate>, CancellationToken, DiskTestResult> _measure;
     private readonly List<DiskPass> _completedPasses = [];
     private CancellationTokenSource? _run;
-    private bool _closePending;
     private bool _closed;
     private bool _canRun;
     private int _selectionVersion;
     private Task _selectionRefresh = Task.CompletedTask;
     private string? _report;
 
-    internal DiskSpeedTestWindow(MonitorPreferences preferences,
+    internal DiskSpeedTestView(
         Func<string, long, IProgress<DiskTestUpdate>, CancellationToken, DiskTestResult>? measure = null)
     {
-        _preferences = preferences;
         _measure = measure ?? DiskBenchmark.Run;
         InitializeComponent();
+        EnableCopy(OnCopy);
+        CopyButton.Content = Strings.DiskTestCopyResults;
         ReadHeading.Text = Strings.Format(Strings.DiskTestMedian, Strings.DiskTestSequentialRead);
         WriteHeading.Text = Strings.Format(Strings.DiskTestMedian, Strings.DiskTestSequentialWrite);
         Passes.ItemsSource = new[] { 1, 3, 5 };
@@ -47,42 +42,17 @@ internal partial class DiskSpeedTestWindow
         };
         Sizes.SelectedIndex = 1;
         ResetResults();
-        WindowTheme.Attach(this);
-        SystemEvents.UserPreferenceChanged += OnThemeChanged;
+        RunButton.IsEnabled = false;
         Loaded += OnLoaded;
     }
 
-    internal void Restore()
-    {
-        if (_closed) return;
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Activate();
-    }
+    internal override void RefreshChart() => Chart.InvalidateVisual();
 
-    protected override void OnClosing(CancelEventArgs e)
-    {
-        base.OnClosing(e);
-        if (_run is not { } run) return;
-
-        e.Cancel = true;
-        _closePending = true;
-        Stop(run);
-    }
-
-    protected override void OnClosed(EventArgs e)
+    internal override void ClosePage()
     {
         _closed = true;
-        SystemEvents.UserPreferenceChanged -= OnThemeChanged;
-        base.OnClosed(e);
+        _run?.Cancel();
     }
-
-    private void OnThemeChanged(object sender, UserPreferenceChangedEventArgs e) =>
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (_closed) return;
-            ApplicationTheme.Apply(_preferences);
-            Chart.InvalidateVisual();
-        });
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -168,7 +138,7 @@ internal partial class DiskSpeedTestWindow
 
     private static long AvailableSpace(DriveChoice drive) => new DriveInfo(drive.Root).AvailableFreeSpace;
 
-    private async void OnRunOrStop(object sender, RoutedEventArgs e)
+    internal override async Task RunOrStopAsync()
     {
         if (_run is { } running)
         {
@@ -208,6 +178,7 @@ internal partial class DiskSpeedTestWindow
             {
                 run.Token.ThrowIfCancellationRequested();
                 _completedPasses.Add(await RunPassAsync(drive, size, passCount, run));
+                UpdateSummary();
             }
             outcome = Strings.DiskTestComplete;
         }
@@ -226,7 +197,6 @@ internal partial class DiskSpeedTestWindow
             Drives.IsEnabled = Sizes.IsEnabled = Passes.IsEnabled = true;
             SetRunButton(Strings.StressStart, active: false);
             RunButton.IsEnabled = _canRun;
-            if (_closePending) Close();
         }
 
         if (_closed) return;
@@ -274,6 +244,12 @@ internal partial class DiskSpeedTestWindow
             passCount, phase == DiskTestPhase.Read ? Strings.DiskTestReading : Strings.DiskTestWriting);
     }
 
+    private void UpdateSummary()
+    {
+        (ReadValue.Text, ReadRange.Text) = Summarize(_completedPasses.Select(pass => pass.Result.ReadMegabytesPerSecond));
+        (WriteValue.Text, WriteRange.Text) = Summarize(_completedPasses.Select(pass => pass.Result.WriteMegabytesPerSecond));
+    }
+
     private void ShowResults(DriveChoice drive, TestSize size)
     {
         if (_completedPasses.Count == 0)
@@ -282,8 +258,6 @@ internal partial class DiskSpeedTestWindow
             return;
         }
 
-        (ReadValue.Text, ReadRange.Text) = Summarize(_completedPasses.Select(pass => pass.Result.ReadMegabytesPerSecond));
-        (WriteValue.Text, WriteRange.Text) = Summarize(_completedPasses.Select(pass => pass.Result.WriteMegabytesPerSecond));
         var labels = Enumerable.Range(1, _completedPasses.Count).Select(PassLabel).ToArray();
         PassLegend.Items.Add(new ListBoxItem { Content = Strings.AllEntries });
         for (var index = 0; index < labels.Length; index++)

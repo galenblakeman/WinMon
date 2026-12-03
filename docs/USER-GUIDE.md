@@ -435,9 +435,17 @@ Choose **Help → WinMon Guide** in Full view or press **F1** in either view. St
 
 **Open History** closes the Guide and opens the History window. Actions such as **Show Processes**, **Show chart controls** and **Show Export** point out the named control in the dashboard. Reopening the Guide during the same session restores the selected topic and its scroll position.
 
+## Performance Tests
+
+Open **Tools → Performance Tests…** from the Full window. Choose **CPU/GPU Stress Test**, **Memory Speed Test**, **Disk Speed Test**, or **Network Speed Test** in the sidebar. Configure the selected test and choose **Start test**.
+
+Only one test can run at a time. You can switch pages while a run continues. The footer shows the active test and its **Stop test** button. Return to a page to view or copy its result. Close the window during a run to choose whether to stop the test and wait for cleanup. The main monitor can close while Performance Tests stays open.
+
+Use `WinMon.exe --performance-tests` to open the window directly. The existing `--stress-test`, `--memory-speed-test`, `--disk-speed-test`, and `--network-speed-test` shortcuts open the corresponding page in the same window.
+
 ## Network Speed Test
 
-Open **Tools → Network Speed Test…** from the full window or run **WinMon.exe --network-speed-test**. The tester uses its own window and can keep running if you close the monitor. Closing the tester ends the current run.
+Select **Network Speed Test** in Performance Tests.
 
 Choose **Automatic (M-Lab)** or **Cloudflare** under **Provider**. Read the selected provider's consent text and select **Start test**. Changing providers clears the previous results and asks for consent again.
 
@@ -448,7 +456,7 @@ The chart overlays download and upload from their own start times, with download
 
 ## Stress test
 
-Open **Tools → CPU/GPU stress test…** in the full WinMon window or create a shortcut that runs `WinMon.exe --stress-test`. The window has its own taskbar entry. Closing the main monitor leaves the test running. Closing the stress-test window ends it.
+Select **CPU/GPU Stress Test** in Performance Tests.
 
 Choose **CPU + GPU**, **CPU**, or **GPU**, then select a graphics adapter if needed and choose the duration. WinMon defaults to **CPU + GPU** when it finds a compatible adapter and **CPU** otherwise. Expand **Temperature limits** to set an optional stop temperature for a device that has a live sensor reading. Select **Start test**. CPU load ramps up automatically and holds at full load. The preview next to the configuration shows how busy each logical processor is in CPU-only mode. GPU and combined runs show the rendered workload. The chart pairs utilization on the left with available temperatures on the right. In combined runs both temperatures share the same scale. Labeled lines mark configured stop limits. For brief CPU sensor misses, the chart holds the last valid temperature for up to two sensor updates and less than eight seconds before showing a gap. Temperature stops still use fresh readings. Select **Stop test** to end early. The chart and the last preview stay visible with peak readings and the reason the run ended.
 

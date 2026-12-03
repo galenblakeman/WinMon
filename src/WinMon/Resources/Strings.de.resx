@@ -2604,4 +2604,12 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="PaletteExportTooLarge" xml:space="preserve"><value>Der Export überschreitet 1 MiB. Exportieren Sie die Paletten einzeln.</value></data>
   <data name="PaletteFileError" xml:space="preserve"><value>{0}&#xA;&#xA;{1}</value></data>
   <data name="PaletteFileAccess" xml:space="preserve"><value>WinMon konnte nicht auf die Datei zugreifen. Prüfen Sie Speicherort und Berechtigungen.</value></data>
+  <data name="PerformanceTestsTitle" xml:space="preserve"><value>Leistungstests</value></data>
+  <data name="PerformanceTestsMenu" xml:space="preserve"><value>Leistungstests…</value></data>
+  <data name="PerformanceTestsStress" xml:space="preserve"><value>CPU-/GPU-Stresstest</value></data>
+  <data name="PerformanceTestsRunning" xml:space="preserve"><value>Läuft</value></data>
+  <data name="PerformanceTestsActive" xml:space="preserve"><value>{0} wird ausgeführt</value></data>
+  <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>Laufenden Test beenden und Leistungstests schließen?</value></data>
+  <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Beenden und schließen</value></data>
+  <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>Leistungstests konnten nicht geöffnet werden.</value></data>
 </root>

@@ -1,11 +1,12 @@
 using System.Windows;
 using WinMon.Controls;
 using WinMon.Diagnostics;
+using WinMon.PerformanceTests;
 using WinMon.Preferences;
 
 namespace WinMon.MemorySpeedTest;
 
-internal partial class MemorySpeedTestWindow
+internal partial class MemorySpeedTestView
 {
     internal static async Task RunSmokeAsync(string output)
     {
@@ -13,9 +14,10 @@ internal partial class MemorySpeedTestWindow
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var preferences = new MonitorPreferences { Theme = "Dark" };
         ApplicationTheme.Apply(preferences);
-        var window = new MemorySpeedTestWindow(preferences);
-        Application.Current.MainWindow = window;
-        window.Show();
+        var window = new MemorySpeedTestView();
+        var host = new PerformanceTestsWindow(preferences, PerformanceTestKind.Memory, window);
+        Application.Current.MainWindow = host;
+        host.Show();
         try
         {
             if (window.CopyButton.IsEnabled || window._points.Count != 0 ||
@@ -36,7 +38,7 @@ internal partial class MemorySpeedTestWindow
             try
             {
                 await latencyStarted.Task.WaitAsync(deadline.Token);
-                window.OnRunOrStop(window.RunButton, new RoutedEventArgs());
+                await window.RunOrStopAsync();
             }
             finally
             {
@@ -64,10 +66,10 @@ internal partial class MemorySpeedTestWindow
         }
         finally
         {
-            window.Close();
+            host.Close();
         }
 
-        Task CaptureAsync(string file) => WindowDiagnostics.CaptureVisualAsync((FrameworkElement)window.Content,
+        Task CaptureAsync(string file) => WindowDiagnostics.CaptureVisualAsync((FrameworkElement)host.Content,
             Path.Combine(output, file), 1, deadline.Token);
 
         static bool Valid(double value) => value > 0 && double.IsFinite(value);

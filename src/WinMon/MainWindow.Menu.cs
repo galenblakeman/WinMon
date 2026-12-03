@@ -4,10 +4,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using WinMon.Controls;
-using WinMon.DiskSpeed;
-using WinMon.MemorySpeedTest;
+using WinMon.PerformanceTests;
 using WinMon.Shortcuts;
-using WinMon.SpeedTest;
 
 namespace WinMon;
 
@@ -57,17 +55,8 @@ public partial class MainWindow
         SetCompactView(false);
     }
 
-    private void OnStressTest(object sender, RoutedEventArgs e) =>
-        LaunchTool("--stress-test", Strings.StressLaunchFailed, Strings.StressTitle);
-
-    private void OnNetworkSpeedTest(object sender, RoutedEventArgs e) =>
-        LaunchTool(SpeedTestWindow.Argument, Strings.SpeedTestLaunchFailed, Strings.SpeedTestTitle);
-
-    private void OnMemorySpeedTest(object sender, RoutedEventArgs e) =>
-        LaunchTool(MemorySpeedTestWindow.Argument, Strings.MemoryTestLaunchFailed, Strings.MemoryTestTitle);
-
-    private void OnDiskSpeedTest(object sender, RoutedEventArgs e) =>
-        LaunchTool(DiskSpeedTestWindow.Argument, Strings.DiskTestLaunchFailed, Strings.DiskTestTitle);
+    private void OnPerformanceTests(object sender, RoutedEventArgs e) =>
+        LaunchTool(PerformanceTestsWindow.Argument, Strings.PerformanceTestsLaunchFailed, Strings.PerformanceTestsTitle);
 
     private void LaunchTool(string argument, string failureMessage, string title)
     {

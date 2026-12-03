@@ -29,6 +29,7 @@ public sealed class AppStartupCharacterizationTests
                          "--compact-smoke-output", "--examples-output", "--chart-smoke-output", "--gauges-smoke-output" }, 2, "DashboardDiagnostic"),
                      (new[] { "--stress-smoke-output" }, 2, "StressDiagnostic"),
                      (new[] { "--network-speed-smoke-output", "--memory-speed-smoke-output", "--disk-speed-smoke-output" }, 2, "BenchmarkDiagnostic"),
+                     (new[] { "--performance-tests" }, 1, "PerformanceTests"),
                      (new[] { "--stress-test" }, 1, "Stress"),
                      (new[] { "--network-speed-test" }, 1, "NetworkSpeed"),
                      (new[] { "--memory-speed-test" }, 1, "MemorySpeed"),
@@ -46,7 +47,7 @@ public sealed class AppStartupCharacterizationTests
     }
 
     [TestCaseSource(nameof(CommandLines))]
-    public void StartupRecognizesOnlyTheOriginalCommandShapes(string[] args, string expected) =>
+    public void StartupRecognizesOnlyTheSupportedCommandShapes(string[] args, string expected) =>
         Assert.That(App.GetStartupMode(args).ToString(), Is.EqualTo(expected));
 
     [TestCase("InstallNetwork", 1618)]
@@ -68,32 +69,36 @@ public sealed class AppStartupCharacterizationTests
         Assert.That(App.TryGetTool(mode, out _, out _), Is.False);
     }
 
-    [TestCase("Stress", "WinMon.StressTest", "StressTestWindow")]
-    [TestCase("NetworkSpeed", "WinMon.NetworkSpeedTest", "SpeedTestWindow")]
-    [TestCase("MemorySpeed", "WinMon.MemorySpeedTest", "MemorySpeedTestWindow")]
-    [TestCase("DiskSpeed", "WinMon.DiskSpeedTest", "DiskSpeedTestWindow")]
+    [TestCase("PerformanceTests", "", "StressTestView")]
+    [TestCase("Stress", ".Stress", "StressTestView")]
+    [TestCase("NetworkSpeed", ".Network", "SpeedTestView")]
+    [TestCase("MemorySpeed", ".Memory", "MemorySpeedTestView")]
+    [TestCase("DiskSpeed", ".Disk", "DiskSpeedTestView")]
     [Apartment(ApartmentState.STA)]
-    public void StandaloneToolsKeepTheirWindowAndActivationIdentity(string kind, string name, string windowName)
+    public void PerformanceToolsShareAWindowAndActivateTheRequestedPage(string kind, string activationSuffix, string pageName)
     {
         var mode = Enum.Parse<StartupMode>(kind);
         Assert.That(App.TryGetTool(mode, out var mutex, out var activation), Is.True);
-        Assert.That(mutex, Is.EqualTo($"Local\\{name}"));
-        Assert.That(activation, Is.EqualTo($"Local\\{name}.Show"));
+        Assert.That(mutex, Is.EqualTo(@"Local\WinMon.PerformanceTests"));
+        Assert.That(activation, Is.EqualTo(@"Local\WinMon.PerformanceTests.Show" + activationSuffix));
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        var addStyle = !app.Resources.Contains("ChartModeSegment");
-        if (addStyle) app.Resources["ChartModeSegment"] = new Style(typeof(System.Windows.Controls.RadioButton));
+        var added = BenchmarkWindowWorkflowTests.AddNavigationStyles(app);
+        if (!app.Resources.Contains("ChartModeSegment"))
+        {
+            app.Resources["ChartModeSegment"] = new Style(typeof(System.Windows.Controls.RadioButton));
+            added.Add("ChartModeSegment");
+        }
         try
         {
-            var (window, restore) = App.CreateToolWindow(mode, new MonitorPreferences());
+            var window = App.CreateToolWindow(mode, new MonitorPreferences());
             try
             {
-                Assert.That(window.GetType().Name, Is.EqualTo(windowName));
-                Assert.That(restore.Target, Is.SameAs(window));
+                Assert.That(window.PageContent.Content.GetType().Name, Is.EqualTo(pageName));
                 Assert.That(window.IsVisible, Is.False);
             }
             finally { window.Close(); }
         }
-        finally { if (addStyle) app.Resources.Remove("ChartModeSegment"); }
+        finally { foreach (var key in added) app.Resources.Remove(key); }
     }
 
     [TestCase("stop", "42", "6")]

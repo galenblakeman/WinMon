@@ -7,20 +7,19 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using Microsoft.Win32;
 using MonCore.Windows.Monitoring;
 using WinMon.Controls;
 using WinMon.Monitoring;
+using WinMon.PerformanceTests;
 using WinMon.Preferences;
 
 namespace WinMon.Stress;
 
-internal partial class StressTestWindow
+internal partial class StressTestView : PerformanceTestPage
 {
     internal delegate Task<StressOutcome> StressSupervisor(int workers, int seconds, string? adapter,
         Action<int> ready, Action<byte[]> preview, Action<StressWork> work, CancellationToken token);
 
-    internal const string ActivationEvent = @"Local\WinMon.StressTest.Show";
     private readonly MonitorPreferences _preferences;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Stopwatch _elapsed = new();
@@ -45,10 +44,11 @@ internal partial class StressTestWindow
     private bool _closed;
     private bool _initialized;
 
-    internal StressTestWindow(MonitorPreferences preferences)
+    internal StressTestView(MonitorPreferences preferences)
     {
         _preferences = preferences;
         InitializeComponent();
+        EnableCopy(OnCopy);
         Durations.ItemsSource = new[] { 1, 3, 5, 10, 15, 30 }
             .Select(minutes => new Choice(minutes * 60, Strings.Format(Strings.StressMinutes, minutes))).ToArray();
         Durations.SelectedIndex = 0;
@@ -58,28 +58,18 @@ internal partial class StressTestWindow
         Chart.Points = _points;
         Chart.TemperatureUnit = preferences.TemperatureUnit;
         Chart.UseSeriesPatterns = preferences.ChartPalette == "Colorblind";
-        WindowTheme.Attach(this);
         _initialized = true;
         UpdateSelection();
         SetStatus(Strings.StressReady);
         SetRunButton(Strings.StressStart, active: false);
         _watchdog.Tick += OnWatchdog;
         _previewTimer.Tick += ShowPreview;
-        SystemEvents.UserPreferenceChanged += OnThemeChanged;
         Loaded += OnLoaded;
-        Closed += OnClosed;
     }
 
     private bool UsesCpu => GpuMode.IsChecked != true;
     private bool UsesGpu => CpuMode.IsChecked != true;
     private WindowsGpuDevice? Adapter => Adapters.SelectedItem as WindowsGpuDevice;
-
-    internal void Restore()
-    {
-        if (_closed) return;
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Activate();
-    }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -159,22 +149,13 @@ internal partial class StressTestWindow
         }
     }
 
-    private void OnThemeChanged(object sender, UserPreferenceChangedEventArgs e)
-    {
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (_closed) return;
-            ApplicationTheme.Apply(_preferences);
-            Chart.InvalidateVisual();
-        });
-    }
+    internal override void RefreshChart() => Chart.InvalidateVisual();
 
-    private void OnClosed(object? sender, EventArgs e)
+    internal override void ClosePage()
     {
         _closed = true;
         _watchdog.Stop();
         _previewTimer.Stop();
-        SystemEvents.UserPreferenceChanged -= OnThemeChanged;
         if (!_lifetime.IsCancellationRequested)
         {
             try { _lifetime.Cancel(); }
@@ -215,9 +196,9 @@ internal partial class StressTestWindow
 
     private bool HasFreshSample => _lastSample != 0 && Stopwatch.GetElapsedTime(_lastSample) < StressSafety.Freshness;
 
-    private async void OnRunOrStop(object sender, RoutedEventArgs e) => await RunOrStopAsync();
+    internal override Task RunOrStopAsync() => RunOrStopAsync(null);
 
-    internal async Task RunOrStopAsync(StressSupervisor? supervise = null)
+    internal async Task RunOrStopAsync(StressSupervisor? supervise)
     {
         if (_run is not null)
         {
@@ -346,7 +327,7 @@ internal partial class StressTestWindow
         catch (ExternalException ex)
         {
             Trace.TraceWarning("StressTest.ClipboardFailed: {0}", ex.ErrorCode);
-            MessageDialog.ShowNotice(this, Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
+            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
         }
     }
 
