@@ -132,7 +132,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
                 continue;
             }
 
-            UpdateContinuity(state, full, moment);
+            UpdateResourceIdentity(state, full);
             var value = rule.IsTargeted ? ScopedValue(rule, full, services, network) : Value(rule.Metric, full);
             if (Step(state, state.Run, full.IsGap ? null : value, full, moment) is { } result)
                 (fired ??= []).Add(result);
@@ -145,7 +145,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         !sample.IsGap && (sample.TotalCpuPercent is not null || sample.IndependentProcessReadings);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void UpdateContinuity(RuleState state, MonitorSample sample, double moment)
+    private static void UpdateResourceIdentity(RuleState state, MonitorSample sample)
     {
         var metric = state.Setting.Metric;
         var latency = IsDiskLatency(metric);
@@ -156,15 +156,10 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             CaptureMetric.SecondaryDiskLatency => sample.Resources.SecondaryDiskName,
             _ => ThermalMetrics.Identity(metric, sample.Resources)
         };
-        TrackContinuity(state, identity, latency, moment);
-    }
-
-    private static void TrackContinuity(RuleState state, string identity, bool latency, double moment)
-    {
         var run = state.Run;
         var hasIdentity = !latency || identity.Length > 0;
         var changed = run.Identity != identity && hasIdentity;
-        if (changed || IsDiscontinuous(run.Seen, moment))
+        if (changed)
         {
             run.Break();
             run.Below = 0;
@@ -174,12 +169,8 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             run.Armed = true;
             state.LastFired = null;
         }
-        run.Seen = moment;
         if (hasIdentity) run.Identity = identity;
     }
-
-    private static bool IsDiscontinuous(double previous, double moment) =>
-        previous > 0 && (moment <= previous || moment - previous > 2.5);
 
     private double? ScopedValue(CaptureRuleSetting rule, MonitorSample full, ServiceFrame? services, ProcessNetworkFrame? network)
     {
@@ -244,7 +235,6 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         {
             var key = process.Identity;
             if (!_processRuns.TryGetValue(key, out var run)) _processRuns[key] = run = new Run();
-            run.Seen = moment;
             if (Step(state, run, process.ObservedCpuPercent * logicalProcessors, full, moment) is { } result)
                 (fired ??= []).Add(result with { Process = process });
         }
@@ -267,6 +257,12 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private CaptureFired? Step(RuleState state, Run run, double? value, MonitorSample sample, double moment)
     {
+        if (run.Seen is { } previous && (moment <= previous || moment - previous > 2.5))
+        {
+            run.Break();
+            run.Below = 0;
+        }
+        run.Seen = moment;
         var rule = state.Setting;
         if (value is not { } current)
         {
@@ -376,7 +372,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         public double PeakValue { get; set; }
         public bool Armed { get; set; } = true;
         public int Below { get; set; }
-        public double Seen { get; set; }
+        public double? Seen { get; set; }
         public string Identity { get; set; } = "";
 
         public void Break()

@@ -58,7 +58,7 @@ public partial class UsageView
         }
     }
 
-    private readonly ObservableCollection<UsageDisplayRow> _rows = [];
+    private ObservableCollection<UsageDisplayRow> _rows = [];
     private readonly Dictionary<string, UsageDisplayRow> _rowsByKey = new(StringComparer.OrdinalIgnoreCase);
     private UsageFrame? _frame;
     private UsageDisplayRow? _contextRow;
@@ -336,16 +336,29 @@ public partial class UsageView
         _refreshingRows = true;
         try
         {
-            // Move rows into place rather than reset the list, as the Services view does.
-            for (var i = 0; i < desired.Count; i++)
-            {
-                if (i < _rows.Count && ReferenceEquals(_rows[i], desired[i])) continue;
-                var from = _rows.IndexOf(desired[i]);
-                if (from > i) _rows.Move(from, i);
-                else _rows.Insert(i, desired[i]);
-            }
+            var sharedCount = Math.Min(_rows.Count, desired.Count);
+            var firstChanged = 0;
+            while (firstChanged < sharedCount && ReferenceEquals(_rows[firstChanged], desired[firstChanged]))
+                firstChanged++;
 
-            while (_rows.Count > desired.Count) _rows.RemoveAt(_rows.Count - 1);
+            if (HasLargeRowChange(desired, firstChanged, sharedCount))
+            {
+                _rows = new ObservableCollection<UsageDisplayRow>(desired);
+                Rows.ItemsSource = _rows;
+            }
+            else
+            {
+                // Keep containers in place for ordinary frame updates.
+                for (var i = firstChanged; i < desired.Count; i++)
+                {
+                    if (i < _rows.Count && ReferenceEquals(_rows[i], desired[i])) continue;
+                    var from = _rows.IndexOf(desired[i]);
+                    if (from > i) _rows.Move(from, i);
+                    else _rows.Insert(i, desired[i]);
+                }
+
+                while (_rows.Count > desired.Count) _rows.RemoveAt(_rows.Count - 1);
+            }
             Rows.SelectedItem = selectedKey is null ? null : _rows.FirstOrDefault(row => row.Key == selectedKey);
         }
         finally
@@ -362,6 +375,18 @@ public partial class UsageView
 
         UpdateFrameControls(frame);
         UpdateActionBar();
+    }
+
+    private bool HasLargeRowChange(List<UsageDisplayRow> desired, int firstChanged, int sharedCount)
+    {
+        const int largeListSize = 256;
+        const int changedRowsLimit = 32;
+        if (Math.Max(_rows.Count, desired.Count) < largeListSize) return false;
+
+        var changed = Math.Abs(_rows.Count - desired.Count);
+        for (var i = firstChanged; i < sharedCount && changed < changedRowsLimit; i++)
+            if (!ReferenceEquals(_rows[i], desired[i])) changed++;
+        return changed >= changedRowsLimit;
     }
 
     private void UpdateFrameControls(UsageFrame? frame)

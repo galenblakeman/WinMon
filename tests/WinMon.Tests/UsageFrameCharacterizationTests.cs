@@ -111,6 +111,35 @@ public sealed class UsageFrameCharacterizationTests
     }
 
     [Test]
+    public void LargeUsageReorderPublishesOneListAndPreservesSelection()
+    {
+        var view = _window.UsageView;
+        view.TopLimit = 0;
+        var apps = Enumerable.Range(1, 512)
+            .Select(i => new AppUsage($"app-{i}", $"app-{i}", "", "", "", i, 513 - i, null, 1, 1, true, null))
+            .ToArray();
+        var frame = new UsageFrame(apps, 200_000, 0, Start, Start.AddSeconds(1), false);
+        view.Load(new UsageListSettings(0, UsageSort.CpuTime, false));
+        view.Update(frame);
+        var selected = view.Rows.Items[100];
+        view.Rows.SelectedItem = selected;
+        var originalSource = view.Rows.ItemsSource;
+
+        view.Load(new UsageListSettings(0, UsageSort.Io, false));
+        var reorderedSource = view.Rows.ItemsSource;
+        view.Update(frame);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reorderedSource, Is.Not.SameAs(originalSource));
+            Assert.That(view.Rows.ItemsSource, Is.SameAs(reorderedSource));
+            Assert.That(view.Rows.Items.Cast<UsageDisplayRow>().Select(row => row.Key),
+                Is.EqualTo(apps.Select(app => app.Key)));
+            Assert.That(view.Rows.SelectedItem, Is.SameAs(selected));
+        });
+    }
+
+    [Test]
     public void EmptyLiveSessionKeepsItsStartAndDoesNotInventALatestObservation()
     {
         var frame = _window.CurrentUsageFrame();

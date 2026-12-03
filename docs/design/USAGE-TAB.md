@@ -211,4 +211,5 @@ internal sealed record AppUsage(string Key, string Name, string ImagePath, strin
 - Icons for apps that may have exited load by path through `ProcessIconProvider.GetForPathAsync`.
 - The Hide actions toggle is hidden on the Usage tab, which has no action bar.
 - The toolbar shows **Copy** and **Period**. The period selector uses a compact width sized for the localized Session, Day and 7 days options.
+- For lists of at least 256 apps, a change affecting at least 32 positions replaces the list in one operation. Ordinary updates keep their containers, and bulk reorders reuse rows and restore selection by app key.
 - Validation: `UsageViewTests` (ranking, filtering before the limit, text formats, the report), preference normalization, and `WinMon.exe --usage-smoke-output <directory>`, which renders the tab in both themes from an illustrative ledger and checks I/O ranking, the stored preference, the report, and Show in Processes for a running and an exited app. The refresh benchmark is unchanged in timing; its pixel hashes changed only because the tab strip gained the Usage tab.

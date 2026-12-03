@@ -1286,7 +1286,14 @@ public partial class MainWindow
 
             if (!_diagnosticMode && !_updateRestartPending)
             {
-                await _preferenceStore.SaveAsync(ExitPreferences(), CancellationToken.None);
+                try
+                {
+                    await _preferenceStore.SaveAsync(ExitPreferences(), CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    Trace.TraceError("WinMon shutdown preference save failed: {0}", ex);
+                }
                 await SaveNormalHistoryAsync();
             }
         }
@@ -1378,6 +1385,7 @@ public partial class MainWindow
         if (_diagnosticMode || !_preferencesLoaded || IsClosing || _preparingUpdateExit ||
             _updateRestartPending) return;
         var preferences = ExitPreferences();
+        FinishCaptureIncidents(double.PositiveInfinity);
         SaveResourceTrendsForSessionEnd();
         try
         {
@@ -1385,15 +1393,20 @@ public partial class MainWindow
                 Trace.TraceWarning("Usage archive save reached the session-end deadline.");
         }
         catch (AggregateException ex) { Trace.TraceError("Usage archive session-end save failed: {0}", ex.InnerException); }
-        try
+        // Settings publishes its changes on this dispatcher after writing them. A pending save may
+        // already have committed newer preferences, so leave its file alone while the dispatcher is blocked.
+        if (_settingsWriteTask.IsCompleted)
         {
-            if (!Task.Run(() => _preferenceStore.SaveAsync(preferences, CancellationToken.None))
-                    .Wait(TimeSpan.FromSeconds(3)))
-                Trace.TraceWarning("WinMon preferences were still saving when the session ended.");
-        }
-        catch (AggregateException ex)
-        {
-            Trace.TraceError("WinMon session-end preference save failed: {0}", ex.InnerException);
+            try
+            {
+                if (!Task.Run(() => _preferenceStore.SaveAsync(preferences, CancellationToken.None))
+                        .Wait(TimeSpan.FromSeconds(3)))
+                    Trace.TraceWarning("WinMon preferences were still saving when the session ended.");
+            }
+            catch (AggregateException ex)
+            {
+                Trace.TraceError("WinMon session-end preference save failed: {0}", ex.InnerException);
+            }
         }
 
         if (preferences.KeepHistoryAcrossRestarts)
@@ -1411,6 +1424,7 @@ public partial class MainWindow
                 Trace.TraceError("WinMon session-end history save failed: {0}", ex.InnerException);
             }
         }
+        WaitForCaptureWritesForSessionEnd();
     }
 
     private async Task SaveNormalHistoryAsync()

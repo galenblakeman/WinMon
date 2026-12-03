@@ -302,6 +302,8 @@ public sealed class CaptureRuleCharacterizationTests
         var peak = Frame(8, Process(cpu: 8));
         Assert.That(engine.Observe(peak), Is.Empty);
         Assert.That(engine.Observe(Frame(9, Process(cpu: 7))), Is.Empty);
+        Assert.That(engine.Observe(Frame(10, Process(cpu: 7))), Is.Empty);
+        Assert.That(engine.Observe(Frame(11, Process(cpu: 7))), Is.Empty);
         var final = Frame(12, Process(cpu: 6));
         var fired = engine.Observe(final).Single();
         Assert.Multiple(() =>
@@ -309,7 +311,7 @@ public sealed class CaptureRuleCharacterizationTests
             Assert.That(fired.Fired, Is.SameAs(final));
             Assert.That(fired.Peak, Is.SameAs(peak));
             Assert.That(fired.PeakValue, Is.EqualTo(32));
-            Assert.That(fired.Run, Is.EqualTo(new[] { 24d, 32d, 28d, 24d }));
+            Assert.That(fired.Run, Is.EqualTo(new[] { 24d, 32d, 28d, 28d, 28d, 24d }));
             Assert.That(fired.Rule, Is.EqualTo(rule));
             Assert.That(fired.Process, Is.Null);
             Assert.That(first.Run, Is.EqualTo(new[] { 24d, 28d }));
@@ -342,14 +344,15 @@ public sealed class CaptureRuleCharacterizationTests
     [TestCase(9)]
     [TestCase(10)]
     [TestCase(100)]
-    public void Observe_DuplicateBackwardAndSparseMomentsStillCountQualifyingSamples(int second)
+    public void Observe_DuplicateBackwardAndSparseMomentsRestartScopedRuns(int second)
     {
         var engine = Engine(CaptureMetric.ApplicationCpu, 20, 2);
         Assert.That(engine.Observe(Frame(10, Process(cpu: 6))), Is.Empty);
-        var sample = Frame(second, Process(cpu: 7));
-        var result = engine.Observe(sample).Single();
-        Assert.That(result.Run, Is.EqualTo(new[] { 24d, 28d }));
-        Assert.That(result.Fired, Is.SameAs(sample));
+        Assert.That(engine.Observe(Frame(second, Process(cpu: 7))), Is.Empty);
+        var next = Frame(second + 1, Process(cpu: 8));
+        var result = engine.Observe(next).Single();
+        Assert.That(result.Run, Is.EqualTo(new[] { 28d, 32d }));
+        Assert.That(result.Fired, Is.SameAs(next));
     }
 
     [Test]

@@ -1,5 +1,17 @@
 # WinMon performance history
 
+## Large Usage lists (December 3, 2026)
+
+A Release STA harness drove the WPF Usage view with 4,096 synthetic apps before and after the audit fixes. It ran baseline, candidate, candidate, baseline with tiered compilation disabled. Each process warmed up three times and measured nine batches. The harness timed the Usage view updates and collection notifications without painting the window.
+
+| Operation | Baseline | Candidate |
+| --- | ---: | ---: |
+| Populate an empty list | 33.21 ms | 3.32 ms |
+| Reverse the sort order | 50.35 ms | 4.46 ms |
+| Refresh with unchanged order | 5.28 ms | 3.29 ms |
+
+The table uses the median of the two per-build medians. Both pairs showed lower times for population and reordering. The focused Usage test verifies the list is published once on a large reorder and the selected row survives. The native Usage smoke also passed. Raw measurements and the harness are in `artifacts/audit-usage-bench/`.
+
 ## Windows process metadata and stress telemetry (December 3, 2026)
 
 A Release harness ran two pairs in baseline/current/current/baseline order with tiered compilation disabled. The process replay measured `WindowsCpuSampler.Sample` with stable lifetimes. The common case used 520 processes across 100 paths. The crowded case used 1,025 distinct cache keys, with each metadata miss reading the version of the same local binary. The stress case called the native CPU telemetry on this workstation. Each column reports the median of eight batch means.

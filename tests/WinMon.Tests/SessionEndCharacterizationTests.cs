@@ -4,6 +4,7 @@ using System.Windows.Interop;
 using NUnit.Framework;
 using System.Windows.Threading;
 using MonCore.Monitoring;
+using WinMon.Monitoring;
 
 namespace WinMon.Tests;
 
@@ -277,6 +278,76 @@ public sealed partial class SessionEndCharacterizationTests
             Assert.That(restored.Value.Samples.Single().Timestamp, Is.EqualTo(sample.Timestamp));
         }
         else Assert.That(File.ReadAllText(_store.NormalHistoryPath), Is.EqualTo("owned existing history"));
+    }
+
+    [Test]
+    public void SessionEndKeepsSettingsCommittedByAnApplyAwaitingTheDispatcher()
+    {
+        LoadWithoutSampling(_window);
+        _window.Preferences = _window.Preferences with { Theme = "Light", KeepHistoryAcrossRestarts = true };
+        _window.Session.Record(CurrentSample());
+        Complete(_store.SaveAsync(_window.Preferences with { Theme = "Dark" }));
+        var pending = new TaskCompletionSource();
+        typeof(MainWindow).GetField("_settingsWriteTask",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .SetValue(_window, pending.Task);
+
+        try
+        {
+            _window.SaveForSessionEnd();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(Complete(_store.LoadAsync()).Theme, Is.EqualTo("Dark"));
+                Assert.That(File.Exists(_store.NormalHistoryPath), Is.True);
+            });
+        }
+        finally { pending.SetResult(); }
+    }
+
+    [Test]
+    public void SessionEndSavesPartialIncidentWithFullInventoryChanges()
+    {
+        LoadWithoutSampling(_window);
+        var folder = Path.Combine(_temporaryFolder!, "captures");
+        _window.Preferences = _window.Preferences with
+        {
+            AutoCapture = new Preferences.AutoCapturePreferences
+            {
+                Enabled = true, Notify = false, Folder = folder, Rules = [new(CaptureMetric.Cpu, true, 90, 1)]
+            }
+        };
+        var background = new ProcessUsage(8122, 122, "background", 0);
+        var lead = CurrentSample() with { Processes = [background] };
+        var process = new ProcessUsage(8123, 123, "worker", 0);
+        var firing = lead with
+        {
+            Timestamp = lead.Timestamp.AddSeconds(1),
+            MonotonicTimestamp = lead.MonotonicTimestamp + System.Diagnostics.Stopwatch.Frequency,
+            TotalCpuPercent = 95, Processes = [background, process]
+        };
+        var tail = lead with
+        {
+            Timestamp = firing.Timestamp.AddSeconds(1),
+            MonotonicTimestamp = firing.MonotonicTimestamp + System.Diagnostics.Stopwatch.Frequency
+        };
+        _window.Session.Record(lead with { Processes = [], CompactedProcesses = 1 }, lead);
+        _window.Session.Record(firing with { Processes = [], CompactedProcesses = 2 }, firing);
+        _window.ObserveForCaptures(firing);
+        _window.Session.Record(tail with { Processes = [], CompactedProcesses = 1 }, tail);
+        _window.ObserveForCaptures(tail);
+
+        _window.SaveForSessionEnd();
+
+        var incident = IncidentRecording.Load(Directory.GetFiles(folder, "*.wmincident").Single());
+        Assert.Multiple(() =>
+        {
+            Assert.That(incident.Observations.Select(observation => observation.Sample.Timestamp),
+                Is.EqualTo(new[] { lead.Timestamp, firing.Timestamp, tail.Timestamp }));
+            Assert.That(incident.Observations[1].Started!.Single().Identity, Is.EqualTo(process.Identity));
+            Assert.That(incident.Observations[2].Stopped!.Single().Identity, Is.EqualTo(process.Identity));
+        });
+        Complete(_window.FinishCaptureWritesForFixtureAsync());
     }
 
     [Test]

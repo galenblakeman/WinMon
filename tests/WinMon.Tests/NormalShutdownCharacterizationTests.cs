@@ -261,7 +261,7 @@ public sealed class NormalShutdownCharacterizationTests
     }
 
     [Test]
-    public void AfterAnAwaitedCheckpointPreferenceFailureClosesAndReleasesArchivesButLeavesPreviousHistoryUntouched()
+    public void PreferenceWriteFailureStillSavesHistoryOnNormalClose()
     {
         Complete(_window.LoadUsageArchiveForFixtureAsync());
         Complete(_window.LoadResourceTrendsForFixtureAsync());
@@ -274,10 +274,12 @@ public sealed class NormalShutdownCharacterizationTests
         File.WriteAllText(_store.NormalHistoryPath, "owned previous history");
         Directory.CreateDirectory(SettingsPath);
         CloseAfterCheckpoint();
+        var history = RestartHistory.ReadNormal(_store.NormalHistoryPath, RestartClock.System,
+            DateTimeOffset.UtcNow, 600, consume: false);
         Assert.Multiple(() =>
         {
             Assert.That(Directory.Exists(SettingsPath), Is.True);
-            Assert.That(File.ReadAllText(_store.NormalHistoryPath), Is.EqualTo("owned previous history"));
+            Assert.That(history?.Samples.Single().Timestamp, Is.EqualTo(sample.Timestamp));
             Assert.That(File.Exists(_store.UsageArchivePath), Is.True);
             Assert.That(File.Exists(_store.ResourceTrendArchivePath), Is.True);
         });

@@ -52,6 +52,21 @@ public sealed class CaptureRulesTests
 
     private static readonly DateTimeOffset Anchor = DateTimeOffset.Parse("2026-10-24T14:00:00Z");
 
+    [TestCase(CaptureMetric.Cpu)]
+    [TestCase(CaptureMetric.Process)]
+    public void SampleStallBreaksAnAboveThresholdRun(CaptureMetric metric)
+    {
+        var rules = Rules(Rule(metric, 90, 3));
+        var process = Process(10, 123, "worker", 25);
+
+        Assert.That(rules.Observe(Sample(0, 99, [process])), Is.Empty);
+        Assert.That(rules.Observe(Sample(1, 99, [process])), Is.Empty);
+        Assert.That(rules.Observe(Sample(30, 95, [process])), Is.Empty);
+        Assert.That(rules.Observe(Sample(31, 95, [process])), Is.Empty);
+        Assert.That(rules.Observe(Sample(32, 95, [process])).Single().Peak.Timestamp,
+            Is.EqualTo(Anchor.AddSeconds(30)));
+    }
+
     [Test]
     public void Observe_FiresExactlyWhenTheDurationCompletes()
     {

@@ -52,6 +52,20 @@ public partial class MainWindow
                                                        ConfigureAwaitOptions.ContinueOnCapturedContext);
     }
 
+    private void WaitForCaptureWritesForSessionEnd()
+    {
+        // These are the file writers, not their dispatcher continuations that update markers and notices.
+        try
+        {
+            if (!Task.WhenAll(_captureWrites).Wait(TimeSpan.FromSeconds(3)))
+                Trace.TraceWarning("WinMon capture writes reached the session-end deadline.");
+        }
+        catch (AggregateException ex)
+        {
+            Trace.TraceError("WinMon session-end capture write failed: {0}", ex);
+        }
+    }
+
     /// <summary>Captures still on the chart, oldest first.</summary>
     internal IReadOnlyList<CaptureMarker> CaptureMarkers => _captureMarkers;
 

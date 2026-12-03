@@ -17,6 +17,8 @@ public partial class MainWindow
     private sealed record PendingCaptureWindow(SampleKey Trigger, MonitorSample[] Lead, ConnectionCapture[] Traffic)
     {
         internal List<PendingCaptureIncident> Incidents { get; } = [];
+        internal required IReadOnlyDictionary<SampleKey, (IReadOnlyList<ProcessUsage> Started,
+            IReadOnlyList<ProcessUsage> Stopped)> LeadChanges { get; init; }
         internal double End => Trigger.Moment + CaptureReports.IncidentTailSeconds;
     }
 
@@ -37,7 +39,11 @@ public partial class MainWindow
         var lead = NewestFirst(history).TakeWhile(sample => SampleKey.Of(sample).Moment >= start)
             .Where(sample => SampleKey.Of(sample).Moment < trigger).Take(CaptureReports.IncidentLeadSeconds).Reverse().ToArray();
         var traffic = CaptureTraffic(connections, start, trigger, CaptureReports.IncidentLeadSeconds + 1);
-        _pendingCaptureIncidents.Add(new PendingCaptureWindow(marker.FiredKey, lead, traffic) { Incidents = { incident } });
+        _pendingCaptureIncidents.Add(new PendingCaptureWindow(marker.FiredKey, lead, traffic)
+        {
+            Incidents = { incident },
+            LeadChanges = IncidentTimeline.CaptureChanges([.. lead, marker.Fired.Fired], Session.UsageHistory)
+        });
     }
 
     private void FinishCaptureIncidents(double now)
@@ -53,8 +59,10 @@ public partial class MainWindow
                 .Reverse().Take(CaptureReports.IncidentTailSeconds).ToArray();
             var traffic = CaptureTraffic(Session.Connections.Captures, Math.BitIncrement(trigger), pending.End,
                 CaptureReports.IncidentTailSeconds);
-            MonitorSample[] samples = [.. pending.Lead, pending.Incidents[0].Marker.Fired.Fired, .. tail];
-            var write = Task.Run(() => SaveCaptureWindowAsync(pending, samples, traffic));
+            var firing = pending.Incidents[0].Marker.Fired.Fired;
+            MonitorSample[] samples = [.. pending.Lead, firing, .. tail];
+            var tailChanges = IncidentTimeline.CaptureChanges([firing, .. tail], Session.UsageHistory);
+            var write = Task.Run(() => SaveCaptureWindowAsync(pending, samples, traffic, tailChanges));
             _ = TrackCaptureIncidentAsync(write);
         }
     }
@@ -72,13 +80,16 @@ public partial class MainWindow
     }
 
     private static async Task SaveCaptureWindowAsync(PendingCaptureWindow pending, MonitorSample[] samples,
-        ConnectionCapture[] tailTraffic)
+        ConnectionCapture[] tailTraffic, IReadOnlyDictionary<SampleKey, (IReadOnlyList<ProcessUsage> Started,
+            IReadOnlyList<ProcessUsage> Stopped)> tailChanges)
     {
         var traffic = pending.Traffic.Concat(tailTraffic).ToDictionary(capture => SampleKey.Of(capture.Sample));
         var observations = samples.Select((sample, index) =>
         {
-            var capture = traffic.GetValueOrDefault(SampleKey.Of(sample));
-            var changes = IncidentTimeline.Changes(index > 0 ? samples[index - 1] : null, sample);
+            var key = SampleKey.Of(sample);
+            var capture = traffic.GetValueOrDefault(key);
+            var changes = pending.LeadChanges.TryGetValue(key, out var known) || tailChanges.TryGetValue(key, out known)
+                ? known : IncidentTimeline.Changes(index > 0 ? samples[index - 1] : null, sample);
             return new IncidentObservation(sample, capture?.Network, capture?.Owners ?? [], changes?.Started,
                 changes?.Stopped);
         }).ToArray();
