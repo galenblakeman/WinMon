@@ -281,27 +281,10 @@ internal static class CaptureReportText
         IReadOnlyList<MonitorSample>
             window = index >= 0 ? new SampleList(history, index + 1, fired.Peak) : [fired.Peak];
         var metric = fired.Rule.Metric;
-        var sort = metric switch
-        {
-            CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => ProcessSort.Memory, CaptureMetric.Gpu => ProcessSort.Gpu,
-            CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency or
-                CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => ProcessSort.Io,
-            _ => ProcessSort.Cpu
-        };
+        var sort = SnapshotSort(metric);
         var rankedProcesses = ProcessRanking.Rank(window, sort: sort, grouped: grouped).Processes;
         var processes = TopCountChoices.Limit(rankedProcesses, topCount).ToList();
-        var triggerOutsideTop = false;
-        if (fired.Process is { } trigger)
-        {
-            var row = processes.FindIndex(p =>
-                grouped ? ProcessIdentityPolicy.Windows.Comparer.Equals(ProcessRanking.GroupKey(p), ProcessRanking.GroupKey(trigger)) : p.Identity == trigger.Identity);
-            var first = row >= 0 ? processes[row] : grouped
-                ? rankedProcesses.FirstOrDefault(p => ProcessIdentityPolicy.Windows.Comparer.Equals(ProcessRanking.GroupKey(p), ProcessRanking.GroupKey(trigger))) ?? trigger
-                : trigger;
-            triggerOutsideTop = row < 0;
-            if (row >= 0) processes.RemoveAt(row);
-            processes.Insert(0, first);
-        }
+        var triggerOutsideTop = fired.Process is { } trigger && IncludeSnapshotTrigger(processes, rankedProcesses, trigger, grouped);
 
         var label = AttributesProcesses(metric)
             ? sort switch
@@ -311,6 +294,42 @@ internal static class CaptureReportText
             : Strings.AutoCaptureTotalIo;
         return new SnapshotReport(index >= 0 ? history[index] : fired.Peak, processes, grouped, label, "", false, "",
             null) { TopCount = topCount, TriggerIncludedOutsideTop = triggerOutsideTop };
+    }
+
+    private static ProcessSort SnapshotSort(CaptureMetric metric) => metric switch
+    {
+        CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => ProcessSort.Memory,
+        CaptureMetric.Gpu => ProcessSort.Gpu,
+        CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency or
+            CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => ProcessSort.Io,
+        _ => ProcessSort.Cpu
+    };
+
+    private static bool IncludeSnapshotTrigger(List<ProcessUsage> processes, IReadOnlyList<ProcessUsage> ranked,
+        ProcessUsage trigger, bool grouped)
+    {
+        var groupKey = grouped ? ProcessRanking.GroupKey(trigger) : null;
+        var rankedRows = ranked as ProcessUsage[] ?? ranked.ToArray();
+        // The visible rows are a prefix of the ranking. Only grouped rows may recover a representative beyond it.
+        var eligible = groupKey is null ? rankedRows.AsSpan(0, processes.Count) : rankedRows.AsSpan();
+        var row = IndexOfSnapshotTrigger(eligible, trigger.Identity, groupKey);
+        var first = row < 0 ? trigger : rankedRows[row];
+        var outsideTop = row < 0 || row >= processes.Count;
+        if (!outsideTop) processes.RemoveAt(row);
+        processes.Insert(0, first);
+        return outsideTop;
+    }
+
+    private static int IndexOfSnapshotTrigger(ReadOnlySpan<ProcessUsage> rows, ProcessLifetimeIdentity identity,
+        string? groupKey)
+    {
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var row = rows[i];
+            if (groupKey is null ? row.Identity == identity :
+                ProcessIdentityPolicy.Windows.Comparer.Equals(ProcessRanking.GroupKey(row), groupKey)) return i;
+        }
+        return -1;
     }
 
     /// <summary>The notification body: the peak, and the busiest process where the rule can attribute one.</summary>
@@ -347,11 +366,7 @@ internal static class CaptureReportText
             options);
         var pinned = all.Where(group => pinnedKeys?.Contains(group.Key) == true).ToArray();
         var unpinned = pinnedOnly ? [] : all.Where(group => pinnedKeys?.Contains(group.Key) != true);
-        var ranked = automatic
-            ? unpinned.OrderByDescending(group => group.Network.ReceiveBytesPerSecond + group.Network.SendBytesPerSecond ?? -1)
-                .ThenBy(group => group.Process is { } owner ? DisplayName(owner) : group.Key,
-                    StringComparer.CurrentCultureIgnoreCase)
-            : unpinned;
+        var ranked = RankConnectionGroups(unpinned, automatic);
         var groups = pinned.Concat(TopCountChoices.Limit(ranked, topCount)).ToArray();
         var triggering = trigger is null ? null : all.FirstOrDefault(group => group.Key == ConnectionQuery.OwnerKey(trigger));
         var triggerOutsideFilter = false;
@@ -371,6 +386,13 @@ internal static class CaptureReportText
                              (triggering is not null && (triggerOutsideFilter || (pinnedOnly && pinned.All(group => group.Key != triggering.Key))) ? 1 : 0);
         return (groups, eligibleGroups, extraTrigger);
     }
+
+    private static IEnumerable<ConnectionQueryRow> RankConnectionGroups(IEnumerable<ConnectionQueryRow> groups,
+        bool automatic) => automatic
+        ? groups.OrderByDescending(group => group.Network.ReceiveBytesPerSecond + group.Network.SendBytesPerSecond ?? -1)
+            .ThenBy(group => group.Process is { } owner ? DisplayName(owner) : group.Key,
+                StringComparer.CurrentCultureIgnoreCase)
+        : groups;
 
     private static void AppendConnectionNetworkStatus(StringBuilder text, ConnectionCapture capture)
     {
@@ -398,7 +420,7 @@ internal static class CaptureReportText
         }
     }
 
-    private static int AppendConnectionGroup(StringBuilder text, ConnectionCapture capture, ConnectionQueryRow group)
+    private static void AppendConnectionGroupSummary(StringBuilder text, ConnectionQueryRow group)
     {
         var processId = group.Connections.FirstOrDefault()?.ProcessId ?? group.Flows.FirstOrDefault()?.ProcessId;
         var name = group.Process is { } owner ? DisplayName(owner) : processId is { } pid
@@ -408,6 +430,11 @@ internal static class CaptureReportText
         var prefix = group.Traffic.Incomplete ? "≈ " : "";
         text.AppendLine($"{Strings.ConnectionsReceived} / {Strings.ConnectionsSent}: " +
                         (group.Traffic.Available ? $"{prefix}{UsageText.Bytes(group.Traffic.ReceivedBytes)} / {prefix}{UsageText.Bytes(group.Traffic.SentBytes)}" : Strings.MissingReading));
+    }
+
+    private static int AppendConnectionGroup(StringBuilder text, ConnectionCapture capture, ConnectionQueryRow group)
+    {
+        AppendConnectionGroupSummary(text, group);
         text.AppendLine($"PID\t{Strings.ConnectionsProtocol}\t{Strings.ConnectionsLocalEndpoint}\t{Strings.ConnectionsRemoteEndpoint}\t{Strings.ConnectionsState}\t{Strings.ConnectionsReceiveRate}\t{Strings.ConnectionsSendRate}\t{Strings.ConnectionsReceived}\t{Strings.ConnectionsSent}");
         var reportedFlows = new HashSet<ProcessNetworkFlowIdentity>();
         var rows = new List<(int Pid, TransportProtocol Protocol, string Local, string Remote, string State, ProcessNetworkFlowReading? Flow)>();

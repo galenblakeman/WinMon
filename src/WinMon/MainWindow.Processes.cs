@@ -55,6 +55,11 @@ public partial class MainWindow
                 CurrentUsageFrame().Apps.Any(app => ProcessIdentityPolicy.Windows.Comparer.Equals(app.Key,
                     ProcessIdentityPolicy.Windows.ExecutableKey(process)));
         if (target != "connections" || (snapshot.Grouped && process.ImagePath.Length == 0)) return false;
+        return CanNavigateProcessConnections(process);
+    }
+
+    private bool CanNavigateProcessConnections(ProcessUsage process)
+    {
         var capture = SelectedSample is { } selected ? Session.Connections.Find(selected) : Session.Connections.Latest;
         var frame = _diagnosticMode && SelectedSample is null ? _connections : capture?.Connections;
         if (frame?.Available != true) return false;

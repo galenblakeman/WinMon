@@ -76,17 +76,7 @@ public partial class MainWindow
     private void RefreshConnections()
     {
         if (ConnectionsTab.IsChecked != true || CompactMode) return;
-        var capture = SelectedSample is { } selected ? Session.Connections.Find(selected) :
-            _samplingError == SamplingError.ReadingsUnavailable ? null : Session.Connections.Latest;
-        var diagnosticLive = _diagnosticMode && SelectedSample is null;
-        var frame = diagnosticLive ? _connections : capture?.Connections;
-        var owners = diagnosticLive
-            ? Session.LatestFull?.Processes ?? []
-            : capture?.Owners ?? [];
-        var network = diagnosticLive ? _networkForFixture : capture?.Network;
-        var networkEnabled = SelectedSample is not null ? network is not null :
-            _diagnosticMode ? _networkForFixture is not null :
-            _preferences.ProcessNetworkMonitoringEnabled && NetworkSetupBroker.Supported;
+        var (capture, frame, owners, network, networkEnabled) = ConnectionReadings();
         UpdateConnectionEndpointCounts(frame);
         var end = _diagnosticMode && SelectedSample is null && Session.LatestFull is { } latest
             ? new ConnectionCapture(latest, frame, owners, network)
@@ -105,6 +95,23 @@ public partial class MainWindow
                 history, end, totals, SelectedCapture()?.Fired.Process, _preferences.TrafficSetupBannerDismissed);
     }
 
+    private (ConnectionCapture? Capture, NetworkConnectionsFrame? Frame, IReadOnlyList<ProcessUsage> Owners,
+        ProcessNetworkFrame? Network, bool NetworkEnabled) ConnectionReadings()
+    {
+        var capture = SelectedSample is { } selected ? Session.Connections.Find(selected) :
+            _samplingError == SamplingError.ReadingsUnavailable ? null : Session.Connections.Latest;
+        var diagnosticLive = _diagnosticMode && SelectedSample is null;
+        var frame = diagnosticLive ? _connections : capture?.Connections;
+        var owners = diagnosticLive
+            ? Session.LatestFull?.Processes ?? []
+            : capture?.Owners ?? [];
+        var network = diagnosticLive ? _networkForFixture : capture?.Network;
+        var networkEnabled = SelectedSample is not null ? network is not null :
+            _diagnosticMode ? _networkForFixture is not null :
+            _preferences.ProcessNetworkMonitoringEnabled && NetworkSetupBroker.Supported;
+        return (capture, frame, owners, network, networkEnabled);
+    }
+
     private void UpdateConnectionEndpointCounts(NetworkConnectionsFrame? frame)
     {
         UpdateActivityPair(ConnectionView.ConnectionCounts, ConnectionView.ConnectionTcpValue, ConnectionView.ConnectionUdpValue,
@@ -116,13 +123,7 @@ public partial class MainWindow
     private void UpdateConnectionTrafficStatus(NetworkConnectionsFrame? frame, bool networkEnabled,
         ConnectionTrafficTotals? totals)
     {
-        var sum = totals?.Sum() ?? (0L, 0L);
-        var prefix = totals?.Incomplete == true ? "≈ " : "";
-        ConnectionView.ConnectionVolumeValue.Text = networkEnabled
-            ? $"  ·  {Strings.History}: " +
-              $"↓ {(totals?.Available == true ? prefix + UsageText.Bytes(sum.Received) : Strings.MissingReading)} | " +
-              $"↑ {(totals?.Available == true ? prefix + UsageText.Bytes(sum.Sent) : Strings.MissingReading)}"
-            : "";
+        ConnectionView.ConnectionVolumeValue.Text = networkEnabled ? ConnectionVolumeText(totals) : "";
         var details = $"TCP: {ExactCount(_connectionCounts?.Total)}\nUDP: {ExactCount(_connectionCounts?.Secondary)}";
         if (networkEnabled)
             details += $"\n{Strings.ConnectionsNetworkOwnerTotals}\n{Strings.ConnectionsRateTiming}";
@@ -135,5 +136,14 @@ public partial class MainWindow
                 $"\n{ConnectionView.ConnectionVolumeValue.Text.Trim()}\n{ConnectionsView.TrafficDetails(totals)}";
         ConnectionView.ConnectionCounts.ToolTip = details;
         AutomationProperties.SetName(ConnectionView.ConnectionCounts, details);
+    }
+
+    private static string ConnectionVolumeText(ConnectionTrafficTotals? totals)
+    {
+        var sum = totals?.Sum() ?? (0L, 0L);
+        var prefix = totals?.Incomplete == true ? "≈ " : "";
+        return $"  ·  {Strings.History}: " +
+               $"↓ {(totals?.Available == true ? prefix + UsageText.Bytes(sum.Received) : Strings.MissingReading)} | " +
+               $"↑ {(totals?.Available == true ? prefix + UsageText.Bytes(sum.Sent) : Strings.MissingReading)}";
     }
 }

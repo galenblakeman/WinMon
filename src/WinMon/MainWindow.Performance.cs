@@ -14,6 +14,7 @@ namespace WinMon;
 public partial class MainWindow
 {
     private readonly PerformanceRecorder _performanceRecorder;
+    internal Action<ProcessStartInfo>? ShowPerformanceFolder { get; set; }
 
     internal void RefreshSamplePresentation(long generation, long drainId)
     {
@@ -44,16 +45,23 @@ public partial class MainWindow
         {
             var folder = await _performanceRecorder.ResolveFolderAsync();
             if (IsClosing) return;
-            Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+            var request = new ProcessStartInfo(folder) { UseShellExecute = true };
+            if (ShowPerformanceFolder is { } show) show(request);
+            else Process.Start(request);
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException
                                        or UnauthorizedAccessException or SecurityException)
         {
             Trace.TraceWarning("PerformanceRecording.OpenFolderFailed: {0}", ex);
-            if (IsClosing) return;
-            var owner = OwnedWindows.OfType<Preferences.SettingsWindow>().FirstOrDefault(window => window.IsActive)
-                ?? (Window)this;
-            MessageDialog.ShowNotice(owner, Strings.OpenPerformanceLogsFolderFailed, Strings.OpenPerformanceLogsFolder);
+            ShowPerformanceFolderFailure();
         }
+    }
+
+    private void ShowPerformanceFolderFailure()
+    {
+        if (IsClosing) return;
+        var owner = OwnedWindows.OfType<Preferences.SettingsWindow>().FirstOrDefault(window => window.IsActive)
+            ?? (Window)this;
+        MessageDialog.ShowNotice(owner, Strings.OpenPerformanceLogsFolderFailed, Strings.OpenPerformanceLogsFolder);
     }
 }

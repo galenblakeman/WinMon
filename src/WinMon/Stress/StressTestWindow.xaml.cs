@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -16,6 +17,9 @@ namespace WinMon.Stress;
 
 internal partial class StressTestWindow
 {
+    internal delegate Task<StressOutcome> StressSupervisor(int workers, int seconds, string? adapter,
+        Action<int> ready, Action<byte[]> preview, Action<StressWork> work, CancellationToken token);
+
     internal const string ActivationEvent = @"Local\WinMon.StressTest.Show";
     private readonly MonitorPreferences _preferences;
     private readonly CancellationTokenSource _lifetime = new();
@@ -90,15 +94,7 @@ internal partial class StressTestWindow
                 .Where(device => device.Adapter.EndsWith("/0", StringComparison.Ordinal) &&
                                  WindowsStressGraphics.SupportsAdapter(device.Adapter)).ToArray(), token);
             if (token.IsCancellationRequested) return;
-            Adapters.ItemsSource = devices;
-            Adapters.SelectedItem = devices.FirstOrDefault(device => device.Id == _preferences.GpuDeviceId) ??
-                                    devices.FirstOrDefault();
-            GpuMode.IsEnabled = BothMode.IsEnabled = devices.Length != 0;
-            if (devices.Length == 0)
-            {
-                GpuMode.ToolTip = BothMode.ToolTip = Strings.StressGpuUnavailable;
-                CpuMode.IsChecked = true;
-            }
+            SetAdapters(devices);
 
             var restore = sensors.RestoreAsync(_preferences.CpuTemperatureMonitoringEnabled, token);
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
@@ -117,7 +113,7 @@ internal partial class StressTestWindow
                     return (metrics, temperatures, timestamp);
                 }, token);
                 if (token.IsCancellationRequested) break;
-                if (cpu != UsesCpu || adapter != (UsesGpu ? Adapter : null)) continue;
+                if (!MatchesSelection(cpu, adapter)) continue;
                 UpdateReadings(metrics.Cpu, metrics.Gpu, temperatures.Fresh?.Celsius, metrics.GpuTemperature,
                     worker == _worker ? metrics.WorkerGpu : null, metrics.Processors, temperatures.Display?.Celsius, timestamp);
             } while (await timer.WaitForNextTickAsync(token));
@@ -137,6 +133,29 @@ internal partial class StressTestWindow
         finally
         {
             _lifetime.Dispose();
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool MatchesSelection(bool cpu, WindowsGpuDevice? adapter) =>
+        cpu == UsesCpu && adapter == (UsesGpu ? Adapter : null);
+
+    private void SetAdapters(WindowsGpuDevice[] devices)
+    {
+        Adapters.ItemsSource = devices;
+        WindowsGpuDevice? preferred = null;
+        foreach (var device in devices)
+        {
+            if (device.Id != _preferences.GpuDeviceId) continue;
+            preferred = device;
+            break;
+        }
+        Adapters.SelectedItem = preferred ?? devices.FirstOrDefault();
+        GpuMode.IsEnabled = BothMode.IsEnabled = devices.Length != 0;
+        if (devices.Length == 0)
+        {
+            GpuMode.ToolTip = BothMode.ToolTip = Strings.StressGpuUnavailable;
+            CpuMode.IsChecked = true;
         }
     }
 
@@ -198,7 +217,7 @@ internal partial class StressTestWindow
 
     private async void OnRunOrStop(object sender, RoutedEventArgs e) => await RunOrStopAsync();
 
-    private async Task RunOrStopAsync()
+    internal async Task RunOrStopAsync(StressSupervisor? supervise = null)
     {
         if (_run is not null)
         {
@@ -206,9 +225,7 @@ internal partial class StressTestWindow
             return;
         }
 
-        if (!TryLimit(CpuLimit, UsesCpu, _cpuTemperature, out _cpuLimit) ||
-            !TryLimit(GpuLimit, UsesGpu, _gpuTemperature, out _gpuLimit))
-            return;
+        if (!TryReadLimits()) return;
 
         var workers = UsesCpu ? Environment.ProcessorCount : 0;
         var adapter = UsesGpu ? Adapter?.Adapter : null;
@@ -223,22 +240,27 @@ internal partial class StressTestWindow
         SetStatus(Strings.StressStarting);
         using var run = new CancellationTokenSource();
         _run = run;
-        var safety = _safety = _cpuLimit is not null || _gpuLimit is not null
-            ? new StressSafety(run, _cpuLimit, _gpuLimit, _lastSample)
-            : null;
+        var safety = _safety = CreateSafety(run);
         if (adapter is not null) _previewTimer.Start();
         StressOutcome outcome;
         StressWork? work = null;
         try
         {
-            outcome = await Task.Run(() => StressWorker.SuperviseAsync(workers, _duration, adapter, worker =>
-                Dispatcher.BeginInvoke(() =>
+            outcome = await Task.Run(() =>
+            {
+                Action<int> ready = worker => Dispatcher.BeginInvoke(() =>
                 {
                     if (_closed || run.IsCancellationRequested) return;
                     _worker = worker;
                     _elapsed.Restart();
                     UpdateRunningStatus();
-                }), frame => Interlocked.Exchange(ref _previewFrame, frame), sample => work = sample, run.Token));
+                });
+                Action<byte[]> preview = frame => Interlocked.Exchange(ref _previewFrame, frame);
+                Action<StressWork> record = sample => work = sample;
+                return supervise is null
+                    ? StressWorker.SuperviseAsync(workers, _duration, adapter, ready, preview, record, run.Token)
+                    : supervise(workers, _duration, adapter, ready, preview, record, run.Token);
+            });
         }
         catch (OperationCanceledException) when (run.IsCancellationRequested)
         {
@@ -260,6 +282,18 @@ internal partial class StressTestWindow
         }
 
         if (_closed) return;
+        PublishResult(safety, outcome, work);
+    }
+
+    private bool TryReadLimits() =>
+        TryLimit(CpuLimit, UsesCpu, _cpuTemperature, out _cpuLimit) &&
+        TryLimit(GpuLimit, UsesGpu, _gpuTemperature, out _gpuLimit);
+
+    private StressSafety? CreateSafety(CancellationTokenSource run) =>
+        _cpuLimit is not null || _gpuLimit is not null ? new StressSafety(run, _cpuLimit, _gpuLimit, _lastSample) : null;
+
+    private void PublishResult(StressSafety? safety, StressOutcome outcome, StressWork? work)
+    {
         if (safety is not null)
         {
             var (cpu, gpu) = safety.StopTemperatures;

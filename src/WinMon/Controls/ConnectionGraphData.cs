@@ -39,6 +39,17 @@ internal static class ConnectionGraphData
         var shared = Shared(reuse, captures, values, identities, paths);
 
         var moments = captures.Select(capture => capture.Sample).ToArray();
+        FillSeries(captures, shared, paths, identities, values);
+        if (reuse is not null)
+            (reuse.History, reuse.Identities, reuse.Paths, reuse.Values) = (captures, identities, paths, values);
+        var scale = GraphScale(values);
+        return values.ToDictionary(pair => pair.Key,
+            pair => new ProcessGraphData(moments, pair.Value, scale), StringComparer.Ordinal);
+    }
+
+    private static void FillSeries(ConnectionCapture[] captures, int shared, HashSet<string> paths,
+        HashSet<ProcessLifetimeIdentity> identities, Dictionary<string, double?[]> values)
+    {
         // Reused across captures: the traffic window holds hundreds of captures and this runs every refresh.
         var owners = new Dictionary<ProcessLifetimeIdentity, ProcessUsage>();
         var readings = new Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading>();
@@ -61,15 +72,15 @@ internal static class ConnectionGraphData
                     values[key][i] = value;
         }
 
-        if (reuse is not null)
-            (reuse.History, reuse.Identities, reuse.Paths, reuse.Values) = (captures, identities, paths, values);
+    }
+
+    private static double GraphScale(Dictionary<string, double?[]> values)
+    {
         var peak = 0d;
         foreach (var series in values.Values)
         foreach (var value in series)
             if (value > peak) peak = value.Value;
-        var scale = Math.Max(1, peak * 1.1);
-        return values.ToDictionary(pair => pair.Key,
-            pair => new ProcessGraphData(moments, pair.Value, scale), StringComparer.Ordinal);
+        return Math.Max(1, peak * 1.1);
     }
 
     /// <summary>Copy the leading captures the previous window also held, returning how many were copied.</summary>
@@ -134,11 +145,15 @@ internal static class ConnectionGraphData
                 : imageKeys.TryGetValue(owner.ImagePath, out var cached) ? cached
                 : imageKeys[owner.ImagePath] = Key(owner);
             if (!values.ContainsKey(key)) continue;
-            var valid = readings.TryGetValue(owner.Identity, out var reading) &&
-                        reading.ReceiveBytesPerSecond is { } receive && double.IsFinite(receive) && receive >= 0 &&
-                        reading.SendBytesPerSecond is { } send && double.IsFinite(send) && send >= 0;
-            var rate = valid ? reading!.ReceiveBytesPerSecond + reading.SendBytesPerSecond : null;
+            var rate = readings.TryGetValue(owner.Identity, out var reading) ? OwnerRate(reading) : null;
             totals[key] = totals.TryGetValue(key, out var total) ? total + rate : rate;
         }
+    }
+
+    private static double? OwnerRate(ProcessNetworkReading reading)
+    {
+        return reading.ReceiveBytesPerSecond is { } receive && double.IsFinite(receive) && receive >= 0 &&
+               reading.SendBytesPerSecond is { } send && double.IsFinite(send) && send >= 0
+            ? receive + send : null;
     }
 }

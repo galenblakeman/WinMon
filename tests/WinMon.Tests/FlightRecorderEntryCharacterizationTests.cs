@@ -61,6 +61,28 @@ public sealed class FlightRecorderEntryCharacterizationTests
     }
 
     [Test]
+    public void SaveButtonOpensAnOwnedRecorderDialogAndCancellingPreservesTheSelection()
+    {
+        Record(1, 15);
+        Record(2, 80);
+        _window.FlightRecorderEventReader = (_, _, _) => Task.FromResult(IncidentEventResult.Unknown);
+        var recorder = Open();
+        recorder.Select(0);
+        var selected = recorder.Selection;
+        var dialogs = recorder.Dispatcher.InvokeAsync(() =>
+        {
+            var dialog = recorder.OwnedWindows.OfType<FlightRecorderSaveDialog>().SingleOrDefault();
+            if (dialog is null) return false;
+            dialog.Close();
+            return true;
+        }, DispatcherPriority.ApplicationIdle);
+        recorder.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.That(dialogs.Task.IsCompletedSuccessfully && dialogs.Task.Result, Is.True);
+        Assert.That(recorder.Selection, Is.SameAs(selected));
+        Assert.That(recorder.SaveButton.IsEnabled, Is.True);
+    }
+
+    [Test]
     public void GuideOpensAndReusesTheOwnedHistoryWindow()
     {
         Record(1, 15);

@@ -35,25 +35,7 @@ public sealed partial class CpuGraph
 
     private void UpdateTemperatureAxis()
     {
-        _focusTemperatureMetric = null;
-        var temperatureMask = 0;
-        if (ShowGrid && _process is null && TileMetric is null)
-        {
-            if (ChartType == ResourceChartType.Temperature)
-                temperatureMask = VisibleMetrics;
-            else if (ChartType == ResourceChartType.Focus)
-            {
-                var focus = FocusedResource();
-                foreach (var (metric, resource) in TemperatureSeries)
-                    if (resource == focus)
-                    {
-                        _focusTemperatureMetric = metric;
-                        temperatureMask = 1 << resource;
-                        break;
-                    }
-            }
-        }
-
+        var temperatureMask = TemperatureMask();
         var context = (_seconds, temperatureMask, ChartType);
         var target = temperatureMask == 0 ? null : VisibleTemperatureBounds(temperatureMask);
         if (target is not { } bounds)
@@ -86,6 +68,22 @@ public sealed partial class CpuGraph
         }
         _temperatureAxisContext = context;
         _temperatureAxisEnd = _end;
+    }
+
+    private int TemperatureMask()
+    {
+        _focusTemperatureMetric = null;
+        if (!ShowGrid || _process is not null || TileMetric is not null) return 0;
+        if (ChartType == ResourceChartType.Temperature) return VisibleMetrics;
+        if (ChartType != ResourceChartType.Focus) return 0;
+        var focus = FocusedResource();
+        foreach (var (metric, resource) in TemperatureSeries)
+        {
+            if (resource != focus) continue;
+            _focusTemperatureMetric = metric;
+            return 1 << resource;
+        }
+        return 0;
     }
 
     private (int Minimum, int Maximum)? VisibleTemperatureBounds(int temperatureMask)

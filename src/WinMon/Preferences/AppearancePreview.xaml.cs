@@ -63,6 +63,12 @@ public sealed partial class AppearancePreview : UserControl
         else
             Resources.Remove("TemperatureOverlayAccent");
 
+        UpdateGauges(style);
+        UpdateChart(palette, cpuFocus, unit, showChart, showGauges);
+    }
+
+    private void UpdateGauges(GaugeStyle style)
+    {
         foreach (var (readout, value) in new[]
                  {
                      (CpuReadout, 32.8), (MemoryReadout, 51.6), (DiskReadout, 42.0),
@@ -72,7 +78,10 @@ public sealed partial class AppearancePreview : UserControl
             readout.GaugeStyle = style;
             readout.ShowGauge(value, 68, 100);
         }
+    }
 
+    private void UpdateChart(string palette, bool cpuFocus, TemperatureUnit unit, bool showChart, bool showGauges)
+    {
         Chart.UseSeriesPatterns = palette == "Colorblind";
         Chart.VisibleMetrics = cpuFocus && showGauges ? 1 : palette == ChartPalettes.Custom ? 63 : 31;
         Chart.UseSparseTimeLabels = cpuFocus;
@@ -158,14 +167,29 @@ public sealed partial class AppearancePreview : UserControl
 
     private void ApplyNormalTheme(ThemeFinishes.Finish? finish, bool light, string palette, CustomChartPalette? custom)
     {
+        ApplySurfaceColors(finish, light);
+        ApplyPaletteColors(finish, light, palette, custom);
+    }
+
+    private void ApplySurfaceColors(ThemeFinishes.Finish? finish, bool light)
+    {
         Resources["PanelSurface"] = finish is { Brushed: true }
             ? ThemeFinishes.PanelBrush(finish)
             : Brush(finish?.Surface ?? (light ? "#F0F5FA" : "#15191E"), finish?.PanelOpacity ?? byte.MaxValue);
         Resources["PlotSurface"] = Brush(finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
+        ApplyTextColors(finish, light);
+    }
+
+    private void ApplyTextColors(ThemeFinishes.Finish? finish, bool light)
+    {
         Resources["Text"] = Brush(finish?.Text ?? (light ? "#20334A" : "#EDF2F6"));
         Resources["Muted"] = Brush(finish?.Muted ?? (light ? "#465D78" : "#B3BDC8"));
         Resources["Line"] = Brush(finish?.Line ?? (light ? "#CCD9E5" : "#35404B"));
         Resources["GaugeTrack"] = Brush(finish?.GaugeTrack ?? (light ? "#CCD9E5" : "#35404B"));
+    }
+
+    private void ApplyPaletteColors(ThemeFinishes.Finish? finish, bool light, string palette, CustomChartPalette? custom)
+    {
         var colors = ChartPalettes.ColorsForTheme(palette, light, finish, custom);
         var chartColors = ChartPalettes.ChartColorsForTheme(palette, light, finish, custom);
         for (var i = 0; i < AccentKeys.Length; i++)

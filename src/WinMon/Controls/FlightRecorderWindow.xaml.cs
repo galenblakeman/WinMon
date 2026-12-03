@@ -264,6 +264,12 @@ internal partial class FlightRecorderWindow : Window
         if (_selectedEvent?.LinkedProcess is { } linked && !contributors.Any(p => p.Identity == linked.Identity))
             contributorRows.Add(new ProcessContributor(linked, linked.Name, linked.ProcessId, "—", "—", "—", "—", "—"));
         Processes.ItemsSource = contributorRows;
+        UpdateLifecycleDetails(sample);
+        UpdateEventPresentation();
+    }
+
+    private void UpdateLifecycleDetails(MonitorSample sample)
+    {
         var changes = _changes is not null && _changes.TryGetValue(SampleKey.Of(sample), out var fullChanges)
             ? fullChanges : IncidentTimeline.Changes(_index > 0 ? _samples[_index - 1] : null, sample);
         Changes.Text = changes is { } observed
@@ -274,7 +280,6 @@ internal partial class FlightRecorderWindow : Window
                 sample.CompactedProcesses, sample.UnavailableProcesses);
         if (CaptureRules.IsDiskLatency(SelectedMetric))
             Changes.Text += Environment.NewLine + Strings.AutoCaptureIoDisclaimer;
-        UpdateEventPresentation();
     }
 
     private string HistoricalValue(CaptureMetric metric, MonitorSample sample)
@@ -401,6 +406,18 @@ internal partial class FlightRecorderWindow : Window
             TrendPrevious.IsEnabled = TrendNext.IsEnabled = OpenTrendDetail.IsEnabled = false;
             return;
         }
+        UpdateTrendSelectionText(bucket);
+        var index = Array.IndexOf(_trendBuckets, bucket);
+        TrendPrevious.IsEnabled = index > 0;
+        TrendNext.IsEnabled = index >= 0 && index < _trendBuckets.Length - 1;
+        var hasDetail = NearestDetailedSample(bucket) is not null;
+        var canLookUp = CaptureFolder is not null && KnownPeak(bucket) is not null;
+        OpenTrendDetail.Content = !hasDetail && canLookUp ? Strings.FlightRecorderTrendFindIncident : Strings.FlightRecorderOpenDetailed;
+        OpenTrendDetail.IsEnabled = !_findingTrendIncident && (hasDetail || canLookUp);
+    }
+
+    private void UpdateTrendSelectionText(ResourceTrendBucket bucket)
+    {
         var value = bucket.Values.TryGetValue(SelectedTrendMetric, out var known) ? known : null;
         TrendSelection.Text = value?.Average is { } average
             ? Strings.Format(Strings.FlightRecorderTrendSelected, TrendMinuteTime(bucket), TrendValue(average), value.ObservedSeconds) +
@@ -417,13 +434,6 @@ internal partial class FlightRecorderWindow : Window
                     TrendMinuteTime(bucket), upload?.Average is { } rate ? TableMetricText.IoRate(rate) : TrendBreakText(upload?.Break),
                     upload?.Average is not null ? upload.ObservedSeconds : 0) + TrendPeakText(upload);
         }
-        var index = Array.IndexOf(_trendBuckets, bucket);
-        TrendPrevious.IsEnabled = index > 0;
-        TrendNext.IsEnabled = index >= 0 && index < _trendBuckets.Length - 1;
-        var hasDetail = NearestDetailedSample(bucket) is not null;
-        var canLookUp = CaptureFolder is not null && KnownPeak(bucket) is not null;
-        OpenTrendDetail.Content = !hasDetail && canLookUp ? Strings.FlightRecorderTrendFindIncident : Strings.FlightRecorderOpenDetailed;
-        OpenTrendDetail.IsEnabled = !_findingTrendIncident && (hasDetail || canLookUp);
     }
 
     private string TrendPeakText(ResourceTrendValue? value) => value is { Average: not null, PeakUtcTicks: { } ticks }
@@ -452,8 +462,7 @@ internal partial class FlightRecorderWindow : Window
         try
         {
             var match = await Task.Run(() => FindTrendIncident(folder, peak.Metric, peak.Value));
-            if (_closed || _fileBusy || HistoryMode.SelectedIndex != 1 || _trendSelection != bucket ||
-                SelectedTrendMetric != metric || KnownPeak(bucket) != peak) return;
+            if (!CanApplyTrendIncident(bucket, metric, peak)) return;
             if (match is { } found) OpenRecording(found.Recording, found.Name);
             else missing = true;
         }
@@ -468,6 +477,11 @@ internal partial class FlightRecorderWindow : Window
         }
         if (missing) TrendSelection.Text += Environment.NewLine + Strings.FlightRecorderTrendIncidentMissing;
     }
+
+    private bool CanApplyTrendIncident(ResourceTrendBucket bucket, ResourceTrendMetric metric,
+        (ResourceTrendMetric Metric, ResourceTrendValue Value) peak) =>
+        !_closed && !_fileBusy && HistoryMode.SelectedIndex == 1 && _trendSelection == bucket &&
+        SelectedTrendMetric == metric && KnownPeak(bucket) == peak;
 
     private (ResourceTrendMetric Metric, ResourceTrendValue Value)? KnownPeak(ResourceTrendBucket bucket)
     {
@@ -602,21 +616,8 @@ internal partial class FlightRecorderWindow : Window
         var events = _eventReadPending ? IncidentEventResult.Unknown : _events;
         if (secondsBeforeAndAfter > 0 && Selection is { } selected)
         {
-            first = _index;
-            end = _index + 1;
-            while (first > 0 && WithinSaveRange(_samples[first - 1], selected, secondsBeforeAndAfter)) first--;
-            while (end < _samples.Length && WithinSaveRange(_samples[end], selected, secondsBeforeAndAfter)) end++;
-
-            // Event logs use wall time, even when the observations are ordered by the monotonic clock.
-            var samples = _samples.AsSpan(first, end - first);
-            var earliest = selected.Timestamp;
-            var latest = earliest;
-            foreach (var sample in samples)
-            {
-                if (sample.Timestamp < earliest) earliest = sample.Timestamp;
-                if (sample.Timestamp > latest) latest = sample.Timestamp;
-            }
-            events = events with { Events = events.Events.Where(item => item.Timestamp >= earliest && item.Timestamp <= latest).ToArray() };
+            (first, end) = RecordingRange(selected, secondsBeforeAndAfter);
+            events = EventsWithinRecordingRange(events, _samples.AsSpan(first, end - first), selected.Timestamp);
         }
 
         var observations = new IncidentObservation[end - first];
@@ -632,6 +633,29 @@ internal partial class FlightRecorderWindow : Window
         }
         return new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
             observations, SelectedMetric, _index - first) { WindowsEvents = events };
+    }
+
+    private (int First, int End) RecordingRange(MonitorSample selected, int seconds)
+    {
+        var first = _index;
+        var end = _index + 1;
+        while (first > 0 && WithinSaveRange(_samples[first - 1], selected, seconds)) first--;
+        while (end < _samples.Length && WithinSaveRange(_samples[end], selected, seconds)) end++;
+        return (first, end);
+    }
+
+    private static IncidentEventResult EventsWithinRecordingRange(IncidentEventResult events,
+        ReadOnlySpan<MonitorSample> samples, DateTimeOffset selected)
+    {
+        // Event logs use wall time, even when the observations are ordered by the monotonic clock.
+        var earliest = selected;
+        var latest = selected;
+        foreach (var sample in samples)
+        {
+            if (sample.Timestamp < earliest) earliest = sample.Timestamp;
+            if (sample.Timestamp > latest) latest = sample.Timestamp;
+        }
+        return events with { Events = events.Events.Where(item => item.Timestamp >= earliest && item.Timestamp <= latest).ToArray() };
     }
 
     private static bool WithinSaveRange(MonitorSample sample, MonitorSample selected, int seconds) =>
@@ -693,17 +717,23 @@ internal partial class FlightRecorderWindow : Window
 
     private async void OnOpen(object sender, RoutedEventArgs e) => await ChooseRecordingAsync();
 
-    internal async Task ChooseRecordingAsync()
+    internal async Task ChooseRecordingAsync(Func<OpenFileDialog, Window, bool?>? showPicker = null)
     {
         if (_fileBusy) return;
         try
         {
-            var dialog = new OpenFileDialog { Title = Strings.FlightRecorderOpen, Filter = Strings.FlightRecorderFilter };
-            if (CaptureFolder?.Invoke() is { } folder && Directory.Exists(folder)) dialog.InitialDirectory = folder;
-            if (dialog.ShowDialog(this) != true) return;
+            var dialog = CreateRecordingPicker();
+            if ((showPicker is null ? dialog.ShowDialog(this) : showPicker(dialog, this)) != true) return;
             await OpenRecordingAsync(dialog.FileName);
         }
         catch (Exception ex) { FileError(ex); }
+    }
+
+    private OpenFileDialog CreateRecordingPicker()
+    {
+        var dialog = new OpenFileDialog { Title = Strings.FlightRecorderOpen, Filter = Strings.FlightRecorderFilter };
+        if (CaptureFolder?.Invoke() is { } folder && Directory.Exists(folder)) dialog.InitialDirectory = folder;
+        return dialog;
     }
 
     internal async Task OpenRecordingAsync(string path)

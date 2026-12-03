@@ -61,6 +61,17 @@ public sealed partial class SettingsWindow
     private void RefreshFanChoices()
     {
         if (!SensorSetupBroker.Supported || CpuFanSelector.IsDropDownOpen || GpuFanSelector.IsDropDownOpen) return;
+        UpdateFanTarget();
+        var (fans, sensors) = _readFanChannels?.Invoke() ?? ([], []);
+        var boardChoices = BuildFanChoices(fans.OrderByDescending(fan => fan.IsCpu)
+            .Where(fan => fan.SensorId is not null)
+            .Select(fan => new FanChannelPreference(null, fan.SensorId!, fan.Name)), Strings.Motherboard);
+        var gpuChoices = FindGpuFanChoices(sensors);
+        ApplyFanChoices(boardChoices, gpuChoices);
+    }
+
+    private void UpdateFanTarget()
+    {
         var gpuChoice = GpuSelector.SelectedItem as GpuChoice;
         var activeDevice = _fanGpuAtOpen?.GpuId is { Length: > 0 } adapter
             ? WindowsGpuDevices.FindByAdapter(_fanGpuDevices, adapter)
@@ -70,16 +81,17 @@ public sealed partial class SettingsWindow
         _fanSettings.GpuLabel.Text = string.IsNullOrEmpty(gpuName)
             ? Strings.ExpandedGpuFan : $"{Strings.ExpandedGpuFan} — {gpuName}";
         _fanSettings.GpuLabel.ToolTip = _fanSettings.GpuLabel.Text;
-        var (fans, sensors) = _readFanChannels?.Invoke() ?? ([], []);
-        var boardChoices = BuildFanChoices(fans.OrderByDescending(fan => fan.IsCpu)
-            .Where(fan => fan.SensorId is not null)
-            .Select(fan => new FanChannelPreference(null, fan.SensorId!, fan.Name)), Strings.Motherboard);
-        var gpuChoices = sensors.Where(sensor => sensor.Kind == HardwareSensorKind.GpuFan && sensor.SensorId is not null)
+    }
+
+    private IEnumerable<FanChoice> FindGpuFanChoices(IReadOnlyList<HardwareSensorReading> sensors) =>
+        sensors.Where(sensor => sensor.Kind == HardwareSensorKind.GpuFan && sensor.SensorId is not null)
             .GroupBy(sensor => sensor.Target!, StringComparer.OrdinalIgnoreCase)
             .OrderBy(group => DeviceLabel(group.Key), StringComparer.CurrentCultureIgnoreCase)
             .SelectMany(group => BuildFanChoices(group.Select(sensor =>
                 new FanChannelPreference(group.Key, sensor.SensorId!, sensor.Name!)), DeviceLabel(group.Key)));
 
+    private void ApplyFanChoices(FanChoice[] boardChoices, IEnumerable<FanChoice> gpuChoices)
+    {
         _refreshingFanChoices = true;
         try
         {

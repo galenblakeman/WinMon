@@ -212,22 +212,7 @@ public partial class ProcessesView
     /// <summary>Rank and draw the frame. Returns the snapshot report while a retained historical sample is shown.</summary>
     internal SnapshotReport? Update(ProcessListFrame frame)
     {
-        if (frame.Selected is not null && !IsHistorical)
-        {
-            _liveSelection = Selection;
-            Selection = new ProcessSelection();
-        }
-        else if (frame.Selected is null && IsHistorical && _liveSelection is not null)
-        {
-            Selection = _liveSelection;
-            _liveSelection = null;
-            UpdateRetention();
-        }
-        if (frame.Selected is not null)
-            frame = frame with { Settings = frame.Settings with { TopCount = CaptureReportText.AppLimit, Grouped = true, PinnedOnly = false } };
-        if (_settings != frame.Settings) Load(frame.Settings, Pins.Snapshot());
-        GroupedChip.IsEnabled = IndividualChip.IsEnabled = PinnedOnlyCheckBox.IsEnabled = frame.Selected is null;
-        _frame = frame;
+        frame = ApplyFrameSettings(frame);
         var (topCount, processSort, grouped, appsOnly, _) = _settings = frame.Settings;
         var (samples, latest, visible, selected) = (frame.Samples, frame.Latest, frame.Visible, frame.Selected);
         var rowSamples = PrepareRowHistory(frame, samples, visible, selected, processSort, grouped);
@@ -257,14 +242,7 @@ public partial class ProcessesView
         var processData = ProcessGraphData.Build(rowSamples, MonitorPreferences.ShortRangeSeconds, displayed, grouped,
             processSort, _graphReuse);
         UpdatePinnedRows(pinned, processData, rowSamples, grouped);
-        ArrangeProcessRows(top, grouped);
-        for (var i = 0; i < _rows.Count; i++)
-        {
-            _rows[i].Visibility = i < top.Length ? Visibility.Visible : Visibility.Collapsed;
-            if (i < top.Length)
-                _rows[i].Update(top[i], rowSamples, MonitorPreferences.ShortRangeSeconds, frame.Wide,
-                    processData[pinned.Length + i], grouped);
-        }
+        UpdateRankedRows(top, rowSamples, processData, pinned.Length, frame.Wide, grouped);
 
         RefreshProcessActions(rowSamples, grouped, Inclusive);
         UpdateRemainderRow(rest, query, appsOnly, processSort, grouped, visible);
@@ -280,8 +258,49 @@ public partial class ProcessesView
         }
     }
 
+    private ProcessListFrame ApplyFrameSettings(ProcessListFrame frame)
+    {
+        if (frame.Selected is not null && !IsHistorical)
+        {
+            _liveSelection = Selection;
+            Selection = new ProcessSelection();
+        }
+        else if (frame.Selected is null && IsHistorical && _liveSelection is not null)
+        {
+            Selection = _liveSelection;
+            _liveSelection = null;
+            UpdateRetention();
+        }
+        if (frame.Selected is not null)
+            frame = frame with { Settings = frame.Settings with { TopCount = CaptureReportText.AppLimit, Grouped = true, PinnedOnly = false } };
+        if (_settings != frame.Settings) Load(frame.Settings, Pins.Snapshot());
+        GroupedChip.IsEnabled = IndividualChip.IsEnabled = PinnedOnlyCheckBox.IsEnabled = frame.Selected is null;
+        _frame = frame;
+        return frame;
+    }
+
     private IReadOnlyList<MonitorSample> PrepareRowHistory(ProcessListFrame frame, IReadOnlyList<MonitorSample> samples,
         MonitorSample? visible, MonitorSample? selected, ProcessSort processSort, bool grouped)
+    {
+        UpdateRowHistoryLabels(visible, selected, processSort, grouped);
+        var selectedIndex = -1;
+        if (selected is not null)
+            for (var i = 0; i < samples.Count; i++)
+                if (ReferenceEquals(samples[i], selected))
+                {
+                    selectedIndex = i;
+                    break;
+                }
+
+        // Views over the history snapshot rather than copies of it, which run to 3,600 samples.
+        var rowSamples = selected is null ? samples : new SampleList(samples, selectedIndex + 1);
+        if (selected is null && frame.LatestFull is not null && rowSamples.Count > 0 &&
+            ReferenceEquals(rowSamples[^1], frame.LatestCompacted))
+            rowSamples = new SampleList(samples, samples.Count, frame.LatestFull);
+        return rowSamples;
+    }
+
+    private void UpdateRowHistoryLabels(MonitorSample? visible, MonitorSample? selected, ProcessSort processSort, bool grouped)
     {
         var historyMetric = processSort switch
         {
@@ -300,21 +319,6 @@ public partial class ProcessesView
                     grouped ? Strings.IdleGroupMembersMayBeOmitted : "")
             : string.Empty;
         SelectionLabel.Visibility = selected is null ? Visibility.Collapsed : Visibility.Visible;
-        var selectedIndex = -1;
-        if (selected is not null)
-            for (var i = 0; i < samples.Count; i++)
-                if (ReferenceEquals(samples[i], selected))
-                {
-                    selectedIndex = i;
-                    break;
-                }
-
-        // Views over the history snapshot rather than copies of it, which run to 3,600 samples.
-        var rowSamples = selected is null ? samples : new SampleList(samples, selectedIndex + 1);
-        if (selected is null && frame.LatestFull is not null && rowSamples.Count > 0 &&
-            ReferenceEquals(rowSamples[^1], frame.LatestCompacted))
-            rowSamples = new SampleList(samples, samples.Count, frame.LatestFull);
-        return rowSamples;
     }
 
     private void UpdateRemainderRow(ProcessUsage[] rest, string query, bool appsOnly, ProcessSort processSort,
@@ -345,14 +349,7 @@ public partial class ProcessesView
                     ? Strings.NoAppsMatchCurrentView
                     : query.Length > 0
                         ? Strings.NoRankedProcessesMatchYourSearch
-                        : processSort switch
-                        {
-                            ProcessSort.Gpu => Strings.NoMeasurableGPUActivityAmongAccessibleProcessesInThisWindow,
-                            ProcessSort.Memory => Strings.NoMemoryReadingsAmongAccessibleProcesses,
-                            ProcessSort.Io => Strings.NoMeasurableIOAmongAccessibleProcessesInThisWindow,
-                            ProcessSort.Threads or ProcessSort.Handles => Strings.NoProcessCountReadings,
-                            _ => Strings.NoMeasurableActiveProcessesInThisWindow
-                        };
+                        : EmptySortMessage(processSort);
         if (pinnedOnly && displayed.Length == 0) EmptyLabel.Text = Strings.NoPinnedProcessesMatch;
         CoverageLabel.Text = visible is null
             ? ""
@@ -361,6 +358,15 @@ public partial class ProcessesView
             CoverageLabel.Text += (CoverageLabel.Text.Length > 0 ? " · " : "") + Strings.HistoryShortenedByMemoryLimit;
         CoverageLabel.ToolTip = CoverageLabel.Text + Strings.UnattributedCPUIsTotalCPUMinusAllMeasuredProcessesKernel;
     }
+
+    private static string EmptySortMessage(ProcessSort sort) => sort switch
+    {
+        ProcessSort.Gpu => Strings.NoMeasurableGPUActivityAmongAccessibleProcessesInThisWindow,
+        ProcessSort.Memory => Strings.NoMemoryReadingsAmongAccessibleProcesses,
+        ProcessSort.Io => Strings.NoMeasurableIOAmongAccessibleProcessesInThisWindow,
+        ProcessSort.Threads or ProcessSort.Handles => Strings.NoProcessCountReadings,
+        _ => Strings.NoMeasurableActiveProcessesInThisWindow
+    };
 
     private SnapshotReport CreateSnapshotReport(MonitorSample visible, ProcessUsage[] displayed, bool grouped,
         string sortText, ProcessSort processSort, string query, bool appsOnly, ProcessUsage[] rest, PinnedProcess[] pinned,
@@ -632,6 +638,18 @@ public partial class ProcessesView
     }
 
     // Keep each process on the row that last showed it so its automation peer and keyboard focus follow it.
+    private void UpdateRankedRows(ProcessUsage[] top, IReadOnlyList<MonitorSample> samples,
+        ProcessGraphData[] data, int pinnedCount, bool wide, bool grouped)
+    {
+        ArrangeProcessRows(top, grouped);
+        for (var i = 0; i < _rows.Count; i++)
+        {
+            _rows[i].Visibility = i < top.Length ? Visibility.Visible : Visibility.Collapsed;
+            if (i < top.Length)
+                _rows[i].Update(top[i], samples, MonitorPreferences.ShortRangeSeconds, wide, data[pinnedCount + i], grouped);
+        }
+    }
+
     private void ArrangeProcessRows(IReadOnlyList<ProcessUsage> top, bool grouped)
     {
         EnsureProcessRows(top.Count);
@@ -639,7 +657,11 @@ public partial class ProcessesView
         while (unchanged < top.Count && _rows[unchanged].Identity == ProcessRow.IdentityOf(top[unchanged], grouped))
             unchanged++;
         if (unchanged == top.Count) return;
+        ReconcileProcessRows(top, grouped);
+    }
 
+    private void ReconcileProcessRows(IReadOnlyList<ProcessUsage> top, bool grouped)
+    {
         var byIdentity = new Dictionary<(int, long, string?), ProcessRow>();
         foreach (var row in _rows)
             if (row.Identity is { } identity)
@@ -660,7 +682,11 @@ public partial class ProcessesView
                     arranged[i] = spare.Current;
         }
 
-        var order = arranged.Select(row => row!).ToArray();
+        ApplyProcessRowOrder(arranged.Select(row => row!).ToArray());
+    }
+
+    private void ApplyProcessRowOrder(ProcessRow[] order)
+    {
         if (order.SequenceEqual(_rows)) return;
         for (var i = 0; i < order.Length; i++)
             if (Panel.GetZIndex(order[i]) != i)
@@ -684,25 +710,26 @@ public partial class ProcessesView
                 historical, target.State == PinnedProcessState.Present && error is null,
                 error is not null ? Strings.Unavailable : ProcessRow.StateText(target.State),
                 samples.LastOrDefault() is { } observed ? SampleKey.Of(observed) : null);
+        UpdateActionBar(snapshot);
+        foreach (var row in _rows.Concat(_pinnedRows)) row.SetSelected(row.Represents(Selection.Contains));
+    }
+
+    private void UpdateActionBar(ProcessDetailsSnapshot? snapshot)
+    {
         ProcessActions.Update(snapshot,
             snapshot?.Available == true && CanEndProcess(snapshot.Process),
             snapshot?.Available == true && CanDumpProcess(snapshot.Process),
             snapshot is not null && CanNavigate?.Invoke("connections", snapshot) == true,
             snapshot is not null && CanNavigate?.Invoke("usage", snapshot) == true);
         ProcessActionDrawer.Summarize(ProcessActions.Title, ProcessActions.Detail, snapshot is not null);
-        foreach (var row in _rows.Concat(_pinnedRows)) row.SetSelected(row.Represents(Selection.Contains));
     }
 
     private void OnProcessAction(string action, ProcessDetailsSnapshot snapshot)
     {
         if (_closing) return;
-        var process = snapshot.Process;
         switch (action)
         {
-            case "properties":
-                new ProcessPropertiesWindow(snapshot, Copy) { Owner = Window.GetWindow(this) }.ShowDialog(); break;
-            case "copy": CopyDetailsAsync(snapshot); break;
-            case "location": OpenProcessLocation(process); break;
+            case "properties" or "copy" or "location": InspectProcessAction(action, snapshot); break;
             case "end" or "dump":
                 OnDestructiveProcessAction(action, snapshot);
                 break;
@@ -710,6 +737,17 @@ public partial class ProcessesView
             case "suspend" or "resume" or "affinity" or "efficiency":
                 OnProcessControlAction(action, snapshot);
                 break;
+        }
+    }
+
+    private void InspectProcessAction(string action, ProcessDetailsSnapshot snapshot)
+    {
+        switch (action)
+        {
+            case "properties":
+                new ProcessPropertiesWindow(snapshot, Copy) { Owner = Window.GetWindow(this) }.ShowDialog(); break;
+            case "copy": CopyDetailsAsync(snapshot); break;
+            case "location": OpenProcessLocation(snapshot.Process); break;
         }
     }
 

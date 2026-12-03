@@ -86,10 +86,8 @@ internal sealed class UpdateClient : IDisposable
         var json = await ReadBoundedAsync(response, 1024 * 1024, timeout.Token).ConfigureAwait(false);
         using var document = JsonDocument.Parse(json);
         var release = document.RootElement;
-        if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean()) return null;
-        var tag = release.GetProperty("tag_name").GetString() ?? "";
-        var version = tag.StartsWith('v') ? tag[1..] : tag;
-        if (UpdateManifest.ParseVersion(version) <= UpdateManifest.ParseVersion(currentVersion)) return null;
+        var version = NewerStableVersion(release, currentVersion);
+        if (version is null) return null;
         var names = release.GetProperty("assets").EnumerateArray().Select(a => a.GetProperty("name").GetString())
             .ToHashSet(StringComparer.Ordinal);
         if (!names.Contains(DesktopManifestName) || !names.Contains(DesktopSignatureName))
@@ -109,6 +107,14 @@ internal sealed class UpdateClient : IDisposable
             manifest, bytes, signature);
         _etag = response.Headers.ETag?.ToString();
         return _cached;
+    }
+
+    private static string? NewerStableVersion(JsonElement release, string currentVersion)
+    {
+        if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean()) return null;
+        var tag = release.GetProperty("tag_name").GetString() ?? "";
+        var version = tag.StartsWith('v') ? tag[1..] : tag;
+        return UpdateManifest.ParseVersion(version) > UpdateManifest.ParseVersion(currentVersion) ? version : null;
     }
 
     internal async Task<PreparedUpdate> DownloadAsync(UpdateOffer offer, IProgress<int>? progress,

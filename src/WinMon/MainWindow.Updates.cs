@@ -29,10 +29,15 @@ public partial class MainWindow
     private void InitializeUpdates()
     {
         if (_diagnosticMode || !UpdatePolicy.GitHubUpdatesEnabled) return;
+        StartUpdates();
+    }
+
+    internal void StartUpdates(Func<string?>? consumeNotice = null, Func<CancellationToken, Task>? monitor = null)
+    {
         _updateClient = new UpdateClient();
-        var notice = UpdateRuntime.ConsumeNotice();
+        var notice = consumeNotice is null ? UpdateRuntime.ConsumeNotice() : consumeNotice();
         if (!string.IsNullOrWhiteSpace(notice)) ShowUpdateStatus(notice, true);
-        _updateCheckTask = MonitorUpdatesAsync(_updateLifetime.Token);
+        _updateCheckTask = monitor is null ? MonitorUpdatesAsync(_updateLifetime.Token) : monitor(_updateLifetime.Token);
     }
 
     private async Task MonitorUpdatesAsync(CancellationToken cancellationToken)
@@ -75,21 +80,7 @@ public partial class MainWindow
             var offer = await _updateClient.CheckAsync(AppInfo.Version, cancellationToken);
             _lastUpdateCheck = DateTimeOffset.Now;
             if (IsClosing) return;
-            var changedOffer = offer?.Version != _updateOffer?.Version;
-            _updateOffer = offer;
-            _updateCheckStatusKey = offer is null ? nameof(Strings.UpToDate) : nameof(Strings.UpdateAvailable);
-            if (changedOffer) _updateDismissed = false;
-            if (offer is null)
-            {
-                if (requestedByUser) ShowUpdateStatus(Strings.UpToDate, true);
-                // Hide a withdrawn offer, but not a capture notice sharing the footer.
-                else if (changedOffer && UpdateNowButton.Visibility == Visibility.Visible)
-                    UpdateFooter.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            if (_updateDismissed) return;
-            ShowUpdateOffer(offer);
+            ApplyCheckedOffer(offer, requestedByUser);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -106,6 +97,24 @@ public partial class MainWindow
             _updateChecksPending--;
             UpdateCheckChanged?.Invoke();
         }
+    }
+
+    private void ApplyCheckedOffer(UpdateOffer? offer, bool requestedByUser)
+    {
+        var changedOffer = offer?.Version != _updateOffer?.Version;
+        _updateOffer = offer;
+        _updateCheckStatusKey = offer is null ? nameof(Strings.UpToDate) : nameof(Strings.UpdateAvailable);
+        if (changedOffer) _updateDismissed = false;
+        if (offer is null)
+        {
+            if (requestedByUser) ShowUpdateStatus(Strings.UpToDate, true);
+            // Hide a withdrawn offer, but not a capture notice sharing the footer.
+            else if (changedOffer && UpdateNowButton.Visibility == Visibility.Visible)
+                UpdateFooter.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (!_updateDismissed) ShowUpdateOffer(offer);
     }
 
     internal void ShowUpdateStatus(string text, bool dismissible)
@@ -345,22 +354,30 @@ public partial class MainWindow
         _ = ShowCompletedUpdateNoticeAsync();
     }
 
-    private async Task ShowCompletedUpdateNoticeAsync()
+    private Task ShowCompletedUpdateNoticeAsync() =>
+        IsClosing ? Task.CompletedTask : PollCompletedUpdateNoticeAsync(null, null, null);
+
+    internal async Task PollCompletedUpdateNoticeAsync(Func<string?>? consumeNotice,
+        Func<CancellationToken, Task>? waitForNotice, Func<string, CancellationToken, Task>? hideNotice)
     {
         try
         {
             // The helper persists success just after receiving the first-sample readiness signal.
             for (var attempt = 0; attempt < (UpdateRuntime.IsExpectedRestart ? 20 : 1) && !IsClosing; attempt++)
             {
-                var notice = UpdateRuntime.ConsumeNotice();
+                var notice = consumeNotice is null ? UpdateRuntime.ConsumeNotice() : consumeNotice();
                 if (string.IsNullOrWhiteSpace(notice))
                 {
-                    await Task.Delay(250, _updateLifetime.Token);
+                    await (waitForNotice is null
+                        ? Task.Delay(250, _updateLifetime.Token)
+                        : waitForNotice(_updateLifetime.Token));
                     continue;
                 }
 
                 ShowUpdateStatus(notice, true);
-                await HideTransientNoticeAsync(notice, _updateLifetime.Token);
+                await (hideNotice is null
+                    ? HideTransientNoticeAsync(notice, _updateLifetime.Token)
+                    : hideNotice(notice, _updateLifetime.Token));
                 return;
             }
         }

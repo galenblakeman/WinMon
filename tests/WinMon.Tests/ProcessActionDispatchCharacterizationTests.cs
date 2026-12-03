@@ -226,6 +226,36 @@ public sealed class ProcessActionDispatchCharacterizationTests
         Assert.That(copied[0], Does.Contain(Process.Name));
     }
 
+    [Test]
+    public void CopyKeepsCapturedDetailsWhenLiveInspectionIsUnavailable()
+    {
+        var snapshot = Snapshot();
+        var expected = snapshot with
+        {
+            Inspection = new ProcessInspection(false, null, null, new ProcessSignature(ProcessSignatureStatus.Unavailable, null))
+        };
+        var copied = new List<string>();
+        _view.CopyRequested += copied.Add;
+        var frame = new DispatcherFrame();
+        var deadline = Stopwatch.StartNew();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(10) };
+        timer.Tick += (_, _) => frame.Continue = copied.Count == 0 && deadline.Elapsed < TimeSpan.FromSeconds(5);
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        try
+        {
+            Command("copy", snapshot)();
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+        }
+        finally
+        {
+            timer.Stop();
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
+        Assert.That(copied, Is.EqualTo(new[] { expected.Format() }));
+    }
+
     [TestCase("connections")]
     [TestCase("usage")]
     public void NavigationSubscriberExceptionsKeepTheirIdentityAndDoNotPoisonTheNextRequest(string action)

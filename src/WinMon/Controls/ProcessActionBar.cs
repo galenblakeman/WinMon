@@ -153,12 +153,22 @@ public sealed class ProcessActionBar : Border
         _canShowUsage = canShowUsage;
         var process = snapshot?.Process;
         UpdateIdentity(snapshot, process);
-        _status.Text = snapshot is null ? Strings.MissingReading :
+        _status.Text = StatusText(snapshot, process);
+        UpdateButtons(snapshot, canEnd);
+        UpdateIcon(process);
+        ArrangeButtons();
+    }
+
+    private string StatusText(ProcessDetailsSnapshot? snapshot, ProcessUsage? process) =>
+        snapshot is null ? Strings.MissingReading :
             !snapshot.Grouped && !snapshot.Historical && _suspendedByWinMon?.Invoke(process!) == true &&
             _observedSuspensionIdentity == (process!.ProcessId, process.CreationTicks) &&
             _observedSuspension == true ? Strings.ProcessSuspendedByWinMon :
             snapshot.State.Length > 0 ? snapshot.State :
             snapshot.Historical ? Strings.ProcessHistoricalView : Strings.LiveMode;
+
+    private void UpdateButtons(ProcessDetailsSnapshot? snapshot, bool canEnd)
+    {
         _properties.Content = Strings.Properties;
         _copy.Content = Strings.CopyDetails;
         _more.Content = Strings.MoreActions + " ▾";
@@ -169,6 +179,10 @@ public sealed class ProcessActionBar : Border
             : new SolidColorBrush(Color.FromRgb(150, 78, 78));
         _properties.IsEnabled = _copy.IsEnabled = _more.IsEnabled = snapshot is not null;
         _end.IsEnabled = snapshot is { Available: true, Historical: false } && canEnd;
+    }
+
+    private void UpdateIcon(ProcessUsage? process)
+    {
         var identity = process is null ? ((int, long)?)null : (process.ProcessId, process.CreationTicks);
         if (_iconIdentity != identity)
         {
@@ -176,8 +190,6 @@ public sealed class ProcessActionBar : Border
             _icon.Source = ProcessIconProvider.Fallback;
             if (process is not null) _ = LoadIconAsync(process, identity);
         }
-
-        ArrangeButtons();
     }
 
     private async Task LoadIconAsync(ProcessUsage process, (int, long)? identity)
@@ -216,68 +228,85 @@ public sealed class ProcessActionBar : Border
         var menu = new ContextMenu();
         menu.SetResourceReference(BackgroundProperty, "Raised");
         menu.SetResourceReference(Control.ForegroundProperty, "Text");
-        foreach (var (label, action, enabled, icon) in new[]
-                 {
-                     (Strings.OpenFileLocation, "location", snapshot.Process.ImagePath.Length > 0, ButtonIcon.Folder),
-                     (Strings.CreateDumpFile + "…", "dump",
-                         snapshot is { Available: true, Historical: false } && _canDump, ButtonIcon.Save)
-                 })
-        {
-            var item = ProcessRow.ActionItem(label, icon);
-            item.IsEnabled = enabled;
-            if (action == "dump") item.ToolTip = Strings.ProcessDumpUnavailable;
-            item.Click += (_, _) => ActionRequested?.Invoke(action, snapshot);
-            menu.Items.Add(item);
-        }
-
-        menu.Items.Add(new Separator());
-        foreach (var (label, action, enabled) in new[]
-                 {
-                     (Strings.ShowInConnections, "connections", _canShowConnections),
-                     (Strings.ShowInUsage, "usage", _canShowUsage)
-                 })
-        {
-            var item = ProcessRow.ActionItem(label, ButtonIcon.Process);
-            item.IsEnabled = enabled;
-            item.Click += (_, _) => ActionRequested?.Invoke(action, snapshot);
-            menu.Items.Add(item);
-        }
+        AddInfoAndNavigation(menu);
         if (_canSetPriority is null || _readPriority is null || _setPriority is null) return menu;
         menu.Items.Add(new Separator());
         menu.Items.Add(ProcessPriorityMenu.Create(snapshot.Process,
             snapshot is { Available: true, Historical: false } && _canSetPriority(snapshot.Process),
             _readPriority, _setPriority));
 
-        if (_canControl is not null && _suspendedByWinMon is not null)
+        if (_canControl is not null && _suspendedByWinMon is not null) AddControlItems(menu);
+
+        return menu;
+
+        void AddInfoAndNavigation(ContextMenu items)
         {
-            menu.Items.Add(new Separator());
-            var enabled = snapshot is { Available: true, Historical: false, Grouped: false } && _canControl(snapshot.Process);
-            var owned = _suspendedByWinMon(snapshot.Process);
+            foreach (var (label, action, enabled, icon) in new[]
+                     {
+                         (Strings.OpenFileLocation, "location", snapshot.Process.ImagePath.Length > 0, ButtonIcon.Folder),
+                         (Strings.CreateDumpFile + "…", "dump",
+                             snapshot is { Available: true, Historical: false } && _canDump, ButtonIcon.Save)
+                     })
+            {
+                var item = ProcessRow.ActionItem(label, icon);
+                item.IsEnabled = enabled;
+                if (action == "dump") item.ToolTip = Strings.ProcessDumpUnavailable;
+                item.Click += (_, _) => ActionRequested?.Invoke(action, snapshot);
+                items.Items.Add(item);
+            }
+
+            items.Items.Add(new Separator());
+            foreach (var (label, action, enabled) in new[]
+                     {
+                         (Strings.ShowInConnections, "connections", _canShowConnections),
+                         (Strings.ShowInUsage, "usage", _canShowUsage)
+                     })
+            {
+                var item = ProcessRow.ActionItem(label, ButtonIcon.Process);
+                item.IsEnabled = enabled;
+                item.Click += (_, _) => ActionRequested?.Invoke(action, snapshot);
+                items.Items.Add(item);
+            }
+        }
+
+        void AddControlItems(ContextMenu items)
+        {
+            items.Items.Add(new Separator());
+            var enabled = snapshot is { Available: true, Historical: false, Grouped: false } && _canControl!(snapshot.Process);
+            var owned = _suspendedByWinMon!(snapshot.Process);
             var observed = enabled ? _isSuspended?.Invoke(snapshot.Process) : null;
             ObserveSuspension(snapshot.Process, observed);
-            var suspend = ProcessRow.ActionItem(owned ? Strings.ResumeProcess : Strings.SuspendProcess,
-                ButtonIcon.Cancel);
-            suspend.IsEnabled = enabled && (owned || observed != true) && (owned || _canSuspend?.Invoke(snapshot.Process) == true);
-            suspend.ToolTip = observed == true && !owned ? Strings.ProcessStillSuspended : Strings.SuspendProcessUnavailable;
-            suspend.Click += (_, _) => ActionRequested?.Invoke(owned ? "resume" : "suspend", snapshot);
-            menu.Items.Add(suspend);
+            AddSuspensionItem(items, enabled, observed);
             var affinity = ProcessRow.ActionItem(Strings.SetAffinity, ButtonIcon.Process);
             affinity.IsEnabled = enabled;
             affinity.Click += (_, _) => ActionRequested?.Invoke("affinity", snapshot);
-            menu.Items.Add(affinity);
-            var efficiency = ProcessRow.ActionItem(Strings.EfficiencyMode, ButtonIcon.Peak);
-            efficiency.IsCheckable = true;
-            efficiency.IsEnabled = enabled;
-            var efficiencyState = enabled ? _readEfficiency?.Invoke(snapshot.Process) ?? EfficiencyModeState.Unavailable :
-                EfficiencyModeState.Unavailable;
-            efficiency.IsChecked = efficiencyState == EfficiencyModeState.On;
-            efficiency.ToolTip = efficiencyState is EfficiencyModeState.Mixed or EfficiencyModeState.Unavailable
-                ? Strings.EfficiencyModeMixed : Strings.EfficiencyModeWindows10Note;
-            efficiency.Click += (_, _) => ActionRequested?.Invoke("efficiency", snapshot);
-            menu.Items.Add(efficiency);
-        }
+            items.Items.Add(affinity);
+            AddEfficiencyItem(items, enabled);
 
-        return menu;
+            void AddSuspensionItem(ContextMenu controlMenu, bool eligible, bool? suspension)
+            {
+                var suspend = ProcessRow.ActionItem(owned ? Strings.ResumeProcess : Strings.SuspendProcess,
+                    ButtonIcon.Cancel);
+                suspend.IsEnabled = eligible && (owned || suspension != true) && (owned || _canSuspend?.Invoke(snapshot.Process) == true);
+                suspend.ToolTip = suspension == true && !owned ? Strings.ProcessStillSuspended : Strings.SuspendProcessUnavailable;
+                suspend.Click += (_, _) => ActionRequested?.Invoke(owned ? "resume" : "suspend", snapshot);
+                controlMenu.Items.Add(suspend);
+            }
+
+            void AddEfficiencyItem(ContextMenu controlMenu, bool eligible)
+            {
+                var efficiency = ProcessRow.ActionItem(Strings.EfficiencyMode, ButtonIcon.Peak);
+                efficiency.IsCheckable = true;
+                efficiency.IsEnabled = eligible;
+                var efficiencyState = eligible ? _readEfficiency?.Invoke(snapshot.Process) ?? EfficiencyModeState.Unavailable :
+                    EfficiencyModeState.Unavailable;
+                efficiency.IsChecked = efficiencyState == EfficiencyModeState.On;
+                efficiency.ToolTip = efficiencyState is EfficiencyModeState.Mixed or EfficiencyModeState.Unavailable
+                    ? Strings.EfficiencyModeMixed : Strings.EfficiencyModeWindows10Note;
+                efficiency.Click += (_, _) => ActionRequested?.Invoke("efficiency", snapshot);
+                controlMenu.Items.Add(efficiency);
+            }
+        }
     }
 
     internal void ObserveSuspension(ProcessUsage process, bool? observed)

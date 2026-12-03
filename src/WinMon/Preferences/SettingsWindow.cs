@@ -241,9 +241,8 @@ public sealed partial class SettingsWindow : Window
         Func<PerformanceRecordingStatus>? getPerformanceRecordingStatus = null)
     {
         ArgumentNullException.ThrowIfNull(preferences);
-        _loadDrives = loadDrives ?? DiscoverDrives;
-        _loadGpuDevices = loadGpuDevices ?? WindowsGpuDevices.Discover;
-        _loadNetworkInterfaces = loadNetworkInterfaces ?? DiscoverNetworkInterfaces;
+        (_loadDrives, _loadGpuDevices, _loadNetworkInterfaces) =
+            HardwareDiscovery(loadDrives, loadGpuDevices, loadNetworkInterfaces);
         _currentNetworkName = preferences.NetworkInterfaceId is null ? currentNetworkName : null;
         _startupAvailability = startupAvailability ?? StartupRegistration.Availability;
         _getPerformanceRecordingStatus = getPerformanceRecordingStatus;
@@ -256,28 +255,12 @@ public sealed partial class SettingsWindow : Window
         _cpuTemperatureMonitoringEnabledAtOpen = preferences.CpuTemperatureMonitoringEnabled;
         _changeCpuTemperatureMonitoring = changeCpuTemperatureMonitoring;
         _removeCpuTemperatureService = removeCpuTemperatureService;
-        _cpuTemperatureMonitoringState = SensorSetupBroker.Supported ? cpuTemperatureMonitoringState : SensorMonitoringState.StoreUnavailable;
-        _networkMonitoringState = NetworkSetupBroker.Supported
-            ? networkMonitoringState
-            : NetworkMonitoringState.StoreUnavailable;
+        (_cpuTemperatureMonitoringState, _networkMonitoringState) = AvailableMonitoringStates(
+            cpuTemperatureMonitoringState, networkMonitoringState);
         _isShortcutAvailable = isShortcutAvailable ?? (_ => true);
         _shortcut = preferences.ShowGesture;
-        var performanceStatus = getPerformanceRecordingStatus?.Invoke();
-        _performanceRecordingEnabledAtOpen = performanceStatus?.State is PerformanceRecordingState.Starting or
-            PerformanceRecordingState.Recording;
-        _performanceRecordingCheckBox = new CheckBox { Content = Strings.RecordPerformanceLog, IsChecked = _performanceRecordingEnabledAtOpen };
-        AutomationProperties.SetName(_performanceRecordingCheckBox, Strings.RecordPerformanceLog);
-        _performanceRecordingStatus.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
-        _openPerformanceLogsButton = new Button { Content = Strings.OpenPerformanceLogsFolder, MinWidth = 120 };
-        ButtonIcon.SetData(_openPerformanceLogsButton, ButtonIcon.Folder);
-        _openPerformanceLogsButton.SetResourceReference(BackgroundProperty, "Raised");
-        _openPerformanceLogsButton.SetResourceReference(ForegroundProperty, "Text");
-        _openPerformanceLogsButton.Click += (_, _) => OpenPerformanceLogsRequested?.Invoke();
-        if (getPerformanceRecordingStatus is not null)
-        {
-            _performanceRecordingStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            _performanceRecordingStatusTimer.Tick += (_, _) => RefreshPerformanceRecordingStatus();
-        }
+        (_performanceRecordingEnabledAtOpen, _performanceRecordingCheckBox, _openPerformanceLogsButton,
+            _performanceRecordingStatusTimer) = CreatePerformanceRecordingControls(getPerformanceRecordingStatus);
         RefreshPerformanceRecordingStatus();
         WindowTheme.Attach(this);
         _navigation.SetResourceReference(StyleProperty, "SettingsNavigation");
@@ -481,6 +464,43 @@ public sealed partial class SettingsWindow : Window
         PrimaryDriveSelector.SelectionChanged += (_, _) => FollowDrives();
         SecondaryDriveSelector.SelectionChanged += (_, _) => FollowDrives();
 
+        BuildSettingsLayout(checkForUpdates, lastUpdateCheck);
+    }
+
+    private static (Func<DriveChoice[]> Drives, Func<WindowsGpuDevice[]> Gpus, Func<NetworkChoice[]> Network) HardwareDiscovery(
+        Func<DriveChoice[]>? drives, Func<WindowsGpuDevice[]>? gpus, Func<NetworkChoice[]>? network) =>
+        (drives ?? DiscoverDrives, gpus ?? WindowsGpuDevices.Discover, network ?? DiscoverNetworkInterfaces);
+
+    private static (SensorMonitoringState Sensors, NetworkMonitoringState Network) AvailableMonitoringStates(
+        SensorMonitoringState sensors, NetworkMonitoringState network) =>
+        (SensorSetupBroker.Supported ? sensors : SensorMonitoringState.StoreUnavailable,
+         NetworkSetupBroker.Supported ? network : NetworkMonitoringState.StoreUnavailable);
+
+    private (bool Recording, CheckBox CheckBox, Button OpenFolder, DispatcherTimer? Timer) CreatePerformanceRecordingControls(
+        Func<PerformanceRecordingStatus>? getPerformanceRecordingStatus)
+    {
+        var performanceStatus = getPerformanceRecordingStatus?.Invoke();
+        var recording = performanceStatus?.State is PerformanceRecordingState.Starting or
+            PerformanceRecordingState.Recording;
+        var checkBox = new CheckBox { Content = Strings.RecordPerformanceLog, IsChecked = recording };
+        AutomationProperties.SetName(checkBox, Strings.RecordPerformanceLog);
+        _performanceRecordingStatus.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+        var openFolder = new Button { Content = Strings.OpenPerformanceLogsFolder, MinWidth = 120 };
+        ButtonIcon.SetData(openFolder, ButtonIcon.Folder);
+        openFolder.SetResourceReference(BackgroundProperty, "Raised");
+        openFolder.SetResourceReference(ForegroundProperty, "Text");
+        openFolder.Click += (_, _) => OpenPerformanceLogsRequested?.Invoke();
+        DispatcherTimer? timer = null;
+        if (getPerformanceRecordingStatus is not null)
+        {
+            timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            timer.Tick += (_, _) => RefreshPerformanceRecordingStatus();
+        }
+        return (recording, checkBox, openFolder, timer);
+    }
+
+    private void BuildSettingsLayout(Func<Task<string>>? checkForUpdates, DateTimeOffset? lastUpdateCheck)
+    {
         _pages.Add((SettingsSection.General, Strings.SettingsGeneral, ButtonIcon.Settings, CreateGeneralPage()));
         _pages.Add((SettingsSection.Appearance, Strings.Appearance, AppearanceIcon, CreateAppearancePage()));
         _pages.Add((SettingsSection.Devices, Strings.SettingsDevices, DevicesIcon, CreateDevicesPage()));
@@ -1479,20 +1499,33 @@ public sealed partial class SettingsWindow : Window
         _serviceSaveCancelled = false;
         var processNetworkMonitoringEnabled = _processNetworkMonitoringCheckBox.IsChecked == true;
         var cpuTemperatureMonitoringEnabled = _cpuTemperatureMonitoringCheckBox.IsChecked == true;
+        if (!await ApplyServiceChangesAsync(processNetworkMonitoringEnabled, cpuTemperatureMonitoringEnabled)) return;
+
+        Result = ApplySettings(_initialPreferences,
+            ReadSettings(primary, secondary, autoCapture, processNetworkMonitoringEnabled, cpuTemperatureMonitoringEnabled),
+            ResetChartPreferencesRequested);
+        DialogResult = true;
+    }
+
+    private async Task<bool> ApplyServiceChangesAsync(bool processNetworkMonitoringEnabled, bool cpuTemperatureMonitoringEnabled)
+    {
         var networkApplied = processNetworkMonitoringEnabled == _networkMonitoringEnabledAtOpen ||
             await ChangeNetworkMonitoringAsync(processNetworkMonitoringEnabled);
-        if (_serviceSaveCancelled) return;
+        if (_serviceSaveCancelled) return false;
         var sensorsApplied = cpuTemperatureMonitoringEnabled == _cpuTemperatureMonitoringEnabledAtOpen ||
             await ChangeCpuTemperatureMonitoringAsync(cpuTemperatureMonitoringEnabled);
-        if (_serviceSaveCancelled || !sensorsApplied) return;
-        if (!networkApplied)
-        {
-            ShowSection(SettingsSection.ProcessTraffic);
-            _processNetworkMonitoringCheckBox.Focus();
-            return;
-        }
+        if (_serviceSaveCancelled || !sensorsApplied) return false;
+        if (networkApplied) return true;
 
-        Result = ApplySettings(_initialPreferences, new MonitorPreferences
+        ShowSection(SettingsSection.ProcessTraffic);
+        _processNetworkMonitoringCheckBox.Focus();
+        return false;
+    }
+
+    private MonitorPreferences ReadSettings(string primary, string? secondary, AutoCapturePreferences autoCapture,
+        bool processNetworkMonitoringEnabled, bool cpuTemperatureMonitoringEnabled)
+    {
+        return new MonitorPreferences
         {
             PrimaryDrive = primary,
             SecondaryDrive = secondary,
@@ -1509,19 +1542,8 @@ public sealed partial class SettingsWindow : Window
             TemperatureUnit = _temperatureUnitSelector.SelectedValue is TemperatureUnit unit
                 ? unit
                 : TemperatureUnit.Celsius,
-            GaugePeakWindowSeconds = (_gaugePeakWindowSelector.SelectedItem as string) switch
-            {
-                var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 1) => 60,
-                var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 5) => 300,
-                var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 10) => 600,
-                _ => MonitorPreferences.ShortRangeSeconds
-            },
-            RetentionSeconds = (_retentionSelector.SelectedItem as string) switch
-            {
-                var label when label == Strings.Value30Minutes => 1800,
-                var label when label == Strings.Value60Minutes => 3600,
-                _ => 600
-            },
+            GaugePeakWindowSeconds = SelectedGaugePeakWindow(),
+            RetentionSeconds = SelectedRetention(),
             KeepHistoryAcrossRestarts = _keepHistoryCheckBox.IsChecked == true,
             KeepResourceTrends = _keepResourceTrendsCheckBox.IsChecked == true,
             ProcessNetworkMonitoringEnabled = processNetworkMonitoringEnabled,
@@ -1531,9 +1553,23 @@ public sealed partial class SettingsWindow : Window
             AutomaticallyCheckForUpdates = _automaticUpdateCheckBox.IsChecked == true,
             ShowShortcut = _shortcut?.ToString() ?? HotkeyGesture.NoneText,
             AutoCapture = autoCapture
-        }, ResetChartPreferencesRequested);
-        DialogResult = true;
+        };
     }
+
+    private int SelectedGaugePeakWindow() => (_gaugePeakWindowSelector.SelectedItem as string) switch
+    {
+        var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 1) => 60,
+        var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 5) => 300,
+        var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 10) => 600,
+        _ => MonitorPreferences.ShortRangeSeconds
+    };
+
+    private int SelectedRetention() => (_retentionSelector.SelectedItem as string) switch
+    {
+        var label when label == Strings.Value30Minutes => 1800,
+        var label when label == Strings.Value60Minutes => 3600,
+        _ => 600
+    };
 
     private async void ClearResourceTrendsButton_Click(object sender, RoutedEventArgs e)
     {

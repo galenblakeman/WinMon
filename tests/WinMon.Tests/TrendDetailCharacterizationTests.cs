@@ -1,10 +1,12 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Monitoring;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
@@ -70,8 +72,9 @@ public sealed class TrendDetailCharacterizationTests
         finally { window.Close(); }
     }
 
-    [Test]
-    public void ClickingTheReceivePeakOpensItEvenWhenTheSendPeakIsHigher()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void NetworkDetailUsesTheHigherSendPeakUnlessTheReceivePeakWasClicked(bool clickReceivePeak)
     {
         var receive = Sample(5, ResourceTrendMetric.Receive, 150);
         var send = Sample(30, ResourceTrendMetric.Receive, 10);
@@ -87,15 +90,23 @@ public sealed class TrendDetailCharacterizationTests
             window.UpdateTrends(new(3, Start.AddMinutes(1), [bucket]));
             window.HistoryMode.SelectedIndex = 1;
             window.TrendMetric.SelectedIndex = Array.IndexOf(Metrics, ResourceTrendMetric.Receive);
-            var graph = window.TrendGraph;
-            graph.SetData([bucket], ResourceTrendMetric.Receive, Start, Start.AddMinutes(1), null);
-            graph.Measure(new Size(400, 200));
-            graph.Arrange(new Rect(0, 0, 400, 200));
+            if (clickReceivePeak)
+            {
+                var graph = window.TrendGraph;
+                graph.SetData([bucket], ResourceTrendMetric.Receive, Start, Start.AddMinutes(1), null);
+                graph.Measure(new Size(400, 200));
+                graph.Arrange(new Rect(0, 0, 400, 200));
+                graph.SelectAt(new Point(35, 93));
+            }
+            else
+            {
+                window.SelectTrendMinuteForFixture(Start);
+            }
 
-            graph.SelectAt(new Point(35, 93));
+            Assert.That(window.OpenTrendDetail.IsEnabled, Is.True);
             Open(window);
 
-            Assert.That(window.Selection, Is.SameAs(receive));
+            Assert.That(window.Selection, Is.SameAs(clickReceivePeak ? receive : send));
         }
         finally { window.Close(); }
     }
@@ -130,6 +141,71 @@ public sealed class TrendDetailCharacterizationTests
             });
         }
         finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void TrendDetailUsesSavedIncidentsWhenThePeakIsOutsideRetainedHistory(bool saveIncident)
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMon.TrendDetail.");
+        var peak = Sample(5, ResourceTrendMetric.Cpu, 98);
+        var previousContext = SynchronizationContext.Current;
+        FlightRecorderWindow? window = null;
+        try
+        {
+            if (saveIncident)
+            {
+                var id = Guid.NewGuid();
+                var report = CaptureReports.Write(folder.FullName, peak.Timestamp, CaptureMetric.Cpu,
+                    CaptureReports.FirstLine(id) + Environment.NewLine);
+                new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
+                    [new IncidentObservation(peak, null, [], null, null)], CaptureMetric.Memory, 0)
+                    .Save(CaptureReports.IncidentPath(report, id.ToString("N")));
+            }
+
+            var archive = new ResourceTrendArchive();
+            archive.Add(peak);
+            window = new FlightRecorderWindow([]) { CaptureFolder = () => folder.FullName };
+            window.UpdateTrends(archive.Snapshot(Start.AddMinutes(1)));
+            window.HistoryMode.SelectedIndex = 1;
+            window.SelectTrendMinuteForFixture(Start);
+            Assert.That(window.OpenTrendDetail.Content, Is.EqualTo(Strings.FlightRecorderTrendFindIncident));
+            Assert.That(window.OpenTrendDetail.IsEnabled, Is.True);
+
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
+            Open(window);
+            PumpUntil(() => saveIncident ? window.HistoryMode.SelectedIndex == 0 : window.OpenTrendDetail.IsEnabled);
+
+            if (saveIncident)
+            {
+                Assert.That(window.Selection?.Timestamp, Is.EqualTo(peak.Timestamp));
+                Assert.That(window.Recording().Metric, Is.EqualTo(CaptureMetric.Cpu));
+            }
+            else
+            {
+                Assert.That(window.HistoryMode.SelectedIndex, Is.EqualTo(1));
+                Assert.That(window.TrendSelection.Text, Does.EndWith(Strings.FlightRecorderTrendIncidentMissing));
+            }
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+            window?.Close();
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private static void PumpUntil(Func<bool> condition)
+    {
+        if (condition()) return;
+        var frame = new DispatcherFrame();
+        var deadline = Stopwatch.StartNew();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(10) };
+        timer.Tick += (_, _) => frame.Continue = !condition() && deadline.Elapsed < TimeSpan.FromSeconds(5);
+        timer.Start();
+        try { Dispatcher.PushFrame(frame); }
+        finally { timer.Stop(); }
+        Assert.That(condition(), Is.True, "The background incident lookup did not finish.");
     }
 
     [Test]

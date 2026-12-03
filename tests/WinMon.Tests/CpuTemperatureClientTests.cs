@@ -12,6 +12,47 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class CpuTemperatureClientTests
 {
+    [Test]
+    public async Task DefaultClientDoesNotConnectUntilEnabled()
+    {
+        await using var client = new CpuTemperatureClient();
+        Assert.That(client.State, Is.EqualTo(SensorSetupBroker.Supported
+            ? SensorMonitoringState.Disabled : SensorMonitoringState.StoreUnavailable));
+        Assert.That(client.Reading, Is.Null);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task GpuDiscoveryPublishesOnlyUniqueAdaptersAndThrottlesRepeatedSnapshots(bool fail)
+    {
+        var initial = Complete(Guid.NewGuid(), 1);
+        initial = initial with
+        {
+            Sensors = [new(HardwareSensorKind.GpuTemperature, "fixture", "GPU", 43, initial.UpdatedAt)
+                { SensorId = "gpu/temperature" }]
+        };
+        var discoveryCalls = 0;
+        var connection = new FakeConnection(initial, initial with { Sequence = 2 });
+        var delay = new ControlledDelay();
+        await using var client = new CpuTemperatureClient(_ => Task.FromResult<ISensorTemperatureConnection>(connection),
+            (_, _, _) => throw new AssertionException("The fixture must not launch setup."),
+            () => false, delay: delay.WaitAsync, discoverGpuDevices: () =>
+            {
+                discoveryCalls++;
+                if (fail) throw new IOException("Fixture GPU discovery failure");
+                return [new("primary", "Primary GPU", "adapter-a"),
+                    new("duplicate-one", "Duplicate 1", "adapter-b"), new("duplicate-two", "Duplicate 2", "ADAPTER-B")];
+            });
+        Assert.That((await client.RestoreAsync(true, CancellationToken.None)).Success, Is.True);
+        Assert.That(client.GetGpuHardwareId("ADAPTER-A"), Is.EqualTo(fail ? null : "primary"));
+        Assert.That(client.GetGpuHardwareId("adapter-b"), Is.Null);
+        await delay.WaitForPendingAsync();
+        delay.ReleaseNext();
+        await connection.WaitForSnapshotsAsync(2).WaitAsync(TimeSpan.FromSeconds(5));
+        await delay.WaitForPendingAsync();
+        Assert.That(discoveryCalls, Is.EqualTo(1));
+    }
+
     [TestCase(SensorServiceQuality.Complete, true)]
     [TestCase(SensorServiceQuality.Partial, true)]
     [TestCase(SensorServiceQuality.Failed, false)]

@@ -23,12 +23,7 @@ public partial class MainWindow
     private async void OnExport(object sender, RoutedEventArgs e)
     {
         if (IsClosing) return;
-        var initial = CompactMode ? CsvExportKind.ResourceHistory :
-            UsageTab.IsChecked == true ? CsvExportKind.UsageTotals :
-            ServicesTab.IsChecked == true ? CsvExportKind.Services :
-            ConnectionsTab.IsChecked == true ? CsvExportKind.Connections :
-            ProcessesTab.IsChecked == true ? CsvExportKind.ProcessSamples : CsvExportKind.ResourceHistory;
-        var choice = CsvExportOperations.Choose(initial,
+        var choice = CsvExportOperations.Choose(InitialCsvExportKind(),
             SelectedSample is null && UsageView.ArchiveDays == 0 ? null : UsageText.PeriodNote(CurrentUsageFrame()), this);
         if (choice is null || IsClosing) return;
 
@@ -41,46 +36,14 @@ public partial class MainWindow
             };
             if (CsvExportOperations.ShowSave(save, this) != true || IsClosing) return;
 
-            // Capture immutable snapshots on the UI thread, then write without blocking sampling or painting.
-            var samples = choice.Kind is not (CsvExportKind.ResourceHistory or CsvExportKind.ProcessSamples)
-                ? Array.Empty<MonitorSample>()
-                : CsvExport.SelectSamples(Session.History.Samples,
-                    choice.ChartRange ? _preferences.EffectiveChartRange : null);
-            var ledger = Session.Usage;
-            var usageFrame = CurrentUsageFrame();
-            var scopedUsage = SelectedSample is not null || UsageView.ArchiveDays > 0;
-            var period = choice.Kind == CsvExportKind.UsageTotals && scopedUsage && usageFrame.Available && usageFrame.Latest is { } latest
-                ? new UsagePeriod(usageFrame.Apps, usageFrame.MachineBusyTicks, usageFrame.NotAttributedTicks,
-                    usageFrame.Since, latest, usageFrame.Complete) { Archived = usageFrame.Archived } : null;
-            var apps = choice.Kind == CsvExportKind.UsageTotals ? ledger.Apps.ToArray() : [];
-            var (since, busyTicks, notAttributedTicks) =
-                (ledger.Since, ledger.MachineBusyTicks, ledger.NotAttributedCpuTicks);
-            var start = choice.ChartRange && Session.History.Samples.Count > 0
-                ? ProcessRanking.Moment(Session.History.Samples[^1]) - _preferences.EffectiveChartRange
-                : double.NegativeInfinity;
-            var services = choice.Kind == CsvExportKind.Services
-                ? Session.Services.Frames.Where(frame => ProcessRanking.Moment(frame.Sample) >= start).ToArray()
-                : [];
-            var connections = choice.Kind is CsvExportKind.Connections or CsvExportKind.NetworkTraffic
-                ? Session.Connections.Captures.Where(capture => ProcessRanking.Moment(capture.Sample) >= start).ToArray()
-                : [];
-            var hasData = choice.Kind switch
-            {
-                CsvExportKind.Services => services.Length > 0,
-                CsvExportKind.Connections => connections.Length > 0,
-                CsvExportKind.NetworkTraffic => connections.Length > 0,
-                CsvExportKind.UsageTotals => !scopedUsage || period is not null,
-                _ => samples.Count > 0
-            };
-            if (!hasData)
+            var writeSnapshot = PrepareCsvWrite(choice, save.FileName);
+            if (writeSnapshot is null)
             {
                 MessageDialog.ShowNotice(this, Strings.ExportNoData, Strings.ExportCsv);
                 return;
             }
 
-            var path = save.FileName;
-            var write = Task.Run(() => CsvExportOperations.Write(path, choice.Kind, samples, apps, since, busyTicks,
-                notAttributedTicks, services, connections, period));
+            var write = Task.Run(writeSnapshot);
             ExportWrites.Add(write);
             try
             {
@@ -102,4 +65,56 @@ public partial class MainWindow
                     Strings.ExportCsv);
         }
     }
+
+    private CsvExportKind InitialCsvExportKind() => CompactMode ? CsvExportKind.ResourceHistory :
+        UsageTab.IsChecked == true ? CsvExportKind.UsageTotals :
+        ServicesTab.IsChecked == true ? CsvExportKind.Services :
+        ConnectionsTab.IsChecked == true ? CsvExportKind.Connections :
+        ProcessesTab.IsChecked == true ? CsvExportKind.ProcessSamples : CsvExportKind.ResourceHistory;
+
+    private Action? PrepareCsvWrite(CsvExportChoice choice, string path)
+    {
+        // Capture immutable snapshots on the UI thread, then write without blocking sampling or painting.
+        var kind = choice.Kind;
+        var samples = kind is CsvExportKind.ResourceHistory or CsvExportKind.ProcessSamples
+            ? CsvExport.SelectSamples(Session.History.Samples, choice.ChartRange ? _preferences.EffectiveChartRange : null)
+            : Array.Empty<MonitorSample>();
+        var ledger = Session.Usage;
+        var usageFrame = CurrentUsageFrame();
+        var scopedUsage = SelectedSample is not null || UsageView.ArchiveDays > 0;
+        var period = CsvUsagePeriod(kind, scopedUsage, usageFrame);
+        var apps = kind == CsvExportKind.UsageTotals ? ledger.Apps.ToArray() : [];
+        var (since, busyTicks, notAttributedTicks) =
+            (ledger.Since, ledger.MachineBusyTicks, ledger.NotAttributedCpuTicks);
+        var start = CsvRangeStart(choice.ChartRange);
+        var services = kind == CsvExportKind.Services
+            ? Session.Services.Frames.Where(frame => ProcessRanking.Moment(frame.Sample) >= start).ToArray()
+            : [];
+        var connections = kind is CsvExportKind.Connections or CsvExportKind.NetworkTraffic
+            ? Session.Connections.Captures.Where(capture => ProcessRanking.Moment(capture.Sample) >= start).ToArray()
+            : [];
+        if (!CsvHasData(kind, samples.Count, services.Length, connections.Length, scopedUsage, period))
+            return null;
+        return () => CsvExportOperations.Write(path, kind, samples, apps, since, busyTicks,
+            notAttributedTicks, services, connections, period);
+    }
+
+    private static UsagePeriod? CsvUsagePeriod(CsvExportKind kind, bool scoped, UsageFrame usage) =>
+        kind == CsvExportKind.UsageTotals && scoped && usage.Available && usage.Latest is { } latest
+            ? new UsagePeriod(usage.Apps, usage.MachineBusyTicks, usage.NotAttributedTicks, usage.Since, latest, usage.Complete)
+                { Archived = usage.Archived }
+            : null;
+
+    private double CsvRangeStart(bool chartRange) => chartRange && Session.History.Samples.Count > 0
+        ? ProcessRanking.Moment(Session.History.Samples[^1]) - _preferences.EffectiveChartRange
+        : double.NegativeInfinity;
+
+    private static bool CsvHasData(CsvExportKind kind, int samples, int services, int connections,
+        bool scopedUsage, UsagePeriod? period) => kind switch
+    {
+        CsvExportKind.Services => services > 0,
+        CsvExportKind.Connections or CsvExportKind.NetworkTraffic => connections > 0,
+        CsvExportKind.UsageTotals => !scopedUsage || period is not null,
+        _ => samples > 0
+    };
 }

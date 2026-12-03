@@ -198,41 +198,7 @@ public sealed class ProcessRow : Grid
                 : Strings.Format(Strings.EndPID, target.Name, target.ProcessId), ButtonIcon.Cancel);
         item.IsEnabled = _canEnd(target);
         item.ToolTip = Strings.AvailableForLiveProcesses;
-        if (_properties is not null && _copyDetails is not null && _openLocation is not null && _dump is not null)
-        {
-            var snapshot = new ProcessDetailsSnapshot(target, _grouped, _sampleAt, _historical?.Invoke() == true,
-                !_unavailable, _state, _sampleKey);
-            var properties = ActionItem(Strings.ProcessProperties + "…", ButtonIcon.Info);
-            properties.Click += (_, _) => _properties(snapshot);
-            ContextMenu.Items.Add(properties);
-            var location = ActionItem(Strings.OpenFileLocation, ButtonIcon.Folder);
-            location.IsEnabled = !string.IsNullOrWhiteSpace(target.ImagePath);
-            location.Click += (_, _) => _openLocation(target);
-            ContextMenu.Items.Add(location);
-            var copy = ActionItem(Strings.CopyDetails, ButtonIcon.Copy);
-            copy.Click += (_, _) => _copyDetails(snapshot);
-            ContextMenu.Items.Add(copy);
-            if (_copyHistory is { } copyHistory)
-            {
-                var samples = _historySamples;
-                var seconds = _historySeconds;
-                var name = _name.Text;
-                var history = ActionItem(Strings.CopyHistory, ButtonIcon.Copy);
-                history.IsEnabled = samples.Count > 0;
-                history.Click += (_, _) => copyHistory(RowHistoryText.Process(name, snapshot, samples, seconds));
-                ContextMenu.Items.Add(history);
-            }
-            if (_navigate is not null)
-                foreach (var (label, action) in new[]
-                         { (Strings.ShowInConnections, "connections"), (Strings.ShowInUsage, "usage") })
-                {
-                    var navigate = ActionItem(label, ButtonIcon.Process);
-                    navigate.IsEnabled = _canNavigate?.Invoke(action, snapshot) == true;
-                    navigate.Click += (_, _) => _navigate(action, snapshot);
-                    ContextMenu.Items.Add(navigate);
-                }
-            ContextMenu.Items.Add(new Separator());
-        }
+        AddDetailsItems();
 
         if (_togglePin is not null && _isPinned is not null)
         {
@@ -256,28 +222,76 @@ public sealed class ProcessRow : Grid
             }
         }
 
-        if (_dump is not null)
-        {
-            var dump = ActionItem(Strings.CreateDumpFile + "…", ButtonIcon.Save);
-            dump.IsEnabled = !_unavailable && _canDump?.Invoke(target) == true;
-            dump.ToolTip = Strings.ProcessDumpUnavailable;
-            dump.Click += (_, _) => _dump(target);
-            ContextMenu.Items.Add(dump);
-            ContextMenu.Items.Add(new Separator());
-        }
-
-        if (_canSetPriority is not null && _readPriority is not null && _setPriority is not null)
-        {
-            ContextMenu.Items.Add(ProcessPriorityMenu.Create(target,
-                !_unavailable && _canSetPriority(target), _readPriority, _setPriority));
-            ContextMenu.Items.Add(new Separator());
-        }
+        AddDumpItem();
+        AddPriorityItem(target);
         if (_canControl is not null) AddProcessControlItems(target);
 
         item.IsEnabled &= !_unavailable;
         item.Click += (_, _) => _end(target);
         ContextMenu.Items.Add(item);
         return true;
+
+        void AddDetailsItems()
+        {
+            if (_properties is not null && _copyDetails is not null && _openLocation is not null && _dump is not null)
+            {
+                var snapshot = new ProcessDetailsSnapshot(target, _grouped, _sampleAt, _historical?.Invoke() == true,
+                    !_unavailable, _state, _sampleKey);
+                var properties = ActionItem(Strings.ProcessProperties + "…", ButtonIcon.Info);
+                properties.Click += (_, _) => _properties(snapshot);
+                ContextMenu.Items.Add(properties);
+                var location = ActionItem(Strings.OpenFileLocation, ButtonIcon.Folder);
+                location.IsEnabled = !string.IsNullOrWhiteSpace(target.ImagePath);
+                location.Click += (_, _) => _openLocation(target);
+                ContextMenu.Items.Add(location);
+                var copy = ActionItem(Strings.CopyDetails, ButtonIcon.Copy);
+                copy.Click += (_, _) => _copyDetails(snapshot);
+                ContextMenu.Items.Add(copy);
+                if (_copyHistory is { } copyHistory)
+                {
+                    var samples = _historySamples;
+                    var seconds = _historySeconds;
+                    var name = _name.Text;
+                    var history = ActionItem(Strings.CopyHistory, ButtonIcon.Copy);
+                    history.IsEnabled = samples.Count > 0;
+                    history.Click += (_, _) => copyHistory(RowHistoryText.Process(name, snapshot, samples, seconds));
+                    ContextMenu.Items.Add(history);
+                }
+                if (_navigate is not null)
+                    foreach (var (label, action) in new[]
+                             { (Strings.ShowInConnections, "connections"), (Strings.ShowInUsage, "usage") })
+                    {
+                        var navigate = ActionItem(label, ButtonIcon.Process);
+                        navigate.IsEnabled = _canNavigate?.Invoke(action, snapshot) == true;
+                        navigate.Click += (_, _) => _navigate(action, snapshot);
+                        ContextMenu.Items.Add(navigate);
+                    }
+                ContextMenu.Items.Add(new Separator());
+            }
+        }
+
+        void AddDumpItem()
+        {
+            if (_dump is not null)
+            {
+                var dump = ActionItem(Strings.CreateDumpFile + "…", ButtonIcon.Save);
+                dump.IsEnabled = !_unavailable && _canDump?.Invoke(target) == true;
+                dump.ToolTip = Strings.ProcessDumpUnavailable;
+                dump.Click += (_, _) => _dump(target);
+                ContextMenu.Items.Add(dump);
+                ContextMenu.Items.Add(new Separator());
+            }
+        }
+    }
+
+    private void AddPriorityItem(ProcessUsage target)
+    {
+        if (_canSetPriority is not null && _readPriority is not null && _setPriority is not null)
+        {
+            ContextMenu.Items.Add(ProcessPriorityMenu.Create(target,
+                !_unavailable && _canSetPriority(target), _readPriority, _setPriority));
+            ContextMenu.Items.Add(new Separator());
+        }
     }
 
     private void AddProcessControlItems(ProcessUsage target)
@@ -289,25 +303,35 @@ public sealed class ProcessRow : Grid
             var enabled = !_unavailable && !_grouped && _historical?.Invoke() != true && _canControl!(target);
             var owned = _suspendedByWinMon(target);
             var observed = enabled ? _isSuspended?.Invoke(target) : null;
-            var suspend = ActionItem(owned ? Strings.ResumeProcess : Strings.SuspendProcess, ButtonIcon.Cancel);
-            suspend.IsEnabled = enabled && (owned || observed != true) && (owned || _canSuspend?.Invoke(target) == true);
-            suspend.ToolTip = observed == true && !owned ? Strings.ProcessStillSuspended : Strings.SuspendProcessUnavailable;
-            suspend.Click += (_, _) => _control(owned ? "resume" : "suspend", snapshot);
-            ContextMenu.Items.Add(suspend);
+            AddSuspensionItem(target, enabled, observed);
             var affinity = ActionItem(Strings.SetAffinity, ButtonIcon.Process);
             affinity.IsEnabled = enabled;
             affinity.Click += (_, _) => _control("affinity", snapshot);
             ContextMenu.Items.Add(affinity);
-            var efficiency = ActionItem(Strings.EfficiencyMode, ButtonIcon.Peak);
-            efficiency.IsCheckable = true;
-            efficiency.IsEnabled = enabled;
-            var efficiencyState = enabled ? _readEfficiency?.Invoke(target) ?? EfficiencyModeState.Unavailable :
-                EfficiencyModeState.Unavailable;
-            efficiency.IsChecked = efficiencyState == EfficiencyModeState.On;
-            efficiency.ToolTip = efficiencyState is EfficiencyModeState.Mixed or EfficiencyModeState.Unavailable
-                ? Strings.EfficiencyModeMixed : Strings.EfficiencyModeWindows10Note;
-            efficiency.Click += (_, _) => _control("efficiency", snapshot);
-            ContextMenu.Items.Add(efficiency);
+            AddEfficiencyItem(target, enabled);
+
+            void AddSuspensionItem(ProcessUsage process, bool eligible, bool? status)
+            {
+                var suspend = ActionItem(owned ? Strings.ResumeProcess : Strings.SuspendProcess, ButtonIcon.Cancel);
+                suspend.IsEnabled = eligible && (owned || status != true) && (owned || _canSuspend?.Invoke(process) == true);
+                suspend.ToolTip = status == true && !owned ? Strings.ProcessStillSuspended : Strings.SuspendProcessUnavailable;
+                suspend.Click += (_, _) => _control(owned ? "resume" : "suspend", snapshot);
+                ContextMenu.Items.Add(suspend);
+            }
+
+            void AddEfficiencyItem(ProcessUsage process, bool eligible)
+            {
+                var efficiency = ActionItem(Strings.EfficiencyMode, ButtonIcon.Peak);
+                efficiency.IsCheckable = true;
+                efficiency.IsEnabled = eligible;
+                var efficiencyState = eligible ? _readEfficiency?.Invoke(process) ?? EfficiencyModeState.Unavailable :
+                    EfficiencyModeState.Unavailable;
+                efficiency.IsChecked = efficiencyState == EfficiencyModeState.On;
+                efficiency.ToolTip = efficiencyState is EfficiencyModeState.Mixed or EfficiencyModeState.Unavailable
+                    ? Strings.EfficiencyModeMixed : Strings.EfficiencyModeWindows10Note;
+                efficiency.Click += (_, _) => _control("efficiency", snapshot);
+                ContextMenu.Items.Add(efficiency);
+            }
         }
     }
 
@@ -387,6 +411,30 @@ public sealed class ProcessRow : Grid
         _sampleAt = samples.LastOrDefault()?.Timestamp;
         _sampleKey = samples.LastOrDefault() is { } observed ? SampleKey.Of(observed) : null;
         _state = StateText(state);
+        UpdatePinAppearance(usage, grouped);
+        var members = usage.MemberCount > 1;
+        var (name, tooltipName, identity, publisherAndPath) = UpdateName(usage, grouped, members);
+        var kind = usage.HasAppWindow switch
+        {
+            true => Strings.ProcessKindApp, false => Strings.ProcessKindBackground, null => Strings.Unknown
+        };
+        _pid.Text = showPid
+            ? $"{(members ? Strings.Format(Strings.Processes, usage.MemberCount) : Strings.Format(Strings.PID, usage.ProcessId))} · {kind}"
+            : kind;
+        _pid.Visibility = Visibility.Visible;
+        UpdateCpuAndGpu(usage);
+        var history = UpdateGraph(usage, samples, seconds, data, grouped);
+        ToolTip = Strings.Format(Strings.LastMinSameScaleForEveryRow, tooltipName, identity, publisherAndPath, history,
+            seconds / 60d);
+        UpdateIcon(usage);
+        UpdateResourceColumns(usage, grouped);
+        if (_unavailable) ShowUnavailable(usage.ProcessId, state);
+        UpdateAccessibleName(usage, name, members, kind, state);
+        RefreshSuspensionStatus();
+    }
+
+    private void UpdatePinAppearance(ProcessUsage usage, bool grouped)
+    {
         var pinned = _isPinned?.Invoke(usage, grouped) == true;
         ButtonIcon.SetData(_pin, pinned ? ButtonIcon.PinFilled : ButtonIcon.Pin);
         ButtonIcon.SetFilled(_pin, pinned);
@@ -396,7 +444,11 @@ public sealed class ProcessRow : Grid
         SetResourceKey(ref _pinForeground, _pin, Control.ForegroundProperty, pinned ? "ProcessPinAccent" : "Muted");
         SetResourceKey(ref _background, this, BackgroundProperty, pinned ? "SectionHeaderSurface" : "Surface");
         SetResourceKey(ref _nameForeground, _name, TextBlock.ForegroundProperty, _unavailable ? "Muted" : "Text");
-        var members = usage.MemberCount > 1;
+    }
+
+    private (string Name, string TooltipName, string Identity, string PublisherAndPath) UpdateName(
+        ProcessUsage usage, bool grouped, bool members)
+    {
         var name = !string.IsNullOrWhiteSpace(usage.AppName) ? usage.AppName
             : !string.IsNullOrWhiteSpace(usage.ProductName) ? usage.ProductName : usage.Name;
         _name.Text = members ? $"{name} ×{usage.MemberCount}" : name;
@@ -411,14 +463,11 @@ public sealed class ProcessRow : Grid
             _name.ToolTip = $"{tooltipName} · {identity}\n{publisherAndPath}";
         }
 
-        var kind = usage.HasAppWindow switch
-        {
-            true => Strings.ProcessKindApp, false => Strings.ProcessKindBackground, null => Strings.Unknown
-        };
-        _pid.Text = showPid
-            ? $"{(members ? Strings.Format(Strings.Processes, usage.MemberCount) : Strings.Format(Strings.PID, usage.ProcessId))} · {kind}"
-            : kind;
-        _pid.Visibility = Visibility.Visible;
+        return (name, tooltipName, identity, publisherAndPath);
+    }
+
+    private void UpdateCpuAndGpu(ProcessUsage usage)
+    {
         _value.Text = Strings.Format(Strings.PercentOneDecimal, usage.CpuPercent);
         _gpu.Text = usage.GpuPercent is { } percent
             ? Strings.Format(Strings.PercentOneDecimal, percent)
@@ -427,10 +476,15 @@ public sealed class ProcessRow : Grid
             ? Strings.Format(Strings.BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe, usage.GpuEngine,
                 usage.GpuId)
             : Strings.GPUUtilizationUnavailableForThisProcessNoValidCounterOr;
+    }
+
+    private string UpdateGraph(ProcessUsage usage, IReadOnlyList<MonitorSample> samples, int seconds,
+        ProcessGraphData? data, bool grouped)
+    {
         if (data is null) _graph.SetData(samples, seconds, null, usage);
         else _graph.SetProcessData(data, seconds, usage);
         var scale = _graph.ScaleMaximum;
-        var history = (data?.Sort ?? ProcessSort.Cpu) switch
+        return (data?.Sort ?? ProcessSort.Cpu) switch
         {
             ProcessSort.Gpu => Strings.Format(Strings.History0GPUUtilization,
                 grouped ? Strings.BusiestMemberGpuTitle : Strings.GPU, scale),
@@ -443,8 +497,10 @@ public sealed class ProcessRow : Grid
             _ => Strings.Format(Strings.History0OfTotalMachineCPU, grouped ? Strings.SummedCpuTitle : Strings.CPU,
                 scale)
         };
-        ToolTip = Strings.Format(Strings.LastMinSameScaleForEveryRow, tooltipName, identity, publisherAndPath, history,
-            seconds / 60d);
+    }
+
+    private void UpdateIcon(ProcessUsage usage)
+    {
         var nextIdentity = (usage.ProcessId, usage.CreationTicks);
         if (_identity != nextIdentity)
         {
@@ -452,7 +508,10 @@ public sealed class ProcessRow : Grid
             _icon.Source = ProcessIconProvider.Fallback;
             _ = LoadIconAsync(usage, nextIdentity);
         }
+    }
 
+    private void UpdateResourceColumns(ProcessUsage usage, bool grouped)
+    {
         // Working sets share pages, so a group shows summed private bytes instead.
         _memory.Text = (grouped ? usage.PrivateBytes : usage.WorkingSetBytes) is { } bytes
             ? TableMetricText.Memory(bytes)
@@ -467,15 +526,19 @@ public sealed class ProcessRow : Grid
         _handles.Text = usage.HandleCount?.ToString("N0") ?? Strings.MissingReading;
         _threads.ToolTip = Strings.ProcessThreadsExplanation;
         _handles.ToolTip = Strings.ProcessHandlesExplanation;
-        if (_unavailable)
-        {
-            var status = StateText(state);
-            _pid.Text = $"{Strings.Format(Strings.PID, usage.ProcessId)} · {status}";
-            foreach (var text in new[] { _value, _gpu, _memory, _io, _threads, _handles })
-                text.Text = Strings.MissingReading;
-            _gpu.ToolTip = status;
-        }
+    }
 
+    private void ShowUnavailable(int processId, PinnedProcessState state)
+    {
+        var status = StateText(state);
+        _pid.Text = $"{Strings.Format(Strings.PID, processId)} · {status}";
+        foreach (var text in new[] { _value, _gpu, _memory, _io, _threads, _handles })
+            text.Text = Strings.MissingReading;
+        _gpu.ToolTip = status;
+    }
+
+    private void UpdateAccessibleName(ProcessUsage usage, string name, bool members, string kind, PinnedProcessState state)
+    {
         AutomationProperties.SetName(this,
             Strings.Format(Strings.OfTotalCPUAveragedOver5SecondsGPUAveragedOver, name,
                 members
@@ -485,7 +548,6 @@ public sealed class ProcessRow : Grid
         if (_unavailable)
             AutomationProperties.SetName(this,
                 AutomationProperties.GetName(this) + $" · {StateText(state)}");
-        RefreshSuspensionStatus();
     }
 
     internal void RefreshSuspensionStatus()

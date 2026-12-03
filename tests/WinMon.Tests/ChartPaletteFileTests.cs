@@ -54,6 +54,16 @@ internal sealed class ChartPaletteFileTests
     }
 
     [Test]
+    public void ImportReportsTruncatedJsonAsAnInvalidPaletteFile()
+    {
+        File.WriteAllText(FilePath, """{"format":"winmon.chart-palettes","version":1,"palettes":[""");
+
+        var exception = Assert.Throws<InvalidDataException>(() => ChartPaletteFile.Read(FilePath, []));
+
+        Assert.That(exception!.Message, Is.EqualTo(Strings.PaletteFileInvalid));
+    }
+
+    [Test]
     public void ImportRejectsFilesOverItsByteLimit()
     {
         using (var file = File.Create(FilePath))

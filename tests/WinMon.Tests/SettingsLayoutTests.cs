@@ -1137,6 +1137,35 @@ public sealed class SettingsLayoutTests
         }
     }
 
+    [Test]
+    public void CpuTemperatureMonitoring_ShowsDistinctStartupAndFailureMessages()
+    {
+        var window = new SettingsWindow(new MonitorPreferences(), () => []);
+        try
+        {
+            if (!SensorSetupBroker.Supported)
+            {
+                Assert.That(window.CpuTemperatureMonitoringStatus.Text,
+                    Is.EqualTo(Strings.CpuTemperatureMonitoringStoreUnavailable));
+                return;
+            }
+
+            foreach (var (state, message) in new[]
+            {
+                (SensorMonitoringState.Starting, Strings.CpuTemperatureMonitoringStarting),
+                (SensorMonitoringState.Unavailable, Strings.CpuTemperatureMonitoringUnavailable),
+                (SensorMonitoringState.SetupUnavailable, Strings.CpuTemperatureMonitoringSetupUnavailable),
+                (SensorMonitoringState.PawnIoSetupFailed, Strings.SensorPawnIoSetupFailed),
+                (SensorMonitoringState.Failed, Strings.CpuTemperatureMonitoringFailed)
+            })
+            {
+                window.RefreshCpuTemperatureMonitoringState(state);
+                Assert.That(window.CpuTemperatureMonitoringStatus.Text, Is.EqualTo(message), state.ToString());
+            }
+        }
+        finally { window.Close(); }
+    }
+
     private static SettingsWindow Settings(MonitorPreferences preferences)
     {
         return new SettingsWindow(preferences, () => [], checkForUpdates: () => Task.FromResult("checked"),

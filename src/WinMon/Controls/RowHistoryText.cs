@@ -38,30 +38,16 @@ internal static class RowHistoryText
         var observed = 0;
         for (var i = 0; i < history.Count; i++)
         {
-            var frame = history[i];
-            var group = frame.Available && !frame.Sample.IsGap
-                ? serviceName is null ? frame.Index.Find(groupKey) :
-                    frame.Groups.FirstOrDefault(item => item.Services.Any(service =>
-                        string.Equals(service.Name, serviceName, StringComparison.OrdinalIgnoreCase)))
-                : null;
+            var (group, service) = FindObservedGroup(history[i], serviceName, groupKey);
             if (group is null)
             {
                 previous = null;
                 continue;
             }
 
-            if (serviceName is not null)
+            if (service is not null)
             {
-                var service = group.Services.First(item =>
-                    string.Equals(item.Name, serviceName, StringComparison.OrdinalIgnoreCase));
-                var current = (service.State, service.ProcessId);
-                if (current != previous)
-                {
-                    var label = ServiceDisplayRow.StateText(service.State);
-                    if (service.ProcessId > 0) label += $" · {Strings.Format(Strings.PID, service.ProcessId)}";
-                    changes.Add($"{Clock(moments[i])} · {label}");
-                }
-                previous = current;
+                previous = RecordServiceChange(service, previous, moments[i], changes);
                 observed++;
             }
 
@@ -73,22 +59,52 @@ internal static class RowHistoryText
             io[i] = process?.IoBytesPerSecond;
         }
 
-        if (serviceName is not null)
-        {
-            text.AppendLine($"{Strings.ServiceStatus} · {Coverage(observed, history.Count)}");
-            foreach (var change in changes.Take(5)) text.AppendLine(change);
-            if (changes.Count > 5)
-            {
-                if (changes.Count > 6) text.AppendLine(Strings.Format(Strings.RowHistoryOmitted, changes.Count - 6));
-                text.AppendLine(changes[^1]);
-            }
-        }
-
+        if (serviceName is not null) AppendServiceChanges(text, changes, observed, history.Count);
         if (identity is null) text.AppendLine(Strings.ServiceHostOnly);
         AppendPeak(text, Strings.CPU, cpu, moments, Percent);
         AppendPeak(text, Strings.Memory, memory, moments, Memory);
         AppendPeak(text, Strings.IO, io, moments, TableMetricText.IoRate);
         return text.ToString();
+    }
+
+    private static (ServiceGroup? Group, ServiceObservation? Service) FindObservedGroup(
+        ServiceFrame frame, string? serviceName, string groupKey)
+    {
+        if (!frame.Available || frame.Sample.IsGap) return default;
+        if (serviceName is null) return (frame.Index.Find(groupKey), null);
+        for (var groupIndex = 0; groupIndex < frame.Groups.Count; groupIndex++)
+        {
+            var group = frame.Groups[groupIndex];
+            for (var serviceIndex = 0; serviceIndex < group.Services.Count; serviceIndex++)
+            {
+                var service = group.Services[serviceIndex];
+                if (string.Equals(service.Name, serviceName, StringComparison.OrdinalIgnoreCase))
+                    return (group, service);
+            }
+        }
+        return default;
+    }
+
+    private static (uint State, int Pid) RecordServiceChange(ServiceObservation service,
+        (uint State, int Pid)? previous, DateTimeOffset moment, List<string> changes)
+    {
+        var current = (service.State, service.ProcessId);
+        if (current != previous)
+        {
+            var label = ServiceDisplayRow.StateText(service.State);
+            if (service.ProcessId > 0) label += $" · {Strings.Format(Strings.PID, service.ProcessId)}";
+            changes.Add($"{Clock(moment)} · {label}");
+        }
+        return current;
+    }
+
+    private static void AppendServiceChanges(StringBuilder text, List<string> changes, int observed, int count)
+    {
+        text.AppendLine($"{Strings.ServiceStatus} · {Coverage(observed, count)}");
+        foreach (var change in changes.Take(5)) text.AppendLine(change);
+        if (changes.Count <= 5) return;
+        if (changes.Count > 6) text.AppendLine(Strings.Format(Strings.RowHistoryOmitted, changes.Count - 6));
+        text.AppendLine(changes[^1]);
     }
 
     internal static string Traffic(string name, ProcessUsage process, IReadOnlyList<ConnectionCapture> history,

@@ -60,6 +60,11 @@ internal sealed class NetworkSetupBroker
     {
         ValidateRequest(operation);
         Trace.TraceInformation("Network.SetupStart operation=" + operation);
+        await RunSetupSessionAsync(operation, verify, token).ConfigureAwait(false);
+    }
+
+    private static async Task RunSetupSessionAsync(string operation, Func<CancellationToken, Task> verify, CancellationToken token)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(90));
         var root = Path.Combine(Path.GetTempPath(), "WinMon.NetworkSetup." + Guid.NewGuid().ToString("N"));
@@ -75,8 +80,7 @@ internal sealed class NetworkSetupBroker
                 "Network setup did not start.", timeout.Token).ConfigureAwait(false);
             await ConnectAndVerifyAsync(pipe, process, nonce, operation, verify, timeout.Token).ConfigureAwait(false);
             await CompleteAsync(pipe, process, timeout.Token).ConfigureAwait(false);
-            Trace.TraceInformation("Network.SetupComplete operation=" + operation);
-            if (operation == "install") ValidateLoggingDirectories();
+            CompleteSetup(operation);
         }
         catch
         {
@@ -90,6 +94,12 @@ internal sealed class NetworkSetupBroker
         {
             await CleanupAsync(process, root, waitForHelper).ConfigureAwait(false);
         }
+    }
+
+    private static void CompleteSetup(string operation)
+    {
+        Trace.TraceInformation("Network.SetupComplete operation=" + operation);
+        if (operation == "install") ValidateLoggingDirectories();
     }
 
     private static void ValidateRequest(string operation)

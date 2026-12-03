@@ -7,6 +7,8 @@ using WinMon.Preferences;
 using WinMon.Resources;
 #if WINMON_STORE
 using Windows.ApplicationModel;
+#else
+using Microsoft.Win32;
 #endif
 
 namespace WinMon.Tests;
@@ -46,6 +48,35 @@ public sealed class StartupRegistrationTests
 #endif
         });
     }
+
+#if !WINMON_STORE
+    [Test]
+    public void DevelopmentHostIsRejectedBeforeOpeningTheProductionRegistration()
+    {
+        Assert.That(StartupRegistration.CanRegisterExecutablePath(Environment.ProcessPath), Is.False);
+        Assert.That(() => StartupRegistration.SetEnabled(true), Throws.InvalidOperationException);
+        Assert.That(() => StartupRegistration.StartupCommand(null), Throws.InvalidOperationException);
+    }
+
+    [Test, Category("Integration")]
+    public void RegistrationWritesQuotedPathAndRemovesOnlyItsValueInAnOwnedKey()
+    {
+        var subkey = @"Software\WinMon.Tests-" + Guid.NewGuid().ToString("N");
+        const string executable = @"C:\Fixture Folder\WinMon.exe";
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(subkey, writable: true);
+            key.SetValue("Other", "preserved");
+            StartupRegistration.WriteRegistration(key, StartupRegistration.StartupCommand(executable));
+            Assert.That(key.GetValue("WinMon"), Is.EqualTo($"\"{executable}\""));
+            StartupRegistration.WriteRegistration(key, null);
+            StartupRegistration.WriteRegistration(key, null);
+            Assert.That(key.GetValue("WinMon"), Is.Null);
+            Assert.That(key.GetValue("Other"), Is.EqualTo("preserved"));
+        }
+        finally { Registry.CurrentUser.DeleteSubKey(subkey, throwOnMissingSubKey: false); }
+    }
+#endif
 
 #if WINMON_STORE
     // StartupAvailability is internal, so cases name it.

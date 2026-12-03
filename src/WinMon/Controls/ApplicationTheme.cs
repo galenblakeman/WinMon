@@ -109,29 +109,37 @@ internal static class ApplicationTheme
 
     private static void ApplyThemeSelection(bool light, ThemeFinishes.Finish? finish)
     {
-        SetBrush("PlotSurface", finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
-        SetBrush("SearchSurface", finish?.Search ?? (light ? "#FFFFFF" : "#15191E"));
-        SetBrush("SelectedSurface", finish?.Selected ?? (light ? "#1469B5" : "#20262D"));
-        SetBrush("SelectedText", finish?.SelectedText ?? (light ? "#FFFFFF" : "#EDF2F6"));
-        SetBrush("SegmentSelectedSurface", finish?.SegmentSelected ?? (light ? "#1469B5" : "#3D4855"));
-        SetBrush("ChipText", finish?.Text ?? (light ? "#20334A" : "#EDF2F6"));
+        var (surface, selected, selectedText, segment, chipText) = light
+            ? ("#FFFFFF", "#1469B5", "#FFFFFF", "#1469B5", "#20334A")
+            : ("#15191E", "#20262D", "#EDF2F6", "#3D4855", "#EDF2F6");
+        SetBrush("PlotSurface", finish?.Plot ?? surface);
+        SetBrush("SearchSurface", finish?.Search ?? surface);
+        SetBrush("SelectedSurface", finish?.Selected ?? selected);
+        SetBrush("SelectedText", finish?.SelectedText ?? selectedText);
+        SetBrush("SegmentSelectedSurface", finish?.SegmentSelected ?? segment);
+        SetBrush("ChipText", finish?.Text ?? chipText);
         SetBrush("ChipSelectedText", finish is null
-            ? light ? "#FFFFFF" : "#EDF2F6"
+            ? selectedText
             : ThemeFinishes.SelectedChipText(finish));
         SetBrush("SnapshotAccentText", "#07171B");
     }
 
     private static void ApplyThemeText(Func<MonitorPreferences> currentPreferences, bool light, ThemeFinishes.Finish? finish)
     {
-        SetBrush("Text", finish?.Text ?? (light ? "#20334A" : "#EDF2F6"));
-        SetBrush("TitleText", finish?.TitleText ?? finish?.Text ?? (light ? "#20334A" : "#EDF2F6"));
-        SetBrush("TitleMuted", finish?.TitleText ?? finish?.Muted ?? (light ? "#465D78" : "#B3BDC8"));
-        SetBrush("Muted", finish?.Muted ?? (light ? "#465D78" : "#B3BDC8"));
+        var (defaultText, defaultMuted, track) = light
+            ? ("#20334A", "#465D78", "#CCD9E5")
+            : ("#EDF2F6", "#B3BDC8", "#35404B");
+        var text = finish?.Text ?? defaultText;
+        var muted = finish?.Muted ?? defaultMuted;
+        SetBrush("Text", text);
+        SetBrush("TitleText", finish?.TitleText ?? text);
+        SetBrush("TitleMuted", finish?.TitleText ?? muted);
+        SetBrush("Muted", muted);
         SetBrush("InactiveTabText", finish is null
-            ? light ? "#465D78" : "#B3BDC8"
+            ? muted
             : ThemeFinishes.InactiveTabText(currentPreferences().Theme, finish));
-        SetBrush("Line", finish?.Line ?? (light ? "#CCD9E5" : "#35404B"));
-        SetBrush("GaugeTrack", finish?.GaugeTrack ?? (light ? "#CCD9E5" : "#35404B"));
+        SetBrush("Line", finish?.Line ?? track);
+        SetBrush("GaugeTrack", finish?.GaugeTrack ?? track);
     }
 
     private static void ApplyThemeAccents(Func<MonitorPreferences> currentPreferences, bool light, ThemeFinishes.Finish? finish)

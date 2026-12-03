@@ -10,6 +10,11 @@ public sealed partial class SettingsWindow
 {
     private string SelectedChartPalette => _paletteSelector.SelectedValue as string ?? "Classic";
     private static string PaletteFileFilter => $"{Strings.PaletteFileFilterLabel} (*{ChartPaletteFile.Extension})|*{ChartPaletteFile.Extension}";
+    internal Func<OpenFileDialog, bool?>? ShowPaletteImportPicker { get; set; }
+    internal Func<string, string, bool>? ConfirmPaletteChange { get; set; }
+
+    private bool ConfirmPalette(string message, string title) =>
+        ConfirmPaletteChange is { } confirm ? confirm(message, title) : MessageDialog.Confirm(this, message, title, title);
 
     private void RefreshPaletteLibrary(string selection)
     {
@@ -99,7 +104,7 @@ public sealed partial class SettingsWindow
     {
         var selected = SelectedChartPalette == entry.Selection;
         var message = Strings.Format(selected ? Strings.PaletteDeleteActive : Strings.PaletteDeleteConfirm, entry.Name);
-        if (!MessageDialog.Confirm(this, message, Strings.PaletteDeleteTitle, Strings.PaletteDeleteTitle)) return;
+        if (!ConfirmPalette(message, Strings.PaletteDeleteTitle)) return;
 
         var index = Array.IndexOf(OrderedPalettes(), entry);
         _paletteDraft.Remove(entry);
@@ -116,13 +121,13 @@ public sealed partial class SettingsWindow
             Title = Strings.PaletteImportTitle,
             Filter = PaletteFileFilter
         };
-        if (picker.ShowDialog(this) != true) return;
+        if ((ShowPaletteImportPicker is { } show ? show(picker) : picker.ShowDialog(this)) != true) return;
         try
         {
             var imported = ChartPaletteFile.Read(picker.FileName, _paletteDraft);
             var names = string.Join(Environment.NewLine, imported.Select(entry => entry.Name));
             var message = Strings.Format(Strings.PaletteImportConfirm, imported.Length, names);
-            if (!MessageDialog.Confirm(this, message, Strings.PaletteImportTitle, Strings.PaletteImportTitle)) return;
+            if (!ConfirmPalette(message, Strings.PaletteImportTitle)) return;
 
             _paletteDraft.AddRange(imported);
             RefreshPaletteLibrary(SelectedChartPalette);

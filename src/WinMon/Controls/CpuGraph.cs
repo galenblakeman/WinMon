@@ -194,31 +194,14 @@ public sealed partial class CpuGraph : FrameworkElement
     {
         base.OnRender(drawingContext);
         if (ActualWidth < 2 || ActualHeight < 2) return;
-        if ((ShowGrid || TileMetric == 3) && _process is null)
-            _networkScale = NetworkScale(_samples.Where(s => Moment(s) >= _end - _seconds));
-        if (ShowGrid && _process is null && TileMetric is null) UpdateFocusDetailScales();
+        UpdateRenderScales();
         var plot = Plot();
         if (plot.Width < 2 || plot.Height < 2) return;
         var accent = Resource("Accent", Brushes.LimeGreen);
         var line = Resource("Line", Brushes.DimGray);
         var muted = Resource("Muted", Brushes.Gray);
         drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
-        if (ShowGrid && _process is null && TileMetric is null && ChartType == ResourceChartType.Temperature)
-        {
-            DrawTemperatures(drawingContext, plot, line, muted);
-            return;
-        }
-        if (ShowGrid && _process is null && TileMetric is null && ChartType == ResourceChartType.LogicalProcessors)
-        {
-            drawingContext.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, plot);
-            DrawLogicalProcessors(drawingContext, plot, accent, line, muted);
-            if (_selected is not null && _samples.Any(s => ReferenceEquals(s, _selected)) &&
-                Moment(_selected) >= _end - _seconds)
-                DrawLogicalProcessorSelection(drawingContext, plot, muted);
-            DrawMarkers(drawingContext, plot);
-            DrawSelectedTimestamp(drawingContext, plot, line, muted);
-            return;
-        }
+        if (TryDrawDedicatedChart(drawingContext, plot, accent, line, muted)) return;
 
         var alternative = ShowGrid && _process is null && TileMetric is null && ChartType != ResourceChartType.Overlay;
         if (ShowGrid)
@@ -238,6 +221,38 @@ public sealed partial class CpuGraph : FrameworkElement
 
         if (ShowGrid && _process is null) DrawMarkers(drawingContext, plot);
 
+        DrawNetworkScaleLabel(drawingContext, plot, network, alternative);
+    }
+
+    private void UpdateRenderScales()
+    {
+        if ((ShowGrid || TileMetric == 3) && _process is null)
+            _networkScale = NetworkScale(_samples.Where(s => Moment(s) >= _end - _seconds));
+        if (ShowGrid && _process is null && TileMetric is null) UpdateFocusDetailScales();
+    }
+
+    private bool TryDrawDedicatedChart(DrawingContext drawingContext, Rect plot, Brush accent, Brush line, Brush muted)
+    {
+        if (!ShowGrid || _process is not null || TileMetric is not null) return false;
+        if (ChartType == ResourceChartType.Temperature)
+        {
+            DrawTemperatures(drawingContext, plot, line, muted);
+            return true;
+        }
+        if (ChartType != ResourceChartType.LogicalProcessors) return false;
+
+        drawingContext.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, plot);
+        DrawLogicalProcessors(drawingContext, plot, accent, line, muted);
+        if (_selected is not null && _samples.Any(s => ReferenceEquals(s, _selected)) &&
+            Moment(_selected) >= _end - _seconds)
+            DrawLogicalProcessorSelection(drawingContext, plot, muted);
+        DrawMarkers(drawingContext, plot);
+        DrawSelectedTimestamp(drawingContext, plot, line, muted);
+        return true;
+    }
+
+    private void DrawNetworkScaleLabel(DrawingContext drawingContext, Rect plot, Brush network, bool alternative)
+    {
         // Link utilization is nearly always ~0%, so the network trace uses its own throughput scale.
         if (ShowGrid && _process is null && !alternative && (VisibleMetrics & 8) != 0)
             Label(drawingContext, Strings.Format(Strings.NetworkScale0, RateText.Format(_networkScale)),
@@ -323,6 +338,11 @@ public sealed partial class CpuGraph : FrameworkElement
                     alternative ? 1 : 0);
             }
 
+        DrawGraphTimeGuides(drawingContext, plot, line, muted);
+    }
+
+    private void DrawGraphTimeGuides(DrawingContext drawingContext, Rect plot, Brush line, Brush muted)
+    {
         for (var i = 0; i <= 4; i++)
         {
             var x = plot.Left + plot.Width * i / 4;
@@ -992,14 +1012,19 @@ public sealed partial class CpuGraph : FrameworkElement
         }
 
         if (e.Key is not (Key.Left or Key.Right or Key.Home)) return;
+        if (NavigateSample(e.Key)) e.Handled = true;
+    }
+
+    private bool NavigateSample(Key key)
+    {
         var visible = _samples.Where(s => Moment(s) >= _end - _seconds).ToArray();
-        if (visible.Length == 0) return;
+        if (visible.Length == 0) return false;
         var index = _selected is null
             ? visible.Length - 1
             : Array.FindIndex(visible, s => ReferenceEquals(s, _selected));
-        index = e.Key == Key.Home ? 0 : Math.Clamp(index + (e.Key == Key.Left ? -1 : 1), 0, visible.Length - 1);
+        index = key == Key.Home ? 0 : Math.Clamp(index + (key == Key.Left ? -1 : 1), 0, visible.Length - 1);
         SampleSelected?.Invoke(this, visible[index]);
-        e.Handled = true;
+        return true;
     }
 
     internal ChartMarker? AdjacentMarker(bool previous)
@@ -1210,19 +1235,7 @@ public sealed partial class CpuGraph : FrameworkElement
         if (!overlay) points = Bin(points, 2, _binned);
         // Faint washes add depth while keeping the grid and crossing traces readable.
         if (allowFill && (!overlay || fillOnly) && (TileMetric is null || !SystemParameters.HighContrast))
-        {
-            var area = new StreamGeometry();
-            using (var context = area.Open())
-            {
-                context.BeginFigure(new Point(points[0].X, baseline), true, true);
-                context.PolyLineTo(points, true, false);
-                context.LineTo(new Point(points[^1].X, baseline), true, false);
-            }
-
-            area.Freeze();
-            dc.DrawGeometry(CachedFill(accent, fillOpacity ?? (TileMetric is not null ? 0.23 : overlay ? 0.08 : 0.14)),
-                null, area);
-        }
+            DrawSegmentArea(dc, points, baseline, accent, overlay, fillOpacity);
 
         if (fillOnly) return;
         var trace = new StreamGeometry();
@@ -1236,14 +1249,36 @@ public sealed partial class CpuGraph : FrameworkElement
         }
 
         trace.Freeze();
-        var dashStyle = overlay && metric == 5 ? DashStyles.Dash : null;
+        var dashStyle = SegmentDashStyle(overlay, metric);
+        dc.DrawGeometry(null, CachedPen(accent, thickness ?? (overlay ? 1.7 : 1.2), dashOverride ?? dashStyle), trace);
+    }
+
+    private void DrawSegmentArea(DrawingContext dc, List<Point> points, double baseline, Brush accent,
+        bool overlay, double? fillOpacity)
+    {
+        var area = new StreamGeometry();
+        using (var context = area.Open())
+        {
+            context.BeginFigure(new Point(points[0].X, baseline), true, true);
+            context.PolyLineTo(points, true, false);
+            context.LineTo(new Point(points[^1].X, baseline), true, false);
+        }
+
+        area.Freeze();
+        dc.DrawGeometry(CachedFill(accent, fillOpacity ?? (TileMetric is not null ? 0.23 : overlay ? 0.08 : 0.14)),
+            null, area);
+    }
+
+    private DashStyle? SegmentDashStyle(bool overlay, int metric)
+    {
+        var overlayDash = overlay && metric == 5 ? DashStyles.Dash : null;
         if ((SystemParameters.HighContrast || UseSeriesPatterns) && (overlay || TileMetric is not null))
-            dashStyle = metric switch
+            return metric switch
             {
                 1 => DashStyles.Dash, 2 => DashStyles.Dot, 3 => DashStyles.DashDot, 4 => DashStyles.DashDotDot,
                 5 => LongDash, _ => DashStyles.Solid
             };
-        dc.DrawGeometry(null, CachedPen(accent, thickness ?? (overlay ? 1.7 : 1.2), dashOverride ?? dashStyle), trace);
+        return overlayDash;
     }
 
     private static readonly DashStyle LongDash = Frozen(new DashStyle([6d, 2d], 0));

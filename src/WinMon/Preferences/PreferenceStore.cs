@@ -179,12 +179,10 @@ public sealed class PreferenceStore
         {
             PrimaryDrive = primary,
             SecondaryDrive = secondary == primary ? null : secondary,
-            GpuDeviceId = string.IsNullOrWhiteSpace(preferences.GpuDeviceId) ? null : preferences.GpuDeviceId.Trim(),
+            GpuDeviceId = NormalizeDeviceId(preferences.GpuDeviceId),
             CpuFanChannel = preferences.CpuFanChannel is { Source: null, IsValid: true } cpuFan ? cpuFan : null,
             GpuFanChannels = NormalizeGpuFans(preferences.GpuFanChannels),
-            NetworkInterfaceId = string.IsNullOrWhiteSpace(preferences.NetworkInterfaceId)
-                ? null
-                : preferences.NetworkInterfaceId.Trim(),
+            NetworkInterfaceId = NormalizeDeviceId(preferences.NetworkInterfaceId),
             StartupView = NormalizeEnum(preferences.StartupView, StartupViewMode.LastUsed),
             Width = ClampFinite(preferences.Width, 600, 600, 2000),
             Height = ClampFinite(preferences.Height, 840, 160, 1500),
@@ -200,13 +198,9 @@ public sealed class PreferenceStore
             CustomPalette = null,
             CustomPalettes = customPalettes,
             GaugeStyle = NormalizeEnum(preferences.GaugeStyle, GaugeStyle.Bowl),
-            GaugePeakWindowSeconds = preferences.GaugePeakWindowSeconds is 60 or 120 or 300 or 600
-                ? preferences.GaugePeakWindowSeconds
-                : MonitorPreferences.ShortRangeSeconds,
+            GaugePeakWindowSeconds = NormalizeGaugePeakWindow(preferences.GaugePeakWindowSeconds),
             ResourceChartType = NormalizeEnum(preferences.ResourceChartType, ResourceChartType.Overlay),
-            FocusMetric = preferences.ResourceChartType != ResourceChartType.Focus && secondary is null && preferences.FocusMetric == 5
-                ? 0
-                : Math.Clamp(preferences.FocusMetric, 0, 5),
+            FocusMetric = NormalizeFocusMetric(preferences.ResourceChartType, preferences.FocusMetric, secondary),
             RetentionSeconds = Math.Clamp(preferences.RetentionSeconds, 600, 3600),
             VisibleMetrics = preferences.VisibleMetrics & 15,
             TopProcessCount =
@@ -219,11 +213,8 @@ public sealed class PreferenceStore
             TopConnectionCount = NormalizeTopCount(preferences.TopConnectionCount, 10),
             ConnectionSortColumn =
             NormalizeColumn(preferences.ConnectionSortColumn, 5),
-            ConnectionTrafficSeconds = preferences.ConnectionTrafficSeconds is 0 or 60 or 300 or 1800
-                ? preferences.ConnectionTrafficSeconds
-                : 300,
-            ProcessSort = preferences is { SortByGpu: true, ProcessSort: ProcessSort.Cpu } ? ProcessSort.Gpu
-            : NormalizeEnum(preferences.ProcessSort, ProcessSort.Cpu),
+            ConnectionTrafficSeconds = NormalizeConnectionTrafficWindow(preferences.ConnectionTrafficSeconds),
+            ProcessSort = NormalizeProcessSort(preferences),
             SortByGpu = false,
             PinnedProcesses = ProcessPins.Normalize(preferences.PinnedProcesses),
             PinnedServices = NormalizeServicePins(preferences.PinnedServices),
@@ -235,6 +226,12 @@ public sealed class PreferenceStore
             AutoCapture = (preferences.AutoCapture ?? new AutoCapturePreferences()).Normalized(),
             ShowShortcut = HotkeyGesture.Normalize(preferences.ShowShortcut)
         };
+
+        return RestoreChartConfiguration(normalized);
+    }
+
+    private static MonitorPreferences RestoreChartConfiguration(MonitorPreferences normalized)
+    {
         if (normalized is { ResourceChartType: ResourceChartType.Focus, FocusMetric: 5, SecondaryDrive: null })
             normalized = normalized.SelectChart(ResourceChartType.Focus, 0);
 
@@ -242,6 +239,22 @@ public sealed class PreferenceStore
         return normalized.ResourceChartType == ResourceChartType.Temperature && !normalized.TemperatureChartsEnabled
             ? normalized.SelectChart(ResourceChartType.Overlay) : normalized;
     }
+
+    private static string? NormalizeDeviceId(string? id) => string.IsNullOrWhiteSpace(id) ? null : id.Trim();
+
+    private static int NormalizeGaugePeakWindow(int seconds) =>
+        seconds is 60 or 120 or 300 or 600 ? seconds : MonitorPreferences.ShortRangeSeconds;
+
+    private static int NormalizeConnectionTrafficWindow(int seconds) =>
+        seconds is 0 or 60 or 300 or 1800 ? seconds : 300;
+
+    private static int NormalizeFocusMetric(ResourceChartType chartType, int metric, string? secondaryDrive) =>
+        chartType != ResourceChartType.Focus && secondaryDrive is null && metric == 5 ? 0 : Math.Clamp(metric, 0, 5);
+
+    private static ProcessSort NormalizeProcessSort(MonitorPreferences preferences) =>
+        preferences is { SortByGpu: true, ProcessSort: ProcessSort.Cpu }
+            ? ProcessSort.Gpu
+            : NormalizeEnum(preferences.ProcessSort, ProcessSort.Cpu);
 
     private static Dictionary<string, FanChannelPreference> NormalizeGpuFans(
         IReadOnlyDictionary<string, FanChannelPreference>? channels)
@@ -270,27 +283,31 @@ public sealed class PreferenceStore
         return value is { } coordinate && double.IsFinite(coordinate) ? coordinate : null;
     }
 
-    private static string NormalizeTheme(string? theme)
+    private static string NormalizeTheme(string? theme) => theme is null
+        ? "Dark"
+        : ThemeNames.Canonical.GetValueOrDefault(theme.Trim().ToLowerInvariant(), "Dark");
+
+    private static class ThemeNames
     {
-        return theme?.Trim().ToLowerInvariant() switch
+        internal static readonly Dictionary<string, string> Canonical = new(StringComparer.Ordinal)
         {
-            "light" => "Light",
-            "system" => "System",
-            "brushedsteel" or "brushednickel" => "Porcelain",
-            "candy" => "Candy",
-            "copper" => "Copper",
-            "gunmetal" => "Gunmetal",
-            "porcelain" => "Porcelain",
-            "midnightink" => "MidnightInk",
-            "evergreeninstrument" => "EvergreenInstrument",
-            "frostedporcelain" => "FrostedPorcelain",
-            "smokedsapphire" => "SmokedSapphire",
-            "glassrim" => "Crystal",
-            "crystal" => "Crystal",
-            "slate" => "Slate",
-            "prism" => "Prism",
-            "wildberry" => "Wildberry",
-            _ => "Dark"
+            ["light"] = "Light",
+            ["system"] = "System",
+            ["brushedsteel"] = "Porcelain",
+            ["brushednickel"] = "Porcelain",
+            ["candy"] = "Candy",
+            ["copper"] = "Copper",
+            ["gunmetal"] = "Gunmetal",
+            ["porcelain"] = "Porcelain",
+            ["midnightink"] = "MidnightInk",
+            ["evergreeninstrument"] = "EvergreenInstrument",
+            ["frostedporcelain"] = "FrostedPorcelain",
+            ["smokedsapphire"] = "SmokedSapphire",
+            ["glassrim"] = "Crystal",
+            ["crystal"] = "Crystal",
+            ["slate"] = "Slate",
+            ["prism"] = "Prism",
+            ["wildberry"] = "Wildberry"
         };
     }
 

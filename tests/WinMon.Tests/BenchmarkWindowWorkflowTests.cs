@@ -1,0 +1,213 @@
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using MonCore.Windows.Monitoring;
+using NUnit.Framework;
+using WinMon.DiskSpeed;
+using WinMon.MemorySpeedTest;
+using WinMon.Preferences;
+using WinMon.Resources;
+using WinMon.SpeedTest;
+
+namespace WinMon.Tests;
+
+[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+public sealed class BenchmarkWindowWorkflowTests
+{
+    private SynchronizationContext? _previousContext;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _ = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        _previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+    }
+
+    [TearDown]
+    public void TearDown() => SynchronizationContext.SetSynchronizationContext(_previousContext);
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void NetworkProviderRequiresFreshConsentAndDisplaysItsProgress(bool cloudflare)
+    {
+        var completion = new TaskCompletionSource<SpeedTestResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var chosen = cloudflare ? SpeedTestProvider.Cloudflare : SpeedTestProvider.MLab;
+        SpeedTestProvider? measured = null;
+        var window = new SpeedTestWindow(new MonitorPreferences(), (provider, progress, token) =>
+        {
+            measured = provider;
+            progress.Report(new(SpeedTestPhase.FindingServer, "Fixture Server"));
+            progress.Report(new(SpeedTestPhase.Latency));
+            progress.Report(new(SpeedTestPhase.Download, Point: new(1, 42, SpeedTestPhase.Download), Mbps: 42));
+            progress.Report(new(SpeedTestPhase.Upload, Point: new(2, 12, SpeedTestPhase.Upload), Mbps: 12));
+            return completion.Task.WaitAsync(token);
+        });
+        try
+        {
+            Assert.That(window.RunButton.IsEnabled, Is.False);
+            Click(window.RunButton);
+            Assert.That(measured, Is.Null);
+            window.Consent.IsChecked = true;
+            window.Provider.SelectedIndex = 1;
+            Assert.That(window.Consent.IsChecked, Is.False);
+            Assert.That(window.Chart.UseAdaptiveTimeAxis, Is.True);
+            Assert.That(window.LatencyLabel.Text, Is.EqualTo(Strings.SpeedTestHttpLatency));
+            window.Provider.SelectedIndex = cloudflare ? 1 : 0;
+            Assert.That(window.Chart.UseAdaptiveTimeAxis, Is.EqualTo(cloudflare));
+            window.Consent.IsChecked = true;
+            Click(window.RunButton);
+            PumpUntil(() => window.Status.Text == Strings.SpeedTestUploading);
+            Assert.Multiple(() =>
+            {
+                Assert.That(measured, Is.EqualTo(chosen));
+                Assert.That(window.ServerUsed.Text, Is.EqualTo("Fixture Server"));
+                Assert.That(window.Chart.Points, Has.Count.EqualTo(2));
+                Assert.That(window.ChartPlaceholder.Visibility, Is.EqualTo(Visibility.Collapsed));
+                Assert.That(window.Provider.IsEnabled, Is.False);
+                Assert.That(window.Consent.IsEnabled, Is.False);
+            });
+            completion.SetResult(new(45, 13, cloudflare ? null : 7.5, 8_000_000, Interrupted: cloudflare));
+            PumpUntil(() => window.CopyButton.IsEnabled);
+            Assert.That(window.Status.Text, Is.EqualTo(Strings.Format(
+                cloudflare ? Strings.SpeedTestInterrupted : Strings.SpeedTestComplete, 8d)));
+            Assert.That(window.LatencyValue.Text, Is.EqualTo(cloudflare ? Strings.Unavailable :
+                Strings.Format(Strings.SpeedTestLatencyReading, "7.5")));
+            Assert.That(window.Provider.IsEnabled, Is.True);
+            Assert.That(window.Consent.IsEnabled, Is.True);
+        }
+        finally { window.Close(); }
+    }
+
+    [TestCase("unavailable")]
+    [TestCase("transport-error")]
+    [TestCase("cancelled")]
+    public void NetworkFailureRestoresControlsWithoutPublishingAResult(string outcome)
+    {
+        var window = new SpeedTestWindow(new MonitorPreferences(), (_, progress, token) =>
+        {
+            progress.Report(new(SpeedTestPhase.Download));
+            return outcome switch
+            {
+                "unavailable" => Task.FromException<SpeedTestResult>(new SpeedTestUnavailableException()),
+                "transport-error" => Task.FromException<SpeedTestResult>(new HttpRequestException("Fixture failure")),
+                _ => new TaskCompletionSource<SpeedTestResult>().Task.WaitAsync(token)
+            };
+        });
+        try
+        {
+            window.Consent.IsChecked = true;
+            Click(window.RunButton);
+            if (outcome == "cancelled")
+            {
+                PumpUntil(() => window.Status.Text == Strings.SpeedTestDownloading);
+                Click(window.RunButton);
+            }
+            PumpUntil(() => window.Provider.IsEnabled);
+            var expected = outcome switch
+            {
+                "unavailable" => Strings.SpeedTestNoServer,
+                "transport-error" => Strings.SpeedTestFailed,
+                _ => Strings.StressStopped
+            };
+            Assert.That(window.Status.Text, Is.EqualTo(expected));
+            Assert.That(window.CopyButton.IsEnabled, Is.False);
+            Assert.That(window.Consent.IsEnabled, Is.True);
+            Assert.That(window.RunButton.IsEnabled, Is.True);
+        }
+        finally { window.Close(); }
+    }
+
+    [Test, Category("Integration")]
+    public void DiskWindowPresentsMedianRatesAndKeepsEachPassSelectable()
+    {
+        var systemDrive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
+        if (systemDrive.AvailableFreeSpace < 1024L * 1024 * 1024)
+            Assert.Ignore("The default disk test selection needs 1 GiB of reported free space.");
+
+        using var release = new ManualResetEventSlim();
+        var passes = 0;
+        var window = new DiskSpeedTestWindow(new MonitorPreferences(), (_, _, progress, token) =>
+        {
+            var pass = ++passes;
+            progress.Report(new(DiskTestPhase.Write, new(1, 100 + pass)));
+            progress.Report(new(DiskTestPhase.Read));
+            progress.Report(new(DiskTestPhase.Read, new(1, 200 + pass)));
+            if (pass == 1 && !release.Wait(TimeSpan.FromSeconds(5), token))
+                throw new TimeoutException("The first pass did not receive its UI acknowledgement.");
+            return new(200 + pass, 100 + pass);
+        });
+        try
+        {
+            window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+            PumpUntil(() => window.RunButton.IsEnabled);
+            Assert.That(window.FreeSpace.Text, Is.Not.EqualTo("—"));
+            Click(window.RunButton);
+            PumpUntil(() => window.Status.Text.Contains(Strings.DiskTestReading, StringComparison.CurrentCulture));
+            Assert.That(window.Drives.IsEnabled, Is.False);
+            Assert.That(window.Sizes.IsEnabled, Is.False);
+            release.Set();
+            PumpUntil(() => window.CopyButton.IsEnabled);
+            Assert.Multiple(() =>
+            {
+                Assert.That(passes, Is.EqualTo(3));
+                Assert.That(window.ReadValue.Text, Is.EqualTo(Strings.Format(Strings.DiskTestRate, 202d)));
+                Assert.That(window.WriteValue.Text, Is.EqualTo(Strings.Format(Strings.DiskTestRate, 102d)));
+                Assert.That(window.ChartPass.Items, Has.Count.EqualTo(4));
+                Assert.That(window.PassLegend.Visibility, Is.EqualTo(Visibility.Visible));
+                Assert.That(window.Drives.IsEnabled, Is.True);
+            });
+            window.ChartPass.SelectedIndex = 2;
+            Assert.That(window.PassLegend.Visibility, Is.EqualTo(Visibility.Collapsed));
+            window.ChartPass.SelectedIndex = 0;
+            Assert.That(window.PassLegend.Visibility, Is.EqualTo(Visibility.Visible));
+        }
+        finally
+        {
+            release.Set();
+            window.Close();
+            if (!window.Drives.IsEnabled) PumpUntil(() => window.Drives.IsEnabled);
+        }
+    }
+
+    [Test, Category("Integration")]
+    public void MemoryWindowDisplaysCompletedBandwidthAndLatency()
+    {
+        const ulong requiredBytes = 4UL * MemoryBenchmark.AllocationMiB * 1024 * 1024;
+        if (WindowsHardwareProbe.AvailablePhysicalMemory() is not { } available || available < requiredBytes)
+            Assert.Ignore("The memory benchmark needs its configured physical-memory headroom.");
+        var window = new MemorySpeedTestWindow(new MonitorPreferences());
+        try
+        {
+            Click(window.RunButton);
+            PumpUntil(() => window.RunLabel.Text == Strings.StressStart, TimeSpan.FromSeconds(45));
+            Assert.That(window.Status.Text, Is.EqualTo(Strings.StressCompleted));
+            Assert.That(window.CopyButton.IsEnabled, Is.True);
+            Assert.That(window.Chart.Points, Has.Count.EqualTo(MemoryBenchmark.PassCount));
+            Assert.That(window.ReadValue.Text, Is.Not.EqualTo("—"));
+            Assert.That(window.WriteValue.Text, Is.Not.EqualTo("—"));
+            Assert.That(window.CopyValue.Text, Is.Not.EqualTo("—"));
+            Assert.That(window.LatencyValue.Text, Is.Not.EqualTo("—"));
+        }
+        finally { window.Close(); }
+    }
+
+    private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+    private static void PumpUntil(Func<bool> ready, TimeSpan? timeout = null)
+    {
+        if (ready()) return;
+        var frame = new DispatcherFrame();
+        var elapsed = Stopwatch.StartNew();
+        var deadline = timeout ?? TimeSpan.FromSeconds(5);
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(5) };
+        timer.Tick += (_, _) => frame.Continue = !ready() && elapsed.Elapsed < deadline;
+        timer.Start();
+        try { Dispatcher.PushFrame(frame); }
+        finally { timer.Stop(); }
+        Assert.That(ready(), Is.True, "The benchmark window did not publish its expected state.");
+    }
+}

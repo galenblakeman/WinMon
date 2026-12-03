@@ -29,6 +29,8 @@ public sealed partial class CustomPaletteEditor : UserControl
     internal event EventHandler? PaletteChanged;
 
     internal IReadOnlyList<NamedChartPalette> CopySources { get; set; } = [];
+    internal Action<ContextMenu>? ShowCopyMenu { get; set; }
+    internal Func<Forms.ColorDialog, Forms.IWin32Window, Forms.DialogResult>? ShowColorPicker { get; set; }
 
     internal bool LightAppearance { get; private set; }
 
@@ -90,6 +92,13 @@ public sealed partial class CustomPaletteEditor : UserControl
 
     private void Copy_Click(object sender, RoutedEventArgs e)
     {
+        var menu = CreateCopyMenu();
+        if (ShowCopyMenu is { } show) show(menu);
+        else menu.IsOpen = true;
+    }
+
+    private ContextMenu CreateCopyMenu()
+    {
         var menu = new ContextMenu { PlacementTarget = CopyButton, Placement = PlacementMode.Bottom };
         foreach (var name in ChartPalettes.Names.OrderBy(ChartPalettes.DisplayName, StringComparer.CurrentCultureIgnoreCase))
             AddCopyChoice(ChartPalettes.DisplayName(name), ChartPalettes.Copy(name, LightAppearance));
@@ -111,7 +120,7 @@ public sealed partial class CustomPaletteEditor : UserControl
             menu.Items.Add(item);
         }
 
-        menu.IsOpen = true;
+        return menu;
     }
 
     private void Undo_Click(object sender, RoutedEventArgs e)
@@ -143,7 +152,9 @@ public sealed partial class CustomPaletteEditor : UserControl
             FullOpen = true,
             Color = System.Drawing.ColorTranslator.FromHtml(row.Value)
         };
-        if (picker.ShowDialog(new PickerOwner(new WindowInteropHelper(window).Handle)) == Forms.DialogResult.OK)
+        var owner = new PickerOwner(new WindowInteropHelper(window).Handle);
+        var result = ShowColorPicker is { } show ? show(picker, owner) : picker.ShowDialog(owner);
+        if (result == Forms.DialogResult.OK)
             row.Text = $"#{picker.Color.R:X2}{picker.Color.G:X2}{picker.Color.B:X2}";
         button.Focus();
     }

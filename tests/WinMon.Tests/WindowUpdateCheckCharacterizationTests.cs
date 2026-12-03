@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using NUnit.Framework;
+using WinMon.Diagnostics;
 using WinMon.Preferences;
 using WinMon.Resources;
 using WinMon.Updates;
@@ -23,7 +24,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal Func<bool, CancellationToken, Task> Check { get; }
         internal int UnexpectedInstallationLookups { get; set; }
 
-        internal UpdateUi(string root, bool diagnostic = false)
+        internal UpdateUi(string root, bool diagnostic = false, PerformanceRecorder? performanceRecorder = null)
         {
             var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             foreach (System.Collections.DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
@@ -33,7 +34,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
             if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
             Window = new MainWindow(diagnostic, new MonitorPreferences { KeepHistoryAcrossRestarts = false },
-                new PreferenceStore(Path.Combine(root, "settings.json")));
+                new PreferenceStore(Path.Combine(root, "settings.json")), performanceRecorder);
             Window.Loaded -= Window.OnLoaded;
             Check = (typeof(MainWindow).GetMethod("CheckForUpdatesAsync", BindingFlags.Instance | BindingFlags.NonPublic)
                 ?? throw new InvalidOperationException("Missing update-check callback"))

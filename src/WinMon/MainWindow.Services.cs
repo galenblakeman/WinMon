@@ -94,21 +94,15 @@ public partial class MainWindow
         var frame = Session.Services.Find(SelectedSample);
         // A failed collection must not leave stale live metrics or actions on screen.
         if (SelectedSample is null && _samplingError is not null) frame = null;
-        var total = 0;
-        var running = 0;
-        if (frame?.Available == true)
-            foreach (var group in frame.Groups)
-            foreach (var service in group.Services)
-            {
-                total++;
-                if (service.State == 4) running++;
-            }
-
+        var (total, running) = CountServices(frame);
         UpdateActivityPair(ServiceView.ServiceCounts, ServiceView.ServiceTotalValue, ServiceView.ServiceRunningValue,
-            frame?.Available == true ? (uint)total : null,
-            frame?.Available == true ? (uint)running : null,
-            Strings.ActivityTotal, Strings.ServiceRunning, ref _serviceCounts);
-        var frames = Session.Services.Frames;
+            total, running, Strings.ActivityTotal, Strings.ServiceRunning, ref _serviceCounts);
+        var history = RecentServiceFrames(Session.Services.Frames, frame);
+        ServiceView.Update(frame, history, SelectedSample is not null);
+    }
+
+    private static ServiceFrame[] RecentServiceFrames(IReadOnlyList<ServiceFrame> frames, ServiceFrame? frame)
+    {
         var count = 0;
         if (frame is not null)
             for (var i = frames.Count - 1; i >= 0; i--)
@@ -123,8 +117,21 @@ public partial class MainWindow
         if (frame is not null)
             while (first < count && CpuGraph.Moment(frame.Sample) - CpuGraph.Moment(frames[first].Sample) > ServiceHistory.Seconds)
                 first++;
-        var history = frames.Skip(first).Take(count - first).ToArray();
-        ServiceView.Update(frame, history, SelectedSample is not null);
+        return frames.Skip(first).Take(count - first).ToArray();
+    }
+
+    private static (uint? Total, uint? Running) CountServices(ServiceFrame? frame)
+    {
+        if (frame?.Available != true) return (null, null);
+        uint total = 0;
+        uint running = 0;
+        foreach (var group in frame.Groups)
+        foreach (var service in group.Services)
+        {
+            total++;
+            if (service.State == 4) running++;
+        }
+        return (total, running);
     }
 
     // Fire-and-forget from a menu command; expected failures are reported in the view.
@@ -151,16 +158,7 @@ public partial class MainWindow
             catch (Win32Exception ex) when (ex.NativeErrorCode == 5)
             {
                 // Keep the monitor unelevated. The narrowly scoped helper exits after one SCM operation.
-                var start = new ProcessStartInfo(Environment.ProcessPath!)
-                    { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
-                start.ArgumentList.Add("--service-action");
-                start.ArgumentList.Add(action);
-                start.ArgumentList.Add(service.Name);
-                start.ArgumentList.Add((host?.ProcessId ?? 0).ToString(CultureInfo.InvariantCulture));
-                start.ArgumentList.Add((host?.CreationTicks ?? 0).ToString(CultureInfo.InvariantCulture));
-                using var helper = ServiceActionOperations.Start(start) ?? throw new Win32Exception(5);
-                await helper.WaitForExitAsync(actionCancellation);
-                if (helper.ExitCode != 0) throw new Win32Exception(helper.ExitCode);
+                await RunElevatedServiceActionAsync(service.Name, host, action, actionCancellation);
             }
         }
         catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
@@ -176,5 +174,20 @@ public partial class MainWindow
             if (!IsClosing) ServiceView.SetBusy(false, error);
             if (CloseAfterServiceAction) Close();
         }
+    }
+
+    private async Task RunElevatedServiceActionAsync(string serviceName, ProcessUsage? host, string action,
+        CancellationToken cancellationToken)
+    {
+        var start = new ProcessStartInfo(Environment.ProcessPath!)
+            { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
+        start.ArgumentList.Add("--service-action");
+        start.ArgumentList.Add(action);
+        start.ArgumentList.Add(serviceName);
+        start.ArgumentList.Add((host?.ProcessId ?? 0).ToString(CultureInfo.InvariantCulture));
+        start.ArgumentList.Add((host?.CreationTicks ?? 0).ToString(CultureInfo.InvariantCulture));
+        using var helper = ServiceActionOperations.Start(start) ?? throw new Win32Exception(5);
+        await helper.WaitForExitAsync(cancellationToken);
+        if (helper.ExitCode != 0) throw new Win32Exception(helper.ExitCode);
     }
 }

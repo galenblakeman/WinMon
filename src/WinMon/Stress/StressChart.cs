@@ -34,6 +34,32 @@ internal sealed class StressChart : FrameworkElement
         var grid = new Pen((Brush)FindResource("Line"), 1);
         var surface = (Brush)FindResource("PlotSurface");
         dc.DrawRectangle(surface, grid, plot);
+        var horizon = DrawGrid(dc, plot, grid);
+
+        var cpuBrush = (Brush)FindResource("CpuChartAccent");
+        var gpuBrush = (Brush)FindResource("GpuChartAccent");
+        if (temperature is { } axis)
+        {
+            DrawTemperatureAxis(dc, plot, axis, grid);
+            var legend = plot.Left;
+            if (axis.HasCpu) legend = DrawLegend(dc, legend, Strings.CPU, cpuBrush, DashStyles.Dash);
+            if (axis.HasGpu) DrawLegend(dc, legend, Strings.GPU, gpuBrush, DashStyles.Dot);
+            var limitPen = new Pen((Brush)FindResource("Muted"), 1) { DashStyle = DashStyles.DashDot };
+            DrawLimitLine(dc, plot, axis, CpuLimit, limitPen);
+            DrawLimitLine(dc, plot, axis, GpuLimit, limitPen);
+        }
+
+        DrawSeries(dc, plot, horizon, cpuBrush, gpuBrush, temperature);
+
+        if (temperature is { } limits)
+        {
+            DrawLimitLabel(dc, plot, limits, CpuLimit, Strings.CPU, alignRight: false, surface);
+            DrawLimitLabel(dc, plot, limits, GpuLimit, Strings.GPU, alignRight: true, surface);
+        }
+    }
+
+    private double DrawGrid(DrawingContext dc, Rect plot, Pen grid)
+    {
         var percentTicks = plot.Height < 72 ? 2 : 4;
         for (var step = 0; step <= percentTicks; step++)
         {
@@ -55,19 +81,12 @@ internal sealed class StressChart : FrameworkElement
                 plot.Bottom + 5));
         }
 
-        var cpuBrush = (Brush)FindResource("CpuChartAccent");
-        var gpuBrush = (Brush)FindResource("GpuChartAccent");
-        if (temperature is { } axis)
-        {
-            DrawTemperatureAxis(dc, plot, axis, grid);
-            var legend = plot.Left;
-            if (axis.HasCpu) legend = DrawLegend(dc, legend, Strings.CPU, cpuBrush, DashStyles.Dash);
-            if (axis.HasGpu) DrawLegend(dc, legend, Strings.GPU, gpuBrush, DashStyles.Dot);
-            var limitPen = new Pen((Brush)FindResource("Muted"), 1) { DashStyle = DashStyles.DashDot };
-            DrawLimitLine(dc, plot, axis, CpuLimit, limitPen);
-            DrawLimitLine(dc, plot, axis, GpuLimit, limitPen);
-        }
+        return horizon;
+    }
 
+    private void DrawSeries(DrawingContext dc, Rect plot, double horizon, Brush cpuBrush, Brush gpuBrush,
+        TemperatureRange? temperature)
+    {
         // The 0% and 100% strokes are centered on the plot's horizontal edges.
         var seriesClip = plot;
         seriesClip.Inflate(0, SeriesThickness / 2);
@@ -86,12 +105,6 @@ internal sealed class StressChart : FrameworkElement
                     static point => point.GpuTemperature, thermal.Minimum, thermal.Maximum, 2.5);
         }
         dc.Pop();
-
-        if (temperature is { } limits)
-        {
-            DrawLimitLabel(dc, plot, limits, CpuLimit, Strings.CPU, alignRight: false, surface);
-            DrawLimitLabel(dc, plot, limits, GpuLimit, Strings.GPU, alignRight: true, surface);
-        }
     }
 
     private TemperatureRange? GetTemperatureRange()

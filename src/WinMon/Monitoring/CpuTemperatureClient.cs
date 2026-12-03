@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 
@@ -16,6 +17,7 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
     private readonly Func<bool> _outdated;
     private readonly bool _supported;
     private readonly Func<TimeSpan, CancellationToken, Task> _delay;
+    private readonly Func<WindowsGpuDevice[]> _discoverGpuDevices;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly CancellationTokenSource _lifetime = new();
     private CancellationTokenSource? _pollCancellation;
@@ -39,7 +41,8 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
 
     internal CpuTemperatureClient(Func<CancellationToken, Task<ISensorTemperatureConnection>> connect,
         Func<string, Func<CancellationToken, Task>, CancellationToken, Task> setup, Func<bool> canSetup,
-        bool supported = true, Func<TimeSpan, CancellationToken, Task>? delay = null, Func<bool>? outdated = null)
+        bool supported = true, Func<TimeSpan, CancellationToken, Task>? delay = null, Func<bool>? outdated = null,
+        Func<WindowsGpuDevice[]>? discoverGpuDevices = null)
     {
         _connect = connect;
         _setup = setup;
@@ -47,6 +50,7 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
         _outdated = outdated ?? (() => false);
         _supported = supported;
         _delay = delay ?? Task.Delay;
+        _discoverGpuDevices = discoverGpuDevices ?? WindowsGpuDevices.Discover;
         State = supported ? SensorMonitoringState.Disabled : SensorMonitoringState.StoreUnavailable;
     }
 
@@ -167,15 +171,17 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
         }
         finally
         {
-            if (!applied && allowSetup)
-            {
-                _enabled = previouslyEnabled;
-                if (_enabled && !_lifetime.IsCancellationRequested && _poll is null && _connection is null &&
-                    State != SensorMonitoringState.UpdateRequired)
-                    StartPolling();
-            }
+            if (!applied && allowSetup) RestorePollingAfterFailedChange(previouslyEnabled);
             _gate.Release();
         }
+    }
+
+    private void RestorePollingAfterFailedChange(bool previouslyEnabled)
+    {
+        _enabled = previouslyEnabled;
+        if (_enabled && !_lifetime.IsCancellationRequested && _poll is null && _connection is null &&
+            State != SensorMonitoringState.UpdateRequired)
+            StartPolling();
     }
 
     internal async Task<SensorMonitoringChangeResult> RemoveAsync(CancellationToken token)
@@ -323,13 +329,19 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
         var last = previous?.LastGood;
         if (SensorSnapshotValidation.TryGetReading(snapshot, now) is { } fresh)
             last = new(fresh, snapshot.CpuTemperature!.LastReadAt, snapshot.Sequence);
-        else if (last is null || snapshot.Quality != SensorServiceQuality.Partial || snapshot.UpdatedAt > now ||
-                 last.Reading.Generation != snapshot.Generation || snapshot.Sequence - last.Sequence > MaximumHeldMisses ||
-                 (snapshot.CpuTemperature is { } sensor &&
-                  (sensor.HardwareId != last.Reading.HardwareId || sensor.SensorId != last.Reading.SensorId)))
+        else if (!CanHoldReading(snapshot, last, now))
             last = null;
         Volatile.Write(ref _published, new(snapshot, last));
         return true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool CanHoldReading(SensorSnapshot snapshot, LastGoodTemperature? last, long now)
+    {
+        return last is not null && snapshot.Quality == SensorServiceQuality.Partial && snapshot.UpdatedAt <= now &&
+               last.Reading.Generation == snapshot.Generation && snapshot.Sequence - last.Sequence <= MaximumHeldMisses &&
+               (snapshot.CpuTemperature is not { } sensor ||
+                (sensor.HardwareId == last.Reading.HardwareId && sensor.SensorId == last.Reading.SensorId));
     }
 
     private async Task RefreshGpuDevicesAsync(SensorSnapshot snapshot, CancellationToken token)
@@ -342,7 +354,7 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
         _nextGpuDiscovery = now + 30 * Stopwatch.Frequency;
         try
         {
-            var devices = await Task.Run(WindowsGpuDevices.Discover, token).ConfigureAwait(false);
+            var devices = await Task.Run(_discoverGpuDevices, token).ConfigureAwait(false);
             Volatile.Write(ref _gpuDevices, devices.GroupBy(device => device.Adapter, StringComparer.OrdinalIgnoreCase)
                 .Where(group => group.Count() == 1).Select(group => group.Single()).ToArray());
         }

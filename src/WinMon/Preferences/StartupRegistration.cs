@@ -84,22 +84,29 @@ public static class StartupRegistration
 #if WINMON_STORE
         if (IsPackaged()) PackagedSetEnabled(enabled);
 #else
+        var value = enabled ? StartupCommand(Environment.ProcessPath) : null;
         using var key = Registry.CurrentUser.CreateSubKey(RunKeyPath, true);
-        if (!enabled)
-        {
-            key.DeleteValue(ValueName, false);
-            return;
-        }
+        WriteRegistration(key, value);
+#endif
+    }
 
-        var executablePath = Environment.ProcessPath ??
-                             throw new InvalidOperationException("The application executable path is unavailable.");
+#if !WINMON_STORE
+    internal static string StartupCommand(string? executablePath)
+    {
+        if (executablePath is null)
+            throw new InvalidOperationException("The application executable path is unavailable.");
         if (!CanRegisterExecutablePath(executablePath))
             throw new InvalidOperationException(
                 "Startup registration is unavailable while running from a development or test host.");
-
-        key.SetValue(ValueName, $"\"{executablePath}\"", RegistryValueKind.String);
-#endif
+        return $"\"{executablePath}\"";
     }
+
+    internal static void WriteRegistration(RegistryKey key, string? value)
+    {
+        if (value is null) key.DeleteValue(ValueName, false);
+        else key.SetValue(ValueName, value, RegistryValueKind.String);
+    }
+#endif
 
     internal static bool CanRegisterExecutablePath(string? executablePath)
     {

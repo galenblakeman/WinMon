@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
@@ -149,37 +150,7 @@ public partial class MainWindow
                 : _initialPreferences ?? await _preferenceStore.LoadAsync(Lifetime.Token);
             _preferences = PreferenceStore.Validate(_preferences with { CompactMode = _preferences.StartCompact });
             _preferencesLoaded = true;
-            BuildChartSelectors();
-            ApplyActionsHidden();
-            Processes.Load(ProcessListSettings.From(_preferences), _preferences.PinnedProcesses);
-            ApplyActivityTopCount(_preferences.TopProcessCount);
-            ServiceView.RestoreFilters(_preferences.ServiceSortColumn, _preferences.ServiceStatusFilter,
-                _preferences.ServiceIncludeWorkers);
-            _preferences = _preferences with { ServiceSortColumn = ServiceView.SortColumn };
-            ServiceView.RestorePins(_preferences.PinnedServices);
-            ServiceView.PinnedOnly = _preferences.ServicePinnedOnly;
-            UsageView.Load(UsageSettings(_preferences));
-            ConnectionView.RestorePins(_preferences.PinnedConnections);
-            ConnectionView.Load(ConnectionSettings(_preferences));
-            RestoreActivityTab();
-            Width = Math.Max(MinWidth, _preferences.Width);
-            Height = Math.Max(MinHeight, _preferences.Height);
-            ApplyActivityPanel();
-            RestoreChartControls();
-            if (_preferences is { Left: { } left, Top: { } top })
-            {
-                Left = left;
-                Top = top;
-            }
-            else
-            {
-                Left = SystemParameters.WorkArea.Left + 40;
-                Top = SystemParameters.WorkArea.Top + 40;
-            }
-
-            EnsureVisible();
-            Topmost = _preferences.AlwaysOnTop;
-            Session.History.Resize(_preferences.RetentionSeconds);
+            RestoreStartupLayout();
             await RestoreRestartHistoryAsync();
             if (!_diagnosticMode)
             {
@@ -188,17 +159,7 @@ public partial class MainWindow
             }
 
             Lifetime.Token.ThrowIfCancellationRequested();
-            ApplyTheme();
-            if (_preferences.CompactMode) SetCompactView(true);
-            BuildRangeChips();
-            UpdatePinButton();
-            AlignTitleBar();
-            if (!_diagnosticMode)
-            {
-                CreateTray();
-                _hotkey = new GlobalHotkey(this, ShowRequested);
-                ApplyShortcut();
-            }
+            ApplyStartupAppearance();
 
             SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -218,6 +179,56 @@ public partial class MainWindow
         {
             Trace.TraceError("WinMon initialization failed: {0}", ex);
             ShowError(Strings.InitializationFailedCloseAndRestartWinMon);
+        }
+    }
+
+    private void RestoreStartupLayout()
+    {
+        BuildChartSelectors();
+        ApplyActionsHidden();
+        Processes.Load(ProcessListSettings.From(_preferences), _preferences.PinnedProcesses);
+        ApplyActivityTopCount(_preferences.TopProcessCount);
+        ServiceView.RestoreFilters(_preferences.ServiceSortColumn, _preferences.ServiceStatusFilter,
+            _preferences.ServiceIncludeWorkers);
+        _preferences = _preferences with { ServiceSortColumn = ServiceView.SortColumn };
+        ServiceView.RestorePins(_preferences.PinnedServices);
+        ServiceView.PinnedOnly = _preferences.ServicePinnedOnly;
+        UsageView.Load(UsageSettings(_preferences));
+        ConnectionView.RestorePins(_preferences.PinnedConnections);
+        ConnectionView.Load(ConnectionSettings(_preferences));
+        RestoreActivityTab();
+        Width = Math.Max(MinWidth, _preferences.Width);
+        Height = Math.Max(MinHeight, _preferences.Height);
+        ApplyActivityPanel();
+        RestoreChartControls();
+        if (_preferences is { Left: { } left, Top: { } top })
+        {
+            Left = left;
+            Top = top;
+        }
+        else
+        {
+            Left = SystemParameters.WorkArea.Left + 40;
+            Top = SystemParameters.WorkArea.Top + 40;
+        }
+
+        EnsureVisible();
+        Topmost = _preferences.AlwaysOnTop;
+        Session.History.Resize(_preferences.RetentionSeconds);
+    }
+
+    private void ApplyStartupAppearance()
+    {
+        ApplyTheme();
+        if (_preferences.CompactMode) SetCompactView(true);
+        BuildRangeChips();
+        UpdatePinButton();
+        AlignTitleBar();
+        if (!_diagnosticMode)
+        {
+            CreateTray();
+            _hotkey = new GlobalHotkey(this, ShowRequested);
+            ApplyShortcut();
         }
     }
 
@@ -288,32 +299,7 @@ public partial class MainWindow
         UpdateResources(allUnavailable ? null : latest);
         UpdateSystemCounts(allUnavailable && SelectedSample is null ? null : visible?.Resources);
         UpdateMetricGauges(samples, latest);
-        if (_temperatureChartOptionsEnabled != _preferences.TemperatureChartsEnabled ||
-            (_preferences.ResourceChartType == ResourceChartType.Temperature && !_preferences.TemperatureChartsEnabled))
-            BuildChartSelectors();
-        OverallGraph.ChartType = _preferences.ResourceChartType;
-        UpdateChartControls();
-        OverallGraph.FocusMetric = _preferences.FocusMetric;
-        OverallGraph.TemperatureUnit = _preferences.TemperatureUnit;
-        OverallGraph.MetricLabels = Metrics.Select(metric => metric.Label).ToArray();
-        OverallGraph.SetResourceData(samples, range, _viewPaused ? null : SelectedSample, _heldChartEnd);
-        AutomationProperties.SetName(OverallGraph,
-            _preferences.ResourceChartType == ResourceChartType.LogicalProcessors
-                ? Strings.LogicalProcessorHistoryHelp + " " +
-                  string.Join(", ", (visible?.LogicalProcessorPercents ?? []).Select((value, index) =>
-                      Strings.Format(Strings.LogicalProcessorLabel, index) + " " +
-                      (value is { } percent && visible?.IsGap != true
-                          ? Strings.Format(Strings.PercentInteger, Math.Round(percent))
-                          : Strings.MissingReading)))
-                : _preferences.ResourceChartType == ResourceChartType.Temperature
-                    ? Strings.DetailTemperature + " · " + (visible is null ? Strings.Unavailable :
-                        string.Join(", ", new[] { MonCore.Monitoring.CaptureMetric.CpuTemperature, MonCore.Monitoring.CaptureMetric.GpuTemperature,
-                            MonCore.Monitoring.CaptureMetric.PrimaryDiskTemperature, MonCore.Monitoring.CaptureMetric.SecondaryDiskTemperature }.Select(metric =>
-                            CaptureReportText.MetricName(metric, visible.Resources) + " " + GaugeReadoutText.Temperature(
-                                visible.IsGap ? null : MonCore.Monitoring.ThermalMetrics.Value(metric, visible.Resources), _preferences.TemperatureUnit))))
-                    : OverallGraph.FocusTemperatureDescription(visible) is { } temperature
-                        ? Strings.CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick + " " + temperature
-                        : Strings.CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick);
+        UpdateResourceChart(samples, range, visible);
         RefreshCompactView();
         RefreshServices();
         RefreshUsage();
@@ -321,13 +307,14 @@ public partial class MainWindow
         RefreshHistoryCoverage();
         RefreshCaptures(samples);
         UpdateSnapshot(SelectedSample is null ? null : visible);
-        // A hidden live process list is refreshed when its tab is selected. Historical capture
-        // reports still need current process rows for Copy capture on any tab.
-        if (!CompactMode && (ProcessesTab.IsChecked == true || SelectedSample is not null) &&
-            Processes.Update(new ProcessListFrame(samples, latest, visible, SelectedSample, Session.LatestFull,
-                Session.Latest, Session.History.WasMemoryLimited, _samplingError, _wide,
-                ProcessListSettings.From(_preferences), SelectedCapture()?.Fired.Process)) is { } report)
-            _snapshotReport = report;
+        RefreshPresentedProcesses(samples, latest, visible);
+        UpdatePresentationStatus(allUnavailable);
+        _presentedSample = latest;
+        UpdateTrayText(latest);
+    }
+
+    private void UpdatePresentationStatus(bool allUnavailable)
+    {
         LiveCaption.Text = allUnavailable ? Strings.SystemResourcesUnavailable : Strings.SystemResources;
         ChartTooltipStatus.Text =
             SelectedSample is not null ? Strings.SystemResourcesInspectingSnapshot :
@@ -339,8 +326,51 @@ public partial class MainWindow
             SamplingError.ReadingsUnavailable => Strings.ReadingsUnavailableRetryingEachSecond,
             _ => null
         });
-        _presentedSample = latest;
-        UpdateTrayText(latest);
+    }
+
+    private void UpdateResourceChart(IReadOnlyList<MonitorSample> samples, int range, MonitorSample? visible)
+    {
+        if (_temperatureChartOptionsEnabled != _preferences.TemperatureChartsEnabled ||
+            (_preferences.ResourceChartType == ResourceChartType.Temperature && !_preferences.TemperatureChartsEnabled))
+            BuildChartSelectors();
+        OverallGraph.ChartType = _preferences.ResourceChartType;
+        UpdateChartControls();
+        OverallGraph.FocusMetric = _preferences.FocusMetric;
+        OverallGraph.TemperatureUnit = _preferences.TemperatureUnit;
+        OverallGraph.MetricLabels = Metrics.Select(metric => metric.Label).ToArray();
+        OverallGraph.SetResourceData(samples, range, _viewPaused ? null : SelectedSample, _heldChartEnd);
+        AutomationProperties.SetName(OverallGraph, ChartAccessibleName(visible));
+    }
+
+    private string ChartAccessibleName(MonitorSample? visible)
+    {
+        if (_preferences.ResourceChartType == ResourceChartType.LogicalProcessors)
+            return Strings.LogicalProcessorHistoryHelp + " " +
+                   string.Join(", ", (visible?.LogicalProcessorPercents ?? []).Select((value, index) =>
+                       Strings.Format(Strings.LogicalProcessorLabel, index) + " " +
+                       (value is { } percent && visible?.IsGap != true
+                           ? Strings.Format(Strings.PercentInteger, Math.Round(percent))
+                           : Strings.MissingReading)));
+        if (_preferences.ResourceChartType == ResourceChartType.Temperature)
+            return Strings.DetailTemperature + " · " + (visible is null ? Strings.Unavailable :
+                string.Join(", ", new[] { CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature,
+                    CaptureMetric.PrimaryDiskTemperature, CaptureMetric.SecondaryDiskTemperature }.Select(metric =>
+                    CaptureReportText.MetricName(metric, visible.Resources) + " " + GaugeReadoutText.Temperature(
+                        visible.IsGap ? null : ThermalMetrics.Value(metric, visible.Resources), _preferences.TemperatureUnit))));
+        return OverallGraph.FocusTemperatureDescription(visible) is { } temperature
+            ? Strings.CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick + " " + temperature
+            : Strings.CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick;
+    }
+
+    private void RefreshPresentedProcesses(IReadOnlyList<MonitorSample> samples, MonitorSample? latest, MonitorSample? visible)
+    {
+        // A hidden live process list is refreshed when its tab is selected. Historical capture
+        // reports still need current process rows for Copy capture on any tab.
+        if (!CompactMode && (ProcessesTab.IsChecked == true || SelectedSample is not null) &&
+            Processes.Update(new ProcessListFrame(samples, latest, visible, SelectedSample, Session.LatestFull,
+                Session.Latest, Session.History.WasMemoryLimited, _samplingError, _wide,
+                ProcessListSettings.From(_preferences), SelectedCapture()?.Fired.Process)) is { } report)
+            _snapshotReport = report;
     }
 
 
@@ -413,16 +443,7 @@ public partial class MainWindow
         MemoryMetric.ValueLabel.Text = Percent(resource?.MemoryPercent);
         MemoryMetric.DetailLabel.Text = GaugeReadoutText.Memory(
             resource?.UsedMemoryBytes, resource?.TotalMemoryBytes);
-        ConfigureDiskLayout();
-        UpdateDiskMetric(DiskMetric, _preferences.PrimaryDrive,
-            resource?.DiskName == _preferences.PrimaryDrive ? resource.DiskActivePercent : null,
-            resource?.DiskName == _preferences.PrimaryDrive ? resource.DiskBytesPerSecond : null,
-            resource?.DiskName == _preferences.PrimaryDrive ? resource.DiskTemperatureCelsius : null);
-        if (_preferences.SecondaryDrive is { } secondary)
-            UpdateDiskMetric(SecondaryDiskMetric, secondary,
-                resource?.SecondaryDiskName == secondary ? resource.SecondaryDiskActivePercent : null,
-                resource?.SecondaryDiskName == secondary ? resource.SecondaryDiskBytesPerSecond : null,
-                resource?.SecondaryDiskName == secondary ? resource.SecondaryDiskTemperatureCelsius : null);
+        UpdateDiskReadouts(resource);
         // Throughput leads: link utilization is almost always near 0% and says little on its own.
         if (resource?.ReceiveBytesPerSecond is { } receive)
         {
@@ -439,6 +460,18 @@ public partial class MainWindow
             : Strings.CollectingDisconnected;
         UpdateMetricDetails(latest);
         OverallGraph.VisibleMetrics = _preferences.SeriesMask;
+    }
+
+    private void UpdateDiskReadouts(ResourceSample? resource)
+    {
+        ConfigureDiskLayout();
+        var primary = resource?.DiskName == _preferences.PrimaryDrive ? resource : null;
+        UpdateDiskMetric(DiskMetric, _preferences.PrimaryDrive, primary?.DiskActivePercent,
+            primary?.DiskBytesPerSecond, primary?.DiskTemperatureCelsius);
+        if (_preferences.SecondaryDrive is not { } secondary) return;
+        var secondaryReading = resource?.SecondaryDiskName == secondary ? resource : null;
+        UpdateDiskMetric(SecondaryDiskMetric, secondary, secondaryReading?.SecondaryDiskActivePercent,
+            secondaryReading?.SecondaryDiskBytesPerSecond, secondaryReading?.SecondaryDiskTemperatureCelsius);
     }
 
     internal static GpuThermalReading? PairedGpuThermal(ResourceSample? resource)
@@ -742,22 +775,28 @@ public partial class MainWindow
             Keyboard.Focus(returnFocus);
     }
 
-    /// <summary>The dashboard control associated with a Guide action tag.</summary>
-    internal FrameworkElement? GuideTarget(string topic) => topic switch
+    private static class GuideLinks
     {
-        "Charts" => ChartTypeSelector,
-        "Processes" => ProcessesTab,
-        "Services" => ServicesTab,
-        "Usage" => UsageTab,
-        "Connections" => ConnectionsTab,
-        "Capture" => ChartViewButton,
-        "Export" => ExportMenuItem,
-        "History" => FlightRecorderButton,
-        "Automatic" => SettingsMenuItem,
-        "Compact" => CompactMode ? CompactViewButton : CompactMenuItem,
-        "Walkthrough" => ChartBody,
-        _ => null
-    };
+        internal static readonly FrozenDictionary<string, Func<MainWindow, FrameworkElement>> Targets =
+            new Dictionary<string, Func<MainWindow, FrameworkElement>>(StringComparer.Ordinal)
+            {
+                ["Charts"] = window => window.ChartTypeSelector,
+                ["Processes"] = window => window.ProcessesTab,
+                ["Services"] = window => window.ServicesTab,
+                ["Usage"] = window => window.UsageTab,
+                ["Connections"] = window => window.ConnectionsTab,
+                ["Capture"] = window => window.ChartViewButton,
+                ["Export"] = window => window.ExportMenuItem,
+                ["History"] = window => window.FlightRecorderButton,
+                ["Automatic"] = window => window.SettingsMenuItem,
+                ["Compact"] = window => window.CompactMode ? window.CompactViewButton : window.CompactMenuItem,
+                ["Walkthrough"] = window => window.ChartBody
+            }.ToFrozenDictionary(StringComparer.Ordinal);
+    }
+
+    /// <summary>The dashboard control associated with a Guide action tag.</summary>
+    internal FrameworkElement? GuideTarget(string topic) =>
+        topic is not null && GuideLinks.Targets.TryGetValue(topic, out var target) ? target(this) : null;
 
     internal void ShowGuideTarget(string topic)
     {
@@ -863,11 +902,14 @@ public partial class MainWindow
         // Explorer may briefly retain a cleared legacy hotkey, so keep trying during the handoff.
         var attempts = 0;
         _hotkeyRetry = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) =>
-        {
-            if (!IsClosing) _hotkeyStatus = hotkey.Register(gesture);
-            if (IsClosing || _hotkeyStatus != HotkeyStatus.InUse || ++attempts >= 10) _hotkeyRetry?.Stop();
-            UpdateTrayText();
-        }, Dispatcher);
+            RetryShortcut(hotkey, gesture, ref attempts), Dispatcher);
+    }
+
+    private void RetryShortcut(GlobalHotkey hotkey, HotkeyGesture? gesture, ref int attempts)
+    {
+        if (!IsClosing) _hotkeyStatus = hotkey.Register(gesture);
+        if (IsClosing || _hotkeyStatus != HotkeyStatus.InUse || ++attempts >= 10) _hotkeyRetry?.Stop();
+        UpdateTrayText();
     }
 
     private bool IsShortcutAvailable(HotkeyGesture gesture)
@@ -901,49 +943,7 @@ public partial class MainWindow
         if (IsClosing || !SettingsMenuItem.IsEnabled) return;
         try
         {
-            var dialog = new SettingsWindow(
-                preferences: _preferences with
-                {
-                    AlwaysOnTop = Topmost,
-                    StartWithWindows = !_diagnosticMode && StartupRegistration.IsEnabled
-                },
-                loadDrives: null,
-                isShortcutAvailable: IsShortcutAvailable,
-                shortcutStatus: ShortcutStatus,
-                checkForUpdates: async () =>
-                {
-                    await CheckForUpdatesAsync(true, Lifetime.Token);
-                    return UpdateStatusText.Text;
-                },
-                captureFolder: _preferenceStore.DefaultCaptureFolder,
-                lastUpdateCheck: _lastUpdateCheck,
-                currentNetworkName: Session.History.Latest?.Resources.NetworkName,
-                changeNetworkMonitoring: ChangeNetworkMonitoringAsync,
-                removeNetworkService: RemoveNetworkMonitoringAsync,
-                networkMonitoringState: _networkMonitoring?.State ?? (NetworkSetupBroker.Supported
-                    ? NetworkMonitoringState.Disabled
-                    : NetworkMonitoringState.StoreUnavailable),
-                changeCpuTemperatureMonitoring: ChangeCpuTemperatureMonitoringAsync,
-                removeCpuTemperatureService: RemoveCpuTemperatureServiceAsync,
-                cpuTemperatureMonitoringState: _cpuTemperature?.State ?? (SensorSetupBroker.Supported
-                    ? SensorMonitoringState.Disabled
-                    : SensorMonitoringState.StoreUnavailable),
-                getPerformanceRecordingStatus: _performanceRecorder.GetStatus)
-            {
-                Owner = this,
-                GetGpuSample = () => Session.LatestFull?.Resources
-            };
-            var gpuAtOpen = Session.LatestFull?.Resources;
-            dialog.ConfigureFanSelection(gpuAtOpen,
-                () => (_cpuTemperature?.Fans ?? [], _cpuTemperature?.HardwareSensors ?? []));
-            ObserveNetworkMonitoring(dialog);
-            ObserveCpuTemperatureMonitoring(dialog);
-            dialog.ClearResourceTrendsRequested += ClearResourceTrendsAsync;
-            dialog.OpenPerformanceLogsRequested += OpenPerformanceLogsFolder;
-            if (captureTarget is { } capture) dialog.ShowCaptureRuleEditor(capture.IsService, capture.Target);
-            else dialog.ShowSection(section ?? _lastSettingsSection);
-            if (section == SettingsSection.HardwareSensors)
-                dialog.Loaded += (_, _) => dialog.CpuTemperatureMonitoringCheckBox.Focus();
+            var dialog = CreateSettingsDialog(captureTarget, section);
             // Let the shortcut recorder receive WinMon's own combination; Save or the finally block takes it back.
             _hotkeyRetry?.Stop();
             _hotkey?.Unregister();
@@ -983,6 +983,54 @@ public partial class MainWindow
                 if (_hotkey is { Current: null }) ApplyShortcut();
             }
         }
+    }
+
+    private SettingsWindow CreateSettingsDialog((bool IsService, string Target)? captureTarget, SettingsSection? section)
+    {
+        var dialog = new SettingsWindow(
+            preferences: _preferences with
+            {
+                AlwaysOnTop = Topmost,
+                StartWithWindows = !_diagnosticMode && StartupRegistration.IsEnabled
+            },
+            loadDrives: null,
+            isShortcutAvailable: IsShortcutAvailable,
+            shortcutStatus: ShortcutStatus,
+            checkForUpdates: async () =>
+            {
+                await CheckForUpdatesAsync(true, Lifetime.Token);
+                return UpdateStatusText.Text;
+            },
+            captureFolder: _preferenceStore.DefaultCaptureFolder,
+            lastUpdateCheck: _lastUpdateCheck,
+            currentNetworkName: Session.History.Latest?.Resources.NetworkName,
+            changeNetworkMonitoring: ChangeNetworkMonitoringAsync,
+            removeNetworkService: RemoveNetworkMonitoringAsync,
+            networkMonitoringState: _networkMonitoring?.State ?? (NetworkSetupBroker.Supported
+                ? NetworkMonitoringState.Disabled
+                : NetworkMonitoringState.StoreUnavailable),
+            changeCpuTemperatureMonitoring: ChangeCpuTemperatureMonitoringAsync,
+            removeCpuTemperatureService: RemoveCpuTemperatureServiceAsync,
+            cpuTemperatureMonitoringState: _cpuTemperature?.State ?? (SensorSetupBroker.Supported
+                ? SensorMonitoringState.Disabled
+                : SensorMonitoringState.StoreUnavailable),
+            getPerformanceRecordingStatus: _performanceRecorder.GetStatus)
+        {
+            Owner = this,
+            GetGpuSample = () => Session.LatestFull?.Resources
+        };
+        var gpuAtOpen = Session.LatestFull?.Resources;
+        dialog.ConfigureFanSelection(gpuAtOpen,
+            () => (_cpuTemperature?.Fans ?? [], _cpuTemperature?.HardwareSensors ?? []));
+        ObserveNetworkMonitoring(dialog);
+        ObserveCpuTemperatureMonitoring(dialog);
+        dialog.ClearResourceTrendsRequested += ClearResourceTrendsAsync;
+        dialog.OpenPerformanceLogsRequested += OpenPerformanceLogsFolder;
+        if (captureTarget is { } capture) dialog.ShowCaptureRuleEditor(capture.IsService, capture.Target);
+        else dialog.ShowSection(section ?? _lastSettingsSection);
+        if (section == SettingsSection.HardwareSensors)
+            dialog.Loaded += (_, _) => dialog.CpuTemperatureMonitoringCheckBox.Focus();
+        return dialog;
     }
 
     internal async Task ApplyPreferencesAsync(MonitorPreferences result, bool resetChartPreferences = false)
@@ -1121,27 +1169,7 @@ public partial class MainWindow
     {
         var activeModifiers = modifiers ?? Keyboard.Modifiers;
         if (TryHandleDesktopMenuShortcut(e, activeModifiers)) return;
-
-        if (e.Key == Key.F1 && activeModifiers == ModifierKeys.None)
-        {
-            e.Handled = true;
-            if (!e.IsRepeat) OpenGuide(Keyboard.FocusedElement);
-            return;
-        }
-
-        if (e.Key == Key.F7 && activeModifiers == ModifierKeys.None)
-        {
-            e.Handled = true;
-            if (!e.IsRepeat && !IsClosing) OpenFlightRecorder();
-            return;
-        }
-
-        if (e.Key == Key.F8 && activeModifiers == ModifierKeys.None && !CompactMode && ChartViewButton.IsEnabled)
-        {
-            e.Handled = true;
-            if (!e.IsRepeat) ToggleChartView();
-            return;
-        }
+        if (activeModifiers == ModifierKeys.None && HandlePlainWindowKey(e)) return;
 
         if (e.Key == Key.F && activeModifiers == ModifierKeys.Control)
         {
@@ -1158,14 +1186,40 @@ public partial class MainWindow
             return;
         }
 
-        if (e.Key == Key.Escape && ActivitySearchBox.IsKeyboardFocusWithin && ActivitySearchBox.Text.Length > 0)
+        if (e.Key == Key.Escape) HandleWindowEscape(e);
+    }
+
+    private bool HandlePlainWindowKey(KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.F1:
+                e.Handled = true;
+                if (!e.IsRepeat) OpenGuide(Keyboard.FocusedElement);
+                return true;
+            case Key.F7:
+                e.Handled = true;
+                if (!e.IsRepeat && !IsClosing) OpenFlightRecorder();
+                return true;
+            case Key.F8 when !CompactMode && ChartViewButton.IsEnabled:
+                e.Handled = true;
+                if (!e.IsRepeat) ToggleChartView();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void HandleWindowEscape(KeyEventArgs e)
+    {
+        if (ActivitySearchBox.IsKeyboardFocusWithin && ActivitySearchBox.Text.Length > 0)
         {
             ActivitySearchBox.Clear();
             e.Handled = true;
             return;
         }
 
-        if (e.Key != Key.Escape || SelectedSample is null || ActivityTopSelector.IsDropDownOpen || Processes.HasOpenDropDown ||
+        if (SelectedSample is null || ActivityTopSelector.IsDropDownOpen || Processes.HasOpenDropDown ||
             (ConnectionsTab.IsChecked == true && ConnectionView.HasOpenDropDown)) return;
         ReturnToLive();
         e.Handled = true;
@@ -1188,37 +1242,7 @@ public partial class MainWindow
 
         if (!ResolveSuspendedProcessesBeforeClose()) return;
 
-        if (_updateRestartPending)
-        {
-            _preparingUpdateExit = true;
-            IsEnabled = false;
-            try
-            {
-                // An earlier failed Settings save was already reported; only this exit save decides the update.
-                try
-                {
-                    await _settingsWriteTask;
-                }
-                catch (Exception settingsError)
-                {
-                    Trace.TraceError("WinMon earlier preference save failed: {0}", settingsError);
-                }
-
-                await _preferenceStore.SaveAsync(ExitPreferences(), CancellationToken.None);
-            }
-            catch (Exception saveError)
-            {
-                Trace.TraceError("WinMon update cancelled because preferences could not be saved: {0}", saveError);
-                AbortPendingUpdate();
-                UpdateLauncher.Dispose();
-                IsEnabled = true;
-                ShowUpdateStatus(Strings.UpdateFailed, true);
-                _preparingUpdateExit = false;
-                return;
-            }
-
-            _preparingUpdateExit = false;
-        }
+        if (_updateRestartPending && !await PrepareUpdateExitAsync()) return;
 
         IsClosing = true;
         var performanceStop = _performanceRecorder.StopAsync(PerformanceStopReason.Exit);
@@ -1273,22 +1297,60 @@ public partial class MainWindow
         }
         finally
         {
-            _usageArchiveLock?.Dispose();
-            ReleaseResourceTrendLock();
-            await ShutdownUpdatesAsync();
-            await performanceStop;
-            _hotkeyRetry?.Stop();
-            _hotkey?.Dispose();
-            _tray?.ContextMenuStrip?.Dispose();
-            _tray?.Dispose();
-            _trayIcon?.Dispose();
-            if (_updateRestartPending) UpdateLauncher.Commit();
-            Lifetime.Dispose();
-            _allowClose = true;
-            // Completed awaits can leave the original Closing event on the stack.
-            // Let that cancelled event return before requesting the final close.
-            _ = Dispatcher.BeginInvoke(new Action(Close));
+            await FinishWindowCloseAsync(performanceStop);
         }
+    }
+
+    private async Task FinishWindowCloseAsync(Task performanceStop)
+    {
+        _usageArchiveLock?.Dispose();
+        ReleaseResourceTrendLock();
+        await ShutdownUpdatesAsync();
+        await performanceStop;
+        _hotkeyRetry?.Stop();
+        _hotkey?.Dispose();
+        _tray?.ContextMenuStrip?.Dispose();
+        _tray?.Dispose();
+        _trayIcon?.Dispose();
+        if (_updateRestartPending) UpdateLauncher.Commit();
+        Lifetime.Dispose();
+        _allowClose = true;
+        // Completed awaits can leave the original Closing event on the stack.
+        // Let that cancelled event return before requesting the final close.
+        _ = Dispatcher.BeginInvoke(new Action(Close));
+    }
+
+    private async Task<bool> PrepareUpdateExitAsync()
+    {
+        _preparingUpdateExit = true;
+        IsEnabled = false;
+        try
+        {
+            // An earlier failed Settings save was already reported; only this exit save decides the update.
+            try
+            {
+                await _settingsWriteTask;
+            }
+            catch (Exception settingsError)
+            {
+                Trace.TraceError("WinMon earlier preference save failed: {0}", settingsError);
+            }
+
+            await _preferenceStore.SaveAsync(ExitPreferences(), CancellationToken.None);
+        }
+        catch (Exception saveError)
+        {
+            Trace.TraceError("WinMon update cancelled because preferences could not be saved: {0}", saveError);
+            AbortPendingUpdate();
+            UpdateLauncher.Dispose();
+            IsEnabled = true;
+            ShowUpdateStatus(Strings.UpdateFailed, true);
+            _preparingUpdateExit = false;
+            return false;
+        }
+
+        _preparingUpdateExit = false;
+        return true;
     }
 
     /// <summary>The preferences to persist on exit, including the window's bounds and keep-on-top state.</summary>

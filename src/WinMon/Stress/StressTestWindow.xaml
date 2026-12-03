@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:WinMon.Stress"
         xmlns:r="clr-namespace:WinMon.Resources"
         Title="{Binding [StressTitle], Source={x:Static r:Strings.Text}}"
-        Icon="/Assets/WinMon.ico" WindowStartupLocation="CenterScreen"
+        Icon="/WinMon;component/Assets/WinMon.ico" WindowStartupLocation="CenterScreen"
         Width="920" Height="660" MinWidth="680" MinHeight="580"
         Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI">
     <Window.Resources>

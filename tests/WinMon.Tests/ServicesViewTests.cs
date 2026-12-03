@@ -364,6 +364,20 @@ public sealed class ServicesViewTests
             .And.Contain("PID 70").And.Contain("3/3 samples available").And.Not.Contain("PID 99"));
     }
 
+    [Test]
+    public void ServiceHistoryOmitsIntermediateChangesAndResumesAfterMissingObservations()
+    {
+        var frames = Enumerable.Range(1, 8).Select(second => SelectionFrame(second, 10, pid: 100 + second)).ToArray();
+        var unavailable = SelectionFrame(9, 10, pid: 109) with { Available = false };
+        var returned = SelectionFrame(10, 10, pid: 108);
+        var text = RowHistoryText.Service("Build Agent", "AGENT", returned.Groups[0].Key, null,
+            [..frames, unavailable, returned]);
+
+        Assert.That(text, Does.Contain("9/10 samples available").And.Contain("PID 101").And.Contain("PID 105")
+            .And.Contain(Strings.Format(Strings.RowHistoryOmitted, 3)).And.Contain("PID 108")
+            .And.Not.Contain("PID 106").And.Not.Contain("PID 109").And.Contain(Strings.ServiceHostOnly));
+    }
+
     [TestCase(true, false)]
     [TestCase(false, true)]
     public void ContextMenu_DisablesServiceControlsForHistoryOrBusy(bool historical, bool busy)

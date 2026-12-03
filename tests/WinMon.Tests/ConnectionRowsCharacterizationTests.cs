@@ -1,5 +1,7 @@
 using System.Net;
+using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
@@ -41,6 +43,66 @@ public sealed class ConnectionRowsCharacterizationTests
     private static SavedProcessPin Pin(ProcessUsage owner, bool grouped = false) =>
         new(owner.ProcessId, owner.CreationTicks, owner.Name, owner.ImagePath, owner.AppName, owner.HasAppWindow, grouped)
         { LifetimeDomain = owner.LifetimeDomain };
+
+    [Test]
+    public void KeyboardContextMenuCapturesTheSelectedConnection()
+    {
+        var other = new ProcessUsage(Owner.ProcessId - 1, 200, "other fixture", 0);
+        _view.Update(Frame(Owner, other), [Owner, other], false);
+        var selected = _view.DisplayedRows.Single(row => row.Process == Owner);
+        _view.Rows.SelectedItem = selected;
+        var placeholder = _view.Rows.ContextMenu;
+        var expected = _view.SelectedDetailsForFixture;
+        var opening = KeyboardContextMenuOpening();
+        _view.Rows.RaiseEvent(opening);
+
+        var menu = _view.Rows.ContextMenu;
+        Assert.That(menu, Is.Not.SameAs(placeholder));
+        Assert.That(opening.Handled, Is.False);
+        _view.Rows.SelectedItem = _view.DisplayedRows.Single(row => row.Process == other);
+        var copied = new List<string>();
+        _view.CopyRequested += copied.Add;
+        menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.CopyDetails))
+            .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.That(copied, Is.EqualTo(new[] { expected }));
+
+        _view.Rows.SelectedItem = null;
+        var withoutSelection = KeyboardContextMenuOpening();
+        _view.Rows.RaiseEvent(withoutSelection);
+        Assert.That(withoutSelection.Handled, Is.True);
+        Assert.That(_view.Rows.ContextMenu, Is.SameAs(menu));
+    }
+
+    [Test]
+    public void PinClickUsesTheRowsCapturedProcessAndIgnoresAnUnboundButton()
+    {
+        var process = Owner with { ImagePath = @"C:\Fixtures\fixture.exe" };
+        _view.Update(Frame(process), [process], false);
+        var row = _view.DisplayedRows.Single();
+        var handler = typeof(ConnectionsView).GetMethod("OnPin", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .CreateDelegate<Action<object, RoutedEventArgs>>(_view);
+        var button = new Button();
+        var notifications = 0;
+        _view.PinsChanged += () => notifications++;
+        var click = new RoutedEventArgs(Button.ClickEvent);
+        handler(button, click);
+        Assert.That(click.Handled, Is.False);
+        Assert.That(notifications, Is.Zero);
+
+        button.DataContext = row;
+        handler(button, click);
+        Assert.That(click.Handled, Is.True);
+        Assert.That(notifications, Is.EqualTo(1));
+        Assert.That(_view.SavedPins.Single().ImagePath, Is.EqualTo(process.ImagePath));
+        Assert.That(_view.DisplayedRows.Single().Pinned, Is.True);
+    }
+
+    private ContextMenuEventArgs KeyboardContextMenuOpening()
+    {
+        // WPF creates the opening event internally. Raise the same keyboard form without opening a desktop popup.
+        return (ContextMenuEventArgs)Activator.CreateInstance(typeof(ContextMenuEventArgs),
+            BindingFlags.Instance | BindingFlags.NonPublic, null, [_view.Rows, true, -1d, -1d], null)!;
+    }
 
     [TestCase("exact", true)]
     [TestCase("pid", false)]

@@ -122,14 +122,7 @@ internal static class SnapshotText
                 continue;
             }
 
-            AppendRow(text, name,
-                p.MemberIds.Count > 0
-                    ? string.Join(", ", p.MemberIds)
-                    : p.ProcessId.ToString(CultureInfo.CurrentCulture),
-                Number(p.CpuPercent), Number(p.GpuPercent),
-                Number((report.Grouped ? p.PrivateBytes : p.WorkingSetBytes) / 1_048_576d),
-                Number(p.IoBytesPerSecond / 1_000_000d, "0.00"), Count(p.ThreadCount), Count(p.HandleCount),
-                p.ImagePath.Length > 0 ? p.ImagePath : Strings.ExecutablePathUnavailable);
+            AppendProcessMetrics(text, p, name, report.Grouped);
         }
 
         if (report.Remainder is { } rest)
@@ -137,6 +130,18 @@ internal static class SnapshotText
                 Number(rest.CpuPercent), Strings.MissingReading, Strings.MissingReading,
                 Number(rest.IoBytesPerSecond / 1_000_000d, "0.00"), Strings.MissingReading, Strings.MissingReading,
                 Strings.MissingReading);
+    }
+
+    private static void AppendProcessMetrics(StringBuilder text, ProcessUsage process, string name, bool grouped)
+    {
+        AppendRow(text, name,
+            process.MemberIds.Count > 0
+                ? string.Join(", ", process.MemberIds)
+                : process.ProcessId.ToString(CultureInfo.CurrentCulture),
+            Number(process.CpuPercent), Number(process.GpuPercent),
+            Number((grouped ? process.PrivateBytes : process.WorkingSetBytes) / 1_048_576d),
+            Number(process.IoBytesPerSecond / 1_000_000d, "0.00"), Count(process.ThreadCount), Count(process.HandleCount),
+            process.ImagePath.Length > 0 ? process.ImagePath : Strings.ExecutablePathUnavailable);
     }
 
     private static void AppendRow(StringBuilder text, params string[] cells)

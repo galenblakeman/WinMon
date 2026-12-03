@@ -44,18 +44,10 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         var line = Resource("Line", Brushes.DimGray);
         var muted = Resource("Muted", Brushes.Gray);
         var accent = Resource("Accent", Brushes.DodgerBlue);
-        drawing.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, bounds);
-        for (var i = 0; i <= 4; i++)
-        {
-            var y = bounds.Top + bounds.Height * i / 4;
-            drawing.DrawLine(new Pen(line, .6), new Point(bounds.Left, y), new Point(bounds.Right, y));
-        }
-        Label(drawing, _start.ToLocalTime().ToString("g"), new Point(bounds.Left, bounds.Bottom + 5), muted);
-        Label(drawing, _end.ToLocalTime().ToString("g"), new Point(bounds.Right, bounds.Bottom + 5), muted, 1);
+        DrawTimeGuides(drawing, bounds, line, muted);
         if (_buckets.Count == 0)
         {
-            if (IsKeyboardFocused) drawing.DrawRectangle(null, new Pen(Resource("Text", Brushes.White), 1), new Rect(0.5, 0.5,
-                Math.Max(0, ActualWidth - 1), Math.Max(0, ActualHeight - 1)));
+            DrawKeyboardFocus(drawing);
             return;
         }
         var values = _buckets.Select(bucket => (Bucket: bucket, Value: Value(bucket)))
@@ -65,8 +57,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
                 .Where(pair => pair.Value?.Average is not null).ToArray() : [];
         if (values.Length == 0 && secondaryValues.Length == 0)
         {
-            if (IsKeyboardFocused) drawing.DrawRectangle(null, new Pen(Resource("Text", Brushes.White), 1), new Rect(0.5, 0.5,
-                Math.Max(0, ActualWidth - 1), Math.Max(0, ActualHeight - 1)));
+            DrawKeyboardFocus(drawing);
             return;
         }
         var maximum = values.Concat(secondaryValues).Max(pair => PlotMaximum(pair.Value!));
@@ -86,7 +77,25 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             var selectionPen = new Pen(muted, 1) { DashStyle = DashStyles.Dash };
             drawing.DrawLine(selectionPen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
         }
-        if (IsKeyboardFocused) drawing.DrawRectangle(null, new Pen(Resource("Text", Brushes.White), 1), new Rect(0.5, 0.5,
+        DrawKeyboardFocus(drawing);
+    }
+
+    private void DrawTimeGuides(DrawingContext drawing, Rect bounds, Brush line, Brush muted)
+    {
+        drawing.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, bounds);
+        for (var i = 0; i <= 4; i++)
+        {
+            var y = bounds.Top + bounds.Height * i / 4;
+            drawing.DrawLine(new Pen(line, .6), new Point(bounds.Left, y), new Point(bounds.Right, y));
+        }
+        Label(drawing, _start.ToLocalTime().ToString("g"), new Point(bounds.Left, bounds.Bottom + 5), muted);
+        Label(drawing, _end.ToLocalTime().ToString("g"), new Point(bounds.Right, bounds.Bottom + 5), muted, 1);
+    }
+
+    private void DrawKeyboardFocus(DrawingContext drawing)
+    {
+        if (!IsKeyboardFocused) return;
+        drawing.DrawRectangle(null, new Pen(Resource("Text", Brushes.White), 1), new Rect(0.5, 0.5,
             Math.Max(0, ActualWidth - 1), Math.Max(0, ActualHeight - 1)));
     }
 
@@ -94,6 +103,32 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         Rect bounds, int width, double maximum, Brush accent)
     {
         var columns = BinColumns(values, bounds, width);
+        DrawRangeColumns(drawing, columns, bounds, maximum, accent);
+        var segment = new StreamGeometry();
+        using (var context = segment.Open())
+        {
+            var open = false;
+            for (var x = 0; x < columns.Length; x++)
+            {
+                if (columns[x] is not { } column) continue;
+                if (column.GapWithinColumn)
+                {
+                    open = false;
+                    continue;
+                }
+                var point = new Point(bounds.Left + x, Y(column.Average, maximum, bounds));
+                if (!open || column.BreaksBefore) context.BeginFigure(point, false, false);
+                else context.LineTo(point, true, false);
+                open = true;
+            }
+        }
+        if (segment.CanFreeze) segment.Freeze();
+        drawing.DrawGeometry(null, new Pen(accent, 1.5), segment);
+    }
+
+    private static void DrawRangeColumns(DrawingContext drawing, TrendColumn?[] columns, Rect bounds, double maximum,
+        Brush accent)
+    {
         var wash = SystemParameters.HighContrast ? null : new SolidColorBrush(Color.FromArgb(56,
             accent is SolidColorBrush solid ? solid.Color.R : (byte)30,
             accent is SolidColorBrush colored ? colored.Color.G : (byte)144,
@@ -118,26 +153,6 @@ internal sealed class ResourceTrendGraph : FrameworkElement
                 drawing.DrawLine(partial, new Point(bounds.Left + x, top), new Point(bounds.Left + x, bottom));
             }
         }
-        var segment = new StreamGeometry();
-        using (var context = segment.Open())
-        {
-            var open = false;
-            for (var x = 0; x < columns.Length; x++)
-            {
-                if (columns[x] is not { } column) continue;
-                if (column.GapWithinColumn)
-                {
-                    open = false;
-                    continue;
-                }
-                var point = new Point(bounds.Left + x, Y(column.Average, maximum, bounds));
-                if (!open || column.BreaksBefore) context.BeginFigure(point, false, false);
-                else context.LineTo(point, true, false);
-                open = true;
-            }
-        }
-        if (segment.CanFreeze) segment.Freeze();
-        drawing.DrawGeometry(null, new Pen(accent, 1.5), segment);
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)

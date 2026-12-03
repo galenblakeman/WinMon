@@ -93,23 +93,40 @@ public partial class MainWindow
     {
         var selected = SelectedSample;
         var paused = _viewPaused;
+        UpdateSnapshotChartStatus(retained, selected, paused);
+        SnapshotLayer.Visibility = selected is not null && (!paused || retained is null)
+            ? Visibility.Visible : Visibility.Collapsed;
+        SnapshotCopyButton.IsEnabled = retained is not null;
+        if (!ReferenceEquals(_snapshotReport?.Sample, retained)) ResetSnapshotCopyCaption();
+        if (retained is null) _snapshotReport = null;
+        if (SelectedSample is not { } selection) return;
+        SnapshotTitle.Text = Strings.Format(Strings.Snapshot, selection.Timestamp);
+        SnapshotNote.Text = retained is null
+            ? Strings.HistoryExpiredThisSampleHasLeftTheRecordingWindow
+            : Strings.IntervalReadingsTopReadoutsStayLive;
+        SnapshotReadings.Visibility = retained is null ? Visibility.Collapsed : Visibility.Visible;
+        if (retained is not null) UpdateSnapshotReadings(retained);
+        SnapshotPanel.ToolTip = retained is null ? SnapshotNote.Text : CpuGraph.DescribeSample(retained);
+        PositionSnapshot();
+    }
+
+    private void UpdateSnapshotChartStatus(MonitorSample? retained, MonitorSample? selected, bool paused)
+    {
         var action = selected is null ? Strings.PauseChartView : Strings.ReturnToLive;
         var pauseTime = _pausedAt is { } timestamp ? Strings.Format(Strings.ChartPausedAt, timestamp) : "";
         var status = selected is null ? "" : paused
             ? (retained is null ? "" : Strings.ChartPauseHint)
             : Strings.Format(Strings.ChartReviewingAt, selected.Timestamp);
-        ChartViewButton.IsEnabled = Session.History.Latest is not null || selected is not null;
-        if (!Equals(ChartViewButton.Content, action))
-        {
-            ChartViewButton.Content = action;
-            ChartViewButton.ToolTip = Strings.Format(Strings.ChartViewShortcut, action);
-            ButtonIcon.SetData(ChartViewButton, selected is null ? ButtonIcon.Pause : ButtonIcon.Start);
-            ChartViewButton.SetResourceReference(BorderBrushProperty, selected is null ? "Line" : "SnapshotAccent");
-        }
+        UpdateChartViewAction(action, selected is null);
         if (ChartPauseTime.Text != pauseTime) ChartPauseTime.Text = pauseTime;
         ChartPauseTime.Visibility = _pausedAt is null ? Visibility.Collapsed : Visibility.Visible;
         ChartViewStatus.Visibility = status.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         ChartCollectionStatus.Visibility = selected is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateChartViewAnnouncement(status, pauseTime, paused);
+    }
+
+    private void UpdateChartViewAnnouncement(string status, string pauseTime, bool paused)
+    {
         if (ChartViewStatus.Text != status)
         {
             ChartViewStatus.Text = status;
@@ -117,35 +134,30 @@ public partial class MainWindow
             if (status.Length > 0 && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
                 UIElementAutomationPeer.CreatePeerForElement(ChartViewStatus)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         }
-        SnapshotLayer.Visibility = selected is not null && (!paused || retained is null)
-            ? Visibility.Visible : Visibility.Collapsed;
-        SnapshotCopyButton.IsEnabled = retained is not null;
-        if (!ReferenceEquals(_snapshotReport?.Sample, retained)) ResetSnapshotCopyCaption();
-        if (retained is null) _snapshotReport = null;
-        if (SelectedSample is null) return;
-        SnapshotTitle.Text = Strings.Format(Strings.Snapshot, SelectedSample.Timestamp);
-        SnapshotNote.Text = retained is null
-            ? Strings.HistoryExpiredThisSampleHasLeftTheRecordingWindow
-            : Strings.IntervalReadingsTopReadoutsStayLive;
-        SnapshotReadings.Visibility = retained is null ? Visibility.Collapsed : Visibility.Visible;
-        if (retained is not null)
-        {
-            var r = retained.Resources;
-            SnapshotCpu.Text = Percent(retained.TotalCpuPercent);
-            SnapshotMemory.Text = Percent(r.MemoryPercent);
-            SnapshotGpu.Text = Percent(r.GpuPercent);
-            SnapshotDiskName.Text =
-                r.DiskName.Length == 0 ? Strings.Disk : Strings.Format(Strings.DiskLabel, r.DiskName);
-            SnapshotDisk.Text = Percent(r.DiskActivePercent);
-            SnapshotSecondaryDiskName.Text = Strings.Format(Strings.DiskLabel, r.SecondaryDiskName);
-            SnapshotDisk2.Text = Percent(r.SecondaryDiskActivePercent);
-            SnapshotSecondaryDisk.Visibility =
-                r.SecondaryDiskName.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-            SnapshotNetwork.Text = Rate(r);
-        }
+    }
 
-        SnapshotPanel.ToolTip = retained is null ? SnapshotNote.Text : CpuGraph.DescribeSample(retained);
-        PositionSnapshot();
+    private void UpdateChartViewAction(string action, bool live)
+    {
+        ChartViewButton.IsEnabled = Session.History.Latest is not null || !live;
+        if (Equals(ChartViewButton.Content, action)) return;
+        ChartViewButton.Content = action;
+        ChartViewButton.ToolTip = Strings.Format(Strings.ChartViewShortcut, action);
+        ButtonIcon.SetData(ChartViewButton, live ? ButtonIcon.Pause : ButtonIcon.Start);
+        ChartViewButton.SetResourceReference(BorderBrushProperty, live ? "Line" : "SnapshotAccent");
+    }
+
+    private void UpdateSnapshotReadings(MonitorSample retained)
+    {
+        var resource = retained.Resources;
+        SnapshotCpu.Text = Percent(retained.TotalCpuPercent);
+        SnapshotMemory.Text = Percent(resource.MemoryPercent);
+        SnapshotGpu.Text = Percent(resource.GpuPercent);
+        SnapshotDiskName.Text = resource.DiskName.Length == 0 ? Strings.Disk : Strings.Format(Strings.DiskLabel, resource.DiskName);
+        SnapshotDisk.Text = Percent(resource.DiskActivePercent);
+        SnapshotSecondaryDiskName.Text = Strings.Format(Strings.DiskLabel, resource.SecondaryDiskName);
+        SnapshotDisk2.Text = Percent(resource.SecondaryDiskActivePercent);
+        SnapshotSecondaryDisk.Visibility = resource.SecondaryDiskName.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        SnapshotNetwork.Text = Rate(resource);
     }
 
     private void OnSnapshotChartSizeChanged(object sender, SizeChangedEventArgs e)

@@ -171,6 +171,12 @@ public partial class MainWindow
         if (!relevant || _preferences.ChartPanelCollapsed || CompactMode)
             ChartResourcesPopup.IsOpen = false;
 
+        UpdateSensorSetupBanner();
+        UpdateChartMinimumHeight();
+    }
+
+    private void UpdateSensorSetupBanner()
+    {
         var focusCpu = _preferences.ResourceChartType == ResourceChartType.Focus && _preferences.FocusMetric == 0 &&
                        (_preferences.SeriesMask & 1) != 0;
         var visibility = focusCpu && !CompactMode && !_preferences.ChartPanelCollapsed && SelectedSample is null &&
@@ -184,8 +190,6 @@ public partial class MainWindow
             SensorSetupBanner.Visibility = visibility;
             if (moveFocus) ChartTypeSelector.Focus();
         }
-
-        UpdateChartMinimumHeight();
     }
 
     private void OnSensorSetupBannerSizeChanged(object sender, SizeChangedEventArgs e)

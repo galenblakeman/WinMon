@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
@@ -22,21 +23,28 @@ internal static class Ndt7Client
     private const string Subprotocol = "net.measurementlab.ndt.v7";
     private static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(10);
     private const int TransferTimeoutSeconds = 13;
+    private const int ReceiveBufferSize = 64 * 1024;
     private static string UserAgent => $"WinMon/{new Version(AppInfo.Version)}";
 
-    internal static async Task<SpeedTestResult> RunAsync(IProgress<SpeedTestUpdate> progress,
+    internal static Task<SpeedTestResult> RunAsync(IProgress<SpeedTestUpdate> progress, CancellationToken cancellationToken) =>
+        RunAsync(progress, LocateAsync, TransferAsync, cancellationToken);
+
+    internal static async Task<SpeedTestResult> RunAsync(
+        IProgress<SpeedTestUpdate> progress,
+        Func<CancellationToken, Task<(Uri Download, Uri Upload)>> locate,
+        Func<Uri, SpeedTestPhase, IProgress<SpeedTestUpdate>, CancellationToken, Task<TransferResult>> transfer,
         CancellationToken cancellationToken)
     {
         progress.Report(new(SpeedTestPhase.FindingServer));
-        var server = await LocateAsync(cancellationToken).ConfigureAwait(false);
+        var server = await locate(cancellationToken).ConfigureAwait(false);
         progress.Report(new(SpeedTestPhase.Download, server.Download.Host));
 
-        var down = await TransferAsync(server.Download, SpeedTestPhase.Download, progress, cancellationToken)
+        var down = await transfer(server.Download, SpeedTestPhase.Download, progress, cancellationToken)
             .ConfigureAwait(false);
         if (down.Counter.Bytes > 0)
             progress.Report(new(SpeedTestPhase.Download, Mbps: down.Counter.Mbps));
         progress.Report(new(SpeedTestPhase.Upload));
-        var up = await TransferAsync(server.Upload, SpeedTestPhase.Upload, progress, cancellationToken)
+        var up = await transfer(server.Upload, SpeedTestPhase.Upload, progress, cancellationToken)
             .ConfigureAwait(false);
         var latency = Math.Min(down.MinRttUs ?? long.MaxValue, up.MinRttUs ?? long.MaxValue);
         var bytes = down.Counter.Bytes + up.Counter.Bytes;
@@ -159,7 +167,20 @@ internal static class Ndt7Client
     private static async Task<TransferResult> ReceiveAsync(WebSocket socket, SpeedTestPhase phase,
         Stopwatch clock, IProgress<SpeedTestUpdate> progress, CancellationToken token)
     {
-        var buffer = new byte[64 * 1024];
+        var buffer = ArrayPool<byte>.Shared.Rent(ReceiveBufferSize);
+        try
+        {
+            return await ReceiveFramesAsync(socket, phase, clock, progress, buffer, token).ConfigureAwait(false);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+        }
+    }
+
+    private static async ValueTask<TransferResult> ReceiveFramesAsync(WebSocket socket, SpeedTestPhase phase,
+        Stopwatch clock, IProgress<SpeedTestUpdate> progress, byte[] buffer, CancellationToken token)
+    {
         using var text = new MemoryStream();
         var counter = default(TransferCounter);
         var lastSample = counter;
@@ -173,7 +194,7 @@ internal static class Ndt7Client
             ValueWebSocketReceiveResult message;
             try
             {
-                message = await socket.ReceiveAsync(buffer.AsMemory(), token).ConfigureAwait(false);
+                message = await socket.ReceiveAsync(buffer.AsMemory(0, ReceiveBufferSize), token).ConfigureAwait(false);
             }
             catch (Exception ex) when (IsTransportInterruption(ex))
             {
@@ -189,25 +210,13 @@ internal static class Ndt7Client
             }
             else
             {
-                oversized |= text.Length + message.Count > buffer.Length;
+                oversized |= text.Length + message.Count > ReceiveBufferSize;
                 if (!oversized) text.Write(buffer, 0, message.Count);
                 if (message.EndOfMessage)
                 {
                     if (!oversized && text.Length > 0)
-                    {
-                        var measurement = ReadMeasurement(text.GetBuffer().AsMemory(0, (int)text.Length));
-                        if (measurement.MinRttUs is { } rtt) minRttUs = Math.Min(minRttUs ?? rtt, rtt);
-                        if (phase == SpeedTestPhase.Upload)
-                        {
-                            // M-Lab sends TCP counters. Prefer application bytes when the first
-                            // usable report offers both, and keep each time series on one counter.
-                            useTcpCounters ??= measurement.AppCounter.HasValue ? false
-                                : measurement.TcpCounter.HasValue ? true : null;
-                            var upload = useTcpCounters == true ? measurement.TcpCounter : measurement.AppCounter;
-                            if (upload is { } sample && sample.Seconds > counter.Seconds && sample.Bytes >= counter.Bytes)
-                                counter = sample;
-                        }
-                    }
+                        ApplyMeasurement(text.GetBuffer().AsMemory(0, (int)text.Length), phase,
+                            ref minRttUs, ref useTcpCounters, ref counter);
                     oversized = false;
                     text.SetLength(0);
                 }
@@ -228,6 +237,20 @@ internal static class Ndt7Client
             progress.Report(new(phase, Point: point, Mbps: counter.Mbps));
             lastSample = counter;
         }
+    }
+
+    private static void ApplyMeasurement(ReadOnlyMemory<byte> json, SpeedTestPhase phase,
+        ref long? minRttUs, ref bool? useTcpCounters, ref TransferCounter counter)
+    {
+        var measurement = ReadMeasurement(json);
+        if (measurement.MinRttUs is { } rtt) minRttUs = Math.Min(minRttUs ?? rtt, rtt);
+        if (phase != SpeedTestPhase.Upload) return;
+
+        // Prefer application bytes when the first usable report offers both, then keep the same counter.
+        useTcpCounters ??= measurement.AppCounter.HasValue ? false : measurement.TcpCounter.HasValue ? true : null;
+        var upload = useTcpCounters == true ? measurement.TcpCounter : measurement.AppCounter;
+        if (upload is { } sample && sample.Seconds > counter.Seconds && sample.Bytes >= counter.Bytes)
+            counter = sample;
     }
 
     private static bool IsTransportInterruption(Exception error) => error is IOException or OperationCanceledException ||

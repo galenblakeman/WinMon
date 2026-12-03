@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using MonCore.Monitoring;
 using WinMon.Controls;
 
 namespace WinMon;
@@ -34,16 +35,11 @@ public partial class MainWindow
     {
         var selected = SelectedSample;
         var retained = selected is not null && Session.History.Samples.Contains(selected);
-        var services = Session.Services.Frames;
         var usage = Session.UsageHistory;
         var (label, first, last, available, limited) = source switch
         {
-            1 => (Strings.Services, services.FirstOrDefault()?.Sample.Timestamp, services.LastOrDefault()?.Sample.Timestamp,
-                retained && Session.Services.Find(selected)?.Available == true, Session.Services.WasMemoryLimited),
-            2 => (Strings.ConnectionsTab, Session.Connections.Oldest?.Sample.Timestamp,
-                Session.Connections.Latest?.Sample.Timestamp,
-                retained && selected is not null && Session.Connections.Find(selected)?.Available == true,
-                Session.Connections.WasMemoryLimited),
+            1 => DescribeServiceCoverage(selected, retained),
+            2 => DescribeConnectionCoverage(selected, retained),
             3 => (Strings.UsageTab, usage.OldestTimestamp, usage.LatestTimestamp,
                 retained && selected is not null && usage.IsAvailableAt(selected), usage.WasMemoryLimited),
             _ => (Strings.ExportResourceHistory + " / " + Strings.ProcessesTab,
@@ -55,6 +51,20 @@ public partial class MainWindow
             ? line + Environment.NewLine + Strings.Format(Strings.HistoryCoverageBounds,
                 start.ToLocalTime().DateTime, end.ToLocalTime().DateTime) : line;
     }
+
+    private (string Label, DateTimeOffset? First, DateTimeOffset? Last, bool Available, bool Limited)
+        DescribeServiceCoverage(MonitorSample? selected, bool retained)
+    {
+        var services = Session.Services.Frames;
+        return (Strings.Services, services.FirstOrDefault()?.Sample.Timestamp, services.LastOrDefault()?.Sample.Timestamp,
+            retained && Session.Services.Find(selected)?.Available == true, Session.Services.WasMemoryLimited);
+    }
+
+    private (string Label, DateTimeOffset? First, DateTimeOffset? Last, bool Available, bool Limited)
+        DescribeConnectionCoverage(MonitorSample? selected, bool retained) =>
+        (Strings.ConnectionsTab, Session.Connections.Oldest?.Sample.Timestamp, Session.Connections.Latest?.Sample.Timestamp,
+            retained && selected is not null && Session.Connections.Find(selected)?.Available == true,
+            Session.Connections.WasMemoryLimited);
 
     internal static string HistoryCoverageLine(string label, DateTimeOffset? first, DateTimeOffset? last,
         bool available, bool memoryLimited)

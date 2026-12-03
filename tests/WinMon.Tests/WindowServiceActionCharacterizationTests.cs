@@ -14,6 +14,37 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     private static readonly ServiceObservation OwnedService =
         new("WinMon.Characterization.NeverInstalled", "Owned service display name", 4, 0, 1);
 
+    [Test]
+    public void ServiceWindowRefreshUsesTheSelectedFrameCountsAndTwoMinuteGraph()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var refresh = typeof(MainWindow).GetMethod("RefreshServices", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .CreateDelegate<Action>(window);
+        window.Session.Services.Resize(600);
+        var host = new ProcessUsage(42, 1, "owned host", 20);
+        var running = new ServiceGroup("running", [new("running", "Running", 4, 42, 1)], host, [host]);
+        var stopped = new ServiceGroup("stopped", [new("stopped", "Stopped", 1, 0, 0)], null, []);
+        MonitorSample Sample(int second) => new(DateTimeOffset.UnixEpoch.AddSeconds(second), 20, [host], 0);
+        var selected = Sample(130);
+        window.Session.Services.Add(new ServiceFrame(Sample(0), [running]));
+        window.Session.Services.Add(new ServiceFrame(selected, [running, stopped]));
+        window.Session.Services.Add(new ServiceFrame(Sample(131), [running]));
+        window.ServicesTab.IsChecked = true;
+        window.SelectedSample = selected;
+        refresh();
+
+        var view = window.ServiceView;
+        var rows = (ListBox)view.FindName("Rows");
+        var runningRow = rows.Items.Cast<ServiceDisplayRow>().Single(row => row.Key == running.Key);
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.ServiceTotalValue.Text, Is.EqualTo("2"));
+            Assert.That(view.ServiceRunningValue.Text, Is.EqualTo("1"));
+            Assert.That(runningRow.GraphValues(1), Is.EqualTo(new double?[] { 20 }));
+        });
+    }
+
     private sealed class WindowActionContext(Dispatcher dispatcher) : SynchronizationContext
     {
         private int _operations;

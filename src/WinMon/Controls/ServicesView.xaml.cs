@@ -352,21 +352,13 @@ public partial class ServicesView
                     StringComparer.CurrentCultureIgnoreCase),
                 _ => filtered.OrderByDescending(g => RankedMetrics(g).Cpu)
             };
-            var peak = 0d;
-            foreach (var past in _history)
-                if (past.Index.PeakCpu(workers) is var busiest && busiest > peak)
-                    peak = busiest;
-            var scale = Math.Max(1, peak * 1.1);
+            var scale = GraphScale(workers);
             var sorted = ordered.ThenBy(g => g.Services[0].DisplayName, StringComparer.CurrentCultureIgnoreCase);
             var pinned = _pins.Count == 0
                 ? []
                 : filtered.Where(g => PinOrder(g) != int.MaxValue)
                     .OrderBy(PinOrder).ToArray();
-            var ranked = PinnedOnly
-                ? []
-                : TopCountChoices.Limit(
-                        _pins.Count == 0 ? sorted : sorted.Where(g => PinOrder(g) == int.MaxValue), TopServiceCount)
-                    .ToArray();
+            var ranked = UnpinnedRanks(sorted);
             foreach (var group in pinned.Concat(ranked))
             {
                 Add(group.Key, group, null, null, false, true);
@@ -407,30 +399,7 @@ public partial class ServicesView
                     header && pinned.Length > 0 && ranked.Length > 0 && ReferenceEquals(group, ranked[0])
                         ? Strings.Format(Strings.RankedByMetric, Sort.SelectedItem)
                         : "");
-                if (service is null && (process is not null || group.Host is not null))
-                {
-                    var values = row.GraphValues(_history.Count);
-                    for (var i = 0; i < values.Length; i++)
-                    {
-                        var frame = _history[i];
-                        values[i] = null;
-                        if (!frame.Available || frame.Index.IndexOf(group.Key) is not (var position and >= 0)) continue;
-                        values[i] = process is null
-                            ? frame.Index.Metrics(position, workers).Cpu
-                            : frame.Groups[position].Processes.FirstOrDefault(p =>
-                                    p.ProcessId == process.ProcessId && p.CreationTicks == process.CreationTicks)
-                                ?.CpuPercent;
-                    }
-
-                    var identity = process ?? group.Host!;
-                    row.Graph.SetProcessData(new ProcessGraphData(moments, values, scale), 120, identity);
-                    row.Graph.Visibility = Visibility.Visible;
-                }
-                else
-                {
-                    row.Graph.Visibility = Visibility.Hidden;
-                }
-
+                UpdateRowGraph(row, group, process, service, workers, moments, scale);
                 desired.Add(row);
             }
 
@@ -456,6 +425,58 @@ public partial class ServicesView
             _refreshing = false;
             UpdateButtons();
         }
+    }
+
+    private ServiceGroup[] UnpinnedRanks(IEnumerable<ServiceGroup> sorted)
+    {
+        if (PinnedOnly) return [];
+        var candidates = _pins.Count == 0 ? sorted : sorted.Where(group => PinOrder(group) == int.MaxValue);
+        return TopCountChoices.Limit(candidates, TopServiceCount).ToArray();
+    }
+
+    private double GraphScale(bool workers)
+    {
+        var peak = 0d;
+        foreach (var past in _history)
+            if (past.Index.PeakCpu(workers) is var busiest && busiest > peak)
+                peak = busiest;
+        return Math.Max(1, peak * 1.1);
+    }
+
+    private void UpdateRowGraph(ServiceDisplayRow row, ServiceGroup group, ProcessUsage? process,
+        ServiceObservation? service, bool workers, MonitorSample[] moments, double scale)
+    {
+        var identity = process ?? group.Host;
+        if (service is not null || identity is null)
+        {
+            row.Graph.Visibility = Visibility.Hidden;
+            return;
+        }
+
+        var values = row.GraphValues(_history.Count);
+        for (var i = 0; i < values.Length; i++)
+        {
+            var frame = _history[i];
+            values[i] = null;
+            if (!frame.Available || frame.Index.IndexOf(group.Key) is not (var position and >= 0)) continue;
+            values[i] = process is null
+                ? frame.Index.Metrics(position, workers).Cpu
+                : FindProcessCpu(frame.Groups[position].Processes, process);
+        }
+
+        row.Graph.SetProcessData(new ProcessGraphData(moments, values, scale), 120, identity);
+        row.Graph.Visibility = Visibility.Visible;
+    }
+
+    private static double? FindProcessCpu(IReadOnlyList<ProcessUsage> processes, ProcessUsage identity)
+    {
+        for (var i = 0; i < processes.Count; i++)
+        {
+            var candidate = processes[i];
+            if (candidate.ProcessId == identity.ProcessId && candidate.CreationTicks == identity.CreationTicks)
+                return candidate.CpuPercent;
+        }
+        return null;
     }
 
     private static bool Matches(ServiceGroup group, string query)
@@ -528,6 +549,14 @@ public partial class ServicesView
         Start.IsEnabled = CanServiceAction(row?.Service, row?.Group.Host, "start");
         Stop.IsEnabled = CanServiceAction(row?.Service, row?.Group.Host, "stop");
         Restart.IsEnabled = Stop.IsEnabled;
+        UpdateSelectionSummary(row);
+        Stop.BorderBrush = SystemParameters.HighContrast
+            ? SystemColors.WindowTextBrush
+            : (Brush)FindResource("ServiceStopOutline");
+    }
+
+    private void UpdateSelectionSummary(ServiceDisplayRow? row)
+    {
         Summary.Text = row?.Name ?? Strings.SelectService;
         SelectionDetail.Text = row?.Detail ?? "";
         SelectionDetail.Visibility = row is null ? Visibility.Collapsed : Visibility.Visible;
@@ -539,9 +568,6 @@ public partial class ServicesView
         SelectionStatusDot.SetResourceReference(Shape.FillProperty, statusBrush);
         SelectionStatusBadge.SetResourceReference(Border.BorderBrushProperty, statusBrush);
         ActionAccent.SetResourceReference(Border.BackgroundProperty, row is null ? "Line" : "Accent");
-        Stop.BorderBrush = SystemParameters.HighContrast
-            ? SystemColors.WindowTextBrush
-            : (Brush)FindResource("ServiceStopOutline");
     }
 
     private void OnProperties(object sender, RoutedEventArgs e)
@@ -563,15 +589,7 @@ public partial class ServicesView
     {
         if (_frame?.Available != true) return null;
         var workers = Workers.IsChecked == true;
-        var ranking = ServiceRanking.Build(_history, workers);
-        // Shared service children have no individually attributable metrics.
-        var metrics = row.Service is not null && row.Group.Shared
-            ? null
-            : row.Key == row.Group.Key
-                ? ranking.Groups.GetValueOrDefault(row.Group.Key)
-                : row.Process is { } process
-                    ? ranking.Processes.GetValueOrDefault((process.ProcessId, process.CreationTicks))
-                    : null;
+        var metrics = DetailMetrics(row, ServiceRanking.Build(_history, workers));
         var text = new StringBuilder();
         text.AppendLine(row.Name);
         text.AppendLine(row.Detail);
@@ -586,6 +604,22 @@ public partial class ServicesView
             $"{Strings.Memory}: {(metrics?.PrivateBytes is { } memory ? TableMetricText.Memory(memory) : Strings.MissingReading)}");
         text.AppendLine(
             $"{Strings.IO}: {(metrics?.Io is { } io ? TableMetricText.IoRate(io) : Strings.MissingReading)}");
+        AppendDetailMembers(text, row, workers);
+        return text.ToString();
+    }
+
+    private static ServiceMetrics? DetailMetrics(ServiceDisplayRow row, ServiceRanking ranking)
+    {
+        // Shared service children have no individually attributable metrics.
+        if (row.Service is not null && row.Group.Shared) return null;
+        if (row.Key == row.Group.Key) return ranking.Groups.GetValueOrDefault(row.Group.Key);
+        return row.Process is { } process
+            ? ranking.Processes.GetValueOrDefault((process.ProcessId, process.CreationTicks))
+            : null;
+    }
+
+    private static void AppendDetailMembers(StringBuilder text, ServiceDisplayRow row, bool workers)
+    {
         text.AppendLine($"{Strings.Services}:");
         foreach (var service in row.Service is { } selected ? [selected] : row.Group.Services)
             text.AppendLine($"  {service.DisplayName} ({service.Name}) · {ServiceDisplayRow.StateText(service.State)}");
@@ -594,7 +628,6 @@ public partial class ServicesView
             row.Group.Host is { } host ? new[] { host } : [];
         foreach (var member in processes)
             text.AppendLine($"  {member.Name} · {Strings.Format(Strings.PID, member.ProcessId)}");
-        return text.ToString();
     }
 
     private void OnStart(object sender, RoutedEventArgs e)
@@ -635,10 +668,13 @@ public partial class ServicesView
             group?.Services.FirstOrDefault(s =>
                 string.Equals(s.Name, service.Name, StringComparison.OrdinalIgnoreCase));
         if (current is null || current.State != service.State || current.ProcessId != service.ProcessId ||
-            group?.Host?.ProcessId != host?.ProcessId || group?.Host?.CreationTicks != host?.CreationTicks ||
+            !SameServiceHost(group?.Host, host) ||
             !CanServiceAction(current, group?.Host, action)) return;
         ActionRequested?.Invoke(service, host, action);
     }
+
+    private static bool SameServiceHost(ProcessUsage? current, ProcessUsage? expected) =>
+        current?.ProcessId == expected?.ProcessId && current?.CreationTicks == expected?.CreationTicks;
 
     private void OnRowRightClick(object sender, MouseButtonEventArgs e)
     {
@@ -826,13 +862,7 @@ internal sealed class ServiceDisplayRow(string key) : INotifyPropertyChanged
         // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         var wasShared = Group?.Shared;
         Group = group;
-        Service = service ?? (header && !group.Shared ? group.Services[0] : null);
-        Process = process ?? group.Host;
-        Name = process?.Name ?? (header && group.Shared
-            ? Strings.Format(Strings.SharedServiceHost, group.Host?.Name ?? "", group.Services[0].ProcessId)
-            : (service ?? group.Services[0]).DisplayName);
-        ExpandLabel = Strings.Format(Strings.ExpandService, Name);
-        Detail = DetailText(group, process, service, header, workers);
+        UpdatePresentation(group, process, service, header, workers);
         Status = process is not null ? "" :
             header && group.Shared ? "" : StateText((service ?? group.Services[0]).State);
         IsRunning = Status.Length > 0 && (service ?? group.Services[0]).State == 4;
@@ -846,6 +876,18 @@ internal sealed class ServiceDisplayRow(string key) : INotifyPropertyChanged
                 : Visibility.Hidden;
         UpdateMetrics(metrics);
         NotifyChanges(group, wasShared, shown);
+    }
+
+    private void UpdatePresentation(ServiceGroup group, ProcessUsage? process, ServiceObservation? service,
+        bool header, bool workers)
+    {
+        Service = service ?? (header && !group.Shared ? group.Services[0] : null);
+        Process = process ?? group.Host;
+        Name = process?.Name ?? (header && group.Shared
+            ? Strings.Format(Strings.SharedServiceHost, group.Host?.Name ?? "", group.Services[0].ProcessId)
+            : (service ?? group.Services[0]).DisplayName);
+        ExpandLabel = Strings.Format(Strings.ExpandService, Name);
+        Detail = DetailText(group, process, service, header, workers);
     }
 
     // The graph keeps this array only to draw it, and the row replaces its data before the next redraw.

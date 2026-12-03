@@ -26,7 +26,8 @@ internal sealed class ProcessDumpDialog : Window
                                                        ConfigureAwaitOptions.ContinueOnCapturedContext);
     }
 
-    internal ProcessDumpDialog(ProcessUsage process, Func<bool> canDump)
+    internal ProcessDumpDialog(ProcessUsage process, Func<bool> canDump,
+        Func<string, string?>? choosePath = null, Action<ProcessUsage, string, bool>? writeDump = null)
     {
         Title = Strings.CreateDumpFile;
         Width = 500;
@@ -71,13 +72,9 @@ internal sealed class ProcessDumpDialog : Window
             }
 
             var name = string.Concat(process.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-            var save = new SaveFileDialog
-            {
-                Title = Strings.CreateDumpFile, Filter = Strings.ProcessDumpFilter,
-                DefaultExt = ".dmp", AddExtension = true, OverwritePrompt = true,
-                FileName = $"{name}-{process.ProcessId}-{DateTime.Now:yyyyMMdd-HHmmss}.dmp"
-            };
-            if (save.ShowDialog(this) != true) return;
+            var suggested = $"{name}-{process.ProcessId}-{DateTime.Now:yyyyMMdd-HHmmss}.dmp";
+            var path = (choosePath ?? ChoosePath)(suggested);
+            if (path is null) return;
             if (!canDump())
             {
                 status.Text = Strings.ProcessDumpUnavailable;
@@ -90,12 +87,12 @@ internal sealed class ProcessDumpDialog : Window
             close.IsEnabled = false;
             full.IsEnabled = false;
             status.Text = Strings.ProcessDumpWriting;
-            var write = Task.Run(() => ProcessDumpWriter.Write(process, save.FileName, fullMemory));
+            var write = Task.Run(() => (writeDump ?? ProcessDumpWriter.Write)(process, path, fullMemory));
             Writes.Add(write);
             try
             {
                 await write;
-                status.Text = Strings.Format(Strings.ProcessDumpSaved, save.FileName);
+                status.Text = Strings.Format(Strings.ProcessDumpSaved, path);
             }
             catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException
                                            or InvalidOperationException or ArgumentException or NotSupportedException)
@@ -111,5 +108,15 @@ internal sealed class ProcessDumpDialog : Window
                 create.IsEnabled = true;
             }
         };
+    }
+
+    private string? ChoosePath(string suggested)
+    {
+        var save = new SaveFileDialog
+        {
+            Title = Strings.CreateDumpFile, Filter = Strings.ProcessDumpFilter,
+            DefaultExt = ".dmp", AddExtension = true, OverwritePrompt = true, FileName = suggested
+        };
+        return save.ShowDialog(this) == true ? save.FileName : null;
     }
 }

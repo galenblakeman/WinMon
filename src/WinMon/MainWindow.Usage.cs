@@ -47,15 +47,7 @@ public partial class MainWindow
     internal UsageFrame CurrentUsageFrame()
     {
         if (SelectedSample is null && UsageView.ArchiveDays > 0)
-        {
-            var last = DateOnly.FromDateTime(UsageView.ArchiveDate);
-            var result = _usageArchive?.Query(last.AddDays(1 - UsageView.ArchiveDays), last);
-            var period = result?.Period;
-            return new UsageFrame(period?.Apps ?? [], period?.MachineBusyTicks ?? 0, period?.NotAttributedTicks ?? 0,
-                period?.Since ?? DateTimeOffset.Now, period?.Latest, true, false, _usageArchive is not null)
-            { Archived = true, Notice = _usageArchiveError || _usageArchiveWrite.IsFaulted ? Strings.UsageArchiveError :
-                Strings.Format(Strings.UsageArchiveObserved, result?.ObservedSeconds ?? 0) + " (" + _usageArchive?.TimeZoneId + ")" };
-        }
+            return ArchivedUsageFrame();
         if (SelectedSample is { } selected)
         {
             var period = Session.History.Samples.Contains(selected)
@@ -69,6 +61,20 @@ public partial class MainWindow
         var ledger = Session.Usage;
         return new UsageFrame(ledger.Apps, ledger.MachineBusyTicks, ledger.NotAttributedCpuTicks,
             ledger.Since, (Session.LatestFull ?? Session.Latest)?.Timestamp, false);
+    }
+
+    private UsageFrame ArchivedUsageFrame()
+    {
+        var last = DateOnly.FromDateTime(UsageView.ArchiveDate);
+        var result = _usageArchive?.Query(last.AddDays(1 - UsageView.ArchiveDays), last);
+        var period = result?.Period;
+        return new UsageFrame(period?.Apps ?? [], period?.MachineBusyTicks ?? 0, period?.NotAttributedTicks ?? 0,
+            period?.Since ?? DateTimeOffset.Now, period?.Latest, true, false, _usageArchive is not null)
+        {
+            Archived = true,
+            Notice = _usageArchiveError || _usageArchiveWrite.IsFaulted ? Strings.UsageArchiveError :
+                Strings.Format(Strings.UsageArchiveObserved, result?.ObservedSeconds ?? 0) + " (" + _usageArchive?.TimeZoneId + ")"
+        };
     }
 
     private void ResetUsage()

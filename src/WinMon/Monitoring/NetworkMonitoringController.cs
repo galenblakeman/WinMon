@@ -92,30 +92,13 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
             // A compatible older service would otherwise be reused and miss changes made since it was installed.
             var allProcesses = enabled && _allProcessesByDefault;
             var update = enabled && allowSetup && ServiceUpdateAvailable;
-            if (enabled && !update && allProcesses == _allProcesses &&
-                _connection is not null && _poll is { IsCompleted: false } &&
-                State is NetworkMonitoringState.Active or NetworkMonitoringState.WarmingUp
-                    or NetworkMonitoringState.Incomplete)
+            if (CanKeepConnection(enabled, update, allProcesses))
                 return new NetworkMonitoringChangeResult(true, State);
             await DisconnectAsync().ConfigureAwait(false);
             if (!_supported) return Result(false, NetworkMonitoringState.StoreUnavailable);
-            if (!enabled)
-            {
-                _enabled = false;
-                _allProcesses = false;
-                _connectionFailures = 0;
-                _outageStarted = 0;
-                Volatile.Write(ref _sample, new NetworkMonitoringSample(Guid.Empty, null));
-                return Result(true, NetworkMonitoringState.Disabled);
-            }
+            if (!enabled) return SetDisabled();
 
-            if (!_enabled)
-            {
-                _enabled = true;
-                _allProcesses = allProcesses;
-                Volatile.Write(ref _sample, new NetworkMonitoringSample(Guid.NewGuid(), null));
-            }
-
+            BeginEnable(allProcesses);
             SetState(NetworkMonitoringState.Enabling);
             try
             {
@@ -125,10 +108,7 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
                 {
                     try
                     {
-                        if (allProcesses && (!allowSetup || !_canSetup()))
-                            await OpenWithScopeFallbackAsync(linked.Token).ConfigureAwait(false);
-                        else
-                            await OpenAsync(linked.Token).ConfigureAwait(false);
+                        await OpenForChangeAsync(allProcesses, allowSetup, linked.Token).ConfigureAwait(false);
                     }
                     catch (Exception exception) when (ServiceUpgradeRequired(exception))
                     {
@@ -182,6 +162,33 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
         }
     }
 
+    private bool CanKeepConnection(bool enabled, bool update, bool allProcesses) =>
+        enabled && !update && allProcesses == _allProcesses &&
+        _connection is not null && _poll is { IsCompleted: false } &&
+        State is NetworkMonitoringState.Active or NetworkMonitoringState.WarmingUp
+            or NetworkMonitoringState.Incomplete;
+
+    private void BeginEnable(bool allProcesses)
+    {
+        if (_enabled) return;
+        _enabled = true;
+        _allProcesses = allProcesses;
+        Volatile.Write(ref _sample, new NetworkMonitoringSample(Guid.NewGuid(), null));
+    }
+
+    private NetworkMonitoringChangeResult SetDisabled()
+    {
+        _enabled = false;
+        _allProcesses = false;
+        _connectionFailures = 0;
+        _outageStarted = 0;
+        Volatile.Write(ref _sample, new NetworkMonitoringSample(Guid.Empty, null));
+        return Result(true, NetworkMonitoringState.Disabled);
+    }
+
+    private Task OpenForChangeAsync(bool allProcesses, bool allowSetup, CancellationToken token) =>
+        allProcesses && (!allowSetup || !_canSetup()) ? OpenWithScopeFallbackAsync(token) : OpenAsync(token);
+
     internal async Task<NetworkMonitoringChangeResult> RemoveAsync(CancellationToken token)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, _lifetime.Token);
@@ -203,12 +210,7 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
             {
                 SetState(NetworkMonitoringState.Enabling);
                 await _setup("remove", _ => Task.CompletedTask, linked.Token).ConfigureAwait(false);
-                _enabled = false;
-                _allProcesses = false;
-                _connectionFailures = 0;
-                _outageStarted = 0;
-                Volatile.Write(ref _sample, new NetworkMonitoringSample(Guid.Empty, null));
-                return Result(true, NetworkMonitoringState.Disabled);
+                return SetDisabled();
             }
             catch (OperationCanceledException) when (linked.IsCancellationRequested)
             {

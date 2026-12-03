@@ -7,6 +7,32 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class ChartPaletteTests
 {
+    [TestCase(null)]
+    [TestCase("classic")]
+    [TestCase("candy")]
+    public void AppearanceFinishLookupRejectsMissingAndUnrecognizedNames(string? name)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => ThemeFinishes.For(name!));
+        Assert.That(exception!.ParamName, Is.EqualTo("name"));
+        Assert.That(exception.ActualValue, Is.EqualTo(name));
+    }
+
+    [TestCase("Studio", false)]
+    [TestCase("Studio", true)]
+    [TestCase("Ocean", false)]
+    [TestCase("Ocean", true)]
+    public void ResourceColorsReturnAnIndependentArray(string palette, bool light)
+    {
+        var first = ChartPalettes.Colors(palette, light);
+        var original = first[0];
+        first[0] = "#000000";
+
+        var second = ChartPalettes.Colors(palette, light);
+
+        Assert.That(second, Is.Not.SameAs(first));
+        Assert.That(second[0], Is.EqualTo(original));
+    }
+
     [Test]
     public void CustomPaletteAdjustsAllSevenColorsForEachAppearanceAndKeepsOriginalValues()
     {

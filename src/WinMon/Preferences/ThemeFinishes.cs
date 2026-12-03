@@ -67,53 +67,55 @@ internal static class ThemeFinishes
         };
     }
 
+    private static readonly Dictionary<string, Finish> Finishes = new(StringComparer.Ordinal)
+    {
+        ["Candy"] = new("#FFF8F1", "#FFFFFF", "#F7A6C7", "#F7A6C7", "#FFFCF9",
+            "#FFFFFF", "#C71D68", "#FFFFFF", "#A9EFE3", "#2E2134", "#655369",
+            "#D3C6CE", "#D9D2D2", "#FF78AA", true, false, "#BF155D"),
+        ["Copper"] = new("#574033", "#71503E", "#A67556", "#77513C", "#171D24",
+            "#2E2927", "#B77A4D", "#15191E", "#96664B", "#FFF1E6", "#E0BEAA",
+            "#956E59", "#A47D68", "#EFC398", false, ChipSelectedText: "#FFFFFF"),
+        ["Gunmetal"] = new("#1D252C", "#2A343D", "#3A454D", "#303B43", "#151D26",
+            "#1B252E", "#49687C", "#FFFFFF", "#465B68", "#ECF3F5", "#B6C5CB",
+            "#53626B", "#667985", "#849BA6", false),
+        ["Porcelain"] = new("#F5F2EB", "#FFFEFA", "#E8E2D8", "#EEE9E0", "#FFFEFA",
+            "#FFFEFA", "#365F85", "#FFFFFF", "#D6E4EF", "#242B31", "#59636A",
+            "#CCC5B9", "#D5D0C7", "#FFFEFA", true, false, "#365F85"),
+        ["MidnightInk"] = new("#101A28", "#1B2A3D", "#23364C", "#1D3045", "#0D1724",
+            "#0D1724", "#315A82", "#FFFFFF", "#294766", "#EAF1F7", "#B9C9D8",
+            "#43566A", "#52677D", "#36536E", false, false, "#477DAE"),
+        ["EvergreenInstrument"] = new("#172522", "#23352F", "#30463D", "#273C34", "#111E1B",
+            "#111E1B", "#456C4B", "#FFFFFF", "#345540", "#EFF3EA", "#BFCCBE",
+            "#52665A", "#627968", "#78967A", false, false, "#87B782"),
+        ["FrostedPorcelain"] = new("#F2F4F6", "#FFFFFF", "#EDF2F8", "#F1F5FA", "#FFFFFF",
+            "#FFFFFF", "#38698E", "#FFFFFF", "#DCE9F3", "#202B39", "#536476",
+            "#B9C8D5", "#C4D0DA", "#FFFFFF", true, false, "#38698E", BackdropKind.Acrylic, 226, 212, 230),
+        ["SmokedSapphire"] = new("#10213C", "#1B3050", "#19395F", "#1A3658", "#0B1930",
+            "#0B1930", "#315D90", "#FFFFFF", "#2B527F", "#F1F6FF", "#C2D2E5",
+            "#496787", "#56718E", "#4E82B1", false, false, "#5C9BE0", BackdropKind.Acrylic, 228, 208, 224),
+        ["Crystal"] = new("#1C2938", "#344B61", "#537399", "#435E7D", "#121B27",
+            "#142333", "#426992", "#FFFFFF", "#516C89", "#EDF5FC", "#C5D3E0",
+            "#5A7894", "#5C7185", "#95C5E7", false, false, "#A5D0F2",
+            BackdropKind.Mica, 240, 215, 229, true),
+        ["Slate"] = new("#2B3A48", "#3D5061", "#526878", "#4D6374", "#111A23",
+            "#14212E", "#56768C", "#FFFFFF", "#566E80", "#F1F6F9", "#CAD6DD",
+            "#647986", "#718591", "#B7CBD7", false, false, "#B6CAD7",
+            BackdropKind.Acrylic, 210, 190, 205),
+        ["Prism"] = new("#1A2031", "#303A53", "#332F5C", "#303A63", "#101624",
+            "#151F32", "#455A91", "#FFFFFF", "#43527A", "#F1F2FF", "#C0C3E0",
+            "#5467A0", "#636F93", "#8C76D7", false, false, "#8DCAFF",
+            BackdropKind.Mica, 238, 216, 224, true),
+        ["Wildberry"] = new("#211629", "#38203F", "#492447", "#4A2549", "#1D1424",
+            "#25162C", "#753259", "#FFF3F9", "#5C2B4F", "#FFF1FA", "#D0AFC8",
+            "#69405F", "#796878", "#BA5A8A", false, false, "#E36B9D"),
+    };
+
     internal static Finish For(string name)
     {
-        return name switch
-        {
-            "Candy" => new("#FFF8F1", "#FFFFFF", "#F7A6C7", "#F7A6C7", "#FFFCF9",
-                "#FFFFFF", "#C71D68", "#FFFFFF", "#A9EFE3", "#2E2134", "#655369",
-                "#D3C6CE", "#D9D2D2", "#FF78AA", true, false, "#BF155D"),
-            "Copper" => new("#574033", "#71503E", "#A67556", "#77513C", "#171D24",
-                "#2E2927", "#B77A4D", "#15191E", "#96664B", "#FFF1E6", "#E0BEAA",
-                "#956E59", "#A47D68", "#EFC398", false, ChipSelectedText: "#FFFFFF"),
-            "Gunmetal" => new("#1D252C", "#2A343D", "#3A454D", "#303B43", "#151D26",
-                "#1B252E", "#49687C", "#FFFFFF", "#465B68", "#ECF3F5", "#B6C5CB",
-                "#53626B", "#667985", "#849BA6", false),
-            "Porcelain" => new("#F5F2EB", "#FFFEFA", "#E8E2D8", "#EEE9E0", "#FFFEFA",
-                "#FFFEFA", "#365F85", "#FFFFFF", "#D6E4EF", "#242B31", "#59636A",
-                "#CCC5B9", "#D5D0C7", "#FFFEFA", true, false, "#365F85"),
-            "MidnightInk" => new("#101A28", "#1B2A3D", "#23364C", "#1D3045", "#0D1724",
-                "#0D1724", "#315A82", "#FFFFFF", "#294766", "#EAF1F7", "#B9C9D8",
-                "#43566A", "#52677D", "#36536E", false, false, "#477DAE"),
-            "EvergreenInstrument" => new("#172522", "#23352F", "#30463D", "#273C34", "#111E1B",
-                "#111E1B", "#456C4B", "#FFFFFF", "#345540", "#EFF3EA", "#BFCCBE",
-                "#52665A", "#627968", "#78967A", false, false, "#87B782"),
-            "FrostedPorcelain" => new("#F2F4F6", "#FFFFFF", "#EDF2F8", "#F1F5FA", "#FFFFFF",
-                "#FFFFFF", "#38698E", "#FFFFFF", "#DCE9F3", "#202B39", "#536476",
-                "#B9C8D5", "#C4D0DA", "#FFFFFF", true, false, "#38698E", BackdropKind.Acrylic, 226, 212, 230),
-            "SmokedSapphire" => new("#10213C", "#1B3050", "#19395F", "#1A3658", "#0B1930",
-                "#0B1930", "#315D90", "#FFFFFF", "#2B527F", "#F1F6FF", "#C2D2E5",
-                "#496787", "#56718E", "#4E82B1", false, false, "#5C9BE0", BackdropKind.Acrylic, 228, 208, 224),
-            "Crystal" => new("#1C2938", "#344B61", "#537399", "#435E7D", "#121B27",
-                "#142333", "#426992", "#FFFFFF", "#516C89", "#EDF5FC", "#C5D3E0",
-                "#5A7894", "#5C7185", "#95C5E7", false, false, "#A5D0F2",
-                BackdropKind.Mica, 240, 215, 229, true),
-            "Slate" => new("#2B3A48", "#3D5061", "#526878", "#4D6374", "#111A23",
-                "#14212E", "#56768C", "#FFFFFF", "#566E80", "#F1F6F9", "#CAD6DD",
-                "#647986", "#718591", "#B7CBD7", false, false, "#B6CAD7",
-                BackdropKind.Acrylic, 210, 190, 205),
-            "Prism" => new("#1A2031", "#303A53", "#332F5C", "#303A63", "#101624",
-                "#151F32", "#455A91", "#FFFFFF", "#43527A", "#F1F2FF", "#C0C3E0",
-                "#5467A0", "#636F93", "#8C76D7", false, false, "#8DCAFF",
-                BackdropKind.Mica, 238, 216, 224, true),
-            "Wildberry" => new("#211629", "#38203F", "#492447", "#4A2549", "#1D1424",
-                "#25162C", "#753259", "#FFF3F9", "#5C2B4F", "#FFF1FA", "#D0AFC8",
-                "#69405F", "#796878", "#BA5A8A", false, false, "#E36B9D"),
-            // Developer contract errors are not display labels; the UI translates operation failures separately.
-            // ReSharper disable once LocalizableElement
-            _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown appearance finish")
-        };
+        if (name is not null && Finishes.TryGetValue(name, out var finish)) return finish;
+        // Developer contract errors are separate from translated UI errors.
+        // ReSharper disable once LocalizableElement
+        throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown appearance finish");
     }
 
     /// <summary>A flat title finish or reflected section header, both with fine horizontal grain.</summary>

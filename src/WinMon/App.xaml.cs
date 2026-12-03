@@ -33,49 +33,19 @@ public partial class App
     // ReSharper disable once AsyncVoidEventHandlerMethod
     protected override async void OnStartup(StartupEventArgs e)
     {
-        if (e.Args is [StressWorker.Argument, ..])
+        var mode = GetStartupMode(e.Args);
+        if (mode == StartupMode.StressWorker)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             Shutdown(await Task.Run(() => StressWorker.Run(e.Args)));
             return;
         }
 
-        _log = DiagnosticLog.StartApp();
-        DispatcherUnhandledException += (_, failure) => _log?.Fatal(failure.Exception);
-        Trace.TraceInformation("App.Start version={0} runtime={1} windows={2} store={3}",
-            new Version(AppInfo.Version), Environment.Version, Environment.OSVersion.Version,
-            !UpdatePolicy.GitHubUpdatesEnabled);
-        if (e.Args is ["--service-action", var action, var service, var pidText, var createdText])
+        StartLogging();
+        if (mode is StartupMode.ServiceAction or StartupMode.ApplyUpdate)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var result = 87;
-            if (action is "start" or "stop" or "restart" &&
-                int.TryParse(pidText, NumberStyles.None, CultureInfo.InvariantCulture, out var pid) &&
-                long.TryParse(createdText, NumberStyles.None, CultureInfo.InvariantCulture, out var created))
-                try
-                {
-                    await Task.Run(() =>
-                        WindowsServices.ExecuteAsync(service, action, pid, created, CancellationToken.None));
-                    result = 0;
-                }
-                catch (Win32Exception ex)
-                {
-                    result = ex.NativeErrorCode;
-                }
-                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-                {
-                    result = 1237;
-                }
-
-            Shutdown(result);
-            return;
-        }
-
-        if (e.Args is ["--apply-update", var directory, var token])
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var code = await Task.Run(() => UpdateRuntime.RunHelper(directory, token));
-            Shutdown(code);
+            Shutdown(await RunCommandAsync(mode, e.Args));
             return;
         }
 
@@ -83,110 +53,9 @@ public partial class App
         // Keep newly created threads on that language too; ResourceManager supplies English when unavailable.
         AppLanguages.InitializeSystemDisplayCulture(CultureInfo.CurrentUICulture);
         AppLanguages.Apply(AppLanguages.SystemDefault);
-
-        if (e.Args is
-            [
-                "--services-smoke-output" or "--usage-smoke-output" or "--capture-smoke-output" or
-                "--connections-smoke-output",
-                var servicesOutput
-            ])
+        if (IsDiagnosticMode(mode))
         {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            base.OnStartup(e);
-            var window = new MainWindow(true);
-            MainWindow = window;
-            window.Show();
-            _ = RunServicesDiagnosticsAsync(window, Path.GetFullPath(servicesOutput), e.Args[0]);
-            return;
-        }
-
-        if (e.Args is
-            [
-                "--smoke-output" or "--feature-smoke-output" or "--snapshot-smoke-output" or "--search-smoke-output"
-                or "--compact-smoke-output" or "--examples-output" or "--chart-smoke-output"
-                or "--gauges-smoke-output",
-                _
-            ])
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            base.OnStartup(e);
-            var window = new MainWindow(true, preferenceStore: new PreferenceStore(
-                Path.Combine(Path.GetFullPath(e.Args[1]), "diagnostic-settings.json")));
-            MainWindow = window;
-            window.Show();
-            _ = RunDiagnosticsAsync(window, Path.GetFullPath(e.Args[1]), e.Args[0] == "--feature-smoke-output",
-                e.Args[0] == "--snapshot-smoke-output", e.Args[0] == "--search-smoke-output",
-                e.Args[0] == "--compact-smoke-output", e.Args[0] == "--examples-output",
-                e.Args[0] == "--chart-smoke-output", e.Args[0] == "--gauges-smoke-output");
-            return;
-        }
-
-        if (e.Args is ["--profile-output", _, ..])
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            base.OnStartup(e);
-            var window = new MainWindow(true);
-            MainWindow = window;
-            window.Show();
-            var seconds = e.Args.Length > 2 && int.TryParse(e.Args[2], out var requested)
-                ? Math.Clamp(requested, 10, 3600)
-                : 60;
-            _ = RunProfileAsync(window, Path.GetFullPath(e.Args[1]), seconds);
-            return;
-        }
-
-        if (e.Args is ["--stress-smoke-output", var stressOutput])
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            base.OnStartup(e);
-            var smokePreferences = new MonitorPreferences { Theme = "Dark" };
-            ApplicationTheme.Apply(smokePreferences);
-            var stress = new StressTestWindow(smokePreferences);
-            MainWindow = stress;
-            stress.Show();
-            var output = Path.GetFullPath(stressOutput);
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            try
-            {
-                await stress.RunSmokeAsync(output, timeout.Token);
-                Shutdown();
-            }
-            catch (Exception ex)
-            {
-                Directory.CreateDirectory(output);
-                await File.WriteAllTextAsync(Path.Combine(output, "failure.txt"), ex.ToString());
-                Shutdown(1);
-            }
-            return;
-        }
-
-        if (e.Args is ["--network-speed-smoke-output" or "--memory-speed-smoke-output" or "--disk-speed-smoke-output", var speedOutput])
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            base.OnStartup(e);
-            var output = Path.GetFullPath(speedOutput);
-            try
-            {
-                switch (e.Args[0])
-                {
-                    case "--memory-speed-smoke-output":
-                        await MemorySpeedTestWindow.RunSmokeAsync(output);
-                        break;
-                    case "--disk-speed-smoke-output":
-                        await DiskSpeedTestWindow.RunSmokeAsync(output);
-                        break;
-                    default:
-                        await SpeedTestWindow.RunSmokeAsync(output);
-                        break;
-                }
-                Shutdown();
-            }
-            catch (Exception ex)
-            {
-                Directory.CreateDirectory(output);
-                await File.WriteAllTextAsync(Path.Combine(output, "failure.txt"), ex.ToString());
-                Shutdown(1);
-            }
+            await StartDiagnosticAsync(e, mode);
             return;
         }
 
@@ -195,148 +64,206 @@ public partial class App
         var preferences = await preferenceStore.LoadAsync();
         Trace.TraceInformation("Startup.PreferencesLoaded elapsedMs={0}", _startupTime.ElapsedMilliseconds);
         AppLanguages.Apply(preferences.Language);
-        if (e.Args is ["--stress-test"])
+        if (TryGetTool(mode, out var mutex, out var activation))
         {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            _instance = new Mutex(true, @"Local\WinMon.StressTest", out _ownsInstance);
-            if (!_ownsInstance)
-            {
-                await Task.Run(() => InstanceActivation.SignalRunningInstance(StressTestWindow.ActivationEvent));
-                Shutdown();
-                return;
-            }
-
-            base.OnStartup(e);
-            ApplicationTheme.Apply(preferences);
-            var stress = new StressTestWindow(preferences);
-            MainWindow = stress;
-            _activation = InstanceActivation.Listen(() => stress.Dispatcher.BeginInvoke(stress.Restore),
-                StressTestWindow.ActivationEvent);
-            stress.Closed += (_, _) => Shutdown();
-            stress.Show();
+            await StartStandaloneToolAsync(e, mode, preferences, mutex, activation);
             return;
         }
 
-        if (e.Args is [SpeedTestWindow.Argument or MemorySpeedTestWindow.Argument])
+        await StartMonitorAsync(e, mode, preferences, preferenceStore);
+    }
+
+    private void StartLogging()
+    {
+        _log = DiagnosticLog.StartApp();
+        DispatcherUnhandledException += (_, failure) => _log?.Fatal(failure.Exception);
+        Trace.TraceInformation("App.Start version={0} runtime={1} windows={2} store={3}",
+            new Version(AppInfo.Version), Environment.Version, Environment.OSVersion.Version,
+            !UpdatePolicy.GitHubUpdatesEnabled);
+    }
+
+    private static Task<int> RunCommandAsync(StartupMode mode, string[] args)
+    {
+        return mode == StartupMode.ServiceAction
+            ? RunServiceActionAsync(args[1], args[2], args[3], args[4])
+            : Task.Run(() => UpdateRuntime.RunHelper(args[1], args[2]));
+    }
+
+    internal static Task<int> RunServiceActionAsync(string action, string service, string pidText, string createdText,
+        Func<string, string, int, long, Task>? execute = null)
+    {
+        if (action is not ("start" or "stop" or "restart") ||
+            !int.TryParse(pidText, NumberStyles.None, CultureInfo.InvariantCulture, out var pid) ||
+            !long.TryParse(createdText, NumberStyles.None, CultureInfo.InvariantCulture, out var created))
+            return Task.FromResult(87);
+
+        return ExecuteServiceActionAsync(() => execute is null
+            ? WindowsServices.ExecuteAsync(service, action, pid, created, CancellationToken.None)
+            : execute(service, action, pid, created));
+    }
+
+    private static async Task<int> ExecuteServiceActionAsync(Func<Task> execute)
+    {
+        try
         {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var memory = e.Args[0] == MemorySpeedTestWindow.Argument;
-            var mutex = memory ? MemorySpeedTestWindow.InstanceMutex : SpeedTestWindow.InstanceMutex;
-            var activation = memory ? MemorySpeedTestWindow.ActivationEvent : SpeedTestWindow.ActivationEvent;
-            _instance = new Mutex(true, mutex, out _ownsInstance);
-            if (!_ownsInstance)
-            {
-                await Task.Run(() => InstanceActivation.SignalRunningInstance(activation));
-                Shutdown();
-                return;
-            }
-
-            base.OnStartup(e);
-            ApplicationTheme.Apply(preferences);
-            Window speedTest;
-            Action restore;
-            if (memory)
-            {
-                var window = new MemorySpeedTestWindow(preferences);
-                speedTest = window;
-                restore = window.Restore;
-            }
-            else
-            {
-                var window = new SpeedTestWindow(preferences);
-                speedTest = window;
-                restore = window.Restore;
-            }
-            MainWindow = speedTest;
-            _activation = InstanceActivation.Listen(() => Dispatcher.BeginInvoke(restore), activation);
-            speedTest.Closed += (_, _) => Shutdown();
-            speedTest.Show();
-            return;
+            await Task.Run(execute);
+            return 0;
         }
-
-        if (e.Args is [DiskSpeedTestWindow.Argument])
+        catch (Win32Exception ex)
         {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            _instance = new Mutex(true, DiskSpeedTestWindow.InstanceMutex, out _ownsInstance);
-            if (!_ownsInstance)
-            {
-                await Task.Run(() => InstanceActivation.SignalRunningInstance(DiskSpeedTestWindow.ActivationEvent));
-                Shutdown();
-                return;
-            }
-
-            base.OnStartup(e);
-            ApplicationTheme.Apply(preferences);
-            var diskSpeedTest = new DiskSpeedTestWindow(preferences);
-            MainWindow = diskSpeedTest;
-            _activation = InstanceActivation.Listen(() => diskSpeedTest.Dispatcher.BeginInvoke(diskSpeedTest.Restore),
-                DiskSpeedTestWindow.ActivationEvent);
-            diskSpeedTest.Closed += (_, _) => Shutdown();
-            diskSpeedTest.Show();
-            return;
+            return ex.NativeErrorCode;
         }
-
-        UpdateRuntime.AcceptResultArguments(e.Args);
-        if (UpdateRuntime.IsUpdating() && !UpdateRuntime.IsExpectedRestart)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            Trace.TraceInformation("Startup.UpdateInProgress");
-            Shutdown(e.Args is ["--install-network-service" or "--install-sensor-service"] ? 1618 : 0);
-            return;
+            return 1237;
         }
+    }
 
-        _instance = new Mutex(true, @"Local\WinMon.CpuMonitor", out _ownsInstance);
+    internal static bool TryGetTool(StartupMode mode, out string mutex, out string activation)
+    {
+        (mutex, activation) = mode switch
+        {
+            StartupMode.Stress => (@"Local\WinMon.StressTest", StressTestWindow.ActivationEvent),
+            StartupMode.NetworkSpeed => (SpeedTestWindow.InstanceMutex, SpeedTestWindow.ActivationEvent),
+            StartupMode.MemorySpeed => (MemorySpeedTestWindow.InstanceMutex, MemorySpeedTestWindow.ActivationEvent),
+            StartupMode.DiskSpeed => (DiskSpeedTestWindow.InstanceMutex, DiskSpeedTestWindow.ActivationEvent),
+            _ => ("", "")
+        };
+        return mutex.Length != 0;
+    }
+
+    private async Task StartStandaloneToolAsync(StartupEventArgs e, StartupMode mode, MonitorPreferences preferences,
+        string mutex, string activation)
+    {
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        _instance = new Mutex(true, mutex, out _ownsInstance);
         if (!_ownsInstance)
         {
-            Trace.TraceInformation("Startup.AlreadyRunning");
-            if (e.Args is ["--install-network-service" or "--install-sensor-service"])
-            {
-                Shutdown(1618);
-                return;
-            }
-
-            if (!InstanceActivation.SignalRunningInstance())
-                MessageDialog.ShowNotice(null, Strings.WinMonIsAlreadyRunningRestoreItFromTheNotificationArea,
-                    Strings.WinMon);
+            await Task.Run(() => InstanceActivation.SignalRunningInstance(activation));
             Shutdown();
             return;
         }
 
-        if (e.Args is ["--install-network-service"])
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var result = 1;
-            try
-            {
-                await using var controller = new NetworkMonitoringController();
-                result = await InstallNetworkServiceAsync(controller, preferenceStore);
-            }
-            catch (Exception exception)
-            {
-                Trace.TraceError("Network.InstallerSetupFailed: {0}", exception);
-            }
+        base.OnStartup(e);
+        ApplicationTheme.Apply(preferences);
+        var (window, restore) = CreateToolWindow(mode, preferences);
+        MainWindow = window;
+        _activation = InstanceActivation.Listen(() => window.Dispatcher.BeginInvoke(restore), activation);
+        window.Closed += (_, _) => Shutdown();
+        window.Show();
+    }
 
-            Shutdown(result);
+    internal static (Window Window, Action Restore) CreateToolWindow(StartupMode mode, MonitorPreferences preferences)
+    {
+        switch (mode)
+        {
+            case StartupMode.Stress:
+                var stress = new StressTestWindow(preferences);
+                return (stress, stress.Restore);
+            case StartupMode.MemorySpeed:
+                var memory = new MemorySpeedTestWindow(preferences);
+                return (memory, memory.Restore);
+            case StartupMode.DiskSpeed:
+                var disk = new DiskSpeedTestWindow(preferences);
+                return (disk, disk.Restore);
+            default:
+                var speed = new SpeedTestWindow(preferences);
+                return (speed, speed.Restore);
+        }
+    }
+
+    private async Task StartMonitorAsync(StartupEventArgs e, StartupMode mode, MonitorPreferences preferences,
+        PreferenceStore preferenceStore)
+    {
+        if (!ClaimMonitor(e.Args, mode)) return;
+        switch (mode)
+        {
+            case StartupMode.InstallNetwork:
+                await StartNetworkInstallerAsync(preferenceStore);
+                break;
+            case StartupMode.InstallSensors:
+                await StartSensorInstallerAsync(preferenceStore);
+                break;
+            default:
+                OpenMonitor(e, preferences, preferenceStore);
+                break;
+        }
+    }
+
+    private bool ClaimMonitor(string[] args, StartupMode mode)
+    {
+        UpdateRuntime.AcceptResultArguments(args);
+        if (RejectForActiveUpdate(mode)) return false;
+
+        _instance = new Mutex(true, @"Local\WinMon.CpuMonitor", out _ownsInstance);
+        if (_ownsInstance) return true;
+        SignalExistingMonitor(mode);
+        return false;
+    }
+
+    private bool RejectForActiveUpdate(StartupMode mode)
+    {
+        if (!UpdateRuntime.IsUpdating() || UpdateRuntime.IsExpectedRestart) return false;
+        Trace.TraceInformation("Startup.UpdateInProgress");
+        Shutdown(BusyMonitorExitCode(mode));
+        return true;
+    }
+
+    private void SignalExistingMonitor(StartupMode mode)
+    {
+        Trace.TraceInformation("Startup.AlreadyRunning");
+        if (IsInstaller(mode))
+        {
+            Shutdown(1618);
             return;
         }
 
-        if (e.Args is ["--install-sensor-service"])
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var result = 1;
-            try
-            {
-                await using var client = new CpuTemperatureClient();
-                result = await InstallSensorServiceAsync(client, preferenceStore);
-            }
-            catch (Exception exception)
-            {
-                Trace.TraceError("Sensor.InstallerSetupFailed: {0}", exception);
-            }
+        if (!InstanceActivation.SignalRunningInstance())
+            MessageDialog.ShowNotice(null, Strings.WinMonIsAlreadyRunningRestoreItFromTheNotificationArea, Strings.WinMon);
+        Shutdown();
+    }
 
-            Shutdown(result);
-            return;
+    internal static int BusyMonitorExitCode(StartupMode mode) => IsInstaller(mode) ? 1618 : 0;
+
+    private static bool IsInstaller(StartupMode mode) =>
+        mode is StartupMode.InstallNetwork or StartupMode.InstallSensors;
+
+    private async Task StartNetworkInstallerAsync(PreferenceStore preferenceStore)
+    {
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        var result = 1;
+        try
+        {
+            await using var controller = new NetworkMonitoringController();
+            result = await InstallNetworkServiceAsync(controller, preferenceStore);
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError("Network.InstallerSetupFailed: {0}", exception);
         }
 
+        Shutdown(result);
+    }
+
+    private async Task StartSensorInstallerAsync(PreferenceStore preferenceStore)
+    {
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        var result = 1;
+        try
+        {
+            await using var client = new CpuTemperatureClient();
+            result = await InstallSensorServiceAsync(client, preferenceStore);
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError("Sensor.InstallerSetupFailed: {0}", exception);
+        }
+
+        Shutdown(result);
+    }
+
+    private void OpenMonitor(StartupEventArgs e, MonitorPreferences preferences, PreferenceStore preferenceStore)
+    {
         _activation =
             InstanceActivation.Listen(() => Dispatcher.BeginInvoke(() => (MainWindow as MainWindow)?.ShowRequested()));
         // Load the PDH provider alongside window startup so the first capture can use the warmed provider.

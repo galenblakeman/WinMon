@@ -39,7 +39,8 @@ internal static class StressWorker
         (workers > 0 || adapter is not null);
 
     internal static async Task<StressOutcome> SuperviseAsync(int workers, int seconds, string? adapter,
-        Action<int> ready, Action<byte[]> preview, Action<StressWork> work, CancellationToken token)
+        Action<int> ready, Action<byte[]> preview, Action<StressWork> work, CancellationToken token,
+        Func<ProcessStartInfo, Process?>? launch = null)
     {
         using var job = new WindowsStressJob();
         var start = LaunchInfo(Argument);
@@ -49,7 +50,8 @@ internal static class StressWorker
         start.ArgumentList.Add(workers.ToString(CultureInfo.InvariantCulture));
         start.ArgumentList.Add(seconds.ToString(CultureInfo.InvariantCulture));
         start.ArgumentList.Add(adapter ?? "-");
-        using var child = Process.Start(start) ?? throw new InvalidOperationException("The workload process did not start.");
+        using var child = (launch is null ? Process.Start(start) : launch(start))
+            ?? throw new InvalidOperationException("The workload process did not start.");
         try
         {
             job.Assign(child);
@@ -63,53 +65,8 @@ internal static class StressWorker
 
         try
         {
-            using var startup = CancellationTokenSource.CreateLinkedTokenSource(token);
-            startup.CancelAfter(TimeSpan.FromSeconds(15));
-            await child.StandardInput.WriteLineAsync(StartSignal.AsMemory(), startup.Token).ConfigureAwait(false);
-            await child.StandardInput.FlushAsync(startup.Token).ConfigureAwait(false);
-            var output = child.StandardOutput.BaseStream;
-            var signal = new byte[1];
-            var started = await output.ReadAsync(signal, startup.Token).AsTask().WaitAsync(startup.Token)
-                .ConfigureAwait(false) != 0;
-            if (started)
-            {
-                if (signal[0] != ReadySignal) return StressOutcome.Failed;
-                ready(child.Id);
-            }
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-            deadline.CancelAfter(TimeSpan.FromSeconds(seconds + 10));
-            if (started)
-            {
-                while (await ReadOutputAsync(output, signal, deadline.Token).ConfigureAwait(false) != 0)
-                {
-                    var size = signal[0] switch
-                    {
-                        PreviewPacket when adapter is not null => WindowsStressGraphics.PreviewBytes,
-                        WorkPacket => WorkBytes,
-                        _ => 0
-                    };
-                    if (size == 0) return StressOutcome.Failed;
-                    var payload = new byte[size];
-                    if (await ReadOutputAsync(output, payload, deadline.Token).ConfigureAwait(false) != size)
-                        return StressOutcome.Failed;
-                    if (signal[0] == PreviewPacket) preview(payload);
-                    else
-                    {
-                        var score = new StressWork(BinaryPrimitives.ReadInt64LittleEndian(payload),
-                            BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(8)),
-                            BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(16)));
-                        if (score is { MeasurementTicks: > 0, CpuIterations: >= 0, GpuPixels: >= 0 }) work(score);
-                    }
-                }
-            }
-            await child.WaitForExitAsync(deadline.Token).ConfigureAwait(false);
-            return child.ExitCode switch
-            {
-                0 when started => StressOutcome.Completed,
-                GpuUnavailable => StressOutcome.GpuUnavailable,
-                GpuDeviceLost => StressOutcome.GpuDeviceLost,
-                _ => StressOutcome.Failed
-            };
+            return await WatchWorkerAsync(child, seconds, adapter is not null, ready, preview, work, token)
+                .ConfigureAwait(false);
         }
         finally
         {
@@ -118,6 +75,65 @@ internal static class StressWorker
             if (!child.HasExited)
                 await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
         }
+    }
+
+    private static async Task<StressOutcome> WatchWorkerAsync(Process child, int seconds, bool acceptPreview,
+        Action<int> ready, Action<byte[]> preview, Action<StressWork> work, CancellationToken token)
+    {
+        using var startup = CancellationTokenSource.CreateLinkedTokenSource(token);
+        startup.CancelAfter(TimeSpan.FromSeconds(15));
+        await child.StandardInput.WriteLineAsync(StartSignal.AsMemory(), startup.Token).ConfigureAwait(false);
+        await child.StandardInput.FlushAsync(startup.Token).ConfigureAwait(false);
+        var output = child.StandardOutput.BaseStream;
+        var signal = new byte[1];
+        var started = await output.ReadAsync(signal, startup.Token).AsTask().WaitAsync(startup.Token)
+            .ConfigureAwait(false) != 0;
+        if (started)
+        {
+            if (signal[0] != ReadySignal) return StressOutcome.Failed;
+            ready(child.Id);
+        }
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(seconds + 10));
+        if (started && !await ReadTelemetryAsync(output, signal, acceptPreview, preview, work, deadline.Token)
+                .ConfigureAwait(false))
+            return StressOutcome.Failed;
+        await child.WaitForExitAsync(deadline.Token).ConfigureAwait(false);
+        return child.ExitCode switch
+        {
+            0 when started => StressOutcome.Completed,
+            GpuUnavailable => StressOutcome.GpuUnavailable,
+            GpuDeviceLost => StressOutcome.GpuDeviceLost,
+            _ => StressOutcome.Failed
+        };
+    }
+
+    internal static async Task<bool> ReadTelemetryAsync(Stream output, byte[] signal, bool acceptPreview,
+        Action<byte[]> preview, Action<StressWork> work, CancellationToken token)
+    {
+        while (await ReadOutputAsync(output, signal, token).ConfigureAwait(false) != 0)
+        {
+            var size = signal[0] switch
+            {
+                PreviewPacket when acceptPreview => WindowsStressGraphics.PreviewBytes,
+                WorkPacket => WorkBytes,
+                _ => 0
+            };
+            if (size == 0) return false;
+            var payload = new byte[size];
+            if (await ReadOutputAsync(output, payload, token).ConfigureAwait(false) != size) return false;
+            if (signal[0] == PreviewPacket) preview(payload);
+            else PublishWork(payload, work);
+        }
+        return true;
+    }
+
+    private static void PublishWork(byte[] payload, Action<StressWork> work)
+    {
+        var score = new StressWork(BinaryPrimitives.ReadInt64LittleEndian(payload),
+            BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(8)),
+            BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(16)));
+        if (score is { MeasurementTicks: > 0, CpuIterations: >= 0, GpuPixels: >= 0 }) work(score);
     }
 
     // A redirected pipe may still be reading when Stop is clicked. Allow job cleanup to interrupt it.
@@ -131,7 +147,7 @@ internal static class StressWorker
         return start;
     }
 
-    internal static int Run(string[] arguments)
+    internal static int Run(string[] arguments, TextReader? input = null, Stream? output = null)
     {
         if (arguments is not [Argument, var workerText, var durationText, var adapterText] ||
             !int.TryParse(workerText, NumberStyles.None, CultureInfo.InvariantCulture, out var workers) ||
@@ -139,8 +155,9 @@ internal static class StressWorker
             return 87;
 
         var adapter = adapterText == "-" ? null : adapterText;
-        if (!ValidSettings(workers, seconds, adapter) || !Console.IsInputRedirected ||
-            !Console.IsOutputRedirected || Console.ReadLine() != StartSignal)
+        if (!ValidSettings(workers, seconds, adapter) ||
+            (input is null && (!Console.IsInputRedirected || !Console.IsOutputRedirected)) ||
+            (input ?? Console.In).ReadLine() != StartSignal)
             return 87;
 
         WindowsStressGraphics? graphics = null;
@@ -153,10 +170,14 @@ internal static class StressWorker
             }
         }
 
-        using (graphics)
+        using (graphics) return RunWorkload(workers, seconds, graphics, output);
+    }
+
+    private static int RunWorkload(int workers, int seconds, WindowsStressGraphics? graphics, Stream? outputStream)
+    {
         using (var duration = new CancellationTokenSource())
         {
-            using var output = Console.OpenStandardOutput();
+            using var output = outputStream ?? Console.OpenStandardOutput();
             output.WriteByte(ReadySignal);
             output.Flush();
             var startedAt = Stopwatch.GetTimestamp();

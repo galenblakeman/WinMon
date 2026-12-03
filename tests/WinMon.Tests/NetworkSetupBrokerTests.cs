@@ -8,6 +8,17 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class NetworkSetupBrokerTests
 {
+    [Test]
+    public void InvalidSetupRequestStopsBeforeLaunchingAnyHelper()
+    {
+        var task = () => new NetworkSetupBroker().RunAsync("unsupported", _ =>
+            throw new AssertionException("An invalid request reached verification."), CancellationToken.None);
+        if (NetworkSetupBroker.IsAvailable)
+            Assert.ThrowsAsync<ArgumentException>(async () => await task());
+        else
+            Assert.ThrowsAsync<InvalidOperationException>(async () => await task());
+    }
+
     [TestCase("service", true)]
     [TestCase("bad-phase", false)]
     public async Task ExpectAsync_AcceptsOnlyWhitelistedFailureMetadata(string failurePhase, bool accepted)

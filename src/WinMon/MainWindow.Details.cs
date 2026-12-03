@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -120,130 +121,165 @@ public partial class MainWindow
         details.Peak = GaugePeakTooltip(metric, latest);
         AutomationProperties.SetHelpText(metric.Toggle, details.Definition + "\n" + details.Peak);
         AutomationProperties.SetHelpText(metric, details.Definition + "\n" + details.Peak);
-        var rows = details.Rows;
-        if (metric == CpuMetric)
+        if (metric == CpuMetric) FillCpuDetails(details.Rows, resource, latest);
+        else if (metric == MemoryMetric) FillMemoryDetails(details.Rows, resource);
+        else if (metric == DiskMetric) FillDiskDetails(metric, details.Rows, resource);
+        else if (metric == SecondaryDiskMetric) FillSecondaryDiskDetails(metric, details.Rows, resource);
+        else if (metric == NetworkMetric) FillNetworkDetails(details.Rows, resource);
+        else if (metric == GpuMetric) FillGpuDetails(details.Rows, resource, latest);
+    }
+
+    private void FillCpuDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource, MonitorSample? latest)
+    {
+        rows[0].Value = resource?.CpuClockMhz is > 0
+            ? F("{0:0.00} GHz", resource.CpuClockMhz.Value / 1000)
+            : Dash;
+        var temperature = resource?.CpuTemperature;
+        var displayTemperature = CpuTemperatureForDisplay(resource);
+        rows[1].Value = GaugeReadoutText.Temperature(displayTemperature?.Celsius, _preferences.TemperatureUnit);
+        var packageWatts = CpuPackageWatts(resource);
+        rows[2].Value = packageWatts is { } watts ? Strings.Format(Strings.DetailWattsValue, watts) : Dash;
+        rows[2].Visibility = packageWatts is not null ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        rows[3].Value = CpuTemperaturePeakText(latest, temperature);
+        rows[4].Value = latest?.TotalCpuPercent is { } total && resource?.CpuKernelPercent is { } kernel
+            ? F("{0:0.0}% / {1:0.0}%", Math.Max(0, total - kernel), kernel)
+            : Dash;
+        rows[5].Value = ProcessThreadCounts(resource);
+        rows[6].Value = HandleCountText(resource);
+        rows[7].Value = Busiest(CpuMetric, ProcessSort.Cpu);
+        var upTime = TimeSpan.FromMilliseconds(Environment.TickCount64);
+        rows[8].Value = F("{0} d {1:00}:{2:00}", (int)upTime.TotalDays, upTime.Hours, upTime.Minutes);
+        rows[9].Value = PerformanceLimitText(latest);
+        FillCpuSensorDetails(rows, resource, latest, temperature, displayTemperature is not null);
+    }
+
+    private void FillMemoryDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource)
+    {
+        rows[0].Value = PairBytes(resource?.UsedMemoryBytes, resource?.TotalMemoryBytes);
+        rows[1].Value = Bytes(resource?.AvailableMemoryBytes);
+        rows[2].Value = PairBytes(resource?.CommittedBytes, resource?.CommitLimitBytes);
+        rows[3].Value = Bytes(resource?.CachedBytes);
+        rows[4].Value = resource?.PagingReadsPerSecond is { } reads ? F("{0:0.0}/s", reads) : Dash;
+        rows[5].Value = Bytes(resource?.StandbyBytes);
+        rows[6].Value = Bytes(resource?.ModifiedBytes);
+        rows[7].Value = Bytes(resource?.FreeBytes);
+        rows[8].Value = Bytes(resource?.CompressionStoreBytes);
+        rows[9].Value = PairBytes(resource?.PagedPoolBytes, resource?.NonPagedPoolBytes);
+        rows[10].Value = Busiest(MemoryMetric, ProcessSort.Memory);
+    }
+
+    private void FillDiskDetails(MetricReadout metric, ObservableCollection<DetailRow> rows, ResourceSample? resource)
+    {
+        var disk = resource?.DiskName == _preferences.PrimaryDrive ? resource : null;
+        UpdateDiskDetails(metric, disk?.DiskActivePercent,
+            disk?.DiskReadBytesPerSecond,
+            disk?.DiskWriteBytesPerSecond,
+            disk?.DiskResponseSeconds,
+            disk?.DiskQueueLength,
+            disk?.DiskFreeBytes,
+            disk?.DiskTotalBytes);
+        UpdateHardwareSensorDetail(rows[6], disk, _preferences.PrimaryDrive);
+    }
+
+    private void FillSecondaryDiskDetails(MetricReadout metric, ObservableCollection<DetailRow> rows, ResourceSample? resource)
+    {
+        var disk = resource?.SecondaryDiskName == _preferences.SecondaryDrive ? resource : null;
+        UpdateDiskDetails(metric, disk?.SecondaryDiskActivePercent,
+            disk?.SecondaryDiskReadBytesPerSecond,
+            disk?.SecondaryDiskWriteBytesPerSecond,
+            disk?.SecondaryDiskResponseSeconds,
+            disk?.SecondaryDiskQueueLength,
+            disk?.SecondaryDiskFreeBytes,
+            disk?.SecondaryDiskTotalBytes);
+        UpdateHardwareSensorDetail(rows[6], disk, _preferences.SecondaryDrive);
+    }
+
+    private void FillNetworkDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource)
+    {
+        rows[0].Value = string.IsNullOrEmpty(resource?.NetworkName) ? Dash : resource.NetworkName;
+        rows[1].Value = resource?.LinkBitsPerSecond is { } speed ? RateText.LinkSpeed(speed) : Dash;
+        rows[2].Value = Percent(resource?.NetworkPercent);
+        rows[3].Value = resource is { ReceiveBytesPerSecond: { } rx, SendBytesPerSecond: { } tx }
+            ? F("↓{0} / ↑{1}", RateText.Format(rx * 8), RateText.Format(tx * 8))
+            : Dash;
+        rows[4].Value = resource is { ReceivedBytesSinceStart: { } received, SentBytesSinceStart: { } sent }
+            ? F("↓{0} / ↑{1}", Bytes(received), Bytes(sent))
+            : Dash;
+    }
+
+    private void FillGpuDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource, MonitorSample? latest)
+    {
+        rows[0].Value = string.IsNullOrEmpty(resource?.GpuName) ? Dash : resource.GpuName;
+        rows[1].Value = string.IsNullOrEmpty(resource?.GpuEngine) ? Dash : resource.GpuEngine;
+        rows[2].Value = PairBytes(resource?.GpuMemoryUsedBytes, resource?.GpuMemoryTotalBytes);
+        rows[3].Value = Bytes(resource?.GpuSharedMemoryUsedBytes);
+        rows[4].Value = Busiest(GpuMetric, ProcessSort.Gpu);
+        FillGpuThermalDetails(rows, resource, latest);
+        FillGpuHardwareDetails(rows[11], resource);
+    }
+
+    private void FillCpuSensorDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource, MonitorSample? latest,
+        CpuTemperatureReading? temperature, bool hasDisplayTemperature)
+    {
+        rows[10].Value = ThermalZonesText(latest);
+        UpdateFanDetail(rows[11], resource?.HardwareFans, cpu: true);
+        UpdateFanDetail(rows[12], resource?.HardwareFans, cpu: false);
+        UpdateHardwareSensorDetail(rows[13], resource, null);
+        rows[1].Visibility = hasDisplayTemperature ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        rows[3].Visibility = temperature is not null && latest is not null && CpuTemperaturePeak(latest, temperature) is not null
+            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        rows[9].Visibility = resource?.CpuPerformanceLimitPercent is not null
+            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        rows[10].Visibility = resource?.ThermalZones.Count > 0
+            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+    }
+
+    private void FillGpuThermalDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource, MonitorSample? latest)
+    {
+        var thermal = PairedGpuThermal(resource);
+        var showTemperature = thermal?.TemperatureCelsius is not null;
+        var gpuPower = GpuPowerDetails(resource, thermal);
+        rows[5].Value = showTemperature ? GpuTemperatureText(thermal) : Dash;
+        rows[6].Value = thermal?.FanRpm is { } fan ? Strings.Format(Strings.TemperatureFanRpmValue, fan) : Dash;
+        rows[7].Value = gpuPower ?? Dash;
+        var peak = showTemperature && latest is not null ? GpuThermalPeak(latest, thermal!.AdapterId) : null;
+        rows[8].Value = peak is { } item ? Strings.Format(Strings.TemperaturePeakAt,
+            GaugeReadoutText.Temperature(item.Value, _preferences.TemperatureUnit), item.Sample.Timestamp.ToLocalTime()) : Dash;
+        rows[9].Value = OtherGpuTemperatures(resource, thermal);
+        SetGpuDetailVisibility(rows, resource, thermal, showTemperature, gpuPower is not null, peak is not null);
+        var clock = GaugeReadoutText.GpuClock(resource?.GpuGraphicsClockMhz);
+        rows[10].Value = clock ?? Dash;
+        rows[10].Visibility = clock is not null ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+    }
+
+    private static void SetGpuDetailVisibility(ObservableCollection<DetailRow> rows, ResourceSample? resource,
+        GpuThermalReading? thermal, bool showTemperature, bool hasPower, bool hasPeak)
+    {
+        var pairedVisible = showTemperature ||
+                            thermal?.FanRpm is not null ||
+                            thermal?.PowerPercent is not null;
+        rows[5].Visibility = showTemperature
+            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        rows[6].Visibility = thermal?.FanRpm is not null
+            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        rows[7].Visibility = hasPower
+            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        rows[8].Visibility = hasPeak
+            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        rows[9].Visibility = resource?.GpuThermals.Any(item => item.AdapterId != thermal?.AdapterId &&
+            item.TemperatureCelsius is not null) == true || pairedVisible
+            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+    }
+
+    private void FillGpuHardwareDetails(DetailRow row, ResourceSample? resource)
+    {
+        if (resource?.GpuId is { Length: > 0 } adapter)
         {
-            rows[0].Value = resource?.CpuClockMhz is > 0
-                ? F("{0:0.00} GHz", resource.CpuClockMhz.Value / 1000)
-                : Dash;
-            var temperature = resource?.CpuTemperature;
-            var displayTemperature = CpuTemperatureForDisplay(resource);
-            rows[1].Value = GaugeReadoutText.Temperature(displayTemperature?.Celsius, _preferences.TemperatureUnit);
-            var packageWatts = CpuPackageWatts(resource);
-            rows[2].Value = packageWatts is { } watts ? Strings.Format(Strings.DetailWattsValue, watts) : Dash;
-            rows[2].Visibility = packageWatts is not null ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-            rows[3].Value = CpuTemperaturePeakText(latest, temperature);
-            rows[4].Value = latest?.TotalCpuPercent is { } total && resource?.CpuKernelPercent is { } kernel
-                ? F("{0:0.0}% / {1:0.0}%", Math.Max(0, total - kernel), kernel)
-                : Dash;
-            rows[5].Value = ProcessThreadCounts(resource);
-            rows[6].Value = HandleCountText(resource);
-            rows[7].Value = Busiest(CpuMetric, ProcessSort.Cpu);
-            var upTime = TimeSpan.FromMilliseconds(Environment.TickCount64);
-            rows[8].Value = F("{0} d {1:00}:{2:00}", (int)upTime.TotalDays, upTime.Hours, upTime.Minutes);
-            rows[9].Value = PerformanceLimitText(latest);
-            rows[10].Value = ThermalZonesText(latest);
-            UpdateFanDetail(rows[11], resource?.HardwareFans, cpu: true);
-            UpdateFanDetail(rows[12], resource?.HardwareFans, cpu: false);
-            UpdateHardwareSensorDetail(rows[13], resource, null);
-            rows[1].Visibility = displayTemperature is not null ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-            rows[3].Visibility = temperature is not null && latest is not null && CpuTemperaturePeak(latest, temperature) is not null
-                ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-            rows[9].Visibility = resource?.CpuPerformanceLimitPercent is not null
-                ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-            rows[10].Visibility = resource?.ThermalZones.Count > 0
-                ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            var hardwareId = _diagnosticMode ? adapter : _cpuTemperature?.GetGpuHardwareId(adapter);
+            UpdateHardwareSensorDetail(row, hardwareId is not null ? resource : null, hardwareId);
         }
-        else if (metric == MemoryMetric)
-        {
-            rows[0].Value = PairBytes(resource?.UsedMemoryBytes, resource?.TotalMemoryBytes);
-            rows[1].Value = Bytes(resource?.AvailableMemoryBytes);
-            rows[2].Value = PairBytes(resource?.CommittedBytes, resource?.CommitLimitBytes);
-            rows[3].Value = Bytes(resource?.CachedBytes);
-            rows[4].Value = resource?.PagingReadsPerSecond is { } reads ? F("{0:0.0}/s", reads) : Dash;
-            rows[5].Value = Bytes(resource?.StandbyBytes);
-            rows[6].Value = Bytes(resource?.ModifiedBytes);
-            rows[7].Value = Bytes(resource?.FreeBytes);
-            rows[8].Value = Bytes(resource?.CompressionStoreBytes);
-            rows[9].Value = PairBytes(resource?.PagedPoolBytes, resource?.NonPagedPoolBytes);
-            rows[10].Value = Busiest(MemoryMetric, ProcessSort.Memory);
-        }
-        else if (metric == DiskMetric)
-        {
-            var matches = resource?.DiskName == _preferences.PrimaryDrive;
-            UpdateDiskDetails(metric, matches ? resource?.DiskActivePercent : null,
-                matches ? resource?.DiskReadBytesPerSecond : null,
-                matches ? resource?.DiskWriteBytesPerSecond : null,
-                matches ? resource?.DiskResponseSeconds : null,
-                matches ? resource?.DiskQueueLength : null,
-                matches ? resource?.DiskFreeBytes : null,
-                matches ? resource?.DiskTotalBytes : null);
-            UpdateHardwareSensorDetail(rows[6], matches ? resource : null, _preferences.PrimaryDrive);
-        }
-        else if (metric == SecondaryDiskMetric)
-        {
-            var matches = resource?.SecondaryDiskName == _preferences.SecondaryDrive;
-            UpdateDiskDetails(metric, matches ? resource?.SecondaryDiskActivePercent : null,
-                matches ? resource?.SecondaryDiskReadBytesPerSecond : null,
-                matches ? resource?.SecondaryDiskWriteBytesPerSecond : null,
-                matches ? resource?.SecondaryDiskResponseSeconds : null,
-                matches ? resource?.SecondaryDiskQueueLength : null,
-                matches ? resource?.SecondaryDiskFreeBytes : null,
-                matches ? resource?.SecondaryDiskTotalBytes : null);
-            UpdateHardwareSensorDetail(rows[6], matches ? resource : null, _preferences.SecondaryDrive);
-        }
-        else if (metric == NetworkMetric)
-        {
-            rows[0].Value = string.IsNullOrEmpty(resource?.NetworkName) ? Dash : resource.NetworkName;
-            rows[1].Value = resource?.LinkBitsPerSecond is { } speed ? RateText.LinkSpeed(speed) : Dash;
-            rows[2].Value = Percent(resource?.NetworkPercent);
-            rows[3].Value = resource is { ReceiveBytesPerSecond: { } rx, SendBytesPerSecond: { } tx }
-                ? F("↓{0} / ↑{1}", RateText.Format(rx * 8), RateText.Format(tx * 8))
-                : Dash;
-            rows[4].Value = resource is { ReceivedBytesSinceStart: { } received, SentBytesSinceStart: { } sent }
-                ? F("↓{0} / ↑{1}", Bytes(received), Bytes(sent))
-                : Dash;
-        }
-        else if (metric == GpuMetric)
-        {
-            rows[0].Value = string.IsNullOrEmpty(resource?.GpuName) ? Dash : resource.GpuName;
-            rows[1].Value = string.IsNullOrEmpty(resource?.GpuEngine) ? Dash : resource.GpuEngine;
-            rows[2].Value = PairBytes(resource?.GpuMemoryUsedBytes, resource?.GpuMemoryTotalBytes);
-            rows[3].Value = Bytes(resource?.GpuSharedMemoryUsedBytes);
-            rows[4].Value = Busiest(GpuMetric, ProcessSort.Gpu);
-            var thermal = PairedGpuThermal(resource);
-            var showTemperature = thermal?.TemperatureCelsius is not null;
-            var gpuPower = GpuPowerDetails(resource, thermal);
-            rows[5].Value = showTemperature ? GpuTemperatureText(thermal) : Dash;
-            rows[6].Value = thermal?.FanRpm is { } fan ? Strings.Format(Strings.TemperatureFanRpmValue, fan) : Dash;
-            rows[7].Value = gpuPower ?? Dash;
-            rows[8].Value = showTemperature ? GpuTemperaturePeakText(latest, thermal) : Dash;
-            rows[9].Value = OtherGpuTemperatures(resource, thermal);
-            var pairedVisible = (showTemperature && thermal?.TemperatureCelsius is not null) ||
-                                thermal?.FanRpm is not null ||
-                                thermal?.PowerPercent is not null;
-            rows[5].Visibility = showTemperature && thermal?.TemperatureCelsius is not null
-                ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-            rows[6].Visibility = thermal?.FanRpm is not null
-                ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-            rows[7].Visibility = gpuPower is not null
-                ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-            rows[8].Visibility = showTemperature && pairedVisible && latest is not null && GpuThermalPeak(latest, thermal!.AdapterId) is not null
-                ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-            rows[9].Visibility = resource?.GpuThermals.Any(item => item.AdapterId != thermal?.AdapterId &&
-                item.TemperatureCelsius is not null) == true || pairedVisible
-                ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-            var clock = GaugeReadoutText.GpuClock(resource?.GpuGraphicsClockMhz);
-            rows[10].Value = clock ?? Dash;
-            rows[10].Visibility = clock is not null ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-            if (resource?.GpuId is { Length: > 0 } adapter)
-            {
-                var hardwareId = _diagnosticMode ? adapter : _cpuTemperature?.GetGpuHardwareId(adapter);
-                UpdateHardwareSensorDetail(rows[11], hardwareId is not null ? resource : null, hardwareId);
-            }
-            else
-                UpdateHardwareSensorDetail(rows[11], null, null);
-        }
+        else
+            UpdateHardwareSensorDetail(row, null, null);
     }
 
     private void UpdateHardwareSensorDetail(DetailRow row, ResourceSample? resource, string? target)
@@ -318,14 +354,6 @@ public partial class MainWindow
             ? Strings.Format(Strings.TemperatureMaxFormat, temperature,
                 GaugeReadoutText.Temperature(maximum, _preferences.TemperatureUnit))
             : temperature;
-    }
-
-    private string GpuTemperaturePeakText(MonitorSample? latest, GpuThermalReading? thermal)
-    {
-        if (thermal is null || latest is null) return Dash;
-        var peak = GpuThermalPeak(latest, thermal.AdapterId);
-        return peak is { } item ? Strings.Format(Strings.TemperaturePeakAt,
-            GaugeReadoutText.Temperature(item.Value, _preferences.TemperatureUnit), item.Sample.Timestamp.ToLocalTime()) : Dash;
     }
 
     private string CpuTemperaturePeakText(MonitorSample? latest, CpuTemperatureReading? temperature)

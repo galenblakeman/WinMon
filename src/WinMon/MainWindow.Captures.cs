@@ -273,6 +273,11 @@ public partial class MainWindow
             CapturesButton.ToolTip = capturesDescription;
         if (AutomationProperties.GetName(CapturesButton) != capturesDescription)
             AutomationProperties.SetName(CapturesButton, capturesDescription);
+        UpdateCaptureBanner(selected);
+    }
+
+    private void UpdateCaptureBanner(CaptureMarker? selected)
+    {
         CaptureBanner.Visibility = selected is null ? Visibility.Collapsed : Visibility.Visible;
         if (selected is null) return;
         CaptureBannerText.Text = Strings.Format(Strings.AutoCaptureBanner, selected.Rule);

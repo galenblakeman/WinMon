@@ -547,9 +547,7 @@ internal sealed class UsageDisplayRow(string key) : INotifyPropertyChanged
         var shown = Shown();
         App = app;
         Name = UsageText.DisplayName(app);
-        var kind = app.IsApp ? Strings.ProcessKindApp : Strings.ProcessKindBackground;
-        Detail = app.Key == UsageLedger.OtherAppsKey ? "" :
-            app.ImagePath.Length > 0 ? $"{kind} · {app.ImagePath}" : $"{kind} · {app.Name}";
+        Detail = DetailText(app);
         Tooltip = Detail.Length == 0 ? Name : $"{Name}\n{Detail}";
         CpuTime = UsageText.CpuTime(app.CpuTicks);
         Share = UsageText.Share(app.CpuTicks, machineBusyTicks);
@@ -559,6 +557,13 @@ internal sealed class UsageDisplayRow(string key) : INotifyPropertyChanged
         LastActive = UsageText.LastActive(app.LastActive, latest);
         AccessibleName = $"{Name}, {Strings.UsageCpuTime} {CpuTime}, {Strings.UsageShare} {Share}";
         if (Shown() != shown) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+    }
+
+    private static string DetailText(AppUsage app)
+    {
+        var kind = app.IsApp ? Strings.ProcessKindApp : Strings.ProcessKindBackground;
+        return app.Key == UsageLedger.OtherAppsKey ? "" :
+            app.ImagePath.Length > 0 ? $"{kind} · {app.ImagePath}" : $"{kind} · {app.Name}";
     }
 
     internal void SetIcon(BitmapSource icon)

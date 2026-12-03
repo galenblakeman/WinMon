@@ -18,23 +18,37 @@ internal sealed record ProcessDetailsSnapshot(
     {
         var text = new StringBuilder();
         var exited = Inspection?.Exited == true;
-        Add(Strings.ProcessNameLabel, Process.Name);
-        Add(Strings.ProcessApplicationLabel, Process.AppName);
-        Add(Strings.ProcessProductLabel, Process.ProductName);
-        Add(Strings.ProcessFileVersionLabel, Process.FileVersion);
-        Add(Strings.ProcessProductVersionLabel, Process.ProductVersion);
-        Add(Strings.ProcessPublisherLabel, Process.Publisher);
-        Add(Strings.ProcessPathLabel, Process.ImagePath);
-        Add(Strings.ProcessObservationLabel, Timestamp?.ToLocalTime().ToString("G"));
-        Add(Strings.ProcessViewLabel, Historical ? Strings.ProcessHistoricalView : Strings.ProcessCapturedView);
-        if (!Available || exited) Add(Strings.ProcessStateLabel, exited ? Strings.ProcessExited : State);
+        AppendCapturedDetails(text, exited);
+        AppendIdentity(text);
+        AppendInspection(text, reading, exited);
+        AppendMetrics(text);
+        text.AppendLine().Append(Strings.ProcessMetricsNote);
+        return text.ToString();
+    }
+
+    private void AppendCapturedDetails(StringBuilder text, bool exited)
+    {
+        Add(text, Strings.ProcessNameLabel, Process.Name);
+        Add(text, Strings.ProcessApplicationLabel, Process.AppName);
+        Add(text, Strings.ProcessProductLabel, Process.ProductName);
+        Add(text, Strings.ProcessFileVersionLabel, Process.FileVersion);
+        Add(text, Strings.ProcessProductVersionLabel, Process.ProductVersion);
+        Add(text, Strings.ProcessPublisherLabel, Process.Publisher);
+        Add(text, Strings.ProcessPathLabel, Process.ImagePath);
+        Add(text, Strings.ProcessObservationLabel, Timestamp?.ToLocalTime().ToString("G"));
+        Add(text, Strings.ProcessViewLabel, Historical ? Strings.ProcessHistoricalView : Strings.ProcessCapturedView);
+        if (!Available || exited) Add(text, Strings.ProcessStateLabel, exited ? Strings.ProcessExited : State);
+    }
+
+    private void AppendIdentity(StringBuilder text)
+    {
         if (Grouped)
         {
-            Add(Strings.ProcessMembersLabel, string.Join(", ", Process.MemberIds));
+            Add(text, Strings.ProcessMembersLabel, string.Join(", ", Process.MemberIds));
         }
         else
         {
-            Add("PID", Process.ProcessId.ToString());
+            Add(text, "PID", Process.ProcessId.ToString());
             string? started = null;
             try
             {
@@ -45,71 +59,75 @@ internal sealed record ProcessDetailsSnapshot(
             {
             }
 
-            Add(Strings.ProcessStartedLabel, started);
+            Add(text, Strings.ProcessStartedLabel, started);
         }
+    }
 
+    private void AppendInspection(StringBuilder text, bool reading, bool exited)
+    {
         if (Grouped || Historical || !Available || exited)
         {
-            Add(Strings.ProcessCommandLineLabel, Strings.ProcessDetailsUnavailableForView);
-            Add(Strings.ProcessFileSignedByLabel, Strings.ProcessDetailsUnavailableForView);
-            Add(Strings.ProcessUserLabel, Strings.ProcessDetailsUnavailableForView);
+            Add(text, Strings.ProcessCommandLineLabel, Strings.ProcessDetailsUnavailableForView);
+            Add(text, Strings.ProcessFileSignedByLabel, Strings.ProcessDetailsUnavailableForView);
+            Add(text, Strings.ProcessUserLabel, Strings.ProcessDetailsUnavailableForView);
         }
         else if (reading)
         {
-            Add(Strings.ProcessCommandLineLabel, Strings.ProcessReadingDetails);
-            Add(Strings.ProcessFileSignedByLabel, Strings.ProcessReadingDetails);
-            Add(Strings.ProcessUserLabel, Strings.ProcessReadingDetails);
+            Add(text, Strings.ProcessCommandLineLabel, Strings.ProcessReadingDetails);
+            Add(text, Strings.ProcessFileSignedByLabel, Strings.ProcessReadingDetails);
+            Add(text, Strings.ProcessUserLabel, Strings.ProcessReadingDetails);
         }
         else if (Inspection is { } inspection)
         {
-            Add(Strings.ProcessCommandLineLabel, inspection.CommandLine);
-            Add(Strings.ProcessFileSignedByLabel, Signature(inspection.Signature));
-            Add(Strings.ProcessUserLabel, Owner(inspection.Owner));
+            Add(text, Strings.ProcessCommandLineLabel, inspection.CommandLine);
+            Add(text, Strings.ProcessFileSignedByLabel, Signature(inspection.Signature));
+            Add(text, Strings.ProcessUserLabel, Owner(inspection.Owner));
         }
         else
         {
-            Add(Strings.ProcessCommandLineLabel, null);
-            Add(Strings.ProcessFileSignedByLabel, null);
-            Add(Strings.ProcessUserLabel, null);
+            Add(text, Strings.ProcessCommandLineLabel, null);
+            Add(text, Strings.ProcessFileSignedByLabel, null);
+            Add(text, Strings.ProcessUserLabel, null);
         }
+    }
 
-        Add("CPU", Available ? Strings.Format(Strings.PercentOneDecimal, Process.CpuPercent) : null);
-        Add("GPU", Available && Process.GpuPercent is { } gpu ? Strings.Format(Strings.PercentOneDecimal, gpu) : null);
-        Add(Strings.ProcessWorkingSetLabel, !Grouped && Available ? Bytes(Process.WorkingSetBytes) : null);
-        Add(Strings.ProcessPrivateMemoryLabel, Available ? Bytes(Process.PrivateBytes) : null);
-        Add(Strings.ProcessIoLabel,
+    private void AppendMetrics(StringBuilder text)
+    {
+        Add(text, "CPU", Available ? Strings.Format(Strings.PercentOneDecimal, Process.CpuPercent) : null);
+        Add(text, "GPU", Available && Process.GpuPercent is { } gpu ? Strings.Format(Strings.PercentOneDecimal, gpu) : null);
+        Add(text, Strings.ProcessWorkingSetLabel, !Grouped && Available ? Bytes(Process.WorkingSetBytes) : null);
+        Add(text, Strings.ProcessPrivateMemoryLabel, Available ? Bytes(Process.PrivateBytes) : null);
+        Add(text, Strings.ProcessIoLabel,
             Available && Process.IoBytesPerSecond is { } io ? $"{io / 1_000_000:0.0} MB/s" : null);
-        Add(Strings.Threads, Available ? Process.ThreadCount?.ToString() : null);
-        Add(Strings.Handles, Available ? Process.HandleCount?.ToString() : null);
-        text.AppendLine().Append(Strings.ProcessMetricsNote);
-        return text.ToString();
+        Add(text, Strings.Threads, Available ? Process.ThreadCount?.ToString() : null);
+        Add(text, Strings.Handles, Available ? Process.HandleCount?.ToString() : null);
+    }
 
-        void Add(string label, string? value)
-        {
-            text.AppendLine($"{label}: {(string.IsNullOrWhiteSpace(value) ? Strings.MissingReading : value)}");
-        }
+    private static void Add(StringBuilder text, string label, string? value)
+    {
+        text.AppendLine($"{label}: {(string.IsNullOrWhiteSpace(value) ? Strings.MissingReading : value)}");
+    }
 
-        static string? Signature(ProcessSignature signature)
+    private static string? Signature(ProcessSignature signature)
+    {
+        return signature.Status switch
         {
-            return signature.Status switch
-            {
-                ProcessSignatureStatus.Verified when !string.IsNullOrWhiteSpace(signature.Signer) =>
-                    Strings.Format(Strings.ProcessSignatureVerified, signature.Signer),
-                ProcessSignatureStatus.NotSigned => Strings.ProcessSignatureNotSigned,
-                ProcessSignatureStatus.Invalid => Strings.ProcessSignatureInvalid,
-                _ => null
-            };
-        }
+            ProcessSignatureStatus.Verified when !string.IsNullOrWhiteSpace(signature.Signer) =>
+                Strings.Format(Strings.ProcessSignatureVerified, signature.Signer),
+            ProcessSignatureStatus.NotSigned => Strings.ProcessSignatureNotSigned,
+            ProcessSignatureStatus.Invalid => Strings.ProcessSignatureInvalid,
+            _ => null
+        };
+    }
 
-        static string? Owner(ProcessOwner? owner)
-        {
-            if (owner is null) return null;
-            var parts = new List<string>();
-            if (!string.IsNullOrWhiteSpace(owner.AccountName)) parts.Add(owner.AccountName);
-            if (owner.SessionId is { } session) parts.Add(Strings.Format(Strings.ProcessSession, session));
-            if (owner.Elevated is { } elevated) parts.Add(elevated ? Strings.ProcessElevated : Strings.ProcessNotElevated);
-            return parts.Count == 0 ? null : string.Join(" · ", parts);
-        }
+    private static string? Owner(ProcessOwner? owner)
+    {
+        if (owner is null) return null;
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(owner.AccountName)) parts.Add(owner.AccountName);
+        if (owner.SessionId is { } session) parts.Add(Strings.Format(Strings.ProcessSession, session));
+        if (owner.Elevated is { } elevated) parts.Add(elevated ? Strings.ProcessElevated : Strings.ProcessNotElevated);
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     private static string? Bytes(ulong? bytes)

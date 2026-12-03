@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using MonCore.Monitoring;
 using NUnit.Framework;
@@ -13,6 +14,34 @@ namespace WinMon.Tests;
 [SetUICulture("en")]
 public sealed class FlightRecorderEventTests
 {
+    [Test]
+    public void EventsSplitterPersistsTheMeasuredRatioOnHorizontalKeyReleaseOnly()
+    {
+        var window = new FlightRecorderWindow([]);
+        try
+        {
+            Show(window);
+            window.UpdateLayout();
+            var source = PresentationSource.FromVisual(window) ?? throw new InvalidOperationException("Missing fixture presentation source.");
+            Assert.That(window.HistoryDetailsColumn.ActualWidth, Is.Positive);
+            var expected = Math.Clamp(window.EventsColumn.ActualWidth / window.HistoryDetailsColumn.ActualWidth, 0.1, 2);
+            var changes = new List<(bool Collapsed, double Ratio)>();
+            window.EventsSidebarChanged += (collapsed, ratio) => changes.Add((collapsed, ratio));
+
+            Release(Key.Up);
+            Release(Key.Left);
+            Release(Key.Right);
+            window.ConfigureEventsSidebar(true, expected);
+            Release(Key.Right);
+
+            Assert.That(changes, Is.EqualTo(new[] { (false, expected), (false, expected) }));
+
+            void Release(Key key) => window.EventsDivider.RaiseEvent(
+                new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.KeyUpEvent });
+        }
+        finally { window.Close(); }
+    }
+
     [Test, NonParallelizable]
     public void HistoryNavigation_ReplacingRowsDoesNotLoseAlignmentBindingSources()
     {
@@ -293,6 +322,46 @@ public sealed class FlightRecorderEventTests
             Assert.That(frozen.WindowsEvents.Events, Is.Empty);
         }
         finally { window.Close(); }
+    }
+
+    [Test]
+    public async Task ChoosingARecordingUsesTheCaptureFolderAndPreservesSelectionOnCancellation()
+    {
+        var window = new FlightRecorderWindow(Samples(0, 1));
+        var folder = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(folder.FullName, "fixture.wmincident");
+        try
+        {
+            window.CaptureFolder = () => folder.FullName;
+            window.Select(0);
+            var selected = window.Selection;
+            var calls = 0;
+            Window? pickerOwner = null;
+            string? initialDirectory = null;
+            await window.ChooseRecordingAsync((dialog, owner) =>
+            {
+                calls++;
+                pickerOwner = owner;
+                initialDirectory = dialog.InitialDirectory;
+                return false;
+            });
+            Assert.That(calls, Is.EqualTo(1));
+            Assert.That(pickerOwner, Is.SameAs(window));
+            Assert.That(initialDirectory, Is.EqualTo(folder.FullName));
+            Assert.That(window.Selection, Is.SameAs(selected));
+
+            var saved = new FlightRecorderWindow(Samples(30, 31));
+            try { saved.Recording().Save(path); }
+            finally { saved.Close(); }
+            await window.ChooseRecordingAsync((dialog, _) =>
+            {
+                dialog.FileName = path;
+                return true;
+            });
+            Assert.That(window.Recording().Observations.Select(item => item.Sample.Timestamp),
+                Is.EqualTo(Samples(30, 31).Select(sample => sample.Timestamp)));
+        }
+        finally { window.Close(); File.Delete(path); folder.Delete(); }
     }
 
     [Test]

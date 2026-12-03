@@ -15,10 +15,13 @@ public partial class MainWindow
         if (_diagnosticMode || !SensorSetupBroker.Supported) return;
         _cpuTemperature = new CpuTemperatureClient();
         if (_preferences.CpuTemperatureMonitoringEnabled)
-            _cpuTemperatureRestore = UpdateRuntime.IsExpectedRestart && SensorSetupBroker.ServiceBelowUpdateMinimum
-                ? UpdateCpuTemperatureServiceAsync(_cpuTemperature)
-                : _cpuTemperature.RestoreAsync(true, Lifetime.Token);
+            _cpuTemperatureRestore = StartCpuTemperatureRestore(_cpuTemperature);
     }
+
+    private Task StartCpuTemperatureRestore(CpuTemperatureClient client) =>
+        UpdateRuntime.IsExpectedRestart && SensorSetupBroker.ServiceBelowUpdateMinimum
+            ? UpdateCpuTemperatureServiceAsync(client)
+            : client.RestoreAsync(true, Lifetime.Token);
 
     // A declined or failed upgrade falls back to the installed service.
     private async Task UpdateCpuTemperatureServiceAsync(CpuTemperatureClient client)
@@ -34,18 +37,21 @@ public partial class MainWindow
                 ? SensorMonitoringState.SetupUnavailable : SensorMonitoringState.StoreUnavailable);
         var result = await client.ChangeAsync(enabled, token);
         if (result.Success && _preferences.CpuTemperatureMonitoringEnabled != enabled)
-        {
-            var preferences = _preferences with { CpuTemperatureMonitoringEnabled = enabled };
-            using var save = CancellationTokenSource.CreateLinkedTokenSource(token, Lifetime.Token);
-            try { await _preferenceStore.SaveAsync(preferences, save.Token); }
-            catch
-            {
-                await RestoreCpuTemperatureMonitoringPreferenceAsync();
-                throw;
-            }
-            _preferences = _preferences with { CpuTemperatureMonitoringEnabled = enabled };
-        }
+            await SaveCpuTemperaturePreferenceAsync(enabled, token);
         return result;
+    }
+
+    private async Task SaveCpuTemperaturePreferenceAsync(bool enabled, CancellationToken token)
+    {
+        var preferences = _preferences with { CpuTemperatureMonitoringEnabled = enabled };
+        using var save = CancellationTokenSource.CreateLinkedTokenSource(token, Lifetime.Token);
+        try { await _preferenceStore.SaveAsync(preferences, save.Token); }
+        catch
+        {
+            await RestoreCpuTemperatureMonitoringPreferenceAsync();
+            throw;
+        }
+        _preferences = _preferences with { CpuTemperatureMonitoringEnabled = enabled };
     }
 
     private async Task<SensorMonitoringChangeResult> RemoveCpuTemperatureServiceAsync(CancellationToken token)

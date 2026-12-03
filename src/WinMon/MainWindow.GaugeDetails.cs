@@ -29,45 +29,61 @@ public partial class MainWindow
         var boardFans = resource is not null && sensors &&
             (_preferences.CpuFanChannel is not null || gpuFan is { Source: null })
             ? (_diagnosticMode ? resource.HardwareFans : _cpuTemperature?.Fans) ?? [] : [];
+        strip.Update(CpuGaugeDetails(resource, sensors, boardFans), MemoryGaugeDetails(resource),
+            PrimaryDiskGaugeDetails(resource), SecondaryDiskGaugeDetails(resource), NetworkGaugeDetails(resource),
+            GpuGaugeDetails(resource, gpuThermal, sensors, gpuFan, boardFans));
+    }
+
+    private GaugeDetailsStrip.Column CpuGaugeDetails(ResourceSample? resource, bool sensors,
+        IReadOnlyList<HardwareFanReading> boardFans)
+    {
         var watts = sensors ? CpuPackageWatts(resource) : null;
-        GaugeDetailsStrip.Column cpu = new(
+        return new(
             sensors ? CpuFanDetails(resource, boardFans) : new(Strings.GaugeDetailsProcesses, CompactCount(resource?.ProcessCount)),
             sensors
                 ? new(Strings.DetailPower, watts is { } power ? F("{0:0} W", power) : Dash,
                     Strings.DetailCpuPackagePower)
                 : new(Strings.Threads, CompactCount(resource?.ThreadCount)),
             new(Strings.GaugeDetailsKernel, Percent(resource?.CpuKernelPercent)));
-        GaugeDetailsStrip.Column memory = new(
-            new(Strings.GaugeDetailsCommit, Percent(resource is { CommittedBytes: { } committed, CommitLimitBytes: > 0 }
-                ? 100d * committed / resource.CommitLimitBytes.Value : null), Strings.DetailCommittedLimit),
-            new(Strings.DetailCached, Bytes(resource?.CachedBytes)),
-            new(Strings.GaugeDetailsPaging, resource?.PagingReadsPerSecond is { } reads ? F("{0:0.0}/s", reads) : Dash,
-                Strings.DetailPagingReads));
+    }
 
+    private static GaugeDetailsStrip.Column MemoryGaugeDetails(ResourceSample? resource) => new(
+        new(Strings.GaugeDetailsCommit, Percent(resource is { CommittedBytes: { } committed, CommitLimitBytes: > 0 }
+            ? 100d * committed / resource.CommitLimitBytes.Value : null), Strings.DetailCommittedLimit),
+        new(Strings.DetailCached, Bytes(resource?.CachedBytes)),
+        new(Strings.GaugeDetailsPaging, resource?.PagingReadsPerSecond is { } reads ? F("{0:0.0}/s", reads) : Dash,
+            Strings.DetailPagingReads));
+
+    private GaugeDetailsStrip.Column PrimaryDiskGaugeDetails(ResourceSample? resource)
+    {
         var primary = resource?.DiskName == _preferences.PrimaryDrive ? resource : null;
-        var disk = DiskGaugeDetails(primary?.DiskResponseSeconds, primary?.DiskQueueLength, primary?.DiskFreeBytes);
-        GaugeDetailsStrip.Column? secondary = null;
-        if (_preferences.SecondaryDrive is { } drive)
-        {
-            var observed = resource?.SecondaryDiskName == drive ? resource : null;
-            secondary = DiskGaugeDetails(observed?.SecondaryDiskResponseSeconds, observed?.SecondaryDiskQueueLength,
-                observed?.SecondaryDiskFreeBytes);
-        }
+        return DiskGaugeDetails(primary?.DiskResponseSeconds, primary?.DiskQueueLength, primary?.DiskFreeBytes);
+    }
 
-        GaugeDetailsStrip.Column network = new(
-            new(Strings.GaugeDetailsSession, Bytes(resource?.ReceivedBytesSinceStart), Strings.GaugeDetailsReceivedSession),
-            new(Strings.GaugeDetailsLink, resource?.LinkBitsPerSecond is > 0 and { } link ? RateText.LinkSpeed(link) : Dash,
-                Strings.DetailLinkSpeed),
-            new(Strings.DetailAdapter, ReadingOrDash(resource?.NetworkName)));
+    private GaugeDetailsStrip.Column? SecondaryDiskGaugeDetails(ResourceSample? resource)
+    {
+        if (_preferences.SecondaryDrive is not { } drive) return null;
+        var observed = resource?.SecondaryDiskName == drive ? resource : null;
+        return DiskGaugeDetails(observed?.SecondaryDiskResponseSeconds, observed?.SecondaryDiskQueueLength,
+            observed?.SecondaryDiskFreeBytes);
+    }
 
+    private static GaugeDetailsStrip.Column NetworkGaugeDetails(ResourceSample? resource) => new(
+        new(Strings.GaugeDetailsSession, Bytes(resource?.ReceivedBytesSinceStart), Strings.GaugeDetailsReceivedSession),
+        new(Strings.GaugeDetailsLink, resource?.LinkBitsPerSecond is > 0 and { } link ? RateText.LinkSpeed(link) : Dash,
+            Strings.DetailLinkSpeed),
+        new(Strings.DetailAdapter, ReadingOrDash(resource?.NetworkName)));
+
+    private GaugeDetailsStrip.Column GpuGaugeDetails(ResourceSample? resource, GpuThermalReading? gpuThermal,
+        bool sensors, FanChannelPreference? gpuFan, IReadOnlyList<HardwareFanReading> boardFans)
+    {
         GaugeDetailsStrip.Reading vram = new(Strings.GaugeDetailsVram,
             PairBytes(resource?.GpuMemoryUsedBytes, resource?.GpuMemoryTotalBytes), Strings.DetailDedicatedMemory);
         GaugeDetailsStrip.Reading shared = new(Strings.GaugeDetailsShared, Bytes(resource?.GpuSharedMemoryUsedBytes),
             Strings.DetailSharedMemory);
-        GaugeDetailsStrip.Column gpu = sensors
+        return sensors
             ? new(GpuFanDetails(gpuThermal, gpuFan, boardFans), vram, shared)
             : new(vram, shared, new(Strings.GaugeDetailsEngine, ReadingOrDash(resource?.GpuEngine), Strings.DetailBusiestEngine));
-        strip.Update(cpu, memory, disk, secondary, network, gpu);
     }
 
     private GaugeDetailsStrip.Reading CpuFanDetails(ResourceSample? resource, IReadOnlyList<HardwareFanReading> boardFans) =>
