@@ -50,6 +50,22 @@ public sealed class ResponseBudgetCharacterizationTests
     [TestCase("array")]
     public void RepeatedHalvingPreservesPrefixOrNewestHistory(string shape) => AssertTrim(shape, 65, 12_000, 8);
 
+    [Test]
+    public void IrreduciblyOversizedEnvelopeReturnsABoundedToolError()
+    {
+        var response = Envelope(null) with { CollectionError = new string('x', 140_000) };
+        Assert.That(Size(Wire(response)), Is.GreaterThan(Responses.MaximumBytes));
+
+        var result = Responses.Result(response);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(result.Content.OfType<TextContentBlock>().Single().Text, Does.Contain("256 KiB"));
+            Assert.That(Size(result), Is.LessThanOrEqualTo(Responses.MaximumBytes));
+        });
+    }
+
     private static void AssertTrim(string shape, int count, int textLength, int expectedCount)
     {
         var response = Envelope(Data(shape, count, textLength));

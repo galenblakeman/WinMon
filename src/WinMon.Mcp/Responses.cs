@@ -100,6 +100,7 @@ internal static class Responses
 
     internal static CallToolResult Result(DiagnosticResponse response)
     {
+        var previousSize = int.MaxValue;
         while (true)
         {
             var element = JsonSerializer.SerializeToElement(response, Json);
@@ -109,7 +110,10 @@ internal static class Responses
                 Content = [new TextContentBlock { Text = element.GetRawText() }],
                 IsError = response.Status is "invalidInput" or "busy" or "identityMismatch"
             };
-            if (JsonSerializer.SerializeToUtf8Bytes(result, Json).Length <= MaximumBytes) return result;
+            var size = JsonSerializer.SerializeToUtf8Bytes(result, Json).Length;
+            if (size <= MaximumBytes) return result;
+            if (size >= previousSize) return OversizedResult();
+            previousSize = size;
             var trimmed = TrimDiagnosticData(response.Data);
             response = response with { Data = trimmed.Data, ReturnedCount = trimmed.Count, Truncated = true };
         }
@@ -165,12 +169,18 @@ internal static class Responses
             };
             if (JsonSerializer.SerializeToUtf8Bytes(result, Json).Length <= MaximumBytes) return result;
             var trimmed = response.Data is null ? null : HardwareProjection.Trim(response.Data);
-            if (trimmed is null) return result;
+            if (trimmed is null) return OversizedResult();
             response = response with { Data = trimmed with { Truncated = true,
                 Status = trimmed.Status == "ok" ? "partial" : trimmed.Status }, Truncated = true,
                 Status = response.Status == "ok" ? "partial" : response.Status };
         }
     }
+
+    private static CallToolResult OversizedResult() => new()
+    {
+        IsError = true,
+        Content = [new TextContentBlock { Text = "The diagnostic response could not fit within 256 KiB." }]
+    };
 
     private static CrashListResult Trim(CrashListResult source)
     {

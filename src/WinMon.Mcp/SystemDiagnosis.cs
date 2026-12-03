@@ -36,7 +36,7 @@ internal sealed partial class DiagnosticTools
             var diagnosis = SystemDiagnosis.Analyze(symptom, capture.Start, capture.End, capture.Samples, "liveSampling");
             if (capture.Volume is { } volume && capture.VolumeProbe is { } volumeProbe)
             {
-                var (latency, utc, _) = await volumeProbe;
+                var (latency, utc) = await volumeProbe;
                 diagnosis = diagnosis.WithLiveVolumeProbe(volume, latency, utc);
             }
             if (symptom == "freeze")
@@ -69,7 +69,7 @@ internal sealed partial class DiagnosticTools
         var volume = diskName is { Length: 2 } && char.IsAsciiLetter(diskName[0]) && diskName[1] == ':'
             ? diskName : Path.GetPathRoot(Environment.SystemDirectory)?.TrimEnd('\\');
         var volumeProbe = volume is not null && initial.Frame.Full.Resources.DiskResponseSeconds is null
-            ? ReadDiskHealthAsync(volume, cancellationToken) : null;
+            ? ReadDiskProbeAsync(_volumeLatencySlot, _readVolumeLatency, volume, cancellationToken) : null;
         var sequence = initial.Sequence;
         var samples = new List<MonitorSample>(observationSeconds);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(observationSeconds + 2), owner.Clock);
@@ -102,7 +102,7 @@ internal sealed partial class DiagnosticTools
     }
 
     private sealed record LiveDiagnosisCapture(DateTimeOffset Start, DateTimeOffset End, MonitorSample[] Samples,
-        string? Volume, Task<(double? Latency, DateTimeOffset? LatencyUtc, double? Temperature)>? VolumeProbe);
+        string? Volume, Task<(double? Latency, DateTimeOffset? LatencyUtc)>? VolumeProbe);
 
     private static string DiagnosisStatus(SystemDiagnosis diagnosis) => diagnosis.Verdict == "insufficientEvidence"
         ? "notObserved" : "ok";
@@ -176,7 +176,6 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
                 target: sample => sample.Resources.DiskName),
             Measure("gpuEngine", "percent", 95, sample => sample.Resources.GpuPercent, target: sample => sample.Resources.GpuName)
         ];
-        var flagged = measurements.Where(measurement => measurement.ElevatedObservations > 0).ToArray();
         var usableMetrics = measurements.Count(measurement => measurement.ValidObservations > 0);
         var windowSeconds = (end - start).TotalSeconds;
         var gaps = samples.Count(sample => sample.IsGap && sample.Timestamp >= start && sample.Timestamp <= end);
@@ -184,22 +183,15 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
             measurements.All(row => row.ValidObservations > 0 && row.ObservedSeconds >= windowSeconds - .001);
         var coverage = new DiagnosisSource(source, usableMetrics == 0 ? "notObserved" : complete ? "observed" : "partial",
             usable.Length, gaps);
-        var verdict = flagged.Length > 0 ? "resourcePressureObserved" :
-            usableMetrics == 0 ? "insufficientEvidence" : "noPressureObserved";
-        var summary = flagged.Length > 0
-            ? "One or more recorded resources crossed a triage threshold. This establishes resource pressure during the measured window; the symptom's cause remains open."
-            : usableMetrics == 0 ? "No usable resource readings cover this window."
-            : "Available readings stayed below the triage thresholds during the measured window.";
         var timeline = samples.Where(sample => sample.Timestamp >= start && sample.Timestamp <= end)
             .OrderBy(sample => sample.Timestamp).ToArray();
-        const int timelineLimit = 16;
-        var displayed = timeline.Length <= timelineLimit ? timeline :
-            Enumerable.Range(0, timelineLimit).Select(index => timeline[index * (timeline.Length - 1) / (timelineLimit - 1)]).ToArray();
-        return new(symptom, start.ToUniversalTime(), end.ToUniversalTime(), verdict, summary, Next(flagged.FirstOrDefault()?.Metric),
-            [coverage], measurements, [], [],
-            Timeline: displayed.Select(sample => new DiagnosisTimelinePoint(source, sample.Timestamp.ToUniversalTime(), sample.IsGap,
+        var displayed = LimitTimeline(timeline)
+            .Select(sample => new DiagnosisTimelinePoint(source, sample.Timestamp.ToUniversalTime(), sample.IsGap,
                 ValidTimelineValue(sample, sample.TotalCpuPercent), ValidTimelineValue(sample, CommitPercent(sample)),
-                ValidTimelineValue(sample, sample.Resources.DiskResponseSeconds * 1000), ValidTimelineValue(sample, sample.Resources.GpuPercent))).ToArray());
+                ValidTimelineValue(sample, sample.Resources.DiskResponseSeconds * 1000), ValidTimelineValue(sample, sample.Resources.GpuPercent))).ToArray();
+        var (verdict, summary, nextCheck) = Summarize(measurements);
+        return new(symptom, start.ToUniversalTime(), end.ToUniversalTime(), verdict, summary, nextCheck,
+            [coverage], measurements, [], [], Timeline: displayed);
 
         DiagnosisMeasurement Measure(string metric, string unit, double threshold, Func<MonitorSample, double?> value,
             Func<ProcessUsage, double?>? actor = null, Func<MonitorSample, string>? target = null)
@@ -217,6 +209,42 @@ internal sealed record SystemDiagnosis(string Symptom, DateTimeOffset StartUtc, 
                 ObservedSeconds: ObservedTime(matches.Select(row => row.Sample), start),
                 Target: peak.Sample is not null && target is not null ? DiagnosisLabel(target(peak.Sample)) : null);
         }
+    }
+
+    internal SystemDiagnosis WithRecordedMeasurements(SystemDiagnosis saved)
+    {
+        // Both sources use the same metric definitions. Keep each selected peak with its own coverage.
+        var measurements = Measurements.Zip(saved.Measurements, (session, capture) =>
+            capture.Peak.HasValue && (!session.Peak.HasValue || capture.Peak > session.Peak ||
+                (capture.Peak == session.Peak && capture.ObservedSeconds >= session.ObservedSeconds)) ? capture : session).ToArray();
+        var (verdict, summary, nextCheck) = Summarize(measurements);
+        var sources = measurements.Where(row => row.Peak.HasValue).Select(row => row.Source).ToHashSet();
+        var timeline = (Timeline ?? []).Concat(saved.Timeline ?? [])
+            .Where(point => sources.Count == 0 || sources.Contains(point.Source)).OrderBy(point => point.Utc).ToArray();
+        return this with
+        {
+            Verdict = verdict, Summary = summary, NextCheck = nextCheck, Measurements = measurements,
+            Timeline = LimitTimeline(timeline)
+        };
+    }
+
+    private static (string Verdict, string Summary, string NextCheck) Summarize(DiagnosisMeasurement[] measurements)
+    {
+        var flagged = measurements.FirstOrDefault(measurement => measurement.ElevatedObservations > 0);
+        if (flagged is not null)
+            return ("resourcePressureObserved",
+                "One or more recorded resources crossed a triage threshold. This establishes resource pressure during the measured window; the symptom's cause remains open.",
+                Next(flagged.Metric));
+        return measurements.Any(measurement => measurement.ValidObservations > 0)
+            ? ("noPressureObserved", "Available readings stayed below the triage thresholds during the measured window.", Next(null))
+            : ("insufficientEvidence", "No usable resource readings cover this window.", Next(null));
+    }
+
+    private static T[] LimitTimeline<T>(T[] ordered)
+    {
+        const int timelineLimit = 16;
+        return ordered.Length <= timelineLimit ? ordered :
+            Enumerable.Range(0, timelineLimit).Select(index => ordered[index * (ordered.Length - 1) / (timelineLimit - 1)]).ToArray();
     }
 
     private static double ObservedTime(IEnumerable<MonitorSample> samples, DateTimeOffset start)

@@ -108,7 +108,7 @@ public sealed class SystemDiagnosisTests
             Save("matched.wmincident", IncidentUtc.AddSeconds(-1));
             Save("unrelated.wmincident", IncidentUtc.AddMinutes(-12));
             File.WriteAllText(Path.Combine(folder.FullName, "corrupt.wmincident"), "invalid incident");
-            var (recording, coverage) = DiagnosticTools.FindIncident(folder.FullName, IncidentUtc, CancellationToken.None);
+            var (recording, coverage, _) = DiagnosticTools.FindIncident(folder.FullName, IncidentUtc, CancellationToken.None);
             Assert.Multiple(() =>
             {
                 Assert.That(recording?.Observations[0].Sample.Timestamp, Is.EqualTo(IncidentUtc.AddSeconds(-1)));
@@ -132,7 +132,7 @@ public sealed class SystemDiagnosisTests
     public void MissingCaptureFolderReportsNoObservation()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "Captures");
-        var (recording, coverage) = DiagnosticTools.FindIncident(path, IncidentUtc, CancellationToken.None);
+        var (recording, coverage, _) = DiagnosticTools.FindIncident(path, IncidentUtc, CancellationToken.None);
         Assert.Multiple(() =>
         {
             Assert.That(recording, Is.Null);
@@ -194,6 +194,7 @@ public sealed class SystemDiagnosisTests
     [TestCase(false, false, "desktopIncident", 92d, TestName = "HistoricalToolUsesSavedCapturePeak")]
     [TestCase(true, false, "desktopTrendMinutes", 71d, TestName = "HistoricalToolFallsBackToArchivedTrendWhenCaptureHasOnlyGaps")]
     [TestCase(true, true, "mcpSessionHistory", 96d, TestName = "HistoricalToolKeepsSessionPeakWhenCaptureHasOnlyGaps")]
+    [TestCase(false, true, "mcpSessionHistory", 96d, TestName = "HistoricalToolKeepsHigherSessionPeakWhenCaptureHasReadings")]
     public async Task HistoricalToolSelectsResourceEvidenceAndKeepsSavedEvents(bool gap, bool seedSession,
         string expectedSource, double expectedPeak)
     {
@@ -201,8 +202,11 @@ public sealed class SystemDiagnosisTests
         try
         {
             var captures = folder.CreateSubdirectory("Captures");
-            SaveCapture(captures.FullName, [Observation(-1, gap ? null : 40, 1, gap),
-                Observation(1, gap ? null : 92, 2, gap)],
+            var captureEnd = Observation(1, gap ? null : 92, 2, gap);
+            if (!gap)
+                captureEnd = captureEnd with { Sample = captureEnd.Sample with
+                    { Resources = new ResourceSample { DiskResponseSeconds = .06 } } };
+            SaveCapture(captures.FullName, [Observation(-1, gap ? null : 40, 1, gap), captureEnd],
                 new([new(IncidentUtc, "disk", 153, IncidentEventLevel.Warning, "private event text")],
                     [new("Application", IncidentEventCoverageStatus.Complete),
                      new("System", IncidentEventCoverageStatus.Complete)], false));
@@ -235,6 +239,13 @@ public sealed class SystemDiagnosisTests
                     ? "aggregateContextOnly" : "resourcePressureObserved"));
                 Assert.That(cpu.GetProperty("source").GetString(), Is.EqualTo(expectedSource));
                 Assert.That(cpu.GetProperty("peak").GetDouble(), Is.EqualTo(expectedPeak));
+                if (!gap)
+                {
+                    var disk = data.GetProperty("measurements").EnumerateArray()
+                        .Single(row => row.GetProperty("metric").GetString() == "diskLatency");
+                    Assert.That(disk.GetProperty("source").GetString(), Is.EqualTo("desktopIncident"));
+                    Assert.That(disk.GetProperty("peak").GetDouble(), Is.EqualTo(60));
+                }
                 Assert.That(events.GetArrayLength(), Is.EqualTo(1));
                 Assert.That(events[0].GetProperty("source").GetString(), Is.EqualTo("savedIncidentEvents"));
                 Assert.That(events[0].GetProperty("eventId").GetInt32(), Is.EqualTo(153));
@@ -242,6 +253,94 @@ public sealed class SystemDiagnosisTests
             });
         }
         finally { folder.Delete(recursive: true); }
+    }
+
+    [Test]
+    public async Task HistoricalToolExcludesTheOtherPassThroughWallTime()
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMonDiagnosis-");
+        try
+        {
+            SaveCapture(folder.CreateSubdirectory("Captures").FullName,
+                [Observation(-8, 99, 1), Observation(-2, 98, 2), Observation(-10, 30, 3), Observation(0, 40, 4)],
+                new([], [new("Application", IncidentEventCoverageStatus.Complete),
+                    new("System", IncidentEventCoverageStatus.Complete)], false));
+            await using var owner = new SamplingOwner(() => throw new AssertionException("History must not sample."), new HistoricalClock());
+            var tools = new DiagnosticTools(owner, diagnosisDataDirectory: folder.FullName);
+
+            var result = await tools.DiagnoseSystem(incidentUtc: IncidentUtc);
+            var data = result.StructuredContent!.Value.GetProperty("data");
+            Assert.Multiple(() =>
+            {
+                Assert.That(data.GetProperty("verdict").GetString(), Is.EqualTo("noPressureObserved"));
+                Assert.That(data.GetProperty("measurements")[0].GetProperty("peak").GetDouble(), Is.EqualTo(40));
+                Assert.That(data.GetProperty("timeline").GetArrayLength(), Is.EqualTo(2));
+            });
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    [Test]
+    public async Task HistoricalToolCompletesSavedEventCoverageFromWindows()
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMonDiagnosis-");
+        try
+        {
+            var saved = new IncidentEvent(IncidentUtc.AddSeconds(-1), "disk", 153, IncidentEventLevel.Warning, "");
+            var live = new IncidentEvent(IncidentUtc, "disk", 154, IncidentEventLevel.Warning, "");
+            SaveCapture(folder.CreateSubdirectory("Captures").FullName,
+                [Observation(-1, 30, 1), Observation(1, 40, 2)],
+                new([saved], [new("Application", IncidentEventCoverageStatus.Unknown),
+                    new("System", IncidentEventCoverageStatus.TimedOut)], false));
+            await using var owner = new SamplingOwner(() => throw new AssertionException("History must not sample."), new HistoricalClock());
+            var tools = new DiagnosticTools(owner, diagnosisDataDirectory: folder.FullName,
+                readDiagnosisEvents: (_, _, _) => new([saved, live],
+                    [new("Application", IncidentEventCoverageStatus.Complete),
+                     new("System", IncidentEventCoverageStatus.Complete)], false));
+
+            var result = await tools.DiagnoseSystem(incidentUtc: IncidentUtc);
+            var data = result.StructuredContent!.Value.GetProperty("data");
+            var events = data.GetProperty("events").EnumerateArray().ToArray();
+            var sources = data.GetProperty("coverage").EnumerateArray().ToArray();
+            Assert.Multiple(() =>
+            {
+                Assert.That(events.Select(row => row.GetProperty("eventId").GetInt32()), Is.EqualTo(new[] { 153, 154 }));
+                Assert.That(events.Select(row => row.GetProperty("source").GetString()),
+                    Is.EqualTo(new[] { "savedIncidentEvents", "windowsEvents" }));
+                Assert.That(sources.Select(row => row.GetProperty("source").GetString()),
+                    Does.Contain("savedIncidentEvents/Application").And.Contain("windowsEvents/Application"));
+            });
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    [Test]
+    public async Task LiveDiagnosisProbesLatencyWithoutQueryingDiskTemperature()
+    {
+        await using var owner = new SamplingOwner(() => new HistoricalFrameSource(), new HistoricalClock(),
+            interval: TimeSpan.FromMilliseconds(50));
+        var latencyCalls = 0;
+        var temperatureCalls = 0;
+        var tools = new DiagnosticTools(owner,
+            readVolumeLatency: (_, _) =>
+            {
+                Interlocked.Increment(ref latencyCalls);
+                return Task.FromResult<(double?, DateTimeOffset?)>((60, IncidentUtc.AddSeconds(1)));
+            },
+            readVolumeTemperature: (_, _) =>
+            {
+                Interlocked.Increment(ref temperatureCalls);
+                return Task.FromResult<double?>(null);
+            });
+
+        var result = await tools.DiagnoseSystem();
+        var measurements = result.StructuredContent!.Value.GetProperty("data").GetProperty("measurements");
+        Assert.Multiple(() =>
+        {
+            Assert.That(latencyCalls, Is.EqualTo(1));
+            Assert.That(temperatureCalls, Is.Zero);
+            Assert.That(measurements[2].GetProperty("peak").GetDouble(), Is.EqualTo(60));
+        });
     }
 
     private static IncidentObservation Observation(int offset, double? cpu, int order, bool gap = false) =>

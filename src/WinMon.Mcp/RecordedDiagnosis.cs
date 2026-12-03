@@ -39,34 +39,39 @@ internal sealed partial class DiagnosticTools
         var coverage = diagnosis.Coverage;
         if (lookup.Recording is { } recording)
         {
-            var samples = recording.Observations.Select(row => row.Sample)
+            var samples = recording.Observations[lookup.ObservationRange].Select(row => row.Sample)
                 .Where(sample => sample.Timestamp >= start && sample.Timestamp <= end).ToArray();
             var saved = SystemDiagnosis.Analyze(symptom, start, end, samples, "desktopIncident");
             coverage = [.. coverage, .. saved.Coverage];
-            if (saved.Verdict != "insufficientEvidence") diagnosis = saved;
+            diagnosis = diagnosis.WithRecordedMeasurements(saved);
         }
 
         diagnosis = diagnosis with { Coverage = [.. coverage, lookup.Coverage] };
         if (diagnosis.Verdict == "insufficientEvidence" && IsLocalDiagnosticPath(winMonFolder))
             diagnosis = await AddArchivedTrendsAsync(diagnosis, Path.Combine(winMonFolder, "resource-trends.json.gz"), token);
 
-        return lookup.Recording is { } matched
-            ? AddEventContext(diagnosis, matched.WindowsEvents, "savedIncidentEvents", application)
-            : await AddWindowsContextAsync(diagnosis, application, token);
+        if (lookup.Recording is { } matched)
+        {
+            var savedEvents = matched.WindowsEvents;
+            diagnosis = AddEventContext(diagnosis, savedEvents, "savedIncidentEvents", application);
+            if (!savedEvents.LimitReached && savedEvents.Coverage.All(row => row.Status == IncidentEventCoverageStatus.Complete))
+                return diagnosis;
+        }
+        return await AddWindowsContextAsync(diagnosis, application, token);
     }
 
-    internal static (IncidentRecording? Recording, DiagnosisSource Coverage) FindIncident(
+    internal static (IncidentRecording? Recording, DiagnosisSource Coverage, Range ObservationRange) FindIncident(
         string folder, DateTimeOffset incident, CancellationToken token)
     {
         const int fileLimit = 256;
         const int readLimit = 4;
         const string source = "defaultCaptureLookup";
-        if (!IsLocalDiagnosticPath(folder)) return (null, new(source, "unavailable", 0, 0));
+        if (!IsLocalDiagnosticPath(folder)) return (null, new(source, "unavailable", 0, 0), default);
         try
         {
             var directory = new DirectoryInfo(folder);
             if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0)
-                return (null, new(source, "unavailable", 0, 0));
+                return (null, new(source, "unavailable", 0, 0), default);
             var candidates = directory.EnumerateFiles("*" + IncidentExtension,
                     new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false })
                 .Where(file =>
@@ -77,6 +82,7 @@ internal sealed partial class DiagnosticTools
             var reads = 0;
             var unreadable = 0;
             IncidentRecording? best = null;
+            Range bestRange = default;
             var bestDistance = TimeSpan.MaxValue;
             var foundAmbiguous = false;
             foreach (var candidate in candidates.Take(fileLimit)
@@ -88,42 +94,45 @@ internal sealed partial class DiagnosticTools
                 IncidentRecording recording;
                 try { recording = IncidentRecording.Load(candidate.FullName); }
                 catch (Exception ex) when (IsArchiveFailure(ex)) { unreadable++; continue; }
-                var matches = CountWallTimeMatches(recording.Observations, incident);
+                var (matches, range) = FindWallTimeRange(recording.Observations, incident);
                 if (matches > 1) foundAmbiguous = true;
                 if (matches != 1) continue;
                 var distance = (recording.Observations[recording.SelectedIndex].Sample.Timestamp - incident).Duration();
                 if (distance >= bestDistance) continue;
                 best = recording;
+                bestRange = range;
                 bestDistance = distance;
             }
             token.ThrowIfCancellationRequested();
             var status = best is not null ? "matched" : foundAmbiguous ? "ambiguous"
                 : candidates.Length > readLimit || unreadable > 0 ? "partial" : "notObserved";
-            return (best, new(source, status, reads, unreadable));
+            return (best, new(source, status, reads, unreadable), bestRange);
         }
         catch (Exception ex) when (ex is DirectoryNotFoundException or FileNotFoundException)
-        { return (null, new(source, "notObserved", 0, 0)); }
-        catch (Exception ex) when (IsArchiveFailure(ex)) { return (null, new(source, "unavailable", 0, 0)); }
+        { return (null, new(source, "notObserved", 0, 0), default); }
+        catch (Exception ex) when (IsArchiveFailure(ex)) { return (null, new(source, "unavailable", 0, 0), default); }
     }
 
-    private static int CountWallTimeMatches(IncidentObservation[] observations, DateTimeOffset incident)
+    private static (int Matches, Range ObservationRange) FindWallTimeRange(
+        IncidentObservation[] observations, DateTimeOffset incident)
     {
-        if (observations.Length == 0) return 0;
-        var start = observations[0].Sample.Timestamp;
-        var previous = start;
+        if (observations.Length == 0) return default;
+        var start = 0;
         var matches = 0;
+        Range range = default;
         // A backward clock change starts another pass through local wall time.
-        foreach (var row in observations.AsSpan(1))
+        for (var end = 1; end <= observations.Length; end++)
         {
-            var timestamp = row.Sample.Timestamp;
-            if (timestamp <= previous)
+            var last = observations[end - 1].Sample.Timestamp;
+            if (end < observations.Length && observations[end].Sample.Timestamp > last) continue;
+            if (incident >= observations[start].Sample.Timestamp && incident <= last)
             {
-                if (incident >= start && incident <= previous) matches++;
-                start = timestamp;
+                matches++;
+                range = start..end;
             }
-            previous = timestamp;
+            start = end;
         }
-        return matches + (incident >= start && incident <= previous ? 1 : 0);
+        return (matches, range);
     }
 
     private static async Task<SystemDiagnosis> AddArchivedTrendsAsync(SystemDiagnosis diagnosis, string path, CancellationToken token)
@@ -183,10 +192,13 @@ internal sealed partial class DiagnosticTools
         var nearby = result.Events.Where(item => item.Timestamp >= diagnosis.StartUtc && item.Timestamp <= diagnosis.EndUtc)
             .Where(item => application.Length == 0 || item.CrashSignature is null ||
                 item.CrashSignature.Application.Contains(application, StringComparison.OrdinalIgnoreCase)).ToArray();
-        var events = nearby.OrderBy(item => (item.Timestamp - center).Duration()).Take(12).OrderBy(item => item.Timestamp)
-            .Select(item => new DiagnosisEvent(source, item.Timestamp.ToUniversalTime(),
+        var projected = nearby.Select(item => new DiagnosisEvent(source, item.Timestamp.ToUniversalTime(),
                 SystemDiagnosis.DiagnosisLabel(item.Provider), item.EventId, item.Level.ToString(),
                 item.CrashSignature is { } signature ? SystemDiagnosis.DiagnosisLabel(signature.Application) : null)).ToArray();
+        var events = diagnosis.Events.Concat(projected)
+            .DistinctBy(EventKey)
+            .OrderBy(item => (item.Utc - center).Duration()).Take(12).OrderBy(item => item.Utc).ToArray();
+        var shown = events.Select(EventKey).ToHashSet();
         var coverage = result.Coverage.Select(row => new DiagnosisSource(source + "/" + row.Log,
             row.Status.ToString(), 0, 0));
         return diagnosis with
@@ -197,8 +209,11 @@ internal sealed partial class DiagnosticTools
                 : diagnosis.Summary,
             Events = events,
             Coverage = [.. diagnosis.Coverage, .. coverage, new(source,
-                result.LimitReached || nearby.Length > events.Length ? "limited" : "queried", nearby.Length, 0)]
+                result.LimitReached || !shown.IsSupersetOf(projected.Select(EventKey)) ? "limited" : "queried", nearby.Length, 0)]
         };
+
+        static (DateTimeOffset, string, int, string, string?) EventKey(DiagnosisEvent item) =>
+            (item.Utc, item.Provider, item.EventId, item.Level, item.Application);
     }
 
     private async Task<CallToolResult> DiagnoseRecurrenceAsync(string symptom, DateTimeOffset now, string application, bool includeNames,
