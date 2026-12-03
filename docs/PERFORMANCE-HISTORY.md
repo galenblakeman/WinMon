@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Sensor collector publication (December 3, 2026)
+
+A Release harness compared the collector from the audit checkout with the revised collector using a simulated hardware provider. With GPU acquisition held for a requested 250 ms, the baseline published zero CPU passes in both trials. The revised worker published one complete CPU pass at 51 °C in both trials. With healthy simulated hardware and the production two-second interval, the median wall time to three CPU passes was 4.074 s before and 4.139 s after. The two pairs ran alongside repository verification. The revised worker dispatches CPU, motherboard, and GPU operations separately. This comparison includes scheduling and timer jitter and excludes native device latency and desktop rendering.
+
 ## Network service snapshot serialization (December 3, 2026)
 
 A Release replay with tiered compilation disabled compared the original size-then-serialize path with the new writer. Eight alternating pairs wrote batches of 40 prebuilt snapshots to an in-memory sink. The table reports medians per reply. Complete framed replies matched byte for byte in all three cases.

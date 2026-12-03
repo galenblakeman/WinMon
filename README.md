@@ -23,6 +23,8 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 
 Keep live gauges in an always-on-top Compact view, or customize the full dashboard with themes and named chart palettes you can import and export. Check hardware temperatures where supported, stress-test your CPU or GPU, and benchmark memory, disk and internet speeds from **Tools → Performance Tests…**. The window runs one test at a time and keeps the active test's status and Stop button visible as you switch pages.
 
+The optional hardware sensor service reports CPU readings first. If a motherboard or GPU sensor times out and the service can recover safely, CPU monitoring resumes while that category stays unavailable until the service restarts.
+
 The Disk Speed Test compares repeated passes and lets you inspect individual results. The Network Speed Test keeps available M-Lab results when a connection drops and fits the Cloudflare chart to completed requests.
 
 Use the optional [performance log](docs/USER-GUIDE.md#record-winmon-performance) to investigate slow WinMon updates.

@@ -368,6 +368,32 @@ public sealed class CpuTemperatureClientTests
         Assert.That(client.GetDisplayReading(resumed.UpdatedAt + 8 * Stopwatch.Frequency), Is.Null);
     }
 
+    [Test]
+    public async Task Poll_AcceptsAnNvmeRemovalWithinTheSameCpuPass()
+    {
+        var first = Complete(Guid.NewGuid(), 1) with
+        {
+            Sensors = [new HardwareSensorReading(HardwareSensorKind.NvmeEnduranceUsed, "D:", null, 91,
+                Stopwatch.GetTimestamp())]
+        };
+        first = first with { UpdatedAt = Stopwatch.GetTimestamp() };
+        var revision = first with { Revision = 1, Sensors = null };
+        var connection = new FakeConnection(first, revision, first);
+        var delay = new ControlledDelay();
+        await using var client = Client(_ => Task.FromResult<ISensorTemperatureConnection>(connection), delay);
+        await client.ChangeAsync(true, CancellationToken.None);
+        Assert.That(client.HardwareSensors.Single().Target, Is.EqualTo("D:"));
+
+        delay.ReleaseNext();
+        await delay.WaitForPendingAsync();
+        Assert.That(client.HardwareSensors, Is.Empty);
+        Assert.That(client.Reading?.Celsius, Is.EqualTo(52.5));
+
+        delay.ReleaseNext();
+        await delay.WaitForPendingAsync();
+        Assert.That(client.HardwareSensors, Is.Empty);
+    }
+
     [TestCase("generation")]
     [TestCase("sensor")]
     [TestCase("failed")]

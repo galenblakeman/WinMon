@@ -84,6 +84,57 @@ public sealed class SensorCollectorManagerTests
     }
 
     [Test]
+    public async Task PeripheralTimeout_PublishesCpuBeforeTheStallAndSkipsOnlyThatCategoryAfterClose()
+    {
+        var blocked = new FakeProvider();
+        var replacement = new FakeProvider();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var healthyBoard = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var repeatedGpuCalls = 0;
+        blocked.OnPeripheral = category =>
+        {
+            if (category != PeripheralCategory.Gpu) return;
+            entered.TrySetResult();
+            release.Task.GetAwaiter().GetResult();
+        };
+        replacement.OnPeripheral = category =>
+        {
+            if (category == PeripheralCategory.Motherboard) healthyBoard.TrySetResult();
+            else Interlocked.Increment(ref repeatedGpuCalls);
+        };
+        var starts = 0;
+        await using var manager = new SensorCollectorManager([User],
+            () => Interlocked.Increment(ref starts) == 1 ? blocked : replacement,
+            sampleInterval: TimeSpan.FromMilliseconds(25), operationBudget: TimeSpan.FromMilliseconds(250));
+        await using var lease = await manager.SubscribeAsync(User, CancellationToken.None);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        Guid generation;
+        try
+        {
+            await entered.Task.WaitAsync(timeout.Token);
+            var snapshot = manager.Snapshot(User);
+            generation = snapshot.Generation;
+            Assert.That(snapshot.CpuTemperature?.Celsius, Is.EqualTo(51));
+            await blocked.PeripheralCancelled.Task.WaitAsync(timeout.Token);
+            Assert.That(manager.Snapshot(User).Quality, Is.EqualTo(SensorCollectorQuality.Complete));
+            Assert.That(Volatile.Read(ref starts), Is.EqualTo(1));
+            Assert.That(blocked.Closed.Task.IsCompleted, Is.False);
+            await manager.SetSuspendedAsync(true, timeout.Token);
+            await manager.SetSuspendedAsync(false, timeout.Token);
+            Assert.That(manager.Snapshot(User).CpuTemperature, Is.Null);
+        }
+        finally { release.TrySetResult(); }
+
+        await healthyBoard.Task.WaitAsync(timeout.Token);
+        while (manager.Snapshot(User).Sequence < 2) await Task.Delay(10, timeout.Token);
+        Assert.That(Volatile.Read(ref repeatedGpuCalls), Is.Zero);
+        Assert.That(blocked.Closed.Task.IsCompletedSuccessfully, Is.True);
+        Assert.That(manager.Snapshot(User).Generation, Is.Not.EqualTo(generation));
+        Assert.That(manager.Snapshot(User).CpuTemperature?.Celsius, Is.EqualTo(51));
+    }
+
+    [Test]
     public async Task CompletedFailure_RemainsFailedWhenCleanupResourcesAreDisposedAndStopIsRequested()
     {
         var provider = new FakeProvider { OpenFailure = new InvalidOperationException("open failed") };
@@ -383,6 +434,8 @@ public sealed class SensorCollectorManagerTests
         internal CpuPackagePowerReading? PackagePower;
         internal Exception? OpenFailure;
         internal Exception? CloseFailure;
+        internal Action<PeripheralCategory>? OnPeripheral;
+        internal readonly TaskCompletionSource PeripheralCancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task OpenAsync(CancellationToken token)
         {
@@ -413,6 +466,13 @@ public sealed class SensorCollectorManagerTests
         {
             BlockRead = false;
             _blocked.TrySetResult(CurrentReading());
+        }
+
+        public PeripheralSensorPass ReadPeripherals(PeripheralCategory category, CancellationToken token)
+        {
+            using var registration = token.Register(() => PeripheralCancelled.TrySetResult());
+            OnPeripheral?.Invoke(category);
+            return default;
         }
 
         public ValueTask DisposeAsync()

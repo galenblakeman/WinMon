@@ -1,4 +1,5 @@
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.Hardware.Gpu;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
@@ -106,6 +107,49 @@ public sealed class LibreHardwareMonitorProviderTests
             { "GPU Hot Spot", "GPU Memory Junction", "GPU Power", "GPU Fan" }));
         Assert.That(readings.Select(item => item.Target), Is.All.EqualTo(deviceId));
         Assert.That(readings.Single(item => item.Kind == HardwareSensorKind.GpuFan).SensorId, Is.Not.Null.And.Not.Empty);
+    }
+
+    [Test]
+    public void GpuUpdateFailure_LeavesTheNextAdapterAvailable()
+    {
+        var failing = new Gpu("PCI\\first", new Sensor(SensorType.Power, "GPU Power", 21)) { FailUpdate = true };
+        var healthy = new Gpu("PCI\\second", new Sensor(SensorType.Power, "GPU Power", 85));
+        List<HardwareSensorReading> readings = [];
+
+        LibreHardwareMonitorProvider.ReadGpus([failing, healthy], readings, CancellationToken.None);
+
+        Assert.That(readings.Single(), Is.EqualTo(new HardwareSensorReading(HardwareSensorKind.GpuPower,
+            healthy.DeviceId, "GPU Power", 85, readings[0].LastReadAt)));
+    }
+
+    private sealed class Gpu : GenericGpu
+    {
+        private readonly Sensor _sensor;
+
+        internal Gpu(string id, Sensor sensor) : base(id, new Identifier("gpu", id), new TestSettings())
+        {
+            DeviceId = id;
+            _sensor = sensor;
+        }
+
+        public override string DeviceId { get; }
+        public override HardwareType HardwareType => HardwareType.GpuNvidia;
+        public override ISensor[] Sensors => [_sensor];
+        internal bool FailUpdate { get; init; }
+
+        public override void Update()
+        {
+            if (FailUpdate) throw new InvalidOperationException("GPU update failed.");
+            _sensor.Refresh();
+        }
+    }
+
+    private sealed class TestSettings : ISettings
+    {
+        public bool Contains(string name) => false;
+        public string GetValue(string name, string defaultValue) => defaultValue;
+        public void SetValue(string name, string value) { }
+        public void Remove(string name) { }
     }
 
     private sealed class Hardware(HardwareType kind, Sensor[] sensors, IHardware[] children) : IHardware

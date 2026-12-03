@@ -33,6 +33,7 @@ internal sealed record SensorCollectorSnapshot(
     SensorReading? CpuTemperature = null,
     string? FailureReason = null)
 {
+    public int Revision { get; init; }
     public IReadOnlyList<MonCore.Monitoring.HardwareFanReading>? Fans { get; init; }
     public MonCore.Windows.Monitoring.CpuPackagePowerReading? CpuPackagePower { get; init; }
     public IReadOnlyList<MonCore.Windows.Monitoring.HardwareSensorReading>? Sensors { get; init; }

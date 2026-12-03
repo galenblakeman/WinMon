@@ -19,6 +19,7 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
     private int _subscriptions;
     private bool _suspended;
     private bool _restartRequired;
+    private PeripheralCategory _disabledPeripherals;
     private bool _disposed;
     private long _retryAt;
 
@@ -107,7 +108,8 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
         // Completion is processed by ObserveCompletionAsync, which applies the recovery/latch decision first.
         if (_worker is not null) return;
         if (Stopwatch.GetTimestamp() < Volatile.Read(ref _retryAt)) return;
-        var candidate = new SensorCollectorWorker(_createProvider(), _sampleInterval, _operationBudget, _nvmeHealth);
+        var candidate = new SensorCollectorWorker(_createProvider(), _sampleInterval, _operationBudget, _nvmeHealth,
+            disabledPeripherals: _disabledPeripherals);
         _worker = candidate;
         _ = ObserveCompletionAsync(candidate);
     }
@@ -136,6 +138,7 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
             {
                 if (!_disposed && ReferenceEquals(_worker, worker))
                 {
+                    _disabledPeripherals |= worker.TimedOutPeripheral;
                     _worker = null;
                     TryStartLocked();
                 }
@@ -154,6 +157,7 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
     {
         if (_restartRequired || !worker.RequiresRestart(_recoveryBudget)) return;
         _restartRequired = true;
+        worker.MarkRestartRequired();
         Trace.TraceError("The sensor collector could not finish native cleanup safely. Restart the sensor service.");
     }
 

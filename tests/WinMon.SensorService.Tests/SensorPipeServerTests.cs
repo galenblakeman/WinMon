@@ -152,6 +152,43 @@ public sealed class SensorPipeServerTests
         Assert.That(released.Task.IsCompletedSuccessfully, Is.True);
     }
 
+    [Test]
+    [Category("Integration")]
+    public async Task ListenerFailure_CancelsAnActiveSubscriptionBeforeReportingTheError()
+    {
+        var name = "WinMon-SensorPipeTest-" + Guid.NewGuid().ToString("N");
+        var user = CurrentSid();
+        var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var creates = 0;
+        var failure = new IOException("Cannot create the replacement listener.");
+        var server = new SensorPipeServer([user], (_, _) =>
+            Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => released.TrySetResult())),
+            _ => throw new InvalidOperationException(), name, first =>
+            {
+                if (++creates == 3) throw failure;
+                return ProtectedServicePipe.CreateServer(name, [user], user, 8, 4096, first);
+            });
+        using var stop = new CancellationTokenSource();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var running = server.RunAsync(stop.Token);
+        try
+        {
+            await using var first = await ConnectAsync(name);
+            Assert.That((await ExchangeAsync(first, "subscribe", timeout.Token)).Status, Is.EqualTo("ok"));
+            await using var second = await ConnectAsync(name);
+
+            var error = Assert.ThrowsAsync<IOException>(async () => await running.WaitAsync(timeout.Token));
+            Assert.That(error, Is.SameAs(failure));
+            Assert.That(released.Task.IsCompletedSuccessfully, Is.True);
+        }
+        finally
+        {
+            stop.Cancel();
+            try { await running.WaitAsync(TimeSpan.FromSeconds(5)); }
+            catch (IOException) { }
+        }
+    }
+
     private static async Task<SensorServiceResponse> ExchangeAsync(Stream stream, string operation, CancellationToken token)
     {
         await SensorServiceProtocol.WriteAsync(stream, new SensorServiceRequest(SensorServiceProtocol.Version, operation), token);
@@ -162,6 +199,21 @@ public sealed class SensorPipeServerTests
     {
         using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
         return identity.User!.Value;
+    }
+
+    private static async Task<NamedPipeClientStream> ConnectAsync(string name)
+    {
+        var client = new NamedPipeClientStream(".", name,
+            PipeAccessRights.ReadData | PipeAccessRights.WriteData | PipeAccessRights.ReadPermissions |
+            PipeAccessRights.Synchronize, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification,
+            HandleInheritability.None);
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await client.ConnectAsync(timeout.Token);
+            return client;
+        }
+        catch { client.Dispose(); throw; }
     }
 
     private sealed class ServerScope : IAsyncDisposable
@@ -187,20 +239,7 @@ public sealed class SensorPipeServerTests
             _running = server.RunAsync(_stop.Token);
         }
 
-        internal async Task<NamedPipeClientStream> ConnectAsync()
-        {
-            var client = new NamedPipeClientStream(".", Name,
-                PipeAccessRights.ReadData | PipeAccessRights.WriteData | PipeAccessRights.ReadPermissions |
-                PipeAccessRights.Synchronize, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification,
-                HandleInheritability.None);
-            try
-            {
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                await client.ConnectAsync(timeout.Token);
-                return client;
-            }
-            catch { client.Dispose(); throw; }
-        }
+        internal Task<NamedPipeClientStream> ConnectAsync() => SensorPipeServerTests.ConnectAsync(Name);
 
         public async ValueTask DisposeAsync()
         {

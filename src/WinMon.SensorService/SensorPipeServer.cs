@@ -10,7 +10,8 @@ internal sealed class SensorPipeServer(
     IReadOnlyCollection<string> allowedSids,
     Func<string, CancellationToken, Task<IAsyncDisposable>> subscribe,
     Func<string, SensorCollectorSnapshot> snapshot,
-    string pipeName = SensorServiceProtocol.PipeName)
+    string pipeName = SensorServiceProtocol.PipeName,
+    Func<bool, NamedPipeServerStream>? createServer = null)
 {
     private const int MaximumClients = 8;
     private const int InputBufferBytes = SensorServiceProtocol.MaximumRequestBytes + sizeof(int);
@@ -22,6 +23,7 @@ internal sealed class SensorPipeServer(
 
     internal async Task RunAsync(CancellationToken token)
     {
+        using var connections = CancellationTokenSource.CreateLinkedTokenSource(token);
         NamedPipeServerStream? pending = null;
         try
         {
@@ -36,7 +38,7 @@ internal sealed class SensorPipeServer(
                     using var registration = token.Register(pipe.Dispose);
                     await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
                     pending = CreatePipe();
-                    var handler = HandleAsync(pipe, token);
+                    var handler = HandleAsync(pipe, connections.Token);
                     pipe = null;
                     _handlers.TryAdd(handler, 0);
                     _ = handler.ContinueWith(completed => _handlers.TryRemove(completed, out _),
@@ -58,6 +60,7 @@ internal sealed class SensorPipeServer(
         }
         finally
         {
+            connections.Cancel();
             pending?.Dispose();
             var handlers = _handlers.Keys.ToArray();
             if (handlers.Length != 0) await Task.WhenAll(handlers).ConfigureAwait(false);
@@ -171,13 +174,14 @@ internal sealed class SensorPipeServer(
             reading.SensorId, reading.SensorName, reading.Celsius, reading.Source, reading.LastReadAt,
             reading.AvailabilityReason) : null, value.FailureReason)
         {
-            Fans = value.Fans, CpuPackagePower = value.CpuPackagePower, Sensors = value.Sensors,
+            Revision = value.Revision, Fans = value.Fans, CpuPackagePower = value.CpuPackagePower, Sensors = value.Sensors,
             RestartRequired = value.RestartRequired
         };
 
     private NamedPipeServerStream CreatePipe()
     {
-        return ProtectedServicePipe.CreateServer(pipeName, allowedSids, _serverSid, MaximumClients,
-            InputBufferBytes, OutputBufferBytes, Interlocked.Exchange(ref _firstInstance, 0) == 1);
+        var firstInstance = Interlocked.Exchange(ref _firstInstance, 0) == 1;
+        return createServer?.Invoke(firstInstance) ?? ProtectedServicePipe.CreateServer(pipeName, allowedSids, _serverSid,
+            MaximumClients, InputBufferBytes, OutputBufferBytes, firstInstance);
     }
 }

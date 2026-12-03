@@ -321,8 +321,9 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
         }
         if (_generation == snapshot.Generation && snapshot.Sequence < _lastSequence) return false;
         var previous = Volatile.Read(ref _published);
-        if (previous is not null && previous.Snapshot.Generation == snapshot.Generation && snapshot.Sequence == _lastSequence)
-            return true;
+        if (previous is not null && previous.Snapshot.Generation == snapshot.Generation &&
+            snapshot.Sequence == _lastSequence && snapshot.Revision <= previous.Snapshot.Revision)
+            return snapshot.Revision == previous.Snapshot.Revision;
         _generation = snapshot.Generation;
         _lastSequence = snapshot.Sequence;
         var now = Stopwatch.GetTimestamp();

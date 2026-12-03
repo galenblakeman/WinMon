@@ -27,6 +27,9 @@ public sealed record SensorServiceResponse(int Version, string Status, SensorSna
 public sealed record SensorSnapshot(Guid Generation, long Sequence, long UpdatedAt, long Frequency,
     SensorServiceQuality Quality, CpuSensorReading? CpuTemperature, string? FailureReason = null)
 {
+    // Peripheral and storage updates can revise a CPU pass without advancing its sequence.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Revision { get; init; }
     public IReadOnlyList<HardwareFanReading>? Fans { get; init; }
     public CpuPackagePowerReading? CpuPackagePower { get; init; }
     public IReadOnlyList<HardwareSensorReading>? Sensors { get; init; }
@@ -63,7 +66,7 @@ public static class SensorSnapshotValidation
     }
 
     private static bool ValidHeader(SensorSnapshot snapshot) =>
-        Enum.IsDefined(snapshot.Quality) && snapshot.Sequence >= 0 && snapshot.UpdatedAt >= 0 &&
+        Enum.IsDefined(snapshot.Quality) && snapshot.Sequence >= 0 && snapshot.Revision >= 0 && snapshot.UpdatedAt >= 0 &&
         snapshot.Frequency == System.Diagnostics.Stopwatch.Frequency &&
         snapshot.FailureReason?.Length is not > 1024 &&
         (snapshot.Quality is not SensorServiceQuality.Complete || snapshot.CpuTemperature is not null);

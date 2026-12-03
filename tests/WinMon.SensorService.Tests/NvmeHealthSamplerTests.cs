@@ -52,6 +52,8 @@ public sealed class NvmeHealthSamplerTests
         var remapped = 0;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cpuStarted = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var publishCpu = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var sampler = new NvmeHealthSampler(_ => Volatile.Read(ref remapped) == 0 ? [before, unchanged] : [after, unchanged],
             (volumes, _) =>
             {
@@ -61,16 +63,30 @@ public sealed class NvmeHealthSamplerTests
                 return [Wear("D:", 12), Wear("E:", 3)];
             });
 
-        await using var worker = new SensorCollectorWorker(new CpuProvider(), TimeSpan.FromMilliseconds(25),
-            TimeSpan.FromSeconds(2), sampler);
+        await using var worker = new SensorCollectorWorker(new CpuProvider(token =>
+        {
+            cpuStarted.TrySetResult(token);
+            return publishCpu.Task.WaitAsync(token);
+        }), TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(10), sampler);
         try
         {
+            var lifetime = await cpuStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await sampler.RequestRefresh(lifetime).WaitAsync(TimeSpan.FromSeconds(5));
+            publishCpu.SetResult();
             await WaitUntilAsync(() => worker.Snapshot.Sensors is [ { Target: "D:", Value: 91 }, { Target: "E:", Value: 3 } ]);
+            var beforeRemap = worker.Snapshot;
+            await sampler.RequestRefresh(lifetime).WaitAsync(TimeSpan.FromSeconds(5));
             Volatile.Write(ref remapped, 1);
+            var replacement = sampler.RequestRefresh(lifetime);
             await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            await WaitUntilAsync(() => worker.Snapshot.Sensors is [ { Target: "E:", Value: 3 } ]);
+            var invalidated = worker.Snapshot;
+            Assert.That(invalidated.Sensors, Is.EqualTo(new[] { beforeRemap.Sensors![1] }));
+            Assert.That(invalidated.Sequence, Is.EqualTo(beforeRemap.Sequence));
+            Assert.That(invalidated.Revision, Is.GreaterThan(beforeRemap.Revision));
             release.TrySetResult();
-            await WaitUntilAsync(() => worker.Snapshot.Sensors is [ { Target: "D:", Value: 12 }, { Target: "E:", Value: 3 } ]);
+            await replacement.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(sampler.ReadCached(lifetime), Has.Some.Matches<HardwareSensorReading>(
+                reading => reading.Target == "D:" && reading.Value == 12));
         }
         finally { release.TrySetResult(); }
     }
@@ -84,13 +100,15 @@ public sealed class NvmeHealthSamplerTests
         while (!condition()) await Task.Delay(10, timeout.Token);
     }
 
-    private sealed class CpuProvider : ISensorProvider
+    private sealed class CpuProvider(Func<CancellationToken, Task>? beforeRead = null) : ISensorProvider
     {
         public Task OpenAsync(CancellationToken token) => Task.CompletedTask;
 
-        public Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(CancellationToken token) =>
-            Task.FromResult<(SensorReading?, CpuPackagePowerReading?)>((
-                new SensorReading("cpu/0", "CPU", "package", "CPU Package", 51, "test", Stopwatch.GetTimestamp()), null));
+        public async Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(CancellationToken token)
+        {
+            if (beforeRead is not null) await beforeRead(token);
+            return (new SensorReading("cpu/0", "CPU", "package", "CPU Package", 51, "test", Stopwatch.GetTimestamp()), null);
+        }
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }

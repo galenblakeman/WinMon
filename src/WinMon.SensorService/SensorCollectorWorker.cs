@@ -11,41 +11,74 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
 {
     private const int MaximumCpuRefreshRetries = 2;
     private static readonly TimeSpan CpuRefreshRetryDelay = TimeSpan.FromMilliseconds(200);
+    private static readonly PeripheralCategory[] PeripheralCategories = [PeripheralCategory.Motherboard, PeripheralCategory.Gpu];
     private readonly ISensorProvider _provider;
     private readonly TimeSpan _sampleInterval;
     private readonly TimeSpan _operationBudget;
     private readonly NvmeHealthSampler? _nvmeHealth;
     private readonly TimeProvider _operationClock;
+    private readonly PeripheralCategory _disabledPeripherals;
     private readonly CancellationTokenSource _stop = new();
+    private readonly CancellationToken _lifetime;
     private readonly object _snapshotLock = new();
     private Guid _generation = Guid.NewGuid();
     private readonly Task _run;
     private SensorCollectorSnapshot _snapshot;
+    private IReadOnlyList<HardwareSensorReading>? _peripheralSensors;
+    private IReadOnlyList<HardwareSensorReading> _publishedStorage = [];
     private int _disposeRequested;
     private int _resourcesDisposed;
     private int _cleanupFailed;
     private int _timedOut;
     private long _timedOutAt;
     private long _cleanupCompletedAt;
+    private int _timedOutPeripheral;
 
     internal SensorCollectorWorker(ISensorProvider provider, TimeSpan sampleInterval, TimeSpan operationBudget,
-        NvmeHealthSampler? nvmeHealth = null, TimeProvider? operationClock = null)
+        NvmeHealthSampler? nvmeHealth = null, TimeProvider? operationClock = null,
+        PeripheralCategory disabledPeripherals = PeripheralCategory.None)
     {
         _provider = provider;
         _sampleInterval = sampleInterval;
         _operationBudget = operationBudget;
         _nvmeHealth = nvmeHealth;
         _operationClock = operationClock ?? TimeProvider.System;
+        _disabledPeripherals = disabledPeripherals;
+        _lifetime = _stop.Token;
         if (_sampleInterval < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(sampleInterval));
         if (_operationBudget <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(operationBudget));
         _snapshot = NewSnapshot(SensorCollectorQuality.Starting);
         _run = RunAsync();
     }
 
-    internal SensorCollectorSnapshot Snapshot => Volatile.Read(ref _snapshot);
+    internal SensorCollectorSnapshot Snapshot
+    {
+        get
+        {
+            if (_nvmeHealth is null) return Volatile.Read(ref _snapshot);
+            lock (_snapshotLock)
+            {
+                var current = _snapshot;
+                if (current.Quality is not (SensorCollectorQuality.Complete or SensorCollectorQuality.Partial))
+                    return current;
+                var storage = _nvmeHealth.ReadCached(_lifetime);
+                if (ReferenceEquals(storage, _publishedStorage)) return current;
+
+                var peripherals = _peripheralSensors ?? [];
+                HardwareSensorReading[] sensors = [.. peripherals, .. storage
+                    .Where(reading => reading.LastReadAt <= current.UpdatedAt)
+                    .Take(SensorSnapshotValidation.MaximumHardwareSensors - peripherals.Count)];
+                _publishedStorage = storage;
+                if ((current.Sensors ?? []).SequenceEqual(sensors)) return current;
+                var updated = current with { Revision = current.Revision + 1, Sensors = sensors.Length == 0 ? null : sensors };
+                Volatile.Write(ref _snapshot, updated);
+                return updated;
+            }
+        }
+    }
     internal bool IsCompleted => _run.IsCompleted;
     internal Task Completion => _run;
-    internal bool TimedOut => Volatile.Read(ref _timedOut) != 0;
+    internal PeripheralCategory TimedOutPeripheral => (PeripheralCategory)Volatile.Read(ref _timedOutPeripheral);
     internal bool CleanupFailed => Volatile.Read(ref _cleanupFailed) != 0;
     internal bool RequiresRestart(TimeSpan budget)
     {
@@ -67,14 +100,24 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
     {
         lock (_snapshotLock)
         {
-            if (_resourcesDisposed != 0 || Interlocked.Exchange(ref _disposeRequested, 1) != 0) return;
-            if (invalidate && Snapshot.Quality != SensorCollectorQuality.Failed)
+            var stopping = Interlocked.Exchange(ref _disposeRequested, 1) != 0;
+            if (invalidate && _snapshot.Quality != SensorCollectorQuality.Failed &&
+                (!stopping || _snapshot.Quality is SensorCollectorQuality.Complete or SensorCollectorQuality.Partial))
             {
                 // Invalidate before cancellation callbacks can run; preserve a latched failure diagnosis.
                 _generation = Guid.NewGuid();
                 PublishLocked(SensorCollectorQuality.Idle, null, "stopping");
             }
-            _stop.Cancel();
+            if (!stopping && _resourcesDisposed == 0) _stop.Cancel();
+        }
+    }
+
+    internal void MarkRestartRequired()
+    {
+        lock (_snapshotLock)
+        {
+            if (_snapshot.Quality != SensorCollectorQuality.Failed)
+                PublishLocked(SensorCollectorQuality.Failed, null, "native cleanup did not complete safely");
         }
     }
 
@@ -85,21 +128,29 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
             await RunOperationAsync(_provider.OpenAsync, "open").ConfigureAwait(false);
             while (!_stop.IsCancellationRequested)
             {
-                var (reading, packagePower, peripherals) = await RunOperationAsync(ReadAsync, "update")
+                var (reading, packagePower) = await RunOperationAsync(ReadCpuAsync, "update")
                     .ConfigureAwait(false);
                 if (_stop.IsCancellationRequested || Volatile.Read(ref _timedOut) != 0) break;
                 var quality = reading?.Celsius is null || reading.LastReadAt == 0
                     ? SensorCollectorQuality.Partial
                     : SensorCollectorQuality.Complete;
-                if (_nvmeHealth?.Sample(_stop.Token) is { Count: > 0 } storage)
+                _ = _nvmeHealth?.RequestRefresh(_lifetime);
+                Publish(quality, reading, reading?.AvailabilityReason, packagePower);
+
+                PeripheralSensorPass peripherals = default;
+                foreach (var category in PeripheralCategories)
                 {
-                    var otherSensors = peripherals.Sensors ?? [];
-                    peripherals = peripherals with
-                    {
-                        Sensors = [.. otherSensors, .. storage.Take(SensorSnapshotValidation.MaximumHardwareSensors - otherSensors.Count)]
-                    };
+                    if (_stop.IsCancellationRequested || (_disabledPeripherals & category) != 0) continue;
+                    var result = await RunOperationAsync(token => ReadPeripheralAsync(category, token),
+                        category.ToString(), category).ConfigureAwait(false);
+                    if (result.Fans is not { Count: > 0 } && result.Sensors is not { Count: > 0 }) continue;
+                    var sensors = peripherals.Sensors;
+                    if (result.Sensors is { Count: > 0 } next)
+                        sensors = sensors is null ? next :
+                            [.. sensors, .. next.Take(SensorSnapshotValidation.MaximumHardwareSensors - sensors.Count)];
+                    peripherals = new(result.Fans ?? peripherals.Fans, sensors);
+                    PublishPeripherals(peripherals);
                 }
-                Publish(quality, reading, reading?.AvailabilityReason, peripherals, packagePower);
                 await Task.Delay(_sampleInterval, _stop.Token).ConfigureAwait(false);
             }
         }
@@ -130,7 +181,7 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
         }
     }
 
-    private async Task<(SensorReading?, CpuPackagePowerReading?, PeripheralSensorPass)> ReadAsync(
+    private async Task<(SensorReading?, CpuPackagePowerReading?)> ReadCpuAsync(
         CancellationToken token)
     {
         var (temperature, packagePower) = await _provider.ReadCpuAsync(token).ConfigureAwait(false);
@@ -143,11 +194,16 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
             temperature = next.Temperature;
             if (next.PackagePower is not null) packagePower = next.PackagePower;
         }
-        try { return (temperature, packagePower, _provider.ReadPeripherals(token)); }
+        return (temperature, packagePower);
+    }
+
+    private Task<PeripheralSensorPass> ReadPeripheralAsync(PeripheralCategory category, CancellationToken token)
+    {
+        try { return Task.FromResult(_provider.ReadPeripherals(category, token)); }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            // An optional device failure does not invalidate CPU readings from this pass.
-            return (temperature, packagePower, default);
+            Trace.TraceWarning("WinMon {0} sensor acquisition failed: {1}", category, exception.Message);
+            return Task.FromResult(default(PeripheralSensorPass));
         }
     }
 
@@ -157,10 +213,12 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
         await AwaitOperationAsync(task, name).ConfigureAwait(false);
     }
 
-    private async Task<T> RunOperationAsync<T>(Func<CancellationToken, Task<T>> operation, string name)
+    private async Task<T> RunOperationAsync<T>(Func<CancellationToken, Task<T>> operation, string name,
+        PeripheralCategory category = PeripheralCategory.None)
     {
         var task = Task.Run(async () => await operation(_stop.Token).ConfigureAwait(false), CancellationToken.None);
-        return await AwaitOperationAsync(task, name).ConfigureAwait(false);
+        await AwaitOperationAsync(task, name, category).ConfigureAwait(false);
+        return await task.ConfigureAwait(false);
     }
 
     private async Task RunCloseAsync()
@@ -169,57 +227,67 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
         await AwaitOperationAsync(task, "close").ConfigureAwait(false);
     }
 
-    private async Task<T> AwaitOperationAsync<T>(Task<T> task, string name)
+    private async Task AwaitOperationAsync(Task task, string name, PeripheralCategory category = PeripheralCategory.None)
     {
         if (await Task.WhenAny(task, Task.Delay(_operationBudget, _operationClock, CancellationToken.None)).ConfigureAwait(false) != task)
         {
             Interlocked.Exchange(ref _timedOut, 1);
             // Cleanup can time out too; recovery must remain anchored to the first timeout.
             Interlocked.CompareExchange(ref _timedOutAt, _operationClock.GetTimestamp(), 0);
-            Publish(SensorCollectorQuality.Failed, null, name + " timed out");
+            if (category == PeripheralCategory.None)
+                Publish(SensorCollectorQuality.Failed, null, name + " timed out");
+            else
+            {
+                Volatile.Write(ref _timedOutPeripheral, (int)category);
+                Trace.TraceWarning("WinMon {0} sensor acquisition timed out.", name);
+            }
             RequestStop(invalidate: false);
-            // A native call may still own handles. Do not start another worker until this task returns.
-        }
-
-        return await task.ConfigureAwait(false);
-    }
-
-    private async Task AwaitOperationAsync(Task task, string name)
-    {
-        if (await Task.WhenAny(task, Task.Delay(_operationBudget, _operationClock, CancellationToken.None)).ConfigureAwait(false) != task)
-        {
-            Interlocked.Exchange(ref _timedOut, 1);
-            // Cleanup can time out too; recovery must remain anchored to the first timeout.
-            Interlocked.CompareExchange(ref _timedOutAt, _operationClock.GetTimestamp(), 0);
-            Publish(SensorCollectorQuality.Failed, null, name + " timed out");
-            RequestStop(invalidate: false);
+            // A native call may still own handles. Do not start another worker until it returns.
         }
 
         await task.ConfigureAwait(false);
     }
 
+    private void PublishPeripherals(PeripheralSensorPass peripherals)
+    {
+        lock (_snapshotLock)
+        {
+            if (_disposeRequested != 0 || _timedOut != 0) return;
+            _peripheralSensors = peripherals.Sensors;
+            _publishedStorage = [];
+            var updated = _snapshot with
+            {
+                Revision = _snapshot.Revision + 1,
+                UpdatedAt = Stopwatch.GetTimestamp(),
+                Fans = peripherals.Fans is { Count: > 0 } ? peripherals.Fans : null,
+                Sensors = peripherals.Sensors
+            };
+            Volatile.Write(ref _snapshot, updated);
+        }
+    }
+
     private void Publish(SensorCollectorQuality quality, SensorReading? reading, string? failure = null,
-        PeripheralSensorPass peripherals = default, CpuPackagePowerReading? packagePower = null)
+        CpuPackagePowerReading? packagePower = null)
     {
         lock (_snapshotLock)
         {
             if ((quality is SensorCollectorQuality.Complete or SensorCollectorQuality.Partial) &&
                 (_stop.IsCancellationRequested || Volatile.Read(ref _disposeRequested) != 0 ||
                  Volatile.Read(ref _timedOut) != 0)) return;
-            PublishLocked(quality, reading, failure, peripherals, packagePower);
+            PublishLocked(quality, reading, failure, packagePower);
         }
     }
 
     private void PublishLocked(SensorCollectorQuality quality, SensorReading? reading, string? failure,
-        PeripheralSensorPass peripherals = default, CpuPackagePowerReading? packagePower = null)
+        CpuPackagePowerReading? packagePower = null)
     {
-        var current = Snapshot;
+        var current = _snapshot;
+        _peripheralSensors = null;
+        _publishedStorage = [];
         Volatile.Write(ref _snapshot, new SensorCollectorSnapshot(_generation, current.Sequence + 1,
             Stopwatch.GetTimestamp(), Stopwatch.Frequency, quality, reading, failure)
         {
-            Fans = peripherals.Fans is { Count: > 0 } ? peripherals.Fans : null,
-            CpuPackagePower = packagePower,
-            Sensors = peripherals.Sensors is { Count: > 0 } ? peripherals.Sensors : null
+            CpuPackagePower = packagePower
         });
     }
 

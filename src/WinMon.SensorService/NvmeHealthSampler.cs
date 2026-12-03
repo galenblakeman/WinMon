@@ -15,11 +15,15 @@ internal sealed class NvmeHealthSampler(
     private Cache? _cache;
 
     // Called by the serialized collector. Its lifetime token doubles as the cache identity.
-    internal IReadOnlyList<HardwareSensorReading> Sample(CancellationToken lifetime)
+    internal Task RequestRefresh(CancellationToken lifetime)
     {
         if (_refresh is not { IsCompleted: false })
             _refresh = Task.Run(() => Refresh(lifetime));
+        return _refresh;
+    }
 
+    internal IReadOnlyList<HardwareSensorReading> ReadCached(CancellationToken lifetime)
+    {
         var current = Volatile.Read(ref _cache);
         return current is not null && current.Lifetime == lifetime &&
             Stopwatch.GetTimestamp() - current.MappedAt <= MappingLifetime ? current.Readings : [];

@@ -10,24 +10,26 @@ internal sealed partial class LibreHardwareMonitorProvider
 {
     private bool _gpuInitializationAttempted;
 
-    public PeripheralSensorPass ReadPeripherals(CancellationToken token)
+    public PeripheralSensorPass ReadPeripherals(PeripheralCategory category, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         if (!_opened) return default;
         var fans = new List<HardwareFanReading>();
         var sensors = new List<HardwareSensorReading>();
 
+        if (category == PeripheralCategory.Motherboard)
+        {
+            TryRead(() => ReadMotherboards(_computer.Hardware, fans, sensors, token), "motherboard");
+            return new(fans, sensors);
+        }
+
         if (!_gpuInitializationAttempted)
         {
             _gpuInitializationAttempted = true;
             TryRead(() => _computer.IsGpuEnabled = true, "GPU initialization");
         }
-
-        var hardware = _computer.Hardware;
-        TryRead(() => ReadMotherboards(hardware, fans, sensors, token), "motherboard");
-        TryRead(() => ReadGpus(hardware, sensors, token), "GPU");
-
-        return new(fans, sensors);
+        ReadGpus(_computer.Hardware, sensors, token);
+        return new(null, sensors);
     }
 
     private static void TryRead(Action read, string category)
@@ -93,7 +95,12 @@ internal sealed partial class LibreHardwareMonitorProvider
         {
             token.ThrowIfCancellationRequested();
             if (group.Count() != 1) continue;
-            ReadGpu(group.Single(), group.Key, readings);
+            var device = group.Single();
+            try { ReadGpu(device, group.Key, readings); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Trace.TraceWarning("WinMon GPU sensor acquisition failed for {0}: {1}", group.Key, ex.Message);
+            }
         }
     }
 
