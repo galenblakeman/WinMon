@@ -11,7 +11,7 @@ namespace WinMon.Monitoring;
 /// <summary>Runs the signed, elevated CPU-sensor setup helper over a private authenticated pipe.</summary>
 internal sealed class SensorSetupBroker
 {
-    private static readonly Version MinimumInstalledVersion = new(5, 2, 4);
+    private static readonly Version MinimumInstalledVersion = new(5, 8, 0);
     private static readonly HashSet<string> FailurePhases = new(StringComparer.Ordinal)
     {
         "prepare", "archive", "helper", "policy", "protect", "inventory", "verify", "stop", "swap", "service",
