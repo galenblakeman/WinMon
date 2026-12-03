@@ -2654,4 +2654,43 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
     <value>刻线表示探测超时</value>
   </data>
+  <data name="DiskTraceEnable" xml:space="preserve">
+    <value>在磁盘事件中跟踪卷 I/O</value>
+  </data>
+  <data name="DiskTraceSettingsHelp" xml:space="preserve">
+    <value>在磁盘活动或延迟触发自动捕获后记录最多八秒。需要以管理员身份运行桌面应用。</value>
+  </data>
+  <data name="DiskTraceTab" xml:space="preserve">
+    <value>卷 I/O</value>
+  </data>
+  <data name="DiskTraceRead" xml:space="preserve">
+    <value>读取</value>
+  </data>
+  <data name="DiskTraceWrite" xml:space="preserve">
+    <value>写入</value>
+  </data>
+  <data name="DiskTraceOperations" xml:space="preserve">
+    <value>请求</value>
+  </data>
+  <data name="DiskTraceRequiresAdministrator" xml:space="preserve">
+    <value>{0} · 以管理员身份启动桌面应用以记录卷 I/O。</value>
+  </data>
+  <data name="DiskTraceVolumeUnavailable" xml:space="preserve">
+    <value>{0} · 无法将卷映射到一个磁盘区段。</value>
+  </data>
+  <data name="DiskTraceBusy" xml:space="preserve">
+    <value>{0} · 另一个事件已在跟踪卷 I/O。</value>
+  </data>
+  <data name="DiskTraceUnavailable" xml:space="preserve">
+    <value>{0} · 卷跟踪不可用。</value>
+  </data>
+  <data name="DiskTraceSummary" xml:space="preserve">
+    <value>{0} · {1:T}–{2:T} · 已归属 {3:N0} 个请求，共 {4:N0} 个</value>
+  </data>
+  <data name="DiskTraceCoverage" xml:space="preserve">
+    <value>已归属 {0}，共 {1} · 已排除 {2:N0} 个跨边界请求 · 丢失 {3:N0} 个跟踪事件</value>
+  </data>
+  <data name="DiskTracePartial" xml:space="preserve">
+    <value>部分跟踪</value>
+  </data>
 </root>

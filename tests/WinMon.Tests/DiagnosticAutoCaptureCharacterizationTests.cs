@@ -68,6 +68,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     Assert.That(incident.Observations[incident.SelectedIndex].Sample.Timestamp, Is.EqualTo(marker.FiredKey.Timestamp));
                     Assert.That(incident.Trigger?.Metric, Is.EqualTo(marker.Fired.Rule.Metric));
                     Assert.That(incident.Trigger?.Value, Is.EqualTo(marker.Fired.Run[^1]));
+                    if (marker.Fired.Rule.Metric == CaptureMetric.PrimaryDisk)
+                    {
+                        Assert.That(incident.DiskTrace?.Volume, Is.EqualTo("C:"));
+                        Assert.That(incident.DiskTrace?.Status, Is.EqualTo(IncidentDiskTraceStatus.Shortened));
+                        Assert.That(incident.DiskTrace?.ObservedOperations, Is.EqualTo(32));
+                        Assert.That(incident.DiskTrace?.Processes.Single().Operations, Is.EqualTo(20));
+                    }
+                    else Assert.That(incident.DiskTrace, Is.Null);
                     Assert.That(incident.WindowsEvents.Events, Is.Empty);
                 });
             }
@@ -75,6 +83,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             var images = Directory.GetFiles(_directory, "*.png");
             Assert.That(images.Length, Is.GreaterThan(5));
             Assert.That(images.Select(Path.GetFileName), Does.Contain("saved-incidents-minimum-content.png"));
+            Assert.That(images.Select(Path.GetFileName), Does.Contain("disk-trace-minimum-content.png"));
             foreach (var path in images)
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);

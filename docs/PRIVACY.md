@@ -30,6 +30,8 @@ Diagnostic and performance command-line modes write reports and, for some modes,
 
 When you turn on automatic captures (off by default), WinMon writes text reports and companion incident files to the folder you choose, `%LOCALAPPDATA%\WinMon\Captures` by default. They can contain process names, IDs, executable paths and measurements. The incident contains up to 45 seconds of observations around the trigger and excludes socket endpoints and Windows event logs. WinMon keeps the newest 200 reports and prunes their paired incidents using the ID in each report's first line. Nothing is uploaded.
 
+The optional volume trace uses short-lived Windows ETW buffers during automatic disk incidents. Its saved summary contains the volume letter, process names and IDs, and request counts and byte totals. WinMon saves the summary inside the incident file. It does not write raw ETW trace files, file names from the trace, file contents, or command lines.
+
 When you choose Export, WinMon saves a CSV file in the location you select. Depending on the dataset, it can contain resource readings, process names, IDs, executable paths, publishers and Usage totals. The export remains on your PC unless you share it.
 
 Resource readings also include paging-read rates and standby, modified, free/zero and compression-process memory where available. These are local system measurements; capture text, restart history, incident files and resource CSV may retain them with the other readings.

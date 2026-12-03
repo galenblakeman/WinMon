@@ -2666,4 +2666,43 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
     <value>Las marcas indican tiempos de espera agotados</value>
   </data>
+  <data name="DiskTraceEnable" xml:space="preserve">
+    <value>Rastrear E/S del volumen en incidentes de disco</value>
+  </data>
+  <data name="DiskTraceSettingsHelp" xml:space="preserve">
+    <value>Registra hasta ocho segundos tras un activador automático de actividad o latencia de disco. Requiere ejecutar la aplicación de escritorio como administrador.</value>
+  </data>
+  <data name="DiskTraceTab" xml:space="preserve">
+    <value>E/S del volumen</value>
+  </data>
+  <data name="DiskTraceRead" xml:space="preserve">
+    <value>Leído</value>
+  </data>
+  <data name="DiskTraceWrite" xml:space="preserve">
+    <value>Escrito</value>
+  </data>
+  <data name="DiskTraceOperations" xml:space="preserve">
+    <value>Solicitudes</value>
+  </data>
+  <data name="DiskTraceRequiresAdministrator" xml:space="preserve">
+    <value>{0} · Inicia la aplicación de escritorio como administrador para registrar la E/S del volumen.</value>
+  </data>
+  <data name="DiskTraceVolumeUnavailable" xml:space="preserve">
+    <value>{0} · No se pudo asociar el volumen a un solo tramo de disco.</value>
+  </data>
+  <data name="DiskTraceBusy" xml:space="preserve">
+    <value>{0} · Otro incidente ya estaba rastreando la E/S del volumen.</value>
+  </data>
+  <data name="DiskTraceUnavailable" xml:space="preserve">
+    <value>{0} · Traza del volumen no disponible.</value>
+  </data>
+  <data name="DiskTraceSummary" xml:space="preserve">
+    <value>{0} · {1:T}–{2:T} · {3:N0} de {4:N0} solicitudes atribuidas</value>
+  </data>
+  <data name="DiskTraceCoverage" xml:space="preserve">
+    <value>{0} de {1} atribuidos · {2:N0} solicitudes que cruzan el límite excluidas · {3:N0} eventos perdidos</value>
+  </data>
+  <data name="DiskTracePartial" xml:space="preserve">
+    <value>Traza parcial</value>
+  </data>
 </root>

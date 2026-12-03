@@ -54,6 +54,28 @@ public sealed class IncidentRecordingTests
     }
 
     [Test]
+    public void SaveLoad_PreservesBoundedDiskTraceAndRejectsInventedAttribution()
+    {
+        var start = DateTimeOffset.UnixEpoch;
+        var trace = new IncidentDiskTrace("D:", IncidentDiskTraceStatus.Recorded, start, start.AddSeconds(6),
+            3, 600, 1, 0, false, [new IncidentDiskProcess(15, 1, "build.exe", 2, 125, 250)]);
+        var recording = Recording() with { DiskTrace = trace };
+        recording.Save(FilePath);
+        var restored = IncidentRecording.Load(FilePath).DiskTrace!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(restored.Volume, Is.EqualTo("D:"));
+            Assert.That(restored.Processes, Is.EqualTo(trace.Processes));
+            Assert.That(restored.ObservedOperations, Is.EqualTo(3));
+            Assert.That(restored.ObservedBytes, Is.EqualTo(600));
+            Assert.That(restored.BoundaryOperations, Is.EqualTo(1));
+        });
+        var invalid = recording with { DiskTrace = trace with { ObservedOperations = 1 } };
+        Assert.That(() => invalid.Save(FilePath), Throws.TypeOf<InvalidDataException>());
+        Assert.That(IncidentRecording.Load(FilePath).DiskTrace?.ObservedOperations, Is.EqualTo(3));
+    }
+
+    [Test]
     public void SaveLoad_PreservesTriggeringProcessLifetime()
     {
         var source = Recording();

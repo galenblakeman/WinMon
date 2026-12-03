@@ -166,6 +166,7 @@ internal partial class FlightRecorderWindow : Window
     {
         _openedRecording = false;
         InvalidateEventRead();
+        SetDiskTrace(null);
         var selected = Selection is { } previous ? SampleKey.Of(previous) : (SampleKey?)null;
         var metric = SelectedMetric;
         if (!_loadingRecording) _recordedMetric = null;
@@ -662,7 +663,11 @@ internal partial class FlightRecorderWindow : Window
                 changes?.Started, changes?.Stopped);
         }
         return new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
-            observations, SelectedMetric, _index - first) { WindowsEvents = events };
+            observations, SelectedMetric, _index - first)
+        {
+            WindowsEvents = events,
+            DiskTrace = DiskTraceInRecording(observations, first == 0 && end == _samples.Length)
+        };
     }
 
     private (int First, int End) RecordingRange(MonitorSample selected, int seconds)
@@ -710,6 +715,7 @@ internal partial class FlightRecorderWindow : Window
         Select(recording.SelectedIndex);
         Source.Text = Strings.Format(Strings.FlightRecorderOpened, name);
         ApplyEvents(recording.WindowsEvents);
+        SetDiskTrace(recording.DiskTrace);
     }
 
     private void CanSaveIncident(object sender, CanExecuteRoutedEventArgs e) =>

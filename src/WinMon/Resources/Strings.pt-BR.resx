@@ -2654,4 +2654,43 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
     <value>As marcas indicam tempos limite excedidos</value>
   </data>
+  <data name="DiskTraceEnable" xml:space="preserve">
+    <value>Rastrear E/S do volume em incidentes de disco</value>
+  </data>
+  <data name="DiskTraceSettingsHelp" xml:space="preserve">
+    <value>Registra até oito segundos após um gatilho automático de atividade ou latência de disco. Requer executar o aplicativo de desktop como administrador.</value>
+  </data>
+  <data name="DiskTraceTab" xml:space="preserve">
+    <value>E/S do volume</value>
+  </data>
+  <data name="DiskTraceRead" xml:space="preserve">
+    <value>Lido</value>
+  </data>
+  <data name="DiskTraceWrite" xml:space="preserve">
+    <value>Gravado</value>
+  </data>
+  <data name="DiskTraceOperations" xml:space="preserve">
+    <value>Solicitações</value>
+  </data>
+  <data name="DiskTraceRequiresAdministrator" xml:space="preserve">
+    <value>{0} · Inicie o aplicativo de desktop como administrador para registrar a E/S do volume.</value>
+  </data>
+  <data name="DiskTraceVolumeUnavailable" xml:space="preserve">
+    <value>{0} · Não foi possível associar o volume a uma única extensão de disco.</value>
+  </data>
+  <data name="DiskTraceBusy" xml:space="preserve">
+    <value>{0} · Outro incidente já estava rastreando a E/S do volume.</value>
+  </data>
+  <data name="DiskTraceUnavailable" xml:space="preserve">
+    <value>{0} · Rastreamento do volume indisponível.</value>
+  </data>
+  <data name="DiskTraceSummary" xml:space="preserve">
+    <value>{0} · {1:T}–{2:T} · {3:N0} de {4:N0} solicitações atribuídas</value>
+  </data>
+  <data name="DiskTraceCoverage" xml:space="preserve">
+    <value>{0} de {1} atribuídos · {2:N0} solicitações que cruzam o limite excluídas · {3:N0} eventos perdidos</value>
+  </data>
+  <data name="DiskTracePartial" xml:space="preserve">
+    <value>Rastreamento parcial</value>
+  </data>
 </root>

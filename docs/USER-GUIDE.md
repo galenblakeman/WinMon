@@ -383,6 +383,10 @@ Sampling gaps restart the sustained-duration count. When a rule fires, WinMon ma
 
 Open **History → Saved incidents** to browse up to 200 bundles in the configured automatic capture folder. Select one to see its recorded time, metric or trigger, target when available, and saved event coverage. Press **Enter** or choose **Open detailed history** to jump to the saved selection. Use **Refresh** to rescan the folder and **Open incident…** for files elsewhere.
 
+To attribute requests on a slow volume, enable **Trace volume I/O during disk incidents** in **Preferences → Automatic captures → Report options** and run desktop WinMon as administrator. An automatic disk activity or average-response trigger starts a trace for its primary or secondary volume. The trace records up to eight seconds after it starts. Reopen the saved incident and choose **Volume I/O** for the issuing processes, completed read and write totals, and the share of observed requests and bytes that could be attributed. The same tab shows when capture was unavailable or shortened.
+
+The trace supports a drive letter mapped to a single disk extent. It counts completed physical reads and writes within that extent. The coverage summary shows requests crossing its boundary and events lost by Windows. Lost trace events cause WinMon to withhold process attribution for that recording. The comparison table in History continues to show process-wide I/O.
+
 The chart toolbar shows **Auto Captures** beside **History** while capture rules are enabled or captures are available. Choose it to open the captures menu.
 
 Click a marker, or choose a capture from **Auto Captures** in the chart header, to open Capture mode at the peak; **Ctrl+Left** and **Ctrl+Right** step between captures. The capture card names the rule and offers **Open report**. Once a peak leaves history, its marker opens the saved report instead. Reports and incidents go to `%LOCALAPPDATA%\WinMon\Captures` (or a `Captures` folder beside a portable copy) unless you choose another folder. Closing WinMon or restarting for an in-app update waits for pending capture writes.

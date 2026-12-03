@@ -2654,4 +2654,43 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
     <value>目盛りは Ping のタイムアウトを示します</value>
   </data>
+  <data name="DiskTraceEnable" xml:space="preserve">
+    <value>ディスクのインシデントでボリューム I/O を記録</value>
+  </data>
+  <data name="DiskTraceSettingsHelp" xml:space="preserve">
+    <value>ディスクのアクティビティまたは応答時間の自動トリガー後、最大 8 秒間記録します。デスクトップアプリを管理者として実行してください。</value>
+  </data>
+  <data name="DiskTraceTab" xml:space="preserve">
+    <value>ボリューム I/O</value>
+  </data>
+  <data name="DiskTraceRead" xml:space="preserve">
+    <value>読み取り</value>
+  </data>
+  <data name="DiskTraceWrite" xml:space="preserve">
+    <value>書き込み</value>
+  </data>
+  <data name="DiskTraceOperations" xml:space="preserve">
+    <value>要求数</value>
+  </data>
+  <data name="DiskTraceRequiresAdministrator" xml:space="preserve">
+    <value>{0} · ボリューム I/O を記録するには、デスクトップアプリを管理者として起動してください。</value>
+  </data>
+  <data name="DiskTraceVolumeUnavailable" xml:space="preserve">
+    <value>{0} · ボリュームを単一のディスク領域に対応付けられませんでした。</value>
+  </data>
+  <data name="DiskTraceBusy" xml:space="preserve">
+    <value>{0} · 別のインシデントがボリューム I/O を記録中でした。</value>
+  </data>
+  <data name="DiskTraceUnavailable" xml:space="preserve">
+    <value>{0} · ボリュームのトレースを利用できません。</value>
+  </data>
+  <data name="DiskTraceSummary" xml:space="preserve">
+    <value>{0} · {1:T}–{2:T} · {4:N0} 件中 {3:N0} 件の要求を特定</value>
+  </data>
+  <data name="DiskTraceCoverage" xml:space="preserve">
+    <value>{1} 中 {0} を特定 · 境界を越えた要求 {2:N0} 件を除外 · トレースイベント {3:N0} 件が欠落</value>
+  </data>
+  <data name="DiskTracePartial" xml:space="preserve">
+    <value>部分的なトレース</value>
+  </data>
 </root>

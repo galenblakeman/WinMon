@@ -141,6 +141,17 @@ internal sealed partial class AutoCaptureSection : UserControl
         _notify = new CheckBox { Content = Strings.AutoCaptureNotify, IsChecked = preferences.Notify };
         _notify.SetResourceReference(Control.ForegroundProperty, "Text");
         ReportOptions.Children.Add(_notify);
+        DiskTraceCheckBox.Content = Strings.DiskTraceEnable;
+        DiskTraceCheckBox.IsChecked = preferences.TraceDiskIo;
+        DiskTraceCheckBox.SetResourceReference(Control.ForegroundProperty, "Text");
+#if WINMON_STORE
+        DiskTraceCheckBox.IsEnabled = false;
+#endif
+        ReportOptions.Children.Add(new StackPanel
+        {
+            Margin = new Thickness(0, 6, 0, 0),
+            Children = { DiskTraceCheckBox, Note(Strings.DiskTraceSettingsHelp, new Thickness(0, 4, 0, 0)) }
+        });
         return;
 
         void Place(UIElement element, int at, int column, int span = 1)
@@ -158,6 +169,7 @@ internal sealed partial class AutoCaptureSection : UserControl
     internal event Action<bool>? EnabledChanged;
 
     internal bool IsOn => EnabledCheckBox.IsChecked == true;
+    internal CheckBox DiskTraceCheckBox { get; } = new();
 
     internal string Folder => _folder.Text.Trim();
 
@@ -247,7 +259,8 @@ internal sealed partial class AutoCaptureSection : UserControl
             Rules = _orderedSettings.Select(rule => rule.IsTargeted ? rule : builtInRules.Dequeue()).ToArray(),
             CooldownMinutes = cooldown,
             Folder = string.Equals(folder, _defaultFolder, StringComparison.OrdinalIgnoreCase) ? null : folder,
-            Notify = _notify.IsChecked == true
+            Notify = _notify.IsChecked == true,
+            TraceDiskIo = DiskTraceCheckBox.IsChecked == true
         };
     }
 

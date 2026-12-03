@@ -2654,4 +2654,43 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
     <value>Znaczniki wskazują przekroczenia czasu</value>
   </data>
+  <data name="DiskTraceEnable" xml:space="preserve">
+    <value>Śledź we/wy woluminu podczas incydentów dysku</value>
+  </data>
+  <data name="DiskTraceSettingsHelp" xml:space="preserve">
+    <value>Rejestruje do ośmiu sekund od automatycznego wyzwolenia przez aktywność lub opóźnienie dysku. Wymaga uruchomienia aplikacji komputerowej jako administrator.</value>
+  </data>
+  <data name="DiskTraceTab" xml:space="preserve">
+    <value>We/wy woluminu</value>
+  </data>
+  <data name="DiskTraceRead" xml:space="preserve">
+    <value>Odczyt</value>
+  </data>
+  <data name="DiskTraceWrite" xml:space="preserve">
+    <value>Zapis</value>
+  </data>
+  <data name="DiskTraceOperations" xml:space="preserve">
+    <value>Żądania</value>
+  </data>
+  <data name="DiskTraceRequiresAdministrator" xml:space="preserve">
+    <value>{0} · Uruchom aplikację komputerową jako administrator, aby rejestrować we/wy woluminu.</value>
+  </data>
+  <data name="DiskTraceVolumeUnavailable" xml:space="preserve">
+    <value>{0} · Nie można przypisać woluminu do jednego obszaru dysku.</value>
+  </data>
+  <data name="DiskTraceBusy" xml:space="preserve">
+    <value>{0} · Inny incydent już śledził we/wy woluminu.</value>
+  </data>
+  <data name="DiskTraceUnavailable" xml:space="preserve">
+    <value>{0} · Śledzenie woluminu jest niedostępne.</value>
+  </data>
+  <data name="DiskTraceSummary" xml:space="preserve">
+    <value>{0} · {1:T}–{2:T} · przypisano {3:N0} z {4:N0} żądań</value>
+  </data>
+  <data name="DiskTraceCoverage" xml:space="preserve">
+    <value>Przypisano {0} z {1} · pominięto {2:N0} żądań przekraczających granicę · utracono {3:N0} zdarzeń</value>
+  </data>
+  <data name="DiskTracePartial" xml:space="preserve">
+    <value>Ślad częściowy</value>
+  </data>
 </root>

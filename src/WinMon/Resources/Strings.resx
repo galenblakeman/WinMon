@@ -2691,4 +2691,43 @@ Restoring throttling also failed: {1}</value></data>
   <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
     <value>Ticks mark probe timeouts</value>
   </data>
+  <data name="DiskTraceEnable" xml:space="preserve">
+    <value>Trace volume I/O during disk incidents</value>
+  </data>
+  <data name="DiskTraceSettingsHelp" xml:space="preserve">
+    <value>Records up to eight seconds after an automatic disk activity or latency trigger. Requires the desktop app running as administrator.</value>
+  </data>
+  <data name="DiskTraceTab" xml:space="preserve">
+    <value>Volume I/O</value>
+  </data>
+  <data name="DiskTraceRead" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="DiskTraceWrite" xml:space="preserve">
+    <value>Written</value>
+  </data>
+  <data name="DiskTraceOperations" xml:space="preserve">
+    <value>Requests</value>
+  </data>
+  <data name="DiskTraceRequiresAdministrator" xml:space="preserve">
+    <value>{0} · Start the desktop app as administrator to record volume I/O.</value>
+  </data>
+  <data name="DiskTraceVolumeUnavailable" xml:space="preserve">
+    <value>{0} · The volume could not be mapped to one disk extent.</value>
+  </data>
+  <data name="DiskTraceBusy" xml:space="preserve">
+    <value>{0} · Another incident was already tracing volume I/O.</value>
+  </data>
+  <data name="DiskTraceUnavailable" xml:space="preserve">
+    <value>{0} · Volume trace unavailable.</value>
+  </data>
+  <data name="DiskTraceSummary" xml:space="preserve">
+    <value>{0} · {1:T}–{2:T} · {3:N0} of {4:N0} requests attributed</value>
+  </data>
+  <data name="DiskTraceCoverage" xml:space="preserve">
+    <value>{0} of {1} attributed · {2:N0} boundary requests excluded · {3:N0} trace events lost</value>
+  </data>
+  <data name="DiskTracePartial" xml:space="preserve">
+    <value>Partial trace</value>
+  </data>
 </root>

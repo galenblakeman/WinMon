@@ -2666,4 +2666,43 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
     <value>Striche markieren Ping-Zeitüberschreitungen</value>
   </data>
+  <data name="DiskTraceEnable" xml:space="preserve">
+    <value>Volume-E/A bei Datenträgervorfällen erfassen</value>
+  </data>
+  <data name="DiskTraceSettingsHelp" xml:space="preserve">
+    <value>Zeichnet bis zu acht Sekunden nach einem automatischen Auslöser für Aktivität oder Latenz auf. Die Desktop-App muss als Administrator ausgeführt werden.</value>
+  </data>
+  <data name="DiskTraceTab" xml:space="preserve">
+    <value>Volume-E/A</value>
+  </data>
+  <data name="DiskTraceRead" xml:space="preserve">
+    <value>Gelesen</value>
+  </data>
+  <data name="DiskTraceWrite" xml:space="preserve">
+    <value>Geschrieben</value>
+  </data>
+  <data name="DiskTraceOperations" xml:space="preserve">
+    <value>Anfragen</value>
+  </data>
+  <data name="DiskTraceRequiresAdministrator" xml:space="preserve">
+    <value>{0} · Starten Sie die Desktop-App als Administrator, um Volume-E/A aufzuzeichnen.</value>
+  </data>
+  <data name="DiskTraceVolumeUnavailable" xml:space="preserve">
+    <value>{0} · Dem Volume konnte kein einzelner Datenträgerbereich zugeordnet werden.</value>
+  </data>
+  <data name="DiskTraceBusy" xml:space="preserve">
+    <value>{0} · Ein anderer Vorfall zeichnete bereits Volume-E/A auf.</value>
+  </data>
+  <data name="DiskTraceUnavailable" xml:space="preserve">
+    <value>{0} · Volume-Aufzeichnung nicht verfügbar.</value>
+  </data>
+  <data name="DiskTraceSummary" xml:space="preserve">
+    <value>{0} · {1:T}–{2:T} · {3:N0} von {4:N0} Anfragen zugeordnet</value>
+  </data>
+  <data name="DiskTraceCoverage" xml:space="preserve">
+    <value>{0} von {1} zugeordnet · {2:N0} grenzüberschreitende Anfragen ausgeschlossen · {3:N0} Ereignisse verloren</value>
+  </data>
+  <data name="DiskTracePartial" xml:space="preserve">
+    <value>Teilaufzeichnung</value>
+  </data>
 </root>

@@ -121,7 +121,7 @@ public partial class MainWindow
         var folder = settings.Folder ?? _preferenceStore.DefaultCaptureFolder;
         var report = Task.Run(() => CaptureReports.Write(folder, marker.FiredKey.Timestamp, fired.Rule.Metric, text));
         _ = WriteCaptureAsync(marker, folder, report);
-        QueueCaptureIncident(marker, history, connections, folder, report);
+        QueueCaptureIncident(marker, history, connections, folder, report, settings.TraceDiskIo);
         if (settings.Notify) NotifyCapture(marker, CaptureReportText.Notification(fired, snapshot));
     }
 

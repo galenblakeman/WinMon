@@ -329,6 +329,8 @@ public sealed record AutoCapturePreferences
     /// <summary>Gets a value indicating whether a saved capture also shows a notification.</summary>
     public bool Notify { get; init; }
 
+    public bool TraceDiskIo { get; init; }
+
     /// <summary>A copy with distinct scoped targets, missing metrics at their defaults, and the cooldown in range.</summary>
     internal AutoCapturePreferences Normalized()
     {

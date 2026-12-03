@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Volume I/O incident traces](VOLUME-IO-INCIDENTS.md) covers physical disk attribution during automatic incidents.
+
 - [Network latency probes](NETWORK-LATENCY-PROBES.md) records scheduling, per-target outcomes and navigation in History.
 
 - [Memory pressure in Longer trends](MEMORY-PRESSURE-TRENDS.md) covers commit utilization and paging reads across the desktop and historical MCP diagnosis.

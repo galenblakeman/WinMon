@@ -34,7 +34,7 @@ internal sealed partial class WindowDiagnostics
         {
             AutoCapture = new AutoCapturePreferences
             {
-                Enabled = true, Folder = reports, CooldownMinutes = 1,
+                Enabled = true, Folder = reports, CooldownMinutes = 1, TraceDiskIo = true,
                 Rules =
                 [
                     .. CaptureRuleSetting.Defaults.Select(rule => rule.Metric switch
@@ -45,6 +45,16 @@ internal sealed partial class WindowDiagnostics
                     })
                 ]
             }
+        };
+        var tracedVolumes = new List<string>();
+        fixture.CaptureDiskTrace = async (volume, stop) =>
+        {
+            tracedVolumes.Add(volume);
+            var started = fixture.CaptureMarkers[^1].FiredKey.Timestamp.ToUniversalTime();
+            await Task.Delay(Timeout.InfiniteTimeSpan, stop).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            return new IncidentDiskTrace(volume, IncidentDiskTraceStatus.Shortened, started, started.AddSeconds(4),
+                32, 2097152, 1, 0, false,
+                [new IncidentDiskProcess(9000, 1, "refresh-worker", 20, 524288, 524288)]);
         };
         try
         {
@@ -110,6 +120,18 @@ internal sealed partial class WindowDiagnostics
                 await reopened.OpenSelectedSavedIncidentAsync();
                 if (reopened.HistoryMode.SelectedIndex != 0 || reopened.Selection?.Timestamp != markers[0].FiredKey.Timestamp)
                     throw new InvalidOperationException("Opening a listed incident must show detailed history at its firing observation.");
+                if (reopened.DiskTraceTab.Visibility != Visibility.Collapsed || !tracedVolumes.SequenceEqual(new[] { "C:" }))
+                    throw new InvalidOperationException("The trace must run only for the disk trigger and its selected volume.");
+                await reopened.OpenRecordingAsync(pendingIncident);
+                reopened.ConfigureEventsSidebar(true, 0.5);
+                reopened.Views.SelectedItem = reopened.DiskTraceTab;
+                if (reopened.DiskTraceTab.Visibility != Visibility.Visible || reopened.DiskTraceProcesses.Items.Count != 1 ||
+                    !reopened.DiskTraceSummary.Text.Contains(Strings.Format(Strings.DiskTraceSummary, "C:",
+                        markers[1].FiredKey.Timestamp.ToLocalTime(), markers[1].FiredKey.Timestamp.ToLocalTime().AddSeconds(4),
+                        20, 32), StringComparison.Ordinal) ||
+                    !reopened.DiskTraceCoverage.Text.Contains(Strings.DiskTracePartial, StringComparison.Ordinal))
+                    throw new InvalidOperationException("History must display the saved volume trace and its partial coverage.");
+                await gallery.CaptureGalleryWindowAsync(reopened, Path.Combine(output, "disk-trace-minimum.png"), cancellationToken);
             }
             finally { reopened.Close(); }
 

@@ -2654,4 +2654,43 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
     <value>Метки обозначают тайм-ауты запросов</value>
   </data>
+  <data name="DiskTraceEnable" xml:space="preserve">
+    <value>Трассировать ввод-вывод тома при сбоях диска</value>
+  </data>
+  <data name="DiskTraceSettingsHelp" xml:space="preserve">
+    <value>Записывает до восьми секунд после автоматического срабатывания по активности или задержке диска. Требуется запуск настольного приложения от имени администратора.</value>
+  </data>
+  <data name="DiskTraceTab" xml:space="preserve">
+    <value>Ввод-вывод тома</value>
+  </data>
+  <data name="DiskTraceRead" xml:space="preserve">
+    <value>Прочитано</value>
+  </data>
+  <data name="DiskTraceWrite" xml:space="preserve">
+    <value>Записано</value>
+  </data>
+  <data name="DiskTraceOperations" xml:space="preserve">
+    <value>Запросы</value>
+  </data>
+  <data name="DiskTraceRequiresAdministrator" xml:space="preserve">
+    <value>{0} · Запустите настольное приложение от имени администратора для записи ввода-вывода тома.</value>
+  </data>
+  <data name="DiskTraceVolumeUnavailable" xml:space="preserve">
+    <value>{0} · Не удалось сопоставить том одному участку диска.</value>
+  </data>
+  <data name="DiskTraceBusy" xml:space="preserve">
+    <value>{0} · Трассировка ввода-вывода уже выполнялась для другого инцидента.</value>
+  </data>
+  <data name="DiskTraceUnavailable" xml:space="preserve">
+    <value>{0} · Трассировка тома недоступна.</value>
+  </data>
+  <data name="DiskTraceSummary" xml:space="preserve">
+    <value>{0} · {1:T}–{2:T} · определены процессы для {3:N0} из {4:N0} запросов</value>
+  </data>
+  <data name="DiskTraceCoverage" xml:space="preserve">
+    <value>Атрибутировано {0} из {1} · исключено запросов, пересекающих границу: {2:N0} · потеряно событий: {3:N0}</value>
+  </data>
+  <data name="DiskTracePartial" xml:space="preserve">
+    <value>Частичная трассировка</value>
+  </data>
 </root>

@@ -23,6 +23,8 @@ public sealed record IncidentRecording(int Version, long Frequency, IncidentObse
     public IncidentEventResult WindowsEvents { get; init; } = IncidentEventResult.Unknown;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IncidentTrigger? Trigger { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IncidentDiskTrace? DiskTrace { get; init; }
 
     public void Save(string path) => Save(path, overwrite: true);
 
@@ -83,6 +85,8 @@ public sealed record IncidentRecording(int Version, long Frequency, IncidentObse
     {
         ValidateHeader();
         ValidateTrigger();
+        if (DiskTrace is { } trace && !trace.Valid())
+            throw new InvalidDataException("Invalid incident disk trace.");
         ValidateEvents();
         long entries = 0;
         MonitorSample? previous = null;

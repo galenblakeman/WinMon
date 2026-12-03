@@ -77,7 +77,9 @@ internal sealed class WindowsDiskTemperature
 
     internal static uint? DiskNumber(string volume) => DiskNumberFromPath(@"\\.\" + volume);
 
-    internal static uint? DiskNumberFromPath(string path)
+    internal static uint? DiskNumberFromPath(string path) => ReadExtent(path)?.Disk;
+
+    internal static (uint Disk, long Offset, long Length)? ReadExtent(string path)
     {
         const uint getDiskExtents = 0x00560000;
         using var volumeHandle = CreateFileW(path, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
@@ -88,7 +90,9 @@ internal sealed class WindowsDiskTemperature
             count < extents.Length || BinaryPrimitives.ReadUInt32LittleEndian(extents) != 1)
             return null;
 
-        return BinaryPrimitives.ReadUInt32LittleEndian(extents.AsSpan(8));
+        return (BinaryPrimitives.ReadUInt32LittleEndian(extents.AsSpan(8)),
+            BinaryPrimitives.ReadInt64LittleEndian(extents.AsSpan(16)),
+            BinaryPrimitives.ReadInt64LittleEndian(extents.AsSpan(24)));
     }
 
     internal static double? CompositeTemperature(ReadOnlySpan<byte> descriptor)

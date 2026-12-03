@@ -216,6 +216,27 @@
                     </controls:HistoryListView>
                 </DockPanel>
             </TabItem>
+            <TabItem x:Name="DiskTraceTab" Visibility="Collapsed" Header="{Binding [DiskTraceTab], Source={x:Static r:Strings.Text}}">
+                <DockPanel Margin="0,6,0,0">
+                    <StackPanel DockPanel.Dock="Top" Margin="6,0,6,6">
+                        <TextBlock x:Name="DiskTraceSummary" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock x:Name="DiskTraceCoverage" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <controls:HistoryListView x:Name="DiskTraceProcesses" Background="{DynamicResource Surface}"
+                              Foreground="{DynamicResource Text}" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                              AutomationProperties.Name="{Binding [DiskTraceTab], Source={x:Static r:Strings.Text}}">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="{Binding [ProcessColumn], Source={x:Static r:Strings.Text}}" DisplayMemberBinding="{Binding Name}" Width="116"/>
+                                <GridViewColumn Header="{Binding [CliPid], Source={x:Static r:Strings.Text}}" DisplayMemberBinding="{Binding ProcessId}" Width="48"/>
+                                <GridViewColumn Header="{Binding [DiskTraceRead], Source={x:Static r:Strings.Text}}" DisplayMemberBinding="{Binding Read}" Width="82"/>
+                                <GridViewColumn Header="{Binding [DiskTraceWrite], Source={x:Static r:Strings.Text}}" DisplayMemberBinding="{Binding Write}" Width="82"/>
+                                <GridViewColumn Header="{Binding [DiskTraceOperations], Source={x:Static r:Strings.Text}}" DisplayMemberBinding="{Binding Operations}" Width="76"/>
+                            </GridView>
+                        </ListView.View>
+                    </controls:HistoryListView>
+                </DockPanel>
+            </TabItem>
         </TabControl>
         <GridSplitter x:Name="EventsDivider" Grid.Column="1" Width="6" HorizontalAlignment="Center"
                       VerticalAlignment="Stretch" Background="{DynamicResource Line}" ResizeDirection="Columns"

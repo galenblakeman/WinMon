@@ -2666,4 +2666,43 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="NetworkProbeTimeoutLegend" xml:space="preserve">
     <value>Les traits indiquent des délais dépassés</value>
   </data>
+  <data name="DiskTraceEnable" xml:space="preserve">
+    <value>Tracer les E/S du volume lors d’incidents disque</value>
+  </data>
+  <data name="DiskTraceSettingsHelp" xml:space="preserve">
+    <value>Enregistre jusqu’à huit secondes après un déclenchement automatique d’activité ou de latence disque. L’application de bureau doit être exécutée comme administrateur.</value>
+  </data>
+  <data name="DiskTraceTab" xml:space="preserve">
+    <value>E/S du volume</value>
+  </data>
+  <data name="DiskTraceRead" xml:space="preserve">
+    <value>Lu</value>
+  </data>
+  <data name="DiskTraceWrite" xml:space="preserve">
+    <value>Écrit</value>
+  </data>
+  <data name="DiskTraceOperations" xml:space="preserve">
+    <value>Requêtes</value>
+  </data>
+  <data name="DiskTraceRequiresAdministrator" xml:space="preserve">
+    <value>{0} · Lancez l’application de bureau comme administrateur pour enregistrer les E/S du volume.</value>
+  </data>
+  <data name="DiskTraceVolumeUnavailable" xml:space="preserve">
+    <value>{0} · Le volume n’a pas pu être associé à une seule étendue de disque.</value>
+  </data>
+  <data name="DiskTraceBusy" xml:space="preserve">
+    <value>{0} · Un autre incident traçait déjà les E/S d’un volume.</value>
+  </data>
+  <data name="DiskTraceUnavailable" xml:space="preserve">
+    <value>{0} · Trace du volume indisponible.</value>
+  </data>
+  <data name="DiskTraceSummary" xml:space="preserve">
+    <value>{0} · {1:T}–{2:T} · {3:N0} requêtes sur {4:N0} attribuées</value>
+  </data>
+  <data name="DiskTraceCoverage" xml:space="preserve">
+    <value>{0} sur {1} attribués · {2:N0} requêtes dépassant les limites exclues · {3:N0} événements perdus</value>
+  </data>
+  <data name="DiskTracePartial" xml:space="preserve">
+    <value>Trace partielle</value>
+  </data>
 </root>

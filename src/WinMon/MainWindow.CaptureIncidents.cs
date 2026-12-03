@@ -12,7 +12,44 @@ public partial class MainWindow
     private readonly List<PendingCaptureWindow> _pendingCaptureIncidents = [];
     private bool _captureIncidentErrorShown;
 
-    private sealed record PendingCaptureIncident(CaptureMarker Marker, string Folder, Task<string> Report);
+    internal Func<string, CancellationToken, Task<IncidentDiskTrace>> CaptureDiskTrace { get; set; } =
+        WindowsIncidentDiskTrace.CaptureAsync;
+
+    private sealed record PendingCaptureIncident(CaptureMarker Marker, string Folder, Task<string> Report, CaptureDiskTraceJob? DiskTrace);
+
+    private sealed class CaptureDiskTraceJob
+    {
+        private readonly CancellationTokenSource _stop = new();
+        private readonly Task<IncidentDiskTrace> _completion;
+        private readonly string _volume;
+
+        internal CaptureDiskTraceJob(string volume, Func<string, CancellationToken, Task<IncidentDiskTrace>> start)
+        {
+            _volume = volume;
+            _completion = CollectAsync(start, volume, _stop.Token);
+        }
+
+        private static async Task<IncidentDiskTrace> CollectAsync(
+            Func<string, CancellationToken, Task<IncidentDiskTrace>> start, string volume, CancellationToken token) =>
+            await start(volume, token).ConfigureAwait(false);
+
+        internal async Task<IncidentDiskTrace> FinishAsync()
+        {
+            using (_stop)
+            {
+                try
+                {
+                    await _stop.CancelAsync().ConfigureAwait(false);
+                    return await _completion.ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    Trace.TraceWarning("WinMon could not finish optional disk attribution: {0}", ex.GetType().Name);
+                    return IncidentDiskTrace.Missing(_volume, IncidentDiskTraceStatus.Unavailable);
+                }
+            }
+        }
+    }
 
     private sealed record PendingCaptureWindow(SampleKey Trigger, MonitorSample[] Lead, ConnectionCapture[] Traffic)
     {
@@ -23,9 +60,16 @@ public partial class MainWindow
     }
 
     private void QueueCaptureIncident(CaptureMarker marker, IReadOnlyList<MonitorSample> history,
-        IReadOnlyList<ConnectionCapture> connections, string folder, Task<string> report)
+        IReadOnlyList<ConnectionCapture> connections, string folder, Task<string> report, bool traceDiskIo)
     {
-        var incident = new PendingCaptureIncident(marker, folder, report);
+        var volume = traceDiskIo ? marker.Fired.Rule.Metric switch
+        {
+            CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency => marker.Fired.Fired.Resources.DiskName,
+            CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency => marker.Fired.Fired.Resources.SecondaryDiskName,
+            _ => null
+        } : null;
+        var incident = new PendingCaptureIncident(marker, folder, report, volume is not null && IncidentDiskTrace.IsDriveLetter(volume)
+            ? new CaptureDiskTraceJob(volume, CaptureDiskTrace) : null);
         if (_pendingCaptureIncidents.Count > 0 && _pendingCaptureIncidents[^1].Trigger == marker.FiredKey)
         {
             _pendingCaptureIncidents[^1].Incidents.Add(incident);
@@ -109,6 +153,7 @@ public partial class MainWindow
     private static async Task SaveCaptureIncidentAsync(PendingCaptureIncident pending, IncidentObservation[] observations,
         int selectedIndex)
     {
+        var diskTrace = pending.DiskTrace is { } trace ? await trace.FinishAsync().ConfigureAwait(false) : null;
         // The report reserves a unique name. Its failure is already handled by the report writer.
         await ((Task)pending.Report).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         if (!pending.Report.IsCompletedSuccessfully) return;
@@ -129,7 +174,8 @@ public partial class MainWindow
             new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, metric, selectedIndex)
             {
                 Trigger = new IncidentTrigger(fired.Rule.Metric, fired.Rule.Threshold, fired.Rule.Seconds, fired.Run[^1],
-                    fired.Rule.Target, fired.Process?.Identity, fired.Process?.Name)
+                    fired.Rule.Target, fired.Process?.Identity, fired.Process?.Name),
+                DiskTrace = diskTrace
             }.Save(path, overwrite: false);
             // Another capture may have pruned this report while its incident was being serialized.
             if (CaptureReports.ReportId(report) != id) File.Delete(path);

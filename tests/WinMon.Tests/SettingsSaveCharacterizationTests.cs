@@ -314,6 +314,7 @@ public sealed partial class SettingsSaveCharacterizationTests
                 Check(window, SettingsSection.Updates, Strings.AutomaticallyCheckForUpdates).IsChecked = value;
             window.AutoCapture.EnabledCheckBox.IsChecked = value;
             window.AutoCapture.ReportOptions.Children.OfType<CheckBox>().Single().IsChecked = value;
+            window.AutoCapture.DiskTraceCheckBox.IsChecked = value;
             await window.SaveAsync();
         }), Is.True);
         var result = window.Result!;
@@ -327,6 +328,7 @@ public sealed partial class SettingsSaveCharacterizationTests
                 Is.EqualTo(UpdatePolicy.GitHubUpdatesEnabled ? value : initial.AutomaticallyCheckForUpdates));
             Assert.That(result.AutoCapture.Enabled, Is.EqualTo(value));
             Assert.That(result.AutoCapture.Notify, Is.EqualTo(value));
+            Assert.That(result.AutoCapture.TraceDiskIo, Is.EqualTo(value));
             Assert.That(result.ShowShortcut, Is.EqualTo(initial.ShowShortcut));
             Assert.That(initial.StartWithWindows, Is.EqualTo(!value));
             Assert.That(initial.KeepHistoryAcrossRestarts, Is.EqualTo(!value));

@@ -70,4 +70,7 @@
     <ProjectReference Include="../MonCore/MonCore.csproj" />
     <ProjectReference Include="../MonCore.Windows/MonCore.Windows.csproj" />
   </ItemGroup>
+  <ItemGroup Condition="'$(StoreBuild)' != 'true'">
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.2.8" />
+  </ItemGroup>
 </Project>
