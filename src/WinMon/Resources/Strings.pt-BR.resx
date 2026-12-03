@@ -2600,4 +2600,25 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>Parar o teste em execução e fechar Testes de desempenho?</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Parar e fechar</value></data>
   <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>Não foi possível abrir os testes de desempenho.</value></data>
+  <data name="SavedIncidents" xml:space="preserve">
+    <value>Incidentes salvos</value>
+  </data>
+  <data name="SavedIncidentsLoading" xml:space="preserve">
+    <value>Carregando incidentes salvos…</value>
+  </data>
+  <data name="SavedIncidentsEmpty" xml:space="preserve">
+    <value>Não há incidentes salvos na pasta de capturas.</value>
+  </data>
+  <data name="SavedIncidentsNewest" xml:space="preserve">
+    <value>Arquivos modificados mais recentemente primeiro</value>
+  </data>
+  <data name="SavedIncidentsFolderUnavailable" xml:space="preserve">
+    <value>Não foi possível ler a pasta de capturas.</value>
+  </data>
+  <data name="SavedIncidentUnavailable" xml:space="preserve">
+    <value>Não foi possível ler este incidente.</value>
+  </data>
+  <data name="SavedIncidentSelection" xml:space="preserve">
+    <value>Momento salvo · {0:g}</value>
+  </data>
 </root>

@@ -343,6 +343,56 @@ public sealed class SystemDiagnosisTests
         });
     }
 
+    [TestCase(false, "explicitIncident")]
+    [TestCase(true, "desktopIncident")]
+    public async Task DiagnosisUsesExplicitBundleOrCaptureFolder(bool useFolder, string expectedSource)
+    {
+        var root = Directory.CreateTempSubdirectory("WinMonDiagnosis-");
+        try
+        {
+            var defaultFolder = root.CreateSubdirectory("Captures");
+            var customFolder = root.CreateSubdirectory("custom");
+            var events = new IncidentEventResult([], [
+                new("Application", IncidentEventCoverageStatus.Complete),
+                new("System", IncidentEventCoverageStatus.Complete)], false);
+            SaveCapture(defaultFolder.FullName, [Observation(-1, 100, 1), Observation(1, 100, 2)], events);
+            SaveCapture(customFolder.FullName, [Observation(-1, 93, 1), Observation(1, 92, 2)], events);
+            await using var owner = new SamplingOwner(() => throw new AssertionException("History must not sample."), new HistoricalClock());
+            var tools = new DiagnosticTools(owner, diagnosisDataDirectory: root.FullName,
+                readDiagnosisEvents: (_, _, _) => throw new AssertionException("Use saved events."));
+            var result = useFolder
+                ? await tools.DiagnoseSystem(incidentUtc: IncidentUtc, captureFolder: customFolder.FullName)
+                : await tools.DiagnoseSystem(incidentPath: Path.Combine(customFolder.FullName, "capture.wmincident"));
+            var data = result.StructuredContent!.Value.GetProperty("data");
+            var cpu = data.GetProperty("measurements").EnumerateArray().Single(item => item.GetProperty("metric").GetString() == "cpu");
+            var coverage = data.GetProperty("coverage").EnumerateArray().Select(item => item.GetProperty("source").GetString()).ToArray();
+            Assert.Multiple(() =>
+            {
+                Assert.That(cpu.GetProperty("source").GetString(), Is.EqualTo(expectedSource));
+                Assert.That(cpu.GetProperty("peak").GetDouble(), Is.EqualTo(93));
+                Assert.That(data.GetProperty("startUtc").GetDateTimeOffset(),
+                    Is.EqualTo(IncidentUtc.AddSeconds(useFolder ? -15 : -16)));
+                if (useFolder) Assert.That(coverage, Does.Contain("explicitCaptureLookup"));
+                Assert.That(coverage, Does.Not.Contain("defaultCaptureLookup"));
+                Assert.That(data.GetRawText(), Does.Not.Contain("capture.wmincident"));
+            });
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [TestCase("unavailable", @"C:\missing.wmincident", null, true)]
+    [TestCase("invalidInput", @"C:\capture.txt", null, true)]
+    [TestCase("invalidInput", @"\\server\share\capture.wmincident", null, true)]
+    [TestCase("invalidInput", @"C:\capture.wmincident", @"C:\Captures", true)]
+    [TestCase("invalidInput", null, @"C:\Captures", false)]
+    public async Task DiagnosisRejectsInvalidExplicitInputs(string status, string? file, string? folder, bool withTime)
+    {
+        await using var owner = new SamplingOwner(() => throw new AssertionException("History must not sample."), new HistoricalClock());
+        var result = await new DiagnosticTools(owner).DiagnoseSystem(incidentUtc: withTime ? IncidentUtc : null,
+            incidentPath: file, captureFolder: folder);
+        Assert.That(result.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo(status));
+    }
+
     private static IncidentObservation Observation(int offset, double? cpu, int order, bool gap = false) =>
         new(new MonitorSample(IncidentUtc.AddSeconds(offset), cpu, [], 0, gap, order * Stopwatch.Frequency)
             { IntervalSeconds = gap ? 0 : 1 }, null, [], null, null);

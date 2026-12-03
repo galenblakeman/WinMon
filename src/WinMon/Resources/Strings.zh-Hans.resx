@@ -2600,4 +2600,25 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>停止正在运行的测试并关闭性能测试窗口？</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>停止并关闭</value></data>
   <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>无法打开性能测试窗口。</value></data>
+  <data name="SavedIncidents" xml:space="preserve">
+    <value>已保存的事件</value>
+  </data>
+  <data name="SavedIncidentsLoading" xml:space="preserve">
+    <value>正在加载已保存的事件…</value>
+  </data>
+  <data name="SavedIncidentsEmpty" xml:space="preserve">
+    <value>捕获文件夹中没有已保存的事件。</value>
+  </data>
+  <data name="SavedIncidentsNewest" xml:space="preserve">
+    <value>按文件修改时间从新到旧排序</value>
+  </data>
+  <data name="SavedIncidentsFolderUnavailable" xml:space="preserve">
+    <value>无法读取捕获文件夹。</value>
+  </data>
+  <data name="SavedIncidentUnavailable" xml:space="preserve">
+    <value>无法读取此事件。</value>
+  </data>
+  <data name="SavedIncidentSelection" xml:space="preserve">
+    <value>记录的选定时间 · {0:g}</value>
+  </data>
 </root>

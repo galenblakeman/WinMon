@@ -15,19 +15,27 @@ internal sealed partial class DiagnosticTools
         [Description("Optional incident time, with UTC offset. Omit to observe current performance or summarize recent crashes.")] DateTimeOffset? incidentUtc = null,
         [Description("Optional app name filter for crash and hang recurrence, at most 256 characters.")] string application = "",
         [Description("Include app, module and resource names. Set false when preparing a report without these labels.")] bool includeNames = true,
+        [Description("Absolute local path to one .wmincident file. Uses the saved selection if incidentUtc is omitted.")] string? incidentPath = null,
+        [Description("Absolute local capture folder to search. Requires incidentUtc and cannot be combined with incidentPath.")] string? captureFolder = null,
         CancellationToken cancellationToken = default)
     {
         var now = owner.UtcNow;
         if (symptom is not ("slow" or "freeze" or "crash") || application is null || application.Length > 256 ||
             (incidentUtc is { } time && (time > now || time < now.AddDays(-90))) ||
-            (application.Length != 0 && symptom == "slow"))
+            (application.Length != 0 && symptom == "slow") ||
+            (incidentPath is not null && (!IsIncidentPath(incidentPath) || captureFolder is not null)) ||
+            (captureFolder is not null && (incidentUtc is null || !IsLocalDiagnosticPath(captureFolder))))
             return Invalid();
 
         if (!await _diagnosisSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
         try
         {
+            if (incidentPath is not null)
+                return await DiagnoseIncidentFileAsync(symptom, incidentPath, incidentUtc?.ToUniversalTime(), application,
+                    includeNames, cancellationToken);
             if (incidentUtc is { } incident)
-                return await DiagnoseRecordedAsync(symptom, incident.ToUniversalTime(), application, includeNames, cancellationToken);
+                return await DiagnoseRecordedAsync(symptom, incident.ToUniversalTime(), application, includeNames, captureFolder,
+                    cancellationToken);
 
             if (symptom == "crash" || (symptom == "freeze" && application.Length > 0))
                 return await DiagnoseRecurrenceAsync(symptom, now, application, includeNames, cancellationToken);

@@ -84,12 +84,32 @@ internal sealed partial class WindowDiagnostics
             }
 
             var incidentPath = CaptureReports.IncidentPath(markers[0].ReportPath!, markers[0].ReportId.ToString("N"));
-            var reopened = new FlightRecorderWindow([]);
+            var reopened = new FlightRecorderWindow([])
+            {
+                CaptureFolder = () => reports,
+                Width = 620,
+                Height = 540,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
+            };
             try
             {
-                await reopened.OpenRecordingAsync(incidentPath);
-                if (reopened.Selection?.Timestamp != markers[0].FiredKey.Timestamp)
-                    throw new InvalidOperationException("Reopening the automatic incident must select its firing observation.");
+                reopened.Show();
+                reopened.HistoryMode.SelectedIndex = 2;
+                while (reopened.SavedIncidentStatus.Text == Strings.SavedIncidentsLoading)
+                    await Task.Delay(15, cancellationToken);
+                if (reopened.SavedIncidentList.Items.Count != 2)
+                    throw new InvalidOperationException("Saved incidents must include both completed bundles from the capture folder.");
+                reopened.SavedIncidentList.SelectedItem = reopened.SavedIncidentList.Items
+                    .OfType<FlightRecorderWindow.SavedIncidentRow>().Single(row => row.Path == incidentPath);
+                while (reopened.SavedIncidentDetail.Text.Length == 0)
+                    await Task.Delay(15, cancellationToken);
+                if (!reopened.SavedIncidentDetail.Text.Contains(Strings.CPU, StringComparison.Ordinal))
+                    throw new InvalidOperationException("The saved incident preview must show the selected trigger.");
+                await gallery.CaptureGalleryWindowAsync(reopened, Path.Combine(output, "saved-incidents-minimum.png"),
+                    cancellationToken);
+                await reopened.OpenSelectedSavedIncidentAsync();
+                if (reopened.HistoryMode.SelectedIndex != 0 || reopened.Selection?.Timestamp != markers[0].FiredKey.Timestamp)
+                    throw new InvalidOperationException("Opening a listed incident must show detailed history at its firing observation.");
             }
             finally { reopened.Close(); }
 

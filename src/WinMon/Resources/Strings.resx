@@ -2637,4 +2637,25 @@ Restoring throttling also failed: {1}</value></data>
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>Stop the running test and close Performance Tests?</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Stop and close</value></data>
   <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>Could not open Performance Tests.</value></data>
+  <data name="SavedIncidents" xml:space="preserve">
+    <value>Saved incidents</value>
+  </data>
+  <data name="SavedIncidentsLoading" xml:space="preserve">
+    <value>Loading saved incidents…</value>
+  </data>
+  <data name="SavedIncidentsEmpty" xml:space="preserve">
+    <value>No saved incidents in the capture folder.</value>
+  </data>
+  <data name="SavedIncidentsNewest" xml:space="preserve">
+    <value>Newest by file modification time</value>
+  </data>
+  <data name="SavedIncidentsFolderUnavailable" xml:space="preserve">
+    <value>Could not read the capture folder.</value>
+  </data>
+  <data name="SavedIncidentUnavailable" xml:space="preserve">
+    <value>Could not read this incident.</value>
+  </data>
+  <data name="SavedIncidentSelection" xml:space="preserve">
+    <value>Recorded selection · {0:g}</value>
+  </data>
 </root>

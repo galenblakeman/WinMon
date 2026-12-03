@@ -153,6 +153,28 @@ public sealed class NormalShutdownCharacterizationTests
     }
 
     [Test]
+    public void DetailedHistoryCheckpointsWhileRunningOnlyWithTheOptIn()
+    {
+        var sample = CurrentSample();
+        _window.Session.Record(sample);
+        var due = System.Diagnostics.Stopwatch.GetTimestamp() + 61 * System.Diagnostics.Stopwatch.Frequency;
+
+        Complete(_window.CheckpointDetailedHistory(due));
+        Assert.That(File.Exists(_store.NormalHistoryPath), Is.False);
+
+        _window.Preferences = _window.Preferences with { KeepHistoryAcrossRestarts = true };
+        Complete(_window.CheckpointDetailedHistory(due));
+        var restored = RestartHistory.ReadNormalCheckpoint(_store.NormalHistoryPath, RestartClock.System,
+            DateTimeOffset.UtcNow, _window.Preferences.RetentionSeconds);
+        Assert.Multiple(() =>
+        {
+            Assert.That(_window.IsClosing, Is.False);
+            Assert.That(restored?.Samples.Single().TotalCpuPercent, Is.EqualTo(sample.TotalCpuPercent));
+            Assert.That(File.Exists(_store.NormalHistoryPath), Is.True);
+        });
+    }
+
+    [Test]
     public void RealCloseWaitsForAnOwnedCheckpointBeforeSavingPreferencesAndHistoryAndReleasingItsLock()
     {
         Complete(_window.LoadResourceTrendsForFixtureAsync());

@@ -2612,4 +2612,25 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>Arrêter le test en cours et fermer les tests de performance ?</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Arrêter et fermer</value></data>
   <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>Impossible d’ouvrir les tests de performance.</value></data>
+  <data name="SavedIncidents" xml:space="preserve">
+    <value>Incidents enregistrés</value>
+  </data>
+  <data name="SavedIncidentsLoading" xml:space="preserve">
+    <value>Chargement des incidents enregistrés…</value>
+  </data>
+  <data name="SavedIncidentsEmpty" xml:space="preserve">
+    <value>Aucun incident enregistré dans le dossier de captures.</value>
+  </data>
+  <data name="SavedIncidentsNewest" xml:space="preserve">
+    <value>Fichiers modifiés le plus récemment en premier</value>
+  </data>
+  <data name="SavedIncidentsFolderUnavailable" xml:space="preserve">
+    <value>Impossible de lire le dossier de captures.</value>
+  </data>
+  <data name="SavedIncidentUnavailable" xml:space="preserve">
+    <value>Impossible de lire cet incident.</value>
+  </data>
+  <data name="SavedIncidentSelection" xml:space="preserve">
+    <value>Moment enregistré · {0:g}</value>
+  </data>
 </root>

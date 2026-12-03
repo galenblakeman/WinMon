@@ -2600,4 +2600,25 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>実行中のテストを停止してパフォーマンステストを閉じますか？</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>停止して閉じる</value></data>
   <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>パフォーマンステストを開けませんでした。</value></data>
+  <data name="SavedIncidents" xml:space="preserve">
+    <value>保存済みインシデント</value>
+  </data>
+  <data name="SavedIncidentsLoading" xml:space="preserve">
+    <value>保存済みインシデントを読み込み中…</value>
+  </data>
+  <data name="SavedIncidentsEmpty" xml:space="preserve">
+    <value>キャプチャ フォルダーに保存済みインシデントはありません。</value>
+  </data>
+  <data name="SavedIncidentsNewest" xml:space="preserve">
+    <value>ファイルの更新日時が新しい順</value>
+  </data>
+  <data name="SavedIncidentsFolderUnavailable" xml:space="preserve">
+    <value>キャプチャ フォルダーを読み込めませんでした。</value>
+  </data>
+  <data name="SavedIncidentUnavailable" xml:space="preserve">
+    <value>このインシデントを読み込めませんでした。</value>
+  </data>
+  <data name="SavedIncidentSelection" xml:space="preserve">
+    <value>記録された選択時刻 · {0:g}</value>
+  </data>
 </root>

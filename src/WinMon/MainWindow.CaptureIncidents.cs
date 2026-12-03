@@ -125,8 +125,12 @@ public partial class MainWindow
                 CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => CaptureMetric.Cpu,
                 var resource => resource
             };
-            new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, metric,
-                selectedIndex).Save(path, overwrite: false);
+            var fired = pending.Marker.Fired;
+            new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, metric, selectedIndex)
+            {
+                Trigger = new IncidentTrigger(fired.Rule.Metric, fired.Rule.Threshold, fired.Rule.Seconds, fired.Run[^1],
+                    fired.Rule.Target, fired.Process?.Identity, fired.Process?.Name)
+            }.Save(path, overwrite: false);
             // Another capture may have pruned this report while its incident was being serialized.
             if (CaptureReports.ReportId(report) != id) File.Delete(path);
         }

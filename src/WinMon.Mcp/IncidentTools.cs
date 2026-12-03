@@ -85,10 +85,12 @@ internal sealed partial class DiagnosticTools
 
     private static bool IsIncidentReadRequest(string filePath, int? startIndex, int limit, int top,
         int eventLimit, int eventOffset) =>
-        IsLocalDiagnosticPath(filePath) &&
-        Path.GetExtension(filePath).Equals(IncidentExtension, StringComparison.OrdinalIgnoreCase) &&
+        IsIncidentPath(filePath) &&
         startIndex is not (< 0 or > 7200) && limit is >= 1 and <= 120 && top is >= 1 and <= 10 &&
         eventLimit is >= 1 and <= 50 && eventOffset is >= 0 and <= 500;
+
+    private static bool IsIncidentPath(string path) => IsLocalDiagnosticPath(path) &&
+        Path.GetExtension(path).Equals(IncidentExtension, StringComparison.OrdinalIgnoreCase);
 
     private async Task<CallToolResult> RunIncidentRead(Func<CancellationToken, CallToolResult> read, CancellationToken token)
     {

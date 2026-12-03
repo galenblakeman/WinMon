@@ -66,12 +66,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     Assert.That(incident.Observations[0].Sample.Timestamp, Is.EqualTo(marker.FiredKey.Timestamp.AddSeconds(-30)));
                     Assert.That(incident.Observations[^1].Sample.Timestamp, Is.EqualTo(marker.FiredKey.Timestamp.AddSeconds(tailSeconds)));
                     Assert.That(incident.Observations[incident.SelectedIndex].Sample.Timestamp, Is.EqualTo(marker.FiredKey.Timestamp));
+                    Assert.That(incident.Trigger?.Metric, Is.EqualTo(marker.Fired.Rule.Metric));
+                    Assert.That(incident.Trigger?.Value, Is.EqualTo(marker.Fired.Run[^1]));
                     Assert.That(incident.WindowsEvents.Events, Is.Empty);
                 });
             }
             Assert.That(File.ReadAllText(markers[1].ReportPath!), Does.Contain(Strings.AutoCaptureIoDisclaimer));
             var images = Directory.GetFiles(_directory, "*.png");
             Assert.That(images.Length, Is.GreaterThan(5));
+            Assert.That(images.Select(Path.GetFileName), Does.Contain("saved-incidents-minimum-content.png"));
             foreach (var path in images)
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);

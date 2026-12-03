@@ -1250,6 +1250,13 @@ public static partial class Strings
     public static string SATA => Get(nameof(SATA));
     public static string Save => Get(nameof(Save));
     public static string SaveCsv => Get(nameof(SaveCsv));
+    public static string SavedIncidents => Get(nameof(SavedIncidents));
+    public static string SavedIncidentSelection => Get(nameof(SavedIncidentSelection));
+    public static string SavedIncidentsEmpty => Get(nameof(SavedIncidentsEmpty));
+    public static string SavedIncidentsFolderUnavailable => Get(nameof(SavedIncidentsFolderUnavailable));
+    public static string SavedIncidentsLoading => Get(nameof(SavedIncidentsLoading));
+    public static string SavedIncidentsNewest => Get(nameof(SavedIncidentsNewest));
+    public static string SavedIncidentUnavailable => Get(nameof(SavedIncidentUnavailable));
     public static string SCSI => Get(nameof(SCSI));
     public static string SD => Get(nameof(SD));
     public static string SearchGlyph => Get(nameof(SearchGlyph));

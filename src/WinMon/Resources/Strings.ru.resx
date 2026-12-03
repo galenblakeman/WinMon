@@ -2600,4 +2600,25 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>Остановить текущий тест и закрыть окно тестов производительности?</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Остановить и закрыть</value></data>
   <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>Не удалось открыть тесты производительности.</value></data>
+  <data name="SavedIncidents" xml:space="preserve">
+    <value>Сохранённые инциденты</value>
+  </data>
+  <data name="SavedIncidentsLoading" xml:space="preserve">
+    <value>Загрузка сохранённых инцидентов…</value>
+  </data>
+  <data name="SavedIncidentsEmpty" xml:space="preserve">
+    <value>В папке записей нет сохранённых инцидентов.</value>
+  </data>
+  <data name="SavedIncidentsNewest" xml:space="preserve">
+    <value>Сначала недавно изменённые файлы</value>
+  </data>
+  <data name="SavedIncidentsFolderUnavailable" xml:space="preserve">
+    <value>Не удалось прочитать папку записей.</value>
+  </data>
+  <data name="SavedIncidentUnavailable" xml:space="preserve">
+    <value>Не удалось прочитать этот инцидент.</value>
+  </data>
+  <data name="SavedIncidentSelection" xml:space="preserve">
+    <value>Сохранённый момент · {0:g}</value>
+  </data>
 </root>

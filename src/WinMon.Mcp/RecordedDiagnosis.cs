@@ -19,14 +19,41 @@ internal sealed partial class DiagnosticTools
     ];
 
     private async Task<CallToolResult> DiagnoseRecordedAsync(string symptom, DateTimeOffset incident, string application,
-        bool includeNames, CancellationToken token)
+        bool includeNames, string? captureFolder, CancellationToken token)
     {
-        var diagnosis = await ReadIncidentContextAsync(symptom, incident, application, token);
-        return Historical(DiagnosisStatus(diagnosis), diagnosis.ForSharing(includeNames), diagnosis.Measurements.Length + diagnosis.Events.Length);
+        var diagnosis = await ReadIncidentContextAsync(symptom, incident, application, captureFolder, token);
+        return RecordedDiagnosisResult(diagnosis, includeNames);
     }
 
+    private Task<CallToolResult> DiagnoseIncidentFileAsync(string symptom, string path, DateTimeOffset? incident,
+        string application, bool includeNames, CancellationToken token) => RunIncidentRead(readToken =>
+    {
+        const string source = "explicitIncident";
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return Historical("unavailable");
+        var recording = IncidentRecording.Load(path);
+        readToken.ThrowIfCancellationRequested();
+
+        if (recording.SelectedIndex < 0) return Historical("notObserved");
+        var center = incident ?? recording.Observations[recording.SelectedIndex].Sample.Timestamp.ToUniversalTime();
+        var (matches, range) = FindWallTimeRange(recording.Observations, center, incident is null ? recording.SelectedIndex : null);
+        if (center < DateTimeOffset.MinValue + DiagnosisWindow || center > DateTimeOffset.MaxValue - DiagnosisWindow)
+            return Historical("notObserved");
+        var start = center - DiagnosisWindow;
+        var end = center + DiagnosisWindow;
+        MonitorSample[] samples = matches == 1 ? IncidentSamples(recording, range, start, end) : [];
+        var diagnosis = SystemDiagnosis.Analyze(symptom, start, end, samples, source);
+        if (matches != 1)
+            diagnosis = diagnosis with { Coverage = [new(source, matches > 1 ? "ambiguous" : "notObserved", 0, 0)] };
+        else
+            diagnosis = AddEventContext(diagnosis, recording.WindowsEvents, "savedIncidentEvents", application);
+        return RecordedDiagnosisResult(diagnosis, includeNames);
+    }, token);
+
+    private CallToolResult RecordedDiagnosisResult(SystemDiagnosis diagnosis, bool includeNames) =>
+        Historical(DiagnosisStatus(diagnosis), diagnosis.ForSharing(includeNames), diagnosis.Measurements.Length + diagnosis.Events.Length);
+
     private async Task<SystemDiagnosis> ReadIncidentContextAsync(string symptom, DateTimeOffset incident, string application,
-        CancellationToken token)
+        string? captureFolder, CancellationToken token)
     {
         var start = incident - DiagnosisWindow;
         var end = incident + DiagnosisWindow;
@@ -35,12 +62,12 @@ internal sealed partial class DiagnosticTools
         var diagnosis = SystemDiagnosis.Analyze(symptom, start, end, frames, "mcpSessionHistory");
         var userData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var winMonFolder = diagnosisDataDirectory ?? (userData.Length == 0 ? "" : Path.Combine(userData, "WinMon"));
-        var lookup = await Task.Run(() => FindIncident(Path.Combine(winMonFolder, "Captures"), incident, token), token);
+        var lookup = await Task.Run(() => FindIncident(captureFolder ?? Path.Combine(winMonFolder, "Captures"), incident, token,
+            captureFolder is null ? "defaultCaptureLookup" : "explicitCaptureLookup"), token);
         var coverage = diagnosis.Coverage;
         if (lookup.Recording is { } recording)
         {
-            var samples = recording.Observations[lookup.ObservationRange].Select(row => row.Sample)
-                .Where(sample => sample.Timestamp >= start && sample.Timestamp <= end).ToArray();
+            var samples = IncidentSamples(recording, lookup.ObservationRange, start, end);
             var saved = SystemDiagnosis.Analyze(symptom, start, end, samples, "desktopIncident");
             coverage = [.. coverage, .. saved.Coverage];
             diagnosis = diagnosis.WithRecordedMeasurements(saved);
@@ -60,12 +87,15 @@ internal sealed partial class DiagnosticTools
         return await AddWindowsContextAsync(diagnosis, application, token);
     }
 
+    private static MonitorSample[] IncidentSamples(IncidentRecording recording, Range range, DateTimeOffset start,
+        DateTimeOffset end) => recording.Observations[range].Select(row => row.Sample)
+        .Where(sample => sample.Timestamp >= start && sample.Timestamp <= end).ToArray();
+
     internal static (IncidentRecording? Recording, DiagnosisSource Coverage, Range ObservationRange) FindIncident(
-        string folder, DateTimeOffset incident, CancellationToken token)
+        string folder, DateTimeOffset incident, CancellationToken token, string source = "defaultCaptureLookup")
     {
         const int fileLimit = 256;
         const int readLimit = 4;
-        const string source = "defaultCaptureLookup";
         if (!IsLocalDiagnosticPath(folder)) return (null, new(source, "unavailable", 0, 0), default);
         try
         {
@@ -114,7 +144,7 @@ internal sealed partial class DiagnosticTools
     }
 
     private static (int Matches, Range ObservationRange) FindWallTimeRange(
-        IncidentObservation[] observations, DateTimeOffset incident)
+        IncidentObservation[] observations, DateTimeOffset incident, int? selectedIndex = null)
     {
         if (observations.Length == 0) return default;
         var start = 0;
@@ -125,7 +155,8 @@ internal sealed partial class DiagnosticTools
         {
             var last = observations[end - 1].Sample.Timestamp;
             if (end < observations.Length && observations[end].Sample.Timestamp > last) continue;
-            if (incident >= observations[start].Sample.Timestamp && incident <= last)
+            if (selectedIndex is { } selected ? selected >= start && selected < end :
+                incident >= observations[start].Sample.Timestamp && incident <= last)
             {
                 matches++;
                 range = start..end;
@@ -228,7 +259,7 @@ internal sealed partial class DiagnosticTools
         var lead = groups.FirstOrDefault();
         var diagnosis = lead is null
             ? SystemDiagnosis.Analyze(symptom, start, now, [], "resourceContext")
-            : await ReadIncidentContextAsync(symptom, lead.LastTime.ToUniversalTime(), application, token);
+            : await ReadIncidentContextAsync(symptom, lead.LastTime.ToUniversalTime(), application, captureFolder: null, token);
         var failureCoverage = new CrashCoverageObservation(result.ApplicationCoverage.Status.ToString(), result.LimitReached,
             result.OldestRetainedApplicationEvent?.ToUniversalTime());
         diagnosis = diagnosis with

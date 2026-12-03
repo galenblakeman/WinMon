@@ -124,7 +124,7 @@ internal partial class FlightRecorderWindow : Window
         ConfigureEventsSidebar(false, 0.5);
         WindowTheme.Attach(this);
         Closing += (_, args) => args.Cancel = _fileBusy;
-        Closed += (_, _) => { _closed = true; InvalidateEventRead(); };
+        Closed += (_, _) => { _closed = true; InvalidateEventRead(); CancelSavedIncidentReads(); };
         _eventReader = eventReader;
         Graph.VisibleMetrics = 63;
         Graph.MetricLabels = [Strings.CPU, Strings.Memory, Strings.Disk, Strings.Network, Strings.GPU, Strings.Disk];
@@ -319,17 +319,26 @@ internal partial class FlightRecorderWindow : Window
     }
 
     private void OnMetricChanged(object sender, SelectionChangedEventArgs e) => FindPeak();
-    private void OnRefresh(object sender, RoutedEventArgs e) => RefreshRequested?.Invoke(this, EventArgs.Empty);
-
-    private void OnHistoryModeChanged(object sender, SelectionChangedEventArgs e)
+    private async void OnRefresh(object sender, RoutedEventArgs e)
     {
+        if (HistoryMode.SelectedIndex == 2) await RefreshSavedIncidentsAsync();
+        else RefreshRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async void OnHistoryModeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.Source != HistoryMode || SavedIncidentSurface is null) return;
         var trends = HistoryMode.SelectedIndex == 1;
-        DetailTools.Visibility = Graph.Visibility = DetailSelection.Visibility = DetailPanels.Visibility = trends
-            ? Visibility.Collapsed : Visibility.Visible;
-        SaveButton.Visibility = OpenButton.Visibility = Coverage.Visibility = Source.Visibility = Changes.Visibility = trends
-            ? Visibility.Collapsed : Visibility.Visible;
+        var saved = HistoryMode.SelectedIndex == 2;
+        var detail = !trends && !saved ? Visibility.Visible : Visibility.Collapsed;
+        DetailTools.Visibility = Graph.Visibility = DetailSelection.Visibility = DetailPanels.Visibility = detail;
+        SaveButton.Visibility = Coverage.Visibility = Source.Visibility = Changes.Visibility = detail;
+        OpenButton.Visibility = trends ? Visibility.Collapsed : Visibility.Visible;
         TrendSurface.Visibility = trends ? Visibility.Visible : Visibility.Collapsed;
+        SavedIncidentSurface.Visibility = saved ? Visibility.Visible : Visibility.Collapsed;
         if (trends) UpdateTrendPresentation();
+        if (saved) await RefreshSavedIncidentsAsync();
+        else CancelSavedIncidentReads();
     }
 
     private ResourceTrendMetric SelectedTrendMetric => _trendMetrics[Math.Clamp(TrendMetric.SelectedIndex, 0, _trendMetrics.Length - 1)];
@@ -752,6 +761,7 @@ internal partial class FlightRecorderWindow : Window
         _fileBusy = busy;
         OpenButton.IsEnabled = RefreshButton.IsEnabled = !busy;
         SaveButton.IsEnabled = !busy && Selection is not null;
+        OpenSavedIncidentButton.IsEnabled = !busy && SavedIncidentList.SelectedItem is SavedIncidentRow;
     }
 
     private void FileError(Exception error)
@@ -870,7 +880,7 @@ internal partial class FlightRecorderWindow : Window
         }
         finally { _updatingEvents = false; }
         UpdateCrashPresentation();
-        EventCoverageText.Text = FormatEventCoverage(_events);
+        EventCoverageText.Text = FormatEventCoverage(_events, _eventReadPending);
         SelectedEvent.Text = _selectedEvent is null ? "" : EventTooltip(_selectedEvent);
         if (_selectedEvent?.LinkedProcess is { } linked)
         {
@@ -983,9 +993,9 @@ internal partial class FlightRecorderWindow : Window
             item, EventPattern(item.Event.Level))).ToArray();
         Graph.InvalidateVisual();
     }
-    private string FormatEventCoverage(IncidentEventResult result)
+    private static string FormatEventCoverage(IncidentEventResult result, bool pending)
     {
-        if (_eventReadPending) return Strings.Format(Strings.FlightRecorderEventCoverage, Strings.FlightRecorderEventReading);
+        if (pending) return Strings.Format(Strings.FlightRecorderEventCoverage, Strings.FlightRecorderEventReading);
         var detail = string.Join(Environment.NewLine, result.Coverage.Select(item => Strings.Format(Strings.FlightRecorderEventLogCoverage,
             item.Log, CoverageStatus(item.Status))));
         if (result.LimitReached) detail += Environment.NewLine + Strings.Format(Strings.FlightRecorderEventLimit, result.Events.Count);

@@ -76,6 +76,26 @@ public sealed class RestartHistoryTests
     }
 
     [Test]
+    public void DesktopCheckpointKeepsRecoveryFileAcrossRestoresAndCleansInterruptedWrites()
+    {
+        var path = Path.Combine(_directory, RestartHistory.NormalFileName);
+        Assert.That(RestartHistory.SaveNormal(path, "3.3.0", Samples(5), Later(0)), Is.True);
+        var temporary = Path.Combine(_directory, $".{RestartHistory.NormalFileName}.interrupted.tmp");
+        File.WriteAllText(temporary, "partial");
+
+        var first = RestartHistory.ReadNormalCheckpoint(path, Later(0), Anchor.AddSeconds(8), 600);
+        var second = RestartHistory.ReadNormalCheckpoint(path, Later(0), Anchor.AddSeconds(9), 600);
+        Assert.Multiple(() =>
+        {
+            Assert.That(File.Exists(temporary), Is.False);
+            Assert.That(File.Exists(path), Is.True);
+            Assert.That(first?.Samples.Count, Is.EqualTo(5));
+            Assert.That(second?.Samples.Select(sample => sample.Timestamp),
+                Is.EqualTo(first?.Samples.Select(sample => sample.Timestamp)));
+        });
+    }
+
+    [Test]
     public void NormalRestart_TrimsExpiredSamplesAndRejectsClockErrors()
     {
         var path = Path.Combine(_directory, RestartHistory.NormalFileName);

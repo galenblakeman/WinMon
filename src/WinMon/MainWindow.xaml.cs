@@ -269,6 +269,7 @@ public partial class MainWindow
             ShowCompletedUpdateNotice();
         }
 
+        _ = CheckpointDetailedHistory();
         RefreshSamplePresentation(Session.CurrentPerformanceGeneration, Session.CurrentPerformanceDrainId);
     }
 
@@ -1064,7 +1065,7 @@ public partial class MainWindow
         if (wasKeepingResourceTrends != _preferences.KeepResourceTrends) _resourceTrends.BreakContinuity();
         RefreshResourceTrends();
         if (!_preferences.KeepHistoryAcrossRestarts)
-            RestartHistory.DeleteNormal(_preferenceStore.NormalHistoryPath);
+            await ClearDetailedHistoryAsync();
         RestoreChartControls();
         ConfigureDiskLayout();
         Session.History.Resize(_preferences.RetentionSeconds);
@@ -1411,12 +1412,9 @@ public partial class MainWindow
 
         if (preferences.KeepHistoryAcrossRestarts)
         {
-            var samples = Session.History.Samples;
             try
             {
-                var investigation = Session.CaptureInvestigation();
-                if (!Task.Run(() => RestartHistory.SaveNormal(_preferenceStore.NormalHistoryPath,
-                        AppInfo.Version, samples, RestartClock.System, investigation)).Wait(RestartHistory.Budget))
+                if (!QueueDetailedHistorySave().Wait(RestartHistory.Budget))
                     Trace.TraceWarning("WinMon session-end history was still saving at its deadline.");
             }
             catch (AggregateException ex)
@@ -1431,16 +1429,13 @@ public partial class MainWindow
     {
         if (!_preferences.KeepHistoryAcrossRestarts)
         {
-            RestartHistory.DeleteNormal(_preferenceStore.NormalHistoryPath);
+            await ClearDetailedHistoryAsync();
             return;
         }
 
-        var samples = Session.History.Samples;
         try
         {
-            var investigation = Session.CaptureInvestigation();
-            await Task.Run(() => RestartHistory.SaveNormal(_preferenceStore.NormalHistoryPath,
-                AppInfo.Version, samples, RestartClock.System, investigation)).WaitAsync(RestartHistory.Budget);
+            await QueueDetailedHistorySave().WaitAsync(RestartHistory.Budget);
         }
         catch (TimeoutException)
         {
@@ -1463,7 +1458,7 @@ public partial class MainWindow
 
         try
         {
-            var restored = await Task.Run(() => RestartHistory.ReadNormal(path, RestartClock.System,
+            var restored = await Task.Run(() => RestartHistory.ReadNormalCheckpoint(path, RestartClock.System,
                 DateTimeOffset.Now, _preferences.RetentionSeconds));
             if (restored is not { } history) return;
             Session.SetHistoryClockOffset(history.LiveOffset);

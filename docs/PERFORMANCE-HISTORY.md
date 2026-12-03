@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Detailed history checkpoints (December 3, 2026)
+
+A Release harness recorded 1,800 synthetic samples with 450,000 process rows and Usage intervals. The previous live path did no periodic save. Reading the existing cached sample list took about 0.0004 ms in the six warm trials. Preparing the added investigation snapshot took a median 0.57 ms and allocated 634 KiB on the calling thread. The background atomic save took a median 657 ms and wrote a 9.66 MiB file. The first trial took 9.45 ms to prepare and 1.25 s to save. This ran alongside verification and excluded live collectors and WPF rendering. The harness and raw measurements are in `artifacts/history-checkpoint-measurement/`.
+
 ## Sensor collector publication (December 3, 2026)
 
 A Release harness compared the collector from the audit checkout with the revised collector using a simulated hardware provider. With GPU acquisition held for a requested 250 ms, the baseline published zero CPU passes in both trials. The revised worker published one complete CPU pass at 51 °C in both trials. With healthy simulated hardware and the production two-second interval, the median wall time to three CPU passes was 4.074 s before and 4.139 s after. The two pairs ran alongside repository verification. The revised worker dispatches CPU, motherboard, and GPU operations separately. This comparison includes scheduling and timer jitter and excludes native device latency and desktop rendering.

@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [History recovery and saved incident discovery](HISTORY-RECOVERY-AND-INCIDENTS.md) covers detailed checkpoints, the History list, and explicit MCP diagnosis inputs.
+
 - [MCP system diagnosis](MCP-SYSTEM-DIAGNOSIS.md) describes symptom-driven investigation, source coverage, and support reports.
 
 - [Performance Tests](PERFORMANCE-TESTS.md) covers the shared test window, navigation, and run lifetime.

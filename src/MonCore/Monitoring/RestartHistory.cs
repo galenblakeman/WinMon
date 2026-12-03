@@ -215,6 +215,14 @@ public static class RestartHistory
         string path, RestartClock clock, DateTimeOffset now, int retentionSeconds) =>
         ReadNormal(path, clock, now, retentionSeconds, consume: true);
 
+    /// <summary>Restore a desktop checkpoint while retaining the last valid file for another restart.</summary>
+    public static (IReadOnlyList<MonitorSample> Samples, long LiveOffset, InvestigationHistory? Investigation)? ReadNormalCheckpoint(
+        string path, RestartClock clock, DateTimeOffset now, int retentionSeconds)
+    {
+        DeleteTemporaries(path);
+        return ReadNormal(path, clock, now, retentionSeconds, consume: false);
+    }
+
     /// <summary>Read a normal-exit snapshot. A read-only caller leaves both the snapshot and temporary files intact.</summary>
     public static (IReadOnlyList<MonitorSample> Samples, long LiveOffset, InvestigationHistory? Investigation)? ReadNormal(
         string path, RestartClock clock, DateTimeOffset now, int retentionSeconds, bool consume)
@@ -279,7 +287,7 @@ public static class RestartHistory
 
     /// <summary>
     /// Remove temporary files left when a session-end save outlived its wait and the process ended mid-write.
-    /// Saves run only at exit, and a temporary file still open for writing cannot be deleted.
+    /// A temporary file still open for writing cannot be deleted.
     /// </summary>
     private static void DeleteTemporaries(string path)
     {

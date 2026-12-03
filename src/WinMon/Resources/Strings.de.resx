@@ -2612,4 +2612,25 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>Laufenden Test beenden und Leistungstests schließen?</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Beenden und schließen</value></data>
   <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>Leistungstests konnten nicht geöffnet werden.</value></data>
+  <data name="SavedIncidents" xml:space="preserve">
+    <value>Gespeicherte Vorfälle</value>
+  </data>
+  <data name="SavedIncidentsLoading" xml:space="preserve">
+    <value>Gespeicherte Vorfälle werden geladen…</value>
+  </data>
+  <data name="SavedIncidentsEmpty" xml:space="preserve">
+    <value>Keine gespeicherten Vorfälle im Aufzeichnungsordner.</value>
+  </data>
+  <data name="SavedIncidentsNewest" xml:space="preserve">
+    <value>Neueste Dateiänderungen zuerst</value>
+  </data>
+  <data name="SavedIncidentsFolderUnavailable" xml:space="preserve">
+    <value>Der Aufzeichnungsordner konnte nicht gelesen werden.</value>
+  </data>
+  <data name="SavedIncidentUnavailable" xml:space="preserve">
+    <value>Dieser Vorfall konnte nicht gelesen werden.</value>
+  </data>
+  <data name="SavedIncidentSelection" xml:space="preserve">
+    <value>Aufgezeichneter Zeitpunkt · {0:g}</value>
+  </data>
 </root>

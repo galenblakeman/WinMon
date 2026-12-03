@@ -2600,4 +2600,25 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>실행 중인 테스트를 중지하고 성능 테스트 창을 닫으시겠습니까?</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>중지 후 닫기</value></data>
   <data name="PerformanceTestsLaunchFailed" xml:space="preserve"><value>성능 테스트를 열 수 없습니다.</value></data>
+  <data name="SavedIncidents" xml:space="preserve">
+    <value>저장된 인시던트</value>
+  </data>
+  <data name="SavedIncidentsLoading" xml:space="preserve">
+    <value>저장된 인시던트 불러오는 중…</value>
+  </data>
+  <data name="SavedIncidentsEmpty" xml:space="preserve">
+    <value>캡처 폴더에 저장된 인시던트가 없습니다.</value>
+  </data>
+  <data name="SavedIncidentsNewest" xml:space="preserve">
+    <value>파일 수정 시간이 최신인 순</value>
+  </data>
+  <data name="SavedIncidentsFolderUnavailable" xml:space="preserve">
+    <value>캡처 폴더를 읽을 수 없습니다.</value>
+  </data>
+  <data name="SavedIncidentUnavailable" xml:space="preserve">
+    <value>이 인시던트를 읽을 수 없습니다.</value>
+  </data>
+  <data name="SavedIncidentSelection" xml:space="preserve">
+    <value>기록된 선택 시각 · {0:g}</value>
+  </data>
 </root>
