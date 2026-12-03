@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [MCP system diagnosis](MCP-SYSTEM-DIAGNOSIS.md) describes symptom-driven investigation, source coverage, and support reports.
+
 - [Performance Tests](PERFORMANCE-TESTS.md) covers the shared test window, navigation, and run lifetime.
 
 - [Optional performance log](PERFORMANCE-LOG.md) describes bounded desktop recordings of sampling cadence, dispatcher delay, history updates and dashboard work.

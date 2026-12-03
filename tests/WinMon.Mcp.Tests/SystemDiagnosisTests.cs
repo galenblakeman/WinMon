@@ -1,0 +1,165 @@
+using System.Diagnostics;
+using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
+using NUnit.Framework;
+
+namespace WinMon.Mcp.Tests;
+
+[TestFixture]
+public sealed class SystemDiagnosisTests
+{
+    private static readonly DateTimeOffset IncidentUtc = new(2026, 11, 29, 12, 0, 0, TimeSpan.Zero);
+
+    [Test]
+    public void CpuPressureUsesContributorFromPeakSampleAndRemovesLabelsForSharing()
+    {
+        var start = IncidentUtc.AddSeconds(-2);
+        var process = new ProcessUsage(42, 100, "compiler.exe", 70) { ImagePath = @"C:\work\private\compiler.exe" };
+        var result = SystemDiagnosis.Analyze("slow", start, IncidentUtc,
+            [new(start, 75, [new(88, 123, "earlier.exe", 75)], 0),
+             new(IncidentUtc, 94, [process, new(43, 200, "unknown.exe", 98) { CpuAvailable = false }], 1)], "liveSampling");
+        var cpu = result.Measurements.Single(metric => metric.Metric == "cpu");
+        var shared = result.ForSharing(false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Verdict, Is.EqualTo("resourcePressureObserved"));
+            Assert.That(cpu.PeakUtc, Is.EqualTo(IncidentUtc));
+            Assert.That(cpu.Peak, Is.EqualTo(94));
+            Assert.That(cpu.ElevatedObservations, Is.EqualTo(1));
+            Assert.That(cpu.Contributor, Is.EqualTo(new DiagnosisActor("compiler.exe", 70, "percent")));
+            Assert.That(shared.Measurements.Single(metric => metric.Metric == "cpu").Contributor?.Name, Is.Null);
+            Assert.That(result.NextCheck, Does.Contain("Windows Performance Recorder"));
+            Assert.That(System.Text.Json.JsonSerializer.Serialize(result, Responses.Json), Does.Not.Contain("private"));
+        });
+    }
+
+    [Test]
+    public void HealthyReadingsAndMissingEvidenceProduceDifferentVerdicts()
+    {
+        var healthy = new MonitorSample(IncidentUtc, 20, [], 0)
+        {
+            Resources = new ResourceSample { DiskResponseSeconds = .003 }
+        };
+        var gap = healthy with { TotalCpuPercent = 100, IsGap = true };
+        var unrelated = healthy with { TotalCpuPercent = 100, Timestamp = IncidentUtc.AddSeconds(-30) };
+        var measured = SystemDiagnosis.Analyze("slow", IncidentUtc.AddSeconds(-5), IncidentUtc, [healthy], "liveSampling");
+        var unknown = SystemDiagnosis.Analyze("slow", IncidentUtc.AddSeconds(-5), IncidentUtc, [gap, unrelated], "mcpSessionHistory");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(measured.Verdict, Is.EqualTo("noPressureObserved"));
+            Assert.That(measured.Measurements.Single(row => row.Metric == "diskLatency").Peak, Is.EqualTo(3));
+            Assert.That(measured.Measurements.Single(row => row.Metric == "memoryCommit").Peak, Is.Null);
+            Assert.That(unknown.Verdict, Is.EqualTo("insufficientEvidence"));
+            Assert.That(unknown.Coverage[0], Is.EqualTo(new DiagnosisSource("mcpSessionHistory", "notObserved", 0, 1)));
+            Assert.That(unknown.Measurements.All(row => row.Peak is null && row.Contributor is null), Is.True);
+        });
+    }
+
+    [Test]
+    public void VolumeProbeRecordsItsOwnTimestampAndRejectsStaleEvidence()
+    {
+        var context = SystemDiagnosis.Analyze("slow", IncidentUtc.AddSeconds(-5), IncidentUtc, [], "liveSampling");
+        var stale = context.WithLiveVolumeProbe("C:", 80, IncidentUtc.AddSeconds(-6));
+        var fresh = context.WithLiveVolumeProbe("C:", 80, IncidentUtc.AddSeconds(-1));
+        var latency = fresh.Measurements.Single(row => row.Metric == "diskLatency");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stale.Verdict, Is.EqualTo("insufficientEvidence"));
+            Assert.That(stale.Coverage[^1].Status, Is.EqualTo("notObserved"));
+            Assert.That(fresh.Verdict, Is.EqualTo("resourcePressureObserved"));
+            Assert.That(latency.Source, Is.EqualTo("liveVolumeProbe"));
+            Assert.That(latency.Peak, Is.EqualTo(80));
+            Assert.That(latency.PeakUtc, Is.EqualTo(IncidentUtc.AddSeconds(-1)));
+            Assert.That(latency.Contributor, Is.Null);
+            Assert.That(fresh.NextCheck, Does.Contain("physical I/O"));
+        });
+    }
+
+
+    [Test]
+    public void NearbyStorageEventProvidesContextWithoutAttributingCause()
+    {
+        var context = SystemDiagnosis.Analyze("freeze", IncidentUtc.AddSeconds(-15), IncidentUtc.AddSeconds(15),
+            [], "mcpSessionHistory");
+        var events = new IncidentEventResult(
+            [new(IncidentUtc.AddSeconds(-16), "disk", 7, IncidentEventLevel.Error, "outside window"),
+             new(IncidentUtc.AddSeconds(-1), "disk", 153, IncidentEventLevel.Warning, @"private C:\data")],
+            [new("System", IncidentEventCoverageStatus.TimedOut)], true);
+
+        var result = DiagnosticTools.AddEventContext(context, events, "savedIncidentEvents", "");
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Verdict, Is.EqualTo("eventContextOnly"));
+            Assert.That(result.Events.Select(row => row.EventId), Is.EqualTo(new[] { 153 }));
+            Assert.That(result.Coverage.Select(row => row.Status), Does.Contain("TimedOut").And.Contain("limited"));
+            Assert.That(System.Text.Json.JsonSerializer.Serialize(result, Responses.Json), Does.Not.Contain("private"));
+        });
+    }
+
+    [Test]
+    public void CaptureLookupVerifiesActualTimesAndContinuesPastCorruptFiles()
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMonDiagnosis-");
+        try
+        {
+            Save("matched.wmincident", IncidentUtc.AddSeconds(-1));
+            Save("unrelated.wmincident", IncidentUtc.AddMinutes(-12));
+            File.WriteAllText(Path.Combine(folder.FullName, "corrupt.wmincident"), "invalid incident");
+            var (recording, coverage) = DiagnosticTools.FindIncident(folder.FullName, IncidentUtc, CancellationToken.None);
+            Assert.Multiple(() =>
+            {
+                Assert.That(recording?.Observations[0].Sample.Timestamp, Is.EqualTo(IncidentUtc.AddSeconds(-1)));
+                Assert.That(coverage, Is.EqualTo(new DiagnosisSource("defaultCaptureLookup", "matched", 3, 1)));
+            });
+
+            void Save(string name, DateTimeOffset start)
+            {
+                var sample = new MonitorSample(start, 50, [], 0, MonotonicTimestamp: Stopwatch.Frequency);
+                var end = sample with { Timestamp = start.AddSeconds(2), MonotonicTimestamp = Stopwatch.Frequency * 3 };
+                new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
+                    [new(sample, null, [], null, null), new(end, null, [], null, null)], CaptureMetric.Cpu, 0)
+                    .Save(Path.Combine(folder.FullName, name));
+                File.SetLastWriteTimeUtc(Path.Combine(folder.FullName, name), IncidentUtc.UtcDateTime);
+            }
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    [Test]
+    public void MissingCaptureFolderReportsNoObservation()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "Captures");
+        var (recording, coverage) = DiagnosticTools.FindIncident(path, IncidentUtc, CancellationToken.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(recording, Is.Null);
+            Assert.That(coverage.Status, Is.EqualTo("notObserved"));
+        });
+    }
+
+    [Test]
+    public async Task RecurringCrashesReportOneSignatureAndCanWithholdApplicationName()
+    {
+        await using var owner = new SamplingOwner(() => throw new InvalidOperationException(), TimeProvider.System);
+        var now = owner.UtcNow;
+        var signature = new CrashSignature(CrashKind.Crash, "sample-app.exe", "1.0", "faulting.dll", "1.0", 0xC0000005, 42);
+        var tools = new DiagnosticTools(owner, readCrashes: (_, _, _) => new CrashEventResult(
+            [new(now.AddHours(-2), "Application Error", 1000, IncidentEventLevel.Error, "private event", CrashSignature: signature),
+             new(now.AddHours(-1), "Application Error", 1000, IncidentEventLevel.Error, "private event", CrashSignature: signature)],
+            new("Application", IncidentEventCoverageStatus.Complete), false, now.AddDays(-5)));
+
+        var response = await tools.DiagnoseSystem("crash", application: "sample-app", includeNames: false);
+        var json = response.StructuredContent!.Value.GetProperty("data");
+        Assert.Multiple(() =>
+        {
+            Assert.That(json.GetProperty("verdict").GetString(), Is.EqualTo("recurringFailureObserved"));
+            Assert.That(json.GetProperty("failures")[0].GetProperty("count").GetInt32(), Is.EqualTo(2));
+            Assert.That(json.GetProperty("failures")[0].GetProperty("exceptionCode").GetString(), Is.EqualTo("0xC0000005"));
+            Assert.That(json.GetProperty("failureWindowEndUtc").GetDateTimeOffset(), Is.GreaterThanOrEqualTo(now));
+            Assert.That(json.GetRawText(), Does.Not.Contain("sample-app").And.Not.Contain("faulting.dll").And.Not.Contain("private event"));
+        });
+    }
+}

@@ -56,7 +56,7 @@ try {
     $process.StandardInput.Flush()
     $tools = Invoke-McpRequest 2 'tools/list' @{}
     $names = @($tools.tools | ForEach-Object name)
-    if ((@($names | Sort-Object) -join ',') -cne 'get_hardware_info,get_live_resource_health,get_network_connections,get_performance_history,get_process_details,get_process_network_traffic,get_resource_trends,get_system_snapshot,get_usage,get_usage_history,list_capture_reports,list_crashes,list_incident_bundles,list_processes,list_services,read_capture_report,read_incident_bundle,sample_performance') {
+    if ((@($names | Sort-Object) -join ',') -cne 'diagnose_system,get_hardware_info,get_live_resource_health,get_network_connections,get_performance_history,get_process_details,get_process_network_traffic,get_resource_trends,get_system_snapshot,get_usage,get_usage_history,list_capture_reports,list_crashes,list_incident_bundles,list_processes,list_services,read_capture_report,read_incident_bundle,sample_performance') {
         throw 'MCP tool discovery did not match the intended read-only tools.'
     }
     foreach ($tool in $tools.tools) {
@@ -66,6 +66,30 @@ try {
     if ($snapshot.isError -eq $true -or $snapshot.structuredContent.schemaVersion -ne 1) { throw 'MCP snapshot response is invalid.' }
     $hardware = Invoke-McpRequest 4 'tools/call' @{ name = 'get_hardware_info'; arguments = @{} }
     if ($hardware.isError -eq $true -or $hardware.structuredContent.schemaVersion -ne 1) { throw 'MCP hardware response is invalid.' }
+    $diagnosisTimer = [Diagnostics.Stopwatch]::StartNew()
+    $diagnosis = Invoke-McpRequest 5 'tools/call' @{ name = 'diagnose_system'; arguments = @{ includeNames = $false } }
+    if ($diagnosis.isError -eq $true -or $diagnosis.structuredContent.schemaVersion -ne 1 -or
+        $diagnosis.structuredContent.data.verdict -notin @('resourcePressureObserved', 'noPressureObserved', 'insufficientEvidence')) {
+        throw 'MCP diagnosis response is invalid.'
+    }
+
+    $liveMs = $diagnosisTimer.ElapsedMilliseconds
+    $diagnosisTimer.Restart()
+    $historical = Invoke-McpRequest 6 'tools/call' @{ name = 'diagnose_system'; arguments = @{
+        incidentUtc = [DateTimeOffset]::UtcNow.AddHours(-1).ToString('O'); includeNames = $false
+    } }
+    $historicalMs = $diagnosisTimer.ElapsedMilliseconds
+    if ($historical.isError -eq $true -or $historical.structuredContent.freshness -ne 'historical' -or
+        !$historical.structuredContent.data.coverage) { throw 'MCP historical diagnosis response is invalid.' }
+
+    $diagnosisTimer.Restart()
+    $crashes = Invoke-McpRequest 7 'tools/call' @{ name = 'diagnose_system'; arguments = @{
+        symptom = 'crash'; application = [Guid]::NewGuid().ToString('N'); includeNames = $false
+    } }
+    $crashMs = $diagnosisTimer.ElapsedMilliseconds
+    if ($crashes.isError -eq $true -or $crashes.structuredContent.data.verdict -ne 'insufficientEvidence' -or
+        !$crashes.structuredContent.data.crashCoverage) { throw 'MCP recurrence diagnosis response is invalid.' }
+
     $process.StandardInput.Close()
     if (!$process.WaitForExit(10000)) { throw 'MCP server did not exit after stdin closed.' }
     if ($process.ExitCode -ne 0) { throw "MCP server exited with code $($process.ExitCode)." }
@@ -73,8 +97,14 @@ try {
     $tools | ConvertTo-Json -Depth 30 | Set-Content (Join-Path $OutputDirectory 'tools.json') -Encoding utf8NoBOM
     $snapshot | ConvertTo-Json -Depth 20 | Set-Content (Join-Path $OutputDirectory 'snapshot.json') -Encoding utf8NoBOM
     $hardware | ConvertTo-Json -Depth 30 | Set-Content (Join-Path $OutputDirectory 'hardware.json') -Encoding utf8NoBOM
+    $diagnosis | ConvertTo-Json -Depth 30 | Set-Content (Join-Path $OutputDirectory 'diagnosis.json') -Encoding utf8NoBOM
+    $historical | ConvertTo-Json -Depth 30 | Set-Content (Join-Path $OutputDirectory 'diagnosis-history.json') -Encoding utf8NoBOM
+    $crashes | ConvertTo-Json -Depth 30 | Set-Content (Join-Path $OutputDirectory 'diagnosis-crashes.json') -Encoding utf8NoBOM
+    @{ liveMilliseconds = $liveMs; historicalMilliseconds = $historicalMs; crashMilliseconds = $crashMs } |
+        ConvertTo-Json | Set-Content (Join-Path $OutputDirectory 'diagnosis-timing.json') -Encoding utf8NoBOM
+
     $stderr.GetAwaiter().GetResult() | Set-Content (Join-Path $OutputDirectory 'stderr.txt') -Encoding utf8NoBOM
-    Write-Host "PASS MCP stdio initialization, discovery, snapshot and shutdown. Evidence: $OutputDirectory"
+    Write-Host "PASS MCP stdio initialization, discovery, snapshot, diagnosis and shutdown. Evidence: $OutputDirectory"
 }
 finally {
     if ($started -and !$process.HasExited) { $process.Kill($true); $null = $process.WaitForExit(5000) }

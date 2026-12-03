@@ -10,7 +10,7 @@ public sealed class StdioTests
     [Test]
     public async Task RealServerInitializesDiscoversOnlyReadOnlyToolsAndInvokesSnapshotOverStdio()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
         var errors = new ConcurrentQueue<string>();
         var executable = Environment.GetEnvironmentVariable("WINMON_MCP_TEST_EXE");
         var assembly = typeof(SamplingOwner).Assembly.Location;
@@ -32,7 +32,7 @@ public sealed class StdioTests
             "get_system_snapshot", "list_processes", "get_process_details", "sample_performance", "get_network_connections",
             "get_process_network_traffic", "get_hardware_info", "list_crashes", "list_services", "get_usage", "get_performance_history",
             "list_capture_reports", "read_capture_report", "get_usage_history", "list_incident_bundles", "read_incident_bundle",
-            "get_resource_trends", "get_live_resource_health"
+            "get_resource_trends", "get_live_resource_health", "diagnose_system"
         }));
         Assert.That(tools.All(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint == true), Is.True);
         Assert.That(tools.All(tool => tool.ProtocolTool.OutputSchema is not null), Is.True);
@@ -52,6 +52,16 @@ public sealed class StdioTests
             Assert.That(json.TryGetProperty("collectionError", out _), Is.True);
             Assert.That(result.IsError, Is.Not.True);
         });
+        var diagnosis = await client.CallToolAsync("diagnose_system", cancellationToken: timeout.Token);
+        var diagnosisData = diagnosis.StructuredContent!.Value.GetProperty("data");
+        Assert.Multiple(() =>
+        {
+            Assert.That(diagnosis.IsError, Is.Not.True);
+            Assert.That(diagnosisData.GetProperty("verdict").GetString(),
+                Is.AnyOf("resourcePressureObserved", "noPressureObserved", "insufficientEvidence"));
+            Assert.That(diagnosisData.GetProperty("coverage").GetArrayLength(), Is.InRange(1, 2));
+        });
+
         var invalid = await client.CallToolAsync("list_processes", new Dictionary<string, object?> { ["limit"] = 0 }, cancellationToken: timeout.Token);
         Assert.That(invalid.IsError, Is.True);
         var crashes = await client.CallToolAsync("list_crashes", new Dictionary<string, object?>

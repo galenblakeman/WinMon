@@ -5,7 +5,9 @@ description: Diagnose local Windows performance with WinMon's read-only MCP tool
 
 # Diagnose performance
 
-Start with `get_system_snapshot`. State unavailable or stale metrics rather than treating them as zero.
+Start with `diagnose_system` for an unexplained Windows symptom. Use `slow` for sluggishness, `freeze` for a system stall, or `crash` for app crashes and hangs. Pass the user's incident time with its UTC offset if known. An app name on a crash or freeze request helps isolate recurring failures. For a support report, set `includeNames: false` when the user wants app, module and resource labels withheld.
+
+Summarize the verdict, the timestamp and value of the strongest evidence, any missing coverage, and the next check. A threshold crossing, nearby Windows event or busiest process is an observation; attribute the cause only when the evidence supports it. Mention the measured time window. Use `get_system_snapshot` for a quick baseline when the user asks for current readings.
 
 Use `get_hardware_info` when the investigation needs machine inventory. It runs on demand and reports Windows/provider data, not live sensors. Do not request `includeIdentifiers: true` until the user agrees: it discloses board serials, volume labels and adapter aliases.
 

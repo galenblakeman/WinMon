@@ -1,0 +1,216 @@
+using System.Text.Json;
+using ModelContextProtocol.Protocol;
+using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
+
+namespace WinMon.Mcp;
+
+internal sealed partial class DiagnosticTools
+{
+    private static readonly TimeSpan DiagnosisWindow = TimeSpan.FromSeconds(15);
+    private static readonly (ResourceTrendMetric Metric, string Name, double Threshold)[] DiagnosisTrendMetrics =
+    [
+        (ResourceTrendMetric.Cpu, "cpu", 85),
+        (ResourceTrendMetric.MemoryPercent, "physicalMemoryUsed", 90),
+        (ResourceTrendMetric.PrimaryDiskLatency, "diskLatency", 50),
+        (ResourceTrendMetric.Gpu, "gpuEngine", 95)
+    ];
+
+    private async Task<CallToolResult> DiagnoseRecordedAsync(string symptom, DateTimeOffset incident, string application,
+        bool includeNames, CancellationToken token)
+    {
+        var diagnosis = await ReadIncidentContextAsync(symptom, incident, application, token);
+        return Historical(DiagnosisStatus(diagnosis), diagnosis.ForSharing(includeNames), diagnosis.Measurements.Length + diagnosis.Events.Length);
+    }
+
+    private async Task<SystemDiagnosis> ReadIncidentContextAsync(string symptom, DateTimeOffset incident, string application,
+        CancellationToken token)
+    {
+        var start = incident - DiagnosisWindow;
+        var end = incident + DiagnosisWindow;
+        var frames = owner.ReadAfter(0).Select(frame => frame.Frame.Full)
+            .Where(sample => sample.Timestamp >= start && sample.Timestamp <= end).ToArray();
+        var diagnosis = SystemDiagnosis.Analyze(symptom, start, end, frames, "mcpSessionHistory");
+        var userData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var winMonFolder = Path.Combine(userData, "WinMon");
+        var lookup = await Task.Run(() => FindIncident(Path.Combine(winMonFolder, "Captures"), incident, token), token);
+        if (lookup.Recording is { } recording)
+        {
+            var samples = recording.Observations.Select(row => row.Sample)
+                .Where(sample => sample.Timestamp >= start && sample.Timestamp <= end).ToArray();
+            var saved = SystemDiagnosis.Analyze(symptom, start, end, samples, "desktopIncident");
+            return AddEventContext(saved with { Coverage = [.. saved.Coverage, lookup.Coverage] },
+                recording.WindowsEvents, "savedIncidentEvents", application);
+        }
+
+        diagnosis = diagnosis with { Coverage = [.. diagnosis.Coverage, lookup.Coverage] };
+        if (diagnosis.Verdict == "insufficientEvidence" && userData.Length != 0 && IsLocalDiagnosticPath(winMonFolder))
+            diagnosis = await AddArchivedTrendsAsync(diagnosis, Path.Combine(winMonFolder, "resource-trends.json.gz"), token);
+        return await AddWindowsContextAsync(diagnosis, application, token);
+    }
+
+    internal static (IncidentRecording? Recording, DiagnosisSource Coverage) FindIncident(
+        string folder, DateTimeOffset incident, CancellationToken token)
+    {
+        const int fileLimit = 256;
+        const int readLimit = 4;
+        const string source = "defaultCaptureLookup";
+        if (!IsLocalDiagnosticPath(folder)) return (null, new(source, "unavailable", 0, 0));
+        try
+        {
+            var directory = new DirectoryInfo(folder);
+            if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0)
+                return (null, new(source, "unavailable", 0, 0));
+            var candidates = directory.EnumerateFiles("*" + IncidentExtension,
+                    new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false })
+                .Where(file =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    return file.Extension.Equals(IncidentExtension, StringComparison.OrdinalIgnoreCase);
+                }).Take(fileLimit + 1).ToArray();
+            var reads = 0;
+            var unreadable = 0;
+            IncidentRecording? best = null;
+            var bestDistance = TimeSpan.MaxValue;
+            foreach (var candidate in candidates.Take(fileLimit)
+                         .OrderBy(file => (new DateTimeOffset(file.LastWriteTimeUtc) - incident).Duration())
+                         .ThenBy(file => file.Name, StringComparer.Ordinal).Take(readLimit))
+            {
+                token.ThrowIfCancellationRequested();
+                reads++;
+                IncidentRecording recording;
+                try { recording = IncidentRecording.Load(candidate.FullName); }
+                catch (Exception ex) when (IsArchiveFailure(ex)) { unreadable++; continue; }
+                if (recording.Observations.Length == 0 || incident < recording.Observations[0].Sample.Timestamp ||
+                    incident > recording.Observations[^1].Sample.Timestamp) continue;
+                var distance = (recording.Observations[recording.SelectedIndex].Sample.Timestamp - incident).Duration();
+                if (distance >= bestDistance) continue;
+                best = recording;
+                bestDistance = distance;
+            }
+            token.ThrowIfCancellationRequested();
+            var status = best is not null ? "matched" : candidates.Length > readLimit || unreadable > 0 ? "partial" : "notObserved";
+            return (best, new(source, status, reads, unreadable));
+        }
+        catch (Exception ex) when (ex is DirectoryNotFoundException or FileNotFoundException)
+        { return (null, new(source, "notObserved", 0, 0)); }
+        catch (Exception ex) when (IsArchiveFailure(ex)) { return (null, new(source, "unavailable", 0, 0)); }
+    }
+
+    private static async Task<SystemDiagnosis> AddArchivedTrendsAsync(SystemDiagnosis diagnosis, string path, CancellationToken token)
+    {
+        const string source = "desktopTrendMinutes";
+        try
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                return diagnosis with { Coverage = [.. diagnosis.Coverage, new(source, "unavailable", 0, 0)] };
+            var archive = await ResourceTrendArchive.LoadAsync(path, token);
+            var minutes = archive.Snapshot().Buckets.Where(bucket =>
+                bucket.StartUtc < diagnosis.EndUtc && bucket.StartUtc.AddMinutes(1) > diagnosis.StartUtc).ToArray();
+            var measurements = new List<DiagnosisMeasurement>();
+            foreach (var (metric, name, threshold) in DiagnosisTrendMetrics)
+            {
+                var points = minutes.Where(bucket => bucket.Values.TryGetValue(metric, out var point) && point.Average.HasValue)
+                    .Select(bucket => bucket.Values[metric]).OrderByDescending(point => point.Maximum).ToArray();
+                if (points.Length == 0) continue;
+                var peak = points[0];
+                measurements.Add(new(source, name, TrendUnit(metric), peak.Maximum,
+                    peak.PeakUtcTicks is { } ticks ? new DateTimeOffset(ticks, TimeSpan.Zero) : null, points.Length,
+                    points.Count(point => point.Maximum >= threshold), threshold, null,
+                    points.Sum(point => point.ObservedSeconds), SystemDiagnosis.DiagnosisLabel(peak.DeviceLabel)));
+            }
+
+            if (measurements.Count == 0)
+                return diagnosis with { Coverage = [.. diagnosis.Coverage, new(source, "notObserved", minutes.Length, 0)] };
+            return diagnosis with
+            {
+                Verdict = "aggregateContextOnly",
+                Summary = "Desktop minute aggregates overlap the incident window. A minute peak may have occurred outside the requested window. Process attribution is unavailable.",
+                Coverage = [.. diagnosis.Coverage, new(source, "minuteAggregatesOnly", minutes.Length, 0)],
+                Measurements = [.. measurements]
+            };
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return diagnosis with { Coverage = [.. diagnosis.Coverage, new(source, "notObserved", 0, 0)] };
+        }
+        catch (Exception ex) when (IsArchiveFailure(ex))
+        {
+            return diagnosis with { Coverage = [.. diagnosis.Coverage, new(source, "unavailable", 0, 0)] };
+        }
+    }
+
+    private static async Task<SystemDiagnosis> AddWindowsContextAsync(SystemDiagnosis diagnosis, string application,
+        CancellationToken token)
+    {
+        var reader = new WindowsHistoryEventReader();
+        var result = await Task.Run(() => reader.Read(diagnosis.StartUtc, diagnosis.EndUtc, token), token);
+        token.ThrowIfCancellationRequested();
+        return AddEventContext(diagnosis, result, "windowsEvents", application);
+    }
+
+    internal static SystemDiagnosis AddEventContext(SystemDiagnosis diagnosis, IncidentEventResult result, string source, string application)
+    {
+        var center = diagnosis.StartUtc + (diagnosis.EndUtc - diagnosis.StartUtc) / 2;
+        var nearby = result.Events.Where(item => item.Timestamp >= diagnosis.StartUtc && item.Timestamp <= diagnosis.EndUtc)
+            .Where(item => application.Length == 0 || item.CrashSignature is null ||
+                item.CrashSignature.Application.Contains(application, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var events = nearby.OrderBy(item => (item.Timestamp - center).Duration()).Take(12).OrderBy(item => item.Timestamp)
+            .Select(item => new DiagnosisEvent(source, item.Timestamp.ToUniversalTime(),
+                SystemDiagnosis.DiagnosisLabel(item.Provider), item.EventId, item.Level.ToString(),
+                item.CrashSignature is { } signature ? SystemDiagnosis.DiagnosisLabel(signature.Application) : null)).ToArray();
+        var coverage = result.Coverage.Select(row => new DiagnosisSource(source + "/" + row.Log,
+            row.Status.ToString(), 0, 0));
+        return diagnosis with
+        {
+            Verdict = diagnosis.Verdict == "insufficientEvidence" && events.Length > 0 ? "eventContextOnly" : diagnosis.Verdict,
+            Summary = diagnosis.Verdict == "insufficientEvidence" && events.Length > 0
+                ? "Windows events provide timing context. Resource readings are unavailable and events alone do not establish the cause."
+                : diagnosis.Summary,
+            Events = events,
+            Coverage = [.. diagnosis.Coverage, .. coverage, new(source,
+                result.LimitReached || nearby.Length > events.Length ? "limited" : "queried", nearby.Length, 0)]
+        };
+    }
+
+    private async Task<CallToolResult> DiagnoseRecurrenceAsync(string symptom, DateTimeOffset now, string application, bool includeNames,
+        CancellationToken token)
+    {
+        var start = now.AddDays(-30);
+        var result = await Task.Run(() => _readCrashes(start, now, token), token);
+        token.ThrowIfCancellationRequested();
+        var groups = CrashGroups.Build(result.Events).Where(group =>
+                (symptom != "freeze" || group.Key.Kind == CrashKind.Hang) &&
+                group.Key.Application.Contains(application, StringComparison.OrdinalIgnoreCase)).Take(11).ToArray();
+        var lead = groups.FirstOrDefault();
+        var diagnosis = lead is null
+            ? SystemDiagnosis.Analyze(symptom, start, now, [], "resourceContext")
+            : await ReadIncidentContextAsync(symptom, lead.LastTime.ToUniversalTime(), application, token);
+        var failureCoverage = new CrashCoverageObservation(result.ApplicationCoverage.Status.ToString(), result.LimitReached,
+            result.OldestRetainedApplicationEvent?.ToUniversalTime());
+        diagnosis = diagnosis with
+        {
+            FailureWindowStartUtc = start, FailureWindowEndUtc = now,
+            Verdict = lead is { Count: > 1 } ? "recurringFailureObserved" :
+                lead is not null ? "failureObserved" : "insufficientEvidence",
+            Summary = lead is { Count: > 1 } ? "The retained Windows log contains a recurring failure signature. Nearby resource and event readings provide timing context."
+                : lead is not null ? "The retained Windows log contains an application failure with this signature."
+                : "No matching structured failure was observed in the available Windows Application log.",
+            NextCheck = lead?.Key.Kind == CrashKind.Hang
+                ? "If the hang recurs, capture a Windows Performance Recorder trace and inspect the application's thread waits in Windows Performance Analyzer."
+                : lead is not null ? "Check the application and faulting module versions with the app vendor. Collect a crash dump if the vendor needs stack evidence."
+                : "Check the app name and the reported event-log coverage. If it happens again, note the time and rerun diagnosis.",
+            Failures = groups.Take(10).Select(group =>
+            {
+                var entry = CrashGroupObservation.From(group);
+                return new DiagnosisFailure(entry.Kind, entry.Application, entry.Module, entry.ExceptionCode, entry.Offset,
+                    entry.Count, entry.FirstUtc, entry.LastUtc, entry.Versions.Take(5).ToArray());
+            }).ToArray(),
+            CrashCoverage = failureCoverage
+        };
+        return Historical(DiagnosisStatus(diagnosis), diagnosis.ForSharing(includeNames), diagnosis.Failures.Length, groups.Length > 10);
+    }
+
+    private static bool IsArchiveFailure(Exception ex) => ex is IOException or InvalidDataException or UnauthorizedAccessException or
+        JsonException or ArgumentException or OverflowException;
+}
