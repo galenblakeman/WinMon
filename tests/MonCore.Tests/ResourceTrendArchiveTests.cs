@@ -368,6 +368,52 @@ public sealed class ResourceTrendArchiveTests
         });
     }
 
+    [TestCase(-8)]
+    [TestCase(8)]
+    public async Task Checkpoint_TransientClockJumpPreservesExistingTrendBuckets(int jumpDays)
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json.gz");
+        try
+        {
+            var archive = new ResourceTrendArchive();
+            var start = DateTimeOffset.UnixEpoch.AddYears(50);
+            archive.Add(Sample(1, 10, start.AddSeconds(1), Stopwatch.Frequency));
+            archive.Add(Sample(1, 99, start.AddDays(jumpDays).AddSeconds(2), 2 * Stopwatch.Frequency));
+            await ResourceTrendArchive.SaveAsync(path, archive.Snapshot());
+            var saved = await ResourceTrendArchive.LoadAsync(path);
+            Assert.That(saved.Snapshot().Buckets.Single().Values[ResourceTrendMetric.Cpu].Average, Is.EqualTo(10));
+
+            archive.Add(Sample(1, 30, start.AddSeconds(3), 3 * Stopwatch.Frequency));
+            var recovered = archive.Snapshot().Buckets.Single().Values[ResourceTrendMetric.Cpu];
+            Assert.That(recovered.ObservedSeconds, Is.EqualTo(2));
+            Assert.That(recovered.Average, Is.EqualTo(20));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [TestCase(-8)]
+    [TestCase(8)]
+    public void Add_ConfirmedClockChangeResumesRecordingInTheNewTimeRange(int jumpDays)
+    {
+        var archive = new ResourceTrendArchive();
+        var start = DateTimeOffset.UnixEpoch.AddYears(50);
+        var newClock = start.AddDays(jumpDays);
+        archive.Add(Sample(1, 10, start.AddSeconds(1), Stopwatch.Frequency));
+        archive.Add(Sample(1, 20, newClock.AddSeconds(2), 2 * Stopwatch.Frequency));
+        archive.Add(Sample(1, 30, newClock.AddSeconds(61), 61 * Stopwatch.Frequency));
+        Assert.That(archive.Snapshot().EndUtc, Is.EqualTo(start.AddSeconds(1)));
+
+        archive.Add(Sample(1, 40, newClock.AddSeconds(62), 62 * Stopwatch.Frequency));
+        var snapshot = archive.Snapshot();
+        Assert.That(snapshot.EndUtc, Is.EqualTo(newClock.AddSeconds(62)));
+        var reading = snapshot.Buckets.Single().Values[ResourceTrendMetric.Cpu];
+        Assert.That(reading.Maximum, Is.EqualTo(40));
+        Assert.That(reading.Break, Is.EqualTo(ResourceTrendBreak.ClockChanged));
+
+        archive.Add(Sample(1, 50, newClock.AddSeconds(121), 121 * Stopwatch.Frequency));
+        Assert.That(archive.Snapshot().Buckets[^1].Values[ResourceTrendMetric.Cpu].Average, Is.EqualTo(50));
+    }
+
     [Test]
     public async Task SaveAndLoad_RoundTripsAndRejectsCorruptReplacement()
     {

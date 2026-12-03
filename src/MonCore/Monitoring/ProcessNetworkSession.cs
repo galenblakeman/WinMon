@@ -12,6 +12,10 @@ public sealed record ProcessNetworkFrame(
     ProcessNetworkQuality Quality,
     IReadOnlyList<ProcessNetworkReading> Processes)
 {
+    /// <summary>Identifies the client counter session. Empty denotes a frame recorded without a session ID.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public Guid CounterSessionId { get; init; }
+
     /// <summary>Host-wide readings are held in memory and excluded from automatic disk history.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool AllProcesses { get; init; }

@@ -676,7 +676,7 @@ public sealed class MonitorSession(
         catch (Exception networkError)
         {
             Trace.TraceError("WinMon network accounting unavailable: {0}", networkError);
-            ProcessNetwork = _network.Unavailable(pending.ObservedAt, Stopwatch.Frequency);
+            ProcessNetwork = _network.Unavailable(pending.ObservedAt, Stopwatch.Frequency) with { CounterSessionId = _networkSessionId };
         }
     }
 
@@ -701,6 +701,7 @@ public sealed class MonitorSession(
         var capacityExceeded = RememberNetworkOwners(full, now);
         return frame with
         {
+            CounterSessionId = _networkSessionId,
             Owners = RetainedNetworkOwners(retained),
             Quality = frame.Quality | (capacityExceeded
                 ? ProcessNetworkQuality.CapacityExceeded | ProcessNetworkQuality.Incomplete

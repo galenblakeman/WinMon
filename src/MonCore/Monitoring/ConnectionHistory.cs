@@ -55,7 +55,7 @@ public sealed class ConnectionHistory
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);
         Capacity = capacity;
-        Trim(_captures.LastOrDefault()?.Sample);
+        Trim(Latest?.Sample);
     }
 
     internal void Add(MonitorSample sample, NetworkConnectionsFrame? connections, IReadOnlyList<ProcessUsage> owners,

@@ -95,7 +95,11 @@ public sealed class UsageHistory
         var attributed = RecordObservations(sample, observations);
         var busy = valid ? (sample.TotalCpuPercent ?? 0) / 100 * sample.IntervalCpuTicks : 0;
         _frames.Enqueue(new Frame(SampleKey.Of(sample), Math.Max(0, sample.IntervalSeconds), valid, busy, attributed,
-            observations) { CpuComplete = sample.TotalCpuPercent is not null && sample.Processes.All(p => p.CpuAvailable) });
+            observations)
+        {
+            CpuComplete = sample.TotalCpuPercent is not null && sample.UnavailableProcesses == 0 &&
+                          sample.Processes.All(p => p.CpuAvailable)
+        });
         _entries += observations.Length;
         Trim(SampleKey.Of(sample));
     }

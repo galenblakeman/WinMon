@@ -82,7 +82,12 @@ public static class RestartHistory
     /// <returns>Whether the final file now exists.</returns>
     public static bool Save(string path, string token, string appVersion, IReadOnlyList<MonitorSample> samples,
         UsageLedgerState? usage, RestartClock clock, Func<string, Stream>? createTemporary = null,
-        long maxBytes = long.MaxValue, InvestigationHistory? investigation = null)
+        long maxBytes = long.MaxValue, InvestigationHistory? investigation = null) =>
+        Save(path, token, appVersion, samples, usage, clock, createTemporary, maxBytes, investigation, keepNewestThatFit: false);
+
+    private static bool Save(string path, string token, string appVersion, IReadOnlyList<MonitorSample> samples,
+        UsageLedgerState? usage, RestartClock clock, Func<string, Stream>? createTemporary, long maxBytes,
+        InvestigationHistory? investigation, bool keepNewestThatFit)
     {
         if (HasUnsupportedMetadata(samples, usage)) return false;
         var start = clock.Timestamp();
@@ -91,7 +96,7 @@ public static class RestartHistory
         try
         {
             using (var stream = (createTemporary ?? CreateTemporary)(temporary))
-                WriteHistory(stream, token, appVersion, samples, usage, clock, start, maxBytes, investigation);
+                WriteHistory(stream, token, appVersion, samples, usage, clock, start, maxBytes, investigation, keepNewestThatFit);
 
             if (clock.SecondsSince(start) > Budget.TotalSeconds)
             {
@@ -112,13 +117,14 @@ public static class RestartHistory
     }
 
     private static void WriteHistory(Stream stream, string token, string appVersion, IReadOnlyList<MonitorSample> samples,
-        UsageLedgerState? usage, RestartClock clock, long start, long maxBytes, InvestigationHistory? investigation)
+        UsageLedgerState? usage, RestartClock clock, long start, long maxBytes, InvestigationHistory? investigation,
+        bool keepNewestThatFit)
     {
         var header = Header(token, appVersion, clock);
         stream.Write(header);
         using var buffer = new MemoryStream();
-        WriteChunk(stream, buffer, LedgerChunk, writer => WriteUsage(writer, usage));
-        var chunks = 1 + WriteSampleChunks(stream, buffer, samples, clock, start, maxBytes, investigation);
+        TryWriteChunk(stream, buffer, LedgerChunk, writer => WriteUsage(writer, usage));
+        var chunks = 1 + WriteSampleChunks(stream, buffer, samples, clock, start, maxBytes, investigation, keepNewestThatFit);
 
         Span<byte> trailer = stackalloc byte[TrailerLength];
         TrailerMagic.CopyTo(trailer);
@@ -131,24 +137,33 @@ public static class RestartHistory
     }
 
     private static int WriteSampleChunks(Stream stream, MemoryStream buffer, IReadOnlyList<MonitorSample> samples,
-        RestartClock clock, long start, long maxBytes, InvestigationHistory? investigation)
+        RestartClock clock, long start, long maxBytes, InvestigationHistory? investigation, bool keepNewestThatFit)
     {
         var chunks = 0;
         for (var end = samples.Count; end > 0 && clock.SecondsSince(start) < StopChunksAfterSeconds; end -= ChunkSamples)
         {
             var first = Math.Max(0, end - ChunkSamples);
             var last = end;
-            WriteChunk(stream, buffer, SampleChunk, writer => WriteSamples(writer, samples, first, last));
-            CheckSavedSize(stream, maxBytes);
+            if (!TryWriteSampleChunk(stream, buffer, SampleChunk, writer => WriteSamples(writer, samples, first, last),
+                    maxBytes, keepNewestThatFit)) break;
             chunks++;
-            if (investigation is not null && clock.SecondsSince(start) < StopChunksAfterSeconds)
-            {
-                WriteChunk(stream, buffer, InvestigationChunk, writer => WriteInvestigation(writer, samples, first, last, investigation));
-                CheckSavedSize(stream, maxBytes);
+            if (investigation is not null && clock.SecondsSince(start) < StopChunksAfterSeconds &&
+                TryWriteSampleChunk(stream, buffer, InvestigationChunk,
+                    writer => WriteInvestigation(writer, samples, first, last, investigation), maxBytes, keepNewestThatFit))
                 chunks++;
-            }
         }
+        if (keepNewestThatFit && chunks == 0 && samples.Count > 0)
+            throw new InvalidDataException("No recent history chunk fits within the save limits.");
         return chunks;
+    }
+
+    private static bool TryWriteSampleChunk(Stream stream, MemoryStream buffer, byte kind, Action<BinaryWriter> write,
+        long maxBytes, bool keepNewestThatFit)
+    {
+        var written = TryWriteChunk(stream, buffer, kind, write,
+            keepNewestThatFit ? Math.Max(TrailerLength, maxBytes) - TrailerLength : null);
+        if (!keepNewestThatFit) CheckSavedSize(stream, maxBytes);
+        return written;
     }
 
     private static void WriteInvestigation(BinaryWriter writer, IReadOnlyList<MonitorSample> samples,
@@ -176,13 +191,16 @@ public static class RestartHistory
 
     /// <summary>Save the current retention window for an ordinary exit, without carrying Usage totals.</summary>
     public static bool SaveNormal(string path, string appVersion, IReadOnlyList<MonitorSample> samples,
-        RestartClock clock, InvestigationHistory? investigation = null)
+        RestartClock clock, InvestigationHistory? investigation = null) =>
+        SaveNormal(path, appVersion, samples, clock, investigation, 64L * 1024 * 1024);
+
+    internal static bool SaveNormal(string path, string appVersion, IReadOnlyList<MonitorSample> samples,
+        RestartClock clock, InvestigationHistory? investigation, long maxBytes)
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
-            return Save(path, NormalToken, appVersion, samples, null, clock, maxBytes: 64L * 1024 * 1024,
-                investigation: investigation);
+            return Save(path, NormalToken, appVersion, samples, null, clock, null, maxBytes, investigation, keepNewestThatFit: true);
         }
         catch (Exception ex)
         {
@@ -486,7 +504,8 @@ public static class RestartHistory
     // Fields are a few bytes each; unbuffered, every one is a separate locked call into the compressor.
     private const int CompressionBufferBytes = 64 * 1024;
 
-    private static void WriteChunk(Stream stream, MemoryStream buffer, byte kind, Action<BinaryWriter> body)
+    private static bool TryWriteChunk(Stream stream, MemoryStream buffer, byte kind, Action<BinaryWriter> body,
+        long? maximumEnd = null)
     {
         buffer.SetLength(0);
         using (var deflate = new DeflateStream(buffer, CompressionLevel.Fastest, true))
@@ -496,6 +515,7 @@ public static class RestartHistory
             body(writer);
         }
 
+        if (maximumEnd is { } end && stream.Position > end - buffer.Length - FrameLength) return false;
         var payload = buffer.GetBuffer().AsSpan(0, (int)buffer.Length);
         Span<byte> frame = stackalloc byte[FrameLength];
         frame[0] = kind;
@@ -503,6 +523,7 @@ public static class RestartHistory
         BinaryPrimitives.WriteUInt32LittleEndian(frame[5..], Crc32.Compute(payload));
         stream.Write(frame);
         stream.Write(payload);
+        return true;
     }
 
     private static T? TryParse<T>(byte[] payload, Func<BinaryReader, T> read) where T : class?

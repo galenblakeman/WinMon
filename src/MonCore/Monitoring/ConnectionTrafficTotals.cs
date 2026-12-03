@@ -26,7 +26,7 @@ public sealed record ConnectionTrafficTotals(
         var incomplete = (network.Quality & (ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded |
                                              ProcessNetworkQuality.Discontinuity | ProcessNetworkQuality.WarmingUp)) !=
                          0;
-        var start = FindStart(history, finish, seconds, network.AllProcesses, ref incomplete);
+        var start = FindStart(history, finish, seconds, network, ref incomplete);
         if (seconds > 0 && start is null) return Unavailable();
         var covered = CoveredPeriod(start, finish);
         if (seconds > 0 && covered < seconds - 1) incomplete = true;
@@ -49,7 +49,7 @@ public sealed record ConnectionTrafficTotals(
     }
 
     private static ConnectionCapture? FindStart(IReadOnlyList<ConnectionCapture> history, double finish, int seconds,
-        bool allProcesses, ref bool incomplete)
+        ProcessNetworkFrame end, ref bool incomplete)
     {
         ConnectionCapture? start = null;
         var lastMoment = double.NaN;
@@ -57,7 +57,7 @@ public sealed record ConnectionTrafficTotals(
         {
             var moment = Moment(capture.Sample);
             if (!InPeriod(moment, finish, seconds)) continue;
-            if (ScopeChanged(capture.Network, allProcesses))
+            if (DifferentCounterSeries(capture.Network, end))
             {
                 start = null;
                 incomplete = true;
@@ -79,8 +79,8 @@ public sealed record ConnectionTrafficTotals(
     private static bool InPeriod(double moment, double finish, int seconds) =>
         moment <= finish && (seconds <= 0 || moment >= finish - seconds);
 
-    private static bool ScopeChanged(ProcessNetworkFrame? frame, bool allProcesses) =>
-        frame is not null && frame.AllProcesses != allProcesses;
+    private static bool DifferentCounterSeries(ProcessNetworkFrame? frame, ProcessNetworkFrame end) =>
+        frame is not null && (frame.AllProcesses != end.AllProcesses || frame.CounterSessionId != end.CounterSessionId);
 
     private static void AccumulateCoverage(ProcessNetworkFrame? frame, double moment, ref double lastMoment, ref bool incomplete)
     {

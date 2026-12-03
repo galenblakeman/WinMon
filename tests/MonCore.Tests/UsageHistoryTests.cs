@@ -57,6 +57,18 @@ public sealed class UsageHistoryTests
     }
 
     [Test]
+    public void Query_MissingProcessTimingsMarkCoverageIncomplete()
+    {
+        var history = new UsageHistory();
+        var sample = Sample(1, 50, Process(1, 10, "alpha", 10)) with { UnavailableProcesses = 1 };
+        history.Add(sample);
+
+        var period = history.Query(sample, 1)!;
+        Assert.That(period.Complete, Is.False);
+        Assert.That(period.Apps.Single().CpuTicks, Is.EqualTo(100));
+    }
+
+    [Test]
     public void Resize_AndEntryBudgetBoundRetainedObservations()
     {
         var first = Sample(1, 50, Process(1, 10, "alpha", 10));

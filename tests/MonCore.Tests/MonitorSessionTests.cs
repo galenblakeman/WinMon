@@ -79,15 +79,26 @@ public sealed class MonitorSessionTests
         var harness = new Harness(() =>
         {
             var number = ++read;
+            if (number == 3) return new SamplingOptions();
             return new SamplingOptions
             {
                 ProcessNetwork = Network(generation, number, number * 100),
                 ProcessNetworkSessionId = number < 3 ? oldSession : newSession
             };
-        }, Frame(1), Frame(2), Frame(3));
+        }, Frame(1), Frame(2), Frame(3), Frame(4), Frame(5));
         await harness.RunToEnd();
         harness.Drain();
-        Assert.That(harness.Session.ProcessNetwork!.Processes.Single().ReceivedBytes, Is.Zero);
+        var captures = harness.Session.Connections.Captures;
+        var end = captures[^1];
+        var totals = ConnectionTrafficTotals.Build(captures, end, 3);
+        Assert.Multiple(() =>
+        {
+            Assert.That(captures[3].Network!.Processes.Single().ReceivedBytes, Is.Zero);
+            Assert.That(end.Network!.CounterSessionId, Is.EqualTo(newSession));
+            Assert.That(totals.Sum(), Is.EqualTo((100L, 200L)));
+            Assert.That(totals.CoveredSeconds, Is.EqualTo(1));
+            Assert.That(totals.Incomplete, Is.True);
+        });
     }
 
     [Test]

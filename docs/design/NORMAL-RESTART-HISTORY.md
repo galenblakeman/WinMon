@@ -19,3 +19,5 @@ Round-trip tests cover the existing codec. Normal-restart tests cover rebasing a
 The normal file reuses the update codec, but does not carry its Usage ledger. The snapshot is written on graceful exit and sign-out and consumed on startup. Periodic crash-recovery checkpoints were left out of this feature.
 
 A later bug hunt found that an update restart after a shifted session dropped the offset, so new live samples were drawn before the restored history; the update read now recovers it. Unfinished temporary files left when a session-end save outlived its wait are removed on the next start.
+
+The normal-exit writer reserves room for its trailer and saves the most recent complete sample chunks that fit within 64 MiB. It skips optional investigation chunks that exceed the remaining space. If no sample chunk fits, it preserves the previous file. The update writer retains its strict size-limit behavior.

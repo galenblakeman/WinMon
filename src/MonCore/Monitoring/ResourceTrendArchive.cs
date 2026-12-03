@@ -64,6 +64,8 @@ public sealed class ResourceTrendArchive
     public const long MaximumFileBytes = 16 * 1024 * 1024;
     public const long MaximumDecodedBytes = 64 * 1024 * 1024;
     private const int MaximumDeviceLength = 256;
+    private const double RetentionSeconds = (RetainedMinutes - 1) * 60d;
+    private const double ClockConfirmationSeconds = 60;
     private const double MaximumReading = 1e20;
     private static readonly int MetricCount = Enum.GetValues<ResourceTrendMetric>().Length;
     private readonly SortedDictionary<long, MutableBucket> _buckets = [];
@@ -74,6 +76,7 @@ public sealed class ResourceTrendArchive
     private DateTimeOffset? _latestUtc;
     private DateTimeOffset? _clockChangeUntil;
     private long _lastMonotonicTimestamp;
+    private (DateTimeOffset End, long Stamp)? _unconfirmedClock;
     private bool _breakNext;
 
     /// <summary>Starts a new trend segment after collection was stopped or its baseline was intentionally discarded.</summary>
@@ -82,6 +85,7 @@ public sealed class ResourceTrendArchive
         _lastIntervalEnd = null;
         _lastMonotonicTimestamp = 0;
         _clockChangeUntil = null;
+        _unconfirmedClock = null;
         _lastDevices.Clear();
         _breakNext = true;
     }
@@ -105,11 +109,41 @@ public sealed class ResourceTrendArchive
     {
         clockChanged = false;
         if (!TryMeasureElapsed(sample, out var hasMonotonicInterval, out var elapsed)) return false;
-        clockChanged = ObserveClockChange(end, hasMonotonicInterval, elapsed);
+        var clockError = hasMonotonicInterval ? (end - _lastIntervalEnd!.Value).TotalSeconds - elapsed : 0;
+        if (hasMonotonicInterval && !ConfirmArchiveClock(end, sample.MonotonicTimestamp, clockError)) return false;
+        clockChanged = ObserveClockChange(end, clockError);
         // Wall time and QPC are read separately, so normal timestamp jitter is not an overlapping capture.
         if (!hasMonotonicInterval && _lastIntervalEnd is { } prior && start < prior && !clockChanged) return false;
         RememberClock(sample.MonotonicTimestamp, end, clockChanged);
         return true;
+    }
+
+    private bool ConfirmArchiveClock(DateTimeOffset end, long stamp, double error)
+    {
+        // Defer clock steps that would prematurely age out retained buckets or rewind a full retention window.
+        if (Math.Abs(error) <= 5)
+        {
+            _unconfirmedClock = null;
+            return true;
+        }
+
+        if (_unconfirmedClock is null && error > -RetentionSeconds &&
+            !(error > 0 && _buckets.Count > 0 &&
+              (end - _buckets.First().Value.StartUtc).TotalSeconds >= RetentionSeconds + 60)) return true;
+
+        if (_unconfirmedClock is { } candidate)
+        {
+            var candidateElapsed = Stopwatch.GetElapsedTime(candidate.Stamp, stamp).TotalSeconds;
+            if (Math.Abs((end - candidate.End).TotalSeconds - candidateElapsed) <= 5)
+            {
+                if (candidateElapsed < ClockConfirmationSeconds) return false;
+                _unconfirmedClock = null;
+                return true;
+            }
+        }
+
+        _unconfirmedClock = (end, stamp);
+        return false;
     }
 
     private bool TryMeasureElapsed(MonitorSample sample, out bool hasMonotonicInterval, out double elapsed)
@@ -129,11 +163,10 @@ public sealed class ResourceTrendArchive
         if (clockChanged) _lastDevices.Clear();
     }
 
-    private bool ObserveClockChange(DateTimeOffset end, bool hasMonotonicInterval, double elapsed)
+    private bool ObserveClockChange(DateTimeOffset end, double error)
     {
-        var clockChanged = _lastIntervalEnd is { } previous && hasMonotonicInterval &&
-            Math.Abs((end - previous).TotalSeconds - elapsed) > 5;
-        if (clockChanged && _lastIntervalEnd is { } beforeChange) _clockChangeUntil = beforeChange;
+        var clockChanged = Math.Abs(error) > 5;
+        if (clockChanged) _clockChangeUntil = error <= -RetentionSeconds ? null : _lastIntervalEnd;
         if (_clockChangeUntil is { } changedUntil && end <= changedUntil) clockChanged = true;
         return clockChanged;
     }
@@ -468,7 +501,6 @@ public sealed class ResourceTrendArchive
             return new ResourceTrendBucket(StartUtc, values);
         }
 
-        public void MarkClockChanged() => MarkBreak(ResourceTrendBreak.ClockChanged);
         public void MarkBreak(ResourceTrendBreak reason)
         {
             for (var index = 0; index < _values.Length; index++) if ((_present & (1 << index)) != 0) SetBreak(ref _values[index], reason);

@@ -84,7 +84,7 @@ public partial class MainWindow
         ObserveResourceTrendWrite();
         if (!_resourceTrendsDirty || _resourceTrendsClearing || _resourceTrendsRejected || _resourceTrendLock is null) return;
         if (!_resourceTrendWrite.IsCompleted) return;
-        var state = _resourceTrends.Snapshot(DateTimeOffset.UtcNow);
+        var state = _resourceTrends.Snapshot();
         _resourceTrendsDirty = false;
         _resourceTrendWrite = Task.Run(() => ResourceTrendArchive.SaveAsync(_preferenceStore.ResourceTrendArchivePath, state));
     }
@@ -170,7 +170,7 @@ public partial class MainWindow
     private void SaveResourceTrendsForSessionEnd()
     {
         if (!_resourceTrendsDirty || _resourceTrendsClearing || _resourceTrendsRejected || _resourceTrendLock is null) return;
-        var state = _resourceTrends.Snapshot(DateTimeOffset.UtcNow);
+        var state = _resourceTrends.Snapshot();
         var previous = _resourceTrendWrite;
         // Windows may end the process when this returns; no continuation may require the dispatcher.
         _resourceTrendWrite = Task.Run(async () =>

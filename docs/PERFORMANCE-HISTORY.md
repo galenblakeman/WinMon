@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## MonCore connection history recording (December 3, 2026)
+
+Four alternating Release pairs exercised `MonitorSession.Record` with 1,800 retained observations, one process, and one traffic reading per observation. Each process warmed up with 3,600 observations and measured batches of 2,000, with tiered compilation disabled. The median of per-run medians fell from 22.51 to 1.70 ms per batch, and allocations fell from 1,280 to 1,240 bytes per observation. The workload used prebuilt traffic frames and excluded native collection, the exporter and WPF rendering. The harness and raw measurements are in `artifacts/moncore-audit-perf/`.
+
 ## Shared Performance Tests window (December 2, 2026)
 
 Four alternating Release pairs compared the main dashboard before and after consolidation using the same build command and runtime, with tiered compilation disabled. The median of the per-run median live frame times was 5.18 ms before and 5.41 ms after. Individual medians ranged from 4.54–6.04 ms before and 4.76–6.21 ms after, with two pairs faster and two slower. Median allocation was 526,218 bytes per frame in both builds, and all eight pixel hashes matched. The timing spread leaves the size of any change uncertain. This comparison covers the dashboard with Performance Tests closed. The paired JSON and PNGs are in `artifacts/performance-tests/paired-matched-builds/`.

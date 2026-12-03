@@ -72,7 +72,7 @@ internal sealed class WatchRecording : IDisposable
         if (!_dirty) return;
         _lastCheckpoint = Stopwatch.GetTimestamp();
         _dirty = false;
-        var snapshot = _trends!.Snapshot(DateTimeOffset.UtcNow);
+        var snapshot = _trends!.Snapshot();
         _trendWrite = Task.Run(() => ResourceTrendArchive.SaveAsync(_trendsPath!, snapshot));
     }
 

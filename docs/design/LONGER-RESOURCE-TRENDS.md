@@ -2,6 +2,8 @@
 
 Status: implemented, 2026-11-21. Automated validation and remaining manual checks are recorded below. The November 26 [temperature extension](TEMPERATURE-HISTORY.md) adds minute temperature and limit peaks using schema 2, with schema 1 still readable. Other metrics retain weighted averages.
 
+During live collection, a forward clock jump that would prematurely expire buckets or a rewind of at least seven days waits for one minute of agreement with the monotonic clock before pruning. Desktop and CLI checkpoints use the last accepted sample time. A correction back to the original timeline resumes collection with a gap for the disputed readings.
+
 ## Outcome and scope
 
 Answer “has this machine been getting busier over the last several hours?” in History. Keep seven days of resource readings as one-minute observed averages, with 24-hour and 7-day views. Preserve the existing detailed recording and daily app Usage totals for their current jobs.

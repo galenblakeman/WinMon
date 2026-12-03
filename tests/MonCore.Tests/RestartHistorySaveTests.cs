@@ -201,6 +201,24 @@ public sealed class RestartHistorySaveTests
         Assert.That(Directory.GetFiles(_directory, "*.tmp"), Is.Empty);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void SaveNormal_KeepsNewestSamplesWhenOlderDataOrInvestigationExceedsLimit(bool includeInvestigation)
+    {
+        var samples = Samples(61);
+        var newest = samples[1..];
+        var probe = Path.Combine(_directory, "probe.bin");
+        Assert.That(RestartHistory.SaveNormal(probe, "test", newest, Clock()), Is.True);
+        var limit = new FileInfo(probe).Length;
+        var investigation = includeInvestigation ? Investigation(samples) : null;
+
+        Assert.That(RestartHistory.SaveNormal(_path, "test", samples, Clock(), investigation, limit), Is.True);
+        var loaded = RestartHistory.ReadNormal(_path, Clock(), samples[^1].Timestamp, 600, consume: false)!;
+        Assert.That(loaded.Value.Samples.Select(sample => sample.Timestamp), Is.EqualTo(newest.Select(sample => sample.Timestamp)));
+        Assert.That(new FileInfo(_path).Length, Is.EqualTo(limit));
+        Assert.That(Directory.GetFiles(_directory, "*.tmp"), Is.Empty);
+    }
+
     [TestCase("sample")]
     [TestCase("investigation")]
     [TestCase("trailer")]
