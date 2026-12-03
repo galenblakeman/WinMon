@@ -91,6 +91,73 @@ public sealed class InvestigationCommandTests
     }
 
     [Test]
+    public async Task IncidentWatchRearmsAfterRecoveryAndKeepsOnlyTheNewestBundle()
+    {
+        using var directory = new FixtureDirectory();
+        var manual = directory.File("manual.wmincident");
+        var similar = directory.File("WinMon-cli-incident-manual.wmincident");
+        File.WriteAllText(manual, "manual capture");
+        File.WriteAllText(similar, "another capture");
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var output = new CancelAfterIncidents(cancellation, 2);
+        using var error = new StringWriter();
+        var start = DateTimeOffset.UtcNow.AddDays(-2);
+        var tick = Stopwatch.GetTimestamp();
+        MonitorSample At(int second, double cpu) => Sample(start.AddSeconds(second), cpu) with
+        {
+            MonotonicTimestamp = tick + second * Stopwatch.Frequency
+        };
+        using var source = new SequenceSource([At(0, 10), At(1, 95), At(17, 96), At(18, 10), At(19, 97), At(34, 98)]);
+        var sourceCreations = 0;
+
+        var exit = await CliCommand.Create(() => { sourceCreations++; return source; }, output, error)
+            .Parse(["incident", "watch", directory.Path, "--threshold", "90", "--for", "1", "--keep", "1"])
+            .InvokeAsync(cancellationToken: cancellation.Token);
+
+        Assert.That(exit, Is.EqualTo(130), error.ToString());
+        Assert.That(output.Paths, Has.Count.EqualTo(2), error.ToString());
+        var latest = IncidentRecording.Load(output.Paths[1]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(sourceCreations, Is.EqualTo(1));
+            Assert.That(output.Recordings[0].Observations.Select(frame => frame.Sample.Timestamp),
+                Is.EqualTo(new[] { start, start.AddSeconds(1) }));
+            Assert.That(latest.Observations[latest.SelectedIndex].Sample.Timestamp, Is.EqualTo(start.AddSeconds(19)));
+            Assert.That(latest.Observations.Select(frame => frame.Sample.TotalCpuPercent), Is.EqualTo(new[] { 10d, 95d, 96d, 10d, 97d, 98d }));
+            Assert.That(latest.Trigger?.Value, Is.EqualTo(97));
+            Assert.That(File.Exists(output.Paths[0]), Is.False);
+            Assert.That(File.ReadAllText(manual), Is.EqualTo("manual capture"));
+            Assert.That(File.ReadAllText(similar), Is.EqualTo("another capture"));
+        });
+    }
+
+    [Test]
+    public void IncidentWatchReconcilesRetentionAtStartupAndRejectsAnotherWriter()
+    {
+        using var directory = new FixtureDirectory();
+        string oldest, newest;
+        using (var first = new RetainedIncidentFolder(directory.Path, 2))
+        {
+            oldest = first.NextPath();
+            File.WriteAllText(oldest, "first");
+            first.Retain(oldest);
+            newest = first.NextPath();
+            File.WriteAllText(newest, "second");
+            first.Retain(newest);
+            File.SetCreationTimeUtc(newest, DateTime.UtcNow.AddDays(-1));
+            Assert.That(() => new RetainedIncidentFolder(directory.Path, 1).Dispose(), Throws.TypeOf<IOException>());
+            Assert.That(File.Exists(oldest), Is.True);
+        }
+
+        using var restarted = new RetainedIncidentFolder(directory.Path, 1);
+        Assert.Multiple(() =>
+        {
+            Assert.That(File.Exists(oldest), Is.False);
+            Assert.That(File.ReadAllText(newest), Is.EqualTo("second"));
+        });
+    }
+
+    [Test]
     public async Task IncidentInspectKeepsScopedTriggerWhenViewingAnotherObservation()
     {
         using var directory = new FixtureDirectory();
@@ -416,6 +483,19 @@ public sealed class InvestigationCommandTests
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class CancelAfterIncidents(CancellationTokenSource cancellation, int count) : StringWriter
+    {
+        internal List<string> Paths { get; } = [];
+        internal List<IncidentRecording> Recordings { get; } = [];
+
+        public override void WriteLine(string? value)
+        {
+            Paths.Add(value!);
+            Recordings.Add(IncidentRecording.Load(value!));
+            if (Paths.Count == count) cancellation.Cancel();
+        }
     }
 
     private sealed class SequenceSource(MonitorSample[] samples) : IFrameSource

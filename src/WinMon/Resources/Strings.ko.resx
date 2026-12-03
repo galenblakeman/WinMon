@@ -2693,4 +2693,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="DiskTracePartial" xml:space="preserve">
     <value>부분 추적</value>
   </data>
+  <data name="CliIncidentWatch" xml:space="preserve"><value>대화형 터미널 없이 임계값에 도달할 때마다 발생하는 인시던트를 감시합니다.</value></data>
+  <data name="CliIncidentKeep" xml:space="preserve"><value>이 폴더에 보관할 최대 인시던트 파일 수입니다.</value></data>
+  <data name="CliIncidentThreshold" xml:space="preserve"><value>선택한 지표의 단위로 지정하는 임계값입니다.</value></data>
 </root>

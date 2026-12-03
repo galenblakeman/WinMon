@@ -2693,4 +2693,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="DiskTracePartial" xml:space="preserve">
     <value>Rastreamento parcial</value>
   </data>
+  <data name="CliIncidentWatch" xml:space="preserve"><value>Monitora incidentes recorrentes de limite sem um terminal interativo.</value></data>
+  <data name="CliIncidentKeep" xml:space="preserve"><value>Número máximo de arquivos de incidentes a manter nesta pasta.</value></data>
+  <data name="CliIncidentThreshold" xml:space="preserve"><value>Limite nas unidades da métrica selecionada.</value></data>
 </root>

@@ -2705,4 +2705,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="DiskTracePartial" xml:space="preserve">
     <value>Teilaufzeichnung</value>
   </data>
+  <data name="CliIncidentWatch" xml:space="preserve"><value>Überwacht wiederkehrende Schwellenwertvorfälle ohne interaktives Terminal.</value></data>
+  <data name="CliIncidentKeep" xml:space="preserve"><value>Maximale Anzahl der Vorfalldateien, die in diesem Ordner behalten werden.</value></data>
+  <data name="CliIncidentThreshold" xml:space="preserve"><value>Schwellenwert in der Einheit der ausgewählten Metrik.</value></data>
 </root>

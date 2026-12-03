@@ -2705,4 +2705,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="DiskTracePartial" xml:space="preserve">
     <value>Trace partielle</value>
   </data>
+  <data name="CliIncidentWatch" xml:space="preserve"><value>Surveille les incidents récurrents liés à un seuil sans terminal interactif.</value></data>
+  <data name="CliIncidentKeep" xml:space="preserve"><value>Nombre maximal de fichiers d’incident à conserver dans ce dossier.</value></data>
+  <data name="CliIncidentThreshold" xml:space="preserve"><value>Seuil dans l’unité de la mesure sélectionnée.</value></data>
 </root>

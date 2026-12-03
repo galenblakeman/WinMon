@@ -2705,4 +2705,7 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="DiskTracePartial" xml:space="preserve">
     <value>Traza parcial</value>
   </data>
+  <data name="CliIncidentWatch" xml:space="preserve"><value>Supervisa incidentes recurrentes de umbral sin un terminal interactivo.</value></data>
+  <data name="CliIncidentKeep" xml:space="preserve"><value>Número máximo de archivos de incidentes que se conservan en esta carpeta.</value></data>
+  <data name="CliIncidentThreshold" xml:space="preserve"><value>Umbral en las unidades de la métrica seleccionada.</value></data>
 </root>

@@ -7,12 +7,12 @@ namespace WinMon.Cli;
 internal static class ReportSampling
 {
     internal static async Task<NetworkTrafficState> Run(Func<IFrameSource> source, bool network, int historyLength,
-        TimeSpan duration, Func<MonitorSession, MonitorSample, bool> observe, CancellationToken token,
+        TimeSpan? duration, Func<MonitorSession, MonitorSample, bool> observe, CancellationToken token,
         bool diskTemperatures = false)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
-        timeout.CancelAfter(duration);
+        if (duration is { } deadline) timeout.CancelAfter(deadline);
         await using var traffic = network ? new NetworkTrafficClient() : null;
         var trafficTask = traffic?.Run(stop.Token) ?? Task.CompletedTask;
         var callbacks = Channel.CreateUnbounded<Action>(new UnboundedChannelOptions { SingleReader = true });
@@ -52,8 +52,8 @@ internal static class ReportSampling
             await stop.CancelAsync();
             await Task.WhenAll(sampling, trafficTask);
         }
-        token.ThrowIfCancellationRequested();
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failure);
+        token.ThrowIfCancellationRequested();
         return traffic?.Sample.State ?? NetworkTrafficState.NotStarted;
     }
 }

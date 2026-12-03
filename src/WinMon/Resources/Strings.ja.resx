@@ -2693,4 +2693,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="DiskTracePartial" xml:space="preserve">
     <value>部分的なトレース</value>
   </data>
+  <data name="CliIncidentWatch" xml:space="preserve"><value>対話型ターミナルを使わず、しきい値で繰り返し発生するインシデントを監視します。</value></data>
+  <data name="CliIncidentKeep" xml:space="preserve"><value>このフォルダーに保持するインシデント ファイルの最大数。</value></data>
+  <data name="CliIncidentThreshold" xml:space="preserve"><value>選択した指標の単位で指定するしきい値。</value></data>
 </root>

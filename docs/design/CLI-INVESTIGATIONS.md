@@ -20,6 +20,8 @@ The optional watch flags each acquire a separate writer lock. RestartHistory res
 
 ## What landed
 
-The CLI supports one incident per threshold command invocation and writes a reopenable incident directly. The WPF rule manager continues to handle multiple concurrent rules, notifications and companion text reports. The CLI can read either product's archives and keeps its own recordings when the corresponding watch flags are enabled. Headless CPU package and secondary disk capture would need the device and sensor configuration work separately.
+The CLI writes reopenable incidents directly. `incident record` stops after one capture. `incident watch` keeps one headless session and retains recovery state across captures. One capture is pending at a time, with a 16-second cooldown for the shared rule, and the rolling lead-in remains available between incidents. On cancellation the watcher saves any window whose rule fired, using the observations already collected.
+
+The recurring recorder requires an existing folder and holds an exclusive writer lock there. It publishes each bundle atomically, then prunes its oldest completed files by sequence, with a default of 20 and a maximum of 100. A restart reconciles retention if the previous run stopped between publication and pruning. Manual and desktop bundles use different names and are outside rotation. The WPF rule manager continues to handle multiple concurrent rules, notifications and companion text reports. Headless CPU package and secondary disk capture would need device and sensor configuration work separately.
 
 Explicit detailed-history paths remain readable after the live window expires. CSV publication holds the source open against replacement, including through an alternate Windows path. Traffic coverage samples retain their counter-session ID when dropping per-process data, so one session contributes its full observed range.

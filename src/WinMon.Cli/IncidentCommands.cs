@@ -9,7 +9,10 @@ namespace WinMon.Cli;
 internal static class IncidentCommands
 {
     internal static Command Create(Func<IFrameSource> source, TextWriter output, TextWriter error) =>
-        new("incident", Strings.FlightRecorderTitle) { Inspect(output, error), Record(source, output, error) };
+        new("incident", Strings.FlightRecorderTitle)
+        {
+            Inspect(output, error), Record(source, output, error), Watch(source, output, error)
+        };
 
     private static Command Inspect(TextWriter output, TextWriter error)
     {
@@ -233,6 +236,67 @@ internal static class IncidentCommands
         return 0;
     }
 
+    private static Command Watch(Func<IFrameSource> source, TextWriter output, TextWriter error)
+    {
+        var folder = new Argument<string>("folder") { Description = Strings.AutoCaptureFolder };
+        var metric = new Option<CaptureMetric>("--metric") { Description = Strings.CaptureMetricLabel };
+        var threshold = new Option<double>("--threshold") { Description = Strings.CliIncidentThreshold, Required = true };
+        var hold = ReportCommand.Count("--for", Strings.CaptureDurationHelp, 10, 1, 300);
+        var target = new Option<string>("--target") { Description = Strings.CaptureTargetType };
+        var network = new Option<bool>("--network") { Description = Strings.NetworkProcessMonitoringHeading };
+        var keep = ReportCommand.Count("--keep", Strings.CliIncidentKeep, 20, 1, 100);
+        var command = new Command("watch", Strings.CliIncidentWatch) { folder, metric, threshold, hold, target, network, keep };
+        ReportCommand.SetAction(command, error, async (result, token) =>
+        {
+            var rule = CreateRecordRule(new RecordRequest(result.GetValue(folder)!, result.GetValue(metric), 0,
+                result.GetValue(threshold), result.GetValue(hold), result.GetValue(target), result.GetValue(network), false));
+            var path = Path.GetFullPath(result.GetValue(folder)!);
+            if (!Directory.Exists(path)) throw new DirectoryNotFoundException(Strings.FlightRecorderSaveFolderMissing);
+            await WatchAsync(source, output, path, rule, NeedsNetwork(rule.Metric, result.GetValue(network)), result.GetValue(keep), token);
+            return 0;
+        });
+        return command;
+    }
+
+    private static async Task WatchAsync(Func<IFrameSource> source, TextWriter output, string path,
+        CaptureRuleSetting rule, bool network, int keep, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        using var folder = new RetainedIncidentFolder(path, keep);
+        var collector = new IncidentCollector(rule, true, 0, recurring: true);
+        void Publish(CancellationToken eventsToken)
+        {
+            if (collector.TakeRecording() is not { } recording) return;
+            var destination = folder.NextPath();
+            try
+            {
+                SaveRecording(recording, destination, eventsToken);
+            }
+            catch (OperationCanceledException) when (eventsToken.IsCancellationRequested)
+            {
+                recording.Save(destination, overwrite: false);
+            }
+            folder.Retain(destination);
+            output.WriteLine(SnapshotReport.SafeText(destination));
+            output.Flush();
+        }
+
+        try
+        {
+            await ReportSampling.Run(source, network, 2, null, (session, sample) =>
+            {
+                if (collector.CaptureHasEnded(SampleKey.Of(sample))) Publish(token);
+                if (collector.Observe(session, sample)) Publish(token);
+                return false;
+            }, token, diskTemperatures: rule.Metric == CaptureMetric.PrimaryDiskTemperature);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            Publish(token);
+            throw;
+        }
+    }
+
     private static string ValidateOutputPath(string file)
     {
         var path = Path.GetFullPath(file);
@@ -276,7 +340,8 @@ internal static class IncidentCommands
     {
         if (request.Threshold is not { } value) return;
         if (!double.IsFinite(value) || value != rule.Normalized().Threshold)
-            throw new ArgumentException(Strings.CaptureThresholdHelp, "--threshold");
+            throw new ArgumentException(Strings.Format(Strings.AutoCaptureInvalidThreshold,
+                rule.IsNetwork ? 0.1 : 1, CaptureRuleSetting.MaximumThreshold(rule.Metric)), "--threshold");
     }
 
     private static void ValidateTarget(RecordRequest request, CaptureRuleSetting rule)
@@ -314,6 +379,7 @@ internal static class IncidentCommands
 
     private static void SaveRecording(IncidentRecording recording, string path, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         var events = new WindowsHistoryEventReader().Read(recording.Observations.Min(frame => frame.Sample.Timestamp),
             recording.Observations.Max(frame => frame.Sample.Timestamp), token);
         token.ThrowIfCancellationRequested();
@@ -332,12 +398,14 @@ internal static class IncidentCommands
         return collector.CreateRecording();
     }
 
-    private sealed class IncidentCollector(CaptureRuleSetting rule, bool triggered, int seconds)
+    private sealed class IncidentCollector(CaptureRuleSetting rule, bool triggered, int seconds, bool recurring = false)
     {
         private const int Lead = 30;
         private const int Tail = 15;
         private readonly Queue<IncidentObservation> _frames = new();
-        private readonly CaptureRules? _rules = triggered ? new CaptureRules([rule], TimeSpan.Zero, Environment.ProcessorCount) : null;
+        private readonly CaptureRules? _rules = triggered
+            ? new CaptureRules([rule], TimeSpan.FromSeconds(recurring ? Tail + 1 : 0), Environment.ProcessorCount)
+            : null;
         private MonitorSample? _previous;
         private SampleKey? _fired;
         private IncidentTrigger? _trigger;
@@ -363,7 +431,7 @@ internal static class IncidentCommands
         private static ProcessNetworkFrame? CaptureTraffic(ConnectionCapture? capture) => capture?.Network is { AllProcesses: false } observed
             ? observed with { Flows = [], CurrentFlows = null } : null;
 
-        private bool CaptureHasEnded(SampleKey moment) => _fired is { } end && moment.Moment > end.Moment + Tail;
+        internal bool CaptureHasEnded(SampleKey moment) => _fired is { } end && moment.Moment > end.Moment + Tail;
 
         private void TrimLead(SampleKey moment)
         {
@@ -374,9 +442,9 @@ internal static class IncidentCommands
 
         private void CaptureTrigger(MonitorSession session, MonitorSample full, ProcessNetworkFrame? network, SampleKey moment)
         {
-            if (_fired is not null) return;
+            if (_fired is not null && !recurring) return;
             var hit = _rules?.Observe(full, session.Services.Find(full), network).FirstOrDefault();
-            if (hit is null) return;
+            if (hit is null || _fired is not null) return;
             _fired = moment;
             _trigger = new IncidentTrigger(hit.Rule.Metric, hit.Rule.Threshold, hit.Rule.Seconds, hit.Run[^1],
                 hit.Rule.Target, hit.Process?.Identity, hit.Process?.Name);
@@ -391,6 +459,14 @@ internal static class IncidentCommands
         private bool CaptureIsComplete(SampleKey moment) => triggered
             ? _fired is { } completed && moment.Moment >= completed.Moment + Tail
             : moment.Moment - _firstMoment!.Value >= seconds - 0.1;
+
+        internal IncidentRecording? TakeRecording()
+        {
+            var result = CreateRecording();
+            _fired = null;
+            _trigger = null;
+            return result;
+        }
 
         internal IncidentRecording? CreateRecording()
         {

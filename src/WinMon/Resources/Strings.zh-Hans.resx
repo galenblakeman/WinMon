@@ -2693,4 +2693,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="DiskTracePartial" xml:space="preserve">
     <value>部分跟踪</value>
   </data>
+  <data name="CliIncidentWatch" xml:space="preserve"><value>无需交互式终端，持续监视由阈值触发的重复事件。</value></data>
+  <data name="CliIncidentKeep" xml:space="preserve"><value>此文件夹中保留的事件文件的最大数量。</value></data>
+  <data name="CliIncidentThreshold" xml:space="preserve"><value>以所选指标的单位指定的阈值。</value></data>
 </root>

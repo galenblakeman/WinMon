@@ -7,6 +7,29 @@ namespace WinMon.Cli.Tests;
 [TestFixture]
 public sealed class IncidentRecordCommandTests
 {
+    [TestCase()]
+    [TestCase("--threshold", "90", "--keep", "0")]
+    [TestCase("--threshold", "90", "--keep", "101")]
+    public void WatchRequiresAThresholdAndABoundedRetentionCount(params string[] options)
+    {
+        var command = IncidentCommands.Create(ThrowingSource, TextWriter.Null, TextWriter.Null);
+        var parsed = command.Parse(["watch", Path.GetTempPath(), .. options]);
+
+        Assert.That(parsed.Errors, Is.Not.Empty);
+    }
+
+    [Test]
+    public async Task WatchRejectsAnOutOfRangeThresholdBeforeStartingSampling()
+    {
+        using var error = new StringWriter();
+        var command = IncidentCommands.Create(ThrowingSource, TextWriter.Null, error);
+
+        var exit = await command.Parse(["watch", Path.GetTempPath(), "--metric", "Cpu", "--threshold", "101"]).InvokeAsync();
+
+        Assert.That(exit, Is.EqualTo(1));
+        Assert.That(error.ToString(), Does.Contain("--threshold").And.Not.Contain("{0}"));
+    }
+
     [TestCase("--duration", "301", "--metric", "cpu")]
     [TestCase("--metric", "ApplicationCpu")]
     [TestCase("--metric", "SecondaryDisk")]

@@ -2730,4 +2730,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="DiskTracePartial" xml:space="preserve">
     <value>Partial trace</value>
   </data>
+  <data name="CliIncidentWatch" xml:space="preserve"><value>Watch for recurring threshold incidents without an interactive terminal.</value></data>
+  <data name="CliIncidentKeep" xml:space="preserve"><value>Maximum incident bundles to keep in this folder.</value></data>
+  <data name="CliIncidentThreshold" xml:space="preserve"><value>Threshold in the selected metric’s units.</value></data>
 </root>

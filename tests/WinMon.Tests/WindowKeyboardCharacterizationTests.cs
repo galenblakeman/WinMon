@@ -87,6 +87,19 @@ public sealed class WindowKeyboardCharacterizationTests
         Assert.That(search.IsKeyboardFocusWithin, Is.True);
     }
 
+    private void ClearSearchFocusScope()
+    {
+        // WPF can set logical focus on an inactive window when its focus scope has no remembered element.
+        FocusManager.SetFocusedElement(FocusManager.GetFocusScope(Search), null);
+    }
+
+    private void ShowWithoutActivation()
+    {
+        _window.ShowActivated = false;
+        _window.Show();
+        _window.UpdateLayout();
+    }
+
     [TestCase(Key.E, ModifierKeys.Control, typeof(CsvExportDialog), "Ctrl+E", false)]
     [TestCase(Key.E, ModifierKeys.Control, typeof(CsvExportDialog), "Ctrl+E", true)]
     [TestCase(Key.P, ModifierKeys.Control, typeof(SettingsWindow), "Ctrl+P", false)]
@@ -744,11 +757,11 @@ public sealed class WindowKeyboardCharacterizationTests
     {
         SelectTab(tab);
         FillSearch();
-        _window.Show();
-        _window.UpdateLayout();
+        ShowWithoutActivation();
         _window.SetActivityPanelCollapsed(collapsed);
         _window.SetCompactView(compact);
         _window.SelectedSample = selected ? Historical : null;
+        ClearSearchFocusScope();
         var input = Input(Key.F);
 
         _window.DispatchWindowKeyForFixture(input, ModifierKeys.Control);
@@ -761,7 +774,7 @@ public sealed class WindowKeyboardCharacterizationTests
             Assert.That(_window.Preferences.CompactMode, Is.False);
             Assert.That(_window.Preferences.ActivityPanelCollapsed, Is.False);
             Assert.That(_window.SelectedSample, Is.SameAs(selected ? Historical : null));
-            Assert.That(search.IsKeyboardFocusWithin, Is.True);
+            Assert.That(search.IsFocused, Is.True);
             Assert.That(search.SelectionStart, Is.Zero);
             Assert.That(search.SelectionLength, Is.EqualTo(search.Text.Length));
             AssertSearch();
@@ -854,9 +867,9 @@ public sealed class WindowKeyboardCharacterizationTests
         SelectTab(tab);
         FillSearch();
         Search.Clear();
-        _window.Show();
-        _window.UpdateLayout();
+        ShowWithoutActivation();
         _window.SelectedSample = Historical;
+        ClearSearchFocusScope();
         var input = Input(Key.F);
 
         _window.DispatchWindowKeyForFixture(input, ModifierKeys.Control);
@@ -864,7 +877,7 @@ public sealed class WindowKeyboardCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(input.Handled, Is.True);
-            Assert.That(Search.IsKeyboardFocusWithin, Is.True);
+            Assert.That(Search.IsFocused, Is.True);
             Assert.That(Search.SelectionLength, Is.Zero);
             Assert.That(_window.SelectedSample, Is.SameAs(Historical));
             AssertSearch(cleared: true);
@@ -941,9 +954,9 @@ public sealed class WindowKeyboardCharacterizationTests
     public void FindFallsBackToProcessSearchWhenNoActivityTabIsChecked()
     {
         FillSearch();
-        _window.Show();
-        _window.UpdateLayout();
+        ShowWithoutActivation();
         _window.ProcessesTab.IsChecked = false;
+        ClearSearchFocusScope();
         var input = Input(Key.F);
 
         _window.DispatchWindowKeyForFixture(input, ModifierKeys.Control);
@@ -951,12 +964,31 @@ public sealed class WindowKeyboardCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(input.Handled, Is.True);
-            Assert.That(Search.IsKeyboardFocusWithin, Is.True);
+            Assert.That(Search.IsFocused, Is.True);
             Assert.That(Search.SelectionLength, Is.EqualTo(Search.Text.Length));
             Assert.That(new[] { _window.ProcessesTab, _window.ServicesTab, _window.UsageTab, _window.ConnectionsTab }
                 .Any(tab => tab.IsChecked == true), Is.False);
             AssertSearch();
         });
+    }
+
+    [TestCase(false), TestCase(true), Category("Integration")]
+    public void ControlFGivesSearchKeyboardFocusOnTheActiveDesktop(bool compactConnections)
+    {
+        FillSearch();
+        if (compactConnections) SelectTab("Connections");
+        else _window.ProcessesTab.IsChecked = false;
+        _window.Show();
+        _window.UpdateLayout();
+        _window.SetActivityPanelCollapsed(compactConnections);
+        _window.SetCompactView(compactConnections);
+        _window.Activate();
+        Assert.That(_window.IsActive, Is.True, "The desktop test requires an active WinMon window.");
+
+        _window.DispatchWindowKeyForFixture(Input(Key.F), ModifierKeys.Control);
+
+        Assert.That(Search.IsKeyboardFocusWithin, Is.True);
+        Assert.That(Search.SelectionLength, Is.EqualTo(Search.Text.Length));
     }
 
     private sealed class WindowlessInputSource : PresentationSource

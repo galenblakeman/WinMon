@@ -2693,4 +2693,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="DiskTracePartial" xml:space="preserve">
     <value>Частичная трассировка</value>
   </data>
+  <data name="CliIncidentWatch" xml:space="preserve"><value>Отслеживает повторяющиеся срабатывания порога без интерактивного терминала.</value></data>
+  <data name="CliIncidentKeep" xml:space="preserve"><value>Максимальное число файлов инцидентов, хранимых в этой папке.</value></data>
+  <data name="CliIncidentThreshold" xml:space="preserve"><value>Порог в единицах выбранной метрики.</value></data>
 </root>

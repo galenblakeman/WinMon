@@ -226,7 +226,10 @@ public static partial class Strings
     public static string CliHistoryKeys => Get(nameof(CliHistoryKeys));
     public static string CliHistorySummary => Get(nameof(CliHistorySummary));
     public static string CliIncidentDuration => Get(nameof(CliIncidentDuration));
+    public static string CliIncidentKeep => Get(nameof(CliIncidentKeep));
     public static string CliIncidentNoTrigger => Get(nameof(CliIncidentNoTrigger));
+    public static string CliIncidentThreshold => Get(nameof(CliIncidentThreshold));
+    public static string CliIncidentWatch => Get(nameof(CliIncidentWatch));
     public static string CliIncomplete => Get(nameof(CliIncomplete));
     public static string CliLive => Get(nameof(CliLive));
     public static string CliMetrics => Get(nameof(CliMetrics));

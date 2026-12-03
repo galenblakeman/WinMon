@@ -2693,4 +2693,7 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="DiskTracePartial" xml:space="preserve">
     <value>Ślad częściowy</value>
   </data>
+  <data name="CliIncidentWatch" xml:space="preserve"><value>Monitoruje powtarzające się incydenty progowe bez interaktywnego terminala.</value></data>
+  <data name="CliIncidentKeep" xml:space="preserve"><value>Maksymalna liczba plików incydentów przechowywanych w tym folderze.</value></data>
+  <data name="CliIncidentThreshold" xml:space="preserve"><value>Próg w jednostkach wybranej metryki.</value></data>
 </root>
