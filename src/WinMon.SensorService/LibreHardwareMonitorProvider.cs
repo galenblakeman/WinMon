@@ -42,38 +42,57 @@ internal sealed partial class LibreHardwareMonitorProvider : ISensorProvider
     {
         token.ThrowIfCancellationRequested();
         if (!_opened) throw new InvalidOperationException("CPU sensor provider is not open.");
-        var cpuHardware = _computer.Hardware.Where(item => item.HardwareType == HardwareType.Cpu).ToArray();
-        if (cpuHardware.Length != 1) return Task.FromResult<(SensorReading?, CpuPackagePowerReading?)>(default);
+        return Task.FromResult(ReadCpu(_computer.Hardware));
+    }
+
+    internal (SensorReading? Temperature, CpuPackagePowerReading? PackagePower) ReadCpu(IEnumerable<IHardware> available)
+    {
+        var cpuHardware = available.Where(item => item.HardwareType == HardwareType.Cpu).ToArray();
+        if (cpuHardware.Length != 1) return default;
 
         var hardware = cpuHardware[0];
         var devices = Descendants(hardware).ToArray();
         var temperatures = devices.SelectMany(device => device.Sensors)
             .Where(sensor => sensor.SensorType == SensorType.Temperature).ToArray();
         // These are the Intel and AMD package power names in LibreHardwareMonitor 0.9.6.
-        var powerSensors = hardware.Sensors.Where(sensor =>
-            sensor.SensorType == SensorType.Power && sensor.Name is "CPU Package" or "Package").ToArray();
+        var powerSensors = hardware.Sensors.Where(IsPackagePower).ToArray();
         var packageSensor = powerSensors.Length == 1 ? powerSensors[0] : null;
 
+        RefreshCpuSensors(devices, temperatures, packageSensor);
+        var packagePower = ReadPackagePower(packageSensor);
+        var readings = new List<SensorReading>();
+        AddReadings(temperatures, hardware.Identifier.ToString(), hardware.Name, readings);
+        return (SelectTemperature(readings), packagePower);
+    }
+
+    private static bool IsPackagePower(ISensor sensor) =>
+        sensor.SensorType == SensorType.Power && sensor.Name is "CPU Package" or "Package";
+
+    private static void RefreshCpuSensors(IHardware[] devices, ISensor[] temperatures, ISensor? package)
+    {
         // A retained Value alone is never enough: it may be from before a native failure.
         foreach (var sensor in temperatures)
         {
             sensor.ResetMin();
             sensor.ResetMax();
         }
-        packageSensor?.ResetMin();
-        packageSensor?.ResetMax();
+        package?.ResetMin();
+        package?.ResetMax();
         foreach (var device in devices) device.Update();
+    }
 
-        CpuPackagePowerReading? packagePower = null;
-        if (packageSensor is { Value: { } watts } &&
+    private static CpuPackagePowerReading? ReadPackagePower(ISensor? packageSensor)
+    {
+        return packageSensor is { Value: { } watts } &&
             watts is > 0 and <= SensorSnapshotValidation.MaximumCpuPackageWatts &&
-            packageSensor.Min == watts && packageSensor.Max == watts)
-            packagePower = new(watts, Stopwatch.GetTimestamp());
+            packageSensor.Min == watts && packageSensor.Max == watts
+            ? new(watts, Stopwatch.GetTimestamp()) : null;
+    }
 
-        var readings = new List<SensorReading>();
-        AddReadings(temperatures, hardware.Identifier.ToString(), hardware.Name, readings);
+    private SensorReading? SelectTemperature(List<SensorReading> readings)
+    {
         if (_sensorId is not null)
-            return Task.FromResult((SensorSelection.SelectFixedCandidate(readings, _hardwareId!, _sensorId!, _sensorName!), packagePower));
+            return SensorSelection.SelectFixedCandidate(readings, _hardwareId!, _sensorId!, _sensorName!);
 
         var selected = SensorSelection.SelectPackageCandidate(readings);
         if (selected is not null)
@@ -82,7 +101,7 @@ internal sealed partial class LibreHardwareMonitorProvider : ISensorProvider
             _sensorId = selected.SensorId;
             _sensorName = selected.SensorName;
         }
-        return Task.FromResult((selected, packagePower));
+        return selected;
     }
 
     private static IEnumerable<IHardware> Descendants(IHardware root)

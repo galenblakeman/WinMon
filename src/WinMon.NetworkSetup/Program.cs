@@ -15,22 +15,7 @@ internal static class Program
             using var identity = WindowsIdentity.GetCurrent();
             if (!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
                 throw new UnauthorizedAccessException("Setup requires an elevated administrator token.");
-            if (invocation.Uninstall)
-            {
-                SetupPaths.RequireInstalledHelper();
-                await SetupService.RemoveAsync(CancellationToken.None).ConfigureAwait(false);
-                return SetupService.RestartRequired ? 3010 : 0;
-            }
-
-            if (invocation.RevokeUser is { } sid)
-            {
-                SetupPaths.RequireInstalledHelper();
-                await SetupService.RevokeAsync(sid, CancellationToken.None).ConfigureAwait(false);
-                return SetupService.RestartRequired ? 3010 : 0;
-            }
-
-            await RunHandshakeAsync(invocation).ConfigureAwait(false);
-            return 0;
+            return await RunInvocationAsync(invocation).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -41,6 +26,28 @@ internal static class Program
             return 1;
         }
     }
+
+    private static async Task<int> RunInvocationAsync(SetupArguments invocation)
+    {
+        if (invocation.Uninstall)
+        {
+            SetupPaths.RequireInstalledHelper();
+            await SetupService.RemoveAsync(CancellationToken.None).ConfigureAwait(false);
+            return RestartExitCode();
+        }
+
+        if (invocation.RevokeUser is { } sid)
+        {
+            SetupPaths.RequireInstalledHelper();
+            await SetupService.RevokeAsync(sid, CancellationToken.None).ConfigureAwait(false);
+            return RestartExitCode();
+        }
+
+        await RunHandshakeAsync(invocation).ConfigureAwait(false);
+        return 0;
+    }
+
+    private static int RestartExitCode() => SetupService.RestartRequired ? 3010 : 0;
 
     internal static async Task RunHandshakeAsync(SetupArguments invocation,
         Func<NetworkSetupPackage>? openPackage = null, SetupHost? host = null)
@@ -72,16 +79,7 @@ internal static class Program
                     , ReportPawnIoPendingAsync
 #endif
                 ).ConfigureAwait(false);
-            await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupReply(NetworkSetupWire.Version, "ready"),
-                NetworkSetupWireJsonContext.Default.NetworkSetupReply, timeout.Token).ConfigureAwait(false);
-            var commit = await NetworkSetupWire
-                .ReadAsync(pipe, NetworkSetupWireJsonContext.Default.NetworkSetupCommit, timeout.Token)
-                .ConfigureAwait(false);
-            requester.VerifyStillSameProcess();
-            if (commit.Version != NetworkSetupWire.Version || !commit.Commit) throw new OperationCanceledException();
-            await transaction.CommitAsync(timeout.Token).ConfigureAwait(false);
-            await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupReply(NetworkSetupWire.Version, "complete"),
-                NetworkSetupWireJsonContext.Default.NetworkSetupReply, timeout.Token).ConfigureAwait(false);
+            await CommitOnAcknowledgmentAsync(pipe, requester, transaction, timeout.Token).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -110,6 +108,21 @@ internal static class Program
                 NetworkSetupWireJsonContext.Default.NetworkSetupReply, replyTimeout.Token).ConfigureAwait(false);
         }
 #endif
+    }
+
+    private static async Task CommitOnAcknowledgmentAsync(Stream pipe, PipeRequesterIdentity requester,
+        SetupTransaction transaction, CancellationToken token)
+    {
+        await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupReply(NetworkSetupWire.Version, "ready"),
+            NetworkSetupWireJsonContext.Default.NetworkSetupReply, token).ConfigureAwait(false);
+        var commit = await NetworkSetupWire
+            .ReadAsync(pipe, NetworkSetupWireJsonContext.Default.NetworkSetupCommit, token)
+            .ConfigureAwait(false);
+        requester.VerifyStillSameProcess();
+        if (commit.Version != NetworkSetupWire.Version || !commit.Commit) throw new OperationCanceledException();
+        await transaction.CommitAsync(token).ConfigureAwait(false);
+        await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupReply(NetworkSetupWire.Version, "complete"),
+            NetworkSetupWireJsonContext.Default.NetworkSetupReply, token).ConfigureAwait(false);
     }
 
     private static NetworkSetupPackage OpenOwnPackage()

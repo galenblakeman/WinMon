@@ -93,11 +93,7 @@ internal sealed class NetworkCapture : IDisposable
     {
         _session.Flush();
         await Task.Delay(TimeSpan.FromSeconds(2), token);
-        if (_consumer?.IsCompleted == true)
-        {
-            await _consumer;
-            throw new IOException("ETW consumer stopped before the capture completed.");
-        }
+        await EnsureConsumerRunningAsync("ETW consumer stopped before the capture completed.");
     }
 
     internal async Task<CaptureSnapshot> DrainBytesAsync(CaptureSnapshot before, bool tcp, bool ipv6,
@@ -111,16 +107,21 @@ internal sealed class NetworkCapture : IDisposable
         {
             _session.Flush();
             await Task.Delay(250, token);
-            if (_consumer?.IsCompleted == true)
-            {
-                await _consumer;
-                throw new IOException("ETW consumer stopped while draining workload bytes.");
-            }
+            await EnsureConsumerRunningAsync("ETW consumer stopped while draining workload bytes.");
             snapshot = Snapshot();
-            if (Count(snapshot, tcp, ipv6, true) >= sentTarget &&
-                Count(snapshot, tcp, ipv6, false) >= receivedTarget) return snapshot;
+            if (ReachedByteTargets(snapshot, tcp, ipv6, sentTarget, receivedTarget)) return snapshot;
         } while (Stopwatch.GetElapsedTime(started).TotalSeconds < 10);
         return snapshot;
+    }
+
+    internal static bool ReachedByteTargets(CaptureSnapshot snapshot, bool tcp, bool ipv6, long sent, long received) =>
+        Count(snapshot, tcp, ipv6, true) >= sent && Count(snapshot, tcp, ipv6, false) >= received;
+
+    private async Task EnsureConsumerRunningAsync(string message)
+    {
+        if (_consumer is not { IsCompleted: true } consumer) return;
+        await consumer;
+        throw new IOException(message);
     }
 
     internal static long Count(CaptureSnapshot snapshot, bool tcp, bool ipv6, bool send) =>

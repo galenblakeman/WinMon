@@ -20,12 +20,19 @@ internal static class SetupRegistration
         using var key = Registry.LocalMachine.OpenSubKey(KeyName);
         if (key is null) return null;
         ValidateSecurity(key.GetAccessControl());
+        ValidateRegistrationLocation(key);
+        return ReadValues(key);
+    }
+
+    private static void ValidateRegistrationLocation(RegistryKey key)
+    {
         if (!Equals(key.GetValue("InstallLocation"), SetupPaths.InstallDirectory) ||
             !Equals(key.GetValue("UninstallString"), $"\"{SetupPaths.InstalledSetupExecutable}\" --uninstall"))
             throw new UnauthorizedAccessException("Unrelated uninstall registration.");
-        return Names.Where(name => key.GetValue(name) is not null)
-            .ToDictionary(name => name, name => key.GetValue(name)!);
     }
+
+    internal static Dictionary<string, object> ReadValues(RegistryKey key) =>
+        Names.Where(name => key.GetValue(name) is not null).ToDictionary(name => name, name => key.GetValue(name)!);
 
     internal static void Write()
     {

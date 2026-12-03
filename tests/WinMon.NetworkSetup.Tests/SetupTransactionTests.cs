@@ -105,6 +105,11 @@ public sealed class SetupTransactionTests
             Assert.That(key.GetValue("NoModify"), Is.EqualTo(0));
             Assert.That(key.GetValue("NoRepair"), Is.Null);
             Assert.That(key.GetValue("Custom"), Is.EqualTo("preserved"));
+            Assert.That(SetupRegistration.ReadValues(key), Is.EquivalentTo(new Dictionary<string, object>
+            {
+                ["DisplayVersion"] = "old",
+                ["NoModify"] = 0
+            }));
         }
         finally
         {
@@ -380,7 +385,7 @@ public sealed class SetupTransactionTests
     [TestCase("WinMon.NetworkService.exe:stream")]
     public void InstalledInventoryCannotAuthorizePathsOutsideOwnedTree(string name)
     {
-        var manifest = new InstalledFileList("WinMonNetworkMonitor.v1",
+        var manifest = new InstalledFileList(SetupPaths.ServiceName + ".v1",
             [SetupPaths.ServiceExecutableName, SetupPaths.SetupExecutableName, SetupPaths.PolicyFileName, name]);
         Assert.That(() => InstalledFiles.ValidateList(manifest), Throws.InstanceOf<InvalidDataException>());
     }

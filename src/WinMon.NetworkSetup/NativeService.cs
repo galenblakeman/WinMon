@@ -25,12 +25,20 @@ internal static partial class NativeService
     {
         using var scm = Manager();
         using var service = OpenOwned(scm);
-        if (service is null) return new(false, false, null);
-        var status = Status(service);
-        if (status.State is not (1 or 4))
-            throw new InvalidOperationException("Service is changing state; retry setup after it settles.");
-        return new(true, status.State == 4, QuerySecurity(service));
+        return service is null ? new(false, false, null) : ReadOwnedState(service);
     }
+
+    private static ServiceState ReadOwnedState(SafeScHandle service)
+    {
+        return new(true, WasRunning(Status(service).State), QuerySecurity(service));
+    }
+
+    internal static bool WasRunning(uint state) => state switch
+    {
+        1 => false,
+        4 => true,
+        _ => throw new InvalidOperationException("Service is changing state; retry setup after it settles.")
+    };
 
     internal static void EnsureOwnedOrAbsent()
     {
@@ -49,40 +57,48 @@ internal static partial class NativeService
     {
         using var scm = Manager(true);
         using var existing = OpenOwned(scm);
-        using var created = existing is null
-            ? CreateService(scm, SetupPaths.ServiceName, SetupPaths.ServiceName,
-                AllAccess, 0x10, 3, 1, $"\"{SetupPaths.ServiceExecutable}\"", null, IntPtr.Zero, null, "LocalSystem",
-                null)
-            : null;
-        var service = existing ?? created!;
-        if (service.IsInvalid) Throw();
+        if (existing is null) CreateOwned(scm, users);
+        else ApplyServicePermissions(existing, users);
+    }
+
+    private static void CreateOwned(SafeScHandle scm, IReadOnlyCollection<string> users)
+    {
+        using var created = CreateService(scm, SetupPaths.ServiceName, SetupPaths.ServiceName,
+            AllAccess, 0x10, 3, 1, $"\"{SetupPaths.ServiceExecutable}\"", null, IntPtr.Zero, null, "LocalSystem", null);
+        if (created.IsInvalid) Throw();
         try
         {
-            if (created is not null)
-            {
-                var administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
-                var owner = new byte[administrators.BinaryLength];
-                administrators.GetBinaryForm(owner, 0);
-                var error = SetOwner(service, 2, 1, owner, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-                if (error != 0) throw new Win32Exception((int)error);
-            }
-
-            SetSecurity(service, Descriptor(users));
-            ValidateSecurity(QuerySecurity(service));
+            SetAdministratorsOwner(created);
+            ApplyServicePermissions(created, users);
         }
         catch
         {
-            if (created is not null)
-            {
-                if (!DeleteService(created)) Throw();
-                // SCM deletion completes only after this handle closes; close it before WaitRemoved.
-                // ReSharper disable once DisposeOnUsingVariable
-                created.Dispose();
-                WaitRemoved(scm, CancellationToken.None);
-            }
-
+            DeleteNewService(scm, created);
             throw;
         }
+    }
+
+    private static void ApplyServicePermissions(SafeScHandle service, IReadOnlyCollection<string> users)
+    {
+        SetSecurity(service, Descriptor(users));
+        ValidateSecurity(QuerySecurity(service));
+    }
+
+    private static void SetAdministratorsOwner(SafeScHandle service)
+    {
+        var administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+        var owner = new byte[administrators.BinaryLength];
+        administrators.GetBinaryForm(owner, 0);
+        var error = SetOwner(service, 2, 1, owner, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        if (error != 0) throw new Win32Exception((int)error);
+    }
+
+    private static void DeleteNewService(SafeScHandle scm, SafeScHandle created)
+    {
+        if (!DeleteService(created)) Throw();
+        // SCM deletion completes only after this handle closes.
+        created.Dispose();
+        WaitRemoved(scm, CancellationToken.None);
     }
 
     internal static byte[] Descriptor(IReadOnlyCollection<string> users)
@@ -102,13 +118,18 @@ internal static partial class NativeService
         token.ThrowIfCancellationRequested();
         using var scm = Manager();
         using var service = OpenOwned(scm) ?? throw new InvalidOperationException("Service is missing.");
+        RequestStart(service);
+        Wait(service, 4, token);
+    }
+
+    private static void RequestStart(SafeScHandle service)
+    {
         if (!StartService(service, 0, IntPtr.Zero))
         {
             var error = Marshal.GetLastWin32Error();
             if (error != 1056) throw new Win32Exception(error);
         }
 
-        Wait(service, 4, token);
     }
 
     internal static void Restore(ServiceState state, CancellationToken token)
@@ -119,17 +140,18 @@ internal static partial class NativeService
             return;
         }
 
-        using (var scm = Manager())
-        using (var service = OpenOwned(scm) ??
-                             throw new InvalidOperationException("Original service disappeared during setup."))
-        {
-            if (state.SecurityDescriptor is null)
-                throw new InvalidDataException("Missing original service permissions.");
-            SetSecurity(service, state.SecurityDescriptor);
-        }
-
+        RestorePermissions(state.SecurityDescriptor);
         if (state.WasRunning) StartAndVerify(token);
         else StopOwnedIfRunning(token);
+    }
+
+    private static void RestorePermissions(byte[]? descriptor)
+    {
+        using var scm = Manager();
+        using var service = OpenOwned(scm) ??
+                            throw new InvalidOperationException("Original service disappeared during setup.");
+        if (descriptor is null) throw new InvalidDataException("Missing original service permissions.");
+        SetSecurity(service, descriptor);
     }
 
     internal static void StopAndDeleteOwned(CancellationToken token)
@@ -228,6 +250,18 @@ internal static partial class NativeService
     private static void Stop(SafeScHandle service, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        var status = WaitForStoppableState(service, token);
+        if (status.State == 1) return;
+        // SCM's Stopped notification precedes process teardown. Pin the process while
+        // its PID is valid so repair cannot swap files that are still mapped into it.
+        using var process = OpenProcessForExit(status.ProcessId);
+        RequestStop(service);
+        Wait(service, 1, token);
+        WaitForProcessExit(process, TimeSpan.FromSeconds(20), token);
+    }
+
+    private static ServiceStatusProcess WaitForStoppableState(SafeScHandle service, CancellationToken token)
+    {
         var status = Status(service);
         var started = Stopwatch.GetTimestamp();
         // A process in a pending state can have an invalid PID. Wait for usable status before pinning it.
@@ -239,20 +273,24 @@ internal static partial class NativeService
             status = Status(service);
         }
 
-        if (status.State == 1) return;
-        // SCM's Stopped notification precedes process teardown. Pin the process while
-        // its PID is valid so repair cannot swap files that are still mapped into it.
-        if (status.State is not (4 or 5 or 6 or 7))
+        ValidateStoppableState(status.State);
+        return status;
+    }
+
+    internal static void ValidateStoppableState(uint state)
+    {
+        if (state is not (1 or >= 4 and <= 7))
             throw new InvalidOperationException("Service is changing state; retry setup after it settles.");
-        using var process = OpenProcessForExit(status.ProcessId);
+    }
+
+    private static void RequestStop(SafeScHandle service)
+    {
         if (!ControlService(service, 1, out _))
         {
             var error = Marshal.GetLastWin32Error();
             if (error != 1062) throw new Win32Exception(error);
         }
 
-        Wait(service, 1, token);
-        WaitForProcessExit(process, TimeSpan.FromSeconds(20), token);
     }
 
     internal static SafeProcessHandle OpenProcessForExit(uint processId)

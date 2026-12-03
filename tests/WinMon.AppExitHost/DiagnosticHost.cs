@@ -10,10 +10,15 @@ namespace WinMon.AppExitHost;
 
 internal static class DiagnosticHost
 {
+    private static readonly HashSet<string> Modes = new(StringComparer.Ordinal)
+    {
+        "gauges", "charts", "examples", "compact", "search", "snapshots",
+        "features", "full", "all", "services", "recover", "locked"
+    };
+
     internal static int Run(string mode, string root)
     {
-        if (mode is not ("gauges" or "charts" or "examples" or "compact" or "search" or "snapshots" or
-            "features" or "full" or "all" or "services" or "recover" or "locked")) return 64;
+        if (!Modes.Contains(mode)) return 64;
         root = Path.GetFullPath(root);
         if (!root.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
             !Path.GetFileName(root).StartsWith("WinMon.DiagnosticsHost-", StringComparison.Ordinal)) return 64;
@@ -35,6 +40,13 @@ internal static class DiagnosticHost
         app.Resources[typeof(Button)] = new Style(typeof(Button));
         var runCode = app.Run();
         Trace.Listeners.Remove(trace);
+        WriteReport(mode, root, output, app, runCode, events, trace.Original);
+        return runCode;
+    }
+
+    private static void WriteReport(string mode, string root, string output, DiagnosticOnlyApp app, int runCode,
+        List<string> events, Exception? originalError)
+    {
         var task = app.Operation;
         var failurePath = Path.Combine(output, "failure.txt");
         var taskError = task?.Exception?.GetBaseException();
@@ -46,20 +58,21 @@ internal static class DiagnosticHost
             Events = events, OperationCompleted = task?.IsCompleted ?? false,
             OperationSucceeded = task?.IsCompletedSuccessfully ?? false,
             ErrorType = taskError?.GetType().FullName,
-            TraceErrorType = trace.Original?.GetType().FullName,
-            SameError = ReferenceEquals(taskError, trace.Original),
+            TraceErrorType = originalError?.GetType().FullName,
+            SameError = ReferenceEquals(taskError, originalError),
             WindowClosed = app.WindowClosed, RemainingWindows = app.Windows.Count,
             SamplingStarted = app.SamplingStarted, ProductStartupSkipped = true,
-            Failure = File.Exists(failurePath) ? File.ReadAllText(failurePath) : null,
-            OriginalError = trace.Original?.ToString(),
-            Obstruction = File.Exists(output) ? File.ReadAllText(output) : null,
+            Failure = ReadIfPresent(failurePath),
+            OriginalError = originalError?.ToString(),
+            Obstruction = ReadIfPresent(output),
             LogAttached = ProductField(app, "_log") is not null,
             InstanceOwned = (bool)ProductField(app, "_ownsInstance")!,
             ActivationAttached = ProductField(app, "_activation") is not null,
             SettingsWritten = File.Exists(Path.Combine(root, "settings.json"))
         }));
-        return runCode;
     }
+
+    private static string? ReadIfPresent(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
 
     private static object? ProductField(object target, string name) => typeof(App)
         .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(target);
@@ -95,11 +108,13 @@ internal static class DiagnosticHost
                 ? "RunServicesDiagnosticsAsync" : "RunDiagnosticsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
             var selected = mode is "recover" or "locked" ? "features" : mode;
             object?[] arguments = mode == "services" ? [_window, output, "--services-smoke-output"] :
-                [_window, output, selected is "features" or "all", selected is "snapshots" or "all",
-                    selected is "search" or "all", selected is "compact" or "all", selected is "examples" or "all",
-                    selected is "charts" or "all", selected is "gauges" or "all"];
+                [_window, output, RunsMode(selected, "features"), RunsMode(selected, "snapshots"),
+                    RunsMode(selected, "search"), RunsMode(selected, "compact"), RunsMode(selected, "examples"),
+                    RunsMode(selected, "charts"), RunsMode(selected, "gauges")];
             Operation = (Task)method.Invoke(this, arguments)!;
         }
+
+        private static bool RunsMode(string selected, string candidate) => selected == candidate || selected == "all";
 
         protected override void OnExit(ExitEventArgs e)
         {

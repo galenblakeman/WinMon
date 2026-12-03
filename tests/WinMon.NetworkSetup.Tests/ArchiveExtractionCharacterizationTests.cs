@@ -7,7 +7,7 @@ namespace WinMon.NetworkSetup.Tests;
 [TestFixture]
 public sealed class ArchiveExtractionCharacterizationTests
 {
-    private const string Service = "WinMon.NetworkService.exe";
+    private const string Service = SetupPaths.ServiceExecutableName;
 
     [TestCase("archive")]
     [TestCase("stagingDirectory")]
@@ -121,13 +121,13 @@ public sealed class ArchiveExtractionCharacterizationTests
     }
 
     [TestCase("ALLOWED-USERS.JSON")]
-    [TestCase("winmon.networksetup.EXE")]
+    [TestCase(SetupPaths.SetupExecutableName)]
     [TestCase("INSTALLED-FILES.JSON")]
     [Category("Integration")]
     public void SetupOwnedRootNamesAreRejectedCaseInsensitivelyBeforeCreatingAFile(string name)
     {
         using var tree = new ExtractionDirectory();
-        using var archive = Archive((name, [1]));
+        using var archive = Archive((name.ToUpperInvariant(), [1]));
 
         Assert.That(Assert.Throws<InvalidDataException>(() => tree.Extract(archive))!.Message,
             Is.EqualTo("Archive contains setup-owned state or a symbolic link."));
@@ -138,7 +138,7 @@ public sealed class ArchiveExtractionCharacterizationTests
     }
 
     [TestCase("allowed-users.json")]
-    [TestCase("WinMon.NetworkSetup.exe")]
+    [TestCase(SetupPaths.SetupExecutableName)]
     [TestCase("installed-files.json")]
     [Category("Integration")]
     public void SetupOwnedNamesRemainAllowedBelowTheArchiveRoot(string name)

@@ -47,33 +47,51 @@ internal static class PawnIoInstaller
         try
         {
             var path = Path.Combine(stage, "PawnIO_setup.exe");
-            await using (var destination = ProtectedInstallation.CreateFile(path, FileMode.CreateNew,
-                             FileAccess.Write, FileShare.None, FileOptions.Asynchronous))
-                await source.CopyToAsync(destination, token).ConfigureAwait(false);
-
+            await StageInstallerAsync(source, path, token).ConfigureAwait(false);
             using var installer = File.OpenRead(path);
-            var hash = await SHA256.HashDataAsync(installer, token).ConfigureAwait(false);
-            if (!string.Equals(expectedHash, Convert.ToHexString(hash), StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("PawnIO installer SHA-256 mismatch.");
-
-            var start = new ProcessStartInfo(path)
-            {
-                UseShellExecute = false, WorkingDirectory = stage, CreateNoWindow = true,
-                Arguments = "-install -silent"
-            };
-            start.Environment["TEMP"] = stage;
-            start.Environment["TMP"] = stage;
-            token.ThrowIfCancellationRequested();
-            using var process = Process.Start(start) ?? throw new InvalidOperationException("PawnIO setup did not start.");
+            await VerifyInstallerHashAsync(installer, expectedHash, token).ConfigureAwait(false);
+            using var process = StartInstaller(path, stage, token);
             await WaitForInstallerAsync(process.WaitForExitAsync(), reportPending, token).ConfigureAwait(false);
             return process.ExitCode;
         }
         finally
         {
-            try { Directory.Delete(stage, recursive: true); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            { Trace.TraceWarning("WinMon could not clean up PawnIO setup files: {0}", error); }
+            CleanStagingDirectory(stage);
         }
+    }
+
+    private static async Task StageInstallerAsync(Stream source, string path, CancellationToken token)
+    {
+        await using var destination = ProtectedInstallation.CreateFile(path, FileMode.CreateNew,
+            FileAccess.Write, FileShare.None, FileOptions.Asynchronous);
+        await source.CopyToAsync(destination, token).ConfigureAwait(false);
+    }
+
+    internal static async Task VerifyInstallerHashAsync(Stream installer, string? expectedHash, CancellationToken token)
+    {
+        var hash = await SHA256.HashDataAsync(installer, token).ConfigureAwait(false);
+        if (!string.Equals(expectedHash, Convert.ToHexString(hash), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("PawnIO installer SHA-256 mismatch.");
+    }
+
+    private static Process StartInstaller(string path, string stage, CancellationToken token)
+    {
+        var start = new ProcessStartInfo(path)
+        {
+            UseShellExecute = false, WorkingDirectory = stage, CreateNoWindow = true,
+            Arguments = "-install -silent"
+        };
+        start.Environment["TEMP"] = stage;
+        start.Environment["TMP"] = stage;
+        token.ThrowIfCancellationRequested();
+        return Process.Start(start) ?? throw new InvalidOperationException("PawnIO setup did not start.");
+    }
+
+    private static void CleanStagingDirectory(string stage)
+    {
+        try { Directory.Delete(stage, recursive: true); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        { Trace.TraceWarning("WinMon could not clean up PawnIO setup files: {0}", error); }
     }
 
     internal static async Task WaitForInstallerAsync(Task installerExit, Func<Task>? reportPending,

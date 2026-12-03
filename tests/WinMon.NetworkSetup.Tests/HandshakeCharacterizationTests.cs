@@ -142,7 +142,7 @@ public sealed class HandshakeCharacterizationTests
     {
         var original = new InvalidDataException("Owned invalid package");
         var calls = 0;
-        var invocation = SetupArguments.Parse(["--pipe", "WinMon.NetworkSetup." + Guid.NewGuid().ToString("N"),
+        var invocation = SetupArguments.Parse(["--pipe", NewPipeName(),
             "--token", Token]);
         Exception? actual = null;
         try
@@ -153,6 +153,9 @@ public sealed class HandshakeCharacterizationTests
         Assert.That(actual, Is.SameAs(original));
         Assert.That(calls, Is.EqualTo(1));
     }
+
+    private static string NewPipeName() =>
+        $"{Path.GetFileNameWithoutExtension(SetupPaths.SetupExecutableName)}.{Guid.NewGuid():N}";
 
     private sealed class Handshake : IAsyncDisposable
     {
@@ -179,7 +182,7 @@ public sealed class HandshakeCharacterizationTests
             _package = (NetworkSetupPackage)typeof(NetworkSetupPackage)
                 .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic).Single()
                 .Invoke([manifest, File.OpenRead(helper), File.OpenRead(archive)]);
-            var name = "WinMon.NetworkSetup." + Guid.NewGuid().ToString("N");
+            var name = NewPipeName();
             Server = new NamedPipeServerStream(name, PipeDirection.InOut, 1,
                 PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             _connected = Server.WaitForConnectionAsync(_limit.Token);

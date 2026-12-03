@@ -60,10 +60,72 @@ public sealed class SensorSetupPathsTests
         else Assert.That(Assert.ThrowsAsync<SetupFailure>(ProvisionAsync)!.Phase, Is.EqualTo("pawnio"));
     }
 
-    [Test]
-    public void SensorSetup_RequiresPawnIoOnlyForInstallation()
+    [TestCase("install", true)]
+    [TestCase("remove", false)]
+    public void SensorSetupChecksPawnIoBeforeReadingServiceStateOnlyForInstallation(string operation, bool expected)
     {
-        Assert.That(SetupService.RequiresSensorPrerequisite("install"), Is.True);
-        Assert.That(SetupService.RequiresSensorPrerequisite("remove"), Is.False);
+        var events = new List<string>();
+        var lease = new RecordingLease(events);
+        var host = new SetupHost
+        {
+            InstallDirectory = Path.Combine(Path.GetTempPath(), $"WinMon-SensorSetup-{Guid.NewGuid():N}", "SensorMonitor"),
+            PrepareParent = () => { },
+            AcquireLock = (_, _) => Task.FromResult<IDisposable>(lease),
+            EnsureOwnedOrAbsent = () => events.Add("verify"),
+            EnsureSensorPrerequisite = (_, _, _) => { events.Add("pawnio"); return Task.CompletedTask; },
+            CaptureState = () =>
+            {
+                events.Add("state");
+                throw new IOException("Owned test stops before service changes.");
+            }
+        };
+
+        var failure = Assert.ThrowsAsync<SetupFailure>(async () =>
+            await SetupService.BeginAsync(operation, "S-1-5-21-1-2-3-1001", null!, CancellationToken.None, host));
+
+        Assert.That(failure!.Phase, Is.EqualTo("prepare"));
+        var expectedEvents = expected ? new[] { "verify", "pawnio", "state", "release" } : new[] { "verify", "state", "release" };
+        Assert.That(events, Is.EqualTo(expectedEvents));
+    }
+
+    [Test]
+    public async Task CancelledPawnIoWaitReportsPendingAndWaitsForTheInstallerExit()
+    {
+        var installer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reported = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var cancel = new CancellationTokenSource();
+        var waiting = PawnIoInstaller.WaitForInstallerAsync(installer.Task, () =>
+        {
+            reported.TrySetResult();
+            return Task.CompletedTask;
+        }, cancel.Token);
+
+        try
+        {
+            cancel.Cancel();
+            await reported.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(waiting.IsCompleted, Is.False);
+        }
+        finally { installer.TrySetResult(); }
+
+        var failure = Assert.CatchAsync<OperationCanceledException>(async () => await waiting);
+        Assert.That(failure!.CancellationToken, Is.EqualTo(cancel.Token));
+    }
+
+    [Test]
+    public async Task PawnIoPinRequiresExactInstallerBytesAndAcceptsEitherHexCase()
+    {
+        const string pin = "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD";
+        using var original = new MemoryStream("abc"u8.ToArray());
+        await PawnIoInstaller.VerifyInstallerHashAsync(original, pin.ToLowerInvariant(), CancellationToken.None);
+
+        using var tampered = new MemoryStream("abd"u8.ToArray());
+        Assert.That(async () => await PawnIoInstaller.VerifyInstallerHashAsync(tampered, pin, CancellationToken.None),
+            Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("PawnIO installer SHA-256 mismatch."));
+    }
+
+    private sealed class RecordingLease(List<string> events) : IDisposable
+    {
+        public void Dispose() => events.Add("release");
     }
 }

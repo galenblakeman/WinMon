@@ -18,7 +18,8 @@ public sealed class SetupEntryPointTests
     {
         Assert.That(await Main(["--uninstall"]), Is.EqualTo(1));
         Assert.That(await Main(["--revoke-user", "S-1-5-21-1-2-3-1001"]), Is.EqualTo(1));
-        Assert.That(await Main(["--pipe", "WinMon.NetworkSetup." + new string('a', 32),
+        var pipe = Path.GetFileNameWithoutExtension(SetupPaths.SetupExecutableName) + "." + new string('a', 32);
+        Assert.That(await Main(["--pipe", pipe,
             "--token", new string('a', 64)]), Is.EqualTo(1));
     }
 

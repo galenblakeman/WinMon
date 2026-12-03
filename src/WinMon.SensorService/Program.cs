@@ -47,8 +47,7 @@ internal sealed class SensorMonitoringService : ServiceBase
             var users = ProtectedServicePolicy.LoadAllowedUsers(ProtectedServiceEndpoints.Sensor);
             ProtectedServiceProcess.ApplySecurity(ProtectedServiceEndpoints.Sensor, users);
             _lifetime = new CancellationTokenSource();
-            _collectors = new SensorCollectorManager(users, () => new LibreHardwareMonitorProvider(),
-                nvmeHealth: new NvmeHealthSampler(WindowsNvmeHealth.DiscoverVolumes, WindowsNvmeHealth.ReadVolumes));
+            _collectors = CreateCollectors(users);
             _listener = RunListenerAsync(new SensorPipeServer(users, _collectors.SubscribeAsync, _collectors.Snapshot),
                 _lifetime.Token);
         }
@@ -58,6 +57,13 @@ internal sealed class SensorMonitoringService : ServiceBase
             throw;
         }
     }
+
+    private static SensorCollectorManager CreateCollectors(IReadOnlyCollection<string> users) =>
+        new(users, () => new LibreHardwareMonitorProvider(),
+            nvmeHealth: CreateNvmeSampler());
+
+    private static NvmeHealthSampler CreateNvmeSampler() =>
+        new(WindowsNvmeHealth.DiscoverVolumes, WindowsNvmeHealth.ReadVolumes);
 
     protected override bool OnPowerEvent(PowerBroadcastStatus powerStatus)
     {

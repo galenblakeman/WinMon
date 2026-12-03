@@ -39,7 +39,7 @@ internal sealed partial class LibreHardwareMonitorProvider
         }
     }
 
-    private static void ReadMotherboards(IEnumerable<IHardware> hardware, List<HardwareFanReading> fans,
+    internal static void ReadMotherboards(IEnumerable<IHardware> hardware, List<HardwareFanReading> fans,
         List<HardwareSensorReading> readings, CancellationToken token)
     {
         const int maximumPerKind = 8;
@@ -48,8 +48,7 @@ internal sealed partial class LibreHardwareMonitorProvider
         foreach (var device in hardware.Where(device => device.HardwareType == HardwareType.Motherboard).SelectMany(Descendants))
         {
             token.ThrowIfCancellationRequested();
-            var sensors = device.Sensors.Where(sensor => sensor.SensorType == SensorType.Fan ||
-                !sensor.IsDefaultHidden && sensor.SensorType is SensorType.Temperature or SensorType.Voltage).ToArray();
+            var sensors = device.Sensors.Where(IsBoardSensor).ToArray();
             Update(device, sensors);
             var now = Stopwatch.GetTimestamp();
             foreach (var sensor in sensors)
@@ -58,12 +57,7 @@ internal sealed partial class LibreHardwareMonitorProvider
                 var name = sensor.Name;
                 if (sensor.SensorType == SensorType.Fan)
                 {
-                    if (fans.Count < SensorSnapshotValidation.MaximumFans && value is >= 0 and <= 30000 &&
-                        !string.IsNullOrWhiteSpace(name) && name.Length <= 256 && !name.Any(char.IsControl))
-                        fans.Add(new(name, value, name.StartsWith("CPU", StringComparison.OrdinalIgnoreCase))
-                        {
-                            SensorId = FanChannelId(sensor)
-                        });
+                    AddBoardFan(fans, sensor, name, value);
                 }
                 else if (sensor.SensorType == SensorType.Temperature && temperatures < maximumPerKind)
                 {
@@ -77,7 +71,20 @@ internal sealed partial class LibreHardwareMonitorProvider
         }
     }
 
-    private static void ReadGpus(IEnumerable<IHardware> hardware, List<HardwareSensorReading> readings, CancellationToken token)
+    private static bool IsBoardSensor(ISensor sensor) => sensor.SensorType == SensorType.Fan ||
+        !sensor.IsDefaultHidden && sensor.SensorType is SensorType.Temperature or SensorType.Voltage;
+
+    private static void AddBoardFan(List<HardwareFanReading> fans, ISensor sensor, string name, float value)
+    {
+        if (fans.Count >= SensorSnapshotValidation.MaximumFans || value is not (>= 0 and <= 30000) ||
+            string.IsNullOrWhiteSpace(name) || name.Length > 256 || name.Any(char.IsControl)) return;
+        fans.Add(new(name, value, name.StartsWith("CPU", StringComparison.OrdinalIgnoreCase))
+        {
+            SensorId = FanChannelId(sensor)
+        });
+    }
+
+    internal static void ReadGpus(IEnumerable<IHardware> hardware, List<HardwareSensorReading> readings, CancellationToken token)
     {
         var devices = hardware.OfType<GenericGpu>()
             .Where(gpu => !string.IsNullOrWhiteSpace(gpu.DeviceId))
@@ -86,18 +93,22 @@ internal sealed partial class LibreHardwareMonitorProvider
         {
             token.ThrowIfCancellationRequested();
             if (group.Count() != 1) continue;
-            var device = group.Single();
-            var sensors = device.Sensors.Select(sensor => (Sensor: sensor, Kind: GpuKind(sensor)))
-                .Where(item => item.Kind.HasValue).ToArray();
-            Update(device, sensors.Select(item => item.Sensor));
-            var readAt = Stopwatch.GetTimestamp();
-            foreach (var (sensor, kind) in sensors)
-                if (FreshValue(sensor) is { } value)
-                    Add(readings, new(kind!.Value, group.Key, sensor.Name, value, readAt)
-                    {
-                        SensorId = kind == HardwareSensorKind.GpuFan ? FanChannelId(sensor) : null
-                    });
+            ReadGpu(group.Single(), group.Key, readings);
         }
+    }
+
+    internal static void ReadGpu(IHardware device, string deviceId, List<HardwareSensorReading> readings)
+    {
+        var sensors = device.Sensors.Select(sensor => (Sensor: sensor, Kind: GpuKind(sensor)))
+            .Where(item => item.Kind.HasValue).ToArray();
+        Update(device, sensors.Select(item => item.Sensor));
+        var readAt = Stopwatch.GetTimestamp();
+        foreach (var (sensor, kind) in sensors)
+            if (FreshValue(sensor) is { } value)
+                Add(readings, new(kind!.Value, deviceId, sensor.Name, value, readAt)
+                {
+                    SensorId = kind == HardwareSensorKind.GpuFan ? FanChannelId(sensor) : null
+                });
     }
 
     private static string? FanChannelId(ISensor sensor)

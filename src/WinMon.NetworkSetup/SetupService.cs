@@ -30,21 +30,15 @@ internal static class SetupService
         {
             host.EnsureOwnedOrAbsent();
             if (operation == "install")
-            {
-                token.ThrowIfCancellationRequested();
-                RecoverPendingSwap(host.InstallDirectory);
-            }
+                await PrepareInstallAsync(host, token
 #if SENSOR_SETUP
-            if (RequiresSensorPrerequisite(operation))
-                await host.EnsureSensorPrerequisite(host.InstallDirectory, reportPawnIoPending, token).ConfigureAwait(false);
+                    , reportPawnIoPending
 #endif
+                ).ConfigureAwait(false);
             var state = host.CaptureState();
             if (operation == "remove") return PrepareRemoval(state, lease, host);
 
-            var complete = true;
-            if (Directory.Exists(host.InstallDirectory))
-                InstalledFiles.Validate(host.InstallDirectory, true, out complete);
-            else if (state.Exists) throw new UnauthorizedAccessException("Missing owned service installation.");
+            var complete = IsInstallationComplete(host.InstallDirectory, state.Exists);
             var registration = host.CaptureRegistration();
             return Install(requesterSid, package, state, registration, lease, token, !complete, host);
         }
@@ -58,6 +52,32 @@ internal static class SetupService
             lease.Dispose();
             throw SetupFailure.Wrap("prepare", exception);
         }
+    }
+
+#if SENSOR_SETUP
+    private static Task PrepareInstallAsync(SetupHost host, CancellationToken token, Func<Task>? reportPawnIoPending)
+#else
+    private static Task PrepareInstallAsync(SetupHost host, CancellationToken token)
+#endif
+    {
+        token.ThrowIfCancellationRequested();
+        RecoverPendingSwap(host.InstallDirectory);
+#if SENSOR_SETUP
+        return host.EnsureSensorPrerequisite(host.InstallDirectory, reportPawnIoPending, token);
+#else
+        return Task.CompletedTask;
+#endif
+    }
+
+    private static bool IsInstallationComplete(string directory, bool serviceExists)
+    {
+        if (Directory.Exists(directory))
+        {
+            InstalledFiles.Validate(directory, true, out var complete);
+            return complete;
+        }
+        if (serviceExists) throw new UnauthorizedAccessException("Missing owned service installation.");
+        return true;
     }
 
     internal static async Task RemoveAsync(CancellationToken token, SetupHost? host = null)
@@ -80,11 +100,7 @@ internal static class SetupService
         {
             host.EnsureOwnedOrAbsent();
             var state = host.CaptureState();
-            if (!Directory.Exists(host.InstallDirectory) || !state.Exists)
-                throw new UnauthorizedAccessException("Missing owned service installation.");
-            InstalledFiles.Validate(host.InstallDirectory);
-            _ = host.CaptureRegistration();
-            var policy = Path.Combine(host.InstallDirectory, SetupPaths.PolicyFileName);
+            var policy = RequireRevocationPolicy(host, state);
             var users = AuthorizationPolicy.RemoveAuthorizedUser(AuthorizationPolicy.Load(policy), sid);
             if (users.Count == 0)
             {
@@ -94,16 +110,7 @@ internal static class SetupService
                 return;
             }
 
-            var replacement = StagingPath("revoke-policy", host.InstallDirectory);
-            var backup = StagingPath("revoke-backup", host.InstallDirectory);
-            AuthorizationPolicy.Save(replacement, users);
-            RevocationTransaction.Execute(state, replacement, policy, backup,
-                () => host.CreateOrUpdateOwned(users),
-                () => host.StopOwnedIfRunning(token),
-                () => host.StartAndVerify(token),
-                () => host.StopOwnedIfRunning(CancellationToken.None),
-                () => host.RestoreService(state, CancellationToken.None),
-                (source, destination) => AuthorizationPolicy.Save(destination, AuthorizationPolicy.Load(source)));
+            UpdateRevocationPolicy(host, state, policy, users, token);
         }
         // Ownership transfer sets lease to null before this finally runs.
         // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
@@ -111,6 +118,30 @@ internal static class SetupService
         {
             lease?.Dispose();
         }
+    }
+
+    private static string RequireRevocationPolicy(SetupHost host, NativeService.ServiceState state)
+    {
+        if (!Directory.Exists(host.InstallDirectory) || !state.Exists)
+            throw new UnauthorizedAccessException("Missing owned service installation.");
+        InstalledFiles.Validate(host.InstallDirectory);
+        _ = host.CaptureRegistration();
+        return Path.Combine(host.InstallDirectory, SetupPaths.PolicyFileName);
+    }
+
+    private static void UpdateRevocationPolicy(SetupHost host, NativeService.ServiceState state,
+        string policy, IReadOnlyCollection<string> users, CancellationToken token)
+    {
+        var replacement = StagingPath("revoke-policy", host.InstallDirectory);
+        var backup = StagingPath("revoke-backup", host.InstallDirectory);
+        AuthorizationPolicy.Save(replacement, users);
+        RevocationTransaction.Execute(state, replacement, policy, backup,
+            () => host.CreateOrUpdateOwned(users),
+            () => host.StopOwnedIfRunning(token),
+            () => host.StartAndVerify(token),
+            () => host.StopOwnedIfRunning(CancellationToken.None),
+            () => host.RestoreService(state, CancellationToken.None),
+            (source, destination) => AuthorizationPolicy.Save(destination, AuthorizationPolicy.Load(source)));
     }
 
     private static SetupTransaction Install(string sid, NetworkSetupPackage package, NativeService.ServiceState state,
@@ -144,65 +175,40 @@ internal static class SetupService
                 });
         }
 
+        void BackUpCurrentInstallation()
+        {
+            if (!existing) return;
+            SetupFailure.At("swap", () =>
+            {
+                // A previous interruption after the swap can leave a second copy. Keep it for diagnosis.
+                QuarantinePendingSwap(host.InstallDirectory);
+                Directory.Move(host.InstallDirectory, backup);
+                backedUp = true;
+            });
+        }
+
+        void ActivateReplacement(IReadOnlyCollection<string> users)
+        {
+            serviceChanged = true;
+            SetupFailure.At("service", () => host.CreateOrUpdateOwned(users));
+            ProvisionLogs(host, sid);
+            SetupFailure.At("service", () => host.StartAndVerify(token));
+            registrationChanged = true;
+            SetupFailure.At("registration", host.WriteRegistration);
+        }
+
         return SetupTransaction.Start(() =>
         {
             token.ThrowIfCancellationRequested();
-            var policy = Path.Combine(host.InstallDirectory, SetupPaths.PolicyFileName);
-            IReadOnlyCollection<string> users = [];
-            SetupFailure.At("policy", () => users = AuthorizationPolicy.AddAuthorizedUser(
-                existing ? AuthorizationPolicy.Load(policy) : [], sid));
-            // The protected parent prevents an unelevated process from replacing staging paths during extraction.
-            package.ArchiveStream.Position = 0;
-            SetupFailure.At("archive", () => PackageExtraction.ExtractServiceArchive(package.ArchiveStream, stage));
-            package.HelperStream.Position = 0;
-            using (var output = ProtectedInstallation.CreateFile(Path.Combine(stage, SetupPaths.SetupExecutableName),
-                       FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                // At invokes its callback synchronously before output leaves the using scope.
-                // ReSharper disable once AccessToDisposedClosure
-            {
-                SetupFailure.At("helper", () => package.HelperStream.CopyTo(output));
-            }
-
-            SetupFailure.At("policy",
-                () => AuthorizationPolicy.Save(Path.Combine(stage, SetupPaths.PolicyFileName), users));
-            SetupFailure.At("protect", () => ProtectTree(stage));
-            SetupFailure.At("inventory", () => InstalledFiles.Write(stage));
-            SetupFailure.At("inventory", () => InstalledFiles.Validate(stage));
-            SetupFailure.At("verify",
-                () => host.VerifyPublisher(Path.Combine(stage, SetupPaths.ServiceExecutableName)));
+            var users = PrepareStaging(host, stage, package, existing, sid);
             token.ThrowIfCancellationRequested();
             // Mark before the native call: it can stop successfully and then throw while waiting for status.
             stopped = true;
             SetupFailure.At("stop", () => host.StopOwnedIfRunning(token));
-            if (existing)
-            {
-                SetupFailure.At("swap", () =>
-                {
-                    // A previous interruption after the swap can leave a second copy. Keep it for diagnosis.
-                    QuarantinePendingSwap(host.InstallDirectory);
-                    Directory.Move(host.InstallDirectory, backup);
-                    backedUp = true;
-                });
-            }
-
+            BackUpCurrentInstallation();
             SetupFailure.At("swap", () => Directory.Move(stage, host.InstallDirectory));
             swapped = true;
-            serviceChanged = true;
-            SetupFailure.At("service", () => host.CreateOrUpdateOwned(users));
-            try
-            {
-                host.ProvisionLogs(sid);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-                                                  or SecurityException)
-            {
-                // Logging must not block service installation; the app retains its per-user fallback.
-                Trace.TraceWarning("Logging.SharedProvisionFailed: {0}", exception);
-            }
-
-            SetupFailure.At("service", () => host.StartAndVerify(token));
-            registrationChanged = true;
-            SetupFailure.At("registration", host.WriteRegistration);
+            ActivateReplacement(users);
         }, Rollback, () =>
         {
             if (backedUp)
@@ -211,13 +217,51 @@ internal static class SetupService
         }, lease);
     }
 
+    private static IReadOnlyCollection<string> PrepareStaging(SetupHost host, string stage, NetworkSetupPackage package,
+        bool existing, string sid)
+    {
+        IReadOnlyCollection<string> users = [];
+        var policy = Path.Combine(host.InstallDirectory, SetupPaths.PolicyFileName);
+        SetupFailure.At("policy", () => users = AuthorizationPolicy.AddAuthorizedUser(
+            existing ? AuthorizationPolicy.Load(policy) : [], sid));
+        // The protected parent prevents an unelevated process from replacing staging paths during extraction.
+        package.ArchiveStream.Position = 0;
+        SetupFailure.At("archive", () => PackageExtraction.ExtractServiceArchive(package.ArchiveStream, stage));
+        CopySetupHelper(package, stage);
+        SetupFailure.At("policy", () => AuthorizationPolicy.Save(Path.Combine(stage, SetupPaths.PolicyFileName), users));
+        SetupFailure.At("protect", () => ProtectTree(stage));
+        SetupFailure.At("inventory", () => InstalledFiles.Write(stage));
+        SetupFailure.At("inventory", () => InstalledFiles.Validate(stage));
+        SetupFailure.At("verify", () => host.VerifyPublisher(Path.Combine(stage, SetupPaths.ServiceExecutableName)));
+        return users;
+    }
+
+    private static void CopySetupHelper(NetworkSetupPackage package, string stage)
+    {
+        package.HelperStream.Position = 0;
+        using var output = ProtectedInstallation.CreateFile(Path.Combine(stage, SetupPaths.SetupExecutableName),
+            FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        SetupFailure.At("helper", () => package.HelperStream.CopyTo(output));
+    }
+
+    private static void ProvisionLogs(SetupHost host, string sid)
+    {
+        try
+        {
+            host.ProvisionLogs(sid);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            // Logging must not block service installation; the app retains its per-user fallback.
+            Trace.TraceWarning("Logging.SharedProvisionFailed: {0}", exception);
+        }
+    }
+
     private static SetupTransaction PrepareRemoval(NativeService.ServiceState state, IDisposable? lease, SetupHost host)
     {
         var pending = PendingSwapPath(host.InstallDirectory);
         var root = FindRemovalRoot(host.InstallDirectory, pending, state.Exists);
-        var hasExtraBackup = root == host.InstallDirectory && Directory.Exists(pending);
-        if (root is not null) InstalledFiles.Validate(root, true, out _);
-        if (hasExtraBackup) InstalledFiles.Validate(pending, true, out _);
+        var hasExtraBackup = ValidateRemovalFiles(host.InstallDirectory, pending, root);
         _ = host.CaptureRegistration();
 
         // No mutation until the requesting client acknowledges the all-users removal.
@@ -225,14 +269,33 @@ internal static class SetupService
         {
             host.StopAndDeleteOwned(CancellationToken.None);
             if (hasExtraBackup) QuarantinePendingSwap(host.InstallDirectory);
-            if (root is not null)
-            {
-                InstalledFiles.Validate(root, true, out _);
-                RetireInstallation(root, StagingPath("removed", host.InstallDirectory),
-                    DeleteInstallation, () => host.RestoreRegistration(null));
-            }
-            else host.RestoreRegistration(null);
+            RetireRemovedFiles(root, host);
         }, lease);
+    }
+
+    private static bool ValidateRemovalFiles(string directory, string pending, string? root)
+    {
+        var hasExtraBackup = root == directory && Directory.Exists(pending);
+        ValidateRemovalRoot(root);
+        if (hasExtraBackup) InstalledFiles.Validate(pending, true, out _);
+        return hasExtraBackup;
+    }
+
+    private static void ValidateRemovalRoot(string? root)
+    {
+        if (root is not null) InstalledFiles.Validate(root, true, out _);
+    }
+
+    private static void RetireRemovedFiles(string? root, SetupHost host)
+    {
+        if (root is null)
+        {
+            host.RestoreRegistration(null);
+            return;
+        }
+        InstalledFiles.Validate(root, true, out _);
+        RetireInstallation(root, StagingPath("removed", host.InstallDirectory),
+            DeleteInstallation, () => host.RestoreRegistration(null));
     }
 
     internal static string? FindRemovalRoot(string installDirectory, string pending, bool serviceExists)
@@ -291,10 +354,6 @@ internal static class SetupService
         if (!preserve) CleanupRetired(retired, cleanup ?? DeleteTree);
     }
 
-#if SENSOR_SETUP
-    internal static bool RequiresSensorPrerequisite(string operation) => operation == "install";
-#endif
-
     internal static void ValidateUpgrade(string? installed, string requested)
     {
         if (!Version.TryParse(installed, out var previous) || !Version.TryParse(requested, out var next))
@@ -341,39 +400,50 @@ internal static class SetupService
         pending.Push(new DirectoryInfo(root));
         var count = 0;
         while (pending.TryPop(out var directory))
-            foreach (var item in directory.EnumerateFileSystemInfos())
+            ProtectChildren(directory, pending, ref count);
+    }
+
+    private static void ProtectChildren(DirectoryInfo parent, Stack<DirectoryInfo> pending, ref int count)
+    {
+        foreach (var item in parent.EnumerateFileSystemInfos())
+        {
+            ValidateStagingEntry(item, ++count);
+            if (item is DirectoryInfo child)
             {
-                if (++count > 4096 || (item.Attributes & FileAttributes.ReparsePoint) != 0)
-                    throw new InvalidDataException("Invalid staging tree.");
-                if (item is DirectoryInfo child)
-                {
-                    child.SetAccessControl(ProtectedInstallation.Security());
-                    pending.Push(child);
-                }
-                else
-                {
-                    var security = new FileSecurity();
-                    security.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
-                    security.SetAccessRuleProtection(true, false);
-                    foreach (var (sid, rights) in new[]
-                             {
-                                 (WellKnownSidType.LocalSystemSid, FileSystemRights.FullControl),
-                                 (WellKnownSidType.BuiltinAdministratorsSid, FileSystemRights.FullControl),
-                                 (WellKnownSidType.BuiltinUsersSid, FileSystemRights.ReadAndExecute)
-                             })
-                        security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null), rights,
-                            AccessControlType.Allow));
-                    ((FileInfo)item).SetAccessControl(security);
-                }
+                child.SetAccessControl(ProtectedInstallation.Security());
+                pending.Push(child);
             }
+            else ProtectFile((FileInfo)item);
+        }
+    }
+
+    private static void ValidateStagingEntry(FileSystemInfo item, int count)
+    {
+        if (count > 4096 || (item.Attributes & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("Invalid staging tree.");
+    }
+
+    private static void ProtectFile(FileInfo file)
+    {
+        var security = new FileSecurity();
+        security.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
+        security.SetAccessRuleProtection(true, false);
+        foreach (var (sid, rights) in new[]
+                 {
+                     (WellKnownSidType.LocalSystemSid, FileSystemRights.FullControl),
+                     (WellKnownSidType.BuiltinAdministratorsSid, FileSystemRights.FullControl),
+                     (WellKnownSidType.BuiltinUsersSid, FileSystemRights.ReadAndExecute)
+                 })
+            security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null), rights,
+                AccessControlType.Allow));
+        file.SetAccessControl(security);
     }
 
     private static void DeleteTree(string path)
     {
         if (!Directory.Exists(path)) return;
         foreach (var item in ProtectedInstallation.Tree(path).OrderByDescending(item => item.FullName.Length))
-            if (item is DirectoryInfo directory) directory.Delete();
-            else ((FileInfo)item).Delete();
+            DeleteEntry(item);
     }
 
     internal static void RetireInstallation(string root, string retired, Action<string> cleanup, Action? afterMove = null)
@@ -422,17 +492,29 @@ internal static class SetupService
         foreach (var item in tree.OrderByDescending(item => item.FullName.Length))
             try
             {
-                if (item is DirectoryInfo directory) directory.Delete();
-                else ((FileInfo)item).Delete();
+                DeleteEntry(item);
             }
-            catch (IOException) when (string.Equals(Environment.ProcessPath, SetupPaths.InstalledSetupExecutable,
-                                          StringComparison.OrdinalIgnoreCase) &&
-                                      (item is DirectoryInfo || string.Equals(item.FullName,
-                                          Path.Combine(root, SetupPaths.SetupExecutableName), StringComparison.OrdinalIgnoreCase)))
+            catch (IOException) when (CanDeferDeletion(root, item))
             {
-                if (!MoveFileEx(item.FullName, null, 4)) throw new Win32Exception(Marshal.GetLastWin32Error());
-                RestartRequired = true;
+                DeferDeletion(item);
             }
+    }
+
+    private static void DeleteEntry(FileSystemInfo item)
+    {
+        if (item is DirectoryInfo directory) directory.Delete();
+        else ((FileInfo)item).Delete();
+    }
+
+    private static bool CanDeferDeletion(string root, FileSystemInfo item) =>
+        string.Equals(Environment.ProcessPath, SetupPaths.InstalledSetupExecutable, StringComparison.OrdinalIgnoreCase) &&
+        (item is DirectoryInfo || string.Equals(item.FullName,
+            Path.Combine(root, SetupPaths.SetupExecutableName), StringComparison.OrdinalIgnoreCase));
+
+    private static void DeferDeletion(FileSystemInfo item)
+    {
+        if (!MoveFileEx(item.FullName, null, 4)) throw new Win32Exception(Marshal.GetLastWin32Error());
+        RestartRequired = true;
     }
 
     [DllImport("kernel32.dll", EntryPoint = "MoveFileExW", CharSet = CharSet.Unicode, SetLastError = true)]

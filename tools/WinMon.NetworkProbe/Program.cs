@@ -11,15 +11,7 @@ internal static class Program
 
     internal static async Task<int> Main(string[] args)
     {
-        if (args is ["--worker"])
-        {
-            try { return await SocketWorkload.RunAsync(); }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Socket workload failed: {ex.GetType().Name}: {ex.Message}");
-                return 1;
-            }
-        }
+        if (args is ["--worker"]) return await RunWorkerAsync();
         if (args is not ["--output", var output])
         {
             Console.Error.WriteLine("Usage: WinMon.NetworkProbe --output <new-report.json>");
@@ -32,6 +24,21 @@ internal static class Program
             Console.Error.WriteLine("Refusing to replace an existing report.");
             return 2;
         }
+        return await RunCaptureAsync(output);
+    }
+
+    private static async Task<int> RunWorkerAsync()
+    {
+        try { return await SocketWorkload.RunAsync(); }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Socket workload failed: {ex.GetType().Name}: {ex.Message}");
+            return 1;
+        }
+    }
+
+    private static async Task<int> RunCaptureAsync(string output)
+    {
         using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         ConsoleCancelEventHandler cancel = (_, e) => { e.Cancel = true; lifetime.Cancel(); };
         Console.CancelKeyPress += cancel;
@@ -60,22 +67,9 @@ internal static class Program
                     phases.Add(await IdleAsync("idle-with-trace", lifetime.Token));
                     foreach (var scenario in SocketWorkload.Scenarios)
                     {
-                        var before = capture.Snapshot();
-                        var performance = PerformanceMark.Now();
-                        await worker.StandardInput.WriteLineAsync(scenario);
-                        var resultLine = await worker.StandardOutput.ReadLineAsync(lifetime.Token)
-                            ?? throw new IOException("Socket workload closed unexpectedly.");
-                        var workload = JsonSerializer.Deserialize<WorkloadResult>(resultLine)
-                            ?? throw new IOException("Socket workload returned no result.");
-                        var tcp = scenario.StartsWith("tcp", StringComparison.Ordinal);
-                        var ipv6 = scenario.Contains('6');
-                        var after = await capture.DrainBytesAsync(before, tcp, ipv6, workload.PayloadSent,
-                            workload.PayloadReceived, lifetime.Token);
-                        var sent = NetworkCapture.Count(after, tcp, ipv6, true) - NetworkCapture.Count(before, tcp, ipv6, true);
-                        var received = NetworkCapture.Count(after, tcp, ipv6, false) - NetworkCapture.Count(before, tcp, ipv6, false);
-                        phases.Add(new PhaseResult(scenario, workload, sent, received,
-                            after.EventsLost - before.EventsLost, performance.Finish()));
-                        Console.WriteLine($"{scenario}: sent {sent}, received {received}, payload {workload.PayloadSent}");
+                        var phase = await RunPhaseAsync(worker, capture, scenario, lifetime.Token);
+                        phases.Add(phase);
+                        Console.WriteLine($"{scenario}: sent {phase.ObservedSent}, received {phase.ObservedReceived}, payload {phase.Workload!.PayloadSent}");
                     }
                     await worker.StandardInput.WriteLineAsync("stop");
                     await worker.WaitForExitAsync(lifetime.Token);
@@ -84,20 +78,11 @@ internal static class Program
                     final = capture.Snapshot();
                 }
                 stopped = !TraceSessionExists(sessionName);
-                var traffic = phases.Where(p => p.Workload is { Skipped: null }).ToArray();
-                exitCode = stopped && final.EventsLost == 0 && final.PayloadPidMismatches == 0 &&
-                    final.UnattributedWorkerEvents == 0 && final.UnsupportedWorkerEvents == 0 && final.PayloadKindsChecked == 8 &&
-                    traffic.Length == SocketWorkload.Scenarios.Length &&
-                    traffic.All(p => p.ObservedSent == p.Workload!.PayloadSent &&
-                                     p.ObservedReceived == p.Workload.PayloadReceived) ? 0 : 1;
+                exitCode = CapturePassed(stopped, final, phases) ? 0 : 1;
             }
             finally
             {
-                if (!worker.HasExited)
-                {
-                    worker.Kill(entireProcessTree: true);
-                    await worker.WaitForExitAsync();
-                }
+                await StopWorkerAsync(worker);
             }
         }
         catch (Exception ex)
@@ -111,6 +96,49 @@ internal static class Program
             Console.CancelKeyPress -= cancel;
         }
 
+        await WriteReportAsync(output, elevated, sessionName, stopped, error, phases, final, exitCode == 0);
+        return exitCode;
+    }
+
+    private static async Task<PhaseResult> RunPhaseAsync(Process worker, NetworkCapture capture,
+        string scenario, CancellationToken token)
+    {
+        var before = capture.Snapshot();
+        var performance = PerformanceMark.Now();
+        await worker.StandardInput.WriteLineAsync(scenario);
+        var resultLine = await worker.StandardOutput.ReadLineAsync(token)
+            ?? throw new IOException("Socket workload closed unexpectedly.");
+        var workload = JsonSerializer.Deserialize<WorkloadResult>(resultLine)
+            ?? throw new IOException("Socket workload returned no result.");
+        var tcp = scenario.StartsWith("tcp", StringComparison.Ordinal);
+        var ipv6 = scenario.Contains('6');
+        var after = await capture.DrainBytesAsync(before, tcp, ipv6, workload.PayloadSent, workload.PayloadReceived, token);
+        var sent = NetworkCapture.Count(after, tcp, ipv6, true) - NetworkCapture.Count(before, tcp, ipv6, true);
+        var received = NetworkCapture.Count(after, tcp, ipv6, false) - NetworkCapture.Count(before, tcp, ipv6, false);
+        return new PhaseResult(scenario, workload, sent, received,
+            after.EventsLost - before.EventsLost, performance.Finish());
+    }
+
+    internal static bool CapturePassed(bool stopped, CaptureSnapshot final, IReadOnlyList<PhaseResult> phases)
+    {
+        var traffic = phases.Where(p => p.Workload is { Skipped: null }).ToArray();
+        return stopped && final.EventsLost == 0 && final.PayloadPidMismatches == 0 &&
+               final.UnattributedWorkerEvents == 0 && final.UnsupportedWorkerEvents == 0 && final.PayloadKindsChecked == 8 &&
+               traffic.Length == SocketWorkload.Scenarios.Length &&
+               traffic.All(p => p.ObservedSent == p.Workload!.PayloadSent &&
+                                p.ObservedReceived == p.Workload.PayloadReceived);
+    }
+
+    private static async Task StopWorkerAsync(Process worker)
+    {
+        if (worker.HasExited) return;
+        worker.Kill(entireProcessTree: true);
+        await worker.WaitForExitAsync();
+    }
+
+    private static async Task WriteReportAsync(string output, bool elevated, string? sessionName, bool stopped,
+        string? error, List<PhaseResult> phases, CaptureSnapshot? final, bool passed)
+    {
         var report = new
         {
             SchemaVersion = 1,
@@ -125,7 +153,7 @@ internal static class Program
             Error = error,
             Phases = phases,
             Final = final,
-            CapturePassed = exitCode == 0,
+            CapturePassed = passed,
             Limitations = new[]
             {
                 "Controlled loopback workload only; no external link, VPN, retransmission or saturation proof.",
@@ -139,7 +167,6 @@ internal static class Program
         await using (var stream = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
             await JsonSerializer.SerializeAsync(stream, report, JsonOptions);
         Console.WriteLine($"Report: {output}");
-        return exitCode;
     }
 
     private static bool IsElevated()

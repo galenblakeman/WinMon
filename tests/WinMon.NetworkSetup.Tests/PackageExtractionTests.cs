@@ -6,13 +6,15 @@ namespace WinMon.NetworkSetup.Tests;
 [TestFixture]
 public sealed class PackageExtractionTests
 {
+    private const string Service = SetupPaths.ServiceExecutableName;
+
     [TestCase("allowed-users.json")]
-    [TestCase("WinMon.NetworkSetup.exe")]
+    [TestCase(SetupPaths.SetupExecutableName)]
     [TestCase("installed-files.json")]
     [Category("Integration")]
     public void ExtractServiceArchive_RejectsProvisionedState(string name)
     {
-        using var archive = Archive(("WinMon.NetworkService.exe", "service"), (name, "injected"));
+        using var archive = Archive((Service, "service"), (name, "injected"));
         var root = Path.Combine(Path.GetTempPath(), $"WinMon-network-setup-{Guid.NewGuid():N}");
         try
         {
@@ -40,7 +42,7 @@ public sealed class PackageExtractionTests
     [Category("Integration")]
     public void ExtractServiceArchive_RejectsCaseCollisionsBeforeWritingSecondFile()
     {
-        using var archive = Archive(("WinMon.NetworkService.exe", "a"), ("winmon.networkservice.exe", "b"));
+        using var archive = Archive((Service, "a"), (Service.ToLowerInvariant(), "b"));
         var root = Path.Combine(Path.GetTempPath(), $"WinMon-network-setup-{Guid.NewGuid():N}");
         try
         {
@@ -56,7 +58,7 @@ public sealed class PackageExtractionTests
     [Category("Integration")]
     public void ExtractServiceArchive_ExtractsBoundedRelativeTree()
     {
-        using var archive = Archive(("WinMon.NetworkService.exe", "service"), ("runtime/dep.dll", "dependency"));
+        using var archive = Archive((Service, "service"), ("runtime/dep.dll", "dependency"));
         var root = Path.Combine(Path.GetTempPath(), $"WinMon-network-setup-{Guid.NewGuid():N}");
         try
         {
@@ -73,7 +75,7 @@ public sealed class PackageExtractionTests
     [Category("Integration")]
     public void ExtractServiceArchive_UsesCreationFactoriesForEveryStageChild()
     {
-        using var archive = Archive(("WinMon.NetworkService.exe", "service"), ("runtime/dep.dll", "dependency"));
+        using var archive = Archive((Service, "service"), ("runtime/dep.dll", "dependency"));
         var root = Path.Combine(Path.GetTempPath(), $"WinMon-network-setup-{Guid.NewGuid():N}");
         var directories = new List<string>();
         var files = new List<string>();
@@ -94,7 +96,7 @@ public sealed class PackageExtractionTests
             Assert.That(directories, Does.Contain(Path.Combine(root, "runtime")));
             Assert.That(files,
                 Is.EquivalentTo(new[]
-                    { Path.Combine(root, "WinMon.NetworkService.exe"), Path.Combine(root, "runtime", "dep.dll") }));
+                    { Path.Combine(root, Service), Path.Combine(root, "runtime", "dep.dll") }));
         }
         finally
         {

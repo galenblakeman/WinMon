@@ -8,6 +8,28 @@ namespace WinMon.NetworkSetup.Tests;
 [TestFixture]
 public sealed class InstallationRecoveryTests
 {
+    [TestCase(0), TestCase(65_537)]
+    public void InventoryReaderRejectsOutOfRangeSize(int length)
+    {
+        using var stream = new MemoryStream(new byte[length]);
+        Assert.That(Assert.Throws<InvalidDataException>(() => InstalledFiles.ReadList(stream))!.Message,
+            Is.EqualTo("Invalid installed file list."));
+        Assert.That(stream.Position, Is.Zero);
+    }
+
+    [Test]
+    public void InventoryReaderRejectsNullAndPreservesTheDeclaredInventory()
+    {
+        using var emptyManifest = new MemoryStream("null"u8.ToArray());
+        Assert.That(Assert.Throws<InvalidDataException>(() => InstalledFiles.ReadList(emptyManifest))!.Message,
+            Is.EqualTo("Missing installed file list."));
+        using var stream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(Manifest,
+            InstallationJsonContext.Default.InstalledFileList));
+        var actual = InstalledFiles.ReadList(stream);
+        Assert.That(actual.Owner, Is.EqualTo(Manifest.Owner));
+        Assert.That(actual.Files, Is.EqualTo(Manifest.Files));
+    }
+
     [Test, Category("Integration"), Category("Elevated")]
     [Explicit("Requires elevation to assign protected owners and permissions.")]
     public void ProtectedInventory_RoundTripsNestedFilesAndRejectsMissingPayload()
@@ -39,7 +61,7 @@ public sealed class InstallationRecoveryTests
         }
     }
 
-    private static InstalledFileList Manifest => new("WinMonNetworkMonitor.v1",
+    private static InstalledFileList Manifest => new(SetupPaths.ServiceName + ".v1",
         [SetupPaths.ServiceExecutableName, SetupPaths.SetupExecutableName, SetupPaths.PolicyFileName, @"runtime\native.dll"]);
 
     [Test]

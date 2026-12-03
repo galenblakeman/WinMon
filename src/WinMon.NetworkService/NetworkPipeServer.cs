@@ -135,12 +135,7 @@ internal sealed class NetworkPipeServer(
                 started = Stopwatch.GetTimestamp();
                 var request = await NetworkServiceProtocol.ReadAsync<NetworkServiceRequest>(pipe, timeout.Token,
                     NetworkServiceProtocol.MaximumRequestBytes).ConfigureAwait(false);
-                operation = request.Operation switch
-                {
-                    "status" => PipeOperation.Status, "subscribe" or "subscribe-all" => PipeOperation.Subscribe,
-                    "snapshot" => PipeOperation.Snapshot, "unsubscribe" => PipeOperation.Unsubscribe,
-                    _ => PipeOperation.Unknown
-                };
+                operation = ClassifyOperation(request.Operation);
                 var receivedAt = Stopwatch.GetTimestamp();
                 if (Stopwatch.GetElapsedTime(requestWindow, receivedAt).TotalSeconds >= 1)
                 {
@@ -223,6 +218,15 @@ internal sealed class NetworkPipeServer(
             if (lease is not null) await lease.DisposeAsync().ConfigureAwait(false);
         }
     }
+
+    private static PipeOperation ClassifyOperation(string operation) => operation switch
+    {
+        "status" => PipeOperation.Status,
+        "subscribe" or "subscribe-all" => PipeOperation.Subscribe,
+        "snapshot" => PipeOperation.Snapshot,
+        "unsubscribe" => PipeOperation.Unsubscribe,
+        _ => PipeOperation.Unknown
+    };
 
     private static void RequireAdministrator(NamedPipeServerStream pipe, string sid)
     {

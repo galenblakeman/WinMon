@@ -33,14 +33,18 @@ internal static class InstalledFiles
         var tree = ProtectedInstallation.Tree(root);
         var path = Path.Combine(root, FileName);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (stream.Length is <= 0 or > 64 * 1024) throw new InvalidDataException("Invalid installed file list.");
-        var manifest = JsonSerializer.Deserialize(stream, InstallationJsonContext.Default.InstalledFileList)
-                       ?? throw new InvalidDataException("Missing installed file list.");
-        complete = ValidateContents(manifest,
+        complete = ValidateContents(ReadList(stream),
             tree.OfType<FileInfo>().Select(file => Path.GetRelativePath(root, file.FullName)),
             tree.OfType<DirectoryInfo>().Select(directory => Path.GetRelativePath(root, directory.FullName)),
             allowMissing);
         return tree;
+    }
+
+    internal static InstalledFileList ReadList(Stream stream)
+    {
+        if (stream.Length is <= 0 or > 64 * 1024) throw new InvalidDataException("Invalid installed file list.");
+        return JsonSerializer.Deserialize(stream, InstallationJsonContext.Default.InstalledFileList)
+               ?? throw new InvalidDataException("Missing installed file list.");
     }
 
     internal static bool ValidateContents(InstalledFileList manifest, IEnumerable<string> files,
