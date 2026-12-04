@@ -2734,4 +2734,21 @@ Restoring throttling also failed: {1}</value></data>
   <data name="CliIncidentWatch" xml:space="preserve"><value>Watch for recurring threshold incidents without an interactive terminal.</value></data>
   <data name="CliIncidentKeep" xml:space="preserve"><value>Maximum incident bundles to keep in this folder.</value></data>
   <data name="CliIncidentThreshold" xml:space="preserve"><value>Threshold in the selected metric’s units.</value></data>
+  <data name="StartupApps" xml:space="preserve"><value>Startup apps</value></data>
+  <data name="StartupAppsHelp" xml:space="preserve"><value>Show registered startup commands and the latest Windows-reported boot duration.</value></data>
+  <data name="StartupSearch" xml:space="preserve"><value>Search startup apps by name or command</value></data>
+  <data name="StartupRefresh" xml:space="preserve"><value>Refresh startup apps</value></data>
+  <data name="StartupBootFormat" xml:space="preserve"><value>Last boot: {0:N1} s · {1:g}</value></data>
+  <data name="StartupBootUnavailable" xml:space="preserve"><value>Boot duration unavailable from Windows.</value></data>
+  <data name="StartupSignInUnavailable" xml:space="preserve"><value>Sign-in load was not recorded for this boot. Per-app seconds added to boot cannot be determined from registration alone.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Shows Run entries and Startup folders. Packaged startup tasks, scheduled tasks and Windows-disabled entries are not included.</value></data>
+  <data name="StartupRegistered" xml:space="preserve"><value>Registered</value></data>
+  <data name="StartupSource" xml:space="preserve"><value>Starts from</value></data>
+  <data name="StartupNoEntries" xml:space="preserve"><value>No matching startup entries.</value></data>
+  <data name="StartupCommandFormat" xml:space="preserve"><value>Command: {0} · Location: {1}</value></data>
+  <data name="StartupRegistryUser" xml:space="preserve"><value>Current user Run key</value></data>
+  <data name="StartupRegistryMachine" xml:space="preserve"><value>All users Run key</value></data>
+  <data name="StartupFolderUser" xml:space="preserve"><value>Current user Startup folder</value></data>
+  <data name="StartupFolderMachine" xml:space="preserve"><value>All users Startup folder</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>Some startup locations could not be read. The list is partial; packaged tasks, scheduled tasks and Windows-disabled entries are also not included.</value></data>
 </root>

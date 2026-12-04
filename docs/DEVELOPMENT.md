@@ -355,7 +355,7 @@ The [structure note](design/STRUCTURE.md) records the original WPF separation; t
 | Windows sampling, SCM enumeration, WMI, hardware probes and native process actions | `src/MonCore.Windows/Monitoring/` (`net10.0-windows`); `WindowsFrameSource` implements `IFrameSource` |
 | Localized reports, hardware presentation and process-action messages | `src/WinMon/Monitoring/` |
 | Window shell: title bar, readouts, chart, compact strip, tray, captures, updates | `MainWindow*.cs` |
-| Process, Services and Usage tabs | `Controls/ProcessesView.xaml`, `Controls/ServicesView.xaml`, `Controls/UsageView.xaml` |
+| Process, Services, Usage and Startup apps tabs | `Controls/ProcessesView.xaml`, `Controls/ServicesView.xaml`, `Controls/UsageView.xaml`, `Controls/StartupAppsView.xaml` |
 | Settings, persisted preferences, palettes, languages, startup registration | `Preferences/` |
 | In-app updater | `Updates/`; see [Updating](UPDATING.md) |
 | Global shortcut and single-instance activation | `Shortcuts/` |

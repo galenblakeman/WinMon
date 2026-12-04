@@ -79,6 +79,7 @@ public sealed class WindowKeyboardCharacterizationTests
             "Services" => _window.ServicesTab,
             "Usage" => _window.UsageTab,
             "Connections" => _window.ConnectionsTab,
+            "Startup" => _window.StartupAppsTab,
             _ => _window.ProcessesTab
         };
         control.IsChecked = true;
@@ -173,8 +174,9 @@ public sealed class WindowKeyboardCharacterizationTests
         Assert.That(_window.CompactMode, Is.EqualTo(compact));
     }
 
-    [TestCase(ModifierKeys.Control, "Usage", "Processes")]
-    [TestCase(ModifierKeys.Control | ModifierKeys.Shift, "Processes", "Usage")]
+    [TestCase(ModifierKeys.Control, "Usage", "Startup")]
+    [TestCase(ModifierKeys.Control, "Startup", "Processes")]
+    [TestCase(ModifierKeys.Control | ModifierKeys.Shift, "Processes", "Startup")]
     [TestCase(ModifierKeys.Control, "Services", "Connections")]
     [Property(SetupMode, RoutingOnly)]
     public void ControlTabCyclesActivityInVisualOrder(ModifierKeys modifiers, string from, string to)

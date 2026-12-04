@@ -2709,4 +2709,21 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="CliIncidentWatch" xml:space="preserve"><value>Überwacht wiederkehrende Schwellenwertvorfälle ohne interaktives Terminal.</value></data>
   <data name="CliIncidentKeep" xml:space="preserve"><value>Maximale Anzahl der Vorfalldateien, die in diesem Ordner behalten werden.</value></data>
   <data name="CliIncidentThreshold" xml:space="preserve"><value>Schwellenwert in der Einheit der ausgewählten Metrik.</value></data>
+  <data name="StartupApps" xml:space="preserve"><value>Autostart-Apps</value></data>
+  <data name="StartupAppsHelp" xml:space="preserve"><value>Registrierte Autostartbefehle und die letzte von Windows gemeldete Startdauer anzeigen.</value></data>
+  <data name="StartupSearch" xml:space="preserve"><value>Autostart-Apps nach Name oder Befehl suchen</value></data>
+  <data name="StartupRefresh" xml:space="preserve"><value>Autostart-Apps aktualisieren</value></data>
+  <data name="StartupBootFormat" xml:space="preserve"><value>Letzter Start: {0:N1} s · {1:g}</value></data>
+  <data name="StartupBootUnavailable" xml:space="preserve"><value>Startdauer von Windows nicht verfügbar.</value></data>
+  <data name="StartupSignInUnavailable" xml:space="preserve"><value>Die Anmeldelast wurde für diesen Start nicht erfasst. Zusätzliche Startsekunden pro App lassen sich aus der Registrierung allein nicht bestimmen.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Zeigt Run-Einträge und Autostartordner. Paketierte Autostartaufgaben, geplante Aufgaben und von Windows deaktivierte Einträge fehlen.</value></data>
+  <data name="StartupRegistered" xml:space="preserve"><value>Registriert</value></data>
+  <data name="StartupSource" xml:space="preserve"><value>Startet über</value></data>
+  <data name="StartupNoEntries" xml:space="preserve"><value>Keine passenden Autostarteinträge.</value></data>
+  <data name="StartupCommandFormat" xml:space="preserve"><value>Befehl: {0} · Ort: {1}</value></data>
+  <data name="StartupRegistryUser" xml:space="preserve"><value>Run-Schlüssel des aktuellen Benutzers</value></data>
+  <data name="StartupRegistryMachine" xml:space="preserve"><value>Run-Schlüssel aller Benutzer</value></data>
+  <data name="StartupFolderUser" xml:space="preserve"><value>Autostartordner des aktuellen Benutzers</value></data>
+  <data name="StartupFolderMachine" xml:space="preserve"><value>Autostartordner aller Benutzer</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>Einige Autostartorte konnten nicht gelesen werden. Die Liste ist unvollständig; paketierte Aufgaben, geplante Aufgaben und in Windows deaktivierte Einträge fehlen ebenfalls.</value></data>
 </root>

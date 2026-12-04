@@ -14,6 +14,48 @@ namespace MonCore.Windows.Monitoring;
 /// <summary>Reads a small, curated set of Windows events for a frozen history range.</summary>
 public sealed class WindowsHistoryEventReader
 {
+    /// <summary>Latest Windows Diagnostics-Performance boot record, when the channel is available.</summary>
+    public (DateTimeOffset Timestamp, TimeSpan Duration)? ReadLatestBoot(CancellationToken cancellationToken)
+    {
+        const string queryText = "<QueryList><Query Id=\"0\" Path=\"Microsoft-Windows-Diagnostics-Performance/Operational\">" +
+                                 "<Select Path=\"Microsoft-Windows-Diagnostics-Performance/Operational\">" +
+                                 "*[System[Provider[@Name='Microsoft-Windows-Diagnostics-Performance'] and (EventID=100)]]" +
+                                 "</Select></Query></QueryList>";
+        using var query = EvtQuery(IntPtr.Zero, null, queryText, EvtQueryChannelPath | EvtQueryReverseDirection);
+        if (query.IsInvalid) return null;
+        var raw = new nint[1];
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!EvtNext(query, 1, raw, 50, 0, out var returned) || returned != 1 || raw[0] == 0)
+        {
+            if (raw[0] != 0) EvtClose(raw[0]);
+            return null;
+        }
+        using var item = new SafeEvtHandle(raw[0]);
+        cancellationToken.ThrowIfCancellationRequested();
+        var xml = RenderXml(item);
+        return xml is not null && TryParseBootXml(xml, out var boot) ? boot : null;
+    }
+
+    internal static bool TryParseBootXml(string xml, out (DateTimeOffset Timestamp, TimeSpan Duration) boot)
+    {
+        boot = default;
+        using var reader = XmlReader.Create(new StringReader(xml), new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = XmlBytes / sizeof(char)
+        });
+        var document = XDocument.Load(reader, LoadOptions.None);
+        var system = document.Root?.Elements().FirstOrDefault(element => element.Name.LocalName == "System");
+        if (system is null || !TryReadSystem(system, out var provider, out var id, out var timestamp) ||
+            provider != "Microsoft-Windows-Diagnostics-Performance" || id != 100) return false;
+        var value = document.Descendants().FirstOrDefault(element => element.Name.LocalName == "Data" &&
+            element.Attribute("Name")?.Value == "BootTime")?.Value;
+        if (!long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var milliseconds) ||
+            milliseconds is <= 0 or > 86_400_000) return false;
+        boot = (timestamp, TimeSpan.FromMilliseconds(milliseconds));
+        return true;
+    }
     internal const int MaximumEvents = 500;
     internal const int MaximumCrashEvents = 2_000;
     private const int XmlBytes = 128 * 1024, MessageCharacters = 64 * 1024;

@@ -15,6 +15,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(1)]
     [TestCase(2)]
     [TestCase(3)]
+    [TestCase(4)]
     [Category("Integration")]
     public void ActivityPanelDiagnosticPreservesTabsSplitCollapseFocusPersistenceAndOriginalWindowState(int originalTab)
     {
@@ -36,7 +37,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Is.EqualTo(
                 "Collapse, restore, resized split, all tabs, focus, Compact view and persisted restart checks passed."));
         var images = Directory.GetFiles(_directory, "*.png");
-        Assert.That(images, Has.Length.EqualTo(16));
+        Assert.That(images, Has.Length.EqualTo(18));
         Assert.That(Directory.GetFiles(_directory, "*.json"), Has.Length.EqualTo(3));
         foreach (var path in images)
         {
@@ -81,7 +82,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.Catch<OperationCanceledException>(() => FinishWindowCheck(fixture.Run(cancellation.Token)));
             Assert.That(signalled, Is.EqualTo(afterHeaders));
             fixture.AssertRestored(original, 3);
-            Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(afterHeaders ? 9 : 0));
+            Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(afterHeaders ? 11 : 0));
             Assert.That(File.Exists(Path.Combine(_directory, "activity-panel-passed.txt")), Is.False);
         }
         finally
@@ -125,7 +126,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(error!.Message,
             Is.EqualTo("Changing a chart selector did not expand the chart with its saved split."));
         fixture.AssertRestored(original, 0);
-        Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(13));
+        Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(15));
         Assert.That(File.Exists(Path.Combine(_directory, "activity-panel-passed.txt")), Is.False);
     }
 
@@ -197,7 +198,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(applied, Is.True);
             fixture.Window.ChartAreaRow.MaxHeight = maxHeight;
             fixture.AssertRestored(original, 0);
-            Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(10));
+            Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(12));
         }
         finally
         {
@@ -231,7 +232,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(error!.Message, Is.EqualTo("Chart collapse did not reclaim space or restore focus."));
             Assert.That(applied, Is.True);
             fixture.AssertRestored(original, 0);
-            Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(10));
+            Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(12));
         }
         finally
         {
@@ -246,7 +247,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal MainWindow Window => _fixture.Window;
 
         internal RadioButton[] Tabs =>
-            [Window.ProcessesTab, Window.ServicesTab, Window.UsageTab, Window.ConnectionsTab];
+            [Window.ProcessesTab, Window.ServicesTab, Window.UsageTab, Window.ConnectionsTab,
+                Window.StartupAppsTab];
 
         private readonly Window[] _windows;
 

@@ -805,6 +805,7 @@ public partial class MainWindow
                 ["Services"] = window => window.ServicesTab,
                 ["Usage"] = window => window.UsageTab,
                 ["Connections"] = window => window.ConnectionsTab,
+                ["Startup"] = window => window.StartupAppsTab,
                 ["Capture"] = window => window.ChartViewButton,
                 ["Export"] = window => window.ExportMenuItem,
                 ["History"] = window => window.FlightRecorderButton,

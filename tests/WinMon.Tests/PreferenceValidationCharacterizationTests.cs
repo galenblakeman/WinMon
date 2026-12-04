@@ -102,7 +102,7 @@ public sealed class PreferenceValidationCharacterizationTests
 
     public static IEnumerable<TestCaseData> IndexCases()
     {
-        foreach (var (field, maximum) in new[] { ("tab", 3), ("status", 2), ("usage", 4), ("connection", 5) })
+        foreach (var (field, maximum) in new[] { ("tab", 4), ("status", 2), ("usage", 4), ("connection", 5) })
         foreach (var (value, expected, boundary) in new[]
                  {
                      (-1, 0, "Before"), (0, 0, "Minimum"), (1, 1, "Interior"),

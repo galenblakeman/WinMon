@@ -869,6 +869,12 @@
                                             Content="{Binding [UsageTab], Source={x:Static resources:Strings.Text}}"
                                             GroupName="ActivityView"
                                             Style="{StaticResource ActivityTab}" />
+                                        <RadioButton
+                                            x:Name="StartupAppsTab"
+                                            ToolTip="{Binding [StartupAppsHelp], Source={x:Static resources:Strings.Text}}"
+                                            Content="{Binding [StartupApps], Source={x:Static resources:Strings.Text}}"
+                                            GroupName="ActivityView"
+                                            Style="{StaticResource ActivityTab}" />
                                     </StackPanel>
                                     <ComboBox
                                         x:Name="ActivityTopSelector"
@@ -940,6 +946,9 @@
                                                             <DataTrigger Binding="{Binding IsChecked, ElementName=UsageTab}" Value="True">
                                                                 <Setter Property="ToolTip" Value="{Binding [UsageSearch], Source={x:Static resources:Strings.Text}}" />
                                                             </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsChecked, ElementName=StartupAppsTab}" Value="True">
+                                                                <Setter Property="ToolTip" Value="{Binding [StartupSearch], Source={x:Static resources:Strings.Text}}" />
+                                                            </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </TextBox.Style>
@@ -993,6 +1002,7 @@
                                 <controls:ServicesView x:Name="ServiceView" Grid.Row="1" Visibility="Collapsed" />
                                 <controls:UsageView x:Name="UsageView" Grid.Row="1" Visibility="Collapsed" />
                                 <controls:ConnectionsView x:Name="ConnectionView" Grid.Row="1" Visibility="Collapsed" />
+                                <controls:StartupAppsView x:Name="StartupAppsView" Grid.Row="1" Visibility="Collapsed" />
                             </Grid>
                         </Grid>
                         <Border

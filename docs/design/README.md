@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Startup apps and boot duration](STARTUP-APPS.md) covers the read-only registration inventory, Windows boot record and measurement limits.
+
 - [Volume I/O incident traces](VOLUME-IO-INCIDENTS.md) covers physical disk attribution during automatic incidents.
 
 - [Network latency probes](NETWORK-LATENCY-PROBES.md) records scheduling, per-target outcomes and navigation in History.

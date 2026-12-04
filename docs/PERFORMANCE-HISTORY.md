@@ -1,5 +1,11 @@
 # WinMon performance history
 
+## Startup apps activity tab (December 4, 2026)
+
+Compared the Release `HEAD` snapshot (`ba9e9a3e`) with the current Startup-apps UI using `WinMon.Performance --live-only --without-logging` on the interactive desktop. Each fresh process ran 400 warm-up frames and seven batches of 60 synthetic live frames with native collection disabled. Eight before/after process pairs alternated order; raw JSON and the baseline source archive are in `artifacts/startup-apps-performance/`.
+
+The median of paired live-frame timing ratios was **0.99** (individual pair ratios 0.78–1.23). The first pair's 1.23 ratio did not repeat; two baseline runs were slower than their paired current runs, so machine-load variation is visible. Median allocation changed by at most 0.7 byte per frame in either direction. The pixel hash changed because the activity tab strip now contains Startup apps. These measurements show no consistent live-frame slowdown or allocation increase; they do not bound rare UI stalls or measure native registry/event-log reads when the new tab is opened.
+
 ## Network latency probe recording (December 3, 2026)
 
 A Release replay compared the previous and current minute-archive code with probes disabled. Two processes per build alternated over 36,000 one-second samples; two warm-up passes were excluded per process. Median recording times were 93.24 ms before and 90.40 ms after. Freezing 10,080 minutes took medians of 12.51 and 11.63 ms. Both timing ranges overlapped. Recording and freezing allocated 4,800 and 80,640 extra bytes respectively, corresponding to one additional reference per bucket in the replay. This comparison excludes native collection, enabled probes, serialization and WPF rendering. The harness and raw measurements are in `artifacts/network-probe-measurement/`.

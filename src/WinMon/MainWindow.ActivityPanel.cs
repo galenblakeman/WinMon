@@ -96,6 +96,7 @@ public partial class MainWindow
         if (ServicesTab.IsChecked == true) ServiceView.SearchText = query;
         else if (ConnectionsTab.IsChecked == true) ConnectionView.SearchText = query;
         else if (UsageTab.IsChecked == true) UsageView.SearchText = query;
+        else if (StartupAppsTab.IsChecked == true) StartupAppsView.SearchText = query;
     }
 
     private void FocusActivitySearch()
@@ -115,7 +116,7 @@ public partial class MainWindow
     private void CycleActivityTab(bool backward)
     {
         var keepSearchFocus = ActivitySearchBox.IsKeyboardFocusWithin;
-        RadioButton[] tabs = [ProcessesTab, ServicesTab, ConnectionsTab, UsageTab];
+        RadioButton[] tabs = [ProcessesTab, ServicesTab, ConnectionsTab, UsageTab, StartupAppsTab];
         var current = Array.FindIndex(tabs, tab => tab.IsChecked == true);
         var next = current < 0
             ? backward ? tabs.Length - 1 : 0

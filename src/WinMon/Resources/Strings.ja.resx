@@ -2697,4 +2697,21 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CliIncidentWatch" xml:space="preserve"><value>対話型ターミナルを使わず、しきい値で繰り返し発生するインシデントを監視します。</value></data>
   <data name="CliIncidentKeep" xml:space="preserve"><value>このフォルダーに保持するインシデント ファイルの最大数。</value></data>
   <data name="CliIncidentThreshold" xml:space="preserve"><value>選択した指標の単位で指定するしきい値。</value></data>
+  <data name="StartupApps" xml:space="preserve"><value>スタートアップ アプリ</value></data>
+  <data name="StartupAppsHelp" xml:space="preserve"><value>登録されたスタートアップ コマンドと Windows が報告した直近の起動時間を表示します。</value></data>
+  <data name="StartupSearch" xml:space="preserve"><value>名前またはコマンドで検索</value></data>
+  <data name="StartupRefresh" xml:space="preserve"><value>スタートアップ アプリを更新</value></data>
+  <data name="StartupBootFormat" xml:space="preserve"><value>前回の起動: {0:N1} 秒 · {1:g}</value></data>
+  <data name="StartupBootUnavailable" xml:space="preserve"><value>Windows の起動時間を取得できません。</value></data>
+  <data name="StartupSignInUnavailable" xml:space="preserve"><value>この起動時のサインイン負荷は記録されていません。登録情報だけではアプリごとの起動時間への影響は判断できません。</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Run エントリとスタートアップ フォルダーを表示します。パッケージ アプリのタスク、スケジュールされたタスク、Windows で無効化された項目は含みません。</value></data>
+  <data name="StartupRegistered" xml:space="preserve"><value>登録済み</value></data>
+  <data name="StartupSource" xml:space="preserve"><value>起動元</value></data>
+  <data name="StartupNoEntries" xml:space="preserve"><value>一致する項目がありません。</value></data>
+  <data name="StartupCommandFormat" xml:space="preserve"><value>コマンド: {0} · 場所: {1}</value></data>
+  <data name="StartupRegistryUser" xml:space="preserve"><value>現在のユーザーの Run キー</value></data>
+  <data name="StartupRegistryMachine" xml:space="preserve"><value>すべてのユーザーの Run キー</value></data>
+  <data name="StartupFolderUser" xml:space="preserve"><value>現在のユーザーのスタートアップ フォルダー</value></data>
+  <data name="StartupFolderMachine" xml:space="preserve"><value>すべてのユーザーのスタートアップ フォルダー</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>一部のスタートアップ場所を読み取れませんでした。一覧は一部のみです。パッケージ タスク、スケジュールされたタスク、Windows で無効化された項目も含みません。</value></data>
 </root>

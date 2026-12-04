@@ -2709,4 +2709,21 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="CliIncidentWatch" xml:space="preserve"><value>Supervisa incidentes recurrentes de umbral sin un terminal interactivo.</value></data>
   <data name="CliIncidentKeep" xml:space="preserve"><value>Número máximo de archivos de incidentes que se conservan en esta carpeta.</value></data>
   <data name="CliIncidentThreshold" xml:space="preserve"><value>Umbral en las unidades de la métrica seleccionada.</value></data>
+  <data name="StartupApps" xml:space="preserve"><value>Aplicaciones de inicio</value></data>
+  <data name="StartupAppsHelp" xml:space="preserve"><value>Muestra los comandos de inicio registrados y la última duración de arranque informada por Windows.</value></data>
+  <data name="StartupSearch" xml:space="preserve"><value>Buscar aplicaciones de inicio por nombre o comando</value></data>
+  <data name="StartupRefresh" xml:space="preserve"><value>Actualizar aplicaciones de inicio</value></data>
+  <data name="StartupBootFormat" xml:space="preserve"><value>Último arranque: {0:N1} s · {1:g}</value></data>
+  <data name="StartupBootUnavailable" xml:space="preserve"><value>Duración de arranque no disponible en Windows.</value></data>
+  <data name="StartupSignInUnavailable" xml:space="preserve"><value>No se registró la carga de inicio de sesión de este arranque. El registro por sí solo no permite determinar los segundos que añade cada aplicación.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Muestra entradas Run y carpetas de inicio. No incluye tareas de inicio empaquetadas, tareas programadas ni entradas deshabilitadas por Windows.</value></data>
+  <data name="StartupRegistered" xml:space="preserve"><value>Registrada</value></data>
+  <data name="StartupSource" xml:space="preserve"><value>Se inicia desde</value></data>
+  <data name="StartupNoEntries" xml:space="preserve"><value>No hay entradas de inicio coincidentes.</value></data>
+  <data name="StartupCommandFormat" xml:space="preserve"><value>Comando: {0} · Ubicación: {1}</value></data>
+  <data name="StartupRegistryUser" xml:space="preserve"><value>Clave Run del usuario actual</value></data>
+  <data name="StartupRegistryMachine" xml:space="preserve"><value>Clave Run de todos los usuarios</value></data>
+  <data name="StartupFolderUser" xml:space="preserve"><value>Carpeta de inicio del usuario actual</value></data>
+  <data name="StartupFolderMachine" xml:space="preserve"><value>Carpeta de inicio de todos los usuarios</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>No se pudieron leer algunas ubicaciones de inicio. La lista es parcial; tampoco incluye tareas empaquetadas, tareas programadas ni entradas deshabilitadas por Windows.</value></data>
 </root>

@@ -10,6 +10,7 @@ public sealed class ActivityTabTests
     [TestCase(1)]
     [TestCase(2)]
     [TestCase(3)]
+    [TestCase(4)]
     [Category("Integration")]
     public async Task SelectedTabRoundTripsWithCollapsedPanel(int selected)
     {
@@ -33,7 +34,7 @@ public sealed class ActivityTabTests
     }
 
     [TestCase(-1)]
-    [TestCase(4)]
+    [TestCase(5)]
     public void InvalidTabFallsBackToProcesses(int selected)
     {
         Assert.That(

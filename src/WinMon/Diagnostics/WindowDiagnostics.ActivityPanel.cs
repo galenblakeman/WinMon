@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using WinMon.Preferences;
+using WinMon.Monitoring;
 
 namespace WinMon.Diagnostics;
 
@@ -19,10 +20,12 @@ internal sealed partial class WindowDiagnostics
         var originalHeight = window.Height;
         var originalTab = window.ServicesTab.IsChecked == true ? window.ServicesTab :
             window.UsageTab.IsChecked == true ? window.UsageTab :
-            window.ConnectionsTab.IsChecked == true ? window.ConnectionsTab : window.ProcessesTab;
+            window.ConnectionsTab.IsChecked == true ? window.ConnectionsTab :
+            window.StartupAppsTab.IsChecked == true ? window.StartupAppsTab : window.ProcessesTab;
         try
         {
-            var tabs = new[] { window.ProcessesTab, window.ServicesTab, window.UsageTab, window.ConnectionsTab };
+            var tabs = new[] { window.ProcessesTab, window.ServicesTab, window.UsageTab, window.ConnectionsTab,
+                window.StartupAppsTab };
             var tabStore = new PreferenceStore(Path.Combine(output, "activity-tab-settings.json"));
             for (var selected = 0; selected < tabs.Length; selected++)
             {
@@ -40,7 +43,7 @@ internal sealed partial class WindowDiagnostics
                     var restoredTabs = new[]
                     {
                         tabRestored.ProcessesTab, tabRestored.ServicesTab,
-                        tabRestored.UsageTab, tabRestored.ConnectionsTab
+                        tabRestored.UsageTab, tabRestored.ConnectionsTab, tabRestored.StartupAppsTab
                     };
                     if (restoredTabs[selected].IsChecked != true || !tabRestored.Preferences.ActivityPanelCollapsed ||
                         tabRestored.ActivityBody.Visibility != Visibility.Collapsed)
@@ -57,6 +60,27 @@ internal sealed partial class WindowDiagnostics
                     tabRestored.CloseForFixture();
                 }
             }
+
+            window.StartupAppsTab.IsChecked = true;
+            window.SetActivityPanelCollapsed(false);
+            window.SetChartPanelCollapsed(true);
+            window.Width = 1000;
+            window.Height = 800;
+            window.StartupAppsView.Update(
+                [new StartupEntry("Example sync application", StartupSource.UserRun,
+                    @"C:\Program Files\Example\sync.exe", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run")],
+                true,
+                (new DateTimeOffset(2026, 12, 4, 12, 0, 0, TimeSpan.Zero), TimeSpan.FromSeconds(34.2)));
+            window.UpdateLayout();
+            await CaptureAsync(Path.Combine(output, "startup-apps-dark.png"), 1, cancellationToken);
+            window.Preferences = window.Preferences with { Theme = "Light" };
+            window.ApplyTheme();
+            window.Width = window.MinWidth;
+            window.UpdateLayout();
+            await CaptureAsync(Path.Combine(output, "startup-apps-light-minimum.png"), 1, cancellationToken);
+            window.Preferences = window.Preferences with { Theme = original.Theme };
+            window.ApplyTheme();
+            window.SetChartPanelCollapsed(false);
 
             window.Width = 1000;
             window.Height = 1000;

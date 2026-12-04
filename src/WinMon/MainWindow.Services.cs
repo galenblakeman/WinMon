@@ -28,7 +28,9 @@ public partial class MainWindow
         ServicesTab.Checked += (_, _) => SelectActivityView();
         UsageTab.Checked += (_, _) => SelectActivityView();
         ConnectionsTab.Checked += (_, _) => SelectActivityView();
-        foreach (var tab in new[] { ProcessesTab, ServicesTab, UsageTab, ConnectionsTab })
+        StartupAppsTab.Checked += (_, _) => SelectActivityView();
+        StartupAppsView.RefreshRequested += RefreshStartupApps;
+        foreach (var tab in new[] { ProcessesTab, ServicesTab, UsageTab, ConnectionsTab, StartupAppsTab })
             tab.Click += (_, _) => SetActivityPanelCollapsed(false);
         ServiceView.ProcessRequested += process =>
         {
@@ -51,13 +53,16 @@ public partial class MainWindow
         {
             SelectedActivityTab = ServicesTab.IsChecked == true ? 1 :
             UsageTab.IsChecked == true ? 2 :
-            ConnectionsTab.IsChecked == true ? 3 : 0
+            ConnectionsTab.IsChecked == true ? 3 :
+            StartupAppsTab.IsChecked == true ? 4 : 0
         };
         if (!_restoringActivityTab) SetActivityPanelCollapsed(false);
         Processes.Visibility = ProcessesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ServiceView.Visibility = ServicesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         UsageView.Visibility = UsageTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ConnectionView.Visibility = ConnectionsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        StartupAppsView.Visibility = StartupAppsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ActivityTopSelector.Visibility = StartupAppsTab.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
         Processes.SystemCounts.Visibility = ProcessesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ServiceView.ServiceCounts.Visibility =
             ServicesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -67,6 +72,7 @@ public partial class MainWindow
         UpdateActivityTopAvailability();
         ApplyActivitySearch();
         RefreshPresentation();
+        if (StartupAppsTab.IsChecked == true) RefreshStartupApps();
     }
 
     internal void RestoreActivityTab()
@@ -79,6 +85,7 @@ public partial class MainWindow
                 1 => ServicesTab,
                 2 => UsageTab,
                 3 => ConnectionsTab,
+                4 => StartupAppsTab,
                 _ => ProcessesTab
             };
             tab.IsChecked = true;

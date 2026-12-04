@@ -191,7 +191,7 @@ public sealed class PreferenceStore
             Height = ClampFinite(preferences.Height, 840, 160, 1500),
             ActivityPanelRatio = ClampFinite(preferences.ActivityPanelRatio, 1.25, 0.05, 20),
             HistoryEventsRatio = ClampFinite(preferences.HistoryEventsRatio, 0.5, 0.1, 2),
-            SelectedActivityTab = NormalizeColumn(preferences.SelectedActivityTab, 3),
+            SelectedActivityTab = NormalizeColumn(preferences.SelectedActivityTab, 4),
             Left = ValidateCoordinate(preferences.Left),
             Top = ValidateCoordinate(preferences.Top),
             Theme = NormalizeTheme(preferences.Theme),
