@@ -2596,6 +2596,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="PerformanceTestsMenu" xml:space="preserve"><value>パフォーマンステスト…</value></data>
   <data name="PerformanceTestsStress" xml:space="preserve"><value>CPU/GPU ストレステスト</value></data>
   <data name="PerformanceTestsRunning" xml:space="preserve"><value>実行中</value></data>
+  <data name="PerformanceTestsFinished" xml:space="preserve"><value>完了</value></data>
   <data name="PerformanceTestsActive" xml:space="preserve"><value>{0}を実行中</value></data>
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>実行中のテストを停止してパフォーマンステストを閉じますか？</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>停止して閉じる</value></data>

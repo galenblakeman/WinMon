@@ -2596,6 +2596,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="PerformanceTestsMenu" xml:space="preserve"><value>Тесты производительности…</value></data>
   <data name="PerformanceTestsStress" xml:space="preserve"><value>Стресс-тест ЦП и ГП</value></data>
   <data name="PerformanceTestsRunning" xml:space="preserve"><value>Выполняется</value></data>
+  <data name="PerformanceTestsFinished" xml:space="preserve"><value>Завершено</value></data>
   <data name="PerformanceTestsActive" xml:space="preserve"><value>Выполняется тест «{0}»</value></data>
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>Остановить текущий тест и закрыть окно тестов производительности?</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Остановить и закрыть</value></data>

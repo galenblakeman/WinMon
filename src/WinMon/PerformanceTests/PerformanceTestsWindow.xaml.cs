@@ -1,8 +1,9 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Threading;
+using System.Windows.Input;
+using System.Windows.Shell;
 using Microsoft.Win32;
 using WinMon.Controls;
 using WinMon.DiskSpeed;
@@ -15,6 +16,9 @@ namespace WinMon.PerformanceTests;
 
 internal enum PerformanceTestKind { Stress, Memory, Disk, Network }
 
+// Stored in a navigation item's Tag; the window's item style turns it into the visible and accessible status.
+internal enum PerformanceTestState { Running, Finished }
+
 internal partial class PerformanceTestsWindow
 {
     internal const string Argument = "--performance-tests";
@@ -26,6 +30,10 @@ internal partial class PerformanceTestsWindow
     private bool _confirmingClose;
     private bool _closeAfterRun;
     private bool _closed;
+
+    // ES_CONTINUOUS | ES_SYSTEM_REQUIRED: keep the PC awake while a test runs, without forcing the display on.
+    private const uint KeepAwake = 0x80000001;
+    private const uint ReleaseAwake = 0x80000000;
 
     internal PerformanceTestsWindow(MonitorPreferences preferences, PerformanceTestKind initial = PerformanceTestKind.Stress,
         PerformanceTestPage? initialPage = null)
@@ -58,6 +66,8 @@ internal partial class PerformanceTestsWindow
             return;
         }
         var kind = (PerformanceTestKind)Navigation.SelectedIndex;
+        var selected = (ListBoxItem)Navigation.SelectedItem;
+        if (selected.Tag is PerformanceTestState.Finished) selected.Tag = null;
         if (!_pages.TryGetValue(kind, out var page))
         {
             page = kind switch
@@ -71,11 +81,7 @@ internal partial class PerformanceTestsWindow
             AttachPage(kind, page);
         }
 
-        PageHeading.SetBinding(TextBlock.TextProperty,
-            new Binding(nameof(ListBoxItem.Content)) { Source = Navigation.SelectedItem });
         PageContent.Content = page;
-        // Keep the chart's flexible height while allowing long translations and large text to scroll.
-        page.MinHeight = 420;
         PageScroll.ScrollToTop();
         UpdateFooter();
     }
@@ -83,6 +89,8 @@ internal partial class PerformanceTestsWindow
     private void AttachPage(PerformanceTestKind kind, PerformanceTestPage page)
     {
         _pages.Add(kind, page);
+        // Keep the chart's flexible height while allowing long translations and large text to scroll.
+        page.MinHeight = 420;
         page.Footer.RunButton.Click += async (_, _) => await RunOrStopAsync(kind);
     }
 
@@ -106,19 +114,24 @@ internal partial class PerformanceTestsWindow
         var page = _pages[kind];
         var navigationItem = (ListBoxItem)Navigation.Items[(int)kind];
         _active = kind;
-        navigationItem.Tag = true;
+        navigationItem.Tag = PerformanceTestState.Running;
         page.Footer.RunHeading.Text = Strings.Format(Strings.PerformanceTestsActive, (string)navigationItem.Content);
         page.Footer.RunHeading.Visibility = Visibility.Visible;
         ButtonIcon.SetData(page.Footer.RunButton, ButtonIcon.Stop);
         UpdateFooter();
+        TaskbarItemInfo.ProgressState = TaskbarItemProgressState.Indeterminate;
+        SetThreadExecutionState(KeepAwake);
         try
         {
             await page.RunOrStopAsync();
         }
         finally
         {
+            SetThreadExecutionState(ReleaseAwake);
+            TaskbarItemInfo.ProgressState = TaskbarItemProgressState.None;
             _active = null;
-            navigationItem.Tag = null;
+            // Mark a run that ended out of sight until its page is opened again.
+            navigationItem.Tag = Navigation.SelectedItem == navigationItem ? null : PerformanceTestState.Finished;
             page.Footer.RunHeading.Visibility = Visibility.Collapsed;
             ButtonIcon.SetData(page.Footer.RunButton, ButtonIcon.Start);
             UpdateFooter();
@@ -130,8 +143,11 @@ internal partial class PerformanceTestsWindow
     {
         base.OnClosing(e);
         if (_active is null && !_confirmingClose) return;
+        // Closing again after Stop and close stops waiting. Process exit ends the stress worker's job and
+        // deletes the disk test file.
+        if (_closeAfterRun) return;
         e.Cancel = true;
-        if (!_confirmingClose && !_closeAfterRun)
+        if (!_confirmingClose)
         {
             _confirmingClose = true;
             Dispatcher.BeginInvoke(ConfirmClose);
@@ -160,6 +176,14 @@ internal partial class PerformanceTestsWindow
         if (page.Footer.RunButton.IsEnabled) await page.RunOrStopAsync();
     }
 
+    protected override async void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || e.Key != Key.F5 || Keyboard.Modifiers != ModifierKeys.None) return;
+        e.Handled = true;
+        await RunOrStopAsync(_active ?? (PerformanceTestKind)Navigation.SelectedIndex);
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         _closed = true;
@@ -175,4 +199,7 @@ internal partial class PerformanceTestsWindow
             ApplicationTheme.Apply(_preferences);
             foreach (var page in _pages.Values) page.RefreshChart();
         });
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern uint SetThreadExecutionState(uint flags);
 }

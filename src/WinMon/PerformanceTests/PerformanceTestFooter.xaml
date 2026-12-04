@@ -17,7 +17,7 @@
             <Button x:Name="CopyButton" Padding="12,5" IsEnabled="False"
                     controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Copy}"
                     Content="{Binding [CopyResult], Source={x:Static r:Strings.Text}}" />
-            <Button x:Name="RunButton" controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Start}" Margin="8,0,0,0" Padding="16,5" MinWidth="104"
+            <Button x:Name="RunButton" controls:ButtonIcon.Data="{x:Static controls:ButtonIcon.Start}" AutomationProperties.AcceleratorKey="F5" Margin="8,0,0,0" Padding="16,5" MinWidth="104"
                     AutomationProperties.Name="{Binding Text, ElementName=RunLabel}">
                 <TextBlock x:Name="RunLabel" Foreground="{Binding Foreground, ElementName=RunButton}" />
             </Button>

@@ -2596,6 +2596,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="PerformanceTestsMenu" xml:space="preserve"><value>性能测试…</value></data>
   <data name="PerformanceTestsStress" xml:space="preserve"><value>CPU/GPU 压力测试</value></data>
   <data name="PerformanceTestsRunning" xml:space="preserve"><value>正在运行</value></data>
+  <data name="PerformanceTestsFinished" xml:space="preserve"><value>已结束</value></data>
   <data name="PerformanceTestsActive" xml:space="preserve"><value>正在运行{0}</value></data>
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>停止正在运行的测试并关闭性能测试窗口？</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>停止并关闭</value></data>

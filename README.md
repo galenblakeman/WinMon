@@ -24,7 +24,7 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 
 ## Make it yours
 
-Keep live gauges in an always-on-top Compact view, or customize the full dashboard with themes and named chart palettes you can import and export. Check hardware temperatures where supported, stress-test your CPU or GPU, and benchmark memory, disk and internet speeds from **Tools → Performance Tests…**. The window runs one test at a time and keeps the active test's status and Stop button visible as you switch pages.
+Keep live gauges in an always-on-top Compact view, or customize the full dashboard with themes and named chart palettes you can import and export. Check hardware temperatures where supported, stress-test your CPU or GPU, and benchmark memory, disk and internet speeds from **Tools → Performance Tests…**. The window runs one test at a time and keeps the active test's status and Stop button visible as you switch pages. **F5** starts or stops the current test. While a test runs, the taskbar button shows progress and Windows stays awake. A test that ends while you are on another page is marked **Finished** in the sidebar until you open it. If a test is slow to stop after **Stop and close**, closing the window again closes it at once.
 
 The optional hardware sensor service reports CPU readings first. If a motherboard or GPU sensor times out and the service can recover safely, CPU monitoring resumes while that category stays unavailable until the service restarts.
 

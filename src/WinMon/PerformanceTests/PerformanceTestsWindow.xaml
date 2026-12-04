@@ -3,11 +3,15 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:r="clr-namespace:WinMon.Resources"
         xmlns:controls="clr-namespace:WinMon.Controls"
+        xmlns:local="clr-namespace:WinMon.PerformanceTests"
         Title="{Binding [PerformanceTestsTitle], Source={x:Static r:Strings.Text}}"
         Icon="/WinMon;component/Assets/WinMon.ico" WindowStartupLocation="CenterScreen"
         Width="1120" Height="704" MinWidth="900" MinHeight="620"
         Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI"
         UseLayoutRounding="True">
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo />
+    </Window.TaskbarItemInfo>
     <Window.Resources>
         <DataTemplate x:Key="TestNavigationLabel">
             <Grid>
@@ -21,15 +25,14 @@
                 <StackPanel Grid.Column="1">
                     <TextBlock Text="{Binding}" TextWrapping="Wrap"
                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
-                    <TextBlock Text="{Binding [PerformanceTestsRunning], Source={x:Static r:Strings.Text}}"
+                    <TextBlock Text="{Binding Path=(AutomationProperties.ItemStatus), RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" FontSize="12">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </Trigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>
@@ -42,6 +45,14 @@
             <Setter Property="FontSize" Value="14" />
             <Setter Property="ContentTemplate" Value="{StaticResource TestNavigationLabel}" />
             <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="{x:Static local:PerformanceTestState.Running}">
+                    <Setter Property="AutomationProperties.ItemStatus" Value="{Binding [PerformanceTestsRunning], Source={x:Static r:Strings.Text}}" />
+                </Trigger>
+                <Trigger Property="Tag" Value="{x:Static local:PerformanceTestState.Finished}">
+                    <Setter Property="AutomationProperties.ItemStatus" Value="{Binding [PerformanceTestsFinished], Source={x:Static r:Strings.Text}}" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </Window.Resources>
     <Grid Background="{DynamicResource Surface}">
@@ -74,6 +85,7 @@
         </Border>
         <DockPanel Grid.Column="1" Margin="8,2">
             <TextBlock x:Name="PageHeading" DockPanel.Dock="Top" Margin="16,15,16,0"
+                       Text="{Binding SelectedItem.Content, ElementName=Navigation}"
                        TextWrapping="Wrap" FontSize="28" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" />
             <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <ContentControl x:Name="PageContent" Focusable="False" MinHeight="{Binding ViewportHeight, ElementName=PageScroll}"

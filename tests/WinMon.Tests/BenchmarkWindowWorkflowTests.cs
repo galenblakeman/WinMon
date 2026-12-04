@@ -2,7 +2,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
@@ -101,6 +105,48 @@ public sealed class BenchmarkWindowWorkflowTests
                 Strings.Format(Strings.SpeedTestLatencyReading, "7.5")));
             Assert.That(window.Provider.IsEnabled, Is.True);
             Assert.That(window.Consent.IsEnabled, Is.True);
+        }
+        finally { host.Close(); }
+    }
+
+    [Test]
+    public void ShortcutRunShowsProgressAndMarksAResultFinishedOutOfSight()
+    {
+        var completion = new TaskCompletionSource<SpeedTestResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var window = new SpeedTestView((_, _, token) => completion.Task.WaitAsync(token));
+        var host = new PerformanceTestsWindow(new MonitorPreferences(), PerformanceTestKind.Network, window);
+        try
+        {
+            var item = (ListBoxItem)host.Navigation.Items[(int)PerformanceTestKind.Network];
+            window.Consent.IsChecked = true;
+            host.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, Key.F5)
+                { RoutedEvent = Keyboard.KeyDownEvent });
+            PumpUntil(() => window.Footer.RunLabel.Text == Strings.StressStop);
+            Assert.Multiple(() =>
+            {
+                Assert.That(item.Tag, Is.EqualTo(PerformanceTestState.Running));
+                Assert.That(AutomationProperties.GetItemStatus(item), Is.EqualTo(Strings.PerformanceTestsRunning));
+                Assert.That(host.TaskbarItemInfo.ProgressState, Is.EqualTo(TaskbarItemProgressState.Indeterminate));
+            });
+
+            host.Navigation.SelectedIndex = (int)PerformanceTestKind.Memory;
+            Assert.That(host.FooterContent.Content, Is.SameAs(window.Footer));
+            completion.SetResult(new(45, 13, 7.5, 8_000_000));
+            PumpUntil(() => item.Tag is PerformanceTestState.Finished);
+            Assert.Multiple(() =>
+            {
+                Assert.That(AutomationProperties.GetItemStatus(item), Is.EqualTo(Strings.PerformanceTestsFinished));
+                Assert.That(host.TaskbarItemInfo.ProgressState, Is.EqualTo(TaskbarItemProgressState.None));
+                Assert.That(host.FooterContent.Content, Is.Not.SameAs(window.Footer));
+            });
+
+            host.Navigation.SelectedIndex = (int)PerformanceTestKind.Network;
+            Assert.Multiple(() =>
+            {
+                Assert.That(item.Tag, Is.Null);
+                Assert.That(AutomationProperties.GetItemStatus(item), Is.Empty);
+                Assert.That(host.PageHeading.Text, Is.EqualTo(Strings.SpeedTestTitle));
+            });
         }
         finally { host.Close(); }
     }
@@ -235,5 +281,16 @@ public sealed class BenchmarkWindowWorkflowTests
         try { Dispatcher.PushFrame(frame); }
         finally { timer.Stop(); }
         Assert.That(ready(), Is.True, "The benchmark window did not publish its expected state.");
+    }
+
+    private sealed class WindowlessInputSource : PresentationSource
+    {
+        public override Visual RootVisual { get; set; } = null!;
+        public override bool IsDisposed => false;
+
+        protected override CompositionTarget GetCompositionTargetCore()
+        {
+            return null!;
+        }
     }
 }

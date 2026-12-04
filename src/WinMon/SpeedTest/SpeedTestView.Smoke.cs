@@ -19,9 +19,14 @@ internal partial class SpeedTestView
         ApplicationTheme.Apply(preferences);
         var attempts = 0;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stuckStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseStuck = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stuck = false;
+        var hostClosed = false;
         var window = new SpeedTestView(MeasureAsync);
         var host = new PerformanceTestsWindow(preferences, PerformanceTestKind.Network, window);
         Application.Current.MainWindow = host;
+        host.Closed += (_, _) => hostClosed = true;
         host.Show();
         try
         {
@@ -99,17 +104,53 @@ internal partial class SpeedTestView
             window.Consent.IsChecked = false;
             if (window.RunButton.IsEnabled)
                 throw new InvalidOperationException("Withdrawing consent did not disable the test.");
+
+            await VerifyForcedCloseAsync();
             await File.WriteAllTextAsync(Path.Combine(output, "network-speed-smoke.txt"),
-                "Passed provider selection, timing explanations, chart ranges, consent, results, rerun and stop.", token);
+                "Passed provider selection, timing explanations, chart ranges, consent, results, rerun, stop, " +
+                "and closing again while a test ignores Stop.",
+                token);
         }
         finally
         {
+            releaseStuck.TrySetResult();
+            if (!hostClosed) host.Close();
+        }
+
+        async Task VerifyForcedCloseAsync()
+        {
+            stuck = true;
+            window.Consent.IsChecked = true;
+            var run = host.RunOrStopAsync(PerformanceTestKind.Network);
+            await stuckStarted.Task.WaitAsync(token);
             host.Close();
+            await host.Dispatcher.InvokeAsync(() =>
+            {
+                var prompt = Application.Current.Windows.OfType<MessageDialog>().Single(dialog => dialog.Owner == host);
+                prompt.DialogResult = true;
+            }, DispatcherPriority.Background, token);
+            await host.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle, token);
+            if (hostClosed || run.IsCompleted || window.Status.Text != Strings.StressStopping)
+                throw new InvalidOperationException("Stop and close must wait while the test is still stopping.");
+
+            host.Close();
+            if (!hostClosed)
+                throw new InvalidOperationException("Closing again must close without waiting for the test to stop.");
+            releaseStuck.TrySetResult();
+            await run.WaitAsync(token);
         }
 
         async Task<SpeedTestResult> MeasureAsync(SpeedTestProvider provider, IProgress<SpeedTestUpdate> progress,
             CancellationToken cancellationToken)
         {
+            if (stuck)
+            {
+                // Model a measurement that does not observe cancellation.
+                stuckStarted.TrySetResult();
+                await releaseStuck.Task.ConfigureAwait(false);
+                return new SpeedTestResult(1, 1, 1, 1);
+            }
+
             var attempt = Interlocked.Increment(ref attempts);
             if (attempt == 3)
             {

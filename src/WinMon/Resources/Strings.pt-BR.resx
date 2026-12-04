@@ -2596,6 +2596,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="PerformanceTestsMenu" xml:space="preserve"><value>Testes de desempenho…</value></data>
   <data name="PerformanceTestsStress" xml:space="preserve"><value>Teste de estresse de CPU/GPU</value></data>
   <data name="PerformanceTestsRunning" xml:space="preserve"><value>Em execução</value></data>
+  <data name="PerformanceTestsFinished" xml:space="preserve"><value>Finalizado</value></data>
   <data name="PerformanceTestsActive" xml:space="preserve"><value>{0} em execução</value></data>
   <data name="PerformanceTestsCloseRunning" xml:space="preserve"><value>Parar o teste em execução e fechar Testes de desempenho?</value></data>
   <data name="PerformanceTestsStopAndClose" xml:space="preserve"><value>Parar e fechar</value></data>
