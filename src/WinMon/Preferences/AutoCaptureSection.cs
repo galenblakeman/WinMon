@@ -70,7 +70,7 @@ internal sealed partial class AutoCaptureSection : UserControl
             content.Children.Add(label);
             var enabled = new CheckBox
                 { Content = content, IsChecked = setting.Enabled, VerticalAlignment = VerticalAlignment.Center };
-            enabled.SetResourceReference(Control.ForegroundProperty, "Text");
+            enabled.SetResourceReference(ForegroundProperty, "Text");
             if (setting.Metric == CaptureMetric.Process) enabled.ToolTip = Strings.AutoCaptureProcessHelp;
             var threshold = ThresholdBox(setting);
             var seconds = Number(setting.Seconds);
@@ -81,6 +81,7 @@ internal sealed partial class AutoCaptureSection : UserControl
                 threshold.IsEnabled = false;
                 threshold.Visibility = Visibility.Collapsed;
             }
+
             threshold.ToolTip = Strings.Format(Strings.CaptureThresholdHelp, unit) +
                                 (setting.Metric == CaptureMetric.Process ? " " + Strings.AutoCaptureProcessHelp : "");
             AutomationProperties.SetHelpText(threshold, (string)threshold.ToolTip);
@@ -122,8 +123,8 @@ internal sealed partial class AutoCaptureSection : UserControl
             Text = preferences.Folder ?? defaultFolder, IsReadOnly = true, MinHeight = 28,
             VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 8, 0)
         };
-        _folder.SetResourceReference(Control.BackgroundProperty, "Raised");
-        _folder.SetResourceReference(Control.ForegroundProperty, "Text");
+        _folder.SetResourceReference(BackgroundProperty, "Raised");
+        _folder.SetResourceReference(ForegroundProperty, "Text");
         AutomationProperties.SetLabeledBy(_folder, folderLabel);
         var change = ActionButton(Strings.AutoCaptureChangeFolder, ChooseFolder);
         var open = ActionButton(Strings.AutoCaptureOpenFolder, OpenFolder);
@@ -139,11 +140,11 @@ internal sealed partial class AutoCaptureSection : UserControl
         ReportOptions.Children.Add(Note(Strings.Format(Strings.AutoCaptureKeepNote, CaptureReports.Keep),
             new Thickness(0, 4, 0, 10)));
         _notify = new CheckBox { Content = Strings.AutoCaptureNotify, IsChecked = preferences.Notify };
-        _notify.SetResourceReference(Control.ForegroundProperty, "Text");
+        _notify.SetResourceReference(ForegroundProperty, "Text");
         ReportOptions.Children.Add(_notify);
         DiskTraceCheckBox.Content = Strings.DiskTraceEnable;
         DiskTraceCheckBox.IsChecked = preferences.TraceDiskIo;
-        DiskTraceCheckBox.SetResourceReference(Control.ForegroundProperty, "Text");
+        DiskTraceCheckBox.SetResourceReference(ForegroundProperty, "Text");
 #if WINMON_STORE
         DiskTraceCheckBox.IsEnabled = false;
 #endif
@@ -184,20 +185,24 @@ internal sealed partial class AutoCaptureSection : UserControl
     {
         foreach (var rule in _rules)
         {
-            rule.Label.Text = ThermalMetrics.IsThermal(rule.Metric) ? CaptureReportText.MetricName(rule.Metric, new ResourceSample()) : rule.Metric switch
-            {
-                CaptureMetric.Cpu => Strings.CPU, CaptureMetric.Memory => Strings.Memory,
-                CaptureMetric.PrimaryDisk => primaryDrive is null
-                    ? Strings.Disk
-                    : Strings.Format(Strings.DiskLabel, primaryDrive),
-                CaptureMetric.SecondaryDisk => secondaryDrive is null
-                    ? Strings.SecondDrive
-                    : Strings.Format(Strings.DiskLabel, secondaryDrive),
-                CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency => CaptureReportText.MetricName(rule.Metric,
-                    new ResourceSample { DiskName = primaryDrive ?? "", SecondaryDiskName = secondaryDrive ?? "" }),
-                CaptureMetric.Network => Strings.Network, CaptureMetric.Gpu => Strings.GPU,
-                _ => Strings.AutoCaptureAnyProcess
-            };
+            rule.Label.Text = ThermalMetrics.IsThermal(rule.Metric)
+                ? CaptureReportText.MetricName(rule.Metric, new ResourceSample())
+                : rule.Metric switch
+                {
+                    CaptureMetric.Cpu => Strings.CPU, CaptureMetric.Memory => Strings.Memory,
+                    CaptureMetric.PrimaryDisk => primaryDrive is null
+                        ? Strings.Disk
+                        : Strings.Format(Strings.DiskLabel, primaryDrive),
+                    CaptureMetric.SecondaryDisk => secondaryDrive is null
+                        ? Strings.SecondDrive
+                        : Strings.Format(Strings.DiskLabel, secondaryDrive),
+                    CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency => CaptureReportText
+                        .MetricName(rule.Metric,
+                            new ResourceSample
+                                { DiskName = primaryDrive ?? "", SecondaryDiskName = secondaryDrive ?? "" }),
+                    CaptureMetric.Network => Strings.Network, CaptureMetric.Gpu => Strings.GPU,
+                    _ => Strings.AutoCaptureAnyProcess
+                };
             LabelFields(rule);
             if (rule.Metric is not (CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency)) continue;
             // The values are kept, so choosing a second drive again restores the rule as it was.
@@ -225,7 +230,8 @@ internal sealed partial class AutoCaptureSection : UserControl
                 return null;
             }
 
-            builtInRules.Enqueue(new CaptureRuleSetting(rule.Metric, rule.Enabled.IsChecked == true, threshold, seconds));
+            builtInRules.Enqueue(
+                new CaptureRuleSetting(rule.Metric, rule.Enabled.IsChecked == true, threshold, seconds));
         }
 
         if (!TryReadTargetRules(out error, out invalid)) return null;
@@ -300,20 +306,25 @@ internal sealed partial class AutoCaptureSection : UserControl
         return threshold;
     }
 
-    private static void SetThresholdText(TextBox threshold, CaptureRuleSetting rule) =>
-        threshold.Text = (rule.Threshold / (rule.IsNetwork ? 8 : 1)).ToString("G", CultureInfo.CurrentCulture);
-
-    private static string ThresholdSuffix(CaptureRuleSetting rule) => rule.Metric switch
+    private static void SetThresholdText(TextBox threshold, CaptureRuleSetting rule)
     {
-        _ when ThermalMetrics.IsTemperature(rule.Metric) => Strings.TemperatureCelsius,
-        _ when ThermalMetrics.IsThermal(rule.Metric) => Strings.SettingsOn,
-        _ when rule.IsMemory => Strings.CapturePrivateMemoryUnit,
-        _ when rule.IsNetwork => Strings.MegabytesPerSecond,
-        _ when rule.IsProcessCpu => Strings.AutoCapturePercentOfCore,
-        CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk => Strings.AutoCapturePercentActive,
-        CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency => "ms",
-        _ => "%"
-    };
+        threshold.Text = (rule.Threshold / (rule.IsNetwork ? 8 : 1)).ToString("G", CultureInfo.CurrentCulture);
+    }
+
+    private static string ThresholdSuffix(CaptureRuleSetting rule)
+    {
+        return rule.Metric switch
+        {
+            _ when ThermalMetrics.IsTemperature(rule.Metric) => Strings.TemperatureCelsius,
+            _ when ThermalMetrics.IsThermal(rule.Metric) => Strings.SettingsOn,
+            _ when rule.IsMemory => Strings.CapturePrivateMemoryUnit,
+            _ when rule.IsNetwork => Strings.MegabytesPerSecond,
+            _ when rule.IsProcessCpu => Strings.AutoCapturePercentOfCore,
+            CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk => Strings.AutoCapturePercentActive,
+            CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency => "ms",
+            _ => "%"
+        };
+    }
 
     /// <summary>Whether the reports folder can be created and written; checked on save for a chosen folder.</summary>
     internal static bool CanWrite(string folder)
@@ -363,8 +374,8 @@ internal sealed partial class AutoCaptureSection : UserControl
             Text = value.ToString("0.##", CultureInfo.CurrentCulture), Width = 52, MinHeight = 24,
             TextAlignment = TextAlignment.Right, VerticalContentAlignment = VerticalAlignment.Center
         };
-        box.SetResourceReference(Control.BackgroundProperty, "Raised");
-        box.SetResourceReference(Control.ForegroundProperty, "Text");
+        box.SetResourceReference(BackgroundProperty, "Raised");
+        box.SetResourceReference(ForegroundProperty, "Text");
         return box;
     }
 
@@ -400,8 +411,8 @@ internal sealed partial class AutoCaptureSection : UserControl
     private static Button ActionButton(string label, Action? click = null)
     {
         var button = new Button { Content = label, MinWidth = 70, Margin = new Thickness(0, 4, 6, 0) };
-        button.SetResourceReference(Control.BackgroundProperty, "Raised");
-        button.SetResourceReference(Control.ForegroundProperty, "Text");
+        button.SetResourceReference(BackgroundProperty, "Raised");
+        button.SetResourceReference(ForegroundProperty, "Text");
         if (click is not null) button.Click += (_, _) => click();
         return button;
     }

@@ -8,14 +8,19 @@ using System.Xml.Linq;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Diagnostics;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    private const string MissingLiveServices = "Live SCM enumeration and process mapping did not produce service readings.";
+    private const string MissingLiveServices =
+        "Live SCM enumeration and process mapping did not produce service readings.";
 
-    [TestCase("missing"), TestCase("unavailable"), TestCase("empty"), TestCase("unmapped")]
+    [TestCase("missing")]
+    [TestCase("unavailable")]
+    [TestCase("empty")]
+    [TestCase("unmapped")]
     public void ServicesWorkflowDiagnosticRejectsInvalidLiveReadings(string state)
     {
         Directory.CreateDirectory(_directory);
@@ -60,7 +65,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         });
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ServicesWorkflowDiagnosticLockedNativeReportPreservesSentinelAndCaller()
     {
         Directory.CreateDirectory(_directory);
@@ -78,17 +85,23 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.Multiple(() =>
             {
                 Assert.That(File.ReadAllText(path), Is.EqualTo("owned service report sentinel"));
-                Assert.That(Directory.GetFiles(_directory).Select(Path.GetFileName), Is.EqualTo(new[] { "live-services.json" }));
+                Assert.That(Directory.GetFiles(_directory).Select(Path.GetFileName),
+                    Is.EqualTo(new[] { "live-services.json" }));
                 Assert.That(ui.Window.Session.LatestFull, Is.SameAs(sample));
                 Assert.That(ui.Window.ServicesTab.IsChecked, Is.EqualTo(tab));
                 Assert.That(Application.Current.Windows.Count, Is.EqualTo(windows));
                 Assert.That(ui.Window.SamplingTask, Is.Null);
             });
         }
-        finally { PreserveServicesWorkflowArtifacts("locked-native-report"); }
+        finally
+        {
+            PreserveServicesWorkflowArtifacts("locked-native-report");
+        }
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ServicesWorkflowDiagnosticPreservesReadingsPinsHistoryAndDeferredClose()
     {
         var defaultUiCulture = CultureInfo.DefaultThreadCurrentUICulture;
@@ -103,7 +116,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         caller.Show();
         try
         {
-            scope.Run(new WindowDiagnostics(caller) { CaptureNativeGalleryImages = false }.CaptureServicesDiagnosticsAsync);
+            scope.Run(new WindowDiagnostics(caller) { CaptureNativeGalleryImages = false }
+                .CaptureServicesDiagnosticsAsync);
             using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "live-services.json")));
             var fixture = scope.Window!;
             Assert.Multiple(() =>
@@ -116,11 +130,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(report.RootElement.GetProperty("ParentProcessId").GetInt32(), Is.GreaterThan(0));
                 Assert.That(report.RootElement.GetProperty("CreationTicks").GetInt64(), Is.GreaterThan(0));
                 Assert.That(report.RootElement.GetProperty("ServiceActionsExecuted").GetBoolean(), Is.False);
-                Assert.That(File.ReadAllText(Path.Combine(_directory, "services-copied-capture.txt")), Does.Contain("Build Agent"));
+                Assert.That(File.ReadAllText(Path.Combine(_directory, "services-copied-capture.txt")),
+                    Does.Contain("Build Agent"));
                 Assert.That(fixture.Session.History.Samples, Has.Count.EqualTo(122));
                 Assert.That(fixture.Session.Services.Frames, Has.Count.EqualTo(120));
                 Assert.That(fixture.ServiceView.SavedPins, Is.EquivalentTo(new[] { "BuildAgent", "Spooler" }));
-                Assert.That(fixture.Session.History.Samples[^1].Processes.Any(process => process.ProcessId == 9999), Is.True);
+                Assert.That(fixture.Session.History.Samples[^1].Processes.Any(process => process.ProcessId == 9999),
+                    Is.True);
                 Assert.That(fixture.IsClosing, Is.False);
                 Assert.That(fixture.CloseAfterServiceAction, Is.False);
                 Assert.That(fixture.IsVisible, Is.False);
@@ -130,7 +146,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(scope.TimedOut, Is.False);
                 Assert.That(CultureInfo.CurrentUICulture.Name, Is.EqualTo(uiCulture.Name));
                 Assert.That(CultureInfo.DefaultThreadCurrentUICulture?.Name, Is.EqualTo("en"));
-                Assert.That(Resources.Strings.Culture?.Name, Is.EqualTo("en"));
+                Assert.That(Strings.Culture?.Name, Is.EqualTo("en"));
                 Assert.That(caller.ServicesTab.IsChecked, Is.True);
                 Assert.That(caller.SamplingTask, Is.Null);
             });
@@ -139,14 +155,18 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             foreach (var path in images)
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                    BitmapCacheOption.OnLoad);
                 Assert.That(frame.PixelWidth, Is.GreaterThan(0));
                 Assert.That(frame.PixelHeight, Is.GreaterThan(0));
             }
         }
         finally
         {
-            try { PreserveServicesWorkflowArtifacts("complete"); }
+            try
+            {
+                PreserveServicesWorkflowArtifacts("complete");
+            }
             finally
             {
                 CultureInfo.DefaultThreadCurrentUICulture = defaultUiCulture;
@@ -163,7 +183,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var frame = new ServiceTree().Capture(sample, new ServiceCatalog(long.MaxValue, services));
         if (state == "unavailable") frame = frame with { Available = false };
         if (state == "empty") frame = frame with { Groups = [] };
-        window.Session.Record(sample, sample, services: frame);
+        window.Session.Record(sample, sample, frame);
         return sample;
     }
 
@@ -177,8 +197,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var dictionary = new XElement(presentation + "ResourceDictionary",
             new XAttribute(XNamespace.Xmlns + "x", xaml.NamespaceName),
             new XAttribute(XNamespace.Xmlns + "controls", "clr-namespace:WinMon.Controls;assembly=WinMon"),
-            styles.Where(style => (string?)style.Attribute(xaml + "Key") is "TitleActionButton" or "AlwaysOnTopButton" ||
-                                  (style.Attribute(xaml + "Key") is null && (string?)style.Attribute("TargetType") == "Button"))
+            styles.Where(style =>
+                    (string?)style.Attribute(xaml + "Key") is "TitleActionButton" or "AlwaysOnTopButton" ||
+                    (style.Attribute(xaml + "Key") is null && (string?)style.Attribute("TargetType") == "Button"))
                 .Select(style => new XElement(style)));
         var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
         foreach (var key in new[] { "TitleActionButton", "AlwaysOnTopButton" })

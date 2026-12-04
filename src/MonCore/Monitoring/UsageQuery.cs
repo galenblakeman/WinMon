@@ -24,17 +24,23 @@ public static class UsageQuery
         return top == 0 ? [.. named] : [.. named.Take(top)];
     }
 
-    private static IOrderedEnumerable<AppUsage> Order(IEnumerable<AppUsage> filtered, int sort) => sort switch
+    private static IOrderedEnumerable<AppUsage> Order(IEnumerable<AppUsage> filtered, int sort)
     {
-        1 => filtered.OrderByDescending(app => app.IoBytes),
-        2 => filtered.OrderByDescending(app => app.GpuSeconds ?? -1),
-        3 or 4 => OrderByActivity(filtered, sort),
-        _ => filtered.OrderByDescending(app => app.CpuTicks)
-    };
+        return sort switch
+        {
+            1 => filtered.OrderByDescending(app => app.IoBytes),
+            2 => filtered.OrderByDescending(app => app.GpuSeconds ?? -1),
+            3 or 4 => OrderByActivity(filtered, sort),
+            _ => filtered.OrderByDescending(app => app.CpuTicks)
+        };
+    }
 
-    private static IOrderedEnumerable<AppUsage> OrderByActivity(IEnumerable<AppUsage> filtered, int sort) => sort == 3
-        ? filtered.OrderByDescending(app => app.Lifetimes).ThenByDescending(app => app.Running)
-        : filtered.OrderByDescending(app => app.LastActive?.Timestamp ?? DateTimeOffset.MinValue);
+    private static IOrderedEnumerable<AppUsage> OrderByActivity(IEnumerable<AppUsage> filtered, int sort)
+    {
+        return sort == 3
+            ? filtered.OrderByDescending(app => app.Lifetimes).ThenByDescending(app => app.Running)
+            : filtered.OrderByDescending(app => app.LastActive?.Timestamp ?? DateTimeOffset.MinValue);
+    }
 
     private static bool Matches(AppUsage app, string query, Func<AppUsage, string> displayName)
     {

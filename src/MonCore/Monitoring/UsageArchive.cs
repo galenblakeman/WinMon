@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace MonCore.Monitoring;
 
 public sealed record UsageArchiveDay(DateOnly Day, UsageLedgerState Totals, double ObservedSeconds);
+
 public sealed record UsageArchiveState(int SchemaVersion, string TimeZoneId, UsageArchiveDay[] Days);
 
 /// <summary>35 local calendar days of observed usage; missing monitoring time is never filled in.</summary>
@@ -18,14 +19,21 @@ public sealed class UsageArchive
     public (DateOnly? First, DateOnly? Last) RetainedDates =>
         _days.Count == 0 ? (null, null) : (_days.Keys.First(), _days.Keys.Last());
 
-    public UsageArchive(TimeZoneInfo? zone = null) => _zone = zone ?? TimeZoneInfo.Local;
+    public UsageArchive(TimeZoneInfo? zone = null)
+    {
+        _zone = zone ?? TimeZoneInfo.Local;
+    }
 
     /// <summary>The archive's calendar date for an instant, independent of the computer's current time zone.</summary>
-    public DateOnly CalendarDate(DateTimeOffset instant) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, _zone).DateTime);
+    public DateOnly CalendarDate(DateTimeOffset instant)
+    {
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, _zone).DateTime);
+    }
 
     public void Add(MonitorSample sample)
     {
-        if (!UsageLedger.IsValid(sample) || !double.IsFinite(sample.IntervalSeconds) || sample.IntervalSeconds is <= 0 or > 60) return;
+        if (!UsageLedger.IsValid(sample) || !double.IsFinite(sample.IntervalSeconds) ||
+            sample.IntervalSeconds is <= 0 or > 60) return;
         var end = sample.Timestamp.ToUniversalTime();
         var start = end.AddSeconds(-sample.IntervalSeconds);
         AccumulateInterval(sample, start, end);
@@ -46,11 +54,15 @@ public sealed class UsageArchive
         }
     }
 
-    private void AccumulateDay(MonitorSample sample, DateOnly date, DateTimeOffset start, DateTimeOffset until, double seconds)
+    private void AccumulateDay(MonitorSample sample, DateOnly date, DateTimeOffset start, DateTimeOffset until,
+        double seconds)
     {
         if (!_days.TryGetValue(date, out var day)) day = (new UsageLedger(start), 0);
-        day.Ledger.Add(sample with { Timestamp = until, IntervalSeconds = seconds,
-            IntervalCpuTicks = (long)Math.Round(sample.IntervalCpuTicks * seconds / sample.IntervalSeconds) });
+        day.Ledger.Add(sample with
+        {
+            Timestamp = until, IntervalSeconds = seconds,
+            IntervalCpuTicks = (long)Math.Round(sample.IntervalCpuTicks * seconds / sample.IntervalSeconds)
+        });
         _days[date] = (day.Ledger, day.Seconds + seconds);
     }
 
@@ -64,18 +76,24 @@ public sealed class UsageArchive
     public (UsagePeriod Period, double ObservedSeconds) Query(DateOnly first, DateOnly last)
     {
         var days = _days.Where(p => p.Key >= first && p.Key <= last).Select(p => p.Value).ToArray();
-        var apps = days.SelectMany(d => d.Ledger.Apps).GroupBy(a => a.Key, ProcessIdentityPolicy.Windows.Comparer).Select(group =>
-        {
-            var latest = group.Last();
-            var gpu = group.Where(a => a.GpuSeconds is not null).ToArray();
-            return latest with { CpuTicks = (long)Math.Min(long.MaxValue, group.Sum(a => (double)a.CpuTicks)), IoBytes = group.Sum(a => a.IoBytes),
-                GpuSeconds = gpu.Length == 0 ? null : gpu.Sum(a => a.GpuSeconds!.Value),
-                Lifetimes = group.Sum(a => a.Lifetimes), Running = 0,
-                LastActive = group.OrderByDescending(a => a.LastActive?.Timestamp).First().LastActive };
-        }).ToArray();
+        var apps = days.SelectMany(d => d.Ledger.Apps).GroupBy(a => a.Key, ProcessIdentityPolicy.Windows.Comparer)
+            .Select(group =>
+            {
+                var latest = group.Last();
+                var gpu = group.Where(a => a.GpuSeconds is not null).ToArray();
+                return latest with
+                {
+                    CpuTicks = (long)Math.Min(long.MaxValue, group.Sum(a => (double)a.CpuTicks)),
+                    IoBytes = group.Sum(a => a.IoBytes),
+                    GpuSeconds = gpu.Length == 0 ? null : gpu.Sum(a => a.GpuSeconds!.Value),
+                    Lifetimes = group.Sum(a => a.Lifetimes), Running = 0,
+                    LastActive = group.OrderByDescending(a => a.LastActive?.Timestamp).First().LastActive
+                };
+            }).ToArray();
         var since = DayStart(first);
         var latestTime = DayStart(last.AddDays(1));
-        return (new UsagePeriod(apps, days.Sum(d => d.Ledger.MachineBusyTicks), days.Sum(d => d.Ledger.NotAttributedCpuTicks),
+        return (new UsagePeriod(apps, days.Sum(d => d.Ledger.MachineBusyTicks),
+            days.Sum(d => d.Ledger.NotAttributedCpuTicks),
             since, latestTime, false) { Archived = true }, days.Sum(d => d.Seconds));
     }
 
@@ -83,11 +101,17 @@ public sealed class UsageArchive
     {
         var local = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
         while (_zone.IsInvalidTime(local)) local = local.AddMinutes(1);
-        var offset = _zone.IsAmbiguousTime(local) ? _zone.GetAmbiguousTimeOffsets(local).Max() : _zone.GetUtcOffset(local);
+        var offset = _zone.IsAmbiguousTime(local)
+            ? _zone.GetAmbiguousTimeOffsets(local).Max()
+            : _zone.GetUtcOffset(local);
         return new DateTimeOffset(local, offset);
     }
 
-    public UsageArchiveState Export() => new(1, _zone.Id, _days.Select(p => new UsageArchiveDay(p.Key, p.Value.Ledger.Export(), p.Value.Seconds)).ToArray());
+    public UsageArchiveState Export()
+    {
+        return new UsageArchiveState(1, _zone.Id,
+            _days.Select(p => new UsageArchiveDay(p.Key, p.Value.Ledger.Export(), p.Value.Seconds)).ToArray());
+    }
 
     public static UsageArchive Restore(UsageArchiveState state)
     {
@@ -99,27 +123,34 @@ public sealed class UsageArchive
             ledger.Restore(day.Totals);
             archive._days.Add(day.Day, (ledger, day.ObservedSeconds));
         }
+
         return archive;
     }
 
     private static void Validate(UsageArchiveState state)
     {
-        if (state.SchemaVersion != 1 || !ValidDates(state.Days)) throw new InvalidDataException("Invalid usage archive.");
+        if (state.SchemaVersion != 1 || !ValidDates(state.Days))
+            throw new InvalidDataException("Invalid usage archive.");
         foreach (var day in state.Days)
             ValidateDay(day);
     }
 
-    private static bool ValidDates(UsageArchiveDay[]? days) => days is { Length: <= RetainedDays } &&
-        !days.Any(day => day is null) && days.Select(day => day.Day).Distinct().Count() == days.Length;
+    private static bool ValidDates(UsageArchiveDay[]? days)
+    {
+        return days is { Length: <= RetainedDays } &&
+               !days.Any(day => day is null) && days.Select(day => day.Day).Distinct().Count() == days.Length;
+    }
 
     private static void ValidateDay(UsageArchiveDay day)
     {
         ValidateDayMetadata(day);
         var totals = day.Totals;
         if (totals.Apps.Any(a => !ValidApp(a)) ||
-            totals.Apps.Select(a => a.Key).Distinct(ProcessIdentityPolicy.Windows.Comparer).Count() != totals.Apps.Count ||
+            totals.Apps.Select(a => a.Key).Distinct(ProcessIdentityPolicy.Windows.Comparer).Count() !=
+            totals.Apps.Count ||
             totals.IdentityPolicyId != ProcessIdentityPolicy.Windows.Id ||
-            totals.Lifetimes.Any(l => l.ProcessId < 0 || l.CreationTicks < 0 || l.Absences < 0 || (uint)l.App >= (uint)totals.Apps.Count))
+            totals.Lifetimes.Any(l =>
+                l.ProcessId < 0 || l.CreationTicks < 0 || l.Absences < 0 || (uint)l.App >= (uint)totals.Apps.Count))
             throw new InvalidDataException("Invalid usage totals.");
     }
 
@@ -130,28 +161,46 @@ public sealed class UsageArchive
             throw new InvalidDataException("Invalid usage totals.");
     }
 
-    private static bool ValidDayTotals(UsageLedgerState? totals) => totals?.Apps is not null && totals.Lifetimes is not null &&
-        totals.Apps.Count <= UsageLedger.MaxApps + 1 && totals.Lifetimes.Count <= 100_000 &&
-        ValidTotal(totals.MachineBusyTicks, 1e17) && ValidTotal(totals.AttributedTicks, 1e17);
+    private static bool ValidDayTotals(UsageLedgerState? totals)
+    {
+        return totals?.Apps is not null && totals.Lifetimes is not null &&
+               totals.Apps.Count <= UsageLedger.MaxApps + 1 && totals.Lifetimes.Count <= 100_000 &&
+               ValidTotal(totals.MachineBusyTicks, 1e17) && ValidTotal(totals.AttributedTicks, 1e17);
+    }
 
-    private static bool ValidApp(UsageAppState app) => app is not null && ValidAppIdentity(app) && ValidAppTotals(app);
+    private static bool ValidApp(UsageAppState app)
+    {
+        return app is not null && ValidAppIdentity(app) && ValidAppTotals(app);
+    }
 
-    private static bool ValidAppIdentity(UsageAppState app) =>
-        !string.IsNullOrEmpty(app.Key) && app.Key.Length <= 4096 &&
-        ValidMetadataText(app.Name) && ValidMetadataText(app.ImagePath) &&
-        ValidMetadataText(app.AppName) && ValidMetadataText(app.Publisher);
+    private static bool ValidAppIdentity(UsageAppState app)
+    {
+        return !string.IsNullOrEmpty(app.Key) && app.Key.Length <= 4096 &&
+               ValidMetadataText(app.Name) && ValidMetadataText(app.ImagePath) &&
+               ValidMetadataText(app.AppName) && ValidMetadataText(app.Publisher);
+    }
 
-    private static bool ValidMetadataText(string? value) => value is { Length: <= 4096 };
+    private static bool ValidMetadataText(string? value)
+    {
+        return value is { Length: <= 4096 };
+    }
 
-    private static bool ValidAppTotals(UsageAppState app) =>
-        ValidTotal(app.CpuTicks, 1e17) && ValidTotal(app.IoBytes, 1e24) &&
-        app.Lifetimes is >= 0 and <= 60_000_000 &&
-        !(app.GpuSeconds is { } gpu && !ValidTotal(gpu, 1e10));
+    private static bool ValidAppTotals(UsageAppState app)
+    {
+        return ValidTotal(app.CpuTicks, 1e17) && ValidTotal(app.IoBytes, 1e24) &&
+               app.Lifetimes is >= 0 and <= 60_000_000 &&
+               !(app.GpuSeconds is { } gpu && !ValidTotal(gpu, 1e10));
+    }
 
-    private static bool ValidTotal(double value, double maximum) => double.IsFinite(value) && value >= 0 && value <= maximum;
+    private static bool ValidTotal(double value, double maximum)
+    {
+        return double.IsFinite(value) && value >= 0 && value <= maximum;
+    }
 
-    public static Task<UsageArchive> LoadAsync(string path, CancellationToken token = default) =>
-        LoadAsync(path, requireExisting: false, token);
+    public static Task<UsageArchive> LoadAsync(string path, CancellationToken token = default)
+    {
+        return LoadAsync(path, false, token);
+    }
 
     public static async Task<UsageArchive> LoadAsync(string path, bool requireExisting, CancellationToken token)
     {
@@ -160,7 +209,7 @@ public sealed class UsageArchive
             4096, FileOptions.Asynchronous);
         if (stream.Length > MaximumFileBytes) throw new InvalidDataException("Usage archive is too large.");
         return Restore(await JsonSerializer.DeserializeAsync<UsageArchiveState>(stream, cancellationToken: token)
-            ?? throw new InvalidDataException("Empty usage archive."));
+                       ?? throw new InvalidDataException("Empty usage archive."));
     }
 
     public static async Task SaveAsync(string path, UsageArchiveState state, CancellationToken token = default)
@@ -172,7 +221,7 @@ public sealed class UsageArchive
         try
         {
             await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-                4096, FileOptions.Asynchronous))
+                             4096, FileOptions.Asynchronous))
             using (var writer = new Utf8JsonWriter(stream))
             {
                 writer.WriteStartObject();
@@ -181,17 +230,22 @@ public sealed class UsageArchive
                 writer.WriteStartArray(nameof(state.Days));
                 while (days.TryPop(out var day))
                 {
-                    writer.WriteRawValue(day, skipInputValidation: true);
+                    writer.WriteRawValue(day, true);
                     await writer.FlushAsync(token);
                 }
+
                 writer.WriteEndArray();
                 writer.WriteEndObject();
                 await writer.FlushAsync(token);
             }
+
             token.ThrowIfCancellationRequested();
             File.Move(temporary, path, true);
         }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
     }
 
     private static Stack<byte[]> EncodeNewestDays(UsageArchiveState state, CancellationToken token)
@@ -208,6 +262,7 @@ public sealed class UsageArchive
             remaining -= size;
             days.Push(bytes);
         }
+
         if (days.Count == 0 && state.Days.Length != 0)
             throw new InvalidDataException("Newest usage day exceeds the archive size limit.");
         return days;

@@ -6,10 +6,14 @@ using System.Windows.Interop;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
+using WinMon.Updates;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
 public sealed class SamplingSeriesCharacterizationTests
 {
     private readonly Dictionary<object, object?> _resources = [];
@@ -20,9 +24,13 @@ public sealed class SamplingSeriesCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
         _window = new MainWindow(true);
@@ -34,10 +42,12 @@ public sealed class SamplingSeriesCharacterizationTests
     {
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         var resources = Application.Current.Resources;
         foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
             resources.Remove(key);
@@ -45,8 +55,11 @@ public sealed class SamplingSeriesCharacterizationTests
         _resources.Clear();
     }
 
-    private MetricReadout[] Metrics => [_window.CpuMetric, _window.MemoryMetric, _window.DiskMetric,
-        _window.NetworkMetric, _window.GpuMetric, _window.SecondaryDiskMetric];
+    private MetricReadout[] Metrics =>
+    [
+        _window.CpuMetric, _window.MemoryMetric, _window.DiskMetric,
+        _window.NetworkMetric, _window.GpuMetric, _window.SecondaryDiskMetric
+    ];
 
     [TestCase(0, false)]
     [TestCase(0, true)]
@@ -88,7 +101,8 @@ public sealed class SamplingSeriesCharacterizationTests
         var automatic = _window.CurrentSamplingOptions();
         _window.Preferences = _window.Preferences with
         {
-            PrimaryDrive = @"S:\", SecondaryDrive = @"T:\", NetworkInterfaceId = "adapter-next", GpuDeviceId = "gpu-next", TopProcessCount = 7
+            PrimaryDrive = @"S:\", SecondaryDrive = @"T:\", NetworkInterfaceId = "adapter-next",
+            GpuDeviceId = "gpu-next", TopProcessCount = 7
         };
         var selected = _window.CurrentSamplingOptions();
         Assert.Multiple(() =>
@@ -191,7 +205,7 @@ public sealed class SamplingSeriesCharacterizationTests
     [Test]
     public void RestoringChartTogglesDoesNotPublishIntermediateSeriesPreferences()
     {
-        Assert.That(Updates.UpdateRuntime.RestartHistory, Is.Null);
+        Assert.That(UpdateRuntime.RestartHistory, Is.Null);
         foreach (var metric in Metrics) metric.Toggle.IsChecked = false;
         var observed = new List<(int Visible, bool Gpu, int Focus)>();
         RoutedEventHandler observe = (_, _) => observed.Add((_window.Preferences.VisibleMetrics,

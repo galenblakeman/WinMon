@@ -16,9 +16,11 @@ internal static partial class WindowsNvmeHealth
 
     internal readonly record struct Volume(string Letter, string Id, uint DiskNumber);
 
-    internal static IReadOnlyList<Volume> DiscoverVolumes(CancellationToken token) =>
-        DiscoverVolumes(DriveInfo.GetDrives(), static drive => drive.DriveType, static drive => drive.Name,
+    internal static IReadOnlyList<Volume> DiscoverVolumes(CancellationToken token)
+    {
+        return DiscoverVolumes(DriveInfo.GetDrives(), static drive => drive.DriveType, static drive => drive.Name,
             VolumeName, WindowsDiskTemperature.DiskNumberFromPath, token);
+    }
 
     internal static IReadOnlyList<Volume> DiscoverVolumes<T>(IReadOnlyList<T> drives, Func<T, DriveType> driveType,
         Func<T, string> driveName, Func<string, string?> volumeName, Func<string, uint?> diskNumber,
@@ -37,6 +39,7 @@ internal static partial class WindowsNvmeHealth
             if (diskNumber(id[..^1]) is { } number)
                 volumes.Add(new(root[..2], id, number));
         }
+
         return volumes;
     }
 
@@ -47,10 +50,14 @@ internal static partial class WindowsNvmeHealth
         return GetVolumeNameForVolumeMountPointW(root, path, capacity) == 0 ? null : new string(path);
     }
 
-    internal static IReadOnlyList<HardwareSensorReading> ReadVolumes(IReadOnlyList<Volume> volumes, CancellationToken token)
-        => ReadVolumes(volumes, token, Read);
+    internal static IReadOnlyList<HardwareSensorReading> ReadVolumes(IReadOnlyList<Volume> volumes,
+        CancellationToken token)
+    {
+        return ReadVolumes(volumes, token, Read);
+    }
 
-    internal static IReadOnlyList<HardwareSensorReading> ReadVolumes(IReadOnlyList<Volume> volumes, CancellationToken token,
+    internal static IReadOnlyList<HardwareSensorReading> ReadVolumes(IReadOnlyList<Volume> volumes,
+        CancellationToken token,
         Func<uint, (byte Endurance, byte? Spare, long ReadAt)?> read)
     {
         var disks = new Dictionary<uint, (byte Endurance, byte? Spare, long ReadAt)?>();
@@ -66,16 +73,21 @@ internal static partial class WindowsNvmeHealth
             if (data.Spare is { } spare)
                 readings.Add(new(HardwareSensorKind.NvmeAvailableSpare, volume.Letter, null, spare, data.ReadAt));
         }
+
         return readings;
     }
 
     [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
-    private static unsafe partial int GetVolumeNameForVolumeMountPointW(string mountPoint, char* volumeName, uint capacity);
+    private static unsafe partial int GetVolumeNameForVolumeMountPointW(string mountPoint, char* volumeName,
+        uint capacity);
 
     internal delegate bool StorageQuery(SafeFileHandle disk, byte[] request, byte[] data, out int count);
 
-    private static (byte Endurance, byte? Spare, long ReadAt)? Read(uint diskNumber) =>
-        Read(diskNumber, WindowsDiskTemperature.Open, WindowsDiskTemperature.QueryStorageProperty, Stopwatch.GetTimestamp);
+    private static (byte Endurance, byte? Spare, long ReadAt)? Read(uint diskNumber)
+    {
+        return Read(diskNumber, WindowsDiskTemperature.Open, WindowsDiskTemperature.QueryStorageProperty,
+            Stopwatch.GetTimestamp);
+    }
 
     internal static (byte Endurance, byte? Spare, long ReadAt)? Read(uint diskNumber,
         Func<string, uint, SafeFileHandle> open, StorageQuery query, Func<long> timestamp)

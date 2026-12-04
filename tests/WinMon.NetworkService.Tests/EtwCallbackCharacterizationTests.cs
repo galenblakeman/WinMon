@@ -121,11 +121,13 @@ public sealed class EtwCallbackCharacterizationTests
     [TestCase(true, "fe80::1%7", "fe80::2")]
     [TestCase(false, "fe80::1", "fe80::2%7")]
     [TestCase(true, "fe80::1", "fe80::2")]
-    public async Task UnscopedLinkLocalPacketsKeepOnlyAggregateBytesWithoutARateGap(bool send, string source, string destination)
+    public async Task UnscopedLinkLocalPacketsKeepOnlyAggregateBytesWithoutARateGap(bool send, string source,
+        string destination)
     {
         await using var fixture = new EtwCallbackFixture();
         using var header = new EtwHeader();
-        fixture.Packet(header.Data, 123, send, TransportProtocol.Udp, IPAddress.Parse(source), 1, IPAddress.Parse(destination), 2);
+        fixture.Packet(header.Data, 123, send, TransportProtocol.Udp, IPAddress.Parse(source), 1,
+            IPAddress.Parse(destination), 2);
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Take(), Is.EqualTo(new QueuedPacket("Network", 42, EtwCallbackFixture.TwoSeconds,
@@ -164,7 +166,8 @@ public sealed class EtwCallbackCharacterizationTests
     public async Task MissingEventThrowsBeforeValidationAndQualityChanges()
     {
         await using var fixture = new EtwCallbackFixture();
-        Assert.Throws<NullReferenceException>(() => fixture.Packet(null!, -1, true, TransportProtocol.Tcp, Source, -1, Destination, -1));
+        Assert.Throws<NullReferenceException>(() =>
+            fixture.Packet(null!, -1, true, TransportProtocol.Tcp, Source, -1, Destination, -1));
         AssertClean(fixture);
     }
 
@@ -206,7 +209,8 @@ public sealed class EtwCallbackCharacterizationTests
     {
         await using var fixture = new EtwCallbackFixture();
         using var header = new EtwHeader();
-        for (var i = 0; i < 262_144; i++) fixture.Packet(header.Data, 1, true, TransportProtocol.Tcp, Source, 1, Destination, 2);
+        for (var i = 0; i < 262_144; i++)
+            fixture.Packet(header.Data, 1, true, TransportProtocol.Tcp, Source, 1, Destination, 2);
         Assert.That(fixture.Count, Is.EqualTo(262_144));
         Assert.That(fixture.Dropped, Is.Zero);
         fixture.Packet(header.Data, 0, true, TransportProtocol.Tcp, null!, 1, null!, 2);
@@ -231,7 +235,7 @@ public sealed class EtwCallbackCharacterizationTests
     public async Task CallbackAfterDisposalReportsRejectedWritesAndKeepsOtherQualityReasons()
     {
         await using var fixture = new EtwCallbackFixture();
-        using var invalid = new EtwHeader(version: 0);
+        using var invalid = new EtwHeader(0);
         using var header = new EtwHeader();
         fixture.Packet(invalid.Data, 1, true, TransportProtocol.Tcp, Source, 1, Destination, 2);
         await fixture.Collector.DisposeAsync();
@@ -255,8 +259,9 @@ public sealed class EtwCallbackCharacterizationTests
         using var header = new EtwHeader();
         await Task.WhenAll(Enumerable.Range(0, 4).Select(writer => Task.Run(() =>
         {
-            for (var i = 0; i < 256; i++) fixture.Packet(header.Data, writer + 1, writer % 2 == 0,
-                TransportProtocol.Tcp, Source, 1, Destination, 2);
+            for (var i = 0; i < 256; i++)
+                fixture.Packet(header.Data, writer + 1, writer % 2 == 0,
+                    TransportProtocol.Tcp, Source, 1, Destination, 2);
         })));
         Assert.That(fixture.Count, Is.EqualTo(1024));
         var packets = Enumerable.Range(0, 1024).Select(_ => fixture.Take()!).ToArray();
@@ -264,20 +269,24 @@ public sealed class EtwCallbackCharacterizationTests
         {
             Assert.That(packets.Sum(packet => packet.Bytes), Is.EqualTo(2560));
             Assert.That(packets.Count(packet => packet.Send), Is.EqualTo(512));
-            Assert.That(packets.All(packet => packet.Pid == 42 && packet.Qpc == EtwCallbackFixture.TwoSeconds), Is.True);
+            Assert.That(packets.All(packet => packet.Pid == 42 && packet.Qpc == EtwCallbackFixture.TwoSeconds),
+                Is.True);
             Assert.That(packets.GroupBy(packet => packet.Bytes).Select(group => group.Count()), Is.All.EqualTo(256));
             Assert.That(packets.Select(packet => packet.Bytes).Distinct(), Is.EquivalentTo(new[] { 1, 2, 3, 4 }));
         });
         AssertClean(fixture);
     }
 
-    private static void AssertClean(EtwCallbackFixture fixture) => Assert.Multiple(() =>
+    private static void AssertClean(EtwCallbackFixture fixture)
     {
-        Assert.That(fixture.Count, Is.Zero);
-        Assert.That(fixture.Dropped, Is.Zero);
-        Assert.That(fixture.RateGap, Is.Zero);
-        Assert.That(fixture.Ambiguous, Is.Zero);
-        Assert.That(fixture.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
-        Assert.That(fixture.Collector.Failed, Is.False);
-    });
+        Assert.Multiple(() =>
+        {
+            Assert.That(fixture.Count, Is.Zero);
+            Assert.That(fixture.Dropped, Is.Zero);
+            Assert.That(fixture.RateGap, Is.Zero);
+            Assert.That(fixture.Ambiguous, Is.Zero);
+            Assert.That(fixture.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
+            Assert.That(fixture.Collector.Failed, Is.False);
+        });
+    }
 }

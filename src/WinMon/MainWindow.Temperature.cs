@@ -24,7 +24,7 @@ public partial class MainWindow
         {
             var sample = samples[i];
             if (sample.IsGap || sample.Resources.CpuPerformanceLimitPercent is not (>= 0 and < 100) ||
-                count > 0 && GaugeSampleAge(sample, newer) is not (> 0 and <= 5)) break;
+                (count > 0 && GaugeSampleAge(sample, newer) is not (> 0 and <= 5))) break;
             first = sample;
             newer = sample;
             count++;
@@ -77,6 +77,7 @@ public partial class MainWindow
                 reading.HardwareId != temperature.HardwareId || reading.SensorId != temperature.SensorId) continue;
             if (peak is null || reading.Celsius > peak.Value.Value) peak = new TemperaturePeak(reading.Celsius, sample);
         }
+
         return peak;
     }
 

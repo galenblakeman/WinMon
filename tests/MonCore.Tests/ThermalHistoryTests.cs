@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using MonCore.Monitoring;
 using NUnit.Framework;
 
@@ -10,19 +11,28 @@ namespace MonCore.Tests;
 public sealed class ThermalHistoryTests
 {
     private static readonly Guid Generation = Guid.Parse("cf46c1ba-7949-4bec-8675-698ac6dd3ef0");
-    private static ResourceSample Resources(double temperature = 85) => new()
+
+    private static ResourceSample Resources(double temperature = 85)
     {
-        CpuTemperature = new(Generation, "cpu/0", "CPU", "package", "CPU Package", temperature, "LibreHardwareMonitorLib 0.9.6"),
-        CpuPerformanceLimitPercent = 62, CpuPerformanceLimitFlags = 2,
-        GpuId = "gpu/0", GpuName = "GPU",
-        GpuThermals = [new("gpu/0", "GPU", temperature, 0, 30, 85, 100)],
-        DiskName = "C:", DiskTemperatureCelsius = temperature,
-        SecondaryDiskName = "D:", SecondaryDiskTemperatureCelsius = temperature,
-        ThermalZones = [new("zone", temperature, false)]
-    };
-    private static MonitorSample Sample(int second, ResourceSample? resources = null) => new(
-        DateTimeOffset.UnixEpoch.AddSeconds(second), null, [], 0, false, second * Stopwatch.Frequency)
-    { Resources = resources ?? Resources(), IntervalSeconds = 1 };
+        return new ResourceSample
+        {
+            CpuTemperature = new(Generation, "cpu/0", "CPU", "package", "CPU Package", temperature,
+                "LibreHardwareMonitorLib 0.9.6"),
+            CpuPerformanceLimitPercent = 62, CpuPerformanceLimitFlags = 2,
+            GpuId = "gpu/0", GpuName = "GPU",
+            GpuThermals = [new("gpu/0", "GPU", temperature, 0, 30, 85, 100)],
+            DiskName = "C:", DiskTemperatureCelsius = temperature,
+            SecondaryDiskName = "D:", SecondaryDiskTemperatureCelsius = temperature,
+            ThermalZones = [new("zone", temperature, false)]
+        };
+    }
+
+    private static MonitorSample Sample(int second, ResourceSample? resources = null)
+    {
+        return new MonitorSample(
+                DateTimeOffset.UnixEpoch.AddSeconds(second), null, [], 0, false, second * Stopwatch.Frequency)
+            { Resources = resources ?? Resources(), IntervalSeconds = 1 };
+    }
 
     [TestCase(CaptureMetric.CpuTemperature)]
     [TestCase(CaptureMetric.GpuTemperature)]
@@ -61,7 +71,8 @@ public sealed class ThermalHistoryTests
     [TestCase(CaptureMetric.GpuThermalLimited)]
     public void Capture_SensorIdentityChangesResetDuration(CaptureMetric metric)
     {
-        var rules = new CaptureRules([new(metric, true, metric == CaptureMetric.GpuThermalLimited ? 1 : 85, 2)], TimeSpan.Zero, 1);
+        var rules = new CaptureRules([new(metric, true, metric == CaptureMetric.GpuThermalLimited ? 1 : 85, 2)],
+            TimeSpan.Zero, 1);
         Assert.That(rules.Observe(Sample(1)), Is.Empty);
         var r = Resources();
         var changed = r with
@@ -95,7 +106,8 @@ public sealed class ThermalHistoryTests
     [TestCase(double.PositiveInfinity, false)]
     public void Projection_RejectsInvalidTemperatures(double value, bool valid)
     {
-        Assert.That(ThermalMetrics.Value(CaptureMetric.CpuTemperature, Resources(value)), valid ? Is.EqualTo(value) : Is.Null);
+        Assert.That(ThermalMetrics.Value(CaptureMetric.CpuTemperature, Resources(value)),
+            valid ? Is.EqualTo(value) : Is.Null);
         Assert.That(ThermalHistory.From(Resources(value)).Valid(), Is.EqualTo(valid));
     }
 
@@ -103,9 +115,14 @@ public sealed class ThermalHistoryTests
     public void HistoricalGpuAllowsUnavailableOrLongDriverDisplayNames()
     {
         var r = Resources();
-        Assert.That(ThermalHistory.From(r with { GpuThermals = [r.GpuThermals[0] with { Name = "" }] }).Valid(), Is.True);
-        Assert.That(ThermalHistory.From(r with { GpuThermals = [r.GpuThermals[0] with { Name = new string('x', 260) }] }).Valid(), Is.True);
-        Assert.That(ThermalHistory.From(r with { GpuThermals = [r.GpuThermals[0] with { Name = new string('x', 1025) }] }).Valid(), Is.False);
+        Assert.That(ThermalHistory.From(r with { GpuThermals = [r.GpuThermals[0] with { Name = "" }] }).Valid(),
+            Is.True);
+        Assert.That(
+            ThermalHistory.From(r with { GpuThermals = [r.GpuThermals[0] with { Name = new string('x', 260) }] })
+                .Valid(), Is.True);
+        Assert.That(
+            ThermalHistory.From(r with { GpuThermals = [r.GpuThermals[0] with { Name = new string('x', 1025) }] })
+                .Valid(), Is.False);
     }
 
     [Test]
@@ -115,8 +132,12 @@ public sealed class ThermalHistoryTests
         var r = Resources();
         Assert.That(ThermalMetrics.Value(CaptureMetric.GpuThermalLimited,
             r with { GpuThermals = [r.GpuThermals[0] with { WarningCelsius = null }] }), Is.Null);
-        Assert.That(ThermalMetrics.Value(CaptureMetric.CpuPerformanceLimited, r with { CpuPerformanceLimitPercent = null }), Is.Null);
-        Assert.That(ThermalMetrics.Value(CaptureMetric.CpuPerformanceLimited, r with { CpuPerformanceLimitPercent = 99.99 }), Is.EqualTo(1));
+        Assert.That(
+            ThermalMetrics.Value(CaptureMetric.CpuPerformanceLimited, r with { CpuPerformanceLimitPercent = null }),
+            Is.Null);
+        Assert.That(
+            ThermalMetrics.Value(CaptureMetric.CpuPerformanceLimited, r with { CpuPerformanceLimitPercent = 99.99 }),
+            Is.EqualTo(1));
     }
 
     [Test]
@@ -144,19 +165,26 @@ public sealed class ThermalHistoryTests
             ResourceTrendArchive.SaveAsync(path, archive.Snapshot()).GetAwaiter().GetResult();
             var restored = ResourceTrendArchive.LoadAsync(path).GetAwaiter().GetResult();
             var values = restored.Snapshot().Buckets.Single().Values;
-            foreach (var metric in new[] { ResourceTrendMetric.CpuTemperature, ResourceTrendMetric.GpuTemperature,
-                ResourceTrendMetric.PrimaryDiskTemperature, ResourceTrendMetric.SecondaryDiskTemperature })
+            foreach (var metric in new[]
+                     {
+                         ResourceTrendMetric.CpuTemperature, ResourceTrendMetric.GpuTemperature,
+                         ResourceTrendMetric.PrimaryDiskTemperature, ResourceTrendMetric.SecondaryDiskTemperature
+                     })
             {
                 Assert.That(values[metric].Average, Is.EqualTo(90), metric.ToString());
                 Assert.That(values[metric].Minimum, Is.EqualTo(60));
                 Assert.That(values[metric].Maximum, Is.EqualTo(90));
                 Assert.That(values[metric].ObservedSeconds, Is.EqualTo(3));
             }
+
             Assert.That(values[ResourceTrendMetric.CpuPerformanceLimited].Average, Is.EqualTo(1));
             Assert.That(values[ResourceTrendMetric.GpuThermalLimited].Average, Is.EqualTo(1));
             Assert.That(restored.Snapshot().SchemaVersion, Is.EqualTo(3));
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Test]
@@ -165,7 +193,8 @@ public sealed class ThermalHistoryTests
         var archive = new ResourceTrendArchive();
         var first = Resources(60);
         archive.Add(Sample(1, first));
-        archive.Add(Sample(2, first with { CpuTemperature = first.CpuTemperature! with { Generation = Guid.NewGuid(), Celsius = 90 } }));
+        archive.Add(Sample(2,
+            first with { CpuTemperature = first.CpuTemperature! with { Generation = Guid.NewGuid(), Celsius = 90 } }));
         var value = archive.Snapshot().Buckets.Single().Values[ResourceTrendMetric.CpuTemperature];
         Assert.That(value.Break, Is.EqualTo(ResourceTrendBreak.ResourceChanged));
         Assert.That(value.Average, Is.Null);
@@ -187,7 +216,8 @@ public sealed class ThermalHistoryTests
     public void Incident_RoundTripsAllThermalFieldsWithoutProcessAttribution()
     {
         var sample = Sample(1);
-        var recording = new IncidentRecording(3, Stopwatch.Frequency, [new(sample, null, [], null, null)], CaptureMetric.CpuTemperature, 0);
+        var recording = new IncidentRecording(3, Stopwatch.Frequency, [new(sample, null, [], null, null)],
+            CaptureMetric.CpuTemperature, 0);
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".wmincident");
         try
         {
@@ -199,7 +229,10 @@ public sealed class ThermalHistoryTests
             Assert.That(IncidentTimeline.ProcessReadings(sample, CaptureMetric.CpuTemperature), Is.Empty);
             Assert.That(IncidentTimeline.Compare([sample], sample, CaptureMetric.CpuTemperature).Processes, Is.Empty);
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [TestCase("temperature")]
@@ -216,16 +249,31 @@ public sealed class ThermalHistoryTests
             "temperature" => r with { DiskTemperatureCelsius = 151 },
             "cpu-limit" => r with { CpuPerformanceLimitPercent = 101 },
             "null-zones" => r with { ThermalZones = null! },
-            "too-many-zones" => r with { ThermalZones = Enumerable.Range(0, 65).Select(i => new ThermalZoneReading(i.ToString(), 50, false)).ToArray() },
+            "too-many-zones" => r with
+            {
+                ThermalZones = Enumerable.Range(0, 65).Select(i => new ThermalZoneReading(i.ToString(), 50, false))
+                    .ToArray()
+            },
             "duplicate-gpu" => r with { GpuThermals = [r.GpuThermals[0], r.GpuThermals[0]] },
             _ => r with { CpuTemperature = r.CpuTemperature! with { SensorName = new string('x', 257) } }
         };
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".wmincident");
-        var recording = new IncidentRecording(3, Stopwatch.Frequency, [new(Sample(1, r), null, [], null, null)], CaptureMetric.CpuTemperature, 0);
+        var recording = new IncidentRecording(3, Stopwatch.Frequency, [new(Sample(1, r), null, [], null, null)],
+            CaptureMetric.CpuTemperature, 0);
         using (var file = File.Create(path))
-        using (var compressed = new GZipStream(file, CompressionMode.Compress)) JsonSerializer.Serialize(compressed, recording);
-        try { Assert.Throws<InvalidDataException>(() => IncidentRecording.Load(path)); }
-        finally { File.Delete(path); }
+        using (var compressed = new GZipStream(file, CompressionMode.Compress))
+        {
+            JsonSerializer.Serialize(compressed, recording);
+        }
+
+        try
+        {
+            Assert.Throws<InvalidDataException>(() => IncidentRecording.Load(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [TestCase(1)]
@@ -234,13 +282,21 @@ public sealed class ThermalHistoryTests
     {
         var recording = new IncidentRecording(version, Stopwatch.Frequency,
             [new(Sample(1, new()), null, [], null, null)], CaptureMetric.Cpu, 0);
-        var json = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(recording))!;
+        var json = JsonNode.Parse(JsonSerializer.Serialize(recording))!;
         var resources = json["Observations"]![0]!["Sample"]!["Resources"]!.AsObject();
-        foreach (var key in new[] { "CpuTemperature", "CpuPerformanceLimitPercent", "CpuPerformanceLimitFlags", "GpuThermals", "ThermalZones", "DiskTemperatureCelsius", "SecondaryDiskTemperatureCelsius" })
+        foreach (var key in new[]
+                 {
+                     "CpuTemperature", "CpuPerformanceLimitPercent", "CpuPerformanceLimitFlags", "GpuThermals",
+                     "ThermalZones", "DiskTemperatureCelsius", "SecondaryDiskTemperatureCelsius"
+                 })
             resources.Remove(key);
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".wmincident");
         using (var file = File.Create(path))
-        using (var compressed = new GZipStream(file, CompressionMode.Compress)) JsonSerializer.Serialize(compressed, json);
+        using (var compressed = new GZipStream(file, CompressionMode.Compress))
+        {
+            JsonSerializer.Serialize(compressed, json);
+        }
+
         try
         {
             var loaded = IncidentRecording.Load(path).Observations.Single().Sample.Resources;
@@ -249,6 +305,9 @@ public sealed class ThermalHistoryTests
             Assert.That(loaded.GpuThermals, Is.Empty);
             Assert.That(loaded.ThermalZones, Is.Empty);
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 }

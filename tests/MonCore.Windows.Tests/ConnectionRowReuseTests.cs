@@ -30,7 +30,8 @@ public sealed class ConnectionRowReuseTests
             Assert.That(second, Is.Not.SameAs(first));
             Assert.That(second[0], Is.SameAs(first[1]));
             Assert.That(second[1], Is.EqualTo(Row(3, 50_002)));
-            Assert.That(first, Is.EqualTo(new[] { Row(1, 50_000), Row(2, 50_001) }), "Retained frames must not change.");
+            Assert.That(first, Is.EqualTo(new[] { Row(1, 50_000), Row(2, 50_001) }),
+                "Retained frames must not change.");
         });
     }
 
@@ -67,7 +68,10 @@ public sealed class ConnectionRowReuseTests
         });
     }
 
-    private static NetworkConnection Row(int processId, int port) => new(processId, 1000 + processId,
-        TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, port),
-        new IPEndPoint(IPAddress.Parse("203.0.113.24"), 443), TcpState.Established);
+    private static NetworkConnection Row(int processId, int port)
+    {
+        return new NetworkConnection(processId, 1000 + processId,
+            TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, port),
+            new IPEndPoint(IPAddress.Parse("203.0.113.24"), 443), TcpState.Established);
+    }
 }

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using MonCore.Monitoring;
 using WinMon.Monitoring;
 using WinMon.Preferences;
@@ -18,10 +19,12 @@ public partial class MainWindow
             _cpuTemperatureRestore = StartCpuTemperatureRestore(_cpuTemperature);
     }
 
-    private Task StartCpuTemperatureRestore(CpuTemperatureClient client) =>
-        UpdateRuntime.IsExpectedRestart && SensorSetupBroker.ServiceBelowUpdateMinimum
+    private Task StartCpuTemperatureRestore(CpuTemperatureClient client)
+    {
+        return UpdateRuntime.IsExpectedRestart && SensorSetupBroker.ServiceBelowUpdateMinimum
             ? UpdateCpuTemperatureServiceAsync(client)
             : client.RestoreAsync(true, Lifetime.Token);
+    }
 
     // A declined or failed upgrade falls back to the installed service.
     private async Task UpdateCpuTemperatureServiceAsync(CpuTemperatureClient client)
@@ -30,11 +33,13 @@ public partial class MainWindow
             await client.RestoreAsync(true, Lifetime.Token);
     }
 
-    private async Task<SensorMonitoringChangeResult> ChangeCpuTemperatureMonitoringAsync(bool enabled, CancellationToken token)
+    private async Task<SensorMonitoringChangeResult> ChangeCpuTemperatureMonitoringAsync(bool enabled,
+        CancellationToken token)
     {
         if (_cpuTemperature is not { } client)
             return new SensorMonitoringChangeResult(false, SensorSetupBroker.Supported
-                ? SensorMonitoringState.SetupUnavailable : SensorMonitoringState.StoreUnavailable);
+                ? SensorMonitoringState.SetupUnavailable
+                : SensorMonitoringState.StoreUnavailable);
         var result = await client.ChangeAsync(enabled, token);
         if (result.Success && _preferences.CpuTemperatureMonitoringEnabled != enabled)
             await SaveCpuTemperaturePreferenceAsync(enabled, token);
@@ -45,12 +50,16 @@ public partial class MainWindow
     {
         var preferences = _preferences with { CpuTemperatureMonitoringEnabled = enabled };
         using var save = CancellationTokenSource.CreateLinkedTokenSource(token, Lifetime.Token);
-        try { await _preferenceStore.SaveAsync(preferences, save.Token); }
+        try
+        {
+            await _preferenceStore.SaveAsync(preferences, save.Token);
+        }
         catch
         {
             await RestoreCpuTemperatureMonitoringPreferenceAsync();
             throw;
         }
+
         _preferences = _preferences with { CpuTemperatureMonitoringEnabled = enabled };
     }
 
@@ -65,17 +74,23 @@ public partial class MainWindow
             await _preferenceStore.SaveAsync(preferences, Lifetime.Token);
             _preferences = preferences;
         }
+
         return result;
     }
 
     private void ObserveCpuTemperatureMonitoring(SettingsWindow dialog)
     {
         if (_cpuTemperature is not { } client) return;
+
         void Changed(SensorMonitoringState state)
         {
             if (!Dispatcher.HasShutdownStarted)
-                Dispatcher.BeginInvoke(() => { if (dialog.IsVisible) dialog.RefreshCpuTemperatureMonitoringState(state); });
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (dialog.IsVisible) dialog.RefreshCpuTemperatureMonitoringState(state);
+                });
         }
+
         client.StateChanged += Changed;
         dialog.Closed += (_, _) => client.StateChanged -= Changed;
     }
@@ -94,10 +109,12 @@ public partial class MainWindow
 
     // Samples hold the last valid reading through two missed refreshes, under eight seconds, as the gauge does, so a
     // brief sensor miss does not break charts and history or restart a sustained temperature rule.
-    private CpuTemperatureReading? CurrentCpuTemperature() =>
-        _preferences.CpuTemperatureMonitoringEnabled && SensorSetupBroker.Supported
-            ? _cpuTemperature?.GetDisplayReading(System.Diagnostics.Stopwatch.GetTimestamp())
+    private CpuTemperatureReading? CurrentCpuTemperature()
+    {
+        return _preferences.CpuTemperatureMonitoringEnabled && SensorSetupBroker.Supported
+            ? _cpuTemperature?.GetDisplayReading(Stopwatch.GetTimestamp())
             : null;
+    }
 
     private CpuTemperatureReading? CpuTemperatureForDisplay(ResourceSample? resource)
     {
@@ -105,7 +122,7 @@ public partial class MainWindow
         if (_cpuTemperature is null)
             return (_diagnosticMode ? HeldCpuTemperatureForFixture : null) ?? resource.CpuTemperature;
         return _preferences.CpuTemperatureMonitoringEnabled
-            ? _cpuTemperature.GetDisplayReading(System.Diagnostics.Stopwatch.GetTimestamp())
+            ? _cpuTemperature.GetDisplayReading(Stopwatch.GetTimestamp())
             : null;
     }
 }

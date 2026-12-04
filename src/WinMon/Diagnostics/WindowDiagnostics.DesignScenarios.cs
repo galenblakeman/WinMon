@@ -323,7 +323,8 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException(
                 "All did not render every available process beyond the old 50-row limit.");
         await CaptureVisualAsync(visual, Path.Combine(outputDirectory, "process-count-all.png"), 1, cancellationToken);
-        await CaptureDesignHistoricalProcessCountsAsync(fixture, visual, outputDirectory, rankedSample, anchor, cancellationToken);
+        await CaptureDesignHistoricalProcessCountsAsync(fixture, visual, outputDirectory, rankedSample, anchor,
+            cancellationToken);
     }
 
     private static async Task CaptureDesignHeadersAsync(MainWindow fixture, FrameworkElement visual,
@@ -389,8 +390,13 @@ internal sealed partial class WindowDiagnostics
                 fixture.ChartPauseTime.Visibility != Visibility.Collapsed ||
                 fixture.SelectedSample is not null || fixture.SnapshotLayer.Visibility != Visibility.Collapsed)
                 throw new InvalidOperationException("Live mode did not clear the chart selection.");
-            Rect Bounds(FrameworkElement element) => element.TransformToVisual(visual)
-                .TransformBounds(new Rect(element.RenderSize));
+
+            Rect Bounds(FrameworkElement element)
+            {
+                return element.TransformToVisual(visual)
+                    .TransformBounds(new Rect(element.RenderSize));
+            }
+
             FrameworkElement[] parts =
                 [fixture.ChartViewButton, fixture.RangeSelector, fixture.OverallGraph, fixture.ActivityHeader];
             var liveBounds = parts.Select(Bounds).ToArray();
@@ -502,7 +508,8 @@ internal sealed partial class WindowDiagnostics
         fixture.RefreshVisiblePresentation();
         if (fixture.Processes.Rows.Count(row => row.Visibility == Visibility.Visible) != 10 ||
             fixture.Preferences.TopProcessCount != 0 || fixture.ActivityTopSelector.IsEnabled)
-            throw new InvalidOperationException("Capture must show top 10 apps while preserving the live All preference.");
+            throw new InvalidOperationException(
+                "Capture must show top 10 apps while preserving the live All preference.");
         ArrangeDesignSnapshot(visual, 600, 752);
         if (!ReferenceEquals(fixture.SelectedSample, rankedSample) ||
             fixture.Processes.Rows.Count(row => row.Visibility == Visibility.Visible) != 10)
@@ -532,10 +539,10 @@ internal sealed partial class WindowDiagnostics
         try
         {
             foreach (var (theme, file) in new[]
-            {
-                ("Dark", "chart-design-focus-colorblind-temperature.png"),
-                ("Light", "chart-design-focus-colorblind-light-temperature.png")
-            })
+                     {
+                         ("Dark", "chart-design-focus-colorblind-temperature.png"),
+                         ("Light", "chart-design-focus-colorblind-light-temperature.png")
+                     })
             {
                 fixture.Preferences = original with { Theme = theme, ChartPalette = "Colorblind", FocusMetric = 0 };
                 fixture.ApplyTheme();
@@ -549,8 +556,14 @@ internal sealed partial class WindowDiagnostics
                 ChartPalettes.Copy("Classic", false) with { Temperature = "#F691EB" });
             var paletteFile = Path.Combine(outputDirectory, "focus-fixture" + ChartPaletteFile.Extension);
             ChartPaletteFile.Write(paletteFile, [palette]);
-            try { palette = ChartPaletteFile.Read(paletteFile, [])[0]; }
-            finally { File.Delete(paletteFile); }
+            try
+            {
+                palette = ChartPaletteFile.Read(paletteFile, [])[0];
+            }
+            finally
+            {
+                File.Delete(paletteFile);
+            }
 
             fixture.Preferences = original with
             {
@@ -590,5 +603,4 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException(
                 $"Snapshot panel or live action escaped the chart: {panel}, button {button}, plot {fixture.OverallGraph.PlotBounds}.");
     }
-
 }

@@ -59,6 +59,7 @@ public sealed class UsageHistoryCharacterizationTests
             case "path-unc": path = @"\\server\share\usage.json"; break;
             case "path-device": path = @"\\?\C:\usage.json"; break;
         }
+
         await using var owner = Owner();
         var calls = 0;
         var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) =>
@@ -191,6 +192,7 @@ public sealed class UsageHistoryCharacterizationTests
             Assert.That(json.GetProperty("data").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(json.GetRawText(), Does.Not.Contain(secret));
         }
+
         Assert.That(calls, Is.EqualTo(1));
     }
 
@@ -204,18 +206,26 @@ public sealed class UsageHistoryCharacterizationTests
         var archive = CreateArchive(3);
         await using var owner = Owner();
         var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) => Task.FromResult(archive));
-        var json = (await tools.GetUsageHistory("2026-11-15", "2026-11-15", sort: sort)).StructuredContent!.Value;
+        var json = (await tools.GetUsageHistory("2026-11-15", "2026-11-15", sort)).StructuredContent!.Value;
         var data = json.GetProperty("data");
-        Assert.That(data.GetProperty("apps").EnumerateArray().Select(app => app.GetProperty("name").GetString()), Is.EqualTo(expected.Split(',')));
+        Assert.That(data.GetProperty("apps").EnumerateArray().Select(app => app.GetProperty("name").GetString()),
+            Is.EqualTo(expected.Split(',')));
         Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.EqualTo(3));
         Assert.That(json.GetProperty("truncated").GetBoolean(), Is.False);
-        var limited = (await tools.GetUsageHistory("2026-11-15", "2026-11-15", sort: sort, limit: 1)).StructuredContent!.Value;
+        var limited = (await tools.GetUsageHistory("2026-11-15", "2026-11-15", sort, limit: 1)).StructuredContent!
+            .Value;
         var limitedData = limited.GetProperty("data");
         Assert.That(limited.GetProperty("returnedCount").GetInt32(), Is.EqualTo(1));
         Assert.That(limited.GetProperty("truncated").GetBoolean(), Is.True);
-        Assert.That(limitedData.GetProperty("apps")[0].GetProperty("name").GetString(), Is.EqualTo(expected.Split(',')[0]));
-        foreach (var property in new[] { "observedSeconds", "machineBusyTicks", "notAttributedTicks", "retainedStartDate", "retainedEndDate", "sinceUtc", "untilUtc" })
-            Assert.That(limitedData.GetProperty(property).GetRawText(), Is.EqualTo(data.GetProperty(property).GetRawText()), property);
+        Assert.That(limitedData.GetProperty("apps")[0].GetProperty("name").GetString(),
+            Is.EqualTo(expected.Split(',')[0]));
+        foreach (var property in new[]
+                 {
+                     "observedSeconds", "machineBusyTicks", "notAttributedTicks", "retainedStartDate",
+                     "retainedEndDate", "sinceUtc", "untilUtc"
+                 })
+            Assert.That(limitedData.GetProperty(property).GetRawText(),
+                Is.EqualTo(data.GetProperty(property).GetRawText()), property);
         Assert.That(data.GetProperty("observedSeconds").GetDouble(), Is.EqualTo(1));
         Assert.That(data.GetProperty("machineBusyTicks").GetDouble(), Is.EqualTo(10_000_000));
         Assert.That(data.GetProperty("notAttributedTicks").GetDouble(), Is.EqualTo(4_000_000));
@@ -231,8 +241,12 @@ public sealed class UsageHistoryCharacterizationTests
     [TestCase("empty", 3)]
     public async Task FilteringUsesPublicNamesWithoutTrimmingOrExposingPaths(string kind, int count)
     {
-        var filter = kind switch { "name" => "ALPHA WORKER", "app-name" => "ALPHA PRODUCT",
-            "private-path" => "private-secret", "private-key" => @"C:\private-secret", "whitespace" => " alpha worker ", _ => "" };
+        var filter = kind switch
+        {
+            "name" => "ALPHA WORKER", "app-name" => "ALPHA PRODUCT",
+            "private-path" => "private-secret", "private-key" => @"C:\private-secret", "whitespace" => " alpha worker ",
+            _ => ""
+        };
         var archive = CreateArchive(3);
         await using var owner = Owner();
         var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) => Task.FromResult(archive));
@@ -242,8 +256,10 @@ public sealed class UsageHistoryCharacterizationTests
         Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.EqualTo(count));
         Assert.That(data.GetProperty("observedSeconds").GetDouble(), Is.EqualTo(1));
         Assert.That(json.GetProperty("status").GetString(), Is.EqualTo("ok"));
-        Assert.That(json.GetRawText(), Does.Not.Contain("private-secret").And.Not.Contain("imagePath").And.Not.Contain("publisher"));
-        if (count == 1) Assert.That(data.GetProperty("apps")[0].GetProperty("name").GetString(), Is.EqualTo("alpha worker"));
+        Assert.That(json.GetRawText(),
+            Does.Not.Contain("private-secret").And.Not.Contain("imagePath").And.Not.Contain("publisher"));
+        if (count == 1)
+            Assert.That(data.GetProperty("apps")[0].GetProperty("name").GetString(), Is.EqualTo("alpha worker"));
     }
 
     [TestCase("name", 512, false)]
@@ -257,11 +273,12 @@ public sealed class UsageHistoryCharacterizationTests
         var app = field is "app" or "both" ? new string('a', length) : "product";
         var archive = new UsageArchive(TimeZoneInfo.Utc);
         archive.Add(new MonitorSample(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero), 10,
-            [new ProcessUsage(1, 100, name, 10) { AppName = app }], 0)
-        { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 });
+                [new ProcessUsage(1, 100, name, 10) { AppName = app }], 0)
+            { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 });
         await using var owner = Owner();
         var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) => Task.FromResult(archive));
-        var entry = (await tools.GetUsageHistory("2026-11-15", "2026-11-15")).StructuredContent!.Value.GetProperty("data").GetProperty("apps")[0];
+        var entry = (await tools.GetUsageHistory("2026-11-15", "2026-11-15")).StructuredContent!.Value
+            .GetProperty("data").GetProperty("apps")[0];
         Assert.That(entry.GetProperty("name").GetString(), Is.EqualTo(name[..Math.Min(name.Length, 512)]));
         Assert.That(entry.GetProperty("appName").GetString(), Is.EqualTo(app[..Math.Min(app.Length, 512)]));
         Assert.That(entry.GetProperty("metadataTruncated").GetBoolean(), Is.EqualTo(truncated));
@@ -281,11 +298,15 @@ public sealed class UsageHistoryCharacterizationTests
         }).ToArray();
         var archive = new UsageArchive(TimeZoneInfo.Utc);
         archive.Add(new MonitorSample(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero), 100, processes, 0)
-        { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 });
+            { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 });
         return archive;
     }
 
-    private static SamplingOwner Owner() => new(() => throw new AssertionException("Archive reads must not sample."), TimeProvider.System);
+    private static SamplingOwner Owner()
+    {
+        return new SamplingOwner(() => throw new AssertionException("Archive reads must not sample."),
+            TimeProvider.System);
+    }
 
     internal static (Func<object> Invoke, IAsyncDisposable Owner) CreateBenchmarkRequest(string scenario)
     {
@@ -298,6 +319,9 @@ public sealed class UsageHistoryCharacterizationTests
 
     private sealed class FixedClock : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => new(2026, 11, 22, 0, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow()
+        {
+            return new DateTimeOffset(2026, 11, 22, 0, 0, 0, TimeSpan.Zero);
+        }
     }
 }

@@ -131,10 +131,15 @@ public sealed class MetricGaugeTests
     public void CpuPerformanceLimit_RequiresTwoConsecutiveValidSamplesAndResetsAtGaps()
     {
         var now = DateTimeOffset.UnixEpoch;
-        MonitorSample Sample(int seconds, double? limit, bool gap = false) => new(now.AddSeconds(seconds), 10, [], 0, gap)
+
+        MonitorSample Sample(int seconds, double? limit, bool gap = false)
         {
-            Resources = new ResourceSample { CpuPerformanceLimitPercent = limit }
-        };
+            return new MonitorSample(now.AddSeconds(seconds), 10, [], 0, gap)
+            {
+                Resources = new ResourceSample { CpuPerformanceLimitPercent = limit }
+            };
+        }
+
         var one = Sample(0, 80);
         var two = Sample(1, 80);
         var gap = Sample(2, 80, true);
@@ -146,7 +151,8 @@ public sealed class MetricGaugeTests
             Assert.That(MainWindow.CpuPerformanceLimited([one, two], two, out var duration), Is.True);
             Assert.That(duration, Is.EqualTo(TimeSpan.FromSeconds(1)));
             Assert.That(MainWindow.CpuPerformanceLimited([one, two, gap, afterGap], afterGap, out _), Is.False);
-            Assert.That(MainWindow.CpuPerformanceLimited([one, two, Sample(2, null)], Sample(2, null), out _), Is.False);
+            Assert.That(MainWindow.CpuPerformanceLimited([one, two, Sample(2, null)], Sample(2, null), out _),
+                Is.False);
             Assert.That(MainWindow.CpuPerformanceLimited([Sample(0, -1), Sample(1, -1)], Sample(1, -1), out _),
                 Is.False);
             Assert.That(MainWindow.CpuPerformanceLimited([Sample(0, double.NaN), Sample(1, double.NaN)],
@@ -202,7 +208,12 @@ public sealed class MetricGaugeTests
             var channel = value / 255d;
             return channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
         }
-        static double Luminance(Color color) => 0.2126 * Channel(color.R) + 0.7152 * Channel(color.G) + 0.0722 * Channel(color.B);
+
+        static double Luminance(Color color)
+        {
+            return 0.2126 * Channel(color.R) + 0.7152 * Channel(color.G) + 0.0722 * Channel(color.B);
+        }
+
         var first = Luminance(foreground.Color);
         var second = Luminance(background);
         return (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);

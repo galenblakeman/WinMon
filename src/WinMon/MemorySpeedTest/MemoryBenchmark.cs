@@ -6,6 +6,7 @@ using MonCore.Windows.Monitoring;
 namespace WinMon.MemorySpeedTest;
 
 internal readonly record struct MemoryBandwidth(double Read, double Write, double Copy);
+
 internal readonly record struct MemoryPass(MemoryBandwidth Bandwidth, double Latency);
 
 internal static class MemoryBenchmark
@@ -89,7 +90,7 @@ internal static class MemoryBenchmark
         }
 
         var elapsed = Stopwatch.GetElapsedTime(start);
-        GC.KeepAlive((sum0 + sum1) + (sum2 + sum3));
+        GC.KeepAlive(sum0 + sum1 + (sum2 + sum3));
         return Rate(source.Length, elapsed);
     }
 
@@ -101,6 +102,7 @@ internal static class MemoryBenchmark
             token.ThrowIfCancellationRequested();
             destination.AsSpan(offset, BlockLength).Fill(~offset);
         }
+
         return Rate(destination.Length, Stopwatch.GetElapsedTime(start));
     }
 
@@ -112,12 +114,15 @@ internal static class MemoryBenchmark
             token.ThrowIfCancellationRequested();
             source.AsSpan(offset, BlockLength).CopyTo(destination.AsSpan(offset, BlockLength));
         }
+
         // Effective bandwidth includes the bytes read and the bytes written.
         return Rate(2 * source.Length, Stopwatch.GetElapsedTime(start));
     }
 
-    private static double Rate(int elements, TimeSpan elapsed) =>
-        elements * (double)sizeof(int) / (elapsed.TotalSeconds * 1e9);
+    private static double Rate(int elements, TimeSpan elapsed)
+    {
+        return elements * (double)sizeof(int) / (elapsed.TotalSeconds * 1e9);
+    }
 
     private static void BuildAccessChain(int[] buffer, CancellationToken token)
     {
@@ -147,6 +152,7 @@ internal static class MemoryBenchmark
             for (var i = 0; i < BatchReads; i++)
                 current = buffer[current];
         }
+
         var elapsed = Stopwatch.GetElapsedTime(start);
         node = current;
         return elapsed.TotalNanoseconds / reads;

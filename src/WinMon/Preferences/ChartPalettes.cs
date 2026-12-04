@@ -10,8 +10,14 @@ internal static class ChartPalettes
 {
     internal const string Custom = "Custom";
 
-    private sealed record PaletteDefinition(string Name, string DisplayKey, string[] Dark, string[]? Light,
-        string DarkTemperature, string LightTemperature, string? DescriptionKey = null);
+    private sealed record PaletteDefinition(
+        string Name,
+        string DisplayKey,
+        string[] Dark,
+        string[]? Light,
+        string DarkTemperature,
+        string LightTemperature,
+        string? DescriptionKey = null);
 
     private static readonly PaletteDefinition[] Definitions =
     [
@@ -56,26 +62,32 @@ internal static class ChartPalettes
             ["#1E8F70", "#2A6F8E", "#4F8F1F", "#3E4A8F", "#5A0F6E", "#8A7A00"], "#F9A17C", "#B4365A"),
         new("Neon", nameof(Strings.PaletteNeonVivid),
             ["#00E5FF", "#FF1493", "#B6FF00", "#FF6D00", "#A100FF", "#FFE600"],
-            ["#0090C1", "#F0127F", "#4E9700", "#E55900", "#9A00F0", "#B07D00"], "#FF86A5", "#AD3C61", nameof(Strings.PaletteNeonVividDescription)),
+            ["#0090C1", "#F0127F", "#4E9700", "#E55900", "#9A00F0", "#B07D00"], "#FF86A5", "#AD3C61",
+            nameof(Strings.PaletteNeonVividDescription)),
         new("Arcade", nameof(Strings.PaletteArcade),
             ["#FF1744", "#2979FF", "#00E676", "#FFEA00", "#D500F9", "#FF9100"],
-            ["#F0153F", "#2266F0", "#009C4E", "#B07D00", "#B800D9", "#C24E00"], "#6DD0FF", "#2562B7", nameof(Strings.PaletteArcadeDescription)),
+            ["#F0153F", "#2266F0", "#009C4E", "#B07D00", "#B800D9", "#C24E00"], "#6DD0FF", "#2562B7",
+            nameof(Strings.PaletteArcadeDescription)),
         new("Tropical", nameof(Strings.PaletteTropical),
             ["#FF3D71", "#00B8D9", "#FFAB00", "#6554FF", "#00C896", "#FF5630"],
             null, "#A6ADFF", "#6941C6", nameof(Strings.PaletteTropicalDescription)),
         new("Candy", nameof(Strings.PaletteCandy),
             ["#7EE36E", "#5FA8FF", "#FF9C52", "#FF7DB8", "#45E0C6", "#FFD25E"],
-            ["#1F6A2D", "#1265C0", "#C2430A", "#910B43", "#0E7A6C", "#694100"], "#A18CFF", "#7439B3", nameof(Strings.PaletteCandyDescription)),
+            ["#1F6A2D", "#1265C0", "#C2430A", "#910B43", "#0E7A6C", "#694100"], "#A18CFF", "#7439B3",
+            nameof(Strings.PaletteCandyDescription)),
         new("Wildberry", nameof(Strings.PaletteWildberry),
             ["#9BD87B", "#81A8FF", "#FD9E5A", "#FF5BA0", "#AA7BD6", "#FFD56C"],
-            ["#4D8A2E", "#185BCF", "#B4510C", "#C2195B", "#7436A8", "#724700"], "#6DD0FF", "#17668D", nameof(Strings.PaletteWildberryDescription)),
+            ["#4D8A2E", "#185BCF", "#B4510C", "#C2195B", "#7436A8", "#724700"], "#6DD0FF", "#17668D",
+            nameof(Strings.PaletteWildberryDescription)),
         // Copper's dark set clears 4.75:1 on its brown panel and avoids its peach and gold chrome.
         new("Copper", nameof(Strings.PaletteCopper),
             ["#77DC95", "#AFC0E5", "#F3D447", "#FD9CB6", "#97F4F0", "#C9A9FF"],
-            ["#206B31", "#2F60C6", "#8A6A00", "#B52162", "#1A7B87", "#602994"], "#FF9478", "#B4365A", nameof(Strings.PaletteCopperDescription)),
+            ["#206B31", "#2F60C6", "#8A6A00", "#B52162", "#1A7B87", "#602994"], "#FF9478", "#B4365A",
+            nameof(Strings.PaletteCopperDescription)),
         new("Gunmetal", nameof(Strings.PaletteGunmetal),
             ["#5CE47F", "#6BB7FA", "#FFAF21", "#F05FCE", "#9A86FD", "#FF6B4A"],
-            ["#297F3B", "#2B60B7", "#B66400", "#B0257F", "#443BBA", "#B32F21"], "#6DD0FF", "#17668D", nameof(Strings.PaletteGunmetalDescription)),
+            ["#297F3B", "#2B60B7", "#B66400", "#B0257F", "#443BBA", "#B32F21"], "#6DD0FF", "#17668D",
+            nameof(Strings.PaletteGunmetalDescription))
     ];
 
     private static readonly Dictionary<string, PaletteDefinition> ByName =
@@ -87,11 +99,15 @@ internal static class ChartPalettes
         Array.AsReadOnly(Definitions.Select(palette => palette.Name).ToArray());
 
     // Keep the disks together in Settings while preserving the chart resource indices.
-    internal static T[] InDisplayOrder<T>(IReadOnlyList<T> colors) =>
-        [colors[0], colors[1], colors[2], colors[5], colors[3], colors[4], colors[6]];
+    internal static T[] InDisplayOrder<T>(IReadOnlyList<T> colors)
+    {
+        return [colors[0], colors[1], colors[2], colors[5], colors[3], colors[4], colors[6]];
+    }
 
-    internal static string DisplayName(string name) =>
-        name == Custom ? Strings.PaletteCustom : Strings.Get(FindPalette(name).DisplayKey);
+    internal static string DisplayName(string name)
+    {
+        return name == Custom ? Strings.PaletteCustom : Strings.Get(FindPalette(name).DisplayKey);
+    }
 
     internal static string Description(string name)
     {
@@ -117,25 +133,34 @@ internal static class ChartPalettes
         };
     }
 
-    private static string PaletteForFiveLetterThemeName(string theme) => theme switch
+    private static string PaletteForFiveLetterThemeName(string theme)
     {
-        "Candy" => theme,
-        "Prism" => "Arcade",
-        "Slate" => "Ocean",
-        _ => "Classic"
-    };
+        return theme switch
+        {
+            "Candy" => theme,
+            "Prism" => "Arcade",
+            "Slate" => "Ocean",
+            _ => "Classic"
+        };
+    }
 
-    private static string PaletteForLongThemeName(string theme) => theme switch
+    private static string PaletteForLongThemeName(string theme)
     {
-        "Wildberry" => theme,
-        "Porcelain" => "Warm Earth Tones",
-        "FrostedPorcelain" => "High-Contrast & Inclusive",
-        "MidnightInk" => "Neon",
-        "SmokedSapphire" => "Tropical",
-        _ => "Classic"
-    };
+        return theme switch
+        {
+            "Wildberry" => theme,
+            "Porcelain" => "Warm Earth Tones",
+            "FrostedPorcelain" => "High-Contrast & Inclusive",
+            "MidnightInk" => "Neon",
+            "SmokedSapphire" => "Tropical",
+            _ => "Classic"
+        };
+    }
 
-    internal static string Normalize(string? value) => FindPalette(value).Name;
+    internal static string Normalize(string? value)
+    {
+        return FindPalette(value).Name;
+    }
 
     private static PaletteDefinition FindPalette(string? value)
     {
@@ -145,13 +170,17 @@ internal static class ChartPalettes
         return name is not null && ByName.TryGetValue(name, out var palette) ? palette : Definitions[0];
     }
 
-    internal static string NormalizeSelection(string? name, CustomChartPalette? custom) =>
-        custom is not null && string.Equals(name?.Trim(), Custom, StringComparison.OrdinalIgnoreCase)
+    internal static string NormalizeSelection(string? name, CustomChartPalette? custom)
+    {
+        return custom is not null && string.Equals(name?.Trim(), Custom, StringComparison.OrdinalIgnoreCase)
             ? Custom
             : Normalize(name);
+    }
 
-    internal static CustomChartPalette Copy(string? name, bool light) =>
-        CustomChartPalette.FromColors([.. Colors(name, light), BaseTemperatureColor(name, light)]);
+    internal static CustomChartPalette Copy(string? name, bool light)
+    {
+        return CustomChartPalette.FromColors([.. Colors(name, light), BaseTemperatureColor(name, light)]);
+    }
 
     internal static string[] Colors(string? name, bool light, CustomChartPalette? custom = null)
     {
@@ -190,8 +219,11 @@ internal static class ChartPalettes
         return EnsureContrast(color, plot, plot, light, 4.75, 3.5);
     }
 
-    internal static string InterfaceAccent(string? name, bool light, ThemeFinishes.Finish? finish, string cpuColor) =>
-        finish?.UiAccent ?? (light ? "#1469B5" : name == Custom ? ColorsForTheme("Classic", false, null)[0] : cpuColor);
+    internal static string InterfaceAccent(string? name, bool light, ThemeFinishes.Finish? finish, string cpuColor)
+    {
+        return finish?.UiAccent ??
+               (light ? "#1469B5" : name == Custom ? ColorsForTheme("Classic", false, null)[0] : cpuColor);
+    }
 
     private static string BaseTemperatureColor(string? name, bool light)
     {

@@ -13,7 +13,8 @@ internal static class UpdateRuntime
     internal static bool IsExpectedRestart => UpdateRestartIdentity.IsExpectedRestart(_resultToken);
 
     /// <summary>The history the previous version saved for this restart, with the token it must carry.</summary>
-    internal static (string Path, string Token)? RestartHistory => UpdateRestartIdentity.RestartHistory(_resultToken, _resultDirectory);
+    internal static (string Path, string Token)? RestartHistory =>
+        UpdateRestartIdentity.RestartHistory(_resultToken, _resultDirectory);
 
     internal static bool IsUpdating()
     {
@@ -39,7 +40,8 @@ internal static class UpdateRuntime
         AcceptResultArguments(args, ref _resultToken, ref _resultDirectory, null, null, null);
     }
 
-    internal static void AcceptResultArguments(string[] args, ref string? resultToken, ref string? resultDirectory, string? stagingRoot, Func<string>? processPath,
+    internal static void AcceptResultArguments(string[] args, ref string? resultToken, ref string? resultDirectory,
+        string? stagingRoot, Func<string>? processPath,
         Func<string, EventWaitHandle?>? openHealthy)
     {
         if (!UpdatePolicy.GitHubUpdatesEnabled) return;
@@ -48,7 +50,8 @@ internal static class UpdateRuntime
         {
             directory = UpdateFiles.ValidateDirectory(directory, stagingRoot);
             var job = UpdateFiles.ReadJson<UpdateJob>(Path.Combine(directory, "job.json"));
-            if (job.Token != token || !SamePath(job.Target, processPath is null ? Environment.ProcessPath! : processPath())) return;
+            if (job.Token != token ||
+                !SamePath(job.Target, processPath is null ? Environment.ProcessPath! : processPath())) return;
             var eventName = UpdateLauncher.EventName(token, "Healthy");
             EventWaitHandle? healthy;
             if (openHealthy is null)
@@ -60,6 +63,7 @@ internal static class UpdateRuntime
                 healthy = openHealthy(eventName);
                 if (healthy is null) return;
             }
+
             healthy.Dispose();
             resultToken = token;
             resultDirectory = directory;
@@ -131,6 +135,7 @@ internal static class UpdateRuntime
             CleanupAbandonedForeignTransaction(directory, job, statePath, sessionStartUtc);
             return;
         }
+
         if (!File.Exists(statePath))
         {
             // Prepared but never applied: the helper writes a state before it changes anything outside this directory.
@@ -164,7 +169,7 @@ internal static class UpdateRuntime
         try
         {
             if (!File.Exists(statePath) || UpdateFiles.ReadJson<UpdateState>(statePath).Status is
-                "succeeded" or "failed" or "rolled-back")
+                    "succeeded" or "failed" or "rolled-back")
                 TryDeleteDirectory(directory);
         }
         finally
@@ -188,14 +193,19 @@ internal static class UpdateRuntime
             catch (AbandonedMutexException)
             {
             }
+
             try
             {
                 RestoreCompanions(job);
                 UpdateFiles.WriteJson(statePath, new UpdateState("rolled-back"));
                 status = "rolled-back";
             }
-            finally { guard.ReleaseMutex(); }
+            finally
+            {
+                guard.ReleaseMutex();
+            }
         }
+
         return true;
     }
 
@@ -211,6 +221,7 @@ internal static class UpdateRuntime
             UpdateFiles.WriteJson(statePath, new UpdateState("succeeded"));
             return true;
         }
+
         return false;
     }
 
@@ -243,7 +254,9 @@ internal static class UpdateRuntime
     }
 
     internal static string? ConsumeNotice()
-        => ConsumeNotice(null, null);
+    {
+        return ConsumeNotice(null, null);
+    }
 
     internal static string? ConsumeNotice(Func<IEnumerable<string>>? transactions, Func<string>? processPath)
     {
@@ -352,7 +365,7 @@ internal static class UpdateRuntime
                 }
 
                 host.WriteState(directory, new UpdateState("awaiting-ready"));
-                using var healthy = host.Signal(token, "Healthy", create: true);
+                using var healthy = host.Signal(token, "Healthy", true);
                 // Only the transaction's authenticated restart may pass the startup guard until readiness.
                 child = Launch(job, directory, host);
                 WaitForHealthyUpdate(child, healthy, host);

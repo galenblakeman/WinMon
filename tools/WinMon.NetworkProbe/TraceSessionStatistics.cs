@@ -9,8 +9,15 @@ internal static partial class TraceSessionStatistics
     private const uint TracedGuid = 0x00020000;
     private const int NameLength = 1024;
 
-    internal static TraceLoss Read(string name) => Control(name, Query);
-    internal static TraceLoss StopAndRead(string name) => Control(name, Stop);
+    internal static TraceLoss Read(string name)
+    {
+        return Control(name, Query);
+    }
+
+    internal static TraceLoss StopAndRead(string name)
+    {
+        return Control(name, Stop);
+    }
 
     private static unsafe TraceLoss Control(string name, uint operation)
     {
@@ -27,7 +34,8 @@ internal static partial class TraceSessionStatistics
     }
 
     [LibraryImport("advapi32.dll", EntryPoint = "ControlTraceW", StringMarshalling = StringMarshalling.Utf16)]
-    private static unsafe partial uint ControlTrace(ulong traceId, string name, TraceProperties* properties, uint operation);
+    private static unsafe partial uint ControlTrace(ulong traceId, string name, TraceProperties* properties,
+        uint operation);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct WnodeHeader

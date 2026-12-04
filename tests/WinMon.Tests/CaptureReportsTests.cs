@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Net;
+using System.Windows.Controls;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
@@ -9,23 +11,34 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class CaptureReportsTests
 {
-    [Test, Apartment(ApartmentState.STA)]
+    [Test]
+    [Apartment(ApartmentState.STA)]
     public void ScopedSettingsRoundTripAndRequireAnEnabledTarget()
     {
-        var preferences = new AutoCapturePreferences { Rules = CaptureRuleSetting.Defaults.Select(r =>
-            r.Metric == CaptureMetric.ApplicationCpu ? r with { Enabled = true, Target = "worker.exe" } : r).ToArray() };
+        var preferences = new AutoCapturePreferences
+        {
+            Rules = CaptureRuleSetting.Defaults.Select(r =>
+                    r.Metric == CaptureMetric.ApplicationCpu ? r with { Enabled = true, Target = "worker.exe" } : r)
+                .ToArray()
+        };
         var section = new AutoCaptureSection(preferences, _folder, "C:", null);
         var result = section.Read(out var error, out _);
         Assert.That(error, Is.Null);
-        Assert.That(result!.Rules.Single(r => r.Metric == CaptureMetric.ApplicationCpu).Target, Is.EqualTo("worker.exe"));
-        var invalid = new AutoCaptureSection(preferences with { Rules = preferences.Rules.Select(r => r with { Target = "" }).ToArray() }, _folder, "C:", null);
+        Assert.That(result!.Rules.Single(r => r.Metric == CaptureMetric.ApplicationCpu).Target,
+            Is.EqualTo("worker.exe"));
+        var invalid =
+            new AutoCaptureSection(
+                preferences with { Rules = preferences.Rules.Select(r => r with { Target = "" }).ToArray() }, _folder,
+                "C:", null);
         Assert.That(invalid.Read(out error, out var control), Is.Null);
         Assert.That(error, Is.EqualTo(Strings.CaptureTargetRequired));
-        Assert.That(control, Is.TypeOf<System.Windows.Controls.TextBox>());
+        Assert.That(control, Is.TypeOf<TextBox>());
     }
+
     private static readonly DateTimeOffset Fired = new(2026, 10, 24, 14, 3, 12, TimeSpan.Zero);
     private string _folder = "";
 
@@ -145,7 +158,7 @@ public sealed class CaptureReportsTests
         foreach (var path in new[] { incident, manual, differentId }) File.WriteAllText(path, "sentinel");
         var newest = CaptureReports.Write(_folder, Fired.AddSeconds(1), CaptureMetric.Cpu, Report());
 
-        CaptureReports.Prune(_folder, keep: 1);
+        CaptureReports.Prune(_folder, 1);
 
         Assert.Multiple(() =>
         {
@@ -160,10 +173,13 @@ public sealed class CaptureReportsTests
     [Test]
     public void LatencyReportShowsMillisecondsAndKeepsTheDiskAttributionDisclaimer()
     {
-        var sample = Sample(1, 0, 20) with { Resources = new ResourceSample { DiskName = "C:", DiskResponseSeconds = .040 } };
+        var sample = Sample(1, 0, 20) with
+        {
+            Resources = new ResourceSample { DiskName = "C:", DiskResponseSeconds = .040 }
+        };
         var fired = new CaptureFired(new(CaptureMetric.PrimaryDiskLatency, true, 25, 1), sample, sample, 40, [40]);
         var id = Guid.NewGuid();
-        var snapshot = CaptureReportText.Snapshot(fired, [sample], CaptureReportText.AppLimit, grouped: true);
+        var snapshot = CaptureReportText.Snapshot(fired, [sample], CaptureReportText.AppLimit, true);
         var report = CaptureReportText.Report(fired, id, snapshot);
         var path = CaptureReports.Write(_folder, sample.Timestamp, fired.Rule.Metric, report);
         Assert.Multiple(() =>
@@ -257,13 +273,15 @@ public sealed class CaptureReportsTests
         var text = CaptureReportText.NetworkLeaders(new(sample, null, owners, network));
         Assert.Multiple(() =>
         {
-            Assert.That(text.IndexOf("fast:", StringComparison.Ordinal), Is.LessThan(text.IndexOf("slow:", StringComparison.Ordinal)));
+            Assert.That(text.IndexOf("fast:", StringComparison.Ordinal),
+                Is.LessThan(text.IndexOf("slow:", StringComparison.Ordinal)));
             Assert.That(text.Split("fast:"), Has.Length.EqualTo(2));
             Assert.That(text, Does.Contain("↓ " + ConnectionsView.NetworkRate(5000)));
             Assert.That(text, Does.Contain(Strings.Format(Strings.PID, 1) + ":"));
             Assert.That(text, Does.Contain(Strings.NetworkProcessMonitoringIncomplete));
             Assert.That(text, Does.Contain(Strings.ConnectionsRateTiming));
-            Assert.That(CaptureReportText.NetworkLeaders(null), Does.Contain(Strings.NetworkProcessMonitoringUnavailable));
+            Assert.That(CaptureReportText.NetworkLeaders(null),
+                Does.Contain(Strings.NetworkProcessMonitoringUnavailable));
         });
     }
 
@@ -271,14 +289,18 @@ public sealed class CaptureReportsTests
     public void NetworkReport_UsesPeakTrafficAndPreservesFallbackDisclaimer()
     {
         var sample = Sample(0, 40, 10);
-        var fired = new CaptureFired(new CaptureRuleSetting(CaptureMetric.Network, true, 8, 1), sample, sample, 10, [10]);
+        var fired = new CaptureFired(new CaptureRuleSetting(CaptureMetric.Network, true, 8, 1), sample, sample, 10,
+            [10]);
         var snapshot = CaptureReportText.Snapshot(fired, [sample]);
         var capture = new ConnectionCapture(sample, null, sample.Processes,
             new(1, 1, ProcessNetworkQuality.Provisional, [new(2, 2, 1000, 500, 100, 50)]));
         var text = CaptureReportText.Report(fired, Guid.NewGuid(), snapshot, capture);
         Assert.That(text, Does.Contain("quiet: ↓ " + ConnectionsView.NetworkRate(100)));
         Assert.That(text, Does.Contain(Strings.AutoCaptureIoDisclaimer));
-        var unavailable = capture with { Network = capture.Network! with { Quality = ProcessNetworkQuality.Unavailable } };
+        var unavailable = capture with
+        {
+            Network = capture.Network! with { Quality = ProcessNetworkQuality.Unavailable }
+        };
         Assert.That(CaptureReportText.NetworkLeaders(unavailable), Does.Not.Contain("quiet:"));
     }
 
@@ -338,12 +360,13 @@ public sealed class CaptureReportsTests
         };
         var fired = new CaptureFired(new CaptureRuleSetting(CaptureMetric.Cpu, true, 80, 1), peak, peak, 90, [90]);
         var endpoints = Enumerable.Range(1, 7).Select(index => new NetworkConnection(index, index,
-            TransportProtocol.Tcp, new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 2000 + index),
-            new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 3000 + index))).ToArray();
+            TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, 2000 + index),
+            new IPEndPoint(IPAddress.Loopback, 3000 + index))).ToArray();
         var network = new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.Provisional,
             Enumerable.Range(1, 7).Select(index => new ProcessNetworkReading(index, index, 0, 0, index, 0)).ToArray());
         var capture = new ConnectionCapture(peak,
-            new NetworkConnectionsFrame(endpoints, NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success),
+            new NetworkConnectionsFrame(endpoints, NetworkAddressFamilyStatus.Success,
+                NetworkAddressFamilyStatus.Success),
             peak.Processes, network);
 
         var text = CaptureReportText.Report(fired, Guid.NewGuid(), CaptureReportText.Snapshot(fired, [peak], 5),
@@ -397,13 +420,14 @@ public sealed class CaptureReportsTests
         var endpoints = owners.SelectMany(owner => new[]
         {
             new NetworkConnection(owner.ProcessId, owner.CreationTicks, TransportProtocol.Udp,
-                new(System.Net.IPAddress.Loopback, 10000 + owner.ProcessId)),
+                new(IPAddress.Loopback, 10000 + owner.ProcessId)),
             new NetworkConnection(owner.ProcessId, owner.CreationTicks, TransportProtocol.Udp,
-                new(System.Net.IPAddress.Loopback, 20000 + owner.ProcessId))
+                new(IPAddress.Loopback, 20000 + owner.ProcessId))
         }).ToArray();
         var sample = new MonitorSample(Fired, 90, owners, 0);
         var capture = new ConnectionCapture(sample,
-            new NetworkConnectionsFrame(endpoints, NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success),
+            new NetworkConnectionsFrame(endpoints, NetworkAddressFamilyStatus.Success,
+                NetworkAddressFamilyStatus.Success),
             owners, null);
         var included = top == 0 ? 60 : top;
 

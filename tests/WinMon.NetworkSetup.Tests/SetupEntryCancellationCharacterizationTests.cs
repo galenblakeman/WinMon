@@ -3,12 +3,16 @@ using Win32Exception = System.ComponentModel.Win32Exception;
 
 namespace WinMon.NetworkSetup.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class SetupEntryCancellationCharacterizationTests
 {
     private const string User = "S-1-5-21-1-2-3-1001";
 
-    [TestCase(null), TestCase(""), TestCase("INSTALL"), TestCase("revoke")]
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("INSTALL")]
+    [TestCase("revoke")]
     public void BeginRejectsUnsupportedOperationsBeforePreparationOrCancellation(string? operation)
     {
         using var entry = new Entry(() => throw new AssertionException("Invalid operation cannot prepare."));
@@ -23,8 +27,14 @@ public sealed class SetupEntryCancellationCharacterizationTests
         entry.AssertUnchanged();
     }
 
-    [TestCase("null"), TestCase("empty"), TestCase("whitespace"), TestCase("malformed")]
-    [TestCase("noncanonical"), TestCase("everyone"), TestCase("anonymous"), TestCase("authenticated")]
+    [TestCase("null")]
+    [TestCase("empty")]
+    [TestCase("whitespace")]
+    [TestCase("malformed")]
+    [TestCase("noncanonical")]
+    [TestCase("everyone")]
+    [TestCase("anonymous")]
+    [TestCase("authenticated")]
     public void RevokeRejectsInvalidIdentitiesBeforePreparationOrCancellation(string kind)
     {
         using var entry = new Entry(() => throw new AssertionException("Invalid identity cannot prepare."));
@@ -45,10 +55,18 @@ public sealed class SetupEntryCancellationCharacterizationTests
         entry.AssertUnchanged();
     }
 
-    [TestCase("begin-install", "io"), TestCase("begin-install", "win32"), TestCase("begin-install", "cancel")]
-    [TestCase("begin-remove", "io"), TestCase("begin-remove", "win32"), TestCase("begin-remove", "cancel")]
-    [TestCase("remove", "io"), TestCase("remove", "win32"), TestCase("remove", "cancel")]
-    [TestCase("revoke", "io"), TestCase("revoke", "win32"), TestCase("revoke", "cancel")]
+    [TestCase("begin-install", "io")]
+    [TestCase("begin-install", "win32")]
+    [TestCase("begin-install", "cancel")]
+    [TestCase("begin-remove", "io")]
+    [TestCase("begin-remove", "win32")]
+    [TestCase("begin-remove", "cancel")]
+    [TestCase("remove", "io")]
+    [TestCase("remove", "win32")]
+    [TestCase("remove", "cancel")]
+    [TestCase("revoke", "io")]
+    [TestCase("revoke", "win32")]
+    [TestCase("revoke", "cancel")]
     public void PreparationFailuresRemainUnwrappedAndOutrankTheAlreadyCancelledRequest(string operation, string kind)
     {
         using var cancelled = new CancellationTokenSource();
@@ -73,14 +91,18 @@ public sealed class SetupEntryCancellationCharacterizationTests
         entry.AssertUnchanged();
     }
 
-    [TestCase("begin-install"), TestCase("begin-remove"), TestCase("remove"), TestCase("revoke")]
+    [TestCase("begin-install")]
+    [TestCase("begin-remove")]
+    [TestCase("remove")]
+    [TestCase("revoke")]
     public void CancelledRequestsPrepareOnceThenExitBeforeLockStateAndPackageAccess(string operation)
     {
         using var entry = new Entry(() => { });
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
 
-        var error = Assert.ThrowsAsync<OperationCanceledException>(async () => await entry.Invoke(operation, cancelled.Token));
+        var error = Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await entry.Invoke(operation, cancelled.Token));
 
         Assert.That(error!.CancellationToken, Is.EqualTo(cancelled.Token));
         Assert.That(entry.Preparations, Is.EqualTo(1));
@@ -89,7 +111,9 @@ public sealed class SetupEntryCancellationCharacterizationTests
 
     private sealed class Entry : IDisposable
     {
-        private readonly string _root = Path.Combine(Path.GetTempPath(), "WinMon.SetupEntry." + Guid.NewGuid().ToString("N"));
+        private readonly string _root =
+            Path.Combine(Path.GetTempPath(), "WinMon.SetupEntry." + Guid.NewGuid().ToString("N"));
+
         private readonly bool _restart = SetupService.RestartRequired;
         internal SetupHost Host { get; }
         internal int Preparations { get; private set; }
@@ -101,7 +125,11 @@ public sealed class SetupEntryCancellationCharacterizationTests
             Host = new SetupHost
             {
                 InstallDirectory = Path.Combine(_root, "never-created-install"),
-                PrepareParent = () => { Preparations++; prepare(); },
+                PrepareParent = () =>
+                {
+                    Preparations++;
+                    prepare();
+                },
                 EnsureOwnedOrAbsent = () => throw Unexpected(), CaptureState = () => throw Unexpected(),
                 StopOwnedIfRunning = _ => throw Unexpected(), CreateOrUpdateOwned = _ => throw Unexpected(),
                 StartAndVerify = _ => throw Unexpected(), RestoreService = (_, _) => throw Unexpected(),
@@ -118,7 +146,10 @@ public sealed class SetupEntryCancellationCharacterizationTests
                 case "begin-install":
                 case "begin-remove":
                     // A cancelled or failed preparation must not read or take ownership of a package.
-                    await using (await SetupService.BeginAsync(operation[6..], User, null!, token, Host)) { }
+                    await using (await SetupService.BeginAsync(operation[6..], User, null!, token, Host))
+                    {
+                    }
+
                     break;
                 case "remove": await SetupService.RemoveAsync(token, Host); break;
                 case "revoke": await SetupService.RevokeAsync(User, token, Host); break;
@@ -133,7 +164,12 @@ public sealed class SetupEntryCancellationCharacterizationTests
             Assert.That(File.ReadAllText(Path.Combine(_root, "marker")), Is.EqualTo("owned entry baseline"));
             Assert.That(SetupService.RestartRequired, Is.EqualTo(_restart));
         }
-        private static AssertionException Unexpected() => new("Setup entry crossed an unexpected OS boundary.");
+
+        private static AssertionException Unexpected()
+        {
+            return new AssertionException("Setup entry crossed an unexpected OS boundary.");
+        }
+
         public void Dispose()
         {
             var prefix = Path.Combine(Path.GetTempPath(), "WinMon.SetupEntry.");

@@ -3,7 +3,8 @@ using NUnit.Framework;
 
 namespace WinMon.NetworkSetup.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class InstalledRegistrationCharacterizationTests
 {
     [Test]
@@ -11,8 +12,11 @@ public sealed class InstalledRegistrationCharacterizationTests
     public void InstalledRegistrationCaptureReturnsIndependentAllowedValuesWithoutChangingTheKey()
     {
         const string path = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinMonNetworkMonitor";
-        string[] allowed = ["DisplayName", "DisplayVersion", "Publisher", "InstallLocation", "UninstallString",
-            "NoModify", "NoRepair"];
+        string[] allowed =
+        [
+            "DisplayName", "DisplayVersion", "Publisher", "InstallLocation", "UninstallString",
+            "NoModify", "NoRepair"
+        ];
         using var key = Registry.LocalMachine.OpenSubKey(path, false);
         Assert.That(key, Is.Not.Null, "The explicit installed-registration fixture must exist.");
         var before = Snapshot(key!);
@@ -22,7 +26,8 @@ public sealed class InstalledRegistrationCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(expected["InstallLocation"], Is.EqualTo(SetupPaths.InstallDirectory));
-            Assert.That(expected["UninstallString"], Is.EqualTo($"\"{SetupPaths.InstalledSetupExecutable}\" --uninstall"));
+            Assert.That(expected["UninstallString"],
+                Is.EqualTo($"\"{SetupPaths.InstalledSetupExecutable}\" --uninstall"));
         });
 
         var first = SetupRegistration.Capture();
@@ -36,8 +41,10 @@ public sealed class InstalledRegistrationCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(second, Is.Not.SameAs(first));
-            Assert.That(second, Is.EquivalentTo(expected), "Mutating a captured dictionary must not affect the registration.");
-            Assert.That(Snapshot(key), Is.EquivalentTo(before), "All values, including unrelated ones, remain unchanged.");
+            Assert.That(second, Is.EquivalentTo(expected),
+                "Mutating a captured dictionary must not affect the registration.");
+            Assert.That(Snapshot(key), Is.EquivalentTo(before),
+                "All values, including unrelated ones, remain unchanged.");
             Assert.That(key.GetAccessControl().GetSecurityDescriptorBinaryForm(), Is.EqualTo(security));
             Assert.That(key.Handle.IsClosed, Is.False);
             foreach (var pair in expected)
@@ -45,6 +52,9 @@ public sealed class InstalledRegistrationCharacterizationTests
         });
     }
 
-    private static Dictionary<string, object> Snapshot(RegistryKey key) => key.GetValueNames()
-        .ToDictionary(name => name, name => key.GetValue(name)!);
+    private static Dictionary<string, object> Snapshot(RegistryKey key)
+    {
+        return key.GetValueNames()
+            .ToDictionary(name => name, name => key.GetValue(name)!);
+    }
 }

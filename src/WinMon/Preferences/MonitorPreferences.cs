@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using MonCore.Monitoring;
+using WinMon.Monitoring;
 using WinMon.Shortcuts;
 
 namespace WinMon.Preferences;
@@ -52,7 +53,9 @@ public sealed record MonitorPreferences
 
     /// <summary>Persistent GPU hardware identity; null selects the busiest GPU automatically.</summary>
     public string? GpuDeviceId { get; init; }
+
     public FanChannelPreference? CpuFanChannel { get; init; }
+
     public IReadOnlyDictionary<string, FanChannelPreference> GpuFanChannels { get; init; } =
         new Dictionary<string, FanChannelPreference>(StringComparer.OrdinalIgnoreCase);
 
@@ -176,7 +179,8 @@ public sealed record MonitorPreferences
         }.Normalized();
         // Saved settings may contain a null array or null entries despite their annotations.
         // ReSharper disable ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
-        var sharedFocus = ResourceChartType != ResourceChartType.Focus && FocusChartConfigurations is null or { Length: 0 }
+        var sharedFocus = ResourceChartType != ResourceChartType.Focus &&
+                          FocusChartConfigurations is null or { Length: 0 }
             ? ChartConfigurations?.FirstOrDefault(item => item?.Type == ResourceChartType.Focus)?.Normalized()
             : null;
         var focusConfigurations = Enumerable.Range(0, 6).Select(metric =>
@@ -193,8 +197,11 @@ public sealed record MonitorPreferences
             ChartConfigurations = Enum.GetValues<ResourceChartType>().Select(type => type == ResourceChartType
                 ? current
                 : (ChartConfigurations?.FirstOrDefault(item => item?.Type == type)
-                   ?? current with { Type = type, ControlsCollapsed = true,
-                       FocusMetric = type == ResourceChartType.Focus ? 0 : current.FocusMetric }).Normalized()).ToArray(),
+                   ?? current with
+                   {
+                       Type = type, ControlsCollapsed = true,
+                       FocusMetric = type == ResourceChartType.Focus ? 0 : current.FocusMetric
+                   }).Normalized()).ToArray(),
             FocusChartConfigurations = focusConfigurations
         };
         // ReSharper restore ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
@@ -273,6 +280,7 @@ public sealed record MonitorPreferences
 
     /// <summary>Keep one-minute machine resource averages while WinMon runs.</summary>
     public bool KeepResourceTrends { get; init; } = true;
+
     public bool NetworkProbesEnabled { get; init; }
     public string[] NetworkProbeTargets { get; init; } = [];
 
@@ -288,7 +296,7 @@ public sealed record MonitorPreferences
     /// <summary>Hide the setup prompt above the live CPU chart.</summary>
     public bool SensorSetupBannerDismissed { get; init; }
 
-    internal bool TemperatureChartsEnabled => CpuTemperatureMonitoringEnabled && WinMon.Monitoring.SensorSetupBroker.Supported;
+    internal bool TemperatureChartsEnabled => CpuTemperatureMonitoringEnabled && SensorSetupBroker.Supported;
 
     /// <summary>Gets a value indicating whether minimizing the monitor hides it in the notification area.</summary>
     public bool MinimizeToTray { get; init; }
@@ -314,6 +322,7 @@ public sealed record MonitorPreferences
 public sealed record AutoCapturePreferences
 {
     internal const int MaxTargetsPerMetric = 8;
+
     /// <summary>Gets a value indicating whether any rule may fire; reports contain process names, so off by default.</summary>
     public bool Enabled { get; init; }
 
@@ -345,7 +354,8 @@ public sealed record AutoCapturePreferences
         };
     }
 
-    private static IEnumerable<CaptureRuleSetting> RulesForMetric(CaptureRuleSetting[] rules, CaptureRuleSetting fallback)
+    private static IEnumerable<CaptureRuleSetting> RulesForMetric(CaptureRuleSetting[] rules,
+        CaptureRuleSetting fallback)
     {
         var matching = rules.Where(rule => rule?.Metric == fallback.Metric).Select(rule => rule.Normalized());
         if (!fallback.IsTargeted) return [matching.FirstOrDefault() ?? fallback];

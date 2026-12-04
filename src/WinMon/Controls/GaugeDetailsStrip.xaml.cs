@@ -45,7 +45,8 @@ public partial class GaugeDetailsStrip : UserControl
         SetColumn(Disk, disk);
         SetColumn(SecondaryDisk, secondary);
         SecondaryColumn.Width = secondary is null ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-        SecondaryDisk.Visibility = SecondaryDivider.Visibility = secondary is null ? Visibility.Collapsed : Visibility.Visible;
+        SecondaryDisk.Visibility =
+            SecondaryDivider.Visibility = secondary is null ? Visibility.Collapsed : Visibility.Visible;
         SetColumn(Network, network);
         SetColumn(Gpu, gpu);
     }

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Text;
 using MonCore.Monitoring;
+using WinMon.Controls;
 
 namespace WinMon.Cli;
 
@@ -17,7 +18,8 @@ public static class ConnectionsTab
         ArgumentNullException.ThrowIfNull(history);
         ArgumentNullException.ThrowIfNull(options);
         var rows = ConnectionQuery.Build(frame, processes, network, history, capture, options)
-            .Select(row => new TerminalRow(row.Key, () => Cells(row, options.NetworkEnabled), () => Details(row, options.NetworkEnabled))
+            .Select(row => new TerminalRow(row.Key, () => Cells(row, options.NetworkEnabled),
+                    () => Details(row, options.NetworkEnabled))
                 { PinIdentity = CliPin.Executable(row.Process?.ImagePath), PinName = DisplayName(row.Process) })
             .ToArray();
         return new TerminalTable(Columns(options.NetworkEnabled), rows, Note(frame, options.NetworkEnabled));
@@ -68,9 +70,12 @@ public static class ConnectionsTab
     {
         var text = new StringBuilder();
         text.AppendLine(DisplayName(row.Process));
-        text.AppendLine($"PID: {string.Join(", ", row.Connections.Select(connection => connection.ProcessId).Distinct())}");
-        text.AppendLine($"{Strings.ProcessPathLabel}: {(row.Process?.ImagePath is { Length: > 0 } path ? path : Strings.ExecutablePathUnavailable)}");
-        text.AppendLine($"PID\t{Strings.ConnectionsProtocol}\t{Strings.ConnectionsLocalEndpoint}\t{Strings.ConnectionsRemoteEndpoint}\t{Strings.ConnectionsState}");
+        text.AppendLine(
+            $"PID: {string.Join(", ", row.Connections.Select(connection => connection.ProcessId).Distinct())}");
+        text.AppendLine(
+            $"{Strings.ProcessPathLabel}: {(row.Process?.ImagePath is { Length: > 0 } path ? path : Strings.ExecutablePathUnavailable)}");
+        text.AppendLine(
+            $"PID\t{Strings.ConnectionsProtocol}\t{Strings.ConnectionsLocalEndpoint}\t{Strings.ConnectionsRemoteEndpoint}\t{Strings.ConnectionsState}");
         foreach (var connection in row.Connections)
         {
             text.Append(connection.ProcessId.ToString(CultureInfo.InvariantCulture));
@@ -79,7 +84,9 @@ public static class ConnectionsTab
             text.Append('\t');
             text.Append(ConnectionQuery.Endpoint(connection.LocalEndpoint));
             text.Append('\t');
-            text.Append(connection.RemoteEndpoint is { } remote ? ConnectionQuery.Endpoint(remote) : Strings.MissingReading);
+            text.Append(connection.RemoteEndpoint is { } remote
+                ? ConnectionQuery.Endpoint(remote)
+                : Strings.MissingReading);
             text.Append('\t');
             text.Append(State(connection.State));
             text.AppendLine();
@@ -93,7 +100,8 @@ public static class ConnectionsTab
     {
         text.AppendLine();
         text.AppendLine(Strings.ConnectionsNetworkOwnerTotals);
-        text.AppendLine($"↓ {Rate(row.Network.RatesAvailable ? row.Network.ReceiveBytesPerSecond : null)}  ↑ {Rate(row.Network.RatesAvailable ? row.Network.SendBytesPerSecond : null)}");
+        text.AppendLine(
+            $"↓ {Rate(row.Network.RatesAvailable ? row.Network.ReceiveBytesPerSecond : null)}  ↑ {Rate(row.Network.RatesAvailable ? row.Network.SendBytesPerSecond : null)}");
         text.AppendLine($"{Strings.DetailReceivedSent}: {Totals(row.Network)}");
         text.AppendLine(Strings.ConnectionsRateTiming);
         var state = NetworkState(row.Network.Quality);
@@ -118,40 +126,60 @@ public static class ConnectionsTab
         return networkEnabled ? "" : Strings.NetworkProcessMonitoringDisabled;
     }
 
-    private static string DisplayName(ProcessUsage? process) => process?.AppName is { Length: > 0 } appName
-        ? appName
-        : process?.Name is { Length: > 0 } name ? name : Strings.ConnectionsUnknownProcess;
-
-    private static string Rate(double? rate) => rate is { } value
-        ? Controls.TableMetricText.IoRate(value)
-        : Strings.MissingReading;
-
-    private static string Traffic(long bytes, bool available, bool incomplete) => !available
-        ? Strings.MissingReading
-        : (incomplete ? "≈ " : "") + Bytes(bytes);
-
-    private static string Totals(ConnectionNetworkSummary network) => network.HasTotals
-        ? $"{Bytes(network.ReceivedBytes)} / {Bytes(network.SentBytes)}"
-        : Strings.MissingReading;
-
-    private static string Bytes(double bytes) => Controls.UsageText.Bytes(bytes);
-
-    private static string State(TcpState? state) => state switch
+    private static string DisplayName(ProcessUsage? process)
     {
-        TcpState.Closed => Strings.ConnectionsTcpStateClosed,
-        TcpState.Listen => Strings.ConnectionsTcpStateListen,
-        TcpState.SynSent => Strings.ConnectionsTcpStateSynSent,
-        TcpState.SynReceived => Strings.ConnectionsTcpStateSynReceived,
-        TcpState.Established => Strings.ConnectionsTcpStateEstablished,
-        TcpState.FinWait1 => Strings.ConnectionsTcpStateFinWait1,
-        TcpState.FinWait2 => Strings.ConnectionsTcpStateFinWait2,
-        TcpState.CloseWait => Strings.ConnectionsTcpStateCloseWait,
-        TcpState.Closing => Strings.ConnectionsTcpStateClosing,
-        TcpState.LastAck => Strings.ConnectionsTcpStateLastAck,
-        TcpState.TimeWait => Strings.ConnectionsTcpStateTimeWait,
-        TcpState.DeleteTcb => Strings.ConnectionsTcpStateDeleteTcb,
-        _ => Strings.MissingReading
-    };
+        return process?.AppName is { Length: > 0 } appName
+            ? appName
+            : process?.Name is { Length: > 0 } name
+                ? name
+                : Strings.ConnectionsUnknownProcess;
+    }
+
+    private static string Rate(double? rate)
+    {
+        return rate is { } value
+            ? TableMetricText.IoRate(value)
+            : Strings.MissingReading;
+    }
+
+    private static string Traffic(long bytes, bool available, bool incomplete)
+    {
+        return !available
+            ? Strings.MissingReading
+            : (incomplete ? "≈ " : "") + Bytes(bytes);
+    }
+
+    private static string Totals(ConnectionNetworkSummary network)
+    {
+        return network.HasTotals
+            ? $"{Bytes(network.ReceivedBytes)} / {Bytes(network.SentBytes)}"
+            : Strings.MissingReading;
+    }
+
+    private static string Bytes(double bytes)
+    {
+        return UsageText.Bytes(bytes);
+    }
+
+    private static string State(TcpState? state)
+    {
+        return state switch
+        {
+            TcpState.Closed => Strings.ConnectionsTcpStateClosed,
+            TcpState.Listen => Strings.ConnectionsTcpStateListen,
+            TcpState.SynSent => Strings.ConnectionsTcpStateSynSent,
+            TcpState.SynReceived => Strings.ConnectionsTcpStateSynReceived,
+            TcpState.Established => Strings.ConnectionsTcpStateEstablished,
+            TcpState.FinWait1 => Strings.ConnectionsTcpStateFinWait1,
+            TcpState.FinWait2 => Strings.ConnectionsTcpStateFinWait2,
+            TcpState.CloseWait => Strings.ConnectionsTcpStateCloseWait,
+            TcpState.Closing => Strings.ConnectionsTcpStateClosing,
+            TcpState.LastAck => Strings.ConnectionsTcpStateLastAck,
+            TcpState.TimeWait => Strings.ConnectionsTcpStateTimeWait,
+            TcpState.DeleteTcb => Strings.ConnectionsTcpStateDeleteTcb,
+            _ => Strings.MissingReading
+        };
+    }
 
     private static string NetworkState(ProcessNetworkQuality quality)
     {

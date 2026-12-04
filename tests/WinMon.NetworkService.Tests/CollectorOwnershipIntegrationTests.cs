@@ -28,10 +28,12 @@ public sealed class CollectorOwnershipIntegrationTests
         Assert.Multiple(() =>
         {
             Assert.That(state.Cached(process.Id), Is.EqualTo(expected
-                ? new CachedOwner(creation.ToFileTimeUtc(), created, verified) : null));
+                ? new CachedOwner(creation.ToFileTimeUtc(), created, verified)
+                : null));
             Assert.That(state.Rejected(process.Id), Is.Null);
             Assert.That(collector.CoverageReasons, Is.EqualTo(expected
-                ? ProcessNetworkIncompleteReason.None : ProcessNetworkIncompleteReason.AmbiguousLifetime));
+                ? ProcessNetworkIncompleteReason.None
+                : ProcessNetworkIncompleteReason.AmbiguousLifetime));
         });
         if (!expected) return;
         Assert.That(state.Ledger.Add(process.Id, eventQpc, verified, false, 20), Is.True);
@@ -57,7 +59,8 @@ public sealed class CollectorOwnershipIntegrationTests
         Assert.Multiple(() =>
         {
             Assert.That(state.OwnerCount, Is.Zero);
-            Assert.That(state.Rejected(process.Id), Is.EqualTo(new RejectedOwner(now + Stopwatch.Frequency, false, creation.ToFileTimeUtc())));
+            Assert.That(state.Rejected(process.Id),
+                Is.EqualTo(new RejectedOwner(now + Stopwatch.Frequency, false, creation.ToFileTimeUtc())));
             Assert.That(collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
             Assert.That(state.RateGap, Is.Zero);
             Assert.That(state.Ledger.Add(process.Id, now, now, false, 20), Is.False);
@@ -83,7 +86,8 @@ public sealed class CollectorOwnershipIntegrationTests
         {
             Assert.That(state.OwnerCount, Is.EqualTo(1));
             Assert.That(state.RejectedCount, Is.Zero);
-            Assert.That(state.Cached(process.Id), Is.EqualTo(new CachedOwner(creation.ToFileTimeUtc(), created, first + 5)));
+            Assert.That(state.Cached(process.Id),
+                Is.EqualTo(new CachedOwner(creation.ToFileTimeUtc(), created, first + 5)));
             Assert.That(collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
         });
     }

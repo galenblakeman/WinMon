@@ -19,8 +19,10 @@ public sealed record ResourceSample
     public ulong? CommitLimitBytes { get; init; }
     public ulong? CachedBytes { get; init; }
     public double? PagingReadsPerSecond { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public NetworkProbeReading? NetworkProbe { get; init; }
+
     public ulong? StandbyBytes { get; init; }
     public ulong? ModifiedBytes { get; init; }
     public ulong? FreeBytes { get; init; }
@@ -32,11 +34,15 @@ public sealed record ResourceSample
     public uint? HandleCount { get; init; }
     public double? GpuPercent { get; init; }
     public string GpuId { get; init; } = "";
+
     /// <summary>Persistent Windows device instance ID for the sampled GPU, when requested and available.</summary>
     public string? GpuDeviceInstanceId { get; init; }
+
     public string GpuEngine { get; init; } = "";
+
     /// <summary>Sampled 3D engine frequency for the adapter identified by <see cref="GpuId"/>.</summary>
     public double? GpuGraphicsClockMhz { get; init; }
+
     public ulong? GpuMemoryUsedBytes { get; init; }
     public ulong? GpuMemoryTotalBytes { get; init; }
     public ulong? GpuSharedMemoryUsedBytes { get; init; }
@@ -46,8 +52,12 @@ public sealed record ResourceSample
     public ulong? UsedMemoryBytes { get; init; }
 
     /// <summary>Committed bytes as a percentage of the sampled commit limit.</summary>
-    public double? GetCommitUtilizationPercent() =>
-        CommitLimitBytes is > 0 and var limit && CommittedBytes is { } committed ? 100d * committed / limit : null;
+    public double? GetCommitUtilizationPercent()
+    {
+        return CommitLimitBytes is > 0 and var limit && CommittedBytes is { } committed
+            ? 100d * committed / limit
+            : null;
+    }
 
     public double? MemoryPercent => TotalMemoryBytes is > 0 && UsedMemoryBytes is { } used
         ? 100d * used / TotalMemoryBytes.Value
@@ -91,12 +101,24 @@ public sealed record ResourceSample
 public sealed record ThermalZoneReading(string Name, double Celsius, bool Unchanging);
 
 /// <summary>A live CPU sensor observation from one optional collector generation.</summary>
-public sealed record CpuTemperatureReading(Guid Generation, string HardwareId, string HardwareName,
-    string SensorId, string SensorName, double Celsius, string Source);
+public sealed record CpuTemperatureReading(
+    Guid Generation,
+    string HardwareId,
+    string HardwareName,
+    string SensorId,
+    string SensorName,
+    double Celsius,
+    string Source);
 
 /// <summary>Readings reported by one physical GPU adapter. Null means that field is unavailable.</summary>
-public sealed record GpuThermalReading(string AdapterId, string Name, double? TemperatureCelsius, double? FanRpm,
-    double? PowerPercent, double? WarningCelsius, double? MaxCelsius);
+public sealed record GpuThermalReading(
+    string AdapterId,
+    string Name,
+    double? TemperatureCelsius,
+    double? FanRpm,
+    double? PowerPercent,
+    double? WarningCelsius,
+    double? MaxCelsius);
 
 /// <summary>Validate cumulative counters before turning them into rates.</summary>
 public static class ResourceRates

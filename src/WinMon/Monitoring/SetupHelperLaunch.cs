@@ -14,7 +14,10 @@ internal static class SetupHelperLaunch
 
     internal static async Task<Process> AwaitAsync(Task<Process> launch, CancellationToken token)
     {
-        try { return await launch.WaitAsync(token).ConfigureAwait(false); }
+        try
+        {
+            return await launch.WaitAsync(token).ConfigureAwait(false);
+        }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             // The Windows approval prompt can outlive our wait. The late helper finds no pipe.
@@ -25,7 +28,13 @@ internal static class SetupHelperLaunch
 
     private static async Task DisposeLateResultAsync(Task<Process> launch)
     {
-        try { (await launch.ConfigureAwait(false)).Dispose(); }
-        catch (Exception error) { Trace.TraceInformation("Late WinMon setup launch ended: {0}", error.Message); }
+        try
+        {
+            (await launch.ConfigureAwait(false)).Dispose();
+        }
+        catch (Exception error)
+        {
+            Trace.TraceInformation("Late WinMon setup launch ended: {0}", error.Message);
+        }
     }
 }

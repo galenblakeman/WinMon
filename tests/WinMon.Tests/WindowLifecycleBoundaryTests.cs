@@ -18,7 +18,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         var folder = Path.Combine(_directory, "owned performance logs");
         var recorder = new PerformanceRecorder(TimeSpan.FromSeconds(1), () => folder);
-        using var ui = new UpdateUi(_directory, diagnostic: true, performanceRecorder: recorder);
+        using var ui = new UpdateUi(_directory, true, recorder);
         var requested = new TaskCompletionSource<ProcessStartInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
         ui.Window.ShowPerformanceFolder = start =>
         {
@@ -40,7 +40,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void WindowCpuTemperatureRestoreAndPreferenceChangeUseTheOwnedClient()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         typeof(MainWindow).GetMethod("InitializeCpuTemperatureMonitoring", LifecycleMembers)!
             .CreateDelegate<Action>(ui.Window)();
         var field = ui.Field("_cpuTemperature");
@@ -50,14 +50,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var unavailable = change(true, default);
         FinishWindowCheck(unavailable);
         Assert.That(unavailable.Result.State, Is.EqualTo(SensorSetupBroker.Supported
-            ? SensorMonitoringState.SetupUnavailable : SensorMonitoringState.StoreUnavailable));
+            ? SensorMonitoringState.SetupUnavailable
+            : SensorMonitoringState.StoreUnavailable));
 
         var restores = 0;
         var client = new CpuTemperatureClient(_ =>
-        {
-            restores++;
-            throw new IOException("Owned sensor service unavailable");
-        }, (_, _, _) => throw new AssertionException("Startup must not ask to install the sensor service."),
+            {
+                restores++;
+                throw new IOException("Owned sensor service unavailable");
+            }, (_, _, _) => throw new AssertionException("Startup must not ask to install the sensor service."),
             () => false, delay: (_, token) => Task.Delay(Timeout.Infinite, token));
         field.SetValue(ui.Window, client);
         ui.Window.Preferences = ui.Window.Preferences with { CpuTemperatureMonitoringEnabled = true };

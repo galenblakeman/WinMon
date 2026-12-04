@@ -84,7 +84,10 @@ public partial class MainWindow
         ActivitySearchBox.GotKeyboardFocus += (_, _) => SetActivityPanelCollapsed(false);
     }
 
-    private void SetActivitySearch(string query) => ActivitySearchBox.Text = query;
+    private void SetActivitySearch(string query)
+    {
+        ActivitySearchBox.Text = query;
+    }
 
     private void ApplyActivitySearch()
     {
@@ -114,8 +117,9 @@ public partial class MainWindow
         var keepSearchFocus = ActivitySearchBox.IsKeyboardFocusWithin;
         RadioButton[] tabs = [ProcessesTab, ServicesTab, ConnectionsTab, UsageTab];
         var current = Array.FindIndex(tabs, tab => tab.IsChecked == true);
-        var next = current < 0 ? (backward ? tabs.Length - 1 : 0) :
-            (current + (backward ? tabs.Length - 1 : 1)) % tabs.Length;
+        var next = current < 0
+            ? backward ? tabs.Length - 1 : 0
+            : (current + (backward ? tabs.Length - 1 : 1)) % tabs.Length;
         RevealActivityPanel();
         tabs[next].IsChecked = true;
         if (!keepSearchFocus) tabs[next].Focus();
@@ -164,7 +168,8 @@ public partial class MainWindow
     private void UpdateChartControls()
     {
         var temperature = _preferences.ResourceChartType == ResourceChartType.Temperature;
-        MemoryMetric.Toggle.Visibility = NetworkMetric.Toggle.Visibility = temperature ? Visibility.Collapsed : Visibility.Visible;
+        MemoryMetric.Toggle.Visibility =
+            NetworkMetric.Toggle.Visibility = temperature ? Visibility.Collapsed : Visibility.Visible;
         var relevant = _preferences.ResourceChartType != ResourceChartType.LogicalProcessors;
         ChartResourcesToggle.Visibility = relevant ? Visibility.Visible : Visibility.Collapsed;
         ChartResourcesToggle.IsEnabled = !_preferences.ChartPanelCollapsed;
@@ -217,8 +222,10 @@ public partial class MainWindow
     {
         if (_preferences.ActivityPanelCollapsed == collapsed) return;
         if (collapsed) RememberActivityPanelSize();
-        var moveFocus = collapsed && (ActivityBody.IsKeyboardFocusWithin || ActivitySearchBorder.IsKeyboardFocusWithin ||
-                                      ActivityTopSelector.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin);
+        var moveFocus = collapsed && (ActivityBody.IsKeyboardFocusWithin ||
+                                      ActivitySearchBorder.IsKeyboardFocusWithin ||
+                                      ActivityTopSelector.IsKeyboardFocusWithin ||
+                                      ChartProcessDivider.IsKeyboardFocusWithin);
         _preferences = _preferences with { ActivityPanelCollapsed = collapsed };
         ApplyActivityPanel();
         if (moveFocus) ActivityPanelToggle.Focus();
@@ -229,7 +236,7 @@ public partial class MainWindow
         if (_preferences.ChartPanelCollapsed == collapsed) return;
         if (collapsed) RememberActivityPanelSize();
         var moveFocus = collapsed && (ChartBody.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin ||
-                                       ChartResourcesPopup.IsOpen);
+                                      ChartResourcesPopup.IsOpen);
         _preferences = _preferences with { ChartPanelCollapsed = collapsed };
         ApplyActivityPanel();
         if (moveFocus) ChartPanelToggle.Focus();

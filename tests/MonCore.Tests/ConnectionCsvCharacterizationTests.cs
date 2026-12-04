@@ -7,34 +7,51 @@ using NUnit.Framework;
 
 namespace MonCore.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class ConnectionCsvCharacterizationTests
 {
-    private const string Header = "timestamp_utc,ipv4_available,ipv6_available,pid,creation_ticks,name,image_path,protocol,local_address,local_port,remote_address,remote_port,tcp_state";
+    private const string Header =
+        "timestamp_utc,ipv4_available,ipv6_available,pid,creation_ticks,name,image_path,protocol,local_address,local_port,remote_address,remote_port,tcp_state";
+
     private const string Timestamp = "2026-11-21T11:14:15.0000000Z";
+
     private static readonly MonitorSample Sample = new(new DateTimeOffset(2026, 11, 21, 13, 14, 15,
         TimeSpan.FromHours(2)), 1, [], 0);
+
     private static readonly ProcessUsage Owner = new(42, 100, "worker", 0) { ImagePath = @"C:\app.exe" };
+
     private static readonly NetworkConnection Endpoint = new(42, 100, TransportProtocol.Tcp,
         new(IPAddress.Loopback, 0), new(IPAddress.IPv6Loopback, 65535), TcpState.Established);
+
     private string _directory = null!;
     private string Pathname => Path.Combine(_directory, "connections.csv");
 
     [SetUp]
     public void SetUp()
     {
-        _directory = Path.Combine(Path.GetTempPath(), nameof(ConnectionCsvCharacterizationTests), Guid.NewGuid().ToString("N"));
+        _directory = Path.Combine(Path.GetTempPath(), nameof(ConnectionCsvCharacterizationTests),
+            Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_directory);
     }
 
     [TearDown]
-    public void TearDown() => Directory.Delete(_directory, true);
+    public void TearDown()
+    {
+        Directory.Delete(_directory, true);
+    }
 
-    private static ConnectionCapture Capture(NetworkConnection? endpoint = null, ProcessUsage? owner = null) =>
-        new(Sample, new([endpoint ?? Endpoint], new(true), new(false, 5)), [owner ?? Owner], null);
+    private static ConnectionCapture Capture(NetworkConnection? endpoint = null, ProcessUsage? owner = null)
+    {
+        return new ConnectionCapture(Sample, new([endpoint ?? Endpoint], new(true), new(false, 5)), [owner ?? Owner],
+            null);
+    }
 
-    private void Write(params ConnectionCapture[] captures) => CsvExport.Write(Pathname, CsvExportKind.Connections,
-        [], [], DateTimeOffset.UnixEpoch, 0, 0, connections: captures);
+    private void Write(params ConnectionCapture[] captures)
+    {
+        CsvExport.Write(Pathname, CsvExportKind.Connections,
+            [], [], DateTimeOffset.UnixEpoch, 0, 0, connections: captures);
+    }
 
     private void AssertText(params string[] rows)
     {
@@ -42,7 +59,8 @@ public sealed class ConnectionCsvCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(File.ReadAllText(Pathname), Is.EqualTo(text));
-            Assert.That(File.ReadAllBytes(Pathname), Is.EqualTo(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(text)).ToArray()));
+            Assert.That(File.ReadAllBytes(Pathname),
+                Is.EqualTo(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(text)).ToArray()));
             Assert.That(Directory.GetFiles(_directory), Is.EqualTo(new[] { Pathname }));
         });
     }
@@ -59,7 +77,10 @@ public sealed class ConnectionCsvCharacterizationTests
             Write(Capture());
             AssertText(Timestamp + @",true,false,42,100,worker,C:\app.exe,Tcp,127.0.0.1,0,::1,65535,Established");
         }
-        finally { CultureInfo.CurrentCulture = previous; }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [TestCase("=formula", "'=formula")]
@@ -170,13 +191,21 @@ public sealed class ConnectionCsvCharacterizationTests
         var capture = Capture();
         capture = kind switch
         {
-            0 => capture with { Owners = [Owner, Owner], Connections = capture.Connections! with
-                { Connections = [Endpoint with { ProcessCreationTicks = null }] } },
+            0 => capture with
+            {
+                Owners = [Owner, Owner], Connections = capture.Connections! with
+                {
+                    Connections = [Endpoint with { ProcessCreationTicks = null }]
+                }
+            },
             1 => capture with { Owners = null! },
             2 => capture with { Owners = [null!] },
             3 => capture with { Connections = capture.Connections! with { Connections = null! } },
             4 => capture with { Connections = capture.Connections! with { Connections = [null!] } },
-            5 => capture with { Connections = capture.Connections! with { Connections = [Endpoint with { LocalEndpoint = null! }] } },
+            5 => capture with
+            {
+                Connections = capture.Connections! with { Connections = [Endpoint with { LocalEndpoint = null! }] }
+            },
             6 => null!,
             _ => capture with { Sample = null! }
         };

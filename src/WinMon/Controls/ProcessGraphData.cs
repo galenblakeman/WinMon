@@ -19,7 +19,9 @@ internal sealed record ProcessGraphData(
         internal MonitorSample[] Visible = [];
         internal ProcessSort Sort;
         internal bool Grouped;
+
         internal readonly Dictionary<ProcessLifetimeIdentity, double?[]> Individual = [];
+
         // A group's idle fill depends on its representative's start, which changes under the same key, so groups
         // also keep which samples observed them and redo the fill each refresh.
         internal readonly Dictionary<string, (double?[] Values, bool[] Observed)> Groups =
@@ -85,7 +87,8 @@ internal sealed record ProcessGraphData(
             if (shared == 0 || indices[key] != i || !reuse!.Groups.TryGetValue(key, out var previous)) continue;
             Array.Copy(previous.Observed, shift, observed[i], 0, shared);
             for (var s = 0; s < shared; s++)
-                if (observed[i][s]) values[i][s] = previous.Values[shift + s];
+                if (observed[i][s])
+                    values[i][s] = previous.Values[shift + s];
             cached[i] = true;
             uncached--;
         }
@@ -132,7 +135,8 @@ internal sealed record ProcessGraphData(
         var peak = 0d;
         foreach (var row in values)
         foreach (var value in row)
-            if (value > peak) peak = value.Value;
+            if (value > peak)
+                peak = value.Value;
         return peak;
     }
 
@@ -212,6 +216,7 @@ internal sealed record ProcessGraphData(
             all |= bit;
             if (!cached[index]) uncached |= bit;
         }
+
         return (all, uncached);
     }
 
@@ -226,9 +231,20 @@ internal sealed record ProcessGraphData(
     }
 
     // Windows process IDs are multiples of four, so the low two bits would leave most of the filter unused.
-    private static ulong ProcessIdBit(int processId) => 1UL << ((processId >> 2) & 63);
-    private static ulong KeyLengthBit(string key) => 1UL << (key.Length & 63);
-    private static bool FillCompactedIdle(ProcessSort sort) => sort is ProcessSort.Cpu or ProcessSort.Io;
+    private static ulong ProcessIdBit(int processId)
+    {
+        return 1UL << ((processId >> 2) & 63);
+    }
+
+    private static ulong KeyLengthBit(string key)
+    {
+        return 1UL << (key.Length & 63);
+    }
+
+    private static bool FillCompactedIdle(ProcessSort sort)
+    {
+        return sort is ProcessSort.Cpu or ProcessSort.Io;
+    }
 
     private static void PopulateGroupValues(MonitorSample[] visible, IReadOnlyList<ProcessUsage> groups,
         ProcessSort sort, Dictionary<string, int> indices, double?[][] values, bool[][] observed,
@@ -269,8 +285,10 @@ internal sealed record ProcessGraphData(
         }
     }
 
-    private static bool[]? TrackMissingGroupValues(ProcessSort sort, int count) =>
-        sort is ProcessSort.Cpu or ProcessSort.Threads or ProcessSort.Handles ? new bool[count] : null;
+    private static bool[]? TrackMissingGroupValues(ProcessSort sort, int count)
+    {
+        return sort is ProcessSort.Cpu or ProcessSort.Threads or ProcessSort.Handles ? new bool[count] : null;
+    }
 
     private static (ulong All, ulong Uncached) GroupRowMasks(Dictionary<string, int> indices, bool[] cached)
     {
@@ -281,6 +299,7 @@ internal sealed record ProcessGraphData(
             all |= bit;
             if (!cached[index]) uncached |= bit;
         }
+
         return (all, uncached);
     }
 
@@ -288,7 +307,8 @@ internal sealed record ProcessGraphData(
         int sampleIndex, bool copied)
     {
         for (var index = 0; index < missing.Length; index++)
-            if (missing[index] && !(copied && cached[index])) values[index][sampleIndex] = null;
+            if (missing[index] && !(copied && cached[index]))
+                values[index][sampleIndex] = null;
     }
 
     private static void FillCompactedGroupIdle(MonitorSample[] visible, IReadOnlyList<ProcessUsage> groups,
@@ -304,7 +324,8 @@ internal sealed record ProcessGraphData(
                 for (var index = 0; index < groups.Count; index++)
                     if (!observed[index][sampleIndex] &&
                         groups[index].LifetimeDomain == ProcessLifetimeIdentity.WindowsFileTime &&
-                        groups[index].CreationTicks <= sampleTime) values[index][sampleIndex] = 0;
+                        groups[index].CreationTicks <= sampleTime)
+                        values[index][sampleIndex] = 0;
             }
     }
 }

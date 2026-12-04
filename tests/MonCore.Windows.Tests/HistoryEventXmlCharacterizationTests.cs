@@ -11,12 +11,27 @@ namespace MonCore.Windows.Tests;
 public sealed class HistoryEventXmlCharacterizationTests
 {
     private const string Time = "2026-11-20T01:02:03.1234567+02:00";
-    private static readonly DateTimeOffset Timestamp = DateTimeOffset.Parse(Time, CultureInfo.InvariantCulture).ToUniversalTime();
-    private static XElement SystemElement(string provider = "Application Error", string id = "1000", string time = Time) =>
-        new("System", new XElement("Provider", new XAttribute("Name", provider)), new XElement("EventID", id),
+
+    private static readonly DateTimeOffset Timestamp =
+        DateTimeOffset.Parse(Time, CultureInfo.InvariantCulture).ToUniversalTime();
+
+    private static XElement SystemElement(string provider = "Application Error", string id = "1000", string time = Time)
+    {
+        return new XElement("System", new XElement("Provider", new XAttribute("Name", provider)),
+            new XElement("EventID", id),
             new XElement("TimeCreated", new XAttribute("SystemTime", time)), new XElement("Level", "2"));
-    private static string Xml(XElement system, params object[] data) => new XElement("Event", system, data).ToString();
-    private static XElement Data(string name, string value) => new("Data", new XAttribute("Name", name), value);
+    }
+
+    private static string Xml(XElement system, params object[] data)
+    {
+        return new XElement("Event", system, data).ToString();
+    }
+
+    private static XElement Data(string name, string value)
+    {
+        return new XElement("Data", new XAttribute("Name", name), value);
+    }
+
     private static IncidentEvent Parse(string xml, string message = "message")
     {
         Assert.That(WindowsHistoryEventReader.TryParseXml(xml, message, out var item), Is.True);
@@ -30,18 +45,27 @@ public sealed class HistoryEventXmlCharacterizationTests
         yield return new TestCaseData(Xml(new XElement("System"))).SetName("HeaderRejectsEmptySystem");
         foreach (var field in new[] { "Provider", "EventID", "TimeCreated" })
         {
-            var system = SystemElement(); system.Element(field)!.Remove();
+            var system = SystemElement();
+            system.Element(field)!.Remove();
             yield return new TestCaseData(Xml(system)).SetName("HeaderRejectsMissing" + field);
         }
+
         foreach (var (name, value) in new[] { ("Empty", ""), ("Whitespace", " \t"), ("TooLong", new string('x', 257)) })
             yield return new TestCaseData(Xml(SystemElement(value))).SetName("HeaderRejectsProvider" + name);
-        foreach (var (name, value) in new[] { ("Negative", "-1"), ("TooLarge", "65536"), ("Overflow", "2147483648"), ("Hex", "0x3e8"), ("Invalid", "x"), ("Empty", "") })
+        foreach (var (name, value) in new[]
+                 {
+                     ("Negative", "-1"), ("TooLarge", "65536"), ("Overflow", "2147483648"), ("Hex", "0x3e8"),
+                     ("Invalid", "x"), ("Empty", "")
+                 })
             yield return new TestCaseData(Xml(SystemElement(id: value))).SetName("HeaderRejectsEventId" + name);
-        foreach (var (name, value) in new[] { ("Empty", ""), ("Invalid", "never"), ("ImpossibleDate", "2026-02-30T00:00:00Z") })
+        foreach (var (name, value) in new[]
+                     { ("Empty", ""), ("Invalid", "never"), ("ImpossibleDate", "2026-02-30T00:00:00Z") })
             yield return new TestCaseData(Xml(SystemElement(time: value))).SetName("HeaderRejectsTime" + name);
-        var missingName = SystemElement(); missingName.Element("Provider")!.RemoveAttributes();
+        var missingName = SystemElement();
+        missingName.Element("Provider")!.RemoveAttributes();
         yield return new TestCaseData(Xml(missingName)).SetName("HeaderRejectsMissingProviderName");
-        var missingTime = SystemElement(); missingTime.Element("TimeCreated")!.RemoveAttributes();
+        var missingTime = SystemElement();
+        missingTime.Element("TimeCreated")!.RemoveAttributes();
         yield return new TestCaseData(Xml(missingTime)).SetName("HeaderRejectsMissingTimeAttribute");
     }
 
@@ -58,12 +82,15 @@ public sealed class HistoryEventXmlCharacterizationTests
     public void EventIdBoundariesAndIntegerWhitespaceRetainTheirValues(string text, int expected)
     {
         var item = Parse(Xml(SystemElement(" Provider ", text)));
-        Assert.That(item, Is.EqualTo(new IncidentEvent(Timestamp, " Provider ", expected, IncidentEventLevel.Error, "message")));
+        Assert.That(item,
+            Is.EqualTo(new IncidentEvent(Timestamp, " Provider ", expected, IncidentEventLevel.Error, "message")));
     }
 
     [Test]
-    public void MaximumProviderLengthIsAcceptedWithoutTrimming() =>
+    public void MaximumProviderLengthIsAcceptedWithoutTrimming()
+    {
         Assert.That(Parse(Xml(SystemElement(new string('p', 256)))).Provider, Has.Length.EqualTo(256));
+    }
 
     [TestCase(null, IncidentEventLevel.Unknown)]
     [TestCase("", IncidentEventLevel.Unknown)]
@@ -79,7 +106,8 @@ public sealed class HistoryEventXmlCharacterizationTests
     [TestCase(" +3 ", IncidentEventLevel.Warning)]
     public void SeverityRetainsItsExactMapping(string? text, IncidentEventLevel expected)
     {
-        var system = SystemElement(); system.Element("Level")!.Remove();
+        var system = SystemElement();
+        system.Element("Level")!.Remove();
         if (text is not null) system.Add(new XElement("Level", text));
         Assert.That(Parse(Xml(system)).Level, Is.EqualTo(expected));
     }
@@ -103,8 +131,10 @@ public sealed class HistoryEventXmlCharacterizationTests
         var system = SystemElement();
         system.Add(new XElement("Provider", new XAttribute("Name", "Other")), new XElement("EventID", "99"),
             new XElement("TimeCreated", new XAttribute("SystemTime", "bad")), new XElement("Level", "3"));
-        var xml = new XElement("Event", new XElement("Wrapper", SystemElement("Nested")), system, SystemElement("Later")).ToString();
-        Assert.That(Parse(xml), Is.EqualTo(new IncidentEvent(Timestamp, "Application Error", 1000, IncidentEventLevel.Error, "message")));
+        var xml = new XElement("Event", new XElement("Wrapper", SystemElement("Nested")), system,
+            SystemElement("Later")).ToString();
+        Assert.That(Parse(xml),
+            Is.EqualTo(new IncidentEvent(Timestamp, "Application Error", 1000, IncidentEventLevel.Error, "message")));
         system.AddFirst(new XElement("Provider"));
         Assert.That(WindowsHistoryEventReader.TryParseXml(Xml(system), "", out var result), Is.False);
         Assert.That(result, Is.Null);
@@ -112,8 +142,11 @@ public sealed class HistoryEventXmlCharacterizationTests
 
     [TestCase("2026-11-19T23:02:03.1234567Z")]
     [TestCase("2026-11-19T23:02:03.1234567")]
-    public void TimestampOffsetsAndMissingZoneNormalizeToUtc(string text) =>
-        Assert.That(Parse(Xml(SystemElement(time: text))).Timestamp, Is.EqualTo(Timestamp).And.Property("Offset").EqualTo(TimeSpan.Zero));
+    public void TimestampOffsetsAndMissingZoneNormalizeToUtc(string text)
+    {
+        Assert.That(Parse(Xml(SystemElement(time: text))).Timestamp,
+            Is.EqualTo(Timestamp).And.Property("Offset").EqualTo(TimeSpan.Zero));
+    }
 
     [TestCase("42", 42)]
     [TestCase(" +42 ", 42)]
@@ -123,7 +156,11 @@ public sealed class HistoryEventXmlCharacterizationTests
     public void ValidProcessIdsRequireAndRetainPositiveHexCreation(string text, int expected)
     {
         var item = Parse(Xml(SystemElement(), Data("ProcessId", text), Data("ProcessCreationTime", " 0X1a ")));
-        Assert.Multiple(() => { Assert.That(item.ProcessId, Is.EqualTo(expected)); Assert.That(item.CreationTicks, Is.EqualTo(26)); });
+        Assert.Multiple(() =>
+        {
+            Assert.That(item.ProcessId, Is.EqualTo(expected));
+            Assert.That(item.CreationTicks, Is.EqualTo(26));
+        });
     }
 
     [TestCase("0")]
@@ -146,15 +183,20 @@ public sealed class HistoryEventXmlCharacterizationTests
     [TestCase("nothex")]
     [TestCase("0x")]
     [TestCase("")]
-    public void InvalidCreationClearsBothLifetimeFields(string text) =>
+    public void InvalidCreationClearsBothLifetimeFields(string text)
+    {
         AssertNoLifetime(Parse(Xml(SystemElement(), Data("ProcessId", "42"), Data("ProcessCreationTime", text))));
+    }
 
     [TestCase("Application Error", "1001")]
     [TestCase("application error", "1000")]
     [TestCase("Application Error ", "1000")]
     [TestCase("Other", "1000")]
-    public void OnlyExactApplicationError1000GetsProcessAttribution(string provider, string id) =>
-        AssertNoLifetime(Parse(Xml(SystemElement(provider, id), Data("ProcessId", "42"), Data("ProcessCreationTime", "1"))));
+    public void OnlyExactApplicationError1000GetsProcessAttribution(string provider, string id)
+    {
+        AssertNoLifetime(Parse(Xml(SystemElement(provider, id), Data("ProcessId", "42"),
+            Data("ProcessCreationTime", "1"))));
+    }
 
     [TestCase("ProcessId")]
     [TestCase("ProcessCreationTime")]
@@ -168,12 +210,18 @@ public sealed class HistoryEventXmlCharacterizationTests
     [Test]
     public void AllDescendantDataUseLastValidValuesAndInvalidPidDoesNotEraseEarlierValue()
     {
-        var item = Parse(Xml(SystemElement(), new XElement("Wrapper", Data("ProcessId", "1"), Data("ProcessCreationTime", "a")),
+        var item = Parse(Xml(SystemElement(),
+            new XElement("Wrapper", Data("ProcessId", "1"), Data("ProcessCreationTime", "a")),
             Data("ProcessId", "0X2A"), Data("ProcessId", "bad"), Data("ProcessId", "0"),
             Data("ProcessCreationTime", "7fffffffffffffff"), Data("ProcessCreationTime", "bad!"),
             Data("processid", "99"), new XElement("Data", "ignored")));
-        Assert.Multiple(() => { Assert.That(item.ProcessId, Is.EqualTo(42)); Assert.That(item.CreationTicks, Is.EqualTo(long.MaxValue)); });
-        AssertNoLifetime(Parse(Xml(SystemElement(), Data("ProcessId", "42"), Data("ProcessCreationTime", "1"), Data("ProcessCreationTime", "0"))));
+        Assert.Multiple(() =>
+        {
+            Assert.That(item.ProcessId, Is.EqualTo(42));
+            Assert.That(item.CreationTicks, Is.EqualTo(long.MaxValue));
+        });
+        AssertNoLifetime(Parse(Xml(SystemElement(), Data("ProcessId", "42"), Data("ProcessCreationTime", "1"),
+            Data("ProcessCreationTime", "0"))));
     }
 
     [TestCase("empty")]
@@ -186,7 +234,8 @@ public sealed class HistoryEventXmlCharacterizationTests
     {
         var (input, expected) = kind switch
         {
-            "empty" => ("", ""), "carriage" => ("a\rb", "a"), "newline" => ("\nb", ""), "crlf" => ("first\r\nsecond", "first"),
+            "empty" => ("", ""), "carriage" => ("a\rb", "a"), "newline" => ("\nb", ""),
+            "crlf" => ("first\r\nsecond", "first"),
             "limit" => (new string('x', 300), new string('x', 300)), _ => (new string('x', 301), new string('x', 300))
         };
         Assert.That(Parse(Xml(SystemElement()), input).Message, Is.EqualTo(expected));
@@ -201,7 +250,8 @@ public sealed class HistoryEventXmlCharacterizationTests
         var xml = kind switch
         {
             "empty" => "", "malformed" => "<Event>",
-            "dtd" => "<!DOCTYPE Event [<!ENTITY secret SYSTEM 'file:///never-read-owned-test'>]><Event>&secret;</Event>",
+            "dtd" =>
+                "<!DOCTYPE Event [<!ENTITY secret SYSTEM 'file:///never-read-owned-test'>]><Event>&secret;</Event>",
             _ => Xml(SystemElement()) + new string(' ', 65536)
         };
         IncidentEvent result = new(DateTimeOffset.UnixEpoch, "sentinel", 1, IncidentEventLevel.Unknown, "");
@@ -215,7 +265,8 @@ public sealed class HistoryEventXmlCharacterizationTests
         IncidentEvent result = null!;
         Assert.Throws<ArgumentNullException>(() => WindowsHistoryEventReader.TryParseXml(null!, "", out result));
         Assert.That(result, Is.Null);
-        Assert.Throws<NullReferenceException>(() => WindowsHistoryEventReader.TryParseXml(Xml(SystemElement()), null!, out result));
+        Assert.Throws<NullReferenceException>(() =>
+            WindowsHistoryEventReader.TryParseXml(Xml(SystemElement()), null!, out result));
         Assert.That(result, Is.Null);
     }
 
@@ -235,14 +286,24 @@ public sealed class HistoryEventXmlCharacterizationTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-            var item = Parse(Xml(SystemElement(id: " +1000 "), Data("ProcessId", "0x2A"), Data("ProcessCreationTime", "10")));
-            Assert.That(item, Is.EqualTo(new IncidentEvent(Timestamp, "Application Error", 1000, IncidentEventLevel.Error, "message", 42, 16)));
+            var item = Parse(Xml(SystemElement(id: " +1000 "), Data("ProcessId", "0x2A"),
+                Data("ProcessCreationTime", "10")));
+            Assert.That(item,
+                Is.EqualTo(new IncidentEvent(Timestamp, "Application Error", 1000, IncidentEventLevel.Error, "message",
+                    42, 16)));
         }
-        finally { CultureInfo.CurrentCulture = previous; }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     private static void AssertNoLifetime(IncidentEvent item)
     {
-        Assert.Multiple(() => { Assert.That(item.ProcessId, Is.Null); Assert.That(item.CreationTicks, Is.Null); });
+        Assert.Multiple(() =>
+        {
+            Assert.That(item.ProcessId, Is.Null);
+            Assert.That(item.CreationTicks, Is.Null);
+        });
     }
 }

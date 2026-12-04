@@ -11,7 +11,11 @@ public sealed class SamplingOwnerTests
     {
         var source = new Source(blockOn: 2);
         var created = 0;
-        await using var owner = new SamplingOwner(() => { Interlocked.Increment(ref created); return source; },
+        await using var owner = new SamplingOwner(() =>
+            {
+                Interlocked.Increment(ref created);
+                return source;
+            },
             TimeProvider.System, TimeSpan.FromMilliseconds(5));
         Task<PublishedFrame?>[] readers;
         try
@@ -22,7 +26,11 @@ public sealed class SamplingOwnerTests
             readers = Enumerable.Range(0, 12).Select(_ => owner.CurrentAsync(default)).ToArray();
             Assert.That(readers.Any(reader => reader.IsCompleted), Is.False, "Readers must wait for warmup.");
         }
-        finally { source.Release.TrySetResult(); }
+        finally
+        {
+            source.Release.TrySetResult();
+        }
+
         var frames = await Task.WhenAll(readers).WaitAsync(TimeSpan.FromSeconds(3));
 
         Assert.Multiple(() =>
@@ -84,7 +92,7 @@ public sealed class SamplingOwnerTests
     [Test]
     public async Task FailedCapturePublishesSafeUnavailableFrame()
     {
-        var source = new Source(throwOn: 3);
+        var source = new Source(3);
         await using var owner = new SamplingOwner(() => source, TimeProvider.System, TimeSpan.FromMilliseconds(5));
         await owner.StartAsync(default);
         await using var request = await owner.AcquireAsync(default);
@@ -127,7 +135,11 @@ public sealed class SamplingOwnerTests
                 stop = owner.StopAsync(default);
                 Assert.That(stop.IsCompleted, Is.False);
             }
-            finally { source.Release.TrySetResult(); }
+            finally
+            {
+                source.Release.TrySetResult();
+            }
+
             await stop.WaitAsync(TimeSpan.FromSeconds(3));
         }
 
@@ -142,7 +154,11 @@ public sealed class SamplingOwnerTests
     public async Task StartupHistoryAndCancelledRequestsDoNotCreateACollector()
     {
         var created = 0;
-        await using var owner = new SamplingOwner(() => { created++; return new Source(); }, TimeProvider.System);
+        await using var owner = new SamplingOwner(() =>
+        {
+            created++;
+            return new Source();
+        }, TimeProvider.System);
         await owner.StartAsync(default);
         await new DiagnosticTools(owner).GetPerformanceHistory();
         using var cancelled = new CancellationTokenSource();
@@ -167,7 +183,11 @@ public sealed class SamplingOwnerTests
                 Throws.InstanceOf<OperationCanceledException>());
             Assert.That(stop.IsCompleted, Is.False);
         }
-        finally { source.Release.TrySetResult(); }
+        finally
+        {
+            source.Release.TrySetResult();
+        }
+
         await stop.WaitAsync(TimeSpan.FromSeconds(3));
         Assert.That(source.DisposedDuringCapture, Is.False);
     }
@@ -250,7 +270,10 @@ public sealed class SamplingOwnerTests
             await source.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(3));
             Assert.That(source.DisposeCount, Is.EqualTo(1));
         }
-        finally { source.Release.TrySetResult(); }
+        finally
+        {
+            source.Release.TrySetResult();
+        }
     }
 
     [Test]
@@ -259,7 +282,11 @@ public sealed class SamplingOwnerTests
         var clock = new ManualClock();
         var source = new Source();
         var created = 0;
-        await using var owner = new SamplingOwner(() => { created++; return source; }, clock,
+        await using var owner = new SamplingOwner(() =>
+            {
+                created++;
+                return source;
+            }, clock,
             TimeSpan.FromMilliseconds(5));
         var first = await owner.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
         clock.Advance(TimeSpan.FromSeconds(29));
@@ -300,7 +327,10 @@ public sealed class SamplingOwnerTests
             Assert.That(await current.WaitAsync(TimeSpan.FromSeconds(3)), Is.Null);
             clock.Advance(TimeSpan.FromSeconds(30));
         }
-        finally { blocked.Release.TrySetResult(); }
+        finally
+        {
+            blocked.Release.TrySetResult();
+        }
 
         await blocked.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(3));
         var stoppedSequence = owner.ReadAfter(0).LastOrDefault()?.Sequence ?? 0;
@@ -321,14 +351,22 @@ public sealed class SamplingOwnerTests
         private readonly List<ManualTimer> _timers = [];
         private long _ticks;
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-        public override long GetTimestamp() => Interlocked.Read(ref _ticks);
+
+        public override long GetTimestamp()
+        {
+            return Interlocked.Read(ref _ticks);
+        }
 
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
             Assert.That(period, Is.EqualTo(Timeout.InfiniteTimeSpan), "These tests use only one-shot timers.");
             var timer = new ManualTimer(this, callback, state);
             timer.Change(dueTime, period);
-            lock (_timers) _timers.Add(timer);
+            lock (_timers)
+            {
+                _timers.Add(timer);
+            }
+
             timerCreated?.Invoke(dueTime);
             return timer;
         }
@@ -342,6 +380,7 @@ public sealed class SamplingOwnerTests
                 due = _timers.Where(timer => timer.Due <= _ticks).ToList();
                 foreach (var timer in due) timer.Due = long.MaxValue;
             }
+
             foreach (var timer in due) timer.Fire();
         }
 
@@ -361,7 +400,11 @@ public sealed class SamplingOwnerTests
                 }
             }
 
-            internal void Fire() => callback(state);
+            internal void Fire()
+            {
+                callback(state);
+            }
+
             public void Dispose()
             {
                 lock (clock._timers)
@@ -370,22 +413,35 @@ public sealed class SamplingOwnerTests
                     clock._timers.Remove(this);
                 }
             }
-            public ValueTask DisposeAsync() { Dispose(); return ValueTask.CompletedTask; }
+
+            public ValueTask DisposeAsync()
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
         }
     }
 
-    private static CapturedFrame Frame() => new(new MonitorSample(DateTimeOffset.UtcNow, 10, [], 0)
+    private static CapturedFrame Frame()
     {
-        IntervalSeconds = 1
-    });
+        return new CapturedFrame(new MonitorSample(DateTimeOffset.UtcNow, 10, [], 0)
+        {
+            IntervalSeconds = 1
+        });
+    }
 
     private sealed class FixedClock : TimeProvider
     {
         public override long TimestampFrequency => 1000;
-        public override long GetTimestamp() => 10000;
+
+        public override long GetTimestamp()
+        {
+            return 10000;
+        }
     }
 
-    private static async Task<PublishedFrame> WaitForFrameAsync(SamplingOwner owner, Func<PublishedFrame, bool> condition)
+    private static async Task<PublishedFrame> WaitForFrameAsync(SamplingOwner owner,
+        Func<PublishedFrame, bool> condition)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
         long sequence = 0;
@@ -396,6 +452,7 @@ public sealed class SamplingOwnerTests
                 if (condition(frame)) return frame;
                 sequence = frame.Sequence;
             }
+
             await owner.WaitForChangeAsync(sequence, timeout.Token);
         }
     }
@@ -423,6 +480,7 @@ public sealed class SamplingOwnerTests
                     Entered.TrySetResult();
                     Release.Task.GetAwaiter().GetResult();
                 }
+
                 if (capture == throwOn) throw new InvalidOperationException("expected test failure");
                 return Frame();
             }
@@ -432,7 +490,9 @@ public sealed class SamplingOwnerTests
             }
         }
 
-        public void Reset() { }
+        public void Reset()
+        {
+        }
 
         public void Dispose()
         {

@@ -8,6 +8,7 @@ internal static class ChartPaletteFile
     internal const int MaxFileBytes = 1024 * 1024;
     private const string Format = "winmon.chart-palettes";
     private const int Version = 1;
+
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -66,8 +67,11 @@ internal static class ChartPaletteFile
         try
         {
             using (stream)
+            {
                 stream.Write(json);
-            File.Move(temporary, path, overwrite: true);
+            }
+
+            File.Move(temporary, path, true);
         }
         finally
         {
@@ -75,8 +79,12 @@ internal static class ChartPaletteFile
         }
     }
 
-    private static InvalidDataException Error(string message) => new(message);
+    private static InvalidDataException Error(string message)
+    {
+        return new InvalidDataException(message);
+    }
 
     private sealed record Document(string? Format, int Version, Entry?[]? Palettes);
+
     private sealed record Entry(string? Name, CustomChartPalette? Colors);
 }

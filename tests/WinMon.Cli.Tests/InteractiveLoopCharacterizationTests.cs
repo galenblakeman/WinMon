@@ -5,12 +5,22 @@ using Spectre.Console.Rendering;
 
 namespace WinMon.Cli.Tests;
 
-[TestFixture, NonParallelizable, SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class InteractiveLoopCharacterizationTests
 {
     private string _directory = null!;
-    [SetUp] public void SetUp() => _directory = Path.Combine(Path.GetTempPath(), "WinMon.InteractiveLoop." + Guid.NewGuid().ToString("N"));
-    [TearDown] public void TearDown()
+
+    [SetUp]
+    public void SetUp()
+    {
+        _directory = Path.Combine(Path.GetTempPath(), "WinMon.InteractiveLoop." + Guid.NewGuid().ToString("N"));
+    }
+
+    [TearDown]
+    public void TearDown()
     {
         Assert.That(Path.GetFullPath(_directory), Does.StartWith(Path.GetFullPath(Path.GetTempPath())).IgnoreCase);
         Assert.That(Path.GetFileName(_directory), Does.StartWith("WinMon.InteractiveLoop."));
@@ -20,12 +30,23 @@ public sealed class InteractiveLoopCharacterizationTests
     private sealed class Source : IFrameSource
     {
         internal bool Disposed;
-        public CapturedFrame Capture(SamplingOptions options) => new(new MonitorSample(
-            new DateTimeOffset(2026, 11, 24, 0, 0, 0, TimeSpan.Zero), 25,
-            [new ProcessUsage(42, 123, "owned-worker", 25, 100)], 0)
-            { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 });
-        public void Reset() { }
-        public void Dispose() => Disposed = true;
+
+        public CapturedFrame Capture(SamplingOptions options)
+        {
+            return new CapturedFrame(new MonitorSample(
+                    new DateTimeOffset(2026, 11, 24, 0, 0, 0, TimeSpan.Zero), 25,
+                    [new ProcessUsage(42, 123, "owned-worker", 25, 100)], 0)
+                { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 });
+        }
+
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+            Disposed = true;
+        }
     }
 
     // Preserve Spectre's renderer/cursor/pipeline; only terminal input belongs to the script.
@@ -36,17 +57,40 @@ public sealed class InteractiveLoopCharacterizationTests
         public IAnsiConsoleInput Input => input;
         public IExclusivityMode ExclusivityMode => inner.ExclusivityMode;
         public RenderPipeline Pipeline => inner.Pipeline;
-        public void Clear(bool home) => inner.Clear(home);
-        public void Write(IRenderable renderable) => inner.Write(renderable);
-        public void WriteAnsi(Action<AnsiWriter> action) => inner.WriteAnsi(action);
+
+        public void Clear(bool home)
+        {
+            inner.Clear(home);
+        }
+
+        public void Write(IRenderable renderable)
+        {
+            inner.Write(renderable);
+        }
+
+        public void WriteAnsi(Action<AnsiWriter> action)
+        {
+            inner.WriteAnsi(action);
+        }
     }
 
     private sealed class Input(Func<bool> available, Func<ConsoleKeyInfo?> read) : IAnsiConsoleInput
     {
-        public bool IsKeyAvailable() => available();
-        public ConsoleKeyInfo? ReadKey(bool intercept) { Assert.That(intercept, Is.True); return read(); }
-        public Task<ConsoleKeyInfo?> ReadKeyAsync(bool intercept, CancellationToken cancellationToken) =>
+        public bool IsKeyAvailable()
+        {
+            return available();
+        }
+
+        public ConsoleKeyInfo? ReadKey(bool intercept)
+        {
+            Assert.That(intercept, Is.True);
+            return read();
+        }
+
+        public Task<ConsoleKeyInfo?> ReadKeyAsync(bool intercept, CancellationToken cancellationToken)
+        {
             throw new AssertionException("The synchronous loop must not start a second asynchronous reader");
+        }
     }
 
     private sealed class Loop : IDisposable
@@ -72,11 +116,17 @@ public sealed class InteractiveLoopCharacterizationTests
             {
                 Assert.That(State.NetworkEnabled, Is.False, "The script must not start native network capture");
                 if (Stop.IsCancellationRequested || State.DisplayedFrame is null) return false;
-                if (!_renderedFrame) { _renderedFrame = true; return false; }
+                if (!_renderedFrame)
+                {
+                    _renderedFrame = true;
+                    return false;
+                }
+
                 return true;
             }, () =>
             {
-                if (Reads >= _steps.Length) throw new AssertionException("Input script ended without quit or cancellation");
+                if (Reads >= _steps.Length)
+                    throw new AssertionException("Input script ended without quit or cancellation");
                 return _steps[Reads++]();
             }));
             Console.Profile.Width = 90;
@@ -95,14 +145,30 @@ public sealed class InteractiveLoopCharacterizationTests
             Assert.That(Source.Disposed, Is.True);
             Assert.That(Output.ToString(), Does.Contain("\u001b[?1049l").And.Contain("\u001b[?25h"));
         }
-        public void Dispose() { Stop.Cancel(); Stop.Dispose(); Output.Dispose(); }
+
+        public void Dispose()
+        {
+            Stop.Cancel();
+            Stop.Dispose();
+            Output.Dispose();
+        }
     }
 
-    private static ConsoleKeyInfo Key(ConsoleKey key, char character = '\0') => new(character, key, false, false, false);
-    private static ConsoleKeyInfo Quit() => Key(ConsoleKey.Q, 'q');
+    private static ConsoleKeyInfo Key(ConsoleKey key, char character = '\0')
+    {
+        return new ConsoleKeyInfo(character, key, false, false, false);
+    }
 
-    [TestCase(TerminalTab.Processes), TestCase(TerminalTab.Services), TestCase(TerminalTab.Usage)]
-    [TestCase(TerminalTab.Connections), TestCase(TerminalTab.Hardware)]
+    private static ConsoleKeyInfo Quit()
+    {
+        return Key(ConsoleKey.Q, 'q');
+    }
+
+    [TestCase(TerminalTab.Processes)]
+    [TestCase(TerminalTab.Services)]
+    [TestCase(TerminalTab.Usage)]
+    [TestCase(TerminalTab.Connections)]
+    [TestCase(TerminalTab.Hardware)]
     public void InteractiveLoopPublishesAnOwnedFrameAndQuitsWithoutNativeDiscovery(TerminalTab tab)
     {
         using var loop = new Loop(tab);
@@ -115,7 +181,8 @@ public sealed class InteractiveLoopCharacterizationTests
         loop.AssertRestored();
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void InteractiveLoopHonorsNoSaveAndFlushesChangedPreferencesOnQuit(bool noSave)
     {
         using var loop = new Loop();
@@ -136,9 +203,22 @@ public sealed class InteractiveLoopCharacterizationTests
             () => Key(ConsoleKey.Oem2, '/'),
             () => Key(ConsoleKey.W, 'w'),
             () => Key(ConsoleKey.Enter, '\r'),
-            () => { Assert.That(loop.State.Filter, Is.EqualTo("w")); return Key(ConsoleKey.Spacebar, ' '); },
-            () => { Assert.That(loop.State.Paused, Is.True); loop.Console.Profile.Width = 70; return Key(ConsoleKey.Spacebar, ' '); },
-            () => { Assert.That(loop.State.Paused, Is.False); return Quit(); }
+            () =>
+            {
+                Assert.That(loop.State.Filter, Is.EqualTo("w"));
+                return Key(ConsoleKey.Spacebar, ' ');
+            },
+            () =>
+            {
+                Assert.That(loop.State.Paused, Is.True);
+                loop.Console.Profile.Width = 70;
+                return Key(ConsoleKey.Spacebar, ' ');
+            },
+            () =>
+            {
+                Assert.That(loop.State.Paused, Is.False);
+                return Quit();
+            }
         ]), Is.Zero);
         Assert.That(loop.Reads, Is.EqualTo(7));
         Assert.That(loop.State.Filter, Is.EqualTo("w"));
@@ -150,12 +230,20 @@ public sealed class InteractiveLoopCharacterizationTests
     {
         using var loop = new Loop();
         var outputBeforeInput = 0;
-        var steps = new List<Func<ConsoleKeyInfo?>> { () => { outputBeforeInput = loop.Output.ToString().Length; return Key(ConsoleKey.Oem2, '/'); } };
-        for (var i = 0; i < 40; i++) steps.Add(() =>
+        var steps = new List<Func<ConsoleKeyInfo?>>
         {
-            if (loop.Reads == 33) Assert.That(loop.Output.ToString().Length, Is.GreaterThan(outputBeforeInput));
-            return Key(ConsoleKey.A, 'a');
-        });
+            () =>
+            {
+                outputBeforeInput = loop.Output.ToString().Length;
+                return Key(ConsoleKey.Oem2, '/');
+            }
+        };
+        for (var i = 0; i < 40; i++)
+            steps.Add(() =>
+            {
+                if (loop.Reads == 33) Assert.That(loop.Output.ToString().Length, Is.GreaterThan(outputBeforeInput));
+                return Key(ConsoleKey.A, 'a');
+            });
         steps.Add(() => Key(ConsoleKey.Enter, '\r'));
         steps.Add(() => Quit());
         Assert.That(loop.Run(steps.ToArray()), Is.Zero);
@@ -168,7 +256,13 @@ public sealed class InteractiveLoopCharacterizationTests
     public void InteractiveLoopCancellationAfterDeliveryReturns130AndDisposesTheCollector()
     {
         using var loop = new Loop();
-        Assert.That(loop.Run([() => { loop.Stop.Cancel(); return null; }]), Is.EqualTo(130));
+        Assert.That(loop.Run([
+            () =>
+            {
+                loop.Stop.Cancel();
+                return null;
+            }
+        ]), Is.EqualTo(130));
         Assert.That(loop.State.Quit, Is.False);
         loop.AssertRestored();
     }

@@ -11,7 +11,10 @@ namespace WinMon;
 
 public partial class MainWindow
 {
-    private void CanOpenIncident(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = !IsClosing;
+    private void CanOpenIncident(object sender, CanExecuteRoutedEventArgs e)
+    {
+        e.CanExecute = !IsClosing;
+    }
 
     private async void OnOpenIncident(object sender, RoutedEventArgs e)
     {
@@ -20,7 +23,10 @@ public partial class MainWindow
         if (_flightRecorder is { } recorder) await recorder.ChooseRecordingAsync();
     }
 
-    private void OnExitWinMon(object sender, RoutedEventArgs e) => Close();
+    private void OnExitWinMon(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
 
     private bool TryHandleDesktopMenuShortcut(KeyEventArgs e, ModifierKeys modifiers)
     {
@@ -55,8 +61,11 @@ public partial class MainWindow
         SetCompactView(false);
     }
 
-    private void OnPerformanceTests(object sender, RoutedEventArgs e) =>
-        LaunchTool(PerformanceTestsWindow.Argument, Strings.PerformanceTestsLaunchFailed, Strings.PerformanceTestsTitle);
+    private void OnPerformanceTests(object sender, RoutedEventArgs e)
+    {
+        LaunchTool(PerformanceTestsWindow.Argument, Strings.PerformanceTestsLaunchFailed,
+            Strings.PerformanceTestsTitle);
+    }
 
     private void LaunchTool(string argument, string failureMessage, string title)
     {

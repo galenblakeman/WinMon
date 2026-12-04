@@ -30,7 +30,9 @@ public static class WindowsServices
         private readonly IServiceCatalogOperations _operations;
         private readonly TimeProvider _timeProvider;
 
-        public Reader() : this(NativeCatalogOperations.Instance, TimeProvider.System) { }
+        public Reader() : this(NativeCatalogOperations.Instance, TimeProvider.System)
+        {
+        }
 
         internal Reader(IServiceCatalogOperations operations, TimeProvider timeProvider)
         {
@@ -106,9 +108,19 @@ public static class WindowsServices
     private sealed class NativeCatalogOperations : IServiceCatalogOperations
     {
         internal static NativeCatalogOperations Instance { get; } = new();
-        public IServiceHandle OpenManager() => OpenSCManagerW(null, null, 4);
-        public void CheckHandle(IServiceHandle manager) => WindowsServices.CheckHandle((ServiceHandle)manager);
-        public bool Enumerate(IServiceHandle manager, nint address, int length, out int count, ref uint resume, out int error)
+
+        public IServiceHandle OpenManager()
+        {
+            return OpenSCManagerW(null, null, 4);
+        }
+
+        public void CheckHandle(IServiceHandle manager)
+        {
+            WindowsServices.CheckHandle((ServiceHandle)manager);
+        }
+
+        public bool Enumerate(IServiceHandle manager, nint address, int length, out int count, ref uint resume,
+            out int error)
         {
             var success = EnumServicesStatusExW((ServiceHandle)manager, 0, 0x30, 3, address, length,
                 out _, out count, ref resume, null);
@@ -118,9 +130,11 @@ public static class WindowsServices
     }
 
     public static Task ExecuteAsync(string name, string action, int expectedPid, long expectedCreation,
-        CancellationToken cancellationToken) =>
-        ExecuteAsync(name, action, expectedPid, expectedCreation, cancellationToken, NativeOperations.Instance,
+        CancellationToken cancellationToken)
+    {
+        return ExecuteAsync(name, action, expectedPid, expectedCreation, cancellationToken, NativeOperations.Instance,
             TimeProvider.System);
+    }
 
     internal static async Task ExecuteAsync(string name, string action, int expectedPid, long expectedCreation,
         CancellationToken cancellationToken, IServiceOperations operations, TimeProvider timeProvider)
@@ -129,7 +143,8 @@ public static class WindowsServices
         cancellationToken.ThrowIfCancellationRequested();
         using var manager = operations.OpenManager();
         operations.CheckHandle(manager);
-        using var service = operations.OpenService(manager, name, 4u | action switch { "start" => 16u, "stop" => 32u, _ => 48u });
+        using var service = operations.OpenService(manager, name,
+            4u | action switch { "start" => 16u, "stop" => 32u, _ => 48u });
         operations.CheckHandle(service);
         var status = operations.Query(service);
         if (action == "start")
@@ -205,16 +220,38 @@ public static class WindowsServices
     private sealed class NativeOperations : IServiceOperations
     {
         internal static NativeOperations Instance { get; } = new();
-        public IServiceHandle OpenManager() => OpenSCManagerW(null, null, 1);
-        public IServiceHandle OpenService(IServiceHandle manager, string name, uint access) =>
-            OpenServiceW((ServiceHandle)manager, name, access);
-        public void CheckHandle(IServiceHandle handle) => WindowsServices.CheckHandle((ServiceHandle)handle);
-        public Status Query(IServiceHandle service) => WindowsServices.Query((ServiceHandle)service);
-        public IServiceProcess OpenProcess(int processId) => new NativeProcess(processId);
+
+        public IServiceHandle OpenManager()
+        {
+            return OpenSCManagerW(null, null, 1);
+        }
+
+        public IServiceHandle OpenService(IServiceHandle manager, string name, uint access)
+        {
+            return OpenServiceW((ServiceHandle)manager, name, access);
+        }
+
+        public void CheckHandle(IServiceHandle handle)
+        {
+            WindowsServices.CheckHandle((ServiceHandle)handle);
+        }
+
+        public Status Query(IServiceHandle service)
+        {
+            return WindowsServices.Query((ServiceHandle)service);
+        }
+
+        public IServiceProcess OpenProcess(int processId)
+        {
+            return new NativeProcess(processId);
+        }
+
         public void Stop(IServiceHandle service)
         {
-            if (!ControlService((ServiceHandle)service, 1, out _)) throw new Win32Exception(Marshal.GetLastPInvokeError());
+            if (!ControlService((ServiceHandle)service, 1, out _))
+                throw new Win32Exception(Marshal.GetLastPInvokeError());
         }
+
         public void Start(IServiceHandle service)
         {
             if (!StartServiceW((ServiceHandle)service, 0, 0)) throw new Win32Exception(Marshal.GetLastPInvokeError());
@@ -226,7 +263,11 @@ public static class WindowsServices
         private readonly Process _process = Process.GetProcessById(processId);
         public long CreationTicks => _process.StartTime.ToUniversalTime().ToFileTimeUtc();
         public bool HasExited => _process.HasExited;
-        public void Dispose() => _process.Dispose();
+
+        public void Dispose()
+        {
+            _process.Dispose();
+        }
     }
 
     private static Status Query(ServiceHandle service)

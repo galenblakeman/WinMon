@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using MonCore.Monitoring;
@@ -25,12 +26,17 @@ public partial class MainWindow
         {
             var details = new MetricDetails { Accent = metric.ValueLabel.Foreground };
             _metricDetails.Add(metric, details);
-            var count = metric == CpuMetric ? 14 : metric == MemoryMetric ? 11 : metric == NetworkMetric ? 5 :
+            var count = metric == CpuMetric ? 14 :
+                metric == MemoryMetric ? 11 :
+                metric == NetworkMetric ? 5 :
                 metric == GpuMetric ? 12 : 7;
             for (var i = 0; i < count; i++)
-                details.Rows.Add(new DetailRow { Value = Strings.MissingReading,
-                    FullWidth = metric == CpuMetric && i == 10 ||
-                        i == count - 1 && metric != MemoryMetric && metric != NetworkMetric });
+                details.Rows.Add(new DetailRow
+                {
+                    Value = Strings.MissingReading,
+                    FullWidth = (metric == CpuMetric && i == 10) ||
+                                (i == count - 1 && metric != MemoryMetric && metric != NetworkMetric)
+                });
             metric.ToolTip = details;
             metric.Focusable = true;
             metric.SetResourceReference(FocusVisualStyleProperty, "MetricTileFocusVisual");
@@ -104,7 +110,8 @@ public partial class MainWindow
                             ];
             for (var i = 0; i < keys.Length; i++)
                 details.Rows[i].Label = keys[i] == "DetailTemperaturePeakWindow"
-                    ? Strings.Format(Strings.DetailTemperaturePeakWindow, 10) : DetailText(keys[i]);
+                    ? Strings.Format(Strings.DetailTemperaturePeakWindow, 10)
+                    : DetailText(keys[i]);
             AutomationProperties.SetHelpText(metric.Toggle, details.Definition);
             AutomationProperties.SetHelpText(metric, details.Definition);
         }
@@ -139,7 +146,7 @@ public partial class MainWindow
         rows[1].Value = GaugeReadoutText.Temperature(displayTemperature?.Celsius, _preferences.TemperatureUnit);
         var packageWatts = CpuPackageWatts(resource);
         rows[2].Value = packageWatts is { } watts ? Strings.Format(Strings.DetailWattsValue, watts) : Dash;
-        rows[2].Visibility = packageWatts is not null ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        rows[2].Visibility = packageWatts is not null ? Visibility.Visible : Visibility.Collapsed;
         rows[3].Value = CpuTemperaturePeakText(latest, temperature);
         rows[4].Value = latest?.TotalCpuPercent is { } total && resource?.CpuKernelPercent is { } kernel
             ? F("{0:0.0}% / {1:0.0}%", Math.Max(0, total - kernel), kernel)
@@ -181,7 +188,8 @@ public partial class MainWindow
         UpdateHardwareSensorDetail(rows[6], disk, _preferences.PrimaryDrive);
     }
 
-    private void FillSecondaryDiskDetails(MetricReadout metric, ObservableCollection<DetailRow> rows, ResourceSample? resource)
+    private void FillSecondaryDiskDetails(MetricReadout metric, ObservableCollection<DetailRow> rows,
+        ResourceSample? resource)
     {
         var disk = resource?.SecondaryDiskName == _preferences.SecondaryDrive ? resource : null;
         UpdateDiskDetails(metric, disk?.SecondaryDiskActivePercent,
@@ -218,23 +226,29 @@ public partial class MainWindow
         FillGpuHardwareDetails(rows[11], resource);
     }
 
-    private void FillCpuSensorDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource, MonitorSample? latest,
+    private void FillCpuSensorDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource,
+        MonitorSample? latest,
         CpuTemperatureReading? temperature, bool hasDisplayTemperature)
     {
         rows[10].Value = ThermalZonesText(latest);
-        UpdateFanDetail(rows[11], resource?.HardwareFans, cpu: true);
-        UpdateFanDetail(rows[12], resource?.HardwareFans, cpu: false);
+        UpdateFanDetail(rows[11], resource?.HardwareFans, true);
+        UpdateFanDetail(rows[12], resource?.HardwareFans, false);
         UpdateHardwareSensorDetail(rows[13], resource, null);
-        rows[1].Visibility = hasDisplayTemperature ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-        rows[3].Visibility = temperature is not null && latest is not null && CpuTemperaturePeak(latest, temperature) is not null
-            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        rows[1].Visibility = hasDisplayTemperature ? Visibility.Visible : Visibility.Collapsed;
+        rows[3].Visibility = temperature is not null && latest is not null &&
+                             CpuTemperaturePeak(latest, temperature) is not null
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         rows[9].Visibility = resource?.CpuPerformanceLimitPercent is not null
-            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         rows[10].Visibility = resource?.ThermalZones.Count > 0
-            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
-    private void FillGpuThermalDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource, MonitorSample? latest)
+    private void FillGpuThermalDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource,
+        MonitorSample? latest)
     {
         var thermal = PairedGpuThermal(resource);
         var showTemperature = thermal?.TemperatureCelsius is not null;
@@ -243,13 +257,16 @@ public partial class MainWindow
         rows[6].Value = thermal?.FanRpm is { } fan ? Strings.Format(Strings.TemperatureFanRpmValue, fan) : Dash;
         rows[7].Value = gpuPower ?? Dash;
         var peak = showTemperature && latest is not null ? GpuThermalPeak(latest, thermal!.AdapterId) : null;
-        rows[8].Value = peak is { } item ? Strings.Format(Strings.TemperaturePeakAt,
-            GaugeReadoutText.Temperature(item.Value, _preferences.TemperatureUnit), item.Sample.Timestamp.ToLocalTime()) : Dash;
+        rows[8].Value = peak is { } item
+            ? Strings.Format(Strings.TemperaturePeakAt,
+                GaugeReadoutText.Temperature(item.Value, _preferences.TemperatureUnit),
+                item.Sample.Timestamp.ToLocalTime())
+            : Dash;
         rows[9].Value = OtherGpuTemperatures(resource, thermal);
         SetGpuDetailVisibility(rows, resource, thermal, showTemperature, gpuPower is not null, peak is not null);
         var clock = GaugeReadoutText.GpuClock(resource?.GpuGraphicsClockMhz);
         rows[10].Value = clock ?? Dash;
-        rows[10].Visibility = clock is not null ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        rows[10].Visibility = clock is not null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static void SetGpuDetailVisibility(ObservableCollection<DetailRow> rows, ResourceSample? resource,
@@ -259,16 +276,22 @@ public partial class MainWindow
                             thermal?.FanRpm is not null ||
                             thermal?.PowerPercent is not null;
         rows[5].Visibility = showTemperature
-            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         rows[6].Visibility = thermal?.FanRpm is not null
-            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         rows[7].Visibility = hasPower
-            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         rows[8].Visibility = hasPeak
-            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         rows[9].Visibility = resource?.GpuThermals.Any(item => item.AdapterId != thermal?.AdapterId &&
-            item.TemperatureCelsius is not null) == true || pairedVisible
-            ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+                                                               item.TemperatureCelsius is not null) == true ||
+                             pairedVisible
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void FillGpuHardwareDetails(DetailRow row, ResourceSample? resource)
@@ -279,12 +302,15 @@ public partial class MainWindow
             UpdateHardwareSensorDetail(row, hardwareId is not null ? resource : null, hardwareId);
         }
         else
+        {
             UpdateHardwareSensorDetail(row, null, null);
+        }
     }
 
     private void UpdateHardwareSensorDetail(DetailRow row, ResourceSample? resource, string? target)
     {
-        var sensors = resource is null ? [] : _diagnosticMode ? HardwareSensorsForFixture :
+        var sensors = resource is null ? [] :
+            _diagnosticMode ? HardwareSensorsForFixture :
             _preferences.CpuTemperatureMonitoringEnabled ? _cpuTemperature?.HardwareSensors ?? [] : [];
         var text = string.Join("\n", sensors
             .Where(sensor => string.Equals(sensor.Target, target, StringComparison.OrdinalIgnoreCase))
@@ -292,7 +318,7 @@ public partial class MainWindow
             .Take(16)
             .Select(HardwareSensorText));
         row.Value = text.Length == 0 ? Dash : text;
-        row.Visibility = text.Length == 0 ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+        row.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private string HardwareSensorText(HardwareSensorReading sensor)
@@ -336,8 +362,10 @@ public partial class MainWindow
         {
             var peak = ThermalZonePeak(latest!, zone.Name);
             var detail = zone.Name + ": " + GaugeReadoutText.Temperature(zone.Celsius, _preferences.TemperatureUnit);
-            if (peak is { } item) detail += " · " + Strings.Format(Strings.TemperaturePeakAt,
-                GaugeReadoutText.Temperature(item.Value, _preferences.TemperatureUnit), item.Sample.Timestamp.ToLocalTime());
+            if (peak is { } item)
+                detail += " · " + Strings.Format(Strings.TemperaturePeakAt,
+                    GaugeReadoutText.Temperature(item.Value, _preferences.TemperatureUnit),
+                    item.Sample.Timestamp.ToLocalTime());
             if (zone.Unchanging) detail += " · " + Strings.DetailUnchangedFor10Minutes;
             return detail;
         })) + "\n" + Strings.DetailAcpiThermalZoneNotCpuDie;
@@ -360,8 +388,11 @@ public partial class MainWindow
     {
         if (latest is null || temperature is null) return Dash;
         var peak = CpuTemperaturePeak(latest, temperature);
-        return peak is { } item ? Strings.Format(Strings.TemperaturePeakAt,
-            GaugeReadoutText.Temperature(item.Value, _preferences.TemperatureUnit), item.Sample.Timestamp.ToLocalTime()) : Dash;
+        return peak is { } item
+            ? Strings.Format(Strings.TemperaturePeakAt,
+                GaugeReadoutText.Temperature(item.Value, _preferences.TemperatureUnit),
+                item.Sample.Timestamp.ToLocalTime())
+            : Dash;
     }
 
     private static void UpdateFanDetail(DetailRow row, IReadOnlyList<HardwareFanReading>? fans, bool cpu)
@@ -371,33 +402,33 @@ public partial class MainWindow
                 fan.Name + ": " + Strings.Format(Strings.TemperatureFanRpmValue, fan.Rpm)))
             : "";
         row.Value = readings.Length == 0 ? Dash : readings;
-        row.Visibility = readings.Length == 0 ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+        row.Visibility = readings.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private string? GpuPowerDetails(ResourceSample? resource, GpuThermalReading? paired)
     {
         var primary = paired?.PowerPercent is { } power
-            ? Percent(power) : null;
+            ? Percent(power)
+            : null;
         var adapters = resource?.GpuThermals;
         if (adapters is null || adapters.Count <= (paired is null ? 0 : 1)) return primary;
 
         var readings = new List<string>();
         if (primary is not null) readings.Add(primary);
         foreach (var adapter in adapters)
-        {
             if (adapter.AdapterId != paired?.AdapterId && adapter.PowerPercent is { } value)
                 readings.Add(adapter.Name + ": " + Percent(value));
-        }
         return readings.Count == 0 ? null : string.Join("\n", readings);
     }
 
     private string OtherGpuTemperatures(ResourceSample? resource, GpuThermalReading? paired)
     {
         var others = resource?.GpuThermals.Where(reading => reading.AdapterId != paired?.AdapterId &&
-                                                             reading.TemperatureCelsius is not null).ToArray();
+                                                            reading.TemperatureCelsius is not null).ToArray();
         if (others is not { Length: > 0 }) return paired is null ? Dash : Strings.DetailSameAdapterAsUtilization;
         var text = string.Join("\n", others.Select(reading => reading.Name + ": " +
-            GaugeReadoutText.Temperature(reading.TemperatureCelsius, _preferences.TemperatureUnit)));
+                                                              GaugeReadoutText.Temperature(reading.TemperatureCelsius,
+                                                                  _preferences.TemperatureUnit)));
         return paired is null ? text : text + "\n" + Strings.DetailSameAdapterAsUtilization;
     }
 

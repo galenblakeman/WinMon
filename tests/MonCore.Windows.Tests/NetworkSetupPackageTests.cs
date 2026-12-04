@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
@@ -10,9 +11,12 @@ namespace MonCore.Windows.Tests;
 [TestFixture]
 public sealed class NetworkSetupPackageTests
 {
-    private const string SignedBundleReason = "Requires a signed network setup release bundle via WINMON_NETWORK_SETUP_TEST_PACKAGE.";
+    private const string SignedBundleReason =
+        "Requires a signed network setup release bundle via WINMON_NETWORK_SETUP_TEST_PACKAGE.";
 
-    [Test, Category("Integration"), Explicit(SignedBundleReason)]
+    [Test]
+    [Category("Integration")]
+    [Explicit(SignedBundleReason)]
     public void SignedPackage_VerifiesPinsLocksAndReleasesAssets()
     {
         var root = Environment.GetEnvironmentVariable("WINMON_NETWORK_SETUP_TEST_PACKAGE");
@@ -25,14 +29,19 @@ public sealed class NetworkSetupPackageTests
             Assert.That(package.Manifest.Version, Is.EqualTo(version));
             Assert.That(package.HelperStream.Position, Is.Zero);
             Assert.That(package.ArchiveStream.Position, Is.Zero);
-            Assert.Throws<IOException>(() => File.Open(helper, FileMode.Open, FileAccess.Read, FileShare.None).Dispose());
-            Assert.Throws<IOException>(() => File.Open(archive, FileMode.Open, FileAccess.Read, FileShare.None).Dispose());
+            Assert.Throws<IOException>(() =>
+                File.Open(helper, FileMode.Open, FileAccess.Read, FileShare.None).Dispose());
+            Assert.Throws<IOException>(() =>
+                File.Open(archive, FileMode.Open, FileAccess.Read, FileShare.None).Dispose());
         }
+
         using var releasedHelper = File.Open(helper, FileMode.Open, FileAccess.Read, FileShare.None);
         using var releasedArchive = File.Open(archive, FileMode.Open, FileAccess.Read, FileShare.None);
     }
 
-    [Test, Category("Integration"), Explicit(SignedBundleReason)]
+    [Test]
+    [Category("Integration")]
+    [Explicit(SignedBundleReason)]
     public void SignedPackage_FailedAssetVerificationReleasesBothHandles()
     {
         var bundle = Environment.GetEnvironmentVariable("WINMON_NETWORK_SETUP_TEST_PACKAGE");
@@ -41,14 +50,22 @@ public sealed class NetworkSetupPackageTests
         Directory.CreateDirectory(root);
         try
         {
-            foreach (var name in new[] { "WinMon.NetworkSetup.exe", "network-service.zip",
-                         "network-service-manifest.json", "network-service-manifest.sig" })
+            foreach (var name in new[]
+                     {
+                         "WinMon.NetworkSetup.exe", "network-service.zip",
+                         "network-service-manifest.json", "network-service-manifest.sig"
+                     })
                 File.Copy(Path.Combine(bundle!, name), Path.Combine(root, name));
             var archive = Path.Combine(root, "network-service.zip");
-            using (var stream = new FileStream(archive, FileMode.Append, FileAccess.Write, FileShare.None)) stream.WriteByte(0);
+            using (var stream = new FileStream(archive, FileMode.Append, FileAccess.Write, FileShare.None))
+            {
+                stream.WriteByte(0);
+            }
+
             Assert.Throws<InvalidDataException>(() => NetworkSetupPackage.Open(root,
                 typeof(NetworkSetupPackage).Assembly.GetName().Version!.ToString(3)));
-            using var helper = File.Open(Path.Combine(root, "WinMon.NetworkSetup.exe"), FileMode.Open, FileAccess.Read, FileShare.None);
+            using var helper = File.Open(Path.Combine(root, "WinMon.NetworkSetup.exe"), FileMode.Open, FileAccess.Read,
+                FileShare.None);
             using var releasedArchive = File.Open(archive, FileMode.Open, FileAccess.Read, FileShare.None);
         }
         finally
@@ -88,7 +105,8 @@ public sealed class NetworkSetupPackageTests
             File.WriteAllText(Path.Combine(root, "network-service-manifest.sig"), new string('x', signatureSize));
             var error = Assert.Throws<InvalidDataException>(() => NetworkSetupPackage.Open(root, "3.5.1"));
             Assert.That(error!.Message, Does.Contain(manifestSize == 4 && signatureSize == 5
-                ? "signature is invalid" : "metadata size is invalid"));
+                ? "signature is invalid"
+                : "metadata size is invalid"));
         }
         finally
         {
@@ -111,7 +129,7 @@ public sealed class NetworkSetupPackageTests
     public void VerifyManifest_RejectsSignedInvalidJson(string json)
     {
         using var key = RSA.Create(2048);
-        var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+        var bytes = Encoding.UTF8.GetBytes(json);
         var error = Assert.Throws<InvalidDataException>(() => NetworkSetupPackage.VerifyManifest(bytes,
             Sign(key, bytes), "3.5.1", key.ExportSubjectPublicKeyInfoPem()));
         Assert.That(error!.Message, Is.EqualTo("Network setup manifest is invalid."));
@@ -278,7 +296,8 @@ public sealed class NetworkSetupPackageTests
             default);
         stream.Position = 0;
         Assert.That(
-            await NetworkSetupWire.ReadAsync<NetworkSetupReply>(stream, NetworkSetupWireJsonContext.Default.NetworkSetupReply, default),
+            await NetworkSetupWire.ReadAsync<NetworkSetupReply>(stream,
+                NetworkSetupWireJsonContext.Default.NetworkSetupReply, default),
             Is.EqualTo(expected));
     }
 

@@ -64,6 +64,7 @@ public sealed class WindowsProcessSuspensionTests
             BinaryPrimitives.WriteInt32LittleEndian(thread[0x44..], threads[index].State);
             BinaryPrimitives.WriteInt32LittleEndian(thread[0x48..], threads[index].Reason);
         }
+
         return bytes;
     }
 

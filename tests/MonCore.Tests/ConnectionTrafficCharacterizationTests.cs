@@ -7,12 +7,17 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class ConnectionTrafficCharacterizationTests
 {
-    private static ProcessNetworkReading Reading(long received, long sent, int pid = 42, long created = 1) =>
-        new(pid, created, received, sent, double.NaN, null);
+    private static ProcessNetworkReading Reading(long received, long sent, int pid = 42, long created = 1)
+    {
+        return new ProcessNetworkReading(pid, created, received, sent, double.NaN, null);
+    }
 
-    private static ConnectionCapture Capture(int second, params ProcessNetworkReading[] readings) =>
-        new(new(DateTimeOffset.UnixEpoch.AddSeconds(second), 0, [], 0, false, second * Stopwatch.Frequency),
+    private static ConnectionCapture Capture(int second, params ProcessNetworkReading[] readings)
+    {
+        return new ConnectionCapture(
+            new(DateTimeOffset.UnixEpoch.AddSeconds(second), 0, [], 0, false, second * Stopwatch.Frequency),
             null, [], new(second, 1, ProcessNetworkQuality.None, readings));
+    }
 
     private static void AssertResult(ConnectionTrafficTotals result, double covered, bool available, bool incomplete,
         params (int Pid, long Created, long Received, long Sent)[] readings)
@@ -41,8 +46,15 @@ public sealed class ConnectionTrafficCharacterizationTests
             "end" => null!,
             "network" => end with { Network = null, Sample = null! },
             "gap" => end with { Sample = end.Sample with { IsGap = true } },
-            _ => end with { Network = end.Network! with { Processes = null!, Quality = reason == "warming"
-                ? ProcessNetworkQuality.WarmingUp : ProcessNetworkQuality.Unavailable } }
+            _ => end with
+            {
+                Network = end.Network! with
+                {
+                    Processes = null!, Quality = reason == "warming"
+                        ? ProcessNetworkQuality.WarmingUp
+                        : ProcessNetworkQuality.Unavailable
+                }
+            }
         };
         AssertResult(ConnectionTrafficTotals.Build(null!, end, 10), 0, false, true);
     }
@@ -56,7 +68,8 @@ public sealed class ConnectionTrafficCharacterizationTests
     [TestCase(ProcessNetworkQuality.Discontinuity, true, true)]
     [TestCase((ProcessNetworkQuality)64, true, false)]
     [TestCase(ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete, false, true)]
-    public void Build_EndQualityPreservesAvailabilityAndCompleteness(ProcessNetworkQuality quality, bool available, bool incomplete)
+    public void Build_EndQualityPreservesAvailabilityAndCompleteness(ProcessNetworkQuality quality, bool available,
+        bool incomplete)
     {
         var end = Capture(10, Reading(100, 200));
         end = end with { Network = end.Network! with { Quality = quality } };
@@ -72,7 +85,8 @@ public sealed class ConnectionTrafficCharacterizationTests
     [TestCase(ProcessNetworkQuality.Unavailable, false, true)]
     [TestCase(ProcessNetworkQuality.Discontinuity, true, true)]
     [TestCase((ProcessNetworkQuality)64, true, false)]
-    public void Build_HistoricalQualityKeepsItsDistinctBaselineRules(ProcessNetworkQuality quality, bool used, bool incomplete)
+    public void Build_HistoricalQualityKeepsItsDistinctBaselineRules(ProcessNetworkQuality quality, bool used,
+        bool incomplete)
     {
         var first = Capture(1, Reading(10, 20));
         first = first with { Network = first.Network! with { Quality = quality } };
@@ -91,8 +105,9 @@ public sealed class ConnectionTrafficCharacterizationTests
         var end = Capture(20, Reading(100, 200));
         var result = ConnectionTrafficTotals.Build([first], end, 10);
         if (offset < 0) AssertResult(result, 0, false, true);
-        else AssertResult(result, 20 - first.Sample.MonotonicTimestamp / (double)Stopwatch.Frequency,
-            true, false, (42, 1, 90, 180));
+        else
+            AssertResult(result, 20 - first.Sample.MonotonicTimestamp / (double)Stopwatch.Frequency,
+                true, false, (42, 1, 90, 180));
     }
 
     [TestCase(-1)]
@@ -105,8 +120,9 @@ public sealed class ConnectionTrafficCharacterizationTests
         var end = Capture(20, Reading(100, 200));
         var result = ConnectionTrafficTotals.Build([first], end, 10);
         if (offset > 0) AssertResult(result, 0, false, true);
-        else AssertResult(result, 20 - first.Sample.MonotonicTimestamp / (double)Stopwatch.Frequency,
-            true, true, (42, 1, 90, 180));
+        else
+            AssertResult(result, 20 - first.Sample.MonotonicTimestamp / (double)Stopwatch.Frequency,
+                true, true, (42, 1, 90, 180));
     }
 
     [TestCase(-1)]
@@ -142,10 +158,22 @@ public sealed class ConnectionTrafficCharacterizationTests
     {
         var first = Capture(10, Reading(10, 20));
         var end = Capture(20, Reading(100, 200));
-        first = first with { Sample = first.Sample with { Timestamp = DateTimeOffset.UnixEpoch.AddMilliseconds(1000).AddTicks(9999),
-            MonotonicTimestamp = clock > 0 ? first.Sample.MonotonicTimestamp : clock } };
-        end = end with { Sample = end.Sample with { Timestamp = DateTimeOffset.UnixEpoch.AddMilliseconds(11000).AddTicks(1),
-            MonotonicTimestamp = clock > 0 ? end.Sample.MonotonicTimestamp : clock } };
+        first = first with
+        {
+            Sample = first.Sample with
+            {
+                Timestamp = DateTimeOffset.UnixEpoch.AddMilliseconds(1000).AddTicks(9999),
+                MonotonicTimestamp = clock > 0 ? first.Sample.MonotonicTimestamp : clock
+            }
+        };
+        end = end with
+        {
+            Sample = end.Sample with
+            {
+                Timestamp = DateTimeOffset.UnixEpoch.AddMilliseconds(11000).AddTicks(1),
+                MonotonicTimestamp = clock > 0 ? end.Sample.MonotonicTimestamp : clock
+            }
+        };
         AssertResult(ConnectionTrafficTotals.Build([first], end, 10), 10, true, false, (42, 1, 90, 180));
     }
 
@@ -167,9 +195,17 @@ public sealed class ConnectionTrafficCharacterizationTests
     public void Build_UnusableHistoryIsSkippedBeforeReadingItsProcessCollection(string reason)
     {
         var missing = Capture(1);
-        missing = missing with { Sample = missing.Sample with { IsGap = reason == "gap" },
-            Network = reason == "network" ? null : missing.Network! with { Processes = null!,
-                Quality = reason == "unavailable" ? ProcessNetworkQuality.Unavailable : ProcessNetworkQuality.None } };
+        missing = missing with
+        {
+            Sample = missing.Sample with { IsGap = reason == "gap" },
+            Network = reason == "network"
+                ? null
+                : missing.Network! with
+                {
+                    Processes = null!,
+                    Quality = reason == "unavailable" ? ProcessNetworkQuality.Unavailable : ProcessNetworkQuality.None
+                }
+        };
         var first = Capture(2, Reading(20, 40));
         var end = Capture(3, Reading(100, 200));
         AssertResult(ConnectionTrafficTotals.Build([missing, first, end], end, 2), 1, true, true, (42, 1, 80, 160));
@@ -184,7 +220,8 @@ public sealed class ConnectionTrafficCharacterizationTests
         var future = Capture(12) with { Network = null };
         var first = Capture(9, Reading(10, 20));
         var end = Capture(10, Reading(100, 200));
-        AssertResult(ConnectionTrafficTotals.Build([old, first, end, future], end, 1), 1, true, false, (42, 1, 90, 180));
+        AssertResult(ConnectionTrafficTotals.Build([old, first, end, future], end, 1), 1, true, false,
+            (42, 1, 90, 180));
     }
 
     [TestCase("gap")]
@@ -197,15 +234,23 @@ public sealed class ConnectionTrafficCharacterizationTests
     {
         var first = Capture(1, Reading(10, 20));
         var middle = Capture(2);
-        middle = middle with { Sample = middle.Sample with { IsGap = reason == "gap" },
-            Network = reason == "network" ? null : middle.Network! with { Quality = reason switch
-            {
-                "unavailable" => ProcessNetworkQuality.Unavailable,
-                "incomplete" => ProcessNetworkQuality.Incomplete,
-                "capacity" => ProcessNetworkQuality.CapacityExceeded,
-                "discontinuity" => ProcessNetworkQuality.Discontinuity,
-                _ => ProcessNetworkQuality.None
-            } } };
+        middle = middle with
+        {
+            Sample = middle.Sample with { IsGap = reason == "gap" },
+            Network = reason == "network"
+                ? null
+                : middle.Network! with
+                {
+                    Quality = reason switch
+                    {
+                        "unavailable" => ProcessNetworkQuality.Unavailable,
+                        "incomplete" => ProcessNetworkQuality.Incomplete,
+                        "capacity" => ProcessNetworkQuality.CapacityExceeded,
+                        "discontinuity" => ProcessNetworkQuality.Discontinuity,
+                        _ => ProcessNetworkQuality.None
+                    }
+                }
+        };
         var end = Capture(3, Reading(100, 200));
         AssertResult(ConnectionTrafficTotals.Build([first, middle, end], end, 2), 2, true, true, (42, 1, 90, 180));
     }

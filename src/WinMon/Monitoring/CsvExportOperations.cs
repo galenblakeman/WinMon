@@ -9,6 +9,7 @@ internal interface ICsvExportOperations
 {
     CsvExportChoice? Choose(CsvExportKind initial, string? usageNote, Window owner);
     bool? ShowSave(SaveFileDialog dialog, Window owner);
+
     void Write(string path, CsvExportKind kind, IReadOnlyList<MonitorSample> samples, IReadOnlyList<AppUsage> apps,
         DateTimeOffset since, long busyTicks, long notAttributedTicks, IReadOnlyList<ServiceFrame>? services,
         IReadOnlyList<ConnectionCapture>? connections, UsagePeriod? period);
@@ -40,9 +41,11 @@ internal static class CsvExportOperations
     {
         var operations = Current;
         if (operations is null)
-            CsvExport.Write(path, kind, samples, apps, since, busyTicks, notAttributedTicks, services, connections, period);
+            CsvExport.Write(path, kind, samples, apps, since, busyTicks, notAttributedTicks, services, connections,
+                period);
         else
-            operations.Write(path, kind, samples, apps, since, busyTicks, notAttributedTicks, services, connections, period);
+            operations.Write(path, kind, samples, apps, since, busyTicks, notAttributedTicks, services, connections,
+                period);
     }
 
     internal static IDisposable OverrideForTests(ICsvExportOperations operations)
@@ -54,9 +57,11 @@ internal static class CsvExportOperations
         return new RestoreScope(slot, previous);
     }
 
-    private sealed class RestoreScope(AsyncLocal<ICsvExportOperations?> slot, ICsvExportOperations? previous) : IDisposable
+    private sealed class RestoreScope(AsyncLocal<ICsvExportOperations?> slot, ICsvExportOperations? previous)
+        : IDisposable
     {
         private bool _disposed;
+
         public void Dispose()
         {
             if (_disposed) return;

@@ -30,14 +30,20 @@ public sealed class ThermalCounterArrayTests
                 var stride = Marshal.SizeOf<Item>();
                 bytes = (uint)(3 * stride);
                 if (buffer == IntPtr.Zero) return MoreData;
-                Marshal.StructureToPtr(new Item { Name = firstName, Value = new Value { Status = 0, Data = 3000 } }, buffer, false);
-                Marshal.StructureToPtr(new Item { Name = secondName, Value = new Value { Status = 1, Data = 3010 } }, IntPtr.Add(buffer, stride), false);
-                Marshal.StructureToPtr(new Item { Name = firstName, Value = new Value { Status = 0, Data = double.NaN } }, IntPtr.Add(buffer, stride * 2), false);
+                Marshal.StructureToPtr(new Item { Name = firstName, Value = new Value { Status = 0, Data = 3000 } },
+                    buffer, false);
+                Marshal.StructureToPtr(new Item { Name = secondName, Value = new Value { Status = 1, Data = 3010 } },
+                    IntPtr.Add(buffer, stride), false);
+                Marshal.StructureToPtr(
+                    new Item { Name = firstName, Value = new Value { Status = 0, Data = double.NaN } },
+                    IntPtr.Add(buffer, stride * 2), false);
                 return 0;
             }
 
             var zones = MemoryPressureCounter.NativeMemoryPressurePdh.ReadZones(new IntPtr(1), true, Read);
-            Assert.That(zones, Is.EqualTo(new[] { new ThermalZoneRaw("zone one", 3000, true), new ThermalZoneRaw("zone two", 3010, true) }));
+            Assert.That(zones,
+                Is.EqualTo(new[]
+                    { new ThermalZoneRaw("zone one", 3000, true), new ThermalZoneRaw("zone two", 3010, true) }));
         }
         finally
         {
@@ -53,6 +59,7 @@ public sealed class ThermalCounterArrayTests
     public void ReadZones_RejectsInvalidSizing(uint status, uint requestedBytes)
     {
         var calls = 0;
+
         uint Read(IntPtr counter, uint format, ref uint bytes, out uint count, IntPtr buffer)
         {
             calls++;
@@ -60,6 +67,7 @@ public sealed class ThermalCounterArrayTests
             count = 0;
             return status;
         }
+
         Assert.That(MemoryPressureCounter.NativeMemoryPressurePdh.ReadZones(new IntPtr(1), false, Read), Is.Empty);
         Assert.That(calls, Is.EqualTo(1));
         Assert.That(MemoryPressureCounter.NativeMemoryPressurePdh.ReadZones(IntPtr.Zero, false, Read), Is.Empty);
@@ -72,6 +80,7 @@ public sealed class ThermalCounterArrayTests
     public void ReadZones_RejectsInvalidResult(uint resultStatus, uint resultCount, uint returnedBytes)
     {
         var calls = 0;
+
         uint Read(IntPtr counter, uint format, ref uint bytes, out uint count, IntPtr buffer)
         {
             calls++;
@@ -79,13 +88,22 @@ public sealed class ThermalCounterArrayTests
             count = buffer == IntPtr.Zero ? 0 : resultCount;
             return buffer == IntPtr.Zero ? MoreData : resultStatus;
         }
+
         Assert.That(MemoryPressureCounter.NativeMemoryPressurePdh.ReadZones(new IntPtr(1), false, Read), Is.Empty);
         Assert.That(calls, Is.EqualTo(2));
     }
 
     [StructLayout(LayoutKind.Explicit, Size = 16)]
-    private struct Value { [FieldOffset(0)] public uint Status; [FieldOffset(8)] public double Data; }
+    private struct Value
+    {
+        [FieldOffset(0)] public uint Status;
+        [FieldOffset(8)] public double Data;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Item { public IntPtr Name; public Value Value; }
+    private struct Item
+    {
+        public IntPtr Name;
+        public Value Value;
+    }
 }

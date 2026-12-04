@@ -110,7 +110,7 @@ public sealed class NetworkLedgerTests
     [Test]
     public void Start_RefusesNewLifetimeAtCapacityUntilExitedLifetimeExpires()
     {
-        var ledger = new NetworkLedger(maximumLifetimes: 1, exitedGrace: TimeSpan.Zero);
+        var ledger = new NetworkLedger(1, TimeSpan.Zero);
         Assert.That(ledger.Start(42, 100, Started), Is.True);
         Assert.That(ledger.Stop(42, Started.AddSeconds(1)), Is.True);
         Assert.That(ledger.Start(43, 200, Started.AddSeconds(1)), Is.False);

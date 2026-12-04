@@ -49,8 +49,11 @@ internal sealed partial class WindowDiagnostics
             {
                 var pulse = Math.Exp(-Math.Pow((i - 92) / 9d, 2));
                 var intervalProcesses = processes.Select(process => process.ProcessId == chrome.ProcessId
-                    ? process with { CpuPercent = process.CpuPercent + 48 * pulse,
-                        IoBytesPerSecond = process.IoBytesPerSecond + 40_000_000 * pulse }
+                    ? process with
+                    {
+                        CpuPercent = process.CpuPercent + 48 * pulse,
+                        IoBytesPerSecond = process.IoBytesPerSecond + 40_000_000 * pulse
+                    }
                     : process).ToArray();
                 fixture.Session.History.Add(new MonitorSample(anchor.AddSeconds(i - 119),
                     intervalProcesses.Sum(process => process.CpuPercent) + 2.5,
@@ -84,12 +87,14 @@ internal sealed partial class WindowDiagnostics
             var recorder = fixture.OwnedWindows.OfType<FlightRecorderWindow>().Single();
             try
             {
-                await CaptureExampleWindowAsync(recorder, Path.Combine(output, "example_history.png"), cancellationToken);
+                await CaptureExampleWindowAsync(recorder, Path.Combine(output, "example_history.png"),
+                    cancellationToken);
             }
             finally
             {
                 recorder.Close();
             }
+
             fixture.Preferences = fixture.Preferences with { ResourceChartType = ResourceChartType.SmallMultiples };
             fixture.BuildChartSelectors();
             await Draw("small_multiples");
@@ -189,6 +194,7 @@ internal sealed partial class WindowDiagnostics
                 };
                 if (File.Exists(iconPath)) await row.SetExampleIconAsync(iconPath);
             }
+
             if (fixture.OverallGraph.ChartType != fixture.Preferences.ResourceChartType ||
                 (fixture.Preferences.ResourceChartType == ResourceChartType.Focus &&
                  fixture.OverallGraph.FocusMetric != fixture.Preferences.FocusMetric))

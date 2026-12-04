@@ -118,10 +118,14 @@ public sealed class ServiceTree
     // Each capture has one observation per PID. A cached entry also records its lifetime for the next capture.
     private Dictionary<int, ObservedOwner> _owners = [];
     private Dictionary<int, ObservedOwner> _nextOwners = [];
+
     private readonly record struct ObservedOwner(long CreationTicks, (int Pid, long Created) Host);
+
     private readonly Dictionary<int, ProcessUsage> _processes = [];
     private readonly Dictionary<int, List<ServiceObservation>> _servicesByPid = [];
+
     private readonly List<int> _hostPids = [];
+
     // A null value marks a service PID whose current process lifetime could not be verified.
     private readonly Dictionary<int, ProcessUsage?> _hosts = [];
     private readonly Dictionary<(int, long), List<ProcessUsage>> _members = [];
@@ -164,10 +168,13 @@ public sealed class ServiceTree
         foreach (var pid in _hostPids) _hosts.Add(pid, FindHost(pid, catalog.ObservedFileTime));
     }
 
-    private ProcessUsage? FindHost(int pid, long observedFileTime) =>
-        _processes.TryGetValue(pid, out var host) && host.CreationTicks > 0 && host.CreationTicks <= observedFileTime
+    private ProcessUsage? FindHost(int pid, long observedFileTime)
+    {
+        return _processes.TryGetValue(pid, out var host) && host.CreationTicks > 0 &&
+               host.CreationTicks <= observedFileTime
             ? host
             : null;
+    }
 
     private void IndexHostedServices(IReadOnlyList<ServiceObservation> services)
     {
@@ -218,13 +225,18 @@ public sealed class ServiceTree
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private bool TryGetCurrentOwner(ProcessUsage process, out ObservedOwner owner) =>
-        _owners.TryGetValue(process.ProcessId, out owner) && owner.CreationTicks == process.CreationTicks &&
-        _hosts.TryGetValue(owner.Host.Pid, out var host) && host is not null && host.CreationTicks == owner.Host.Created;
+    private bool TryGetCurrentOwner(ProcessUsage process, out ObservedOwner owner)
+    {
+        return _owners.TryGetValue(process.ProcessId, out owner) && owner.CreationTicks == process.CreationTicks &&
+               _hosts.TryGetValue(owner.Host.Pid, out var host) && host is not null &&
+               host.CreationTicks == owner.Host.Created;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool IsOlderParent(long parentCreation, long childCreation) =>
-        parentCreation > 0 && parentCreation < childCreation;
+    private static bool IsOlderParent(long parentCreation, long childCreation)
+    {
+        return parentCreation > 0 && parentCreation < childCreation;
+    }
 
     private void CollectMembers()
     {
@@ -352,7 +364,8 @@ public sealed class ServiceHistory
 
     private void Trim()
     {
-        while (_frames.Count > 1 && (Age(_frames[0].Sample, _frames[^1].Sample) > Capacity || _frames.Count > Capacity + 1 ||
+        while (_frames.Count > 1 && (Age(_frames[0].Sample, _frames[^1].Sample) > Capacity ||
+                                     _frames.Count > Capacity + 1 ||
                                      _observations > MaximumObservations))
         {
             WasMemoryLimited |= _observations > MaximumObservations;

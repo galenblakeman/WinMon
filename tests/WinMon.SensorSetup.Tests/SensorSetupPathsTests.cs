@@ -24,8 +24,10 @@ public sealed class SensorSetupPathsTests
     {
         var token = new string('a', 64);
         var pipeSuffix = new string('b', 32);
-        Assert.DoesNotThrow(() => SetupArguments.Parse(["--pipe", "WinMon.SensorSetup." + pipeSuffix, "--token", token]));
-        Assert.Throws<ArgumentException>(() => SetupArguments.Parse(["--pipe", "WinMon.NetworkSetup." + pipeSuffix, "--token", token]));
+        Assert.DoesNotThrow(() =>
+            SetupArguments.Parse(["--pipe", "WinMon.SensorSetup." + pipeSuffix, "--token", token]));
+        Assert.Throws<ArgumentException>(() =>
+            SetupArguments.Parse(["--pipe", "WinMon.NetworkSetup." + pipeSuffix, "--token", token]));
     }
 
     [TestCase(5)]
@@ -42,7 +44,8 @@ public sealed class SensorSetupPathsTests
     public async Task RegisteredPawnIoSkipsInstaller()
     {
         await PawnIoInstaller.EnsureInstalledAsync(() => true,
-            _ => throw new AssertionException("Installer called for a registered PawnIO package."), CancellationToken.None);
+            _ => throw new AssertionException("Installer called for a registered PawnIO package."),
+            CancellationToken.None);
     }
 
     [TestCase(false)]
@@ -50,11 +53,15 @@ public sealed class SensorSetupPathsTests
     public async Task SuccessfulPawnIoExitRequiresRegistration(bool registers)
     {
         var installed = false;
-        Task ProvisionAsync() => PawnIoInstaller.EnsureInstalledAsync(() => installed, _ =>
+
+        Task ProvisionAsync()
         {
-            installed = registers;
-            return Task.FromResult(0);
-        }, CancellationToken.None);
+            return PawnIoInstaller.EnsureInstalledAsync(() => installed, _ =>
+            {
+                installed = registers;
+                return Task.FromResult(0);
+            }, CancellationToken.None);
+        }
 
         if (registers) await ProvisionAsync();
         else Assert.That(Assert.ThrowsAsync<SetupFailure>(ProvisionAsync)!.Phase, Is.EqualTo("pawnio"));
@@ -68,11 +75,16 @@ public sealed class SensorSetupPathsTests
         var lease = new RecordingLease(events);
         var host = new SetupHost
         {
-            InstallDirectory = Path.Combine(Path.GetTempPath(), $"WinMon-SensorSetup-{Guid.NewGuid():N}", "SensorMonitor"),
+            InstallDirectory =
+                Path.Combine(Path.GetTempPath(), $"WinMon-SensorSetup-{Guid.NewGuid():N}", "SensorMonitor"),
             PrepareParent = () => { },
             AcquireLock = (_, _) => Task.FromResult<IDisposable>(lease),
             EnsureOwnedOrAbsent = () => events.Add("verify"),
-            EnsureSensorPrerequisite = (_, _, _) => { events.Add("pawnio"); return Task.CompletedTask; },
+            EnsureSensorPrerequisite = (_, _, _) =>
+            {
+                events.Add("pawnio");
+                return Task.CompletedTask;
+            },
             CaptureState = () =>
             {
                 events.Add("state");
@@ -84,7 +96,9 @@ public sealed class SensorSetupPathsTests
             await SetupService.BeginAsync(operation, "S-1-5-21-1-2-3-1001", null!, CancellationToken.None, host));
 
         Assert.That(failure!.Phase, Is.EqualTo("prepare"));
-        var expectedEvents = expected ? new[] { "verify", "pawnio", "state", "release" } : new[] { "verify", "state", "release" };
+        var expectedEvents = expected
+            ? new[] { "verify", "pawnio", "state", "release" }
+            : new[] { "verify", "state", "release" };
         Assert.That(events, Is.EqualTo(expectedEvents));
     }
 
@@ -106,7 +120,10 @@ public sealed class SensorSetupPathsTests
             await reported.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.That(waiting.IsCompleted, Is.False);
         }
-        finally { installer.TrySetResult(); }
+        finally
+        {
+            installer.TrySetResult();
+        }
 
         var failure = Assert.CatchAsync<OperationCanceledException>(async () => await waiting);
         Assert.That(failure!.CancellationToken, Is.EqualTo(cancel.Token));
@@ -126,6 +143,9 @@ public sealed class SensorSetupPathsTests
 
     private sealed class RecordingLease(List<string> events) : IDisposable
     {
-        public void Dispose() => events.Add("release");
+        public void Dispose()
+        {
+            events.Add("release");
+        }
     }
 }

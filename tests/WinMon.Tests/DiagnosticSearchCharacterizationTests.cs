@@ -1,4 +1,3 @@
-using DependencyPropertyDescriptor = System.ComponentModel.DependencyPropertyDescriptor;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -8,20 +7,26 @@ using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Diagnostics;
+using DependencyPropertyDescriptor = System.ComponentModel.DependencyPropertyDescriptor;
 
 namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [TestCase(1000), TestCase(1400), Category("Integration")]
+    [TestCase(1000)]
+    [TestCase(1400)]
+    [Category("Integration")]
     public void SearchDiagnosticPreservesAllCapturesSortingAndFinalLiveState(double width)
     {
-        using var fixture = new SearchDiagnostic(_directory, width: width);
+        using var fixture = new SearchDiagnostic(_directory, width);
         var visualWidth = ((FrameworkElement)fixture.Window.Content).ActualWidth;
         FinishWindowCheck(fixture.Start());
-        var expected = new[] { "process-search-empty.png", "process-search-idle.png", "process-search-wide.png",
+        var expected = new[]
+        {
+            "process-search-empty.png", "process-search-idle.png", "process-search-wide.png",
             "process-sort-Threads-live.png", "process-sort-Threads-grouped.png", "process-sort-Threads-history.png",
-            "process-sort-Handles-live.png", "process-sort-Handles-grouped.png", "process-sort-Handles-history.png" };
+            "process-sort-Handles-live.png", "process-sort-Handles-grouped.png", "process-sort-Handles-history.png"
+        };
         Assert.That(Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName), Is.EquivalentTo(expected));
         foreach (var file in expected)
             fixture.AssertPng(file, file == "process-search-wide.png" ? visualWidth + 886 - width : visualWidth, width);
@@ -30,7 +35,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.AssertFinalState(width);
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void SearchDiagnosticPreservesMissingSampleGuardsBeforeChangingTheQuery(bool missingCpu)
     {
         using var fixture = new SearchDiagnostic(_directory, seed: false);
@@ -43,36 +49,64 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Window.Session.HasLiveSample, Is.False);
     }
 
-    [TestCase("clear"), TestCase("placeholder"), TestCase("row"), TestCase("empty-visibility"), TestCase("empty-text")]
+    [TestCase("clear")]
+    [TestCase("placeholder")]
+    [TestCase("row")]
+    [TestCase("empty-visibility")]
+    [TestCase("empty-text")]
     [Category("Integration")]
     public void SearchDiagnosticPreservesEveryFilteringValidationFailure(string partition)
     {
         using var fixture = new SearchDiagnostic(_directory);
         var view = fixture.Window.Processes;
-        if (partition == "clear") fixture.ForceProperty(fixture.Window.ClearSearchButton, UIElement.VisibilityProperty, Visibility.Collapsed);
-        if (partition == "placeholder") fixture.ForceProperty(fixture.Window.ActivitySearchPlaceholder, UIElement.VisibilityProperty, Visibility.Visible);
-        if (partition == "row") fixture.ForceProperty(view.Rows.Single(), UIElement.VisibilityProperty, Visibility.Visible);
-        if (partition == "empty-visibility") fixture.ForceProperty(view.EmptyLabel, UIElement.VisibilityProperty, Visibility.Collapsed);
-        if (partition == "empty-text") fixture.ForceProperty(view.EmptyLabel, TextBlock.TextProperty, "owned wrong empty message");
+        if (partition == "clear")
+            fixture.ForceProperty(fixture.Window.ClearSearchButton, UIElement.VisibilityProperty, Visibility.Collapsed);
+        if (partition == "placeholder")
+            fixture.ForceProperty(fixture.Window.ActivitySearchPlaceholder, UIElement.VisibilityProperty,
+                Visibility.Visible);
+        if (partition == "row")
+            fixture.ForceProperty(view.Rows.Single(), UIElement.VisibilityProperty, Visibility.Visible);
+        if (partition == "empty-visibility")
+            fixture.ForceProperty(view.EmptyLabel, UIElement.VisibilityProperty, Visibility.Collapsed);
+        if (partition == "empty-text")
+            fixture.ForceProperty(view.EmptyLabel, TextBlock.TextProperty, "owned wrong empty message");
         fixture.Reject("Process search did not filter the visible rows.");
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
         Assert.That(fixture.Window.ActivitySearchBox.Text, Is.EqualTo("__winmon_search_no_match__"));
     }
 
-    [TestCase("query"), TestCase("clear"), TestCase("placeholder"), Category("Integration")]
+    [TestCase("query")]
+    [TestCase("clear")]
+    [TestCase("placeholder")]
+    [Category("Integration")]
     public void SearchDiagnosticPreservesEveryClearedFieldValidationFailure(string partition)
     {
         using var fixture = new SearchDiagnostic(_directory);
-        bool Cleared() => fixture.Window.ActivitySearchBox.Text.Length == 0;
-        if (partition == "query") fixture.ForceProperty(fixture.Window.ActivitySearchBox, TextBox.TextProperty, "owned returned query", Cleared);
-        if (partition == "clear") fixture.ForceProperty(fixture.Window.ClearSearchButton, UIElement.VisibilityProperty, Visibility.Visible, Cleared);
-        if (partition == "placeholder") fixture.ForceProperty(fixture.Window.ActivitySearchPlaceholder, UIElement.VisibilityProperty, Visibility.Collapsed, Cleared);
+
+        bool Cleared()
+        {
+            return fixture.Window.ActivitySearchBox.Text.Length == 0;
+        }
+
+        if (partition == "query")
+            fixture.ForceProperty(fixture.Window.ActivitySearchBox, TextBox.TextProperty, "owned returned query",
+                Cleared);
+        if (partition == "clear")
+            fixture.ForceProperty(fixture.Window.ClearSearchButton, UIElement.VisibilityProperty, Visibility.Visible,
+                Cleared);
+        if (partition == "placeholder")
+            fixture.ForceProperty(fixture.Window.ActivitySearchPlaceholder, UIElement.VisibilityProperty,
+                Visibility.Collapsed, Cleared);
         fixture.Reject("Clearing process search did not restore the idle field.");
-        Assert.That(Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName), Is.EqualTo(new[] { "process-search-empty.png" }));
+        Assert.That(Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName),
+            Is.EqualTo(new[] { "process-search-empty.png" }));
     }
 
-    [TestCase(ProcessSort.Threads, "preference"), TestCase(ProcessSort.Threads, "heading")]
-    [TestCase(ProcessSort.Handles, "preference"), TestCase(ProcessSort.Handles, "heading"), Category("Integration")]
+    [TestCase(ProcessSort.Threads, "preference")]
+    [TestCase(ProcessSort.Threads, "heading")]
+    [TestCase(ProcessSort.Handles, "preference")]
+    [TestCase(ProcessSort.Handles, "heading")]
+    [Category("Integration")]
     public void SearchDiagnosticPreservesDropdownPreferenceAndHeadingValidation(ProcessSort sort, string partition)
     {
         using var fixture = new SearchDiagnostic(_directory);
@@ -82,20 +116,28 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             Action<ProcessListSettings> invalidate = settings =>
             {
-                if (settings.Sort == sort) window.Preferences = window.Preferences with { ProcessSort = ProcessSort.Cpu };
+                if (settings.Sort == sort)
+                    window.Preferences = window.Preferences with { ProcessSort = ProcessSort.Cpu };
             };
             view.SettingsChanged += invalidate;
             fixture.Cleanup(() => view.SettingsChanged -= invalidate);
         }
-        else fixture.ForceProperty(sort == ProcessSort.Threads ? view.ThreadsHeader : view.HandlesHeader,
-            TextBlock.TextProperty, "owned missing sort arrow", () => window.Preferences.ProcessSort == sort);
+        else
+        {
+            fixture.ForceProperty(sort == ProcessSort.Threads ? view.ThreadsHeader : view.HandlesHeader,
+                TextBlock.TextProperty, "owned missing sort arrow", () => window.Preferences.ProcessSort == sort);
+        }
+
         fixture.Reject($"The {sort} dropdown did not update its column heading.");
         Assert.That(File.Exists(Path.Combine(_directory, "search-passed.txt")), Is.False);
         Assert.That(window.SelectedSample, Is.Null);
     }
 
-    [TestCase(ProcessSort.Threads, "preference"), TestCase(ProcessSort.Threads, "dropdown")]
-    [TestCase(ProcessSort.Handles, "preference"), TestCase(ProcessSort.Handles, "dropdown"), Category("Integration")]
+    [TestCase(ProcessSort.Threads, "preference")]
+    [TestCase(ProcessSort.Threads, "dropdown")]
+    [TestCase(ProcessSort.Handles, "preference")]
+    [TestCase(ProcessSort.Handles, "dropdown")]
+    [Category("Integration")]
     public void SearchDiagnosticPreservesHeadingClickPreferenceAndDropdownValidation(ProcessSort sort, string partition)
     {
         using var fixture = new SearchDiagnostic(_directory);
@@ -106,17 +148,20 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         MouseButtonEventHandler invalidate = (_, _) =>
         {
             called = true;
-            if (partition == "preference") window.Preferences = window.Preferences with { ProcessSort = ProcessSort.Cpu };
+            if (partition == "preference")
+                window.Preferences = window.Preferences with { ProcessSort = ProcessSort.Cpu };
             else view.ProcessSortSelector.SelectedIndex = -1;
         };
-        header.AddHandler(UIElement.MouseLeftButtonUpEvent, invalidate, handledEventsToo: true);
+        header.AddHandler(UIElement.MouseLeftButtonUpEvent, invalidate, true);
         fixture.Cleanup(() => header.RemoveHandler(UIElement.MouseLeftButtonUpEvent, invalidate));
         fixture.Reject($"Clicking the {sort} heading did not update the dropdown.");
         Assert.That(called, Is.True);
         Assert.That(File.Exists(Path.Combine(_directory, "search-passed.txt")), Is.False);
     }
 
-    [TestCase("process-search-empty.png"), TestCase("process-search-idle.png"), TestCase("process-search-wide.png")]
+    [TestCase("process-search-empty.png")]
+    [TestCase("process-search-idle.png")]
+    [TestCase("process-search-wide.png")]
     [Category("Integration")]
     public void SearchDiagnosticPreservesQueryAndWidthAtEachInitialCaptureFailure(string file)
     {
@@ -133,7 +178,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(File.Exists(Path.Combine(_directory, "search-passed.txt")), Is.False);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void SearchDiagnosticPreservesMissingOutputDirectoryFailureAndFilteredQuery()
     {
         using var fixture = new SearchDiagnostic(_directory);
@@ -144,7 +190,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Window.Width, Is.EqualTo(1000));
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void SearchDiagnosticPreservesCompletionWriteFailureAfterAllCapturesAndStateChanges()
     {
         using var fixture = new SearchDiagnostic(_directory);
@@ -157,7 +204,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.AssertFinalState(1000);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void SearchDiagnosticPreservesPreCancellationAfterApplyingItsFilter()
     {
         using var fixture = new SearchDiagnostic(_directory);
@@ -176,6 +224,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly string _directory;
         private readonly List<Action> _cleanup = [];
         internal MainWindow Window => _ui.Window;
+
         internal SearchDiagnostic(string directory, double width = 1000, bool seed = true)
         {
             _ui = new UpdateUi(directory, true);
@@ -187,15 +236,20 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 if (seed)
                 {
                     var process = new ProcessUsage(int.MaxValue - 400, 100, "owned search process", 3, 1_048_576)
-                    { HasAppWindow = true, ThreadCount = 7, HandleCount = 11 };
+                        { HasAppWindow = true, ThreadCount = 7, HandleCount = 11 };
                     FinishWindowCheck(ProcessIconProvider.GetAsync(process));
-                    var resources = new ResourceSample { TotalMemoryBytes = 32UL * 1_073_741_824,
-                        UsedMemoryBytes = 16UL * 1_073_741_824 };
+                    var resources = new ResourceSample
+                    {
+                        TotalMemoryBytes = 32UL * 1_073_741_824,
+                        UsedMemoryBytes = 16UL * 1_073_741_824
+                    };
                     Window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(1), 7, [process], 0)
-                    { Resources = resources });
+                        { Resources = resources });
                     Window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(2), 9,
-                        [process with { CpuPercent = 4, ThreadCount = 9, HandleCount = 15 }], 0) { Resources = resources });
+                            [process with { CpuPercent = 4, ThreadCount = 9, HandleCount = 15 }], 0)
+                        { Resources = resources });
                 }
+
                 Window.ShowActivated = false;
                 Window.ShowInTaskbar = false;
                 Window.Title = "Owned search diagnostic fixture";
@@ -206,32 +260,50 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Window.RefreshVisiblePresentation();
                 if (seed) Assert.That(Window.Processes.Rows.Any(row => row.Visibility == Visibility.Visible), Is.True);
             }
-            catch { _ui.Dispose(); throw; }
+            catch
+            {
+                _ui.Dispose();
+                throw;
+            }
         }
-        internal Task Start(string? output = null, CancellationToken token = default) =>
-            new WindowDiagnostics(Window).CaptureSearchDiagnosticsAsync(output ?? _directory, token);
+
+        internal Task Start(string? output = null, CancellationToken token = default)
+        {
+            return new WindowDiagnostics(Window).CaptureSearchDiagnosticsAsync(output ?? _directory, token);
+        }
+
         internal void Reject(string message)
         {
             var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(Start()));
             Assert.That(error!.Message, Is.EqualTo(message));
             Assert.That(Window.Session.HasLiveSample, Is.False);
         }
-        internal void Cleanup(Action action) => _cleanup.Add(action);
-        internal void ForceProperty(DependencyObject element, DependencyProperty property, object badValue, Func<bool>? when = null)
+
+        internal void Cleanup(Action action)
+        {
+            _cleanup.Add(action);
+        }
+
+        internal void ForceProperty(DependencyObject element, DependencyProperty property, object badValue,
+            Func<bool>? when = null)
         {
             var descriptor = DependencyPropertyDescriptor.FromProperty(property, element.GetType());
             Assert.That(descriptor, Is.Not.Null);
             EventHandler apply = (_, _) =>
             {
-                if ((when?.Invoke() ?? true) && !Equals(element.GetValue(property), badValue)) element.SetValue(property, badValue);
+                if ((when?.Invoke() ?? true) && !Equals(element.GetValue(property), badValue))
+                    element.SetValue(property, badValue);
             };
             descriptor.AddValueChanged(element, apply);
             Cleanup(() => descriptor.RemoveValueChanged(element, apply));
         }
+
         internal void AssertPng(string file, double expectedWidth, double artifactWidth)
         {
-            using var stream = File.Open(Path.Combine(_directory, file), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            var frame = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames.Single();
+            using var stream = File.Open(Path.Combine(_directory, file), FileMode.Open, FileAccess.ReadWrite,
+                FileShare.None);
+            var frame = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad)
+                .Frames.Single();
             Assert.That(frame.PixelWidth, Is.EqualTo((int)Math.Ceiling(expectedWidth)));
             Assert.That(frame.PixelHeight, Is.GreaterThan(0));
             Assert.That(frame.DpiX, Is.EqualTo(96).Within(.1));
@@ -242,6 +314,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             stream.Position = 0;
             stream.CopyTo(copy);
         }
+
         internal void AssertFinalState(double width)
         {
             Assert.That(Window.Width, Is.EqualTo(width));
@@ -258,6 +331,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Window.SelectedSample, Is.Null);
             Assert.That(Window.Session.HasLiveSample, Is.False);
         }
+
         public void Dispose()
         {
             foreach (var cleanup in _cleanup.AsEnumerable().Reverse()) cleanup();

@@ -9,7 +9,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ProcessActionUpdateCharacterizationTests
 {
     private static readonly ProcessUsage Process = new(0, 1, "synthetic.exe", 1) { MemberCount = 3 };
@@ -34,7 +38,8 @@ public sealed class ProcessActionUpdateCharacterizationTests
     }
 
     [TestCaseSource(nameof(SelectionCases))]
-    public void IdentityAndEndEligibilityRespectTheSelectedSnapshot(bool grouped, bool historical, bool available, bool canEnd)
+    public void IdentityAndEndEligibilityRespectTheSelectedSnapshot(bool grouped, bool historical, bool available,
+        bool canEnd)
     {
         var bar = new ProcessActionBar();
         var snapshot = Snapshot with { Grouped = grouped, Historical = historical, Available = available };
@@ -82,7 +87,8 @@ public sealed class ProcessActionUpdateCharacterizationTests
         bar.Resources["Line"] = Brushes.Gray;
         bar.Resources["Accent"] = Brushes.Red;
         bar.Update(Snapshot, true, true, true, true);
-        var accent = Descendants(bar).OfType<Border>().Single(border => border.CornerRadius == new CornerRadius(3, 0, 0, 3));
+        var accent = Descendants(bar).OfType<Border>()
+            .Single(border => border.CornerRadius == new CornerRadius(3, 0, 0, 3));
         Assert.That(accent.Background, Is.SameAs(Brushes.Red));
         var requests = 0;
         bar.ActionRequested += (_, _) => requests++;
@@ -98,7 +104,8 @@ public sealed class ProcessActionUpdateCharacterizationTests
             Assert.That(((Border)Status(bar).Parent).Visibility, Is.EqualTo(Visibility.Collapsed));
             Assert.That(Descendants(bar).OfType<Image>().Single().Visibility, Is.EqualTo(Visibility.Collapsed));
             Assert.That(accent.Background, Is.SameAs(Brushes.Gray));
-            Assert.That(new[] { Strings.Properties, Strings.CopyDetails, Strings.MoreActions + " ▾", Strings.EndProcess }
+            Assert.That(new[]
+                    { Strings.Properties, Strings.CopyDetails, Strings.MoreActions + " ▾", Strings.EndProcess }
                 .All(label => !Button(bar, label).IsEnabled), Is.True);
             Assert.That(bar.CreateMoreMenu(), Is.Null);
             Assert.That(requests, Is.Zero);
@@ -109,13 +116,18 @@ public sealed class ProcessActionUpdateCharacterizationTests
     [TestCase(false, true, 0)]
     [TestCase(true, false, 0)]
     [TestCase(true, true, 0)]
-    public void OwnershipIsReadOnlyForLiveIndividualSelectionsEvenWithoutAnObservation(bool grouped, bool historical, int calls)
+    public void OwnershipIsReadOnlyForLiveIndividualSelectionsEvenWithoutAnObservation(bool grouped, bool historical,
+        int calls)
     {
         var bar = new ProcessActionBar();
         var reads = new List<ProcessUsage>();
         bar.EnableControlActions(_ => throw new AssertionException("Update must not read control eligibility"),
             _ => throw new AssertionException("Update must not read suspend eligibility"),
-            process => { reads.Add(process); return true; },
+            process =>
+            {
+                reads.Add(process);
+                return true;
+            },
             _ => throw new AssertionException("Update must not read thread suspension"),
             _ => throw new AssertionException("Update must not read efficiency mode"));
         bar.Update(Snapshot with { Grouped = grouped, Historical = historical, State = "captured state" }, true, true);
@@ -138,7 +150,8 @@ public sealed class ProcessActionUpdateCharacterizationTests
         bar.Update(snapshot, true, true);
         bar.ObserveSuspension(Process, observed);
         bar.Update(snapshot, true, true);
-        Assert.That(Status(bar).Text, Is.EqualTo(owned && observed == true ? Strings.ProcessSuspendedByWinMon : "captured state"));
+        Assert.That(Status(bar).Text,
+            Is.EqualTo(owned && observed == true ? Strings.ProcessSuspendedByWinMon : "captured state"));
 
         var reused = snapshot with { Process = Process with { CreationTicks = 2 } };
         bar.Update(reused, true, true);
@@ -154,7 +167,10 @@ public sealed class ProcessActionUpdateCharacterizationTests
         bar.Update(Snapshot with { State = "old state" }, false, false);
         var failure = new InvalidOperationException("ownership read failed");
         bar.EnableControlActions(_ => true, _ => true, _ => throw failure, _ => false, _ => EfficiencyModeState.Off);
-        var next = Snapshot with { Process = Process with { Name = "next.exe", AppName = "Next app" }, State = "new state" };
+        var next = Snapshot with
+        {
+            Process = Process with { Name = "next.exe", AppName = "Next app" }, State = "new state"
+        };
 
         Assert.That(Assert.Throws<InvalidOperationException>(() => bar.Update(next, true, true)), Is.SameAs(failure));
 
@@ -171,12 +187,24 @@ public sealed class ProcessActionUpdateCharacterizationTests
         });
     }
 
-    private static Button Button(ProcessActionBar bar, string label) => Descendants(bar).OfType<Button>()
-        .Single(button => Equals(button.Content, label));
-    private static TextBlock Text(ProcessActionBar bar, string value) => Descendants(bar).OfType<TextBlock>()
-        .Single(text => text.Text == value);
-    private static TextBlock Status(ProcessActionBar bar) => Descendants(bar).OfType<TextBlock>()
-        .Single(text => text.Parent is Border);
+    private static Button Button(ProcessActionBar bar, string label)
+    {
+        return Descendants(bar).OfType<Button>()
+            .Single(button => Equals(button.Content, label));
+    }
+
+    private static TextBlock Text(ProcessActionBar bar, string value)
+    {
+        return Descendants(bar).OfType<TextBlock>()
+            .Single(text => text.Text == value);
+    }
+
+    private static TextBlock Status(ProcessActionBar bar)
+    {
+        return Descendants(bar).OfType<TextBlock>()
+            .Single(text => text.Parent is Border);
+    }
+
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
         foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())

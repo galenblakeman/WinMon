@@ -15,7 +15,8 @@ public sealed record NamedChartPalette(Guid Id, string Name, CustomChartPalette 
     {
         var trimmed = name?.Trim();
         return trimmed is { Length: > 0 and <= MaxNameLength } && !trimmed.Any(char.IsControl)
-            ? trimmed : null;
+            ? trimmed
+            : null;
     }
 
     internal static string UniqueName(string name, HashSet<string> names)
@@ -28,6 +29,7 @@ public sealed record NamedChartPalette(Guid Id, string Name, CustomChartPalette 
             if (char.IsHighSurrogate(name[length - 1])) length--;
             candidate = name[..length].TrimEnd() + suffix;
         }
+
         return candidate;
     }
 
@@ -52,20 +54,26 @@ public sealed record NamedChartPalette(Guid Id, string Name, CustomChartPalette 
         }
 
         var selected = Find(palettes, preferences.ChartPalette)?.Selection ??
-            ChartPalettes.Normalize(preferences.ChartPalette);
+                       ChartPalettes.Normalize(preferences.ChartPalette);
         return (palettes.ToArray(), selected);
     }
 
-    internal static NamedChartPalette? Find(IEnumerable<NamedChartPalette> palettes, string? selection) =>
-        palettes.FirstOrDefault(entry => string.Equals(entry.Selection, selection?.Trim(),
+    internal static NamedChartPalette? Find(IEnumerable<NamedChartPalette> palettes, string? selection)
+    {
+        return palettes.FirstOrDefault(entry => string.Equals(entry.Selection, selection?.Trim(),
             StringComparison.OrdinalIgnoreCase));
+    }
 
     internal static (string Palette, CustomChartPalette? Colors) ForRendering(MonitorPreferences preferences)
     {
         var colors = preferences.CustomPalettes is { } palettes
             ? Find(palettes, preferences.ChartPalette)?.Colors
-            : preferences.ChartPalette == ChartPalettes.Custom ? preferences.CustomPalette : null;
-        return colors is null ? (ChartPalettes.Normalize(preferences.ChartPalette), null) : (ChartPalettes.Custom, colors);
+            : preferences.ChartPalette == ChartPalettes.Custom
+                ? preferences.CustomPalette
+                : null;
+        return colors is null
+            ? (ChartPalettes.Normalize(preferences.ChartPalette), null)
+            : (ChartPalettes.Custom, colors);
     }
 }
 
@@ -78,7 +86,6 @@ internal sealed class NamedChartPaletteCollectionConverter : JsonConverter<Named
         if (value.RootElement.ValueKind != JsonValueKind.Array) return [];
         var entries = new List<NamedChartPalette>();
         foreach (var item in value.RootElement.EnumerateArray())
-        {
             try
             {
                 if (item.Deserialize<NamedChartPalette>(options) is { } entry) entries.Add(entry);
@@ -87,7 +94,7 @@ internal sealed class NamedChartPaletteCollectionConverter : JsonConverter<Named
             {
                 // Preserve the other entries and unrelated settings.
             }
-        }
+
         return entries.ToArray();
     }
 

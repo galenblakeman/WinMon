@@ -1,7 +1,7 @@
-using Win32Exception = System.ComponentModel.Win32Exception;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
+using Win32Exception = System.ComponentModel.Win32Exception;
 
 namespace MonCore.Windows.Tests;
 
@@ -15,7 +15,11 @@ public sealed class GpuMemoryTests
     {
         var counters = new FakeCounters { FailShared = true };
         var opened = 0;
-        using var memory = CreateMemory(() => { opened++; return counters; });
+        using var memory = CreateMemory(() =>
+        {
+            opened++;
+            return counters;
+        });
         var input = new ResourceSample { GpuId = Adapter };
         var failed = memory.Attach(input);
         counters.FailShared = false;
@@ -71,11 +75,14 @@ public sealed class GpuMemoryTests
         });
     }
 
-    private static WindowsGpuMemory CreateMemory(Func<WindowsGpuMemory.ICounters> open) => new(open, names =>
+    private static WindowsGpuMemory CreateMemory(Func<WindowsGpuMemory.ICounters> open)
     {
-        names[Adapter] = "Test GPU";
-        return new Dictionary<string, ulong> { [Adapter] = 1000 };
-    });
+        return new WindowsGpuMemory(open, names =>
+        {
+            names[Adapter] = "Test GPU";
+            return new Dictionary<string, ulong> { [Adapter] = 1000 };
+        });
+    }
 
     private sealed class FakeCounters : WindowsGpuMemory.ICounters
     {
@@ -85,16 +92,30 @@ public sealed class GpuMemoryTests
         public int SharedReads { get; private set; }
         public int Collections { get; private set; }
         public int Disposals { get; private set; }
-        public void Collect() => Collections++;
-        public WindowsGpuSampler.EngineCounter[] ReadDedicated() => FailDedicated
-            ? throw new Win32Exception(13) : [new(Instance, 200)];
+
+        public void Collect()
+        {
+            Collections++;
+        }
+
+        public WindowsGpuSampler.EngineCounter[] ReadDedicated()
+        {
+            return FailDedicated
+                ? throw new Win32Exception(13)
+                : [new(Instance, 200)];
+        }
+
         public WindowsGpuSampler.EngineCounter[] ReadShared()
         {
             SharedReads++;
             if (FailShared) throw new Win32Exception(13);
             return MissingShared ? [] : [new(Instance, 300)];
         }
-        public void Dispose() => Disposals++;
+
+        public void Dispose()
+        {
+            Disposals++;
+        }
     }
 
     [Test]

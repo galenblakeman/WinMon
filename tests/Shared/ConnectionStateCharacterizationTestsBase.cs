@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.NetworkInformation;
 using NUnit.Framework;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
@@ -34,9 +35,9 @@ public abstract class ConnectionStateCharacterizationTestsBase
                 ((TcpState)int.MaxValue, "MissingReading", "large-unknown")
             ];
             foreach (var culture in new[] { "en-US", "de-DE", "ja-JP" })
-                foreach (var (state, key, name) in cases)
-                    yield return new TestCaseData(culture, state, key)
-                        .SetName("StateLabelsKeepKnownAndMissingValuesAcrossCultures_" + culture + "_" + name);
+            foreach (var (state, key, name) in cases)
+                yield return new TestCaseData(culture, state, key)
+                    .SetName("StateLabelsKeepKnownAndMissingValuesAcrossCultures_" + culture + "_" + name);
         }
     }
 
@@ -47,11 +48,14 @@ public abstract class ConnectionStateCharacterizationTestsBase
         try
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
-            var expected = Resources.Strings.ResourceManager.GetString(resourceKey, CultureInfo.CurrentUICulture);
+            var expected = Strings.ResourceManager.GetString(resourceKey, CultureInfo.CurrentUICulture);
             Assert.That(expected, Is.Not.Null.And.Not.Empty, "The expected label must exist in the resources.");
             AssertState(state, expected!);
         }
-        finally { CultureInfo.CurrentUICulture = previous; }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     protected abstract void AssertState(TcpState? state, string expected);

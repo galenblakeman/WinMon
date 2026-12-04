@@ -22,7 +22,8 @@ internal sealed class RetainedIncidentFolder : IDisposable
             FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
         try
         {
-            var options = new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
+            var options = new EnumerationOptions
+                { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
             var existing = Directory.EnumerateFiles(path, Prefix + "*" + Extension, options)
                 .Select(file => (Path: file, Sequence: Sequence(file)))
                 .Where(file => file.Sequence > 0)
@@ -40,8 +41,11 @@ internal sealed class RetainedIncidentFolder : IDisposable
         }
     }
 
-    internal string NextPath() => Path.Combine(_path, string.Create(CultureInfo.InvariantCulture,
-        $"{Prefix}{checked(++_sequence):D19}-{Guid.NewGuid():N}{Extension}"));
+    internal string NextPath()
+    {
+        return Path.Combine(_path, string.Create(CultureInfo.InvariantCulture,
+            $"{Prefix}{checked(++_sequence):D19}-{Guid.NewGuid():N}{Extension}"));
+    }
 
     internal void Retain(string path)
     {
@@ -69,8 +73,13 @@ internal sealed class RetainedIncidentFolder : IDisposable
             return 0;
         var key = name[Prefix.Length..^Extension.Length];
         return key[sequenceLength] == '-' && Guid.TryParseExact(key[separator..], "N", out _) &&
-            long.TryParse(key[..sequenceLength], NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0;
+               long.TryParse(key[..sequenceLength], NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : 0;
     }
 
-    public void Dispose() => _lock.Dispose();
+    public void Dispose()
+    {
+        _lock.Dispose();
+    }
 }

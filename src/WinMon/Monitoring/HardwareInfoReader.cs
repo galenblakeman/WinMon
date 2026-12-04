@@ -26,8 +26,10 @@ internal static class HardwareInfoReader
         }
     }
 
-    private sealed class RestoreScope(ConditionalWeakTable<object, Func<IReadOnlyList<WindowsHardwareInfo.Section>>> readers,
-        object owner, Func<IReadOnlyList<WindowsHardwareInfo.Section>>? previous) : IDisposable
+    private sealed class RestoreScope(
+        ConditionalWeakTable<object, Func<IReadOnlyList<WindowsHardwareInfo.Section>>> readers,
+        object owner,
+        Func<IReadOnlyList<WindowsHardwareInfo.Section>>? previous) : IDisposable
     {
         private int _disposed;
 

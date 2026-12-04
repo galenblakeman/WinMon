@@ -123,6 +123,7 @@ internal sealed class NetworkTrafficLedger
             MarkIncomplete(arrivalQpc, ProcessNetworkIncompleteReason.EventTimestamp);
             return false;
         }
+
         if (eventQpc < EarliestEventQpc) return false;
 
         if (arrivalQpc - eventQpc > HoldbackTicks) _lateEvents++;
@@ -132,6 +133,7 @@ internal sealed class NetworkTrafficLedger
             MarkIncomplete(arrivalQpc);
             return false;
         }
+
         if (allowedOwners is not null && eventQpc < allProcessesSince && !allowedOwners.Contains(lifetime.OwnerSid))
             return false;
 
@@ -191,8 +193,10 @@ internal sealed class NetworkTrafficLedger
         return BuildSnapshot(ownerSid, nowQpc);
     }
 
-    internal ProcessNetworkSnapshot SnapshotAllProcesses(long nowQpc, long scopeStartedQpc = 0) =>
-        BuildSnapshot(null, nowQpc, scopeStartedQpc);
+    internal ProcessNetworkSnapshot SnapshotAllProcesses(long nowQpc, long scopeStartedQpc = 0)
+    {
+        return BuildSnapshot(null, nowQpc, scopeStartedQpc);
+    }
 
     private ProcessNetworkSnapshot BuildSnapshot(string? ownerSid, long nowQpc, long scopeStartedQpc = 0)
     {
@@ -207,8 +211,10 @@ internal sealed class NetworkTrafficLedger
                              windowStart >= Math.Max(_ratesUnavailableUntilQpc, scopeStartedQpc);
         var quality = SnapshotQuality(ratesAvailable);
 
-        var owned = ownerSid is null ? _lifetimes.ToArray() : _lifetimes
-            .Where(lifetime => string.Equals(lifetime.OwnerSid, ownerSid, StringComparison.Ordinal)).ToArray();
+        var owned = ownerSid is null
+            ? _lifetimes.ToArray()
+            : _lifetimes
+                .Where(lifetime => string.Equals(lifetime.OwnerSid, ownerSid, StringComparison.Ordinal)).ToArray();
         var rows = owned.Where(lifetime => lifetime.ReceivedBytes != 0 || lifetime.SentBytes != 0)
             .Select(lifetime => lifetime.Snapshot(windowStart, windowEnd, ratesAvailable, _frequency))
             .OrderBy(row => row.ProcessId).ThenBy(row => row.CreationTicks).ToArray();
@@ -221,9 +227,11 @@ internal sealed class NetworkTrafficLedger
             IncompleteReasons = _incompleteReasons,
             FlowTrafficSupported = true,
             FlowQuality = flowQuality,
-            Flows = owned.SelectMany(lifetime => lifetime.FlowSnapshot(windowStart, windowEnd, ratesAvailable, _frequency))
+            Flows = owned.SelectMany(lifetime =>
+                    lifetime.FlowSnapshot(windowStart, windowEnd, ratesAvailable, _frequency))
                 .OrderBy(row => row.ProcessId).ThenBy(row => row.CreationTicks).ThenBy(row => row.Protocol)
-                .ThenBy(row => row.LocalEndpoint, StringComparer.Ordinal).ThenBy(row => row.RemoteEndpoint, StringComparer.Ordinal)
+                .ThenBy(row => row.LocalEndpoint, StringComparer.Ordinal)
+                .ThenBy(row => row.RemoteEndpoint, StringComparer.Ordinal)
                 .ToArray()
         };
     }
@@ -412,9 +420,11 @@ internal sealed class NetworkTrafficLedger
                     _evictedFlows = null;
                     continue;
                 }
+
                 (_evictedFlows ??= []).Add(key);
                 rememberedEvictions++;
             }
+
             return previousFlowCount - _flows.Count;
         }
 
@@ -470,14 +480,23 @@ internal sealed class NetworkTrafficLedger
                     _buckets.Add(second, bucket);
                 }
 
-                if (send) { _sent = checked(_sent + bytes); bucket.Sent = checked(bucket.Sent + bytes); }
-                else { _received = checked(_received + bytes); bucket.Received = checked(bucket.Received + bytes); }
+                if (send)
+                {
+                    _sent = checked(_sent + bytes);
+                    bucket.Sent = checked(bucket.Sent + bytes);
+                }
+                else
+                {
+                    _received = checked(_received + bytes);
+                    bucket.Received = checked(bucket.Received + bytes);
+                }
             }
 
             internal bool PruneBuckets(long oldestSecond)
             {
                 foreach (var second in _buckets.Keys)
-                    if (second < oldestSecond) _buckets.Remove(second);
+                    if (second < oldestSecond)
+                        _buckets.Remove(second);
                 return _buckets.Count == 0;
             }
 
@@ -492,6 +511,7 @@ internal sealed class NetworkTrafficLedger
                             received = checked(received + pair.Value.Received);
                             sent = checked(sent + pair.Value.Sent);
                         }
+
                 return new ProcessNetworkFlowReading(processId, creationTicks, key.Protocol, key.LocalEndpoint,
                     key.RemoteEndpoint, _received, _sent,
                     ratesAvailable ? received / (double)RateWindowSeconds : null,

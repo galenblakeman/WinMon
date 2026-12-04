@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using WinMon.Controls;
@@ -49,9 +50,12 @@ internal sealed partial class WindowDiagnostics
                     GpuMemoryTotalBytes = 12UL << 30, GpuSharedMemoryUsedBytes = 512UL << 20,
                     GpuThermals = [new("gpu/0", "Fixture GPU", 37, 900, 20, null, null)],
                     CpuClockMhz = 4300, CpuKernelPercent = 2.8, ProcessCount = 231, ThreadCount = 4186,
-                    HardwareFans = [new("Fixture CPU fan", 1240, true),
+                    HardwareFans =
+                    [
+                        new("Fixture CPU fan", 1240, true),
                         new("Shared loop pump", 870, false) { SensorId = "/board/fan/2" },
-                        new("Radiator fan", 0, false) { SensorId = "/board/fan/3" }],
+                        new("Radiator fan", 0, false) { SensorId = "/board/fan/3" }
+                    ],
                     NetworkId = "fixture", NetworkName = "Ethernet", LinkBitsPerSecond = 1_000_000_000,
                     ReceiveBytesPerSecond = 1_190 + 8_000_000 * pulse, SendBytesPerSecond = 2_100,
                     ReceivedBytesSinceStart = 183UL << 20
@@ -133,7 +137,8 @@ internal sealed partial class WindowDiagnostics
                     throw new InvalidOperationException($"{style} showed a resource corner label wrongly.");
                 var gpuDetail = fixture.GpuMetric.DetailLabel;
                 var expectedGpuDetail = Strings.Format(Strings.GaugeGpuTemperaturePair,
-                    Strings.Format(Strings.GaugeGpuClockMHz, 1860d), Strings.Format(Strings.TemperatureCelsiusValue, 37d));
+                    Strings.Format(Strings.GaugeGpuClockMHz, 1860d),
+                    Strings.Format(Strings.TemperatureCelsiusValue, 37d));
                 if (gpuDetail.Text != expectedGpuDetail)
                     throw new InvalidOperationException($"{style} did not show the GPU clock and temperature.");
                 if (fixture.NetworkMetric.PeakIconVisible != arcs.Contains(style))
@@ -148,7 +153,10 @@ internal sealed partial class WindowDiagnostics
         await CaptureCustomPaletteSettingsAsync(fixture.Preferences, output, cancellationToken);
         var gaugePreferences = fixture.Preferences;
         fixture.Show();
-        try { await CaptureExpandedGaugeDetailsAsync(fixture, visual, output, cancellationToken); }
+        try
+        {
+            await CaptureExpandedGaugeDetailsAsync(fixture, visual, output, cancellationToken);
+        }
         finally
         {
             fixture.Hide();
@@ -304,116 +312,127 @@ internal sealed partial class WindowDiagnostics
         var originalTemperaturePreferences = fixture.Preferences;
         try
         {
-        var lastTemperatureSample = fixture.Session.History.Samples[^1];
-        MonitorSample AddTemperatureSample(int second, double? limit, GpuThermalReading? thermal, bool staleCpu = false)
-        {
-            var sample = new MonitorSample(lastTemperatureSample.Timestamp.AddSeconds(second), 45, [], 0,
-                MonotonicTimestamp: lastTemperatureSample.MonotonicTimestamp + Stopwatch.Frequency * second)
-            {
-                Resources = lastTemperatureSample.Resources with
-                {
-                    CpuPerformanceLimitPercent = limit,
-                    CpuClockMhz = 4300,
-                    CpuTemperature = thermal is null ? null : CpuTemperatureFixture(staleCpu),
-                    DiskTemperatureCelsius = thermal is null ? null : 39,
-                    SecondaryDiskTemperatureCelsius = thermal is null ? null : 44,
-                    CpuPerformanceLimitFlags = limit is null ? null : 2,
-                    GpuId = thermal is null ? "" : thermal.AdapterId,
-                    GpuThermals = thermal is null ? [] : [thermal]
-                }
-            };
-            fixture.Session.History.Add(sample);
-            return sample;
-        }
+            var lastTemperatureSample = fixture.Session.History.Samples[^1];
 
-        var normalThermal = new GpuThermalReading("fixture/0", "Fixture GPU", 61, 900, 42, 83, 88);
-        AddTemperatureSample(1, 100, normalThermal);
-        foreach (var theme in new[] { "Dark", "Light" })
-        {
-            fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
-            fixture.ApplyTheme();
-            Draw(1000);
-            await CaptureVisualAsync(visual, Path.Combine(output, $"temperature-normal-{theme.ToLowerInvariant()}.png"),
-                1, cancellationToken);
-            fixture.CpuPackageWattsForFixture = 42.5;
-            fixture.HardwareSensorsForFixture =
-            [
-                new(HardwareSensorKind.BoardTemperature, null, "VRM MOS", 43, 1),
-                new(HardwareSensorKind.BoardTemperature, null, "Chipset", 41, 1),
-                new(HardwareSensorKind.BoardVoltage, null, "+12 V", 12.032, 1),
-                new(HardwareSensorKind.GpuTemperature, normalThermal.AdapterId, "GPU Hot Spot", 74, 1),
-                new(HardwareSensorKind.GpuTemperature, normalThermal.AdapterId, "GPU Memory Junction", 68, 1),
-                new(HardwareSensorKind.GpuPower, normalThermal.AdapterId, "GPU Package", 123.4, 1),
-                new(HardwareSensorKind.GpuFan, normalThermal.AdapterId, "GPU Fan 1", 900, 1),
-                new(HardwareSensorKind.GpuFan, normalThermal.AdapterId, "GPU Fan 2", 970, 1),
-                new(HardwareSensorKind.NvmeEnduranceUsed, "C:", null, 7, 1),
-                new(HardwareSensorKind.NvmeAvailableSpare, "C:", null, 100, 1)
-            ];
-            try
+            MonitorSample AddTemperatureSample(int second, double? limit, GpuThermalReading? thermal,
+                bool staleCpu = false)
             {
-                fixture.Show();
-                foreach (var (metric, name) in new[]
-                         {
-                             (fixture.CpuMetric, "cpu-hardware-sensors"), (fixture.GpuMetric, "gpu-hardware-sensors"),
-                             (fixture.DiskMetric, "nvme-health")
-                         })
+                var sample = new MonitorSample(lastTemperatureSample.Timestamp.AddSeconds(second), 45, [], 0,
+                    MonotonicTimestamp: lastTemperatureSample.MonotonicTimestamp + Stopwatch.Frequency * second)
                 {
-                    var tooltip = new ToolTip { Content = metric.ToolTip, PlacementTarget = metric };
-                    try
+                    Resources = lastTemperatureSample.Resources with
                     {
-                        fixture.OpenDetails(metric);
-                        tooltip.IsOpen = true;
-                        await fixture.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Render,
-                            cancellationToken);
-                        await CaptureVisualAsync(tooltip, Path.Combine(output, $"{name}-{theme.ToLowerInvariant()}.png"),
-                            1, cancellationToken);
+                        CpuPerformanceLimitPercent = limit,
+                        CpuClockMhz = 4300,
+                        CpuTemperature = thermal is null ? null : CpuTemperatureFixture(staleCpu),
+                        DiskTemperatureCelsius = thermal is null ? null : 39,
+                        SecondaryDiskTemperatureCelsius = thermal is null ? null : 44,
+                        CpuPerformanceLimitFlags = limit is null ? null : 2,
+                        GpuId = thermal is null ? "" : thermal.AdapterId,
+                        GpuThermals = thermal is null ? [] : [thermal]
                     }
-                    finally
+                };
+                fixture.Session.History.Add(sample);
+                return sample;
+            }
+
+            var normalThermal = new GpuThermalReading("fixture/0", "Fixture GPU", 61, 900, 42, 83, 88);
+            AddTemperatureSample(1, 100, normalThermal);
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
+                fixture.ApplyTheme();
+                Draw(1000);
+                await CaptureVisualAsync(visual,
+                    Path.Combine(output, $"temperature-normal-{theme.ToLowerInvariant()}.png"),
+                    1, cancellationToken);
+                fixture.CpuPackageWattsForFixture = 42.5;
+                fixture.HardwareSensorsForFixture =
+                [
+                    new(HardwareSensorKind.BoardTemperature, null, "VRM MOS", 43, 1),
+                    new(HardwareSensorKind.BoardTemperature, null, "Chipset", 41, 1),
+                    new(HardwareSensorKind.BoardVoltage, null, "+12 V", 12.032, 1),
+                    new(HardwareSensorKind.GpuTemperature, normalThermal.AdapterId, "GPU Hot Spot", 74, 1),
+                    new(HardwareSensorKind.GpuTemperature, normalThermal.AdapterId, "GPU Memory Junction", 68, 1),
+                    new(HardwareSensorKind.GpuPower, normalThermal.AdapterId, "GPU Package", 123.4, 1),
+                    new(HardwareSensorKind.GpuFan, normalThermal.AdapterId, "GPU Fan 1", 900, 1),
+                    new(HardwareSensorKind.GpuFan, normalThermal.AdapterId, "GPU Fan 2", 970, 1),
+                    new(HardwareSensorKind.NvmeEnduranceUsed, "C:", null, 7, 1),
+                    new(HardwareSensorKind.NvmeAvailableSpare, "C:", null, 100, 1)
+                ];
+                try
+                {
+                    fixture.Show();
+                    foreach (var (metric, name) in new[]
+                             {
+                                 (fixture.CpuMetric, "cpu-hardware-sensors"),
+                                 (fixture.GpuMetric, "gpu-hardware-sensors"),
+                                 (fixture.DiskMetric, "nvme-health")
+                             })
                     {
-                        tooltip.IsOpen = false;
-                        fixture.CloseDetails(metric);
+                        var tooltip = new ToolTip { Content = metric.ToolTip, PlacementTarget = metric };
+                        try
+                        {
+                            fixture.OpenDetails(metric);
+                            tooltip.IsOpen = true;
+                            await fixture.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render,
+                                cancellationToken);
+                            await CaptureVisualAsync(tooltip,
+                                Path.Combine(output, $"{name}-{theme.ToLowerInvariant()}.png"),
+                                1, cancellationToken);
+                        }
+                        finally
+                        {
+                            tooltip.IsOpen = false;
+                            fixture.CloseDetails(metric);
+                        }
                     }
                 }
+                finally
+                {
+                    fixture.Hide();
+                    fixture.CpuPackageWattsForFixture = null;
+                    fixture.HardwareSensorsForFixture = [];
+                }
             }
-            finally
+
+            AddTemperatureSample(2, 62, normalThermal with { TemperatureCelsius = 83 });
+            AddTemperatureSample(3, 62, normalThermal with { TemperatureCelsius = 83 });
+            foreach (var theme in new[] { "Dark", "Light" })
             {
-                fixture.Hide();
-                fixture.CpuPackageWattsForFixture = null;
-                fixture.HardwareSensorsForFixture = [];
+                fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
+                fixture.ApplyTheme();
+                Draw(1000);
+                await CaptureVisualAsync(visual,
+                    Path.Combine(output, $"temperature-limited-{theme.ToLowerInvariant()}.png"),
+                    1, cancellationToken);
             }
-        }
-        AddTemperatureSample(2, 62, normalThermal with { TemperatureCelsius = 83 });
-        AddTemperatureSample(3, 62, normalThermal with { TemperatureCelsius = 83 });
-        foreach (var theme in new[] { "Dark", "Light" })
-        {
-            fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
-            fixture.ApplyTheme();
+
+            AddTemperatureSample(4, 100, normalThermal, true);
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
+                fixture.ApplyTheme();
+                Draw(1000);
+                await CaptureVisualAsync(visual,
+                    Path.Combine(output, $"temperature-cpu-stale-{theme.ToLowerInvariant()}.png"),
+                    1, cancellationToken);
+            }
+
+            AddTemperatureSample(5, null, null);
+            fixture.HeldCpuTemperatureForFixture = CpuTemperatureFixture(false);
             Draw(1000);
-            await CaptureVisualAsync(visual, Path.Combine(output, $"temperature-limited-{theme.ToLowerInvariant()}.png"),
-                1, cancellationToken);
-        }
-        AddTemperatureSample(4, 100, normalThermal, staleCpu: true);
-        foreach (var theme in new[] { "Dark", "Light" })
-        {
-            fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
-            fixture.ApplyTheme();
-            Draw(1000);
-            await CaptureVisualAsync(visual, Path.Combine(output, $"temperature-cpu-stale-{theme.ToLowerInvariant()}.png"),
-                1, cancellationToken);
-        }
-        AddTemperatureSample(5, null, null);
-        fixture.HeldCpuTemperatureForFixture = CpuTemperatureFixture(false);
-        Draw(1000);
-        await CaptureVisualAsync(visual, Path.Combine(output, "temperature-cpu-held.png"), 1, cancellationToken);
-        fixture.HeldCpuTemperatureForFixture = default;
-        foreach (var theme in new[] { "Dark", "Light" })
-        {
-            fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
-            fixture.ApplyTheme();
-            Draw(1000);
-            await CaptureVisualAsync(visual, Path.Combine(output, $"temperature-no-sensor-{theme.ToLowerInvariant()}.png"),
-                1, cancellationToken);
-        }
+            await CaptureVisualAsync(visual, Path.Combine(output, "temperature-cpu-held.png"), 1, cancellationToken);
+            fixture.HeldCpuTemperatureForFixture = default;
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
+                fixture.ApplyTheme();
+                Draw(1000);
+                await CaptureVisualAsync(visual,
+                    Path.Combine(output, $"temperature-no-sensor-{theme.ToLowerInvariant()}.png"),
+                    1, cancellationToken);
+            }
         }
         finally
         {
@@ -461,10 +480,18 @@ internal sealed partial class WindowDiagnostics
                 ChartPalettes.Copy("Ocean", true) with { Temperature = "#FFFFFF" });
             var file = Path.Combine(output, "fixture" + ChartPaletteFile.Extension);
             ChartPaletteFile.Write(file, [midnight]);
-            try { midnight = ChartPaletteFile.Read(file, [])[0]; }
-            finally { File.Delete(file); }
+            try
+            {
+                midnight = ChartPaletteFile.Read(file, [])[0];
+            }
+            finally
+            {
+                File.Delete(file);
+            }
+
             settings.ApplyPaletteEdit(midnight);
-            settings.ApplyPaletteEdit(new NamedChartPalette(Guid.NewGuid(), "Glacier", ChartPalettes.Copy("Ocean", true)));
+            settings.ApplyPaletteEdit(new NamedChartPalette(Guid.NewGuid(), "Glacier",
+                ChartPalettes.Copy("Ocean", true)));
             settings.ScrollSettingsPageToTop();
             settings.PaletteSelector.SelectedValue = midnight.Selection;
             var dialog = settings.CreatePaletteDialog(midnight);
@@ -478,6 +505,7 @@ internal sealed partial class WindowDiagnostics
             {
                 dialog.Close();
             }
+
             await CaptureVisualAsync((FrameworkElement)settings.Content,
                 Path.Combine(output, "settings-custom-palette-tab.png"), 1, cancellationToken);
 
@@ -500,7 +528,8 @@ internal sealed partial class WindowDiagnostics
 
             await CaptureVisualAsync((FrameworkElement)settings.Content,
                 Path.Combine(output, "settings-appearance-theme-and-charts.png"), 1, cancellationToken);
-            await CaptureVisualAsync(settings.CombinedPreview, Path.Combine(output, "settings-custom-palette-focus.png"),
+            await CaptureVisualAsync(settings.CombinedPreview,
+                Path.Combine(output, "settings-custom-palette-focus.png"),
                 1, cancellationToken);
 
             var selector = settings.PaletteSelector;
@@ -538,7 +567,7 @@ internal sealed partial class WindowDiagnostics
         fixture.ApplyTheme();
         var strip = fixture.FullGaugeDetails;
         var source = PresentationSource.FromVisual(fixture) ??
-            throw new InvalidOperationException("Meter divider has no presentation source.");
+                     throw new InvalidOperationException("Meter divider has no presentation source.");
         Press(strip, Key.Down);
         fixture.RefreshVisiblePresentation();
         visual.UpdateLayout();
@@ -570,7 +599,8 @@ internal sealed partial class WindowDiagnostics
             AssertFan(strip.Gpu, radiator, null);
             SelectFans(pump, pump);
             AssertFan(strip.Gpu, pump, 870d);
-            await CaptureVisualAsync(visual, Path.Combine(output, "gauges-details-shared-loop-full-836.png"), 1, cancellationToken);
+            await CaptureVisualAsync(visual, Path.Combine(output, "gauges-details-shared-loop-full-836.png"), 1,
+                cancellationToken);
         }
 
         fixture.SetCompactView(true);
@@ -594,7 +624,8 @@ internal sealed partial class WindowDiagnostics
         if (strip.DetailsHeight != 0 || fixture.FullGaugeDetails.DetailsHeight != 0 ||
             fixture.Height != MainWindow.CompactHeight)
             throw new InvalidOperationException("The divider did not collapse the rows in both views.");
-        await CaptureVisualAsync(visual, Path.Combine(output, "gauges-details-collapsed-836.png"), 1, cancellationToken);
+        await CaptureVisualAsync(visual, Path.Combine(output, "gauges-details-collapsed-836.png"), 1,
+            cancellationToken);
         fixture.SetCompactView(false);
         fixture.Preferences = fixture.Preferences with
         {
@@ -604,7 +635,8 @@ internal sealed partial class WindowDiagnostics
         fixture.CpuPackageWattsForFixture = null;
         if (SensorSetupBroker.Supported && fixture.Session.History.Latest?.Resources is { } fanSample)
         {
-            var settings = new SettingsWindow(fixture.Preferences with { CpuTemperatureMonitoringEnabled = true }, () => [],
+            var settings = new SettingsWindow(fixture.Preferences with { CpuTemperatureMonitoringEnabled = true },
+                () => [],
                 changeCpuTemperatureMonitoring: (_, _) =>
                     Task.FromResult(new SensorMonitoringChangeResult(true, SensorMonitoringState.Active)),
                 cpuTemperatureMonitoringState: SensorMonitoringState.Active,
@@ -622,14 +654,19 @@ internal sealed partial class WindowDiagnostics
                 await CaptureVisualAsync((FrameworkElement)settings.Content,
                     Path.Combine(output, "settings-sensor-service-restart.png"), 1, cancellationToken);
             }
-            finally { settings.Close(); }
+            finally
+            {
+                settings.Close();
+            }
         }
 
-        void Press(GaugeDetailsStrip details, Key key) =>
+        void Press(GaugeDetailsStrip details, Key key)
+        {
             details.Divider.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, key)
             {
                 RoutedEvent = Keyboard.KeyDownEvent
             });
+        }
 
         void SelectFans(FanChannelPreference cpu, FanChannelPreference gpu)
         {
@@ -643,7 +680,9 @@ internal sealed partial class WindowDiagnostics
 
         static void AssertFan(ContentControl control, FanChannelPreference channel, double? rpm)
         {
-            var value = rpm is { } speed ? Strings.Format(Strings.TemperatureFanRpmValue, speed) : Strings.MissingReading;
+            var value = rpm is { } speed
+                ? Strings.Format(Strings.TemperatureFanRpmValue, speed)
+                : Strings.MissingReading;
             AssertText(control, column => column.First, Strings.GaugeDetailsFan, value);
             var reading = ((GaugeDetailsStrip.Column)control.Content).First;
             var expected = $"{channel.Name} — {(rpm.HasValue ? value : Strings.Unavailable)}";
@@ -675,7 +714,7 @@ internal sealed partial class WindowDiagnostics
     {
         var arc = style is GaugeStyle.Bowl or GaugeStyle.Needle or GaugeStyle.SegmentedArc;
         return corner.Readout.ScaleLabel.Text != (arc ? corner.Text : "") ||
-               arc && !ReferenceEquals(corner.Readout.ScaleLabel.ToolTip, corner.Readout.ToolTip) ||
+               (arc && !ReferenceEquals(corner.Readout.ScaleLabel.ToolTip, corner.Readout.ToolTip)) ||
                corner.Readout.ScaleLabel.Visibility == Visibility.Visible != arc ||
                corner.Readout.PeakIconVisible != arc;
     }

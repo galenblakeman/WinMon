@@ -11,9 +11,12 @@ namespace WinMon.Tests;
 
 public sealed partial class SettingsShortcutCharacterizationTests
 {
-    private static Action<bool> NetworkBusy(SettingsWindow window) =>
-        (typeof(SettingsWindow).GetMethod("SetNetworkMonitoringBusy", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new AssertionException("Missing network busy boundary")).CreateDelegate<Action<bool>>(window);
+    private static Action<bool> NetworkBusy(SettingsWindow window)
+    {
+        return (typeof(SettingsWindow).GetMethod("SetNetworkMonitoringBusy",
+                    BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new AssertionException("Missing network busy boundary")).CreateDelegate<Action<bool>>(window);
+    }
 
     private static void WithInactiveKeyboard(Action<SettingsWindow> exercise)
     {
@@ -31,23 +34,40 @@ public sealed partial class SettingsShortcutCharacterizationTests
                 Assert.That(Keyboard.Modifiers, Is.EqualTo(ModifierKeys.None));
                 exercise(window);
             }
-            catch (Exception error) { failure = error; }
+            catch (Exception error)
+            {
+                failure = error;
+            }
             finally
             {
-                try { window?.Close(); Dispatcher.CurrentDispatcher.InvokeShutdown(); }
-                catch (Exception error) { failure ??= error; }
+                try
+                {
+                    window?.Close();
+                    Dispatcher.CurrentDispatcher.InvokeShutdown();
+                }
+                catch (Exception error)
+                {
+                    failure ??= error;
+                }
             }
         }) { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        Assert.That(thread.Join(TimeSpan.FromSeconds(10)), Is.True, "The owned keyboard thread must finish before cleanup");
+        Assert.That(thread.Join(TimeSpan.FromSeconds(10)), Is.True,
+            "The owned keyboard thread must finish before cleanup");
         if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
     }
 
-    [TestCase(Key.A), TestCase(Key.Escape), TestCase(Key.Left), TestCase(Key.Right), TestCase(Key.Enter), TestCase(Key.F1)]
+    [TestCase(Key.A)]
+    [TestCase(Key.Escape)]
+    [TestCase(Key.Left)]
+    [TestCase(Key.Right)]
+    [TestCase(Key.Enter)]
+    [TestCase(Key.F1)]
     public void SectionNavigationIgnoresOtherKeysWithoutSavingOrProbingShortcuts(Key key)
     {
-        var window = Window(new MonitorPreferences(), _ => throw new AssertionException("Navigation must not probe shortcuts"));
+        var window = Window(new MonitorPreferences(),
+            _ => throw new AssertionException("Navigation must not probe shortcuts"));
         window.ShowSection(SettingsSection.Monitoring);
         var input = Input(key);
         window.RaiseEvent(input);
@@ -60,7 +80,8 @@ public sealed partial class SettingsShortcutCharacterizationTests
     [Test]
     public void SectionNavigationBusyGuardKeepsThePageAndDisabledControls()
     {
-        var window = Window(new MonitorPreferences(), _ => throw new AssertionException("Busy navigation must not probe shortcuts"));
+        var window = Window(new MonitorPreferences(),
+            _ => throw new AssertionException("Busy navigation must not probe shortcuts"));
         window.ShowSection(SettingsSection.Appearance);
         var busy = NetworkBusy(window);
         busy(true);
@@ -74,7 +95,10 @@ public sealed partial class SettingsShortcutCharacterizationTests
             Assert.That(window.SaveButton.IsEnabled, Is.False);
             Assert.That(window.Result, Is.Null);
         }
-        finally { busy(false); }
+        finally
+        {
+            busy(false);
+        }
     }
 
     [Test]
@@ -96,9 +120,11 @@ public sealed partial class SettingsShortcutCharacterizationTests
     [TestCase(ModifierKeys.Control | ModifierKeys.Alt, 1)]
     [TestCase(ModifierKeys.Control | ModifierKeys.Windows, 1)]
     [TestCase(ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt | ModifierKeys.Windows, -1)]
-    public void SectionNavigationControlledModifiersStepAndWrapAcrossEveryAvailablePage(ModifierKeys modifiers, int direction)
+    public void SectionNavigationControlledModifiersStepAndWrapAcrossEveryAvailablePage(ModifierKeys modifiers,
+        int direction)
     {
-        var window = Window(new MonitorPreferences(), _ => throw new AssertionException("Section navigation must not probe shortcuts"));
+        var window = Window(new MonitorPreferences(),
+            _ => throw new AssertionException("Section navigation must not probe shortcuts"));
         var count = window.Navigation.Items.Count;
         Assert.That(count, Is.GreaterThan(1));
         for (var start = 0; start < count; start++)
@@ -115,11 +141,15 @@ public sealed partial class SettingsShortcutCharacterizationTests
         }
     }
 
-    [TestCase(ModifierKeys.None), TestCase(ModifierKeys.Shift), TestCase(ModifierKeys.Alt)]
-    [TestCase(ModifierKeys.Windows), TestCase(ModifierKeys.Shift | ModifierKeys.Alt | ModifierKeys.Windows)]
+    [TestCase(ModifierKeys.None)]
+    [TestCase(ModifierKeys.Shift)]
+    [TestCase(ModifierKeys.Alt)]
+    [TestCase(ModifierKeys.Windows)]
+    [TestCase(ModifierKeys.Shift | ModifierKeys.Alt | ModifierKeys.Windows)]
     public void SectionNavigationControlledModifiersRequireControl(ModifierKeys modifiers)
     {
-        var window = Window(new MonitorPreferences(), _ => throw new AssertionException("Non-navigation keys must not probe shortcuts"));
+        var window = Window(new MonitorPreferences(),
+            _ => throw new AssertionException("Non-navigation keys must not probe shortcuts"));
         window.ShowSection(SettingsSection.Monitoring);
         var input = Input(Key.Tab);
         window.HandleSectionKeyDown(input, modifiers);
@@ -128,10 +158,12 @@ public sealed partial class SettingsShortcutCharacterizationTests
         Assert.That(window.Result, Is.Null);
     }
 
-    [TestCase(Key.Tab), TestCase(Key.A)]
+    [TestCase(Key.Tab)]
+    [TestCase(Key.A)]
     public void SectionNavigationControlledModifiersRespectTheBusyGuard(Key key)
     {
-        var window = Window(new MonitorPreferences(), _ => throw new AssertionException("Busy navigation must not probe shortcuts"));
+        var window = Window(new MonitorPreferences(),
+            _ => throw new AssertionException("Busy navigation must not probe shortcuts"));
         window.ShowSection(SettingsSection.ProcessTraffic);
         var busy = NetworkBusy(window);
         busy(true);
@@ -144,7 +176,10 @@ public sealed partial class SettingsShortcutCharacterizationTests
             Assert.That(window.Navigation.IsEnabled, Is.False);
             Assert.That(window.SaveButton.IsEnabled, Is.False);
         }
-        finally { busy(false); }
+        finally
+        {
+            busy(false);
+        }
     }
 
     [Test]
@@ -165,10 +200,12 @@ public sealed partial class SettingsShortcutCharacterizationTests
         });
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void SectionNavigationHandlesBothUnrealizedAndRealizedSidebarContainers(bool realize)
     {
-        var window = Window(new MonitorPreferences(), _ => throw new AssertionException("Section navigation must not probe shortcuts"));
+        var window = Window(new MonitorPreferences(),
+            _ => throw new AssertionException("Section navigation must not probe shortcuts"));
         if (realize)
         {
             window.Navigation.Measure(new Size(240, 600));
@@ -176,7 +213,11 @@ public sealed partial class SettingsShortcutCharacterizationTests
             window.Navigation.UpdateLayout();
             Assert.That(window.Navigation.ItemContainerGenerator.ContainerFromIndex(1), Is.InstanceOf<ListBoxItem>());
         }
-        else Assert.That(window.Navigation.ItemContainerGenerator.ContainerFromIndex(1), Is.Null);
+        else
+        {
+            Assert.That(window.Navigation.ItemContainerGenerator.ContainerFromIndex(1), Is.Null);
+        }
+
         var input = Input(Key.Tab);
         window.HandleSectionKeyDown(input, ModifierKeys.Control);
         Assert.That(window.Navigation.SelectedIndex, Is.EqualTo(1));

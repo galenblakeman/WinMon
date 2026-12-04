@@ -19,8 +19,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(root.Children, Is.Empty);
     }
 
-    [TestCase("not-button"), TestCase("null-context"), TestCase("wrong-context")]
-    [TestCase("no-owner"), TestCase("different-pid"), TestCase("different-lifetime")]
+    [TestCase("not-button")]
+    [TestCase("null-context")]
+    [TestCase("wrong-context")]
+    [TestCase("no-owner")]
+    [TestCase("different-pid")]
+    [TestCase("different-lifetime")]
     public void ConnectionPinDiagnosticRejectsNonOwnersAndDifferentProcessLifetimes(string partition)
     {
         var owner = PinOwner();
@@ -32,7 +36,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             "no-owner" => null,
             _ => owner
         };
-        var context = partition == "null-context" ? null : partition == "wrong-context" ? new object() : PinRow(candidateOwner);
+        var context = partition == "null-context" ? null :
+            partition == "wrong-context" ? new object() : PinRow(candidateOwner);
         FrameworkElement candidate = partition == "not-button" ? new Border() : new Button();
         candidate.DataContext = context;
         var root = new Grid();
@@ -44,7 +49,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(candidate.DataContext, Is.SameAs(context));
     }
 
-    [TestCase("same"), TestCase("renamed"), TestCase("hidden"), TestCase("disabled"), TestCase("other-button-name")]
+    [TestCase("same")]
+    [TestCase("renamed")]
+    [TestCase("hidden")]
+    [TestCase("disabled")]
+    [TestCase("other-button-name")]
     public void ConnectionPinDiagnosticMatchesIdentityWithoutAddingNameVisibilityOrEnabledRules(string partition)
     {
         var owner = PinOwner();
@@ -52,7 +61,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var candidate = new Button
         {
             Name = partition == "other-button-name" ? "OwnedOtherAction" : "OwnedPin",
-            DataContext = PinRow(partition == "renamed" ? owner with { Name = "renamed owner", CpuPercent = 99 } : owner),
+            DataContext =
+                PinRow(partition == "renamed" ? owner with { Name = "renamed owner", CpuPercent = 99 } : owner),
             Visibility = partition == "hidden" ? Visibility.Collapsed : Visibility.Visible,
             IsEnabled = partition != "disabled"
         };
@@ -60,7 +70,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(find(candidate), Is.SameAs(candidate));
 
         Assert.That(candidate.Name, Is.EqualTo(partition == "other-button-name" ? "OwnedOtherAction" : "OwnedPin"));
-        Assert.That(candidate.Visibility, Is.EqualTo(partition == "hidden" ? Visibility.Collapsed : Visibility.Visible));
+        Assert.That(candidate.Visibility,
+            Is.EqualTo(partition == "hidden" ? Visibility.Collapsed : Visibility.Visible));
         Assert.That(candidate.IsEnabled, Is.EqualTo(partition != "disabled"));
     }
 
@@ -91,7 +102,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.Throws<ArgumentNullException>(() => find(null!));
     }
 
-    private static ProcessUsage PinOwner() => new(int.MaxValue - 40, 100, "owned diagnostic process", 0);
+    private static ProcessUsage PinOwner()
+    {
+        return new ProcessUsage(int.MaxValue - 40, 100, "owned diagnostic process", 0);
+    }
+
     private static ConnectionDisplayRow PinRow(ProcessUsage? owner)
     {
         // As in existing row tests, finish the lifetime-checked icon lookup before observing the row.
@@ -104,24 +119,25 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     private static Func<DependencyObject, Button?> ConnectionsScenarioPinFinder(ProcessUsage owner)
     {
-        var find = (typeof(WindowDiagnostics).GetMethod("FindConnectionsScenarioPinButton", BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("Missing Connections scenario pin search"))
+        var find = (typeof(WindowDiagnostics).GetMethod("FindConnectionsScenarioPinButton",
+                        BindingFlags.Static | BindingFlags.NonPublic)
+                    ?? throw new InvalidOperationException("Missing Connections scenario pin search"))
             .CreateDelegate<Func<DependencyObject, ProcessUsage, Button?>>();
         return parent => find(parent, owner);
     }
 
-    private static T CapturedDiagnostic<T>(string parent, string local, MainWindow window, ProcessUsage? process = null) where T : Delegate
+    private static T CapturedDiagnostic<T>(string parent, string local, MainWindow window, ProcessUsage? process = null)
+        where T : Delegate
     {
         var method = typeof(WindowDiagnostics).GetNestedTypes(BindingFlags.NonPublic)
-            .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic |
+                                                BindingFlags.DeclaredOnly))
             .Single(value => value.Name.StartsWith($"<{parent}>g__{local}|", StringComparison.Ordinal));
-        var closure = Activator.CreateInstance(method.DeclaringType!, nonPublic: true)!;
-        foreach (var field in method.DeclaringType!.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
-        {
+        var closure = Activator.CreateInstance(method.DeclaringType!, true)!;
+        foreach (var field in method.DeclaringType!.GetFields(BindingFlags.Instance | BindingFlags.Public |
+                                                              BindingFlags.NonPublic))
             if (field.FieldType == typeof(MainWindow)) field.SetValue(closure, window);
             else if (field.FieldType == typeof(ProcessUsage)) field.SetValue(closure, process);
-        }
         return (T)method.CreateDelegate(typeof(T), closure);
     }
-
 }

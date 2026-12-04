@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -7,7 +9,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ChartRangeSelectionCharacterizationTests
 {
     private readonly Dictionary<object, object?> _resources = [];
@@ -17,10 +23,14 @@ public sealed class ChartRangeSelectionCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (System.Collections.DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
         _window = new MainWindow(true);
@@ -32,12 +42,15 @@ public sealed class ChartRangeSelectionCharacterizationTests
     {
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         var resources = Application.Current.Resources;
-        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray()) resources.Remove(key);
+        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
+            resources.Remove(key);
         foreach (var (key, value) in _resources) resources[key] = value;
         _resources.Clear();
     }
@@ -67,7 +80,8 @@ public sealed class ChartRangeSelectionCharacterizationTests
                 ChartRangeSeconds = chosenRange, ChartPanelCollapsed = finallyCollapsed
             }));
             Assert.That(_window.Preferences.EffectiveChartRange, Is.EqualTo(chosenRange));
-            Assert.That(_window.ChartBody.Visibility, Is.EqualTo(finallyCollapsed ? Visibility.Collapsed : Visibility.Visible));
+            Assert.That(_window.ChartBody.Visibility,
+                Is.EqualTo(finallyCollapsed ? Visibility.Collapsed : Visibility.Visible));
             Assert.That(_window.SelectedSample, Is.SameAs(selected));
             Assert.That(_window.OwnedWindows.Count, Is.Zero);
             Assert.That(_window.IsVisible, Is.False, "This fixture does not claim visible chart repaint acceptance.");
@@ -109,7 +123,8 @@ public sealed class ChartRangeSelectionCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(_window.Preferences, Is.SameAs(before));
-            Assert.That(_window.ChartBody.Visibility, Is.EqualTo(collapsed ? Visibility.Collapsed : Visibility.Visible));
+            Assert.That(_window.ChartBody.Visibility,
+                Is.EqualTo(collapsed ? Visibility.Collapsed : Visibility.Visible));
             Assert.That(_window.SelectedSample, Is.SameAs(selected));
         });
     }
@@ -127,7 +142,8 @@ public sealed class ChartRangeSelectionCharacterizationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(_window.Preferences, Is.EqualTo(before with { ChartRangeSeconds = tag, ChartPanelCollapsed = false }));
+            Assert.That(_window.Preferences,
+                Is.EqualTo(before with { ChartRangeSeconds = tag, ChartPanelCollapsed = false }));
             Assert.That(_window.Preferences.EffectiveChartRange, Is.EqualTo(120));
             Assert.That(_window.ChartBody.Visibility, Is.EqualTo(Visibility.Visible));
         });
@@ -145,7 +161,7 @@ public sealed class ChartRangeSelectionCharacterizationTests
         _window.Show();
         var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 31, [], 0)
         {
-            MonotonicTimestamp = 1000L * System.Diagnostics.Stopwatch.Frequency,
+            MonotonicTimestamp = 1000L * Stopwatch.Frequency,
             IntervalSeconds = 1
         };
         _window.Session.Record(sample);
@@ -177,6 +193,9 @@ public sealed class ChartRangeSelectionCharacterizationTests
         _window.SelectedSample = new MonitorSample(DateTimeOffset.UnixEpoch, 20, [], 0);
     }
 
-    private RadioButton Range(int seconds) => _window.RangeSelector.Children.OfType<RadioButton>()
-        .Single(chip => Equals(chip.Tag, seconds));
+    private RadioButton Range(int seconds)
+    {
+        return _window.RangeSelector.Children.OfType<RadioButton>()
+            .Single(chip => Equals(chip.Tag, seconds));
+    }
 }

@@ -17,7 +17,8 @@ public sealed class CpuTemperatureClientTests
     {
         await using var client = new CpuTemperatureClient();
         Assert.That(client.State, Is.EqualTo(SensorSetupBroker.Supported
-            ? SensorMonitoringState.Disabled : SensorMonitoringState.StoreUnavailable));
+            ? SensorMonitoringState.Disabled
+            : SensorMonitoringState.StoreUnavailable));
         Assert.That(client.Reading, Is.Null);
     }
 
@@ -28,20 +29,27 @@ public sealed class CpuTemperatureClientTests
         var initial = Complete(Guid.NewGuid(), 1);
         initial = initial with
         {
-            Sensors = [new(HardwareSensorKind.GpuTemperature, "fixture", "GPU", 43, initial.UpdatedAt)
-                { SensorId = "gpu/temperature" }]
+            Sensors =
+            [
+                new(HardwareSensorKind.GpuTemperature, "fixture", "GPU", 43, initial.UpdatedAt)
+                    { SensorId = "gpu/temperature" }
+            ]
         };
         var discoveryCalls = 0;
         var connection = new FakeConnection(initial, initial with { Sequence = 2 });
         var delay = new ControlledDelay();
-        await using var client = new CpuTemperatureClient(_ => Task.FromResult<ISensorTemperatureConnection>(connection),
+        await using var client = new CpuTemperatureClient(
+            _ => Task.FromResult<ISensorTemperatureConnection>(connection),
             (_, _, _) => throw new AssertionException("The fixture must not launch setup."),
             () => false, delay: delay.WaitAsync, discoverGpuDevices: () =>
             {
                 discoveryCalls++;
                 if (fail) throw new IOException("Fixture GPU discovery failure");
-                return [new("primary", "Primary GPU", "adapter-a"),
-                    new("duplicate-one", "Duplicate 1", "adapter-b"), new("duplicate-two", "Duplicate 2", "ADAPTER-B")];
+                return
+                [
+                    new("primary", "Primary GPU", "adapter-a"),
+                    new("duplicate-one", "Duplicate 1", "adapter-b"), new("duplicate-two", "Duplicate 2", "ADAPTER-B")
+                ];
             });
         Assert.That((await client.RestoreAsync(true, CancellationToken.None)).Success, Is.True);
         Assert.That(client.GetGpuHardwareId("ADAPTER-A"), Is.EqualTo(fail ? null : "primary"));
@@ -68,7 +76,9 @@ public sealed class CpuTemperatureClientTests
         var installed = false;
         var delay = new ControlledDelay();
         await using var client = new CpuTemperatureClient(
-            _ => installed ? Task.FromResult<ISensorTemperatureConnection>(connection) : throw new IOException("Service missing"),
+            _ => installed
+                ? Task.FromResult<ISensorTemperatureConnection>(connection)
+                : throw new IOException("Service missing"),
             async (_, verify, token) =>
             {
                 installed = true;
@@ -103,7 +113,11 @@ public sealed class CpuTemperatureClientTests
         var setups = 0;
         var delay = new ControlledDelay();
         await using var client = new CpuTemperatureClient(_ => Task.FromResult(connections.Dequeue()),
-            async (_, verify, token) => { await verify(token); setups++; }, () => true, delay: delay.WaitAsync);
+            async (_, verify, token) =>
+            {
+                await verify(token);
+                setups++;
+            }, () => true, delay: delay.WaitAsync);
 
         await client.RestoreAsync(true, CancellationToken.None);
         await delay.WaitForPendingAsync();
@@ -146,7 +160,8 @@ public sealed class CpuTemperatureClientTests
         try
         {
             var store = new PreferenceStore(Path.Combine(folder, "settings.json"));
-            await store.SaveAsync(new MonitorPreferences { TopProcessCount = 20, ProcessNetworkMonitoringEnabled = true });
+            await store.SaveAsync(new MonitorPreferences
+                { TopProcessCount = 20, ProcessNetworkMonitoringEnabled = true });
             var installed = false;
             var setupCalls = 0;
             var connection = new FakeConnection(Complete(Guid.NewGuid(), 1));
@@ -216,9 +231,16 @@ public sealed class CpuTemperatureClientTests
         var connects = 0;
         var delays = 0;
         await using var client = new CpuTemperatureClient(_ =>
-            { connects++; throw new IOException("not installed"); },
+            {
+                connects++;
+                throw new IOException("not installed");
+            },
             (_, _, _) => Task.FromException(new Win32Exception(1223)), () => true,
-            delay: (_, token) => { delays++; return Task.Delay(Timeout.Infinite, token); });
+            delay: (_, token) =>
+            {
+                delays++;
+                return Task.Delay(Timeout.Infinite, token);
+            });
         Assert.That((await client.ChangeAsync(true, CancellationToken.None)).State,
             Is.EqualTo(SensorMonitoringState.Cancelled));
         await client.RemoveAsync(CancellationToken.None);
@@ -268,8 +290,16 @@ public sealed class CpuTemperatureClientTests
         var delays = 0;
         await using var client = new CpuTemperatureClient(_ =>
                 Task.FromException<ISensorTemperatureConnection>(new SensorServiceProtocolMismatchException(2, 1)),
-            (_, _, _) => { setupCalls++; return Task.CompletedTask; }, () => true,
-            delay: (_, _) => { delays++; return Task.CompletedTask; });
+            (_, _, _) =>
+            {
+                setupCalls++;
+                return Task.CompletedTask;
+            }, () => true,
+            delay: (_, _) =>
+            {
+                delays++;
+                return Task.CompletedTask;
+            });
         Assert.That(await client.RestoreAsync(true, CancellationToken.None),
             Is.EqualTo(new SensorMonitoringChangeResult(false, SensorMonitoringState.UpdateRequired)));
         Assert.Multiple(() =>
@@ -323,7 +353,9 @@ public sealed class CpuTemperatureClientTests
         var partial = stale with { Quality = SensorServiceQuality.Partial, CpuTemperature = null };
         foreach (var snapshot in new[] { stale, partial })
         {
-            await using var client = Client(_ => Task.FromResult<ISensorTemperatureConnection>(new FakeConnection(snapshot)), new ControlledDelay());
+            await using var client =
+                Client(_ => Task.FromResult<ISensorTemperatureConnection>(new FakeConnection(snapshot)),
+                    new ControlledDelay());
             var result = await client.ChangeAsync(true, CancellationToken.None);
             Assert.Multiple(() =>
             {
@@ -373,8 +405,11 @@ public sealed class CpuTemperatureClientTests
     {
         var first = Complete(Guid.NewGuid(), 1) with
         {
-            Sensors = [new HardwareSensorReading(HardwareSensorKind.NvmeEnduranceUsed, "D:", null, 91,
-                Stopwatch.GetTimestamp())]
+            Sensors =
+            [
+                new HardwareSensorReading(HardwareSensorKind.NvmeEnduranceUsed, "D:", null, 91,
+                    Stopwatch.GetTimestamp())
+            ]
         };
         first = first with { UpdatedAt = Stopwatch.GetTimestamp() };
         var revision = first with { Revision = 1, Sensors = null };
@@ -405,7 +440,11 @@ public sealed class CpuTemperatureClientTests
         object invalidated = invalidation switch
         {
             "generation" => miss with { Generation = Guid.NewGuid() },
-            "sensor" => miss with { Sequence = 3, CpuTemperature = first.CpuTemperature! with { SensorId = "other", Celsius = null, LastReadAt = 0 } },
+            "sensor" => miss with
+            {
+                Sequence = 3,
+                CpuTemperature = first.CpuTemperature! with { SensorId = "other", Celsius = null, LastReadAt = 0 }
+            },
             "failed" => miss with { Sequence = 3, Quality = SensorServiceQuality.Failed },
             _ => new IOException("pipe closed")
         };
@@ -494,10 +533,15 @@ public sealed class CpuTemperatureClientTests
         var connection = new FakeConnection(Complete(Guid.NewGuid(), 1));
         var attempts = 0;
         await using var setupClient = new CpuTemperatureClient(_ =>
-        {
-            if (attempts++ == 0) throw new IOException("not installed");
-            return Task.FromResult<ISensorTemperatureConnection>(connection);
-        }, async (operation, continuation, token) => { setupCalls++; Assert.That(operation, Is.EqualTo("install")); await continuation(token); },
+            {
+                if (attempts++ == 0) throw new IOException("not installed");
+                return Task.FromResult<ISensorTemperatureConnection>(connection);
+            }, async (operation, continuation, token) =>
+            {
+                setupCalls++;
+                Assert.That(operation, Is.EqualTo("install"));
+                await continuation(token);
+            },
             () => true, delay: new ControlledDelay().WaitAsync);
         Assert.That((await setupClient.ChangeAsync(true, CancellationToken.None)).Success, Is.True);
         Assert.That(setupCalls, Is.EqualTo(1));
@@ -508,8 +552,9 @@ public sealed class CpuTemperatureClientTests
         Assert.That(await cancelledClient.ChangeAsync(true, cancelled.Token),
             Is.EqualTo(new SensorMonitoringChangeResult(false, SensorMonitoringState.Cancelled)));
 
-        await using var storeClient = new CpuTemperatureClient(_ => throw new IOException(), (_, _, _) => Task.CompletedTask,
-            () => false, supported: false, delay: new ControlledDelay().WaitAsync);
+        await using var storeClient = new CpuTemperatureClient(_ => throw new IOException(),
+            (_, _, _) => Task.CompletedTask,
+            () => false, false, new ControlledDelay().WaitAsync);
         var storeResult = await storeClient.ChangeAsync(true, CancellationToken.None);
         Assert.Multiple(() =>
         {
@@ -520,9 +565,13 @@ public sealed class CpuTemperatureClientTests
     }
 
     private static CpuTemperatureClient Client(Func<CancellationToken, Task<ISensorTemperatureConnection>> connect,
-        ControlledDelay delay) => new(connect, (_, _, _) => Task.CompletedTask, () => false, delay: delay.WaitAsync);
+        ControlledDelay delay)
+    {
+        return new CpuTemperatureClient(connect, (_, _, _) => Task.CompletedTask, () => false, delay: delay.WaitAsync);
+    }
 
-    private static SensorSnapshot Complete(Guid generation, long sequence, long? timestamp = null, string name = "CPU Package")
+    private static SensorSnapshot Complete(Guid generation, long sequence, long? timestamp = null,
+        string name = "CPU Package")
     {
         var now = timestamp ?? Stopwatch.GetTimestamp();
         return new SensorSnapshot(generation, sequence, now, Stopwatch.Frequency, SensorServiceQuality.Complete,
@@ -534,7 +583,8 @@ public sealed class CpuTemperatureClientTests
         var timeout = Stopwatch.StartNew();
         while (!condition())
         {
-            if (timeout.Elapsed > TimeSpan.FromSeconds(5)) throw new TimeoutException("Expected poll state was not reached.");
+            if (timeout.Elapsed > TimeSpan.FromSeconds(5))
+                throw new TimeoutException("Expected poll state was not reached.");
             await Task.Yield();
         }
     }
@@ -542,7 +592,12 @@ public sealed class CpuTemperatureClientTests
     private sealed class ControlledDelay
     {
         private readonly ConcurrentQueue<TaskCompletionSource> _waiters = new();
-        public Task WaitForPendingAsync() => WaitForAsync(() => !_waiters.IsEmpty);
+
+        public Task WaitForPendingAsync()
+        {
+            return WaitForAsync(() => !_waiters.IsEmpty);
+        }
+
         public Task WaitAsync(TimeSpan _, CancellationToken token)
         {
             var waiter = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -550,10 +605,12 @@ public sealed class CpuTemperatureClientTests
             _waiters.Enqueue(waiter);
             return waiter.Task;
         }
+
         public void ReleaseNext()
         {
             while (_waiters.TryDequeue(out var waiter))
-                if (waiter.TrySetResult()) return;
+                if (waiter.TrySetResult())
+                    return;
             throw new InvalidOperationException("No pending delay to release.");
         }
     }
@@ -565,18 +622,39 @@ public sealed class CpuTemperatureClientTests
         public int SubscribeCalls { get; private set; }
         public int SnapshotCalls { get; private set; }
         public bool Disposed { get; private set; }
-        public Task SubscribeAsync(CancellationToken token) { SubscribeCalls++; return Task.CompletedTask; }
+
+        public Task SubscribeAsync(CancellationToken token)
+        {
+            SubscribeCalls++;
+            return Task.CompletedTask;
+        }
+
         public Task<SensorSnapshot> SnapshotAsync(CancellationToken token)
         {
             SnapshotCalls++;
             if (SnapshotCalls >= 1) _snapshots.TrySetResult();
             var reply = _replies.Dequeue();
-            return reply switch { SensorSnapshot snapshot => Task.FromResult(snapshot), Exception error => Task.FromException<SensorSnapshot>(error), _ => throw new AssertionException("Unexpected sensor reply.") };
+            return reply switch
+            {
+                SensorSnapshot snapshot => Task.FromResult(snapshot),
+                Exception error => Task.FromException<SensorSnapshot>(error),
+                _ => throw new AssertionException("Unexpected sensor reply.")
+            };
         }
+
         public async Task WaitForSnapshotsAsync(int count)
         {
-            while (SnapshotCalls < count) { await _snapshots.Task; await Task.Yield(); }
+            while (SnapshotCalls < count)
+            {
+                await _snapshots.Task;
+                await Task.Yield();
+            }
         }
-        public ValueTask DisposeAsync() { Disposed = true; return ValueTask.CompletedTask; }
+
+        public ValueTask DisposeAsync()
+        {
+            Disposed = true;
+            return ValueTask.CompletedTask;
+        }
     }
 }

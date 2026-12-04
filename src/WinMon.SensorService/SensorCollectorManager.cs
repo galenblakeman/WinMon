@@ -28,7 +28,8 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
         TimeSpan? retryBackoff = null, TimeSpan? recoveryBudget = null, NvmeHealthSampler? nvmeHealth = null)
     {
         _allowedSids = new HashSet<string>(allowedSids, StringComparer.Ordinal);
-        if (_allowedSids.Count == 0) throw new ArgumentException("At least one provisioned SID is required.", nameof(allowedSids));
+        if (_allowedSids.Count == 0)
+            throw new ArgumentException("At least one provisioned SID is required.", nameof(allowedSids));
         _createProvider = createProvider;
         _idleGrace = idleGrace ?? TimeSpan.FromSeconds(2);
         _sampleInterval = sampleInterval ?? TimeSpan.FromSeconds(2);
@@ -123,12 +124,21 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
         {
             // Cleanup was uncertain, or a late native call consumed the recovery window. Preserve it until SCM restarts us.
             await _gate.WaitAsync().ConfigureAwait(false);
-            try { if (!_disposed && ReferenceEquals(_worker, worker)) LatchRestartIfNeededLocked(worker); }
-            finally { _gate.Release(); }
+            try
+            {
+                if (!_disposed && ReferenceEquals(_worker, worker)) LatchRestartIfNeededLocked(worker);
+            }
+            finally
+            {
+                _gate.Release();
+            }
+
             return;
         }
+
         if (snapshot.Quality == SensorCollectorQuality.Failed)
-            Volatile.Write(ref _retryAt, Stopwatch.GetTimestamp() + (long)(_retryBackoff.TotalSeconds * Stopwatch.Frequency));
+            Volatile.Write(ref _retryAt,
+                Stopwatch.GetTimestamp() + (long)(_retryBackoff.TotalSeconds * Stopwatch.Frequency));
         try
         {
             if (snapshot.Quality == SensorCollectorQuality.Failed)
@@ -197,8 +207,11 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
         }
     }
 
-    private static SensorCollectorSnapshot Unavailable(SensorCollectorQuality quality, string reason) =>
-        new(Guid.Empty, 0, Stopwatch.GetTimestamp(), Stopwatch.Frequency, quality, null, reason);
+    private static SensorCollectorSnapshot Unavailable(SensorCollectorQuality quality, string reason)
+    {
+        return new SensorCollectorSnapshot(Guid.Empty, 0, Stopwatch.GetTimestamp(), Stopwatch.Frequency, quality, null,
+            reason);
+    }
 
     private void EnsureAuthorized(string sid)
     {
@@ -235,7 +248,9 @@ internal sealed class SensorCollectorManager : IAsyncDisposable
     {
         private SensorCollectorManager? _manager = manager;
 
-        public ValueTask DisposeAsync() =>
-            Interlocked.Exchange(ref _manager, null)?.ReleaseAsync() ?? ValueTask.CompletedTask;
+        public ValueTask DisposeAsync()
+        {
+            return Interlocked.Exchange(ref _manager, null)?.ReleaseAsync() ?? ValueTask.CompletedTask;
+        }
     }
 }

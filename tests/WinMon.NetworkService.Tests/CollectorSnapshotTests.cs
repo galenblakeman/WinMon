@@ -1,3 +1,4 @@
+using System.Net;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using static WinMon.NetworkService.Tests.CollectorRuntimeFixture;
@@ -72,7 +73,7 @@ public sealed class CollectorSnapshotTests
     [TestCase("failed")]
     public async Task UnavailableStateReturnsNoReadingsWithoutTouchingTheClock(string unavailable)
     {
-        await using var f = new CollectorRuntimeFixture(source: unavailable != "source", ledger: unavailable != "ledger");
+        await using var f = new CollectorRuntimeFixture(unavailable != "source", unavailable != "ledger");
         if (unavailable == "failed") f.Collector.SignalFailure(ProcessNetworkFailure.TraceConsumer);
         var snapshot = f.Collector.Snapshot(Owner);
         Assert.Multiple(() =>
@@ -80,7 +81,8 @@ public sealed class CollectorSnapshotTests
             Assert.That(snapshot.Generation, Is.EqualTo(Guid.Empty));
             Assert.That(snapshot.TimestampQpc, Is.Zero);
             Assert.That(snapshot.Quality, Is.EqualTo(ProcessNetworkQuality.Unavailable));
-            Assert.That(snapshot.Failure, Is.EqualTo(unavailable == "failed" ? ProcessNetworkFailure.TraceConsumer : ProcessNetworkFailure.None));
+            Assert.That(snapshot.Failure,
+                Is.EqualTo(unavailable == "failed" ? ProcessNetworkFailure.TraceConsumer : ProcessNetworkFailure.None));
             Assert.That(snapshot.Processes, Is.Empty);
             Assert.That(snapshot.Flows, Is.Empty);
             Assert.That(snapshot.FlowTrafficSupported, Is.False);
@@ -118,8 +120,10 @@ public sealed class CollectorSnapshotTests
             Assert.That(snapshot.DroppedEvents, Is.EqualTo(3));
             Assert.That(snapshot.Processes.Single().ReceivedBytes, Is.EqualTo(9));
             Assert.That(snapshot.IncompleteReasons, Is.EqualTo(ProcessNetworkIncompleteReason.QueueOverflow));
-            Assert.That(snapshot.Quality & ProcessNetworkQuality.Incomplete, Is.EqualTo(ProcessNetworkQuality.Incomplete));
-            Assert.That(snapshot.FlowQuality & ProcessNetworkQuality.Incomplete, Is.EqualTo(ProcessNetworkQuality.Incomplete));
+            Assert.That(snapshot.Quality & ProcessNetworkQuality.Incomplete,
+                Is.EqualTo(ProcessNetworkQuality.Incomplete));
+            Assert.That(snapshot.FlowQuality & ProcessNetworkQuality.Incomplete,
+                Is.EqualTo(ProcessNetworkQuality.Incomplete));
             Assert.That(f.State.RateGap, Is.Zero);
             Assert.That(f.Collector.Snapshot(Other).Processes, Is.Empty);
         });
@@ -131,13 +135,14 @@ public sealed class CollectorSnapshotTests
         await using var f = new CollectorRuntimeFixture();
         using var header = new EtwHeader(timestamp: 9000);
         f.Queue.Packet(header.Data, 11, false, TransportProtocol.Udp,
-            System.Net.IPAddress.Parse("fe80::1"), 1, System.Net.IPAddress.Loopback, 2);
+            IPAddress.Parse("fe80::1"), 1, IPAddress.Loopback, 2);
         Assert.That(f.Queue.Batch(), Is.False);
         f.Clock.At(13);
         var snapshot = f.Collector.Snapshot(Owner);
         Assert.That(snapshot.Processes.Single().ReceivedBytes, Is.EqualTo(11));
         Assert.That(snapshot.Quality, Is.EqualTo(ProcessNetworkQuality.Provisional));
-        Assert.That(snapshot.FlowQuality, Is.EqualTo(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete));
+        Assert.That(snapshot.FlowQuality,
+            Is.EqualTo(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete));
         Assert.That(snapshot.IncompleteReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
         Assert.That(snapshot.Flows, Is.Empty);
     }
@@ -155,8 +160,10 @@ public sealed class CollectorSnapshotTests
         {
             Assert.That(snapshot.Processes.Single().ReceivedBytes, Is.EqualTo(9));
             Assert.That(snapshot.Failure, Is.EqualTo(ProcessNetworkFailure.TraceConsumer));
-            Assert.That(snapshot.Quality & ProcessNetworkQuality.Unavailable, Is.EqualTo(ProcessNetworkQuality.Unavailable));
-            Assert.That(snapshot.FlowQuality & ProcessNetworkQuality.Unavailable, Is.EqualTo(ProcessNetworkQuality.None));
+            Assert.That(snapshot.Quality & ProcessNetworkQuality.Unavailable,
+                Is.EqualTo(ProcessNetworkQuality.Unavailable));
+            Assert.That(snapshot.FlowQuality & ProcessNetworkQuality.Unavailable,
+                Is.EqualTo(ProcessNetworkQuality.None));
             Assert.That(snapshot.FlowTrafficSupported, Is.True);
         });
     }

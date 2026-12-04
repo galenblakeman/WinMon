@@ -11,8 +11,10 @@ public static class ProtectedServicePolicy
     {
         ArgumentNullException.ThrowIfNull(endpoint);
         var executable = Environment.ProcessPath ?? throw new InvalidOperationException("Missing service executable.");
-        if (!string.Equals(Path.GetDirectoryName(executable), endpoint.InstallDirectory, StringComparison.OrdinalIgnoreCase))
-            throw new UnauthorizedAccessException("Privileged service must run from its protected installation directory.");
+        if (!string.Equals(Path.GetDirectoryName(executable), endpoint.InstallDirectory,
+                StringComparison.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException(
+                "Privileged service must run from its protected installation directory.");
         var programFiles = Path.GetFullPath(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
         return ReadInstallation(new DirectoryInfo(endpoint.InstallDirectory), programFiles, CheckProtected);
     }
@@ -56,7 +58,8 @@ public static class ProtectedServicePolicy
         var result = new HashSet<string>(StringComparer.Ordinal);
         foreach (var user in values)
         {
-            if (string.IsNullOrEmpty(user) || user.Length > 184) throw new InvalidDataException("Invalid provisioned SID.");
+            if (string.IsNullOrEmpty(user) || user.Length > 184)
+                throw new InvalidDataException("Invalid provisioned SID.");
             var sid = new SecurityIdentifier(user);
             if (sid.Value != user || sid.IsWellKnown(WellKnownSidType.WorldSid) ||
                 sid.IsWellKnown(WellKnownSidType.AnonymousSid) ||
@@ -99,8 +102,10 @@ public static class ProtectedServicePolicy
         ValidateProtection(security);
     }
 
-    private static bool TrustedWriter(SecurityIdentifier sid) =>
-        sid.IsWellKnown(WellKnownSidType.LocalSystemSid) ||
-        sid.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid) ||
-        sid.Value == "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";
+    private static bool TrustedWriter(SecurityIdentifier sid)
+    {
+        return sid.IsWellKnown(WellKnownSidType.LocalSystemSid) ||
+               sid.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid) ||
+               sid.Value == "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";
+    }
 }

@@ -12,13 +12,18 @@ internal sealed class OwnedServiceOperations(
     Func<CancellationToken, Task> execute,
     Func<ProcessStartInfo, Process?>? start = null) : IServiceActionOperations
 {
-    internal ConcurrentQueue<(string Name, string Action, int Pid, long Creation, CancellationToken Token, int Thread)> Calls { get; } = new();
+    internal ConcurrentQueue<(string Name, string Action, int Pid, long Creation, CancellationToken Token, int Thread)>
+        Calls { get; } = new();
+
     internal ConcurrentQueue<ProcessStartInfo> Starts { get; } = new();
-    public Task ExecuteAsync(string name, string action, int processId, long creationTicks, CancellationToken cancellationToken)
+
+    public Task ExecuteAsync(string name, string action, int processId, long creationTicks,
+        CancellationToken cancellationToken)
     {
         Calls.Enqueue((name, action, processId, creationTicks, cancellationToken, Environment.CurrentManagedThreadId));
         return execute(cancellationToken);
     }
+
     public Process? Start(ProcessStartInfo info)
     {
         Starts.Enqueue(info);
@@ -70,7 +75,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var operations = new OwnedServiceOperations(_ => Task.FromException(expected));
         using var scope = ServiceActionOperations.OverrideForTests(operations);
         InvokeServiceAction(ui, "start");
-        Assert.That(ui.Window.ServiceView.Notice.Text, Is.EqualTo(Strings.Format(Strings.ServiceActionFailed, expected.Message)));
+        Assert.That(ui.Window.ServiceView.Notice.Text,
+            Is.EqualTo(Strings.Format(Strings.ServiceActionFailed, expected.Message)));
         Assert.That(operations.Calls.Count, Is.EqualTo(1));
         Assert.That(operations.Starts, Is.Empty, "Only access denied may request elevation");
     }
@@ -120,11 +126,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             "invalid-operation" => new InvalidOperationException("Owned launch failure"),
             _ => new ArgumentException("Owned launch argument")
         };
-        var operations = new OwnedServiceOperations(_ => Task.FromException(new Win32Exception(5)), _ => throw expected);
+        var operations =
+            new OwnedServiceOperations(_ => Task.FromException(new Win32Exception(5)), _ => throw expected);
         using var scope = ServiceActionOperations.OverrideForTests(operations);
         InvokeServiceAction(ui, "start");
         Assert.That(operations.Starts.Count, Is.EqualTo(1));
-        Assert.That(ui.Window.ServiceView.Notice.Text, Is.EqualTo(Strings.Format(Strings.ServiceActionFailed, expected.Message)));
+        Assert.That(ui.Window.ServiceView.Notice.Text,
+            Is.EqualTo(Strings.Format(Strings.ServiceActionFailed, expected.Message)));
     }
 
     [Test]
@@ -161,7 +169,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var operations = new OwnedServiceOperations(_ => { entered.TrySetResult(); return release.Task; });
+        var operations = new OwnedServiceOperations(_ =>
+        {
+            entered.TrySetResult();
+            return release.Task;
+        });
         using var scope = ServiceActionOperations.OverrideForTests(operations);
         InvokeServiceAction(ui, "start", whilePending: () =>
         {

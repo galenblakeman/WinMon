@@ -13,11 +13,15 @@ namespace WinMon.Tests;
 [SetUICulture("en-US")]
 public sealed class ConnectionGraphCharacterizationTests
 {
-    private static ProcessUsage Owner(int id = 42, string path = @"C:\fixture\app.exe") =>
-        new(id, 100 + id, "fixture", 0) { ImagePath = path };
+    private static ProcessUsage Owner(int id = 42, string path = @"C:\fixture\app.exe")
+    {
+        return new ProcessUsage(id, 100 + id, "fixture", 0) { ImagePath = path };
+    }
 
-    private static ProcessNetworkReading Reading(ProcessUsage owner, double? receive = 3, double? send = 7) =>
-        new(owner.ProcessId, owner.CreationTicks, 9000, 8000, receive, send);
+    private static ProcessNetworkReading Reading(ProcessUsage owner, double? receive = 3, double? send = 7)
+    {
+        return new ProcessNetworkReading(owner.ProcessId, owner.CreationTicks, 9000, 8000, receive, send);
+    }
 
     private static ConnectionDisplayRow Row(ProcessUsage? owner)
     {
@@ -32,16 +36,20 @@ public sealed class ConnectionGraphCharacterizationTests
 
     private static ConnectionCapture Capture(int second, IReadOnlyList<ProcessUsage> owners,
         IReadOnlyList<ProcessNetworkReading> readings, ProcessNetworkQuality quality = ProcessNetworkQuality.None,
-        IReadOnlyList<ProcessUsage>? wireOwners = null, IReadOnlySet<ProcessLifetimeIdentity>? current = null) =>
-        new(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 0, [], 0,
+        IReadOnlyList<ProcessUsage>? wireOwners = null, IReadOnlySet<ProcessLifetimeIdentity>? current = null)
+    {
+        return new ConnectionCapture(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 0, [], 0,
                 MonotonicTimestamp: Stopwatch.Frequency * (second + 1)), null, owners,
             new ProcessNetworkFrame(second + 1, 1, quality, readings)
             {
                 Owners = wireOwners ?? [], CurrentLifetimes = current
             });
+    }
 
-    private static ProcessGraphData Build(ProcessUsage requested, params ConnectionCapture[] captures) =>
-        ConnectionGraphData.Build(captures, [Row(requested)])[ConnectionGraphData.Key(requested)];
+    private static ProcessGraphData Build(ProcessUsage requested, params ConnectionCapture[] captures)
+    {
+        return ConnectionGraphData.Build(captures, [Row(requested)])[ConnectionGraphData.Key(requested)];
+    }
 
     [Test]
     public void ReusedWindowsMatchFreshBuildsAsTheWindowSlidesAndRowsChange()
@@ -144,7 +152,8 @@ public sealed class ConnectionGraphCharacterizationTests
     [TestCase(double.NegativeInfinity, 0d, null)]
     [TestCase(0d, double.NegativeInfinity, null)]
     [TestCase(double.MaxValue, double.MaxValue, null)]
-    public void RatesRequireBothFiniteNonnegativeDirectionsAndAFiniteSum(double? receive, double? send, double? expected)
+    public void RatesRequireBothFiniteNonnegativeDirectionsAndAFiniteSum(double? receive, double? send,
+        double? expected)
     {
         var owner = Owner();
         var data = Build(owner, Capture(0, [owner], [Reading(owner, receive, send)]));
@@ -220,7 +229,8 @@ public sealed class ConnectionGraphCharacterizationTests
     [TestCase("empty", false)]
     [TestCase("matching", true)]
     [TestCase("different", false)]
-    public void CurrentLifetimeMembershipDistinguishesAbsentFromEmptyAndRequiresExactIdentity(string mode, bool available)
+    public void CurrentLifetimeMembershipDistinguishesAbsentFromEmptyAndRequiresExactIdentity(string mode,
+        bool available)
     {
         var owner = Owner();
         IReadOnlySet<ProcessLifetimeIdentity>? current = mode switch
@@ -255,14 +265,16 @@ public sealed class ConnectionGraphCharacterizationTests
         var sameKey = owner with { ImagePath = @"c:\FIXTURE\APP.EXE" };
         var other = Owner(43, @"C:\fixture\other.exe");
         var unrelated = Owner(44, @"C:\fixture\unrequested.exe");
-        var first = Capture(1, [owner, other, unrelated], [Reading(owner), Reading(other, 20, 10), Reading(unrelated, 9000, 9000)]);
+        var first = Capture(1, [owner, other, unrelated],
+            [Reading(owner), Reading(other, 20, 10), Reading(unrelated, 9000, 9000)]);
         var second = Capture(0, [owner, other], [Reading(owner, 50, 50), Reading(other, 0, 5)]);
         var result = ConnectionGraphData.Build([first, second], [Row(owner), Row(other), Row(sameKey), Row(null)]);
         var a = result[ConnectionGraphData.Key(owner)];
         var b = result[ConnectionGraphData.Key(other)];
         Assert.Multiple(() =>
         {
-            Assert.That(result.Keys, Is.EqualTo(new[] { ConnectionGraphData.Key(owner), ConnectionGraphData.Key(other) }));
+            Assert.That(result.Keys,
+                Is.EqualTo(new[] { ConnectionGraphData.Key(owner), ConnectionGraphData.Key(other) }));
             Assert.That(a.Values, Is.EqualTo(new double?[] { 10, 100 }));
             Assert.That(b.Values, Is.EqualTo(new double?[] { 30, 5 }));
             Assert.That(a.Values, Is.Not.SameAs(b.Values));

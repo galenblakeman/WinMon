@@ -9,7 +9,9 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void DiskDiagnosticPreservesTargetReportsIndependentSeriesAndOwnedSettingsDialogs()
     {
         using var fixture = new DiskWorkflowFixture(_directory);
@@ -22,7 +24,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             Assert.That(report.RootElement.GetProperty("IndependentToggle").GetBoolean(), Is.True);
             Assert.That(unavailable.GetProperty("SecondaryDiskName").GetString(), Is.Not.Null.And.Not.Empty);
-            Assert.That(unavailable.GetProperty("SecondaryDiskActivePercent").ValueKind, Is.EqualTo(JsonValueKind.Null));
+            Assert.That(unavailable.GetProperty("SecondaryDiskActivePercent").ValueKind,
+                Is.EqualTo(JsonValueKind.Null));
             Assert.That(unavailable.GetProperty("DiskActivePercent").ValueKind, Is.EqualTo(JsonValueKind.Number));
             Assert.That(unavailable.GetProperty("MemoryPercent").GetDouble(), Is.EqualTo(50));
             Assert.That(fixture.Window.Preferences, Is.EqualTo(preferences));
@@ -42,13 +45,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(dual.GetProperty("SecondaryDiskActivePercent").ValueKind, Is.EqualTo(JsonValueKind.Number));
             Assert.That(File.Exists(Path.Combine(_directory, "disk-native.png")), Is.True);
         }
+
         foreach (var path in Directory.GetFiles(_directory, "*.png")) AssertDiskWorkflowPng(path);
         Assert.That(File.Exists(Path.Combine(_directory, "disk-unavailable.png")), Is.True);
         fixture.Recording.Dispose();
         Assert.That(fixture.Recording.SourceDisposed, Is.True);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void DiskDiagnosticPreCancellationPreservesItsTargetMutationAndCallerToken()
     {
         using var fixture = new DiskWorkflowFixture(_directory);
@@ -60,9 +65,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
     }
 
-    [TestCase("name"), TestCase("secondary-active"), TestCase("primary-active"), TestCase("memory")]
+    [TestCase("name")]
+    [TestCase("secondary-active")]
+    [TestCase("primary-active")]
+    [TestCase("memory")]
     [Category("Integration")]
-    public void DiskDiagnosticRejectsEveryUnavailableTargetMismatchWithoutRestoringItsOriginalPreferences(string mismatch)
+    public void DiskDiagnosticRejectsEveryUnavailableTargetMismatchWithoutRestoringItsOriginalPreferences(
+        string mismatch)
     {
         using var fixture = new DiskWorkflowFixture(_directory);
         fixture.Recording.Session.LiveSampleRecorded += sample =>
@@ -80,12 +89,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             fixture.Window.RefreshPresentation();
         };
         var error = Assert.Throws<InvalidOperationException>(fixture.Run);
-        Assert.That(error!.Message, Does.StartWith("An unavailable second volume disrupted native resource sampling: "));
+        Assert.That(error!.Message,
+            Does.StartWith("An unavailable second volume disrupted native resource sampling: "));
         AssertDiskWorkflowRetainedTarget(fixture.Window);
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
     }
 
-    [TestCase("disk-unavailable.png"), TestCase("disks.json"), Category("Integration")]
+    [TestCase("disk-unavailable.png")]
+    [TestCase("disks.json")]
+    [Category("Integration")]
     public void DiskDiagnosticWriteFailurePreservesSentinelAndOriginalPartialState(string name)
     {
         using var fixture = new DiskWorkflowFixture(_directory);
@@ -99,7 +111,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         else Assert.That(File.Exists(Path.Combine(_directory, "disks.json")), Is.False);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void DiskDiagnosticPreservesItsMissingSampleNullFailureAfterChangingTheTarget()
     {
         using var ui = new UpdateUi(_directory, true);
@@ -109,16 +122,23 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var diagnostic = DiskWorkflowCapture(ui.Window, clock)(_directory, cancellation.Token);
         try
         {
-            FinishWindowCheck(WaitForDiagnosticDelayAsync(diagnostic, clock, TimeSpan.FromSeconds(3), cancellation.Token));
+            FinishWindowCheck(WaitForDiagnosticDelayAsync(diagnostic, clock, TimeSpan.FromSeconds(3),
+                cancellation.Token));
             clock.Advance(TimeSpan.FromSeconds(3));
             Assert.Throws<NullReferenceException>(() => FinishWindowCheck(diagnostic));
         }
-        finally { cancellation.Cancel(); }
+        finally
+        {
+            cancellation.Cancel();
+        }
+
         AssertDiskWorkflowRetainedTarget(ui.Window);
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
     }
 
-    [TestCase("null"), TestCase("missing-folder"), Category("Integration")]
+    [TestCase("null")]
+    [TestCase("missing-folder")]
+    [Category("Integration")]
     public void DiskDiagnosticInvalidOutputRetainsTargetAndDoesNotCreateTheMissingFolder(string kind)
     {
         using var fixture = new DiskWorkflowFixture(_directory);
@@ -146,9 +166,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(image.PixelHeight, Is.GreaterThan(0));
     }
 
-    private static Func<string, CancellationToken, Task> DiskWorkflowCapture(MainWindow window, DiagnosticClock clock) =>
-        typeof(WindowDiagnostics).GetMethod("CaptureDiskDiagnosticsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+    private static Func<string, CancellationToken, Task> DiskWorkflowCapture(MainWindow window, DiagnosticClock clock)
+    {
+        return typeof(WindowDiagnostics).GetMethod("CaptureDiskDiagnosticsAsync",
+                BindingFlags.Instance | BindingFlags.NonPublic)!
             .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(window, clock));
+    }
 
     private static async Task DriveDiskDiagnosticWaitsAsync(Task diagnostic, MainWindow window, DiagnosticClock clock,
         MainDiagnosticRecording recording, CancellationToken cancellationToken)
@@ -159,7 +182,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             while (!diagnostic.IsCompleted)
             {
-                var delay = clock.WaitForDelayAsync(duration, stop.Token, count: 1);
+                var delay = clock.WaitForDelayAsync(duration, stop.Token, 1);
                 if (await Task.WhenAny(delay, diagnostic) == diagnostic) break;
                 await delay;
                 var drive = window.Preferences.SecondaryDrive;
@@ -170,7 +193,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 clock.Advance(duration);
             }
         }
-        finally { stop.Cancel(); }
+        finally
+        {
+            stop.Cancel();
+        }
     }
 
     private sealed class DiskWorkflowFixture : IDisposable
@@ -181,6 +207,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal MainWindow Window => _fixture.Window;
         internal MainDiagnosticRecording Recording { get; }
         internal CancellationToken Token => _scope.Token;
+
         internal DiskWorkflowFixture(string directory)
         {
             _directory = directory;
@@ -193,19 +220,37 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 typeof(MainWindow).GetField("_preferencesLoaded", BindingFlags.Instance | BindingFlags.NonPublic)!
                     .SetValue(Window, true);
                 Window.UpdateLayout();
-                Recording = new MainDiagnosticRecording(Window, onDemand: true);
+                Recording = new MainDiagnosticRecording(Window, true);
             }
-            catch { _fixture?.Dispose(); _scope.Dispose(); throw; }
+            catch
+            {
+                _fixture?.Dispose();
+                _scope.Dispose();
+                throw;
+            }
         }
-        internal void Cancel() => _scope.Cancel();
-        internal void Run() => RunAt(_directory);
-        internal void RunAt(string? output) => _scope.Run(async (_, token) =>
+
+        internal void Cancel()
         {
-            var clock = new DiagnosticClock();
-            var diagnostic = DiskWorkflowCapture(Window, clock)(output!, token);
-            await DriveDiskDiagnosticWaitsAsync(diagnostic, Window, clock, Recording, token);
-            await diagnostic;
-        });
+            _scope.Cancel();
+        }
+
+        internal void Run()
+        {
+            RunAt(_directory);
+        }
+
+        internal void RunAt(string? output)
+        {
+            _scope.Run(async (_, token) =>
+            {
+                var clock = new DiagnosticClock();
+                var diagnostic = DiskWorkflowCapture(Window, clock)(output!, token);
+                await DriveDiskDiagnosticWaitsAsync(diagnostic, Window, clock, Recording, token);
+                await diagnostic;
+            });
+        }
+
         public void Dispose()
         {
             Recording.Dispose();

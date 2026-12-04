@@ -16,6 +16,7 @@ public static partial class Strings
 
     // Views read the same text every second; ResourceManager takes a lock and walks the culture fallbacks each time.
     private sealed record TextCache(CultureInfo Culture, ConcurrentDictionary<string, string> Values);
+
     private static TextCache? _text;
 
     /// <summary>Resource text for the selected UI culture, read once per culture.</summary>

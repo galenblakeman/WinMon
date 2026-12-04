@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
@@ -19,9 +21,9 @@ public sealed class ProcessControlUiTests
     public void AffinityDialog_RendersLogicalProcessorsAndAllNoneControls()
     {
         var dialog = new ProcessAffinityDialog(0b0011, 0b0111, false);
-        dialog.Resources["Text"] = System.Windows.Media.Brushes.Lime;
+        dialog.Resources["Text"] = Brushes.Lime;
         var choices = Descendants(dialog).OfType<CheckBox>().ToArray();
-        Assert.That(choices.All(choice => Equals(choice.Foreground, System.Windows.Media.Brushes.Lime)), Is.True);
+        Assert.That(choices.All(choice => Equals(choice.Foreground, Brushes.Lime)), Is.True);
         Assert.That(choices.Select(choice => choice.IsChecked), Is.EqualTo(new bool?[] { true, true, false }));
         FindButton(dialog, Strings.AllProcessors).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.That(choices.Select(choice => choice.IsChecked), Is.All.True);
@@ -59,7 +61,8 @@ public sealed class ProcessControlUiTests
         bar.Update(new ProcessDetailsSnapshot(Process, false, DateTimeOffset.Now, false, true, ""), true, true);
         bar.EnablePriorityActions(_ => false, _ => null, (_, _) => { });
         bar.EnableControlActions(_ => true, _ => true, _ => false, _ => false, _ => state);
-        var item = bar.CreateMoreMenu()!.Items.OfType<MenuItem>().Single(menu => Equals(menu.Header, Strings.EfficiencyMode));
+        var item = bar.CreateMoreMenu()!.Items.OfType<MenuItem>()
+            .Single(menu => Equals(menu.Header, Strings.EfficiencyMode));
         Assert.That(item.IsChecked, Is.EqualTo(expectedChecked));
         Assert.That(item.ToolTip?.ToString(),
             Is.EqualTo(tooltip == "windows10" ? Strings.EfficiencyModeWindows10Note : Strings.EfficiencyModeMixed));
@@ -98,7 +101,8 @@ public sealed class ProcessControlUiTests
     public void MoreMenu_DisabledViewsDoNotReadNativeControlState(bool grouped, bool historical)
     {
         var bar = new ProcessActionBar();
-        bar.Update(new ProcessDetailsSnapshot(Process, grouped, DateTimeOffset.Now, historical, true, ""), false, false);
+        bar.Update(new ProcessDetailsSnapshot(Process, grouped, DateTimeOffset.Now, historical, true, ""), false,
+            false);
         bar.EnablePriorityActions(_ => false, _ => null, (_, _) => { });
         bar.EnableControlActions(_ => throw new AssertionException("Disabled view."),
             _ => throw new AssertionException("No native suspend eligibility read."), _ => false,
@@ -119,14 +123,16 @@ public sealed class ProcessControlUiTests
         row.EnableControlActions(_ => true, _ => true, _ => suspended, _ => true,
             _ => EfficiencyModeState.Off, (_, _) => { }, _ => suspended);
         row.Update(Process, [new MonitorSample(DateTimeOffset.Now, 1, [Process], 0)], 120, true, null);
-        Assert.That(System.Windows.Automation.AutomationProperties.GetName(row), Does.Contain(Strings.ProcessSuspendedByWinMon));
+        Assert.That(AutomationProperties.GetName(row), Does.Contain(Strings.ProcessSuspendedByWinMon));
         suspended = false;
         row.RefreshSuspensionStatus();
-        Assert.That(System.Windows.Automation.AutomationProperties.GetName(row), Does.Not.Contain(Strings.ProcessSuspendedByWinMon));
+        Assert.That(AutomationProperties.GetName(row), Does.Not.Contain(Strings.ProcessSuspendedByWinMon));
     }
 
-    private static Button FindButton(DependencyObject root, string content) =>
-        Descendants(root).OfType<Button>().Single(button => Equals(button.Content, content));
+    private static Button FindButton(DependencyObject root, string content)
+    {
+        return Descendants(root).OfType<Button>().Single(button => Equals(button.Content, content));
+    }
 
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {

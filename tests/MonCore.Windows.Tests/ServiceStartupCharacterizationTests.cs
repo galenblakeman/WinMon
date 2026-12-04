@@ -11,7 +11,8 @@ namespace MonCore.Windows.Tests;
 public sealed class ServiceStartupCharacterizationTests(bool sensor)
 {
     private readonly ProtectedServiceEndpoint _endpoint = sensor
-        ? ProtectedServiceEndpoints.Sensor : ProtectedServiceEndpoints.Network;
+        ? ProtectedServiceEndpoints.Sensor
+        : ProtectedServiceEndpoints.Network;
 
     [Test]
     public async Task ActualDefaultPreCanceledEntryReturnsCanceledTaskWithoutSynchronousThrow()
@@ -197,6 +198,7 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
             await s.Clock.NextTimer();
             s.Clock.Advance(TimeSpan.FromMilliseconds(advanceMs));
         }
+
         var error = await Failure(operation.WaitAsync(TimeSpan.FromSeconds(5)));
         Assert.Multiple(() =>
         {
@@ -213,7 +215,10 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
     public async Task RunningReplyAtDeadlineStillWinsBeforeDelayOrDeadlineCheck()
     {
         using var s = new Scenario(_endpoint, 1, 4);
-        s.Service.OnQuery = index => { if (index == 2) s.Clock.Advance(TimeSpan.FromSeconds(10)); };
+        s.Service.OnQuery = index =>
+        {
+            if (index == 2) s.Clock.Advance(TimeSpan.FromSeconds(10));
+        };
         await s.Run();
         Assert.Multiple(() =>
         {
@@ -232,7 +237,11 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
         using var s = new Scenario(_endpoint, 1);
         var failure = new UnauthorizedAccessException("fixture query");
         if (point == "trust") s.Service.TrustFailure = failure;
-        else s.Service.OnQuery = index => { if (index == (point == "initial-query" ? 1 : 2)) throw failure; };
+        else
+            s.Service.OnQuery = index =>
+            {
+                if (index == (point == "initial-query" ? 1 : 2)) throw failure;
+            };
         var error = await Failure(s.Run());
         Assert.Multiple(() =>
         {
@@ -259,7 +268,8 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
         {
             Assert.That(s.Cancel.IsCancellationRequested, Is.True);
             Assert.That(operation.IsCanceled, Is.EqualTo(!nativeFailure));
-            Assert.That(error, nativeFailure ? Is.TypeOf<Win32Exception>() : Is.InstanceOf<OperationCanceledException>());
+            Assert.That(error,
+                nativeFailure ? Is.TypeOf<Win32Exception>() : Is.InstanceOf<OperationCanceledException>());
             Assert.That(s.Clock.Reads, Is.EqualTo(nativeFailure ? 0 : 1));
             Assert.That(s.Service.Queries, Is.EqualTo(1));
             Assert.That(s.Clock.Created, Is.Zero);
@@ -270,7 +280,10 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
             Assert.That(((Win32Exception)error).NativeErrorCode, Is.EqualTo(code));
             Assert.That(error.Message, Is.EqualTo("Cannot start privileged WinMon service."));
         }
-        else Assert.That(((OperationCanceledException)error).CancellationToken, Is.EqualTo(s.Cancel.Token));
+        else
+        {
+            Assert.That(((OperationCanceledException)error).CancellationToken, Is.EqualTo(s.Cancel.Token));
+        }
     }
 
     [Test]
@@ -295,7 +308,10 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
     public async Task CancellationAfterDelayPreservesDeadlinePrecedence(int advanceMs, bool timesOut)
     {
         using var s = new Scenario(_endpoint, 1);
-        s.Clock.OnRead = index => { if (index == 2) s.Cancel.Cancel(); };
+        s.Clock.OnRead = index =>
+        {
+            if (index == 2) s.Cancel.Cancel();
+        };
         var operation = s.Run();
         await s.Clock.NextTimer();
         s.Clock.Advance(TimeSpan.FromMilliseconds(advanceMs));
@@ -322,7 +338,11 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
             SynchronizationContext.SetSynchronizationContext(context);
             operation = s.Run();
         }
-        finally { SynchronizationContext.SetSynchronizationContext(previous); }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
         await s.Clock.NextTimer();
         Assert.That(s.Service.Disposals, Is.Zero);
         await Task.Run(() => s.Clock.Advance(TimeSpan.FromMilliseconds(50)));
@@ -337,8 +357,15 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
 
     private static async Task<Exception> Failure(Task task)
     {
-        try { await task; }
-        catch (Exception error) { return error; }
+        try
+        {
+            await task;
+        }
+        catch (Exception error)
+        {
+            return error;
+        }
+
         Assert.Fail("The operation must fail.");
         throw new InvalidOperationException();
     }
@@ -354,11 +381,13 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
     private sealed class Scenario : IDisposable
     {
         private readonly ConcurrentQueue<string> _log = new();
+
         public Scenario(ProtectedServiceEndpoint endpoint, params uint[] states)
         {
             _endpoint = endpoint;
             Service = new Session(this, states);
         }
+
         private readonly ProtectedServiceEndpoint _endpoint;
         public ManualClock Clock { get; } = new();
         public CancellationTokenSource Cancel { get; } = new();
@@ -366,10 +395,19 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
         public Exception? OpenFailure { get; set; }
         public Action? OnOpen { get; set; }
         public string[] Log => _log.ToArray();
-        internal void Record(string entry) => _log.Enqueue(entry);
-        public Task Run() => _endpoint == ProtectedServiceEndpoints.Network
-            ? NetworkServiceIdentity.EnsureRunningAsync(Cancel.Token, Open)
-            : ProtectedServiceIdentity.EnsureRunningAsync(_endpoint, Cancel.Token, Open);
+
+        internal void Record(string entry)
+        {
+            _log.Enqueue(entry);
+        }
+
+        public Task Run()
+        {
+            return _endpoint == ProtectedServiceEndpoints.Network
+                ? NetworkServiceIdentity.EnsureRunningAsync(Cancel.Token, Open)
+                : ProtectedServiceIdentity.EnsureRunningAsync(_endpoint, Cancel.Token, Open);
+        }
+
         private StartupSession Open(uint access)
         {
             Record("open:" + access);
@@ -377,7 +415,13 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
             OnOpen?.Invoke();
             return Service;
         }
-        public void Dispose() { Cancel.Cancel(); Clock.Dispose(); Cancel.Dispose(); }
+
+        public void Dispose()
+        {
+            Cancel.Cancel();
+            Clock.Dispose();
+            Cancel.Dispose();
+        }
     }
 
     private sealed class Session(Scenario scenario, uint[] states) : IServiceStartupScope
@@ -393,10 +437,17 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
         public Action? OnStart { get; set; }
         public SynchronizationContext? LastQueryContext { get; private set; }
         public TimeProvider Clock => scenario.Clock;
+
         public bool IsTrusted
         {
-            get { scenario.Record("trust"); if (TrustFailure is { } failure) throw failure; return Trusted; }
+            get
+            {
+                scenario.Record("trust");
+                if (TrustFailure is { } failure) throw failure;
+                return Trusted;
+            }
         }
+
         public uint State
         {
             get
@@ -408,6 +459,7 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
                 return index <= states.Length ? states[index - 1] : 1;
             }
         }
+
         public bool TryStart(out int error)
         {
             Starts++;
@@ -417,12 +469,17 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
             return StartSucceeds;
         }
 
-        public void Dispose() { Disposals++; scenario.Record("dispose"); }
+        public void Dispose()
+        {
+            Disposals++;
+            scenario.Record("dispose");
+        }
     }
 
     private sealed class CountingContext : SynchronizationContext
     {
         public int Posts;
+
         public override void Post(SendOrPostCallback callback, object? state)
         {
             Interlocked.Increment(ref Posts);
@@ -439,20 +496,49 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
         public int Reads { get; private set; }
         public List<TimeSpan> Delays { get; } = [];
         public Action<int>? OnRead { get; set; }
-        public int Pending { get { lock (_timers) return _timers.Count; } }
+
+        public int Pending
+        {
+            get
+            {
+                lock (_timers)
+                {
+                    return _timers.Count;
+                }
+            }
+        }
+
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-        public override long GetTimestamp() { var reads = ++Reads; OnRead?.Invoke(reads); return Interlocked.Read(ref _ticks); }
+
+        public override long GetTimestamp()
+        {
+            var reads = ++Reads;
+            OnRead?.Invoke(reads);
+            return Interlocked.Read(ref _ticks);
+        }
+
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
             Assert.That(period, Is.EqualTo(Timeout.InfiniteTimeSpan));
             var timer = new ManualTimer(this, callback, state);
             timer.Change(dueTime, period);
-            lock (_timers) { _timers.Add(timer); Delays.Add(dueTime); Created++; }
+            lock (_timers)
+            {
+                _timers.Add(timer);
+                Delays.Add(dueTime);
+                Created++;
+            }
+
             _created.Release();
             return timer;
         }
-        public async Task NextTimer() => Assert.That(await _created.WaitAsync(TimeSpan.FromSeconds(5)), Is.True,
-            "The operation must register its controlled polling delay.");
+
+        public async Task NextTimer()
+        {
+            Assert.That(await _created.WaitAsync(TimeSpan.FromSeconds(5)), Is.True,
+                "The operation must register its controlled polling delay.");
+        }
+
         public void Advance(TimeSpan elapsed)
         {
             ManualTimer[] due;
@@ -462,13 +548,25 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
                 due = _timers.Where(timer => timer.Due <= _ticks).ToArray();
                 foreach (var timer in due) timer.Due = long.MaxValue;
             }
+
             foreach (var timer in due) timer.Fire();
         }
-        public void Dispose() { lock (_timers) foreach (var timer in _timers.ToArray()) timer.Dispose(); _created.Dispose(); }
+
+        public void Dispose()
+        {
+            lock (_timers)
+            {
+                foreach (var timer in _timers.ToArray()) timer.Dispose();
+            }
+
+            _created.Dispose();
+        }
+
         private sealed class ManualTimer(ManualClock clock, TimerCallback callback, object? state) : ITimer
         {
             internal long Due = long.MaxValue;
             private bool _disposed;
+
             public bool Change(TimeSpan dueTime, TimeSpan period)
             {
                 lock (clock._timers)
@@ -478,9 +576,26 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
                     return true;
                 }
             }
-            internal void Fire() => callback(state);
-            public void Dispose() { lock (clock._timers) { _disposed = true; clock._timers.Remove(this); } }
-            public ValueTask DisposeAsync() { Dispose(); return ValueTask.CompletedTask; }
+
+            internal void Fire()
+            {
+                callback(state);
+            }
+
+            public void Dispose()
+            {
+                lock (clock._timers)
+                {
+                    _disposed = true;
+                    clock._timers.Remove(this);
+                }
+            }
+
+            public ValueTask DisposeAsync()
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
         }
     }
 }

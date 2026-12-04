@@ -11,11 +11,29 @@ namespace MonCore.Windows.Tests;
 [TestFixture]
 public sealed class ServiceCatalogCharacterizationTests
 {
-    private sealed record Entry(string Name = "svc", string Display = "Display", uint State = 4, uint Pid = 42, uint Controls = 1);
-    private sealed record Page(bool Success, int Error, uint Resume, Entry[] Entries,
+    private sealed record Entry(
+        string Name = "svc",
+        string Display = "Display",
+        uint State = 4,
+        uint Pid = 42,
+        uint Controls = 1);
+
+    private sealed record Page(
+        bool Success,
+        int Error,
+        uint Resume,
+        Entry[] Entries,
         Action<byte[], nint>? Mutate = null);
-    private static Page Complete(params Entry[] entries) => new(true, 0, 0, entries);
-    private static Page More(uint resume, params Entry[] entries) => new(false, 234, resume, entries);
+
+    private static Page Complete(params Entry[] entries)
+    {
+        return new Page(true, 0, 0, entries);
+    }
+
+    private static Page More(uint resume, params Entry[] entries)
+    {
+        return new Page(false, 234, resume, entries);
+    }
 
     [TestCase(0)]
     [TestCase(5)]
@@ -42,10 +60,12 @@ public sealed class ServiceCatalogCharacterizationTests
             new("Alpha", "A", uint.MaxValue, int.MaxValue, uint.MaxValue), new("alpha", "a", 4, 42, 1)));
         var result = backend.Reader.Read();
 
-        Assert.That(result.Services, Is.EqualTo(new[] {
+        Assert.That(result.Services, Is.EqualTo(new[]
+        {
             new ServiceObservation("zeta", "Béta 😀", 7, 0, 0),
             new ServiceObservation("Alpha", "A", uint.MaxValue, int.MaxValue, uint.MaxValue),
-            new ServiceObservation("alpha", "a", 4, 42, 1) }));
+            new ServiceObservation("alpha", "a", 4, 42, 1)
+        }));
         Assert.That(backend.Disposals, Is.EqualTo(1));
     }
 
@@ -80,7 +100,7 @@ public sealed class ServiceCatalogCharacterizationTests
         {
             "state" => new Entry(State: 7), "pid" => new Entry(Pid: 43),
             "controls" => new Entry(Controls: 5), "display" => new Entry(Display: "Changed"),
-            "name-case" => new Entry(Name: "Svc"), _ => new Entry()
+            "name-case" => new Entry("Svc"), _ => new Entry()
         };
         var backend = new Backend(Complete(new Entry()), Complete(changed));
         var first = backend.Reader.Read();
@@ -126,8 +146,11 @@ public sealed class ServiceCatalogCharacterizationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(first.Services, Is.EqualTo(new[] { new ServiceObservation("svc", "First", 4, 42, 1),
-                new ServiceObservation("svc", "Last", 7, 42, 1) }));
+            Assert.That(first.Services, Is.EqualTo(new[]
+            {
+                new ServiceObservation("svc", "First", 4, 42, 1),
+                new ServiceObservation("svc", "Last", 7, 42, 1)
+            }));
             Assert.That(next.Services.Single(), Is.SameAs(first.Services[1]));
         });
     }
@@ -186,7 +209,8 @@ public sealed class ServiceCatalogCharacterizationTests
                 Is.EqualTo(Enumerable.Range(0, partialPages).Select(i => "svc" + i).Append("last")));
         else AssertError(() => backend.Reader.Read(), 234);
 
-        Assert.That(backend.ResumeInputs, Is.EqualTo(Enumerable.Range(0, Math.Min(32, partialPages + 1)).Select(i => (uint)i)));
+        Assert.That(backend.ResumeInputs,
+            Is.EqualTo(Enumerable.Range(0, Math.Min(32, partialPages + 1)).Select(i => (uint)i)));
         Assert.That(backend.Disposals, Is.EqualTo(1));
     }
 
@@ -211,7 +235,8 @@ public sealed class ServiceCatalogCharacterizationTests
                 "null" => 0, "before" => address - 2, "end" => address + buffer.Length,
                 "odd" => address + 1, _ => pointer
             };
-            if (fault == "unterminated") Array.Fill(buffer, (byte)0x61, (int)(pointer - address), buffer.Length - (int)(pointer - address));
+            if (fault == "unterminated")
+                Array.Fill(buffer, (byte)0x61, (int)(pointer - address), buffer.Length - (int)(pointer - address));
             SetPointer(buffer, name, bad);
         }));
 
@@ -223,7 +248,8 @@ public sealed class ServiceCatalogCharacterizationTests
     [TestCase(false)]
     public void LastAlignedUtf16TerminatorIsWithinTheBufferAndMayBeEmpty(bool name)
     {
-        var backend = new Backend(new Page(true, 0, 0, [new()], (buffer, address) => SetPointer(buffer, name, address + buffer.Length - 2)));
+        var backend = new Backend(new Page(true, 0, 0, [new()],
+            (buffer, address) => SetPointer(buffer, name, address + buffer.Length - 2)));
         var row = backend.Reader.Read().Services.Single();
 
         Assert.That(row, Is.EqualTo(new ServiceObservation(name ? "" : "svc", name ? "Display" : "", 4, 42, 1)));
@@ -279,26 +305,37 @@ public sealed class ServiceCatalogCharacterizationTests
         });
     }
 
-    private static void AssertError(Action action, int error) =>
+    private static void AssertError(Action action, int error)
+    {
         Assert.That(Assert.Throws<Win32Exception>(action)!.NativeErrorCode, Is.EqualTo(error));
+    }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct WireEntry { public nint Name, DisplayName; public Native.Status Status; }
+    private struct WireEntry
+    {
+        public nint Name, DisplayName;
+        public Native.Status Status;
+    }
 
     private static void SetPointer(byte[] buffer, bool name, nint pointer)
     {
         var value = MemoryMarshal.Read<WireEntry>(buffer);
-        if (name) value.Name = pointer; else value.DisplayName = pointer;
+        if (name) value.Name = pointer;
+        else value.DisplayName = pointer;
         MemoryMarshal.Write(buffer, in value);
     }
 
-    private sealed class Backend : WindowsServices.IServiceCatalogOperations
+    private sealed class Backend : Native.IServiceCatalogOperations
     {
         private readonly Queue<Page> _pages;
+
         public Backend(params Page[] pages)
         {
-            _pages = new(pages); Clock = new(this); Reader = new(this, Clock);
+            _pages = new(pages);
+            Clock = new(this);
+            Reader = new(this, Clock);
         }
+
         public Native.Reader Reader { get; }
         public Clock Clock { get; }
         public List<string> Log { get; } = [];
@@ -308,15 +345,34 @@ public sealed class ServiceCatalogCharacterizationTests
         public string? FailureAt { get; set; }
         public Win32Exception Failure { get; } = new(5);
         public Action? OnPage { get; set; }
-        public void Record(string entry) { Log.Add(entry); if (entry == FailureAt) throw Failure; }
-        public Native.IServiceHandle OpenManager() { Record("open"); return new Manager(this); }
-        public void CheckHandle(Native.IServiceHandle manager) { Assert.That(manager, Is.TypeOf<Manager>()); Record("check"); }
-        public bool Enumerate(Native.IServiceHandle manager, nint address, int length, out int count, ref uint resume, out int error)
+
+        public void Record(string entry)
+        {
+            Log.Add(entry);
+            if (entry == FailureAt) throw Failure;
+        }
+
+        public Native.IServiceHandle OpenManager()
+        {
+            Record("open");
+            return new Manager(this);
+        }
+
+        public void CheckHandle(Native.IServiceHandle manager)
+        {
+            Assert.That(manager, Is.TypeOf<Manager>());
+            Record("check");
+        }
+
+        public bool Enumerate(Native.IServiceHandle manager, nint address, int length, out int count, ref uint resume,
+            out int error)
         {
             Assert.That(manager, Is.TypeOf<Manager>());
             Assert.That(length, Is.EqualTo(256 * 1024));
             Assert.That(address, Is.Not.EqualTo(0));
-            Record("page:" + resume); ResumeInputs.Add(resume); Address = address;
+            Record("page:" + resume);
+            ResumeInputs.Add(resume);
+            Address = address;
             var page = _pages.Dequeue();
             var buffer = new byte[length];
             var size = Marshal.SizeOf<WireEntry>();
@@ -326,26 +382,46 @@ public sealed class ServiceCatalogCharacterizationTests
                 var row = page.Entries[i];
                 var name = Encoding.Unicode.GetBytes(row.Name + '\0');
                 var display = Encoding.Unicode.GetBytes(row.Display + '\0');
-                var wire = new WireEntry { Name = address + offset,
-                    Status = new() { State = row.State, ProcessId = row.Pid, Controls = row.Controls } };
-                name.CopyTo(buffer, offset); offset += name.Length;
+                var wire = new WireEntry
+                {
+                    Name = address + offset,
+                    Status = new() { State = row.State, ProcessId = row.Pid, Controls = row.Controls }
+                };
+                name.CopyTo(buffer, offset);
+                offset += name.Length;
                 wire.DisplayName = address + offset;
-                display.CopyTo(buffer, offset); offset += display.Length;
+                display.CopyTo(buffer, offset);
+                offset += display.Length;
                 MemoryMarshal.Write(buffer.AsSpan(i * size), in wire);
             }
+
             page.Mutate?.Invoke(buffer, address);
             Marshal.Copy(buffer, 0, address, length);
-            count = page.Entries.Length; error = page.Error; resume = page.Resume;
+            count = page.Entries.Length;
+            error = page.Error;
+            resume = page.Resume;
             OnPage?.Invoke();
             return page.Success;
         }
-        private sealed class Manager(Backend backend) : WindowsServices.IServiceHandle
-        { public void Dispose() { backend.Disposals++; backend.Record("dispose"); } }
+
+        private sealed class Manager(Backend backend) : Native.IServiceHandle
+        {
+            public void Dispose()
+            {
+                backend.Disposals++;
+                backend.Record("dispose");
+            }
+        }
     }
 
     private sealed class Clock(Backend backend) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = new(2026, 11, 21, 13, 14, 15, TimeSpan.FromHours(2));
-        public override DateTimeOffset GetUtcNow() { backend.Record("clock"); return Now; }
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            backend.Record("clock");
+            return Now;
+        }
     }
 }

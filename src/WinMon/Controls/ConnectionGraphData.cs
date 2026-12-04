@@ -71,7 +71,6 @@ internal static class ConnectionGraphData
                 if (total is { } value && double.IsFinite(value))
                     values[key][i] = value;
         }
-
     }
 
     private static double GraphScale(Dictionary<string, double?[]> values)
@@ -79,7 +78,8 @@ internal static class ConnectionGraphData
         var peak = 0d;
         foreach (var series in values.Values)
         foreach (var value in series)
-            if (value > peak) peak = value.Value;
+            if (value > peak)
+                peak = value.Value;
         return Math.Max(1, peak * 1.1);
     }
 
@@ -154,6 +154,7 @@ internal static class ConnectionGraphData
     {
         return reading.ReceiveBytesPerSecond is { } receive && double.IsFinite(receive) && receive >= 0 &&
                reading.SendBytesPerSecond is { } send && double.IsFinite(send) && send >= 0
-            ? receive + send : null;
+            ? receive + send
+            : null;
     }
 }

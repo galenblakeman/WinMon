@@ -11,7 +11,9 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [TestCase(false), TestCase(true), Category("Integration")]
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("Integration")]
     public void DumpDialogUnavailableAndBusyGuardsPreserveControlsAndNeverStartAWrite(bool busy)
     {
         using var ui = new UpdateUi(_directory, true);
@@ -38,7 +40,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(dialog.Writing, Is.EqualTo(busy));
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void DumpDialogClosingIsCancelledOnlyWhileWritingAndIdleCloseUsesTheOriginalButton()
     {
         using var ui = new UpdateUi(_directory, true);
@@ -61,7 +64,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(closed, Is.EqualTo(1));
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void DumpDialogEligibilityFailureRetainsItsOriginalAsyncVoidExceptionBeforeTheWriteTryBlock()
     {
         using var ui = new UpdateUi(_directory, true);
@@ -88,10 +92,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(dialog.Writing, Is.False);
             Assert.That(writes.Set, Is.Empty);
         }
-        finally { ui.Window.Dispatcher.UnhandledException -= observe; }
+        finally
+        {
+            ui.Window.Dispatcher.UnhandledException -= observe;
+        }
     }
 
-    [TestCase("success"), TestCase("fault"), TestCase("cancel"), Category("Integration")]
+    [TestCase("success")]
+    [TestCase("fault")]
+    [TestCase("cancel")]
+    [Category("Integration")]
     public void DumpDialogCompletedWritesDoNotBlockOrGetPrunedByTheWaiter(string outcome)
     {
         using var ui = new UpdateUi(_directory, true);
@@ -108,7 +118,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(writes.Set, Is.EquivalentTo(new[] { completed.Task }), "Each dialog removes its own write.");
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void DumpDialogWriteWaitSuppressesFailuresAndResnapshotsALatePendingWrite()
     {
         using var ui = new UpdateUi(_directory, true);
@@ -148,10 +159,21 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     private sealed class OwnedDumpTasks : IDisposable
     {
         private readonly List<TaskCompletionSource> _owned = [];
+
         internal HashSet<Task> Set { get; } = (HashSet<Task>)typeof(ProcessDumpDialog)
             .GetField("Writes", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
-        internal OwnedDumpTasks() => Assert.That(Set, Is.Empty, "Filtered host must not have a real pending dump.");
-        internal void Add(TaskCompletionSource source) { _owned.Add(source); Set.Add(source.Task); }
+
+        internal OwnedDumpTasks()
+        {
+            Assert.That(Set, Is.Empty, "Filtered host must not have a real pending dump.");
+        }
+
+        internal void Add(TaskCompletionSource source)
+        {
+            _owned.Add(source);
+            Set.Add(source.Task);
+        }
+
         public void Dispose()
         {
             foreach (var source in _owned)
@@ -160,6 +182,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 _ = source.Task.Exception;
                 Set.Remove(source.Task);
             }
+
             Assert.That(Set, Is.Empty);
             Assert.That(ProcessDumpDialog.WhenWritesFinishAsync().IsCompletedSuccessfully, Is.True);
         }
@@ -169,12 +192,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         private static readonly FieldInfo WritingField = typeof(ProcessDumpDialog)
             .GetField("_writing", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
         internal ProcessDumpDialog Window { get; }
         internal Button Create { get; }
         internal Button Close { get; }
         internal CheckBox Full { get; }
         internal TextBlock Status { get; }
         internal bool Writing => (bool)WritingField.GetValue(Window)!;
+
         internal OwnedDumpDialog(Window owner, Func<bool> canDump)
         {
             Window = new ProcessDumpDialog(new ProcessUsage(42, 100, "owned dump target", 0), canDump);
@@ -186,15 +211,28 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Full = layout.Children.OfType<CheckBox>().Single();
             Status = layout.Children.OfType<TextBlock>().Last();
         }
+
         internal void SetWriting(bool writing)
         {
             WritingField.SetValue(Window, writing);
             Create.IsEnabled = Close.IsEnabled = Full.IsEnabled = !writing;
             if (writing) Status.Text = Strings.ProcessDumpWriting;
         }
-        internal (bool Create, bool Close, bool Full, bool? Checked) Controls() =>
-            (Create.IsEnabled, Close.IsEnabled, Full.IsEnabled, Full.IsChecked);
-        internal void ClickCreate() => Create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        public void Dispose() { SetWriting(false); Window.Close(); }
+
+        internal (bool Create, bool Close, bool Full, bool? Checked) Controls()
+        {
+            return (Create.IsEnabled, Close.IsEnabled, Full.IsEnabled, Full.IsChecked);
+        }
+
+        internal void ClickCreate()
+        {
+            Create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        public void Dispose()
+        {
+            SetWriting(false);
+            Window.Close();
+        }
     }
 }

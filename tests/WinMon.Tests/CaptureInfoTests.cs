@@ -9,7 +9,10 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en")]
+[TestFixture]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en")]
 public sealed class CaptureInfoTests
 {
     private static ConnectionCapture Capture(int second, long bytes)
@@ -30,7 +33,8 @@ public sealed class CaptureInfoTests
                 bytes, bytes * 2, endpoint.LocalEndpoint.Port - 10000, 0)).ToArray()
         };
         var sample = new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 90, owners, 0);
-        return new(sample, new(endpoints, NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success), owners, network);
+        return new(sample, new(endpoints, NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success),
+            owners, network);
     }
 
     [Test]
@@ -39,14 +43,17 @@ public sealed class CaptureInfoTests
         var start = Capture(0, 100);
         var end = Capture(300, 400);
         var report = CaptureReportText.ConnectionLeaders(end, history: [start, end], trigger: end.Owners[0]);
-        var rows = report.Split(Environment.NewLine).Where(line => line.Length > 0 && char.IsDigit(line[0]) && line.Contains('\t')).ToArray();
+        var rows = report.Split(Environment.NewLine)
+            .Where(line => line.Length > 0 && char.IsDigit(line[0]) && line.Contains('\t')).ToArray();
         Assert.Multiple(() =>
         {
-            Assert.That(rows, Has.Length.EqualTo(55), "Ten ranked apps plus the out-of-limit trigger, five connections each.");
+            Assert.That(rows, Has.Length.EqualTo(55),
+                "Ten ranked apps plus the out-of-limit trigger, five connections each.");
             Assert.That(rows.GroupBy(line => line.Split('\t')[0]).All(group => group.Count() == 5), Is.True);
             Assert.That(report, Does.Contain(end.Owners[0].ImagePath).And.Not.Contain(end.Owners[1].ImagePath));
             Assert.That(report, Does.Contain("300 B").And.Contain("600 B").And.Contain("≈"));
-            Assert.That(report, Does.Not.Contain(Strings.DetailReceivedSent), "Period totals must not be labeled since start.");
+            Assert.That(report, Does.Not.Contain(Strings.DetailReceivedSent),
+                "Period totals must not be labeled since start.");
             Assert.That(report, Does.Contain(Strings.Format(Strings.CaptureConnectionLimit, 5, 5, 3)));
             Assert.That(rows.All(line => !line.Contains(":10001\t", StringComparison.Ordinal)), Is.True,
                 "The busiest connections win, rather than the first endpoints.");
@@ -96,9 +103,13 @@ public sealed class CaptureInfoTests
         Assert.Multiple(() =>
         {
             Assert.That(view.DisplayedRows, Has.Count.EqualTo(11));
-            Assert.That(view.DisplayedRows.All(row => row.Detail.Contains(row.Process!.ImagePath, StringComparison.Ordinal)), Is.True);
-            Assert.That(view.SelectedDetailsForFixture, Does.Contain(Strings.Format(Strings.CaptureConnectionLimit, 5, 5, 3)));
-            Assert.That(view.DisplayedRows.Single(row => row.Process?.Identity == end.Owners[0].Identity).Pinned, Is.True,
+            Assert.That(
+                view.DisplayedRows.All(row => row.Detail.Contains(row.Process!.ImagePath, StringComparison.Ordinal)),
+                Is.True);
+            Assert.That(view.SelectedDetailsForFixture,
+                Does.Contain(Strings.Format(Strings.CaptureConnectionLimit, 5, 5, 3)));
+            Assert.That(view.DisplayedRows.Single(row => row.Process?.Identity == end.Owners[0].Identity).Pinned,
+                Is.True,
                 "Pins remain identifiable while counting within the capture limit.");
         });
         view.Update(end.Connections, end.Owners, false, end.Network, true);

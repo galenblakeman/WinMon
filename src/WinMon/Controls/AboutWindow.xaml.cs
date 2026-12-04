@@ -119,5 +119,4 @@ internal sealed partial class AboutWindow : Window
 
         e.Handled = true;
     }
-
 }

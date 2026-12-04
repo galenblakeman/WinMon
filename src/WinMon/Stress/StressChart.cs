@@ -6,8 +6,13 @@ using WinMon.Preferences;
 
 namespace WinMon.Stress;
 
-internal readonly record struct StressPoint(double Seconds, double? Cpu, double? Gpu, double? WorkerGpu,
-    double? CpuTemperature, double? GpuTemperature);
+internal readonly record struct StressPoint(
+    double Seconds,
+    double? Cpu,
+    double? Gpu,
+    double? WorkerGpu,
+    double? CpuTemperature,
+    double? GpuTemperature);
 
 internal sealed class StressChart : FrameworkElement
 {
@@ -53,8 +58,8 @@ internal sealed class StressChart : FrameworkElement
 
         if (temperature is { } limits)
         {
-            DrawLimitLabel(dc, plot, limits, CpuLimit, Strings.CPU, alignRight: false, surface);
-            DrawLimitLabel(dc, plot, limits, GpuLimit, Strings.GPU, alignRight: true, surface);
+            DrawLimitLabel(dc, plot, limits, CpuLimit, Strings.CPU, false, surface);
+            DrawLimitLabel(dc, plot, limits, GpuLimit, Strings.GPU, true, surface);
         }
     }
 
@@ -76,7 +81,8 @@ internal sealed class StressChart : FrameworkElement
             var x = plot.Left + plot.Width * step / ticks;
             dc.DrawLine(grid, new Point(x, plot.Top), new Point(x, plot.Bottom));
             if (Points.Count == 0) continue;
-            var label = Text(TimeSpan.FromSeconds(horizon * step / ticks).ToString(@"mm\:ss", CultureInfo.InvariantCulture));
+            var label = Text(TimeSpan.FromSeconds(horizon * step / ticks)
+                .ToString(@"mm\:ss", CultureInfo.InvariantCulture));
             dc.DrawText(label, new Point(Math.Clamp(x - label.Width / 2, 0, Math.Max(0, ActualWidth - label.Width)),
                 plot.Bottom + 5));
         }
@@ -104,6 +110,7 @@ internal sealed class StressChart : FrameworkElement
                 Plot(dc, plot, horizon, new Pen(gpuBrush, 1.25) { DashStyle = DashStyles.Dot },
                     static point => point.GpuTemperature, thermal.Minimum, thermal.Maximum, 2.5);
         }
+
         dc.Pop();
     }
 
@@ -118,6 +125,7 @@ internal sealed class StressChart : FrameworkElement
             cpu |= Include(point.CpuTemperature);
             gpu |= Include(point.GpuTemperature);
         }
+
         if (!cpu && !gpu) return null;
         Include(CpuLimit);
         Include(GpuLimit);
@@ -210,9 +218,11 @@ internal sealed class StressChart : FrameworkElement
                     figure.BeginFigure(at, false, false);
                     isolated = at;
                 }
+
                 hasPrevious = true;
                 lastTime = sample.Seconds;
             }
+
             DrawIsolated();
 
             void DrawIsolated()
@@ -226,13 +236,21 @@ internal sealed class StressChart : FrameworkElement
         dc.DrawGeometry(null, pen, geometry);
     }
 
-    private static double PlotY(Rect plot, double value, double minimum, double maximum) =>
-        plot.Bottom - (Math.Clamp(value, minimum, maximum) - minimum) * plot.Height / (maximum - minimum);
+    private static double PlotY(Rect plot, double value, double minimum, double maximum)
+    {
+        return plot.Bottom - (Math.Clamp(value, minimum, maximum) - minimum) * plot.Height / (maximum - minimum);
+    }
 
-    private FormattedText AxisTemperature(int value) => Text(GaugeReadoutText.Temperature(value, TemperatureUnit));
+    private FormattedText AxisTemperature(int value)
+    {
+        return Text(GaugeReadoutText.Temperature(value, TemperatureUnit));
+    }
 
-    private FormattedText Text(string value) => new(value, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-        new Typeface("Segoe UI"), 11, (Brush)FindResource("Muted"), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+    private FormattedText Text(string value)
+    {
+        return new FormattedText(value, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface("Segoe UI"), 11, (Brush)FindResource("Muted"), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+    }
 
     private readonly record struct TemperatureRange(int Minimum, int Maximum, bool HasCpu, bool HasGpu);
 }

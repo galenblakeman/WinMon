@@ -11,24 +11,29 @@ public sealed class HardwareInventoryTests
 
     private static HardwareInventorySnapshot Snapshot(
         HardwareSection<HardwareCpu>? cpu = null, HardwareSection<HardwareMemory>? memory = null,
-        HardwareSection<HardwareDisks>? disks = null, HardwareSection<HardwareNetwork>? network = null) => new(1,
-        DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, "ok", true, false,
-        cpu ?? new("ok", false, [], new HardwareCpu([], null, null, [])),
-        new("ok", false, [], new HardwareMotherboards([])),
-        memory ?? new("ok", false, [], new HardwareMemory(null, null, null, null, [])),
-        new("ok", false, [], new HardwareGraphics([])),
-        disks ?? new("ok", false, [], new HardwareDisks([])),
-        new("ok", false, [], new HardwareVolumes([])),
-        network ?? new("ok", false, [], new HardwareNetwork([])));
+        HardwareSection<HardwareDisks>? disks = null, HardwareSection<HardwareNetwork>? network = null)
+    {
+        return new HardwareInventorySnapshot(1,
+            DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, "ok", true, false,
+            cpu ?? new("ok", false, [], new HardwareCpu([], null, null, [])),
+            new("ok", false, [], new HardwareMotherboards([])),
+            memory ?? new("ok", false, [], new HardwareMemory(null, null, null, null, [])),
+            new("ok", false, [], new HardwareGraphics([])),
+            disks ?? new("ok", false, [], new HardwareDisks([])),
+            new("ok", false, [], new HardwareVolumes([])),
+            network ?? new("ok", false, [], new HardwareNetwork([])));
+    }
 
     [Test]
     public void FormatCpuShowsSingleSocketSpecificationsWithoutDuplicateModel()
     {
         var cpu = new HardwareCpu(["Native model"], 8, 16,
-            [new("Example CPU", "Example", "Socket A", null, 9, 8, 16, 4500, 8 * 1024 * 1024,
-                32 * 1024 * 1024, true, false)]);
+        [
+            new("Example CPU", "Example", "Socket A", null, 9, 8, 16, 4500, 8 * 1024 * 1024,
+                32 * 1024 * 1024, true, false)
+        ]);
 
-        var section = WindowsHardwareInfo.Format(Snapshot(cpu: new("ok", false, [], cpu))).Single(x => x.Name == "CPU");
+        var section = WindowsHardwareInfo.Format(Snapshot(new("ok", false, [], cpu))).Single(x => x.Name == "CPU");
 
         Assert.That(section.Details, Does.Contain("4.5 GHz (4500 MHz)").And.Contain("8 MiB").And.Contain("32 MiB")
             .And.Contain("Architecture: x64").And.Contain("Virtualization extensions: Yes"));
@@ -66,7 +71,8 @@ public sealed class HardwareInventoryTests
         var adapters = new HardwareNetwork([new("Ethernet", "Example", 1, 1, null, 2, false, 1_000_000_000)]);
         var present = WindowsHardwareInfo.Format(Snapshot(network: new("ok", false, [], adapters)))
             .Single(x => x.Name == "Network adapters");
-        var unavailable = WindowsHardwareInfo.Format(Snapshot(network: new("unavailable", false, ["providerUnavailable"], null)))
+        var unavailable = WindowsHardwareInfo
+            .Format(Snapshot(network: new("unavailable", false, ["providerUnavailable"], null)))
             .Single(x => x.Name == "Network adapters");
 
         Assert.That(present.Details, Does.Contain("Ethernet · Up"));

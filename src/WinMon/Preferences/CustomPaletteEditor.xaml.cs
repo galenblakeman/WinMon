@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Drawing;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -18,8 +19,11 @@ public sealed partial class CustomPaletteEditor : UserControl
     public CustomPaletteEditor()
     {
         InitializeComponent();
-        string[] labels = [Strings.CPU, Strings.Memory, Strings.Format(Strings.PaletteDiskNumber, 1),
-            Strings.Network, Strings.GPU, Strings.Format(Strings.PaletteDiskNumber, 2), Strings.DetailTemperature];
+        string[] labels =
+        [
+            Strings.CPU, Strings.Memory, Strings.Format(Strings.PaletteDiskNumber, 1),
+            Strings.Network, Strings.GPU, Strings.Format(Strings.PaletteDiskNumber, 2), Strings.DetailTemperature
+        ];
         _rows = labels.Select(label => new ColorRow(label, OnColorChanged)).ToArray();
         _displayRows = ChartPalettes.InDisplayOrder(_rows);
         SetPalette(ChartPalettes.Copy("Classic", false));
@@ -42,13 +46,17 @@ public sealed partial class CustomPaletteEditor : UserControl
         for (var index = 0; index < _rows.Length; index++) _rows[index].Load(colors[index]);
     }
 
-    private void OnColorChanged() => PaletteChanged?.Invoke(this, EventArgs.Empty);
+    private void OnColorChanged()
+    {
+        PaletteChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     internal int ValidateColors()
     {
         var firstInvalid = -1;
         for (var index = 0; index < _displayRows.Length; index++)
-            if (!_displayRows[index].Commit() && firstInvalid == -1) firstInvalid = index;
+            if (!_displayRows[index].Commit() && firstInvalid == -1)
+                firstInvalid = index;
         return firstInvalid;
     }
 
@@ -87,7 +95,8 @@ public sealed partial class CustomPaletteEditor : UserControl
 
         var temperature = ChartPalettes.TemperatureOverlayColor(ChartPalettes.Custom, light, finish, palette);
         _rows[^1].Effective = highContrast || temperature == palette.Temperature
-            ? "" : Strings.Format(Strings.PaletteEffectiveColor, temperature);
+            ? ""
+            : Strings.Format(Strings.PaletteEffectiveColor, temperature);
     }
 
     private void Copy_Click(object sender, RoutedEventArgs e)
@@ -100,7 +109,8 @@ public sealed partial class CustomPaletteEditor : UserControl
     private ContextMenu CreateCopyMenu()
     {
         var menu = new ContextMenu { PlacementTarget = CopyButton, Placement = PlacementMode.Bottom };
-        foreach (var name in ChartPalettes.Names.OrderBy(ChartPalettes.DisplayName, StringComparer.CurrentCultureIgnoreCase))
+        foreach (var name in ChartPalettes.Names.OrderBy(ChartPalettes.DisplayName,
+                     StringComparer.CurrentCultureIgnoreCase))
             AddCopyChoice(ChartPalettes.DisplayName(name), ChartPalettes.Copy(name, LightAppearance));
 
         if (CopySources.Count > 0) menu.Items.Add(new Separator());
@@ -132,6 +142,7 @@ public sealed partial class CustomPaletteEditor : UserControl
             _rows[index].Text = previous.Text[index];
             _rows[index].Commit();
         }
+
         OnColorChanged();
         _beforeCopy = null;
         UndoButton.Visibility = Visibility.Collapsed;
@@ -150,7 +161,7 @@ public sealed partial class CustomPaletteEditor : UserControl
         using var picker = new Forms.ColorDialog
         {
             FullOpen = true,
-            Color = System.Drawing.ColorTranslator.FromHtml(row.Value)
+            Color = ColorTranslator.FromHtml(row.Value)
         };
         var owner = new PickerOwner(new WindowInteropHelper(window).Handle);
         var result = ShowColorPicker is { } show ? show(picker, owner) : picker.ShowDialog(owner);

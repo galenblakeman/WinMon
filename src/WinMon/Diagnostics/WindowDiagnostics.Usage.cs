@@ -1,7 +1,9 @@
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using MonCore.Monitoring;
+using WinMon.Preferences;
 
 // ReSharper disable StringLiteralTypo
 
@@ -94,9 +96,10 @@ internal sealed partial class WindowDiagnostics
         {
             var folder = Path.Combine(output, oversized ? "oversized-archive" : "invalid-archive");
             Directory.CreateDirectory(folder);
-            var store = new Preferences.PreferenceStore(Path.Combine(folder, "settings.json"));
-            var original = oversized ? new byte[UsageArchive.MaximumFileBytes + 1] :
-                System.Text.Encoding.UTF8.GetBytes("{\"SchemaVersion\":2,\"TimeZoneId\":\"UTC\",\"Days\":[]}");
+            var store = new PreferenceStore(Path.Combine(folder, "settings.json"));
+            var original = oversized
+                ? new byte[UsageArchive.MaximumFileBytes + 1]
+                : Encoding.UTF8.GetBytes("{\"SchemaVersion\":2,\"TimeZoneId\":\"UTC\",\"Days\":[]}");
             await File.WriteAllBytesAsync(store.UsageArchivePath, original, cancellationToken);
             var fixture = new MainWindow(false, preferenceStore: store);
             try
@@ -111,9 +114,13 @@ internal sealed partial class WindowDiagnostics
                 if (fixture.Session.Latest is null)
                     throw new InvalidOperationException("Rejected Usage archives must not prevent recording.");
             }
-            finally { fixture.CloseForFixture(); }
+            finally
+            {
+                fixture.CloseForFixture();
+            }
         }
-        var saveStore = new Preferences.PreferenceStore(Path.Combine(output, "rejected-write", "settings.json"));
+
+        var saveStore = new PreferenceStore(Path.Combine(output, "rejected-write", "settings.json"));
         await UsageArchive.SaveAsync(saveStore.UsageArchivePath, new UsageArchive().Export(), cancellationToken);
         var saved = await File.ReadAllBytesAsync(saveStore.UsageArchivePath, cancellationToken);
         var saveFixture = new MainWindow(false, preferenceStore: saveStore);
@@ -121,14 +128,19 @@ internal sealed partial class WindowDiagnostics
         {
             await saveFixture.LoadUsageArchiveForFixtureAsync();
             saveFixture.DailyUsageArchive!.Add(new MonitorSample(DateTimeOffset.Now, 10,
-                [new ProcessUsage(100, 100, "invalid-gpu", 10) { GpuPercent = double.PositiveInfinity }], 0)
+                    [new ProcessUsage(100, 100, "invalid-gpu", 10) { GpuPercent = double.PositiveInfinity }], 0)
                 { IntervalSeconds = 1, IntervalCpuTicks = TimeSpan.TicksPerSecond });
             await saveFixture.SaveUsageArchiveForFixtureAsync();
             if (!(await File.ReadAllBytesAsync(saveStore.UsageArchivePath, cancellationToken)).SequenceEqual(saved))
                 throw new InvalidOperationException("Rejected archive writes must preserve the saved file.");
         }
-        finally { saveFixture.CloseForFixture(); }
+        finally
+        {
+            saveFixture.CloseForFixture();
+        }
+
         await File.WriteAllTextAsync(Path.Combine(output, "archive-recovery-passed.txt"),
-            "Invalid and oversized archives allowed recording; rejected loads and writes preserved existing files.", cancellationToken);
+            "Invalid and oversized archives allowed recording; rejected loads and writes preserved existing files.",
+            cancellationToken);
     }
 }

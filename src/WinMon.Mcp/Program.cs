@@ -13,7 +13,8 @@ if (args.Length > 0)
         if (!Console.IsOutputRedirected) Console.OutputEncoding = new UTF8Encoding(false);
         if (args[0] == "--installer-registration")
         {
-            Environment.ExitCode = await McpCommandLine.RunAsync(args, RunInstallerRegistration, Console.Out, Console.Error);
+            Environment.ExitCode =
+                await McpCommandLine.RunAsync(args, RunInstallerRegistration, Console.Out, Console.Error);
         }
         else
         {
@@ -31,14 +32,18 @@ if (args.Length > 0)
             Console.CancelKeyPress += handler;
             try
             {
-                Environment.ExitCode = await McpCommandLine.RunAsync(args, RunInstallerRegistration, Console.Out, Console.Error,
+                Environment.ExitCode = await McpCommandLine.RunAsync(args, RunInstallerRegistration, Console.Out,
+                    Console.Error,
                     cancellationToken: cancellation.Token);
             }
             finally
             {
                 Console.CancelKeyPress -= handler;
                 // A console signal may have already captured the handler.
-                lock (handlerLock) commandFinished = true;
+                lock (handlerLock)
+                {
+                    commandFinished = true;
+                }
             }
         }
     }
@@ -46,6 +51,7 @@ if (args.Length > 0)
     {
         if (!Console.IsOutputRedirected) Console.OutputEncoding = encoding;
     }
+
     return;
 }
 

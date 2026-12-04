@@ -1,19 +1,25 @@
+using System.Collections;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
+using MonCore.Monitoring;
 using NUnit.Framework;
-using WinMon.Controls;
 using WinMon.Monitoring;
 using WinMon.Resources;
-using System.Windows.Threading;
-using System.Windows.Media;
-using MonCore.Monitoring;
 using ShapePath = System.Windows.Shapes.Path;
+using WinMon.Controls;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[NUnit.Framework.Category("Integration")]
 public sealed class CaptureMenuCharacterizationTests
 {
     private readonly Dictionary<object, object?> _resources = [];
@@ -25,10 +31,14 @@ public sealed class CaptureMenuCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (System.Collections.DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText"))
             app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button)))
@@ -40,7 +50,10 @@ public sealed class CaptureMenuCharacterizationTests
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         _temporaryFolder = Path.Combine(Path.GetTempPath(), "WinMon.CaptureMenu." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_temporaryFolder);
-        _window.Preferences = _window.Preferences with { AutoCapture = _window.Preferences.AutoCapture with { Folder = _temporaryFolder } };
+        _window.Preferences = _window.Preferences with
+        {
+            AutoCapture = _window.Preferences.AutoCapture with { Folder = _temporaryFolder }
+        };
     }
 
     [TearDown]
@@ -48,10 +61,12 @@ public sealed class CaptureMenuCharacterizationTests
     {
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         var resources = Application.Current.Resources;
         foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
             resources.Remove(key);
@@ -60,7 +75,7 @@ public sealed class CaptureMenuCharacterizationTests
         SynchronizationContext.SetSynchronizationContext(_previousContext);
         if (_temporaryFolder is not null)
         {
-            Directory.Delete(_temporaryFolder, recursive: true);
+            Directory.Delete(_temporaryFolder, true);
             _temporaryFolder = null;
         }
     }
@@ -72,33 +87,56 @@ public sealed class CaptureMenuCharacterizationTests
         var expected = Strings.Format(Strings.AutoCaptureOpenFolderCount, expectedCount);
         if (!Equals(open.Header, expected))
         {
-            var descriptor = System.ComponentModel.DependencyPropertyDescriptor.FromProperty(
-                HeaderedItemsControl.HeaderProperty, typeof(MenuItem))
-                ?? throw new AssertionException("Menu header property descriptor must exist");
+            var descriptor = DependencyPropertyDescriptor.FromProperty(
+                                 HeaderedItemsControl.HeaderProperty, typeof(MenuItem))
+                             ?? throw new AssertionException("Menu header property descriptor must exist");
             var frame = new DispatcherFrame();
             var timedOut = false;
-            EventHandler changed = (_, _) => { if (Equals(open.Header, expected)) frame.Continue = false; };
+            EventHandler changed = (_, _) =>
+            {
+                if (Equals(open.Header, expected)) frame.Continue = false;
+            };
             var deadline = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromSeconds(10) };
-            deadline.Tick += (_, _) => { timedOut = true; frame.Continue = false; };
+            deadline.Tick += (_, _) =>
+            {
+                timedOut = true;
+                frame.Continue = false;
+            };
             descriptor.AddValueChanged(open, changed);
             deadline.Start();
-            try { if (!Equals(open.Header, expected)) Dispatcher.PushFrame(frame); }
-            finally { deadline.Stop(); descriptor.RemoveValueChanged(open, changed); }
+            try
+            {
+                if (!Equals(open.Header, expected)) Dispatcher.PushFrame(frame);
+            }
+            finally
+            {
+                deadline.Stop();
+                descriptor.RemoveValueChanged(open, changed);
+            }
+
             Assert.That(timedOut, Is.False, "Owned report count did not complete on its dispatcher");
         }
+
         Assert.That(open.Header, Is.EqualTo(expected));
         return menu;
     }
 
-    private static MonitorSample Sample(int second) => new(DateTimeOffset.UnixEpoch.AddSeconds(second), 20, [], 0)
+    private static MonitorSample Sample(int second)
     {
-        MonotonicTimestamp = (1000L + second) * System.Diagnostics.Stopwatch.Frequency,
-        IntervalSeconds = 1
-    };
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 20, [], 0)
+        {
+            MonotonicTimestamp = (1000L + second) * Stopwatch.Frequency,
+            IntervalSeconds = 1
+        };
+    }
 
-    private static MainWindow.CaptureMarker Marker(int fired, int peak, string rule, CaptureMetric metric = CaptureMetric.Cpu) =>
-        new(new CaptureFired(new CaptureRuleSetting(metric, true, 90, 1), Sample(fired), Sample(peak), 97, [97]),
+    private static MainWindow.CaptureMarker Marker(int fired, int peak, string rule,
+        CaptureMetric metric = CaptureMetric.Cpu)
+    {
+        return new MainWindow.CaptureMarker(
+            new CaptureFired(new CaptureRuleSetting(metric, true, 90, 1), Sample(fired), Sample(peak), 97, [97]),
             new Guid(fired, 0, 0, new byte[8]), rule);
+    }
 
     private void ClickRetainedMarker(MenuItem item, string expectedRule)
     {
@@ -116,22 +154,33 @@ public sealed class CaptureMenuCharacterizationTests
             }
         };
         _window.Dispatcher.Hooks.OperationCompleted += guard;
-        try { item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item)); }
-        finally { _window.Dispatcher.Hooks.OperationCompleted -= guard; }
+        try
+        {
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item));
+        }
+        finally
+        {
+            _window.Dispatcher.Hooks.OperationCompleted -= guard;
+        }
+
         Assert.That(unexpected, Is.Empty, "Retained peaks must not open a fallback dialog");
     }
 
     [Test]
     public void EmptyMenuKeepsWatcherRulesOrderAndUsesLatestOrDefaultResourceLabels(
-        [Values("Off", "Empty", "Cpu", "Mixed")] string mode, [Values(false, true)] bool history)
+        [Values("Off", "Empty", "Cpu", "Mixed")]
+        string mode, [Values(false, true)] bool history)
     {
         if (history) _window.Session.Record(Sample(30) with { Resources = new ResourceSample { DiskName = "R:" } });
         CaptureRuleSetting[] rules = mode switch
         {
             "Empty" => [],
             "Cpu" => [new(CaptureMetric.Cpu, true, 90, 1)],
-            _ => [new(CaptureMetric.Gpu, true, 90, 1), new(CaptureMetric.Cpu, true, 90, 1),
-                new(CaptureMetric.Memory, false, 90, 1), new(CaptureMetric.PrimaryDisk, true, 90, 1)]
+            _ =>
+            [
+                new(CaptureMetric.Gpu, true, 90, 1), new(CaptureMetric.Cpu, true, 90, 1),
+                new(CaptureMetric.Memory, false, 90, 1), new(CaptureMetric.PrimaryDisk, true, 90, 1)
+            ]
         };
         _window.Preferences = _window.Preferences with
         {
@@ -143,7 +192,8 @@ public sealed class CaptureMenuCharacterizationTests
             "Off" => Strings.AutoCaptureOff,
             "Empty" => "",
             "Cpu" => Strings.CPU,
-            _ => string.Join(", ", Strings.GPU, Strings.CPU, history ? Strings.Format(Strings.DiskLabel, "R:") : Strings.Disk)
+            _ => string.Join(", ", Strings.GPU, Strings.CPU,
+                history ? Strings.Format(Strings.DiskLabel, "R:") : Strings.Disk)
         };
 
         var menu = ReadMenu();
@@ -189,7 +239,8 @@ public sealed class CaptureMenuCharacterizationTests
             var item = (MenuItem)menu.Items[index + 1];
             var header = (StackPanel)item.Header;
             var detail = Strings.Format(Strings.AutoCaptureMenuDetail, marker.FiredKey.Timestamp,
-                Strings.Format(Strings.PercentOneDecimal, 97), UsageText.Duration(TimeSpan.FromSeconds(45 - (count - index) * 10)));
+                Strings.Format(Strings.PercentOneDecimal, 97),
+                UsageText.Duration(TimeSpan.FromSeconds(45 - (count - index) * 10)));
             var icon = (ShapePath)item.Icon;
             Assert.Multiple(() =>
             {
@@ -203,9 +254,13 @@ public sealed class CaptureMenuCharacterizationTests
                 Assert.That(icon.Height, Is.EqualTo(8));
                 Assert.That(icon.Stretch, Is.EqualTo(Stretch.Fill));
                 Assert.That(icon.Data.GetArea(), Is.EqualTo(40).Within(0.000001));
-                Assert.That(icon.Fill, Is.SameAs(_window.FindResource(marker.Fired.Rule.Metric == CaptureMetric.Memory ? "MemoryAccent" : "CpuAccent")));
+                Assert.That(icon.Fill,
+                    Is.SameAs(_window.FindResource(marker.Fired.Rule.Metric == CaptureMetric.Memory
+                        ? "MemoryAccent"
+                        : "CpuAccent")));
             });
         }
+
         Assert.That(menu.Items[count + 1], Is.TypeOf<Separator>());
     }
 
@@ -216,7 +271,7 @@ public sealed class CaptureMenuCharacterizationTests
     {
         for (var index = 0; index < count; index++)
             File.WriteAllText(Path.Combine(_temporaryFolder!,
-                CaptureReports.FileName(DateTimeOffset.UnixEpoch.AddSeconds(index), CaptureMetric.Cpu)),
+                    CaptureReports.FileName(DateTimeOffset.UnixEpoch.AddSeconds(index), CaptureMetric.Cpu)),
                 CaptureReports.FirstLine(Guid.Empty) + "\nowned body");
         var before = Directory.GetFiles(_temporaryFolder!).ToDictionary(path => path, File.ReadAllText);
 
@@ -233,12 +288,20 @@ public sealed class CaptureMenuCharacterizationTests
     public void ReportCountIgnoresUnrelatedInvalidAndNestedFiles()
     {
         var body = CaptureReports.FirstLine(Guid.Empty) + "\nowned";
-        File.WriteAllText(Path.Combine(_temporaryFolder!, CaptureReports.FileName(DateTimeOffset.UnixEpoch, CaptureMetric.Cpu)), body);
-        File.WriteAllText(Path.Combine(_temporaryFolder!, CaptureReports.FileName(DateTimeOffset.UnixEpoch.AddSeconds(1), CaptureMetric.Memory)), body);
-        File.WriteAllText(Path.Combine(_temporaryFolder!, CaptureReports.FileName(DateTimeOffset.UnixEpoch.AddSeconds(2), CaptureMetric.Cpu)), "unrelated first line");
+        File.WriteAllText(
+            Path.Combine(_temporaryFolder!, CaptureReports.FileName(DateTimeOffset.UnixEpoch, CaptureMetric.Cpu)),
+            body);
+        File.WriteAllText(
+            Path.Combine(_temporaryFolder!,
+                CaptureReports.FileName(DateTimeOffset.UnixEpoch.AddSeconds(1), CaptureMetric.Memory)), body);
+        File.WriteAllText(
+            Path.Combine(_temporaryFolder!,
+                CaptureReports.FileName(DateTimeOffset.UnixEpoch.AddSeconds(2), CaptureMetric.Cpu)),
+            "unrelated first line");
         File.WriteAllText(Path.Combine(_temporaryFolder!, "unrelated.txt"), body);
         var child = Directory.CreateDirectory(Path.Combine(_temporaryFolder!, "nested"));
-        File.WriteAllText(Path.Combine(child.FullName, CaptureReports.FileName(DateTimeOffset.UnixEpoch, CaptureMetric.Cpu)), body);
+        File.WriteAllText(
+            Path.Combine(child.FullName, CaptureReports.FileName(DateTimeOffset.UnixEpoch, CaptureMetric.Cpu)), body);
 
         ReadMenu(2);
 
@@ -249,7 +312,10 @@ public sealed class CaptureMenuCharacterizationTests
     public void CountingMissingFolderDoesNotCreateIt()
     {
         var missing = Path.Combine(_temporaryFolder!, "not-created");
-        _window.Preferences = _window.Preferences with { AutoCapture = _window.Preferences.AutoCapture with { Folder = missing } };
+        _window.Preferences = _window.Preferences with
+        {
+            AutoCapture = _window.Preferences.AutoCapture with { Folder = missing }
+        };
 
         ReadMenu();
 
@@ -264,14 +330,17 @@ public sealed class CaptureMenuCharacterizationTests
         _window.Preferences = _window.Preferences with { ChartRangeSeconds = 120 };
         var samples = new[] { Sample(10), Sample(20), Sample(30), Sample(45) };
         foreach (var sample in samples) _window.Session.Record(sample);
-        foreach (var second in new[] { 10, 20, 30 }) _window.AddCaptureMarkerForFixture(Marker(second + 1, second, "rule " + second));
+        foreach (var second in new[] { 10, 20, 30 })
+            _window.AddCaptureMarkerForFixture(Marker(second + 1, second, "rule " + second));
         var menu = ReadMenu();
 
         ClickRetainedMarker((MenuItem)menu.Items[index + 1], "rule " + expectedSecond);
 
         Assert.Multiple(() =>
         {
-            Assert.That(_window.SelectedSample, Is.SameAs(samples.Single(sample => sample.Timestamp == DateTimeOffset.UnixEpoch.AddSeconds(expectedSecond))));
+            Assert.That(_window.SelectedSample,
+                Is.SameAs(samples.Single(sample =>
+                    sample.Timestamp == DateTimeOffset.UnixEpoch.AddSeconds(expectedSecond))));
             Assert.That(_window.Preferences.ChartRangeSeconds, Is.EqualTo(120));
             Assert.That(_window.OwnedWindows.Count, Is.Zero);
         });
@@ -291,7 +360,8 @@ public sealed class CaptureMenuCharacterizationTests
         _window.Preferences = _window.Preferences with { ChartRangeSeconds = 120, RetentionSeconds = 3600 };
         _window.AddCaptureMarkerForFixture(Marker(11, 10, "range rule"));
         var menu = ReadMenu();
-        Assert.That(_window.Session.History.Samples, Does.Contain(peak), "The callback must stay on the retained-peak path");
+        Assert.That(_window.Session.History.Samples, Does.Contain(peak),
+            "The callback must stay on the retained-peak path");
 
         ClickRetainedMarker((MenuItem)menu.Items[1], "range rule");
 

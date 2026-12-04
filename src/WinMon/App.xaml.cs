@@ -131,14 +131,17 @@ public partial class App
         return false;
     }
 
-    private static PerformanceTestKind? InitialPerformanceTest(StartupMode mode) => mode switch
+    private static PerformanceTestKind? InitialPerformanceTest(StartupMode mode)
     {
-        StartupMode.Stress => PerformanceTestKind.Stress,
-        StartupMode.MemorySpeed => PerformanceTestKind.Memory,
-        StartupMode.DiskSpeed => PerformanceTestKind.Disk,
-        StartupMode.NetworkSpeed => PerformanceTestKind.Network,
-        _ => null
-    };
+        return mode switch
+        {
+            StartupMode.Stress => PerformanceTestKind.Stress,
+            StartupMode.MemorySpeed => PerformanceTestKind.Memory,
+            StartupMode.DiskSpeed => PerformanceTestKind.Disk,
+            StartupMode.NetworkSpeed => PerformanceTestKind.Network,
+            _ => null
+        };
+    }
 
     private async Task StartStandaloneToolAsync(StartupEventArgs e, StartupMode mode, MonitorPreferences preferences,
         string mutex, string activation)
@@ -166,13 +169,18 @@ public partial class App
         };
         window.Show();
 
-        IDisposable Listen(PerformanceTestKind? kind) => InstanceActivation.Listen(
-            () => window.Dispatcher.BeginInvoke(() => window.Restore(kind)),
-            PerformanceTestsWindow.ActivationEvent(kind));
+        IDisposable Listen(PerformanceTestKind? kind)
+        {
+            return InstanceActivation.Listen(
+                () => window.Dispatcher.BeginInvoke(() => window.Restore(kind)),
+                PerformanceTestsWindow.ActivationEvent(kind));
+        }
     }
 
-    internal static PerformanceTestsWindow CreateToolWindow(StartupMode mode, MonitorPreferences preferences) =>
-        new(preferences, InitialPerformanceTest(mode) ?? PerformanceTestKind.Stress);
+    internal static PerformanceTestsWindow CreateToolWindow(StartupMode mode, MonitorPreferences preferences)
+    {
+        return new PerformanceTestsWindow(preferences, InitialPerformanceTest(mode) ?? PerformanceTestKind.Stress);
+    }
 
     private async Task StartMonitorAsync(StartupEventArgs e, StartupMode mode, MonitorPreferences preferences,
         PreferenceStore preferenceStore)
@@ -221,14 +229,20 @@ public partial class App
         }
 
         if (!InstanceActivation.SignalRunningInstance())
-            MessageDialog.ShowNotice(null, Strings.WinMonIsAlreadyRunningRestoreItFromTheNotificationArea, Strings.WinMon);
+            MessageDialog.ShowNotice(null, Strings.WinMonIsAlreadyRunningRestoreItFromTheNotificationArea,
+                Strings.WinMon);
         Shutdown();
     }
 
-    internal static int BusyMonitorExitCode(StartupMode mode) => IsInstaller(mode) ? 1618 : 0;
+    internal static int BusyMonitorExitCode(StartupMode mode)
+    {
+        return IsInstaller(mode) ? 1618 : 0;
+    }
 
-    private static bool IsInstaller(StartupMode mode) =>
-        mode is StartupMode.InstallNetwork or StartupMode.InstallSensors;
+    private static bool IsInstaller(StartupMode mode)
+    {
+        return mode is StartupMode.InstallNetwork or StartupMode.InstallSensors;
+    }
 
     private async Task StartNetworkInstallerAsync(PreferenceStore preferenceStore)
     {
@@ -422,7 +436,8 @@ public partial class App
         var exit = 0;
         // The Settings gallery may spend a second per render retrying native-caption activation before its
         // content fallback. Its growing desktop gallery needs more than the ordinary service smoke budget.
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(mode == "--capture-smoke-output" ? 90 : 60));
+        using var timeout =
+            new CancellationTokenSource(TimeSpan.FromSeconds(mode == "--capture-smoke-output" ? 90 : 60));
         try
         {
             Directory.CreateDirectory(output);

@@ -16,7 +16,8 @@ public sealed class SensorCollectorManagerTests
     public async Task MissedCpuRefresh_PerformsAtMostTwoRetriesBeforePublishing(int? successfulAttempt)
     {
         var missed = new SensorReading("cpu/0", "CPU", "package", "CPU Package", null, "test", 0, "not-refreshed");
-        var retried = successfulAttempt.HasValue ? missed with { Celsius = 54, LastReadAt = Stopwatch.GetTimestamp(), AvailabilityReason = null }
+        var retried = successfulAttempt.HasValue
+            ? missed with { Celsius = 54, LastReadAt = Stopwatch.GetTimestamp(), AvailabilityReason = null }
             : missed;
         var attemptCount = successfulAttempt ?? 3;
         var provider = new FakeProvider
@@ -37,7 +38,9 @@ public sealed class SensorCollectorManagerTests
         {
             Assert.That(provider.Reads, Is.EqualTo(attemptCount));
             Assert.That(snapshot.Sequence, Is.EqualTo(1));
-            Assert.That(snapshot.Quality, Is.EqualTo(successfulAttempt.HasValue ? SensorCollectorQuality.Complete : SensorCollectorQuality.Partial));
+            Assert.That(snapshot.Quality,
+                Is.EqualTo(
+                    successfulAttempt.HasValue ? SensorCollectorQuality.Complete : SensorCollectorQuality.Partial));
             Assert.That(snapshot.CpuTemperature, Is.SameAs(retried));
             Assert.That(snapshot.CpuPackagePower, Is.EqualTo(provider.PackagePower));
             Assert.That(snapshot.FailureReason, Is.EqualTo(retried.AvailabilityReason));
@@ -52,7 +55,9 @@ public sealed class SensorCollectorManagerTests
         var newestPower = new CpuPackagePowerReading(42.5, now);
         var provider = new FakeProvider
         {
-            ScriptedReadings = new([missed, missed, missed with { Celsius = 54, LastReadAt = now, AvailabilityReason = null }]),
+            ScriptedReadings = new([
+                missed, missed, missed with { Celsius = 54, LastReadAt = now, AvailabilityReason = null }
+            ]),
             ScriptedPower = new([new(40, now - 1), newestPower, null])
         };
         var clock = new SensorOperationClock();
@@ -124,7 +129,10 @@ public sealed class SensorCollectorManagerTests
             await manager.SetSuspendedAsync(false, timeout.Token);
             Assert.That(manager.Snapshot(User).CpuTemperature, Is.Null);
         }
-        finally { release.TrySetResult(); }
+        finally
+        {
+            release.TrySetResult();
+        }
 
         await healthyBoard.Task.WaitAsync(timeout.Token);
         while (manager.Snapshot(User).Sequence < 2) await Task.Delay(10, timeout.Token);
@@ -173,7 +181,8 @@ public sealed class SensorCollectorManagerTests
         var blocked = new FakeProvider { BlockRead = true };
         var replacement = new FakeProvider();
         var providers = new Queue<FakeProvider>([blocked, replacement]);
-        await using var manager = Manager(providers.Dequeue, TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(30),
+        await using var manager = Manager(providers.Dequeue, TimeSpan.FromMilliseconds(10),
+            TimeSpan.FromMilliseconds(30),
             TimeSpan.Zero);
         await using var first = await manager.SubscribeAsync(User, CancellationToken.None);
         await blocked.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
@@ -196,7 +205,8 @@ public sealed class SensorCollectorManagerTests
         var blocked = new FakeProvider { BlockRead = true };
         var replacement = new FakeProvider();
         var providers = new Queue<FakeProvider>([blocked, replacement]);
-        await using var manager = Manager(providers.Dequeue, TimeSpan.FromMilliseconds(10), TimeSpan.FromSeconds(2), TimeSpan.Zero);
+        await using var manager = Manager(providers.Dequeue, TimeSpan.FromMilliseconds(10), TimeSpan.FromSeconds(2),
+            TimeSpan.Zero);
         await using var lease = await manager.SubscribeAsync(User, CancellationToken.None);
         await blocked.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
         await manager.SetSuspendedAsync(true, CancellationToken.None);
@@ -227,7 +237,8 @@ public sealed class SensorCollectorManagerTests
         var blocked = new SynchronousBlockingProvider(release);
         var replacement = new FakeProvider();
         var providers = new Queue<ISensorProvider>([blocked, replacement]);
-        await using var manager = Manager(providers.Dequeue, TimeSpan.Zero, TimeSpan.FromMilliseconds(30), TimeSpan.Zero);
+        await using var manager =
+            Manager(providers.Dequeue, TimeSpan.Zero, TimeSpan.FromMilliseconds(30), TimeSpan.Zero);
         await using var first = await manager.SubscribeAsync(User, CancellationToken.None);
         await blocked.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
 
@@ -289,10 +300,15 @@ public sealed class SensorCollectorManagerTests
     [Test]
     public async Task OpenFailureWithUncertainClose_LatchesServiceUntilRestart()
     {
-        var failed = new FakeProvider { OpenFailure = new InvalidOperationException("native open failed"), CloseFailure = new InvalidOperationException("native close failed") };
+        var failed = new FakeProvider
+        {
+            OpenFailure = new InvalidOperationException("native open failed"),
+            CloseFailure = new InvalidOperationException("native close failed")
+        };
         var replacement = new FakeProvider();
         var providers = new Queue<FakeProvider>([failed, replacement]);
-        await using var manager = Manager(providers.Dequeue, TimeSpan.Zero, TimeSpan.FromMilliseconds(30), TimeSpan.Zero);
+        await using var manager =
+            Manager(providers.Dequeue, TimeSpan.Zero, TimeSpan.FromMilliseconds(30), TimeSpan.Zero);
         await using var first = await manager.SubscribeAsync(User, CancellationToken.None);
         await failed.Closed.Task.WaitAsync(TimeSpan.FromSeconds(2));
         await Task.Delay(50);
@@ -311,7 +327,8 @@ public sealed class SensorCollectorManagerTests
         var provider = new RepeatedTimeoutProvider(timeoutDuringOpen);
         var clock = new SensorOperationClock();
         var operationBudget = TimeSpan.FromMilliseconds(100);
-        await using var worker = new SensorCollectorWorker(provider, TimeSpan.Zero, operationBudget, operationClock: clock);
+        await using var worker =
+            new SensorCollectorWorker(provider, TimeSpan.Zero, operationBudget, operationClock: clock);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var recoveryBudget = TimeSpan.FromMilliseconds(500);
         try
@@ -333,7 +350,8 @@ public sealed class SensorCollectorManagerTests
             Assert.Multiple(() =>
             {
                 Assert.That(worker.Snapshot.Quality, Is.EqualTo(SensorCollectorQuality.Failed));
-                Assert.That(worker.CleanupFailed, Is.False, "Cleanup returned successfully, but too late for recovery.");
+                Assert.That(worker.CleanupFailed, Is.False,
+                    "Cleanup returned successfully, but too late for recovery.");
                 Assert.That(worker.CleanupReturnedWithin(recoveryBudget), Is.False,
                     "A cleanup timeout must not give an already-expired recovery budget a new start time.");
             });
@@ -359,8 +377,12 @@ public sealed class SensorCollectorManagerTests
     }
 
     private static SensorCollectorManager Manager(Func<ISensorProvider> create, TimeSpan idleGrace,
-        TimeSpan? budget = null, TimeSpan? retry = null) =>
-        new([User], create, idleGrace, TimeSpan.FromMilliseconds(5), budget ?? TimeSpan.FromSeconds(1), retry ?? TimeSpan.Zero);
+        TimeSpan? budget = null, TimeSpan? retry = null)
+    {
+        return new SensorCollectorManager([User], create, idleGrace, TimeSpan.FromMilliseconds(5),
+            budget ?? TimeSpan.FromSeconds(1),
+            retry ?? TimeSpan.Zero);
+    }
 
     private sealed class SensorOperationClock : TimeProvider
     {
@@ -368,8 +390,16 @@ public sealed class SensorCollectorManagerTests
         private long _ticks = 1;
 
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-        public override long GetTimestamp() => Interlocked.Read(ref _ticks);
-        internal void Advance(TimeSpan duration) => Interlocked.Add(ref _ticks, duration.Ticks);
+
+        public override long GetTimestamp()
+        {
+            return Interlocked.Read(ref _ticks);
+        }
+
+        internal void Advance(TimeSpan duration)
+        {
+            Interlocked.Add(ref _ticks, duration.Ticks);
+        }
 
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
@@ -382,8 +412,11 @@ public sealed class SensorCollectorManagerTests
         internal async Task<PendingDelay> NextDelayAsync(TimeSpan duration, CancellationToken token)
         {
             PendingDelay delay;
-            do { delay = await _delays.Reader.ReadAsync(token); }
-            while (delay.Duration != duration);
+            do
+            {
+                delay = await _delays.Reader.ReadAsync(token);
+            } while (delay.Duration != duration);
+
             return delay;
         }
 
@@ -391,9 +424,22 @@ public sealed class SensorCollectorManagerTests
         {
             private Action? _callback = callback;
             internal TimeSpan Duration { get; } = duration;
-            internal void Fire() => Interlocked.Exchange(ref _callback, null)?.Invoke();
-            public bool Change(TimeSpan dueTime, TimeSpan period) => throw new NotSupportedException();
-            public void Dispose() => Interlocked.Exchange(ref _callback, null);
+
+            internal void Fire()
+            {
+                Interlocked.Exchange(ref _callback, null)?.Invoke();
+            }
+
+            public bool Change(TimeSpan dueTime, TimeSpan period)
+            {
+                throw new NotSupportedException();
+            }
+
+            public void Dispose()
+            {
+                Interlocked.Exchange(ref _callback, null);
+            }
+
             public ValueTask DisposeAsync()
             {
                 Dispose();
@@ -404,24 +450,36 @@ public sealed class SensorCollectorManagerTests
 
     private sealed class RepeatedTimeoutProvider(bool timeoutDuringOpen) : ISensorProvider
     {
-        internal readonly TaskCompletionSource ReleaseOperation = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal readonly TaskCompletionSource ReleaseOperation =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         internal readonly TaskCompletionSource ReleaseClose = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public Task OpenAsync(CancellationToken token) => timeoutDuringOpen ? ReleaseOperation.Task : Task.CompletedTask;
+        public Task OpenAsync(CancellationToken token)
+        {
+            return timeoutDuringOpen ? ReleaseOperation.Task : Task.CompletedTask;
+        }
 
-        public async Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(CancellationToken token)
+        public async Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(
+            CancellationToken token)
         {
             await ReleaseOperation.Task;
             return default;
         }
 
-        public ValueTask DisposeAsync() => new(ReleaseClose.Task);
+        public ValueTask DisposeAsync()
+        {
+            return new ValueTask(ReleaseClose.Task);
+        }
     }
 
     private sealed class FakeProvider : ISensorProvider
     {
         private int _active;
-        private readonly TaskCompletionSource<SensorReading?> _blocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        private readonly TaskCompletionSource<SensorReading?> _blocked =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         internal readonly TaskCompletionSource ReadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly TaskCompletionSource Closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal bool BlockRead;
@@ -435,7 +493,9 @@ public sealed class SensorCollectorManagerTests
         internal Exception? OpenFailure;
         internal Exception? CloseFailure;
         internal Action<PeripheralCategory>? OnPeripheral;
-        internal readonly TaskCompletionSource PeripheralCancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal readonly TaskCompletionSource PeripheralCancelled =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task OpenAsync(CancellationToken token)
         {
@@ -444,7 +504,8 @@ public sealed class SensorCollectorManagerTests
             return Task.CompletedTask;
         }
 
-        public async Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(CancellationToken token)
+        public async Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(
+            CancellationToken token)
         {
             var active = Interlocked.Increment(ref _active);
             MaxConcurrentCalls = Math.Max(MaxConcurrentCalls, active);
@@ -483,17 +544,24 @@ public sealed class SensorCollectorManagerTests
             return ValueTask.CompletedTask;
         }
 
-        private static SensorReading CurrentReading() =>
-            new("cpu/0", "CPU", "package", "CPU Package", 51, "LibreHardwareMonitorLib 0.9.6", Stopwatch.GetTimestamp());
+        private static SensorReading CurrentReading()
+        {
+            return new SensorReading("cpu/0", "CPU", "package", "CPU Package", 51, "LibreHardwareMonitorLib 0.9.6",
+                Stopwatch.GetTimestamp());
+        }
     }
 
     private sealed class SynchronousBlockingProvider(ManualResetEventSlim release) : ISensorProvider
     {
         internal readonly TaskCompletionSource ReadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public Task OpenAsync(CancellationToken token) => Task.CompletedTask;
+        public Task OpenAsync(CancellationToken token)
+        {
+            return Task.CompletedTask;
+        }
 
-        public Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(CancellationToken token)
+        public Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(
+            CancellationToken token)
         {
             ReadStarted.TrySetResult();
             release.Wait(); // Models a blocking native LHM/PawnIO call before it can return a Task.
@@ -501,7 +569,10 @@ public sealed class SensorCollectorManagerTests
                 "package", "CPU Package", 51, "test", Stopwatch.GetTimestamp()), null));
         }
 
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        public ValueTask DisposeAsync()
+        {
+            return ValueTask.CompletedTask;
+        }
     }
 
     private sealed class CloseBlockingProvider(ManualResetEventSlim release) : ISensorProvider
@@ -509,9 +580,13 @@ public sealed class SensorCollectorManagerTests
         internal readonly TaskCompletionSource ReadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly TaskCompletionSource CloseStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public Task OpenAsync(CancellationToken token) => Task.CompletedTask;
+        public Task OpenAsync(CancellationToken token)
+        {
+            return Task.CompletedTask;
+        }
 
-        public Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(CancellationToken token)
+        public Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(
+            CancellationToken token)
         {
             ReadStarted.TrySetResult();
             return Task.FromResult<(SensorReading?, CpuPackagePowerReading?)>((new SensorReading("cpu/0", "CPU",

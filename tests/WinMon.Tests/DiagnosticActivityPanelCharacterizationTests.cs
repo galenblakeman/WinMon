@@ -1,15 +1,21 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using NUnit.Framework;
 using WinMon.Diagnostics;
+using WinMon.Preferences;
 
 namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [TestCase(0), TestCase(1), TestCase(2), TestCase(3), Category("Integration")]
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    [Category("Integration")]
     public void ActivityPanelDiagnosticPreservesTabsSplitCollapseFocusPersistenceAndOriginalWindowState(int originalTab)
     {
         using var fixture = new ActivityPanelDiagnostic(_directory);
@@ -27,7 +33,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Window.Session.HasLiveSample, Is.False);
         Assert.That(Application.Current.Windows.Cast<Window>(), Is.EquivalentTo(windows));
         Assert.That(File.ReadAllText(Path.Combine(_directory, "activity-panel-passed.txt")),
-            Is.EqualTo("Collapse, restore, resized split, all tabs, focus, Compact view and persisted restart checks passed."));
+            Is.EqualTo(
+                "Collapse, restore, resized split, all tabs, focus, Compact view and persisted restart checks passed."));
         var images = Directory.GetFiles(_directory, "*.png");
         Assert.That(images, Has.Length.EqualTo(16));
         Assert.That(Directory.GetFiles(_directory, "*.json"), Has.Length.EqualTo(3));
@@ -37,7 +44,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
             Assert.That(frame.PixelWidth, Is.GreaterThan(0));
             Assert.That(frame.PixelHeight, Is.GreaterThan(0));
-            if (originalTab == 0 && TestContext.Parameters.Get("ActivityPanelDiagnosticArtifactDirectory") is { Length: > 0 } artifacts)
+            if (originalTab == 0 && TestContext.Parameters.Get("ActivityPanelDiagnosticArtifactDirectory") is
+                    { Length: > 0 } artifacts)
             {
                 Directory.CreateDirectory(artifacts);
                 stream.Position = 0;
@@ -47,8 +55,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [TestCase(false), TestCase(true), Category("Integration")]
-    public void ActivityPanelDiagnosticCancellationRestoresOriginalPreferencesTabSizeAndWindowOwnership(bool afterHeaders)
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("Integration")]
+    public void ActivityPanelDiagnosticCancellationRestoresOriginalPreferencesTabSizeAndWindowOwnership(
+        bool afterHeaders)
     {
         using var fixture = new ActivityPanelDiagnostic(_directory);
         fixture.Tabs[3].IsChecked = true;
@@ -58,7 +69,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         EventHandler resized = (_, _) =>
         {
             if (fixture.Window.Height == 1000 && Directory.GetFiles(_directory, "headers-*.png").Length == 9)
-            { signalled = true; cancellation.Cancel(); }
+            {
+                signalled = true;
+                cancellation.Cancel();
+            }
         };
         if (afterHeaders) fixture.Window.LayoutUpdated += resized;
         else cancellation.Cancel();
@@ -70,10 +84,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(afterHeaders ? 9 : 0));
             Assert.That(File.Exists(Path.Combine(_directory, "activity-panel-passed.txt")), Is.False);
         }
-        finally { fixture.Window.LayoutUpdated -= resized; }
+        finally
+        {
+            fixture.Window.LayoutUpdated -= resized;
+        }
     }
 
-    [TestCase("tab-settings"), TestCase("first-header"), TestCase("final-marker"), Category("Integration")]
+    [TestCase("tab-settings")]
+    [TestCase("first-header")]
+    [TestCase("final-marker")]
+    [Category("Integration")]
     public void ActivityPanelDiagnosticWriteFailuresPreserveExistingDataAndRestoreWindowState(string stage)
     {
         using var fixture = new ActivityPanelDiagnostic(_directory);
@@ -89,24 +109,28 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         File.WriteAllText(path, "owned activity diagnostic sentinel");
         using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         var error = Assert.Catch(() => FinishWindowCheck(fixture.Run()));
-        Assert.That(error, Is.TypeOf(stage == "tab-settings" ? typeof(UnauthorizedAccessException) : typeof(IOException)));
+        Assert.That(error,
+            Is.TypeOf(stage == "tab-settings" ? typeof(UnauthorizedAccessException) : typeof(IOException)));
         Assert.That(File.ReadAllText(path), Is.EqualTo("owned activity diagnostic sentinel"));
         fixture.AssertRestored(original, 1);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void ActivityPanelDiagnosticBeforePreferencesReadyPreservesSelectorFailureAndRestoration()
     {
-        using var fixture = new ActivityPanelDiagnostic(_directory, ready: false);
+        using var fixture = new ActivityPanelDiagnostic(_directory, false);
         var original = fixture.Window.Preferences;
         var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(fixture.Run()));
-        Assert.That(error!.Message, Is.EqualTo("Changing a chart selector did not expand the chart with its saved split."));
+        Assert.That(error!.Message,
+            Is.EqualTo("Changing a chart selector did not expand the chart with its saved split."));
         fixture.AssertRestored(original, 0);
         Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(13));
         Assert.That(File.Exists(Path.Combine(_directory, "activity-panel-passed.txt")), Is.False);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void ActivityPanelDiagnosticRejectsAnUnsavedTabChoiceAndRestoresPreferences()
     {
         using var fixture = new ActivityPanelDiagnostic(_directory);
@@ -126,11 +150,20 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             fixture.AssertRestored(original, 0);
             Assert.That(Directory.GetFiles(_directory, "*.png"), Is.Empty);
         }
-        finally { fixture.Window.ServicesTab.Checked -= corrupt; }
+        finally
+        {
+            fixture.Window.ServicesTab.Checked -= corrupt;
+        }
     }
 
-    [TestCase("preference"), TestCase("body"), TestCase("divider"), TestCase("height")]
-    [TestCase("chart-space"), TestCase("focus"), TestCase("name"), Category("Integration")]
+    [TestCase("preference")]
+    [TestCase("body")]
+    [TestCase("divider")]
+    [TestCase("height")]
+    [TestCase("chart-space")]
+    [TestCase("focus")]
+    [TestCase("name")]
+    [Category("Integration")]
     public void ActivityPanelDiagnosticRejectsIncompleteActivityCollapseAndRestoresWindow(string partition)
     {
         using var fixture = new ActivityPanelDiagnostic(_directory);
@@ -144,20 +177,23 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             var window = fixture.Window;
             switch (partition)
             {
-                case "preference": window.Preferences = window.Preferences with { ActivityPanelCollapsed = false }; break;
+                case "preference":
+                    window.Preferences = window.Preferences with { ActivityPanelCollapsed = false }; break;
                 case "body": window.ActivityBody.Visibility = Visibility.Visible; break;
                 case "divider": window.ChartProcessDivider.Visibility = Visibility.Visible; break;
                 case "height": window.ProcessesAreaRow.MinHeight = 100; break;
                 case "chart-space": window.ChartAreaRow.MaxHeight = 0; break;
                 case "focus": window.FlightRecorderButton.Focus(); break;
-                case "name": AutomationProperties.SetName(window.ActivityPanelToggle, "owned stale activity name"); break;
+                case "name":
+                    AutomationProperties.SetName(window.ActivityPanelToggle, "owned stale activity name"); break;
             }
         };
         fixture.Window.ActivityPanelToggle.Click += corrupt;
         try
         {
             var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(fixture.Run()));
-            Assert.That(error!.Message, Is.EqualTo("Activity collapse did not reclaim space, preserve the header, or restore focus."));
+            Assert.That(error!.Message,
+                Is.EqualTo("Activity collapse did not reclaim space, preserve the header, or restore focus."));
             Assert.That(applied, Is.True);
             fixture.Window.ChartAreaRow.MaxHeight = maxHeight;
             fixture.AssertRestored(original, 0);
@@ -170,7 +206,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [TestCase("preference"), TestCase("body"), TestCase("name"), Category("Integration")]
+    [TestCase("preference")]
+    [TestCase("body")]
+    [TestCase("name")]
+    [Category("Integration")]
     public void ActivityPanelDiagnosticRejectsIncompleteChartCollapseAndRestoresWindow(string partition)
     {
         using var fixture = new ActivityPanelDiagnostic(_directory);
@@ -194,7 +233,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             fixture.AssertRestored(original, 0);
             Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(10));
         }
-        finally { fixture.Window.ChartPanelToggle.Click -= corrupt; }
+        finally
+        {
+            fixture.Window.ChartPanelToggle.Click -= corrupt;
+        }
     }
 
     private sealed class ActivityPanelDiagnostic : IDisposable
@@ -202,8 +244,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly MetricCaptureDiagnostic _fixture;
         private readonly string _directory;
         internal MainWindow Window => _fixture.Window;
-        internal System.Windows.Controls.RadioButton[] Tabs => [Window.ProcessesTab, Window.ServicesTab, Window.UsageTab, Window.ConnectionsTab];
+
+        internal RadioButton[] Tabs =>
+            [Window.ProcessesTab, Window.ServicesTab, Window.UsageTab, Window.ConnectionsTab];
+
         private readonly Window[] _windows;
+
         internal ActivityPanelDiagnostic(string directory, bool ready = true)
         {
             _directory = directory;
@@ -214,10 +260,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 .SetValue(Window, ready);
             _windows = Application.Current.Windows.Cast<Window>().ToArray();
         }
-        internal Task Run(CancellationToken token = default, string? output = null) => typeof(WindowDiagnostics)
-            .GetMethod("CaptureActivityPanelAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(Window))(output ?? _directory, token);
-        internal void AssertRestored(Preferences.MonitorPreferences original, int tab)
+
+        internal Task Run(CancellationToken token = default, string? output = null)
+        {
+            return typeof(WindowDiagnostics)
+                .GetMethod("CaptureActivityPanelAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(Window))(
+                    output ?? _directory, token);
+        }
+
+        internal void AssertRestored(MonitorPreferences original, int tab)
         {
             Assert.That(Window.Preferences, Is.EqualTo(original));
             Assert.That(Window.Width, Is.EqualTo(1000));
@@ -228,6 +280,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Window.SamplingTask, Is.Null);
             Assert.That(Application.Current.Windows.Cast<Window>(), Is.EquivalentTo(_windows));
         }
-        public void Dispose() => _fixture.Dispose();
+
+        public void Dispose()
+        {
+            _fixture.Dispose();
+        }
     }
 }

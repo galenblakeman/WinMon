@@ -69,6 +69,8 @@ public sealed class FlowProtocolCompatibilityTests
     }
 
     // The pre-extension snapshot contract; unknown JSON properties use the protocol's default serializer behavior.
-    private sealed record OlderSnapshot(Guid Generation, IReadOnlyList<ProcessNetworkReading> Processes,
+    private sealed record OlderSnapshot(
+        Guid Generation,
+        IReadOnlyList<ProcessNetworkReading> Processes,
         Guid SubscriptionId);
 }

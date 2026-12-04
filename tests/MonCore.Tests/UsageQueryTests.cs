@@ -13,9 +13,9 @@ public sealed class UsageQueryTests
     {
         AppUsage[] apps =
         [
-            App("b", cpu: 100, io: 5, gpu: null, lifetimes: 1),
-            App("a", cpu: 100, io: 9, gpu: 2, lifetimes: 3, running: 1),
-            App("c", cpu: 300, io: 1, gpu: 1, lifetimes: 2, running: 2,
+            App("b", 100, 5, null, 1),
+            App("a", 100, 9, 2, 3, 1),
+            App("c", 300, 1, 1, 2, 2,
                 lastActive: new SampleKey(1, Now))
         ];
 
@@ -28,8 +28,14 @@ public sealed class UsageQueryTests
             Assert.That(Names(4), Is.EqualTo(["c", "a", "b"]));
         });
 
-        string[] Names(int sort) => [.. UsageQuery.Select(apps, sort, "", false, 0, app => app.Name)
-            .Select(app => app.Name)];
+        string[] Names(int sort)
+        {
+            return
+            [
+                .. UsageQuery.Select(apps, sort, "", false, 0, app => app.Name)
+                    .Select(app => app.Name)
+            ];
+        }
     }
 
     [Test]
@@ -37,10 +43,10 @@ public sealed class UsageQueryTests
     {
         AppUsage[] apps =
         [
-            App("worker", cpu: 900) with { ImagePath = @"C:\Tools\worker.exe" },
-            App("chrome", cpu: 500, isApp: true) with { AppName = "Google Chrome" },
-            App("code", cpu: 400, isApp: true) with { ImagePath = @"C:\Apps\code.exe" },
-            App("edge", cpu: 300, isApp: true)
+            App("worker", 900) with { ImagePath = @"C:\Tools\worker.exe" },
+            App("chrome", 500, isApp: true) with { AppName = "Google Chrome" },
+            App("code", 400, isApp: true) with { ImagePath = @"C:\Apps\code.exe" },
+            App("edge", 300, isApp: true)
         ];
 
         Assert.Multiple(() =>
@@ -51,14 +57,21 @@ public sealed class UsageQueryTests
             Assert.That(Names("", false, 0), Has.Length.EqualTo(4));
         });
 
-        string[] Names(string filter, bool appsOnly, int top) => [.. UsageQuery.Select(apps, 0, filter, appsOnly,
-            top, app => app.AppName.Length > 0 ? app.AppName : app.Name).Select(app => app.Name)];
+        string[] Names(string filter, bool appsOnly, int top)
+        {
+            return
+            [
+                .. UsageQuery.Select(apps, 0, filter, appsOnly,
+                    top, app => app.AppName.Length > 0 ? app.AppName : app.Name).Select(app => app.Name)
+            ];
+        }
     }
 
     [Test]
     public void LifetimeTiesUseRunningCountBeforeDisplayName()
     {
-        AppUsage[] apps = [App("alpha", lifetimes: 2), App("zulu", lifetimes: 2, running: 1), App("beta", lifetimes: 3)];
+        AppUsage[] apps =
+            [App("alpha", lifetimes: 2), App("zulu", lifetimes: 2, running: 1), App("beta", lifetimes: 3)];
 
         var selected = UsageQuery.Select(apps, 3, "", false, 0, app => app.Name);
 
@@ -78,8 +91,11 @@ public sealed class UsageQueryTests
     [Test]
     public void LastActiveSortUsesWallTimeRatherThanRebasedMonotonicTime()
     {
-        AppUsage[] apps = [App("alpha", lastActive: new SampleKey(1000, Now.AddSeconds(-1))),
-            App("zulu", lastActive: new SampleKey(1, Now)), App("beta")];
+        AppUsage[] apps =
+        [
+            App("alpha", lastActive: new SampleKey(1000, Now.AddSeconds(-1))),
+            App("zulu", lastActive: new SampleKey(1, Now)), App("beta")
+        ];
 
         var selected = UsageQuery.Select(apps, 4, "", false, 0, app => app.Name);
 

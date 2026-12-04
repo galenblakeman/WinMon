@@ -14,10 +14,20 @@ public enum CaptureMetric
     Network,
     Gpu,
     Process,
-    ApplicationCpu, ApplicationMemory, ApplicationNetwork,
-    ServiceCpu, ServiceMemory, ServiceNetwork,
-    CpuTemperature, GpuTemperature, PrimaryDiskTemperature, SecondaryDiskTemperature, CpuPerformanceLimited, GpuThermalLimited,
-    PrimaryDiskLatency, SecondaryDiskLatency
+    ApplicationCpu,
+    ApplicationMemory,
+    ApplicationNetwork,
+    ServiceCpu,
+    ServiceMemory,
+    ServiceNetwork,
+    CpuTemperature,
+    GpuTemperature,
+    PrimaryDiskTemperature,
+    SecondaryDiskTemperature,
+    CpuPerformanceLimited,
+    GpuThermalLimited,
+    PrimaryDiskLatency,
+    SecondaryDiskLatency
 }
 
 /// <summary>One automatic capture rule as the user set it.</summary>
@@ -29,17 +39,26 @@ public enum CaptureMetric
 public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, double Threshold, int Seconds)
 {
     public string Target { get; init; } = "";
+
     [JsonIgnore]
-    public bool IsTargeted => Metric is CaptureMetric.ApplicationCpu or CaptureMetric.ApplicationMemory or CaptureMetric.ApplicationNetwork or
+    public bool IsTargeted => Metric is CaptureMetric.ApplicationCpu or CaptureMetric.ApplicationMemory
+        or CaptureMetric.ApplicationNetwork or
         CaptureMetric.ServiceCpu or CaptureMetric.ServiceMemory or CaptureMetric.ServiceNetwork;
+
     [JsonIgnore]
-    public bool IsService => Metric is CaptureMetric.ServiceCpu or CaptureMetric.ServiceMemory or CaptureMetric.ServiceNetwork;
+    public bool IsService =>
+        Metric is CaptureMetric.ServiceCpu or CaptureMetric.ServiceMemory or CaptureMetric.ServiceNetwork;
+
+    [JsonIgnore] public bool IsMemory => Metric is CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory;
+
     [JsonIgnore]
-    public bool IsMemory => Metric is CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory;
+    public bool IsNetwork =>
+        Metric is CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork;
+
     [JsonIgnore]
-    public bool IsNetwork => Metric is CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork;
-    [JsonIgnore]
-    public bool IsProcessCpu => Metric is CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu;
+    public bool IsProcessCpu =>
+        Metric is CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu;
+
     /// <summary>One rule per metric, in display order; CPU is the one enabled when the feature is turned on.</summary>
     public static CaptureRuleSetting[] Defaults =>
     [
@@ -51,7 +70,8 @@ public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, doub
         new(CaptureMetric.ApplicationNetwork, false, 50, 10), new(CaptureMetric.ServiceCpu, false, 90, 30),
         new(CaptureMetric.ServiceMemory, false, 1024, 30), new(CaptureMetric.ServiceNetwork, false, 50, 10),
         new(CaptureMetric.CpuTemperature, false, 85, 30), new(CaptureMetric.GpuTemperature, false, 85, 30),
-        new(CaptureMetric.PrimaryDiskTemperature, false, 60, 30), new(CaptureMetric.SecondaryDiskTemperature, false, 60, 30),
+        new(CaptureMetric.PrimaryDiskTemperature, false, 60, 30),
+        new(CaptureMetric.SecondaryDiskTemperature, false, 60, 30),
         new(CaptureMetric.CpuPerformanceLimited, false, 1, 10), new(CaptureMetric.GpuThermalLimited, false, 1, 10),
         new(CaptureMetric.PrimaryDiskLatency, false, 25, 10), new(CaptureMetric.SecondaryDiskLatency, false, 25, 10)
     ];
@@ -113,12 +133,15 @@ public sealed record CaptureFired(
 /// </remarks>
 public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSpan cooldown, int logicalProcessors)
 {
-    private readonly RuleState[] _rules = [.. rules.Where(rule => rule.Enabled).Select(rule => new RuleState(rule.Normalized()))];
+    private readonly RuleState[] _rules =
+        [.. rules.Where(rule => rule.Enabled).Select(rule => new RuleState(rule.Normalized()))];
+
     private readonly Dictionary<ProcessLifetimeIdentity, Run> _processRuns = [];
     private readonly List<ProcessLifetimeIdentity> _absent = [];
 
     /// <summary>Feed one live, uncompacted sample; returns the rules it completed.</summary>
-    public IReadOnlyList<CaptureFired> Observe(MonitorSample full, ServiceFrame? services = null, ProcessNetworkFrame? network = null)
+    public IReadOnlyList<CaptureFired> Observe(MonitorSample full, ServiceFrame? services = null,
+        ProcessNetworkFrame? network = null)
     {
         ArgumentNullException.ThrowIfNull(full);
         List<CaptureFired>? fired = null;
@@ -141,8 +164,10 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         return fired ?? (IReadOnlyList<CaptureFired>)[];
     }
 
-    private static bool CanObserveProcesses(MonitorSample sample) =>
-        !sample.IsGap && (sample.TotalCpuPercent is not null || sample.IndependentProcessReadings);
+    private static bool CanObserveProcesses(MonitorSample sample)
+    {
+        return !sample.IsGap && (sample.TotalCpuPercent is not null || sample.IndependentProcessReadings);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void UpdateResourceIdentity(RuleState state, MonitorSample sample)
@@ -164,15 +189,18 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             run.Break();
             run.Below = 0;
         }
+
         if (changed && latency)
         {
             run.Armed = true;
             state.LastFired = null;
         }
+
         if (hasIdentity) run.Identity = identity;
     }
 
-    private double? ScopedValue(CaptureRuleSetting rule, MonitorSample full, ServiceFrame? services, ProcessNetworkFrame? network)
+    private double? ScopedValue(CaptureRuleSetting rule, MonitorSample full, ServiceFrame? services,
+        ProcessNetworkFrame? network)
     {
         var processes = ScopedProcesses(rule, full, services);
         if (processes.Count == 0) return null;
@@ -181,19 +209,29 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         return NetworkValue(processes, network);
     }
 
-    private static double? ScopedMemory(IReadOnlyList<ProcessUsage> processes) => processes.All(p => p.PrivateBytes is not null)
-        ? processes.Sum(p => (double)p.PrivateBytes!.Value) / (1024 * 1024) : null;
+    private static double? ScopedMemory(IReadOnlyList<ProcessUsage> processes)
+    {
+        return processes.All(p => p.PrivateBytes is not null)
+            ? processes.Sum(p => (double)p.PrivateBytes!.Value) / (1024 * 1024)
+            : null;
+    }
 
-    private double? ScopedCpu(IReadOnlyList<ProcessUsage> processes) => processes.All(p => p.ObservedCpuPercent is not null)
-        ? processes.Sum(p => p.CpuPercent) * logicalProcessors : null;
+    private double? ScopedCpu(IReadOnlyList<ProcessUsage> processes)
+    {
+        return processes.All(p => p.ObservedCpuPercent is not null)
+            ? processes.Sum(p => p.CpuPercent) * logicalProcessors
+            : null;
+    }
 
-    private static IReadOnlyList<ProcessUsage> ScopedProcesses(CaptureRuleSetting rule, MonitorSample full, ServiceFrame? services)
+    private static IReadOnlyList<ProcessUsage> ScopedProcesses(CaptureRuleSetting rule, MonitorSample full,
+        ServiceFrame? services)
     {
         if (rule.Target.Length == 0) return [];
         if (rule.IsService)
         {
             if (services is not { Available: true } || !SampleKey.Of(full).Matches(services.Sample)) return [];
-            var group = services.Groups.FirstOrDefault(g => g.Services.Any(s => string.Equals(s.Name, rule.Target, StringComparison.OrdinalIgnoreCase)));
+            var group = services.Groups.FirstOrDefault(g =>
+                g.Services.Any(s => string.Equals(s.Name, rule.Target, StringComparison.OrdinalIgnoreCase)));
             // Shared host counters cannot be assigned to one named service.
             if (group is null || group.Shared) return [];
             return group.Processes;
@@ -203,21 +241,28 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         return full.Processes.Where(p => qualified
             ? string.Equals(p.ImagePath, rule.Target, StringComparison.OrdinalIgnoreCase)
             : string.Equals(p.Name, rule.Target, StringComparison.OrdinalIgnoreCase) ||
-              MemoryExtensions.Equals(Path.GetFileName(p.ImagePath.AsSpan()), rule.Target.AsSpan(), StringComparison.OrdinalIgnoreCase) ||
-              MemoryExtensions.Equals(Path.GetFileNameWithoutExtension(p.ImagePath.AsSpan()), rule.Target.AsSpan(), StringComparison.OrdinalIgnoreCase)).ToArray();
+              MemoryExtensions.Equals(Path.GetFileName(p.ImagePath.AsSpan()), rule.Target.AsSpan(),
+                  StringComparison.OrdinalIgnoreCase) ||
+              MemoryExtensions.Equals(Path.GetFileNameWithoutExtension(p.ImagePath.AsSpan()), rule.Target.AsSpan(),
+                  StringComparison.OrdinalIgnoreCase)).ToArray();
     }
 
     private static double? NetworkValue(IReadOnlyList<ProcessUsage> processes, ProcessNetworkFrame? network)
     {
-        if (network is null || (network.Quality & ~(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete)) != 0) return null;
+        if (network is null ||
+            (network.Quality & ~(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete)) !=
+            0) return null;
         double receive = 0, send = 0;
         foreach (var process in processes)
         {
             if (process.LifetimeDomain != ProcessLifetimeDomain.WindowsFileTime) return null;
-            var reading = network.Processes.FirstOrDefault(p => p.ProcessId == process.ProcessId && p.CreationTicks == process.CreationTicks);
+            var reading = network.Processes.FirstOrDefault(p =>
+                p.ProcessId == process.ProcessId && p.CreationTicks == process.CreationTicks);
             if (reading?.ReceiveBytesPerSecond is not { } rx || reading.SendBytesPerSecond is not { } tx) return null;
-            receive += rx; send += tx;
+            receive += rx;
+            send += tx;
         }
+
         return Math.Max(receive, send) * 8 / 1_000_000;
     }
 
@@ -262,6 +307,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             run.Break();
             run.Below = 0;
         }
+
         run.Seen = moment;
         var rule = state.Setting;
         if (value is not { } current)
@@ -306,6 +352,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             run.Peak = sample;
             run.PeakValue = current;
         }
+
         return run.Peak;
     }
 
@@ -346,17 +393,29 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         };
     }
 
-    private static double? MachineNetwork(ResourceSample r) => r is { ReceiveBytesPerSecond: { } rx, SendBytesPerSecond: { } tx }
-        ? Math.Max(rx, tx) * 8 / 1_000_000 : null;
+    private static double? MachineNetwork(ResourceSample r)
+    {
+        return r is { ReceiveBytesPerSecond: { } rx, SendBytesPerSecond: { } tx }
+            ? Math.Max(rx, tx) * 8 / 1_000_000
+            : null;
+    }
 
-    private static double? LatencyValue(CaptureMetric metric, ResourceSample r) => metric == CaptureMetric.PrimaryDiskLatency
-        ? DiskMilliseconds(r.DiskName, r.DiskResponseSeconds)
-        : DiskMilliseconds(r.SecondaryDiskName, r.SecondaryDiskResponseSeconds);
+    private static double? LatencyValue(CaptureMetric metric, ResourceSample r)
+    {
+        return metric == CaptureMetric.PrimaryDiskLatency
+            ? DiskMilliseconds(r.DiskName, r.DiskResponseSeconds)
+            : DiskMilliseconds(r.SecondaryDiskName, r.SecondaryDiskResponseSeconds);
+    }
 
-    public static bool IsDiskLatency(CaptureMetric metric) => metric is CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency;
+    public static bool IsDiskLatency(CaptureMetric metric)
+    {
+        return metric is CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency;
+    }
 
-    private static double? DiskMilliseconds(string volume, double? seconds) =>
-        volume.Length > 0 && seconds * 1000 is { } ms && double.IsFinite(ms) && ms >= 0 ? ms : null;
+    private static double? DiskMilliseconds(string volume, double? seconds)
+    {
+        return volume.Length > 0 && seconds * 1000 is { } ms && double.IsFinite(ms) && ms >= 0 ? ms : null;
+    }
 
     private sealed class RuleState(CaptureRuleSetting setting)
     {

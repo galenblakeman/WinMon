@@ -25,13 +25,16 @@ public sealed class ConnectionsViewTests
             AppName = "Owner " + i, ImagePath = "C:\\owner" + i + ".exe", HasAppWindow = false
         }).ToArray();
         var endpoints = owners.Select(owner => Tcp with
-            { ProcessId = owner.ProcessId, ProcessCreationTicks = owner.CreationTicks }).ToArray();
+        {
+            ProcessId = owner.ProcessId, ProcessCreationTicks = owner.CreationTicks
+        }).ToArray();
         var view = new ConnectionsView();
         view.Load(new ConnectionListSettings(5, ConnectionSort.Tcp, true, true));
         view.Update(Frame(endpoints), owners, false);
         view.SearchText = "not-found";
         Assert.That(view.ShowApp(owners[^1] with { ImagePath = owners[^1].ImagePath.ToUpperInvariant() }), Is.True);
-        Assert.That(view.Rows.SelectedItem, Is.SameAs(view.DisplayedRows.Single(row => row.Process?.ProcessId == owners[^1].ProcessId)));
+        Assert.That(view.Rows.SelectedItem,
+            Is.SameAs(view.DisplayedRows.Single(row => row.Process?.ProcessId == owners[^1].ProcessId)));
         Assert.That(view.Settings.TopCount, Is.Zero);
         var selected = view.Rows.SelectedItem;
         Assert.That(view.ShowApp(owners[^1] with { ImagePath = "", CreationTicks = 9999 }), Is.False);
@@ -235,11 +238,16 @@ public sealed class ConnectionsViewTests
         var owner = Owner with { ImagePath = @"C:\sample.exe" };
         var sibling = owner with { ProcessId = 99, CreationTicks = 456 };
         var end = DateTimeOffset.UnixEpoch.AddHours(1);
-        ConnectionCapture At(int seconds, double receive, double? send, ProcessNetworkQuality quality = ProcessNetworkQuality.None)
+
+        ConnectionCapture At(int seconds, double receive, double? send,
+            ProcessNetworkQuality quality = ProcessNetworkQuality.None)
         {
             var sample = new MonitorSample(end.AddSeconds(seconds), 0, [owner, sibling], 0);
             var traffic = Network(new(owner.ProcessId, owner.CreationTicks, 0, 0, receive, send),
-                new(sibling.ProcessId, sibling.CreationTicks, 0, 0, receive, send)) with { Quality = quality };
+                    new(sibling.ProcessId, sibling.CreationTicks, 0, 0, receive, send)) with
+                {
+                    Quality = quality
+                };
             return new ConnectionCapture(sample, Frame(Tcp), [owner, sibling], traffic);
         }
 
@@ -247,8 +255,10 @@ public sealed class ConnectionsViewTests
         var view = new ConnectionsView();
         view.Load(new ConnectionListSettings(TrafficSeconds: 60));
         view.Update(selected.Connections, [owner, sibling], true, selected.Network, true,
-            [At(-61, 900, 900), At(-60, 100, 0), At(-30, 50, null), At(-1, 800, 800, ProcessNetworkQuality.WarmingUp),
-                selected, At(1, 700, 700)], selected);
+        [
+            At(-61, 900, 900), At(-60, 100, 0), At(-30, 50, null), At(-1, 800, 800, ProcessNetworkQuality.WarmingUp),
+            selected, At(1, 700, 700)
+        ], selected);
         var row = view.DisplayedRows.Single();
         var item = view.CreateConnectionMenu(row)!.Items.OfType<MenuItem>()
             .Single(entry => Equals(entry.Header, Strings.CopyTrafficHistory));

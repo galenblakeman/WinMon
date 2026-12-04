@@ -3,7 +3,8 @@ using WinMon.Preferences;
 
 namespace WinMon.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class ChartPreferencesTests
 {
     private string _directory = null!;
@@ -110,7 +111,8 @@ public sealed class ChartPreferencesTests
         var lanes = preferences.SelectChart(ResourceChartType.SmallMultiples);
         Assert.Multiple(() =>
         {
-            Assert.That(preferences.ChartConfigurations, Has.Length.EqualTo(Enum.GetValues<ResourceChartType>().Length));
+            Assert.That(preferences.ChartConfigurations,
+                Has.Length.EqualTo(Enum.GetValues<ResourceChartType>().Length));
             Assert.That(lanes.ShowSecondaryDisk, Is.True);
             Assert.That(lanes.SeriesMask, Is.EqualTo(31));
             Assert.That(lanes.EffectiveChartRange, Is.EqualTo(120));
@@ -143,7 +145,8 @@ public sealed class ChartPreferencesTests
     [Test]
     public void RemovingTheSecondDiskRestoresCpuFocusAndKeepsDiskFocusSettings()
     {
-        var preferences = PreferenceStore.Validate(new MonitorPreferences { PrimaryDrive = "C:", SecondaryDrive = "D:" });
+        var preferences =
+            PreferenceStore.Validate(new MonitorPreferences { PrimaryDrive = "C:", SecondaryDrive = "D:" });
         var diskFocus = preferences.SelectChart(ResourceChartType.Focus, 5) with
         {
             VisibleMetrics = 2, ChartRangeSeconds = 600

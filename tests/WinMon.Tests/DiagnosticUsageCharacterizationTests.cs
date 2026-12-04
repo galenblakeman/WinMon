@@ -9,11 +9,15 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    private static bool IsUsageDiagnosticWindow(MainWindow window) =>
-        (bool)(typeof(MainWindow).GetField("_diagnosticMode", BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new InvalidOperationException("Missing diagnostic fixture flag")).GetValue(window)!;
+    private static bool IsUsageDiagnosticWindow(MainWindow window)
+    {
+        return (bool)(typeof(MainWindow).GetField("_diagnosticMode", BindingFlags.NonPublic | BindingFlags.Instance)
+                      ?? throw new InvalidOperationException("Missing diagnostic fixture flag")).GetValue(window)!;
+    }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void UsageDiagnosticPreservesLedgerNavigationReportsAndArchiveScopes()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory, IsUsageDiagnosticWindow);
@@ -25,7 +29,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.Multiple(() =>
             {
                 Assert.That(report.RootElement.GetProperty("Rows").GetArrayLength(), Is.EqualTo(6));
-                Assert.That(report.RootElement.GetProperty("Rows")[0].GetProperty("Name").GetString(), Does.Contain("Google Chrome"));
+                Assert.That(report.RootElement.GetProperty("Rows")[0].GetProperty("Name").GetString(),
+                    Does.Contain("Google Chrome"));
                 Assert.That(report.RootElement.GetProperty("Report").GetString(), Does.Contain("Example Setup"));
                 Assert.That(report.RootElement.GetProperty("PeriodReport").GetString(), Does.Contain("Google Chrome"));
                 Assert.That(report.RootElement.GetProperty("CopiedCapture").GetString(), Does.Contain("Example Setup"));
@@ -41,8 +46,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(scope.TimedOut, Is.False);
             });
             var samples = scope.Window!.Session.History.Samples;
-            Assert.That(samples.Take(60).All(sample => sample.Processes.Any(process => process.Name == "setup")), Is.True);
-            Assert.That(samples.Skip(60).All(sample => sample.Processes.All(process => process.Name != "setup")), Is.True);
+            Assert.That(samples.Take(60).All(sample => sample.Processes.Any(process => process.Name == "setup")),
+                Is.True);
+            Assert.That(samples.Skip(60).All(sample => sample.Processes.All(process => process.Name != "setup")),
+                Is.True);
             var apps = scope.Window.Session.Usage.Apps;
             Assert.That(apps, Has.Count.EqualTo(6));
             Assert.That(apps.Single(app => app.Name == "setup").Running, Is.Zero);
@@ -59,15 +66,21 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             foreach (var path in images)
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                    BitmapCacheOption.OnLoad);
                 Assert.That(frame.PixelWidth, Is.GreaterThan(0));
                 Assert.That(frame.PixelHeight, Is.GreaterThan(0));
             }
         }
-        finally { PreserveUsageArtifacts(); }
+        finally
+        {
+            PreserveUsageArtifacts();
+        }
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void UsageDiagnosticLockedFirstCapturePreservesFilesAndClosesItsFixture()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory, IsUsageDiagnosticWindow);
@@ -93,7 +106,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(scope.TimedOut, Is.False);
             });
         }
-        finally { PreserveUsageArtifacts("locked-first-capture"); }
+        finally
+        {
+            PreserveUsageArtifacts("locked-first-capture");
+        }
     }
 
     private void PreserveUsageArtifacts(string? scenario = null)

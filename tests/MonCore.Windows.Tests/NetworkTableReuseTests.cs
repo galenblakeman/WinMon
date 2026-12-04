@@ -11,7 +11,7 @@ public sealed class NetworkTableReuseTests
     [Test]
     public void AReusedBufferIsReadOnceWithoutASizeProbe()
     {
-        byte[]? buffer = new byte[64];
+        var buffer = new byte[64];
         var original = buffer;
         var calls = 0;
         var result = WindowsConnections.ReadInto(ref buffer, (IntPtr pointer, ref int size) =>
@@ -39,7 +39,12 @@ public sealed class NetworkTableReuseTests
         var calls = 0;
         var result = WindowsConnections.ReadInto(ref buffer, (IntPtr pointer, ref int size) =>
         {
-            if (++calls == 1) { size = 8; return 122; }
+            if (++calls == 1)
+            {
+                size = 8;
+                return 122;
+            }
+
             Marshal.Copy(new byte[] { 9, 9, 9, 9, 9, 9, 9, 9 }, 0, pointer, 8);
             return 0;
         });
@@ -54,13 +59,25 @@ public sealed class NetworkTableReuseTests
     [Test]
     public void AGrownTableFallsBackToTheProbeAndReplacesTheBuffer()
     {
-        byte[]? buffer = new byte[8];
+        var buffer = new byte[8];
         var calls = 0;
         var result = WindowsConnections.ReadInto(ref buffer, (IntPtr pointer, ref int size) =>
         {
             calls++;
-            if (calls == 1) { Assert.That(size, Is.EqualTo(8)); size = 32; return 122; }
-            if (calls == 2) { Assert.That(pointer, Is.EqualTo(IntPtr.Zero)); size = 32; return 122; }
+            if (calls == 1)
+            {
+                Assert.That(size, Is.EqualTo(8));
+                size = 32;
+                return 122;
+            }
+
+            if (calls == 2)
+            {
+                Assert.That(pointer, Is.EqualTo(IntPtr.Zero));
+                size = 32;
+                return 122;
+            }
+
             Assert.That(size, Is.EqualTo(32));
             Marshal.Copy(new byte[32], 0, pointer, 32);
             return 0;
@@ -78,9 +95,13 @@ public sealed class NetworkTableReuseTests
     [TestCase(234u)]
     public void AReusedReadFailureKeepsItsCodeWithoutRetrying(uint code)
     {
-        byte[]? buffer = new byte[16];
+        var buffer = new byte[16];
         var calls = 0;
-        var result = WindowsConnections.ReadInto(ref buffer, (IntPtr _, ref int _) => { calls++; return code; });
+        var result = WindowsConnections.ReadInto(ref buffer, (IntPtr _, ref int _) =>
+        {
+            calls++;
+            return code;
+        });
         Assert.Multiple(() =>
         {
             Assert.That(calls, Is.EqualTo(1));
@@ -93,8 +114,12 @@ public sealed class NetworkTableReuseTests
     [TestCase(17)]
     public void AReusedSuccessWithAnImpossibleLengthIsInvalidData(int supplied)
     {
-        byte[]? buffer = new byte[16];
-        var result = WindowsConnections.ReadInto(ref buffer, (IntPtr _, ref int size) => { size = supplied; return 0; });
+        var buffer = new byte[16];
+        var result = WindowsConnections.ReadInto(ref buffer, (IntPtr _, ref int size) =>
+        {
+            size = supplied;
+            return 0;
+        });
         Assert.Multiple(() =>
         {
             Assert.That(result.Success, Is.False);

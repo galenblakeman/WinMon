@@ -88,7 +88,8 @@ public sealed class SensorServiceClientTests
         await using var client = new SensorServiceClient(pipe);
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
-        Assert.That(async () => await client.SubscribeAsync(cancelled.Token), Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(async () => await client.SubscribeAsync(cancelled.Token),
+            Throws.InstanceOf<OperationCanceledException>());
         Assert.That(await pipe.Operations(), Is.Empty);
     }
 
@@ -97,6 +98,7 @@ public sealed class SensorServiceClientTests
         private readonly MemoryStream _responses = new();
         private readonly MemoryStream _requests = new();
         public bool Disposed { get; private set; }
+
         public static async Task<ScriptedPipe> Responses(params SensorServiceResponse[] responses)
         {
             var pipe = new ScriptedPipe();
@@ -105,6 +107,7 @@ public sealed class SensorServiceClientTests
             pipe._responses.Position = 0;
             return pipe;
         }
+
         public void AppendRaw(byte[] bytes)
         {
             var previous = _responses.Position;
@@ -112,6 +115,7 @@ public sealed class SensorServiceClientTests
             _responses.Write(bytes);
             _responses.Position = previous;
         }
+
         public async Task<string[]> Operations()
         {
             using var requests = new MemoryStream(_requests.ToArray());
@@ -121,27 +125,64 @@ public sealed class SensorServiceClientTests
                     CancellationToken.None)).Operation);
             return operations.ToArray();
         }
+
         public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(Disposed, this);
             return _responses.ReadAsync(buffer, token);
         }
+
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(Disposed, this);
             return _requests.WriteAsync(buffer, token);
         }
-        public override Task FlushAsync(CancellationToken token) => Task.CompletedTask;
-        protected override void Dispose(bool disposing) { Disposed = true; base.Dispose(disposing); }
+
+        public override Task FlushAsync(CancellationToken token)
+        {
+            return Task.CompletedTask;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            Disposed = true;
+            base.Dispose(disposing);
+        }
+
         public override bool CanRead => !Disposed;
         public override bool CanSeek => false;
         public override bool CanWrite => !Disposed;
         public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-        public override void Flush() => throw new NotSupportedException();
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush()
+        {
+            throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override void SetLength(long value)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            throw new NotSupportedException();
+        }
     }
 }

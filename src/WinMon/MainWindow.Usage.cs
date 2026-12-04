@@ -9,7 +9,8 @@ public partial class MainWindow
     private void InitializeUsage()
     {
         Session.LiveSampleRecorded += RecordDailyUsage;
-        UsageView.GetArchiveToday = () => _usageArchive?.CalendarDate(UsageArchiveClock.GetUtcNow()).ToDateTime(TimeOnly.MinValue)
+        UsageView.GetArchiveToday = () =>
+            _usageArchive?.CalendarDate(UsageArchiveClock.GetUtcNow()).ToDateTime(TimeOnly.MinValue)
             ?? DateTime.Today;
         UsageView.PeriodChanged += RefreshPresentation;
         UsageView.SettingsChanged += settings => _preferences = _preferences with
@@ -51,7 +52,8 @@ public partial class MainWindow
         if (SelectedSample is { } selected)
         {
             var period = Session.History.Samples.Contains(selected)
-                ? Session.UsageHistory.Query(selected, _preferences.EffectiveChartRange) : null;
+                ? Session.UsageHistory.Query(selected, _preferences.EffectiveChartRange)
+                : null;
             return period is null
                 ? new UsageFrame([], 0, 0, selected.Timestamp, selected.Timestamp, true, false, false)
                 : new UsageFrame(period.Apps, period.MachineBusyTicks, period.NotAttributedTicks,
@@ -72,15 +74,18 @@ public partial class MainWindow
             period?.Since ?? DateTimeOffset.Now, period?.Latest, true, false, _usageArchive is not null)
         {
             Archived = true,
-            Notice = _usageArchiveError || _usageArchiveWrite.IsFaulted ? Strings.UsageArchiveError :
-                Strings.Format(Strings.UsageArchiveObserved, result?.ObservedSeconds ?? 0) + " (" + _usageArchive?.TimeZoneId + ")"
+            Notice = _usageArchiveError || _usageArchiveWrite.IsFaulted
+                ? Strings.UsageArchiveError
+                : Strings.Format(Strings.UsageArchiveObserved, result?.ObservedSeconds ?? 0) + " (" +
+                  _usageArchive?.TimeZoneId + ")"
         };
     }
 
     private void ResetUsage()
     {
         if (SelectedSample is not null || UsageView.ArchiveDays > 0) return;
-        if (!MessageDialog.Confirm(this, Strings.UsageResetConfirm, Strings.UsageResetTotals, Strings.UsageResetTotals)) return;
+        if (!MessageDialog.Confirm(this, Strings.UsageResetConfirm, Strings.UsageResetTotals,
+                Strings.UsageResetTotals)) return;
         Session.Usage.Reset(DateTimeOffset.Now);
         RefreshPresentation();
     }

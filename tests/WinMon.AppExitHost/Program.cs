@@ -42,8 +42,9 @@ public static class Program
         {
             Requested = requested, Mode = args[1], RunCode = result, EventCalls = eventCalls,
             CaughtType = app.Caught?.GetType().FullName, CaughtSameException = ReferenceEquals(expected, app.Caught),
-            Events = events, Traces = traces, WindowCounts = app.WindowCounts,
-            ProcessId = Environment.ProcessId, AppMvid = typeof(App).Module.ModuleVersionId,
+            Events = events, Traces = traces,
+            app.WindowCounts,
+            Environment.ProcessId, AppMvid = typeof(App).Module.ModuleVersionId,
             AppPath = typeof(App).Assembly.Location
         }));
         return result;
@@ -66,7 +67,10 @@ public static class Program
         {
             WindowCounts.Add(Windows.Count);
             events.Add("exit.before");
-            try { base.OnExit(e); }
+            try
+            {
+                base.OnExit(e);
+            }
             catch (Exception error) when (ReferenceEquals(error, expected))
             {
                 Caught = error;
@@ -83,8 +87,14 @@ public static class Program
 
     private sealed class ExitTrace(List<string> events, List<string> traces) : TraceListener
     {
-        public override void Write(string? message) { }
-        public override void WriteLine(string? message) { }
+        public override void Write(string? message)
+        {
+        }
+
+        public override void WriteLine(string? message)
+        {
+        }
+
         public override void TraceEvent(TraceEventCache? eventCache, string source, TraceEventType eventType, int id,
             string? format, params object?[]? args)
         {

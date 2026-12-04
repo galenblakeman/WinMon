@@ -32,7 +32,8 @@ public sealed class WindowsAssemblyBoundaryTests
         });
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void WindowsFrameSource_CapturesTimedAndUntimedFrames()
     {
         using var source = new WindowsFrameSource();
@@ -44,10 +45,13 @@ public sealed class WindowsAssemblyBoundaryTests
         {
             Assert.That(first.Full, Is.Not.Null);
             Assert.That(second.Full, Is.Not.Null);
-            Assert.That(performance.ServiceEnumerationOutcome, Is.AnyOf(CollectorStageOutcome.Available, CollectorStageOutcome.Unavailable));
-            Assert.That(performance.CpuOutcome, Is.AnyOf(CollectorStageOutcome.Available, CollectorStageOutcome.Unavailable));
+            Assert.That(performance.ServiceEnumerationOutcome,
+                Is.AnyOf(CollectorStageOutcome.Available, CollectorStageOutcome.Unavailable));
+            Assert.That(performance.CpuOutcome,
+                Is.AnyOf(CollectorStageOutcome.Available, CollectorStageOutcome.Unavailable));
             Assert.That(performance.ResourceOutcome, Is.EqualTo(CollectorStageOutcome.Available));
-            Assert.That(performance.ConnectionsOutcome, Is.AnyOf(CollectorStageOutcome.Available, CollectorStageOutcome.Unavailable));
+            Assert.That(performance.ConnectionsOutcome,
+                Is.AnyOf(CollectorStageOutcome.Available, CollectorStageOutcome.Unavailable));
             Assert.That(performance.ServiceTreeOutcome, Is.EqualTo(CollectorStageOutcome.Available));
             Assert.That(performance.ServiceEnumerationTicks, Is.GreaterThanOrEqualTo(0));
             Assert.That(performance.CpuTicks, Is.GreaterThanOrEqualTo(0));

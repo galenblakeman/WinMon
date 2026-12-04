@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -27,36 +28,52 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal UpdateUi(string root, bool diagnostic = false, PerformanceRecorder? performanceRecorder = null)
         {
             var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            foreach (System.Collections.DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-            foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                         "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-                if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+            foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
+            foreach (var key in new[]
+                     {
+                         "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                         "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                     })
+                if (!app.Resources.Contains(key))
+                    app.Resources[key] = new Style();
             if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
             if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
             Window = new MainWindow(diagnostic, new MonitorPreferences { KeepHistoryAcrossRestarts = false },
                 new PreferenceStore(Path.Combine(root, "settings.json")), performanceRecorder);
             Window.Loaded -= Window.OnLoaded;
-            Check = (typeof(MainWindow).GetMethod("CheckForUpdatesAsync", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("Missing update-check callback"))
+            Check = (typeof(MainWindow).GetMethod("CheckForUpdatesAsync",
+                         BindingFlags.Instance | BindingFlags.NonPublic)
+                     ?? throw new InvalidOperationException("Missing update-check callback"))
                 .CreateDelegate<Func<bool, CancellationToken, Task>>(Window);
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Window.Dispatcher));
         }
 
-        internal FieldInfo Field(string name) => typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("Missing update boundary: " + name);
-        internal void Attach(UpdateClient client) => Field("_updateClient").SetValue(Window, client);
+        internal FieldInfo Field(string name)
+        {
+            return typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
+                   ?? throw new InvalidOperationException("Missing update boundary: " + name);
+        }
+
+        internal void Attach(UpdateClient client)
+        {
+            Field("_updateClient").SetValue(Window, client);
+        }
+
         internal SemaphoreSlim Gate => (SemaphoreSlim)Field("_updateGate").GetValue(Window)!;
 
         public void Dispose()
         {
-            foreach (var view in new FrameworkElement[] { Window.UsageView, Window.Processes, Window.ServiceView, Window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { Window.UsageView, Window.Processes, Window.ServiceView, Window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             Window.CloseForFixture();
             var resources = Application.Current.Resources;
-            foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray()) resources.Remove(key);
+            foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
+                resources.Remove(key);
             foreach (var (key, value) in _resources) resources[key] = value;
             SynchronizationContext.SetSynchronizationContext(_context);
-            Assert.That(UnexpectedInstallationLookups, Is.Zero, "The publication boundary unexpectedly reached installation lookup");
+            Assert.That(UnexpectedInstallationLookups, Is.Zero,
+                "The publication boundary unexpectedly reached installation lookup");
         }
     }
 
@@ -71,21 +88,30 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
             Dispatcher.PushFrame(frame);
         }
+
         bounded.GetAwaiter().GetResult();
     }
 
-    private static (string, Visibility, Visibility, Visibility, Visibility, Visibility) UpdateUiState(MainWindow window) =>
-        (window.UpdateStatusText.Text, window.UpdateFooter.Visibility, window.ReleaseNotesButton.Visibility,
-            window.UpdateNowButton.Visibility, window.DismissUpdateButton.Visibility, window.CancelUpdateButton.Visibility);
+    private static (string, Visibility, Visibility, Visibility, Visibility, Visibility) UpdateUiState(MainWindow window)
+    {
+        return (window.UpdateStatusText.Text, window.UpdateFooter.Visibility, window.ReleaseNotesButton.Visibility,
+            window.UpdateNowButton.Visibility, window.DismissUpdateButton.Visibility,
+            window.CancelUpdateButton.Visibility);
+    }
 
-    private static void AssertWindowOffer(MainWindow window, string version) =>
-        Assert.That(UpdateUiState(window), Is.EqualTo((Strings.Format(Strings.UpdateAvailable, version), Visibility.Visible,
+    private static void AssertWindowOffer(MainWindow window, string version)
+    {
+        Assert.That(UpdateUiState(window), Is.EqualTo((Strings.Format(Strings.UpdateAvailable, version),
+            Visibility.Visible,
             Visibility.Visible, Visibility.Visible, Visibility.Visible, Visibility.Collapsed)));
+    }
 
     [TestCase("missing")]
     [TestCase("closing")]
     [TestCase("downloading")]
-    [Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateCheckGuardsLeaveTheCurrentNoticeAndTransportUntouched(string guard)
     {
         using var ui = new UpdateUi(_directory);
@@ -125,28 +151,38 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     }
 #else
     private UpdateClient WindowReleaseClient(RSA key, Func<string?> version, Func<string?>? processPath = null,
-        Func<string, bool>? isInstalled = null) => new(new HttpClient(new DelegateHandler(request =>
+        Func<string, bool>? isInstalled = null)
     {
-        var current = version();
-        if (request.RequestUri!.AbsolutePath.EndsWith("/latest", StringComparison.Ordinal))
-            return current is null ? new HttpResponseMessage(HttpStatusCode.NotFound) : JsonResponse(Release("v" + current));
-        Assert.That(current, Is.Not.Null);
-        var (manifest, signature) = SignedManifest(key, current!);
-        if (request.RequestUri.AbsolutePath.EndsWith(UpdateClient.DesktopManifestName, StringComparison.Ordinal)) return BytesResponse(manifest);
-        if (request.RequestUri.AbsolutePath.EndsWith(UpdateClient.DesktopSignatureName, StringComparison.Ordinal)) return BytesResponse(Encoding.UTF8.GetBytes(signature));
-        throw new AssertionException("Unexpected update request: " + request.RequestUri);
-    })), key.ExportSubjectPublicKeyInfoPem(), _directory, processPath: processPath, isInstalled: isInstalled);
+        return new UpdateClient(new HttpClient(new DelegateHandler(request =>
+        {
+            var current = version();
+            if (request.RequestUri!.AbsolutePath.EndsWith("/latest", StringComparison.Ordinal))
+                return current is null
+                    ? new HttpResponseMessage(HttpStatusCode.NotFound)
+                    : JsonResponse(Release("v" + current));
+            Assert.That(current, Is.Not.Null);
+            var (manifest, signature) = SignedManifest(key, current!);
+            if (request.RequestUri.AbsolutePath.EndsWith(UpdateClient.DesktopManifestName, StringComparison.Ordinal))
+                return BytesResponse(manifest);
+            if (request.RequestUri.AbsolutePath.EndsWith(UpdateClient.DesktopSignatureName, StringComparison.Ordinal))
+                return BytesResponse(Encoding.UTF8.GetBytes(signature));
+            throw new AssertionException("Unexpected update request: " + request.RequestUri);
+        })), key.ExportSubjectPublicKeyInfoPem(), _directory, processPath, isInstalled: isInstalled);
+    }
 
     [TestCase(false)]
     [TestCase(true)]
-    [Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateCheckKeepsRequestedAndBackgroundNoOfferNoticesDistinct(bool requested)
     {
         using var ui = new UpdateUi(_directory);
         var requests = 0;
         using var client = new UpdateClient(new HttpClient(new DelegateHandler(request =>
         {
-            Assert.That(request.RequestUri!.AbsoluteUri, Is.EqualTo("https://api.github.com/repos/galenblakeman/WinMon/releases/latest"));
+            Assert.That(request.RequestUri!.AbsoluteUri,
+                Is.EqualTo("https://api.github.com/repos/galenblakeman/WinMon/releases/latest"));
             requests++;
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         })), "unused", _directory);
@@ -155,13 +191,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var before = UpdateUiState(ui.Window);
         FinishWindowCheck(ui.Check(requested, default));
         Assert.That(UpdateUiState(ui.Window), Is.EqualTo(requested
-            ? (Strings.UpToDate, Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible, Visibility.Collapsed)
+            ? (Strings.UpToDate, Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible,
+                Visibility.Collapsed)
             : before));
         Assert.That(requests, Is.EqualTo(1));
         Assert.That(Directory.Exists(_directory), Is.False);
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateCheckPreservesDismissalForTheSameVersionAndShowsChangedOrRequestedOffers()
     {
         using var ui = new UpdateUi(_directory);
@@ -186,12 +226,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     [TestCase(false)]
     [TestCase(true)]
-    [Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateCheckWithdrawsAnOfferWithoutHidingAnUnrelatedCaptureNotice(bool captureNotice)
     {
         using var ui = new UpdateUi(_directory);
         using var key = TestUpdateSigningKey.Create();
-        string? version = "99999.1.1";
+        var version = "99999.1.1";
         using var client = WindowReleaseClient(key, () => version);
         ui.Attach(client);
         FinishWindowCheck(ui.Check(false, default));
@@ -199,30 +241,40 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         if (captureNotice) ui.Window.ShowUpdateStatus("capture saved", false);
         version = null;
         FinishWindowCheck(ui.Check(false, default));
-        Assert.That(ui.Window.UpdateFooter.Visibility, Is.EqualTo(captureNotice ? Visibility.Visible : Visibility.Collapsed));
+        Assert.That(ui.Window.UpdateFooter.Visibility,
+            Is.EqualTo(captureNotice ? Visibility.Visible : Visibility.Collapsed));
         if (captureNotice) Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo("capture saved"));
         var before = UpdateUiState(ui.Window);
         FinishWindowCheck(ui.Check(false, default));
         Assert.That(UpdateUiState(ui.Window), Is.EqualTo(before));
     }
 
-    private sealed class AsyncWindowUpdateHandler(Func<CancellationToken, Task<HttpResponseMessage>> response) : HttpMessageHandler
+    private sealed class AsyncWindowUpdateHandler(Func<CancellationToken, Task<HttpResponseMessage>> response)
+        : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
         {
-            Assert.That(request.RequestUri!.AbsoluteUri, Is.EqualTo("https://api.github.com/repos/galenblakeman/WinMon/releases/latest"));
+            Assert.That(request.RequestUri!.AbsoluteUri,
+                Is.EqualTo("https://api.github.com/repos/galenblakeman/WinMon/releases/latest"));
             return response(cancellationToken);
         }
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateCheckClosingDuringHttpKeepsTheNoticeAndReleasesTheGate()
     {
         using var ui = new UpdateUi(_directory);
-        var response = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var response =
+            new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
         using var client = new UpdateClient(new HttpClient(new AsyncWindowUpdateHandler(token =>
-            ++calls == 1 ? response.Task.WaitAsync(token) : Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)))), "unused", _directory);
+            ++calls == 1
+                ? response.Task.WaitAsync(token)
+                : Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)))), "unused", _directory);
         ui.Attach(client);
         ui.Window.ShowUpdateStatus("existing capture", false);
         var before = UpdateUiState(ui.Window);
@@ -250,16 +302,21 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(false, true)]
     [TestCase(true, false)]
     [TestCase(true, true)]
-    [Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateCheckOwnedCancellationPreservesTheNoticeAndGateOwnership(bool inFlight, bool requested)
     {
         using var ui = new UpdateUi(_directory);
-        var response = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var response =
+            new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
         using var client = new UpdateClient(new HttpClient(new AsyncWindowUpdateHandler(token =>
         {
             calls++;
-            return inFlight && calls == 1 ? response.Task.WaitAsync(token) : Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            return inFlight && calls == 1
+                ? response.Task.WaitAsync(token)
+                : Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
         })), "unused", _directory);
         ui.Attach(client);
         ui.Window.ShowUpdateStatus("existing capture", false);
@@ -276,9 +333,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             cancellation.Cancel();
             FinishWindowCheck(check);
             Assert.That(UpdateUiState(ui.Window), Is.EqualTo(requested
-                ? (Strings.UpdateChecking, Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible, Visibility.Collapsed)
+                ? (Strings.UpdateChecking, Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed,
+                    Visibility.Visible, Visibility.Collapsed)
                 : before));
-            if (ownsGate) { Assert.That(gate.CurrentCount, Is.Zero); gate.Release(); ownsGate = false; }
+            if (ownsGate)
+            {
+                Assert.That(gate.CurrentCount, Is.Zero);
+                gate.Release();
+                ownsGate = false;
+            }
+
             FinishWindowCheck(ui.Check(true, default));
             Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo(Strings.UpToDate));
         }
@@ -291,14 +355,20 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateCheckSerializesConcurrentRequestsAndLetsTheWaitingUserCheckFinish()
     {
         using var ui = new UpdateUi(_directory);
-        var response = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var response =
+            new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
         using var client = new UpdateClient(new HttpClient(new AsyncWindowUpdateHandler(token =>
-            ++calls == 1 ? response.Task.WaitAsync(token) : Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)))), "unused", _directory);
+            ++calls == 1
+                ? response.Task.WaitAsync(token)
+                : Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)))), "unused", _directory);
         ui.Attach(client);
         var first = ui.Check(false, default);
         var second = ui.Check(true, default);
@@ -321,13 +391,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateCheckFailureKeepsTheExistingSignedOfferActionsAvailableForRetry()
     {
         using var ui = new UpdateUi(_directory);
         using var key = TestUpdateSigningKey.Create();
         var fail = false;
-        using var client = WindowReleaseClient(key, () => fail ? throw new HttpRequestException("private endpoint") : "99999.1.1");
+        using var client = WindowReleaseClient(key,
+            () => fail ? throw new HttpRequestException("private endpoint") : "99999.1.1");
         ui.Attach(client);
         FinishWindowCheck(ui.Check(false, default));
         AssertWindowOffer(ui.Window, "99999.1.1");
@@ -343,8 +417,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(false, true)]
     [TestCase(true, false)]
     [TestCase(true, true)]
-    [Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
-    public void WindowUpdateCheckFailuresStayGenericAndBackgroundChecksKeepTheCurrentNotice(bool foreignCancellation, bool requested)
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
+    public void WindowUpdateCheckFailuresStayGenericAndBackgroundChecksKeepTheCurrentNotice(bool foreignCancellation,
+        bool requested)
     {
         using var ui = new UpdateUi(_directory);
         var calls = 0;
@@ -352,14 +429,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             calls++;
             return Task.FromException<HttpResponseMessage>(foreignCancellation
-                ? new OperationCanceledException("private transport detail") : new HttpRequestException("private transport detail"));
+                ? new OperationCanceledException("private transport detail")
+                : new HttpRequestException("private transport detail"));
         })), "unused", _directory);
         ui.Attach(client);
         ui.Window.ShowUpdateStatus("existing capture", false);
         var before = UpdateUiState(ui.Window);
         FinishWindowCheck(ui.Check(requested, default));
         Assert.That(UpdateUiState(ui.Window), Is.EqualTo(requested
-            ? (Strings.UpdateFailed, Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible, Visibility.Collapsed)
+            ? (Strings.UpdateFailed, Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible,
+                Visibility.Collapsed)
             : before));
         Assert.That(ui.Window.UpdateStatusText.Text, Does.Not.Contain("private transport detail"));
         Assert.That(calls, Is.EqualTo(1));

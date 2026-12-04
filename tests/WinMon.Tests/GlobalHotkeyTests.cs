@@ -6,7 +6,9 @@ using WinMon.Shortcuts;
 
 namespace WinMon.Tests;
 
-[TestFixture, Category("Integration"), NonParallelizable]
+[TestFixture]
+[Category("Integration")]
+[NonParallelizable]
 [Apartment(ApartmentState.STA)]
 public sealed class GlobalHotkeyTests
 {
@@ -25,7 +27,8 @@ public sealed class GlobalHotkeyTests
             var replacement = RegisterUnused(hotkey, first);
             Assert.That(hotkey.Current, Is.EqualTo(replacement));
             Assert.That(GlobalHotkey.IsAvailable(first), Is.True);
-            Assert.That(GlobalHotkey.IsAvailable(first), Is.True, "Availability probing must release its registration.");
+            Assert.That(GlobalHotkey.IsAvailable(first), Is.True,
+                "Availability probing must release its registration.");
             Assert.That(GlobalHotkey.IsAvailable(replacement), Is.False);
             Assert.That(hotkey.Register(null), Is.EqualTo(HotkeyStatus.Off));
             Assert.That(hotkey.Current, Is.Null);
@@ -105,6 +108,7 @@ public sealed class GlobalHotkeyTests
             if (status == HotkeyStatus.Registered) return gesture;
             Assert.That(status, Is.EqualTo(HotkeyStatus.InUse), $"Unexpected registration failure for {gesture}.");
         }
+
         Assert.Fail("No unused Ctrl+Alt+Shift+F13 through F24 combination is available for this test.");
         return null!;
     }

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json;
 using System.Windows;
@@ -10,7 +11,9 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [NUnit.Framework.Category("Integration")]
+    [SetCulture("en-US")]
     public void FeatureDiagnosticPreservesOwnedReportsPreferencesAndDialogLifetime()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory,
@@ -31,7 +34,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var observedGerman = false;
         var observedRestoration = false;
         var reportWrittenDuringLanguageStage = false;
-        void ObserveLanguage(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+
+        void ObserveLanguage(object? sender, PropertyChangedEventArgs args)
         {
             if (window.Preferences.Language == "de") observedGerman = true;
             if (!observedGerman) return;
@@ -45,7 +49,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             scope.Run((output, token) => new WindowDiagnostics(window)
                 { FeatureDiagnosticLanguages = ["de"] }.CaptureFeatureDiagnosticsAsync(output, token));
         }
-        finally { Strings.Text.PropertyChanged -= ObserveLanguage; }
+        finally
+        {
+            Strings.Text.PropertyChanged -= ObserveLanguage;
+        }
 
         Assert.That(observedGerman, Is.True);
         Assert.That(observedRestoration, Is.True);
@@ -53,10 +60,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.GetFiles(_directory, "live-language-*.png").Select(Path.GetFileName),
             Is.EqualTo(new[] { "live-language-de.png" }));
         using var report = JsonDocument.Parse(File.ReadAllText(reportPath));
-        foreach (var name in new[] { "HardwareInfo", "PaletteRenders", "ProcessContextMenu", "CsvExportDialog",
+        foreach (var name in new[]
+                 {
+                     "HardwareInfo", "PaletteRenders", "ProcessContextMenu", "CsvExportDialog",
                      "HistoricalActionsDisabled", "GroupTerminationOffered", "ThemedProcessDialogs", "ActionDrawer",
                      "SystemCounts", "LanguageSelection", "LiveLanguageSwitching", "RecordingStatePreserved",
-                     "PerformanceSettings", "PerformanceAutoStop" })
+                     "PerformanceSettings", "PerformanceAutoStop"
+                 })
             Assert.That(report.RootElement.GetProperty(name).GetBoolean(), Is.True, name);
         Assert.Multiple(() =>
         {
@@ -68,7 +78,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Application.Current.Windows.Cast<Window>(), Is.EquivalentTo(originalWindows));
             Assert.That(scope.DispatcherError, Is.Null);
             Assert.That(scope.TimedOut, Is.False);
-            Assert.That(File.ReadAllText(Path.Combine(_directory, "copied-info.txt")), Does.Contain(Strings.InstalledMemory));
+            Assert.That(File.ReadAllText(Path.Combine(_directory, "copied-info.txt")),
+                Does.Contain(Strings.InstalledMemory));
         });
         using var hardware = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "hardware.json")));
         Assert.That(hardware.RootElement.ValueKind, Is.EqualTo(JsonValueKind.Array));
@@ -86,8 +97,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [TestCase(0, "null"), TestCase(0, "number"), TestCase(0, "wrong")]
-    [TestCase(1, "wrong"), TestCase(2, "wrong"), TestCase(3, "wrong"), Category("Integration")]
+    [TestCase(0, "null")]
+    [TestCase(0, "number")]
+    [TestCase(0, "wrong")]
+    [TestCase(1, "wrong")]
+    [TestCase(2, "wrong")]
+    [TestCase(3, "wrong")]
+    [NUnit.Framework.Category("Integration")]
     public void FeatureDiagnosticRejectsInvalidTabHelpAtItsOriginalPosition(int index, string kind)
     {
         using var fixture = new MetricCaptureDiagnostic(_directory);
@@ -106,7 +122,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(File.Exists(Path.Combine(_directory, "hardware.json")), Is.False);
     }
 
-    [TestCase(0), TestCase(3), Category("Integration")]
+    [TestCase(0)]
+    [TestCase(3)]
+    [NUnit.Framework.Category("Integration")]
     public void FeatureDiagnosticTabHelpWriteFailureClosesTheCurrentPopupAndPreservesData(int index)
     {
         using var fixture = new MetricCaptureDiagnostic(_directory);
@@ -124,7 +142,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(File.Exists(Path.Combine(_directory, "hardware.json")), Is.False);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [NUnit.Framework.Category("Integration")]
     public void FeatureDiagnosticPreCancellationClosesItsPopupWithTheOriginalTokenlessFailure()
     {
         using var fixture = new MetricCaptureDiagnostic(_directory);
@@ -139,7 +158,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Window.SamplingTask, Is.Null);
     }
 
-    [TestCase("null"), TestCase("empty"), TestCase("file"), Category("Integration")]
+    [TestCase("null")]
+    [TestCase("empty")]
+    [TestCase("file")]
+    [NUnit.Framework.Category("Integration")]
     public void FeatureDiagnosticInvalidOutputFailsBeforeOpeningPopups(string kind)
     {
         using var fixture = new MetricCaptureDiagnostic(_directory);
@@ -147,13 +169,20 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         if (kind == "file") File.WriteAllText(output!, "owned output sentinel");
         var operation = () => FinishWindowCheck(new WindowDiagnostics(fixture.Window)
             .CaptureFeatureDiagnosticsAsync(output!, default));
-        if (kind == "null") Assert.Throws<ArgumentNullException>(operation);
-        else if (kind == "empty") Assert.Throws<ArgumentException>(operation);
+        if (kind == "null")
+        {
+            Assert.Throws<ArgumentNullException>(operation);
+        }
+        else if (kind == "empty")
+        {
+            Assert.Throws<ArgumentException>(operation);
+        }
         else
         {
             Assert.Throws<IOException>(operation);
             Assert.That(File.ReadAllText(output!), Is.EqualTo("owned output sentinel"));
         }
+
         Assert.That(fixture.Opened, Is.Empty);
         Assert.That(fixture.Window.SamplingTask, Is.Null);
         Assert.That(File.Exists(Path.Combine(_directory, "features.json")), Is.False);

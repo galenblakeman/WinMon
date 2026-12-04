@@ -7,8 +7,12 @@ using Forms = System.Windows.Forms;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration"),
- SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class WindowStateCharacterizationTests
 {
     private readonly Dictionary<object, object?> _resources = [];
@@ -23,9 +27,13 @@ public sealed class WindowStateCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
         _window = new MainWindow(true) { ShowInTaskbar = false, Width = 1000, Height = 840 };
@@ -42,10 +50,12 @@ public sealed class WindowStateCharacterizationTests
         if (_window is not null)
         {
             _window.Tray = null;
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         _tray?.Dispose();
         _tray = null;
         var resources = Application.Current.Resources;
@@ -72,7 +82,8 @@ public sealed class WindowStateCharacterizationTests
 
     [Test]
     public void StateChangesBeforeTheFirstShowRestoreNormalWithoutPresentingSamplesEarly(
-        [Values(WindowState.Normal, WindowState.Maximized)] WindowState remembered)
+        [Values(WindowState.Normal, WindowState.Maximized)]
+        WindowState remembered)
     {
         var notifications = 0;
         _window.StateChanged += (_, _) => notifications++;
@@ -94,7 +105,8 @@ public sealed class WindowStateCharacterizationTests
 
     [Test]
     public void HiddenExistingWindowKeepsItsLastVisibleRestoreStateWithoutPresentingThePendingSample(
-        [Values(WindowState.Normal, WindowState.Maximized)] WindowState remembered)
+        [Values(WindowState.Normal, WindowState.Maximized)]
+        WindowState remembered)
     {
         Show();
         _window.WindowState = remembered;
@@ -116,7 +128,8 @@ public sealed class WindowStateCharacterizationTests
 
     [Test]
     public void VisibleStateChangesRefreshTheNewestSampleAndPreserveTheRestoreState(
-        [Values(WindowState.Normal, WindowState.Maximized)] WindowState remembered)
+        [Values(WindowState.Normal, WindowState.Maximized)]
+        WindowState remembered)
     {
         Show();
         _window.WindowState = remembered == WindowState.Normal ? WindowState.Maximized : WindowState.Normal;
@@ -156,7 +169,8 @@ public sealed class WindowStateCharacterizationTests
 
     [Test]
     public void ClosingStateChangesDoNotHideOrRefreshTheWindow(
-        [Values(WindowState.Minimized, WindowState.Maximized)] WindowState next)
+        [Values(WindowState.Minimized, WindowState.Maximized)]
+        WindowState next)
     {
         ConfigureTray(true, true);
         Show();
@@ -183,7 +197,8 @@ public sealed class WindowStateCharacterizationTests
 
     [Test]
     public void AnActiveWindowShowRequestTogglesMinimizationAndRestoresItsPreviousState(
-        [Values(WindowState.Normal, WindowState.Maximized)] WindowState remembered,
+        [Values(WindowState.Normal, WindowState.Maximized)]
+        WindowState remembered,
         [Values(false, true)] bool tray)
     {
         ConfigureTray(tray, tray);
@@ -221,7 +236,8 @@ public sealed class WindowStateCharacterizationTests
     public void AShowRequestReturnsActivationToTheOwnedWindow()
     {
         Show();
-        _other = new Window { Owner = _window, Width = 240, Height = 160, ShowInTaskbar = false, Title = "Owned window fixture" };
+        _other = new Window
+            { Owner = _window, Width = 240, Height = 160, ShowInTaskbar = false, Title = "Owned window fixture" };
         _other.Show();
         _other.Activate();
         Assert.That(_other.IsActive, Is.True);

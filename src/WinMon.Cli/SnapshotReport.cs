@@ -2,19 +2,43 @@ using System.Globalization;
 using System.Text.Json;
 using MonCore.Monitoring;
 using Spectre.Console;
+using WinMon.Controls;
 using WinMon.Monitoring;
 
 namespace WinMon.Cli;
 
-public sealed record SnapshotProcess(int Pid, string Name, double? CpuPercent, ulong? WorkingSetBytes,
-    ulong? PrivateBytes, double? IoBytesPerSecond, double? GpuPercent, long? Threads, long? Handles);
+public sealed record SnapshotProcess(
+    int Pid,
+    string Name,
+    double? CpuPercent,
+    ulong? WorkingSetBytes,
+    ulong? PrivateBytes,
+    double? IoBytesPerSecond,
+    double? GpuPercent,
+    long? Threads,
+    long? Handles);
 
-public sealed record SnapshotReport(int SchemaVersion, string Machine, DateTimeOffset Timestamp,
-    double IntervalSeconds, bool IsGap, string? SamplingError, int UnavailableProcesses,
-    double? CpuPercent, ulong? MemoryUsedBytes, ulong? MemoryTotalBytes, double? GpuPercent,
-    string DiskName, double? DiskActivePercent, double? DiskReadBytesPerSecond, double? DiskWriteBytesPerSecond,
-    string NetworkName, double? ReceiveBytesPerSecond, double? SendBytesPerSecond,
-    string Sort, IReadOnlyList<SnapshotProcess> Processes)
+public sealed record SnapshotReport(
+    int SchemaVersion,
+    string Machine,
+    DateTimeOffset Timestamp,
+    double IntervalSeconds,
+    bool IsGap,
+    string? SamplingError,
+    int UnavailableProcesses,
+    double? CpuPercent,
+    ulong? MemoryUsedBytes,
+    ulong? MemoryTotalBytes,
+    double? GpuPercent,
+    string DiskName,
+    double? DiskActivePercent,
+    double? DiskReadBytesPerSecond,
+    double? DiskWriteBytesPerSecond,
+    string NetworkName,
+    double? ReceiveBytesPerSecond,
+    double? SendBytesPerSecond,
+    string Sort,
+    IReadOnlyList<SnapshotProcess> Processes)
 {
     public static JsonSerializerOptions JsonOptions { get; } = new()
     {
@@ -23,7 +47,9 @@ public sealed record SnapshotReport(int SchemaVersion, string Machine, DateTimeO
     };
 
     public static SnapshotReport Create(CapturedFrame frame, string machine, int top, ProcessSort sort, string filter)
-        => Create(frame, machine, top, sort, filter, [frame.Full]);
+    {
+        return Create(frame, machine, top, sort, filter, [frame.Full]);
+    }
 
     public static SnapshotReport Create(CapturedFrame frame, string machine, int top, ProcessSort sort, string filter,
         IReadOnlyList<MonitorSample> history)
@@ -54,7 +80,8 @@ public sealed record SnapshotReport(int SchemaVersion, string Machine, DateTimeO
         summary.AddRow(new Text(Strings.Memory), new Text($"{Memory(MemoryUsedBytes)} / {Memory(MemoryTotalBytes)}"));
         summary.AddRow(new Text(Strings.GPU), new Text(Percent(GpuPercent)));
         summary.AddRow(new Text($"{Strings.Disk} {SafeText(DiskName)}"), new Text(Percent(DiskActivePercent)));
-        summary.AddRow(new Text(Strings.ReadWriteIO), new Text($"{Rate(DiskReadBytesPerSecond)} / {Rate(DiskWriteBytesPerSecond)}"));
+        summary.AddRow(new Text(Strings.ReadWriteIO),
+            new Text($"{Rate(DiskReadBytesPerSecond)} / {Rate(DiskWriteBytesPerSecond)}"));
         summary.AddRow(new Text($"{Strings.Network} {SafeText(NetworkName)}"),
             new Text($"RX {NetworkRate(ReceiveBytesPerSecond)} / TX {NetworkRate(SendBytesPerSecond)}"));
         console.Write(summary);
@@ -77,7 +104,8 @@ public sealed record SnapshotReport(int SchemaVersion, string Machine, DateTimeO
 
     private void AddProcessColumns(Table table)
     {
-        foreach (var label in new[] { "PID", Strings.ProcessColumn, "CPU %", Strings.ProcessWorkingSetLabel, Strings.IO })
+        foreach (var label in new[]
+                     { "PID", Strings.ProcessColumn, "CPU %", Strings.ProcessWorkingSetLabel, Strings.IO })
             table.AddColumn(new TableColumn(new Text(label)));
         if (MetricColumnLabel() is { } metricLabel) table.AddColumn(new TableColumn(new Text(metricLabel)));
     }
@@ -93,28 +121,52 @@ public sealed record SnapshotReport(int SchemaVersion, string Machine, DateTimeO
         return cells.ToArray();
     }
 
-    private string? MetricColumnLabel() => Sort switch
+    private string? MetricColumnLabel()
     {
-        "gpu" => Strings.GPU + " %",
-        "threads" => Strings.Threads,
-        "handles" => Strings.Handles,
-        _ => null
-    };
+        return Sort switch
+        {
+            "gpu" => Strings.GPU + " %",
+            "threads" => Strings.Threads,
+            "handles" => Strings.Handles,
+            _ => null
+        };
+    }
 
-    private string? MetricValue(SnapshotProcess process) => Sort switch
+    private string? MetricValue(SnapshotProcess process)
     {
-        "gpu" => Percent(process.GpuPercent),
-        "threads" => process.Threads?.ToString(CultureInfo.CurrentCulture) ?? Strings.Unavailable,
-        "handles" => process.Handles?.ToString(CultureInfo.CurrentCulture) ?? Strings.Unavailable,
-        _ => null
-    };
+        return Sort switch
+        {
+            "gpu" => Percent(process.GpuPercent),
+            "threads" => process.Threads?.ToString(CultureInfo.CurrentCulture) ?? Strings.Unavailable,
+            "handles" => process.Handles?.ToString(CultureInfo.CurrentCulture) ?? Strings.Unavailable,
+            _ => null
+        };
+    }
 
     // Terminal control characters in process names and native error messages must never execute.
-    public static string SafeText(string value) => string.Concat(value.Where(c => !char.IsControl(c) &&
-        CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.Format));
+    public static string SafeText(string value)
+    {
+        return string.Concat(value.Where(c => !char.IsControl(c) &&
+                                              CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.Format));
+    }
 
-    public static string Percent(double? value) => value is { } n ? $"{n:0.0}%" : Strings.Unavailable;
-    public static string Memory(ulong? value) => value is { } n ? Controls.TableMetricText.Memory(n) : Strings.Unavailable;
-    public static string Rate(double? value) => value is { } n ? Controls.TableMetricText.IoRate(n) : Strings.Unavailable;
-    public static string NetworkRate(double? value) => value is { } n ? RateText.Format(n * 8) : Strings.Unavailable;
+    public static string Percent(double? value)
+    {
+        return value is { } n ? $"{n:0.0}%" : Strings.Unavailable;
+    }
+
+    public static string Memory(ulong? value)
+    {
+        return value is { } n ? TableMetricText.Memory(n) : Strings.Unavailable;
+    }
+
+    public static string Rate(double? value)
+    {
+        return value is { } n ? TableMetricText.IoRate(n) : Strings.Unavailable;
+    }
+
+    public static string NetworkRate(double? value)
+    {
+        return value is { } n ? RateText.Format(n * 8) : Strings.Unavailable;
+    }
 }

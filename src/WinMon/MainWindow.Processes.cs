@@ -21,7 +21,10 @@ public partial class MainWindow
         {
             settings = settings with { TopCount = _preferences.TopProcessCount };
             if (SelectedSample is not null || Processes.IsHistorical)
-                settings = settings with { Grouped = _preferences.GroupProcesses, PinnedOnly = _preferences.PinnedOnly };
+                settings = settings with
+                {
+                    Grouped = _preferences.GroupProcesses, PinnedOnly = _preferences.PinnedOnly
+                };
             _preferences = settings.ApplyTo(_preferences);
             RefreshPresentation();
         };
@@ -47,12 +50,14 @@ public partial class MainWindow
     private bool CanNavigateProcess(string target, ProcessDetailsSnapshot snapshot)
     {
         if (snapshot.Historical != SelectedSample is not null ||
-            (snapshot.Historical && (snapshot.Sample is not { } key || SelectedSample is null || !key.Matches(SelectedSample))) ||
+            (snapshot.Historical &&
+             (snapshot.Sample is not { } key || SelectedSample is null || !key.Matches(SelectedSample))) ||
             (SelectedSample is { } past && !Session.History.Samples.Contains(past))) return false;
         var process = snapshot.Process;
         if (target == "usage")
-            return SelectedSample is null ? Session.Usage.ContainsExecutable(process) :
-                CurrentUsageFrame().Apps.Any(app => ProcessIdentityPolicy.Windows.Comparer.Equals(app.Key,
+            return SelectedSample is null
+                ? Session.Usage.ContainsExecutable(process)
+                : CurrentUsageFrame().Apps.Any(app => ProcessIdentityPolicy.Windows.Comparer.Equals(app.Key,
                     ProcessIdentityPolicy.Windows.ExecutableKey(process)));
         if (target != "connections" || (snapshot.Grouped && process.ImagePath.Length == 0)) return false;
         return CanNavigateProcessConnections(process);
@@ -64,14 +69,17 @@ public partial class MainWindow
         var frame = _diagnosticMode && SelectedSample is null ? _connections : capture?.Connections;
         if (frame?.Available != true) return false;
         var owners = _diagnosticMode && SelectedSample is null
-            ? Session.LatestFull?.Processes ?? [] : capture?.Owners ?? [];
+            ? Session.LatestFull?.Processes ?? []
+            : capture?.Owners ?? [];
         var identities = owners.Where(owner => process.ImagePath.Length > 0 && owner.ImagePath.Length > 0 &&
-                ProcessIdentityPolicy.Windows.Comparer.Equals(owner.ImagePath, process.ImagePath))
+                                               ProcessIdentityPolicy.Windows.Comparer.Equals(owner.ImagePath,
+                                                   process.ImagePath))
             .Select(owner => owner.Identity).ToHashSet();
         identities.Add(process.Identity);
         return frame.Connections.Any(connection => connection.ProcessCreationTicks is { } ticks &&
-            identities.Contains(new ProcessLifetimeIdentity(connection.ProcessId, ticks,
-                ProcessLifetimeIdentity.WindowsFileTime)));
+                                                   identities.Contains(new ProcessLifetimeIdentity(connection.ProcessId,
+                                                       ticks,
+                                                       ProcessLifetimeIdentity.WindowsFileTime)));
     }
 
     private void NavigateProcess(string target, ProcessDetailsSnapshot snapshot)

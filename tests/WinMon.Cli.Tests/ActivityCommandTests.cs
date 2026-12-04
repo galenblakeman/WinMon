@@ -12,20 +12,38 @@ public sealed class ActivityCommandTests
     {
         internal int Count;
         internal bool Disposed;
+
         public CapturedFrame Capture(SamplingOptions options)
         {
             Count++;
-            var process = new ProcessUsage(42, 123, "worker", 25, 100) { ImagePath = "C:\\private\\worker.exe", PrivateBytes = 200 };
-            var sample = new MonitorSample(DateTimeOffset.UtcNow, 25, [process], 0) { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
+            var process = new ProcessUsage(42, 123, "worker", 25, 100)
+                { ImagePath = "C:\\private\\worker.exe", PrivateBytes = 200 };
+            var sample = new MonitorSample(DateTimeOffset.UtcNow, 25, [process], 0)
+                { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
             return new CapturedFrame(sample, new ServiceFrame(sample,
-                [new ServiceGroup("group", [new ServiceObservation("worker-service", "Worker service", 4, 42, 0)], process, [process])]))
+            [
+                new ServiceGroup("group", [new ServiceObservation("worker-service", "Worker service", 4, 42, 0)],
+                    process, [process])
+            ]))
             {
-                Connections = new NetworkConnectionsFrame(endpointsAvailable ? [new NetworkConnection(42, 123, TransportProtocol.Tcp,
-                    new IPEndPoint(IPAddress.Loopback, 42))] : [], new(endpointsAvailable, endpointsAvailable ? null : 5), new(false, 5))
+                Connections = new NetworkConnectionsFrame(endpointsAvailable
+                    ?
+                    [
+                        new NetworkConnection(42, 123, TransportProtocol.Tcp,
+                            new IPEndPoint(IPAddress.Loopback, 42))
+                    ]
+                    : [], new(endpointsAvailable, endpointsAvailable ? null : 5), new(false, 5))
             };
         }
-        public void Reset() { }
-        public void Dispose() => Disposed = true;
+
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+            Disposed = true;
+        }
     }
 
     [TestCase("services")]
@@ -81,7 +99,8 @@ public sealed class ActivityCommandTests
         var source = new Source();
         using var output = new StringWriter();
         using var cancel = new CancellationTokenSource(50);
-        var exit = await CliCommand.Create(() => source, output).Parse(["usage", "--duration", "60", "--format", "json"])
+        var exit = await CliCommand.Create(() => source, output)
+            .Parse(["usage", "--duration", "60", "--format", "json"])
             .InvokeAsync(cancellationToken: cancel.Token);
         Assert.That(exit, Is.EqualTo(130));
         Assert.That(source.Disposed, Is.True);
@@ -104,7 +123,7 @@ public sealed class ActivityCommandTests
     [Test]
     public async Task FailedEndpointEnumerationDoesNotCountValidProcessTime()
     {
-        var source = new Source(endpointsAvailable: false);
+        var source = new Source(false);
         using var output = new StringWriter();
         using var error = new StringWriter();
         var clock = new SamplingClock();
@@ -133,11 +152,13 @@ public sealed class ActivityCommandTests
             var zulu = new ProcessUsage(2, 2, "Zulu", 90);
             var sample = new MonitorSample(since.AddSeconds(i), 100, [alpha, zulu], 0) { IntervalSeconds = 1 };
             samples.Add(new CapturedFrame(sample, new ServiceFrame(sample,
-                [new ServiceGroup("zulu", [new ServiceObservation("zulu", "Zulu service", 4, 2, 0)], zulu, [zulu]),
-                 new ServiceGroup("alpha", [new ServiceObservation("alpha", "Alpha service", 4, 1, 0)], alpha, [alpha])])));
+            [
+                new ServiceGroup("zulu", [new ServiceObservation("zulu", "Zulu service", 4, 2, 0)], zulu, [zulu]),
+                new ServiceGroup("alpha", [new ServiceObservation("alpha", "Alpha service", 4, 1, 0)], alpha, [alpha])
+            ])));
         }
 
-        var report = ActivityReport.Create(samples, sort: 3, filter: "", top: 1);
+        var report = ActivityReport.Create(samples, 3, "", 1);
         var json = JsonSerializer.SerializeToElement(report.Data, SnapshotReport.JsonOptions);
         var entry = json.GetProperty("entries")[0];
         Assert.Multiple(() =>
@@ -156,7 +177,10 @@ public sealed class ActivityCommandTests
     {
         using var source = new Source();
         var frame = source.Capture(new());
-        var reused = frame with { Full = frame.Full with { Processes = [frame.Full.Processes[0] with { CreationTicks = 456 }] } };
+        var reused = frame with
+        {
+            Full = frame.Full with { Processes = [frame.Full.Processes[0] with { CreationTicks = 456 }] }
+        };
         var mismatched = JsonSerializer.SerializeToElement(ActivityReportTests.Build("connections", [reused],
             0, "worker", 20).Data, SnapshotReport.JsonOptions);
         Assert.That(mismatched.GetProperty("entries").GetArrayLength(), Is.Zero);

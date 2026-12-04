@@ -3,7 +3,10 @@ using NUnit.Framework;
 
 namespace WinMon.Cli.Tests;
 
-[TestFixture, NonParallelizable, SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ProgramEntryCharacterizationTests
 {
     [TestCase("root-help")]
@@ -13,7 +16,8 @@ public sealed class ProgramEntryCharacterizationTests
     [TestCase("invalid-format")]
     public void RedirectedEntryPreservesHelpErrorsEncodingAndConsoleOwnership(string partition)
     {
-        Assert.That(Console.IsOutputRedirected, Is.True, "This fixture characterizes the redirected test-host entry path.");
+        Assert.That(Console.IsOutputRedirected, Is.True,
+            "This fixture characterizes the redirected test-host entry path.");
         var args = partition switch
         {
             "root-help" => new[] { "--help" },
@@ -50,6 +54,7 @@ public sealed class ProgramEntryCharacterizationTests
             Console.SetOut(originalOut);
             Console.SetError(originalError);
         }
+
         Assert.That(Console.Out, Is.SameAs(originalOut));
         Assert.That(Console.Error, Is.SameAs(originalError));
         Assert.That(Console.In, Is.SameAs(originalInput));

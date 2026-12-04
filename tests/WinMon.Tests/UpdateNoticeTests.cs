@@ -41,7 +41,11 @@ public sealed class UpdateNoticeTests
         var state = File.ReadAllBytes(Path.Combine(directory, "state.json"));
         var calls = 0;
 
-        var text = Invoke(() => { calls++; return [directory]; }, () => _target);
+        var text = Invoke(() =>
+        {
+            calls++;
+            return [directory];
+        }, () => _target);
 
         Assert.Multiple(() =>
         {
@@ -107,7 +111,8 @@ public sealed class UpdateNoticeTests
                 case "null-state": File.WriteAllText(statePath, "null"); break;
                 case "invalid-state": File.WriteAllText(statePath, "{"); break;
                 case "already-shown": File.WriteAllText(Marker(first), "existing marker"); break;
-                case "locked-state": stateLock = new FileStream(statePath, FileMode.Open, FileAccess.Read, FileShare.None); break;
+                case "locked-state":
+                    stateLock = new FileStream(statePath, FileMode.Open, FileAccess.Read, FileShare.None); break;
                 case "marker-directory": Directory.CreateDirectory(Marker(first)); break;
             }
 
@@ -115,13 +120,17 @@ public sealed class UpdateNoticeTests
             Assert.Multiple(() =>
             {
                 Assert.That(File.Exists(Marker(next)), Is.EqualTo(Enabled));
-                if (kind == "already-shown") Assert.That(File.ReadAllText(Marker(first)), Is.EqualTo("existing marker"));
+                if (kind == "already-shown")
+                    Assert.That(File.ReadAllText(Marker(first)), Is.EqualTo("existing marker"));
                 else Assert.That(File.Exists(Marker(first)), Is.False);
                 if (kind == "marker-directory") Assert.That(Directory.Exists(Marker(first)), Is.True);
                 Assert.That(File.ReadAllText(_target), Is.EqualTo("owned application"));
             });
         }
-        finally { stateLock?.Dispose(); }
+        finally
+        {
+            stateLock?.Dispose();
+        }
     }
 
     [Test]
@@ -131,6 +140,7 @@ public sealed class UpdateNoticeTests
         var next = Job("succeeded");
         var disposed = false;
         var lookups = 0;
+
         IEnumerable<string> Directories()
         {
             try
@@ -139,10 +149,17 @@ public sealed class UpdateNoticeTests
                 yield return next;
                 throw new AssertionException("Do not enumerate past the first eligible notice.");
             }
-            finally { disposed = true; }
+            finally
+            {
+                disposed = true;
+            }
         }
 
-        Assert.That(Invoke(Directories, () => { lookups++; return _target; }), Is.EqualTo(Enabled ? Text("rolled-back") : null));
+        Assert.That(Invoke(Directories, () =>
+        {
+            lookups++;
+            return _target;
+        }), Is.EqualTo(Enabled ? Text("rolled-back") : null));
         Assert.Multiple(() =>
         {
             Assert.That(disposed, Is.EqualTo(Enabled));
@@ -155,7 +172,8 @@ public sealed class UpdateNoticeTests
     [Test]
     public void EmptyTransactionsNeverReadTheProcessPath()
     {
-        Assert.That(Invoke(() => [], () => throw new AssertionException("No path lookup for an empty sequence.")), Is.Null);
+        Assert.That(Invoke(() => [], () => throw new AssertionException("No path lookup for an empty sequence.")),
+            Is.Null);
     }
 
     [TestCase(false)]
@@ -163,12 +181,19 @@ public sealed class UpdateNoticeTests
     public void EnumerationFailuresRetainTheirExistingPropagation(bool duringEnumeration)
     {
         var foreign = Job("failed", Path.Combine(_root, "foreign.exe"));
+
         IEnumerable<string> BrokenSequence()
         {
             yield return foreign;
             throw new InvalidOperationException("controlled enumeration failure");
         }
-        IEnumerable<string> Directories() => duringEnumeration ? BrokenSequence() : throw new InvalidOperationException("controlled enumeration failure");
+
+        IEnumerable<string> Directories()
+        {
+            return duringEnumeration
+                ? BrokenSequence()
+                : throw new InvalidOperationException("controlled enumeration failure");
+        }
 
         if (Enabled)
             Assert.That(() => Invoke(Directories, () => _target),
@@ -183,6 +208,7 @@ public sealed class UpdateNoticeTests
         var first = Job("succeeded");
         var next = Job("failed");
         var lookups = 0;
+
         string ProcessPath()
         {
             if (++lookups == 1) throw new IOException("controlled path lookup failure");
@@ -212,8 +238,15 @@ public sealed class UpdateNoticeTests
     [Test]
     public void StorePolicyPrecedesBothDependencyCallbacks()
     {
-        IEnumerable<string> Directories() => throw new InvalidOperationException("enumeration was invoked");
-        string ProcessPath() => throw new AssertionException("path lookup must not run");
+        IEnumerable<string> Directories()
+        {
+            throw new InvalidOperationException("enumeration was invoked");
+        }
+
+        string ProcessPath()
+        {
+            throw new AssertionException("path lookup must not run");
+        }
 
         if (Enabled)
             Assert.That(() => Invoke(Directories, ProcessPath),
@@ -230,17 +263,31 @@ public sealed class UpdateNoticeTests
         return directory;
     }
 
-    private static UpdateJob NewJob(string target) => new(target, 1, 1, "4.2.0", false, Guid.NewGuid().ToString("N"));
-    private static string Marker(string directory) => Path.Combine(directory, "notice-shown");
-    private static bool Enabled => UpdatePolicy.GitHubUpdatesEnabled;
-    private static string Text(string status) => status switch
+    private static UpdateJob NewJob(string target)
     {
-        "succeeded" => Strings.Format(Strings.UpdateSucceeded, "4.2.0"),
-        "rolled-back" => Strings.UpdateRolledBack,
-        "failed" => Strings.UpdateFailed,
-        _ => throw new ArgumentOutOfRangeException(nameof(status))
-    };
+        return new UpdateJob(target, 1, 1, "4.2.0", false, Guid.NewGuid().ToString("N"));
+    }
 
-    private static string? Invoke(Func<IEnumerable<string>> directories, Func<string> processPath) =>
-        UpdateRuntime.ConsumeNotice(directories, processPath);
+    private static string Marker(string directory)
+    {
+        return Path.Combine(directory, "notice-shown");
+    }
+
+    private static bool Enabled => UpdatePolicy.GitHubUpdatesEnabled;
+
+    private static string Text(string status)
+    {
+        return status switch
+        {
+            "succeeded" => Strings.Format(Strings.UpdateSucceeded, "4.2.0"),
+            "rolled-back" => Strings.UpdateRolledBack,
+            "failed" => Strings.UpdateFailed,
+            _ => throw new ArgumentOutOfRangeException(nameof(status))
+        };
+    }
+
+    private static string? Invoke(Func<IEnumerable<string>> directories, Func<string> processPath)
+    {
+        return UpdateRuntime.ConsumeNotice(directories, processPath);
+    }
 }

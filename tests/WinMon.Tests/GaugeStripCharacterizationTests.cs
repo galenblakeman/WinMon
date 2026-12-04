@@ -10,7 +10,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class GaugeStripCharacterizationTests
 {
     [Test]
@@ -65,10 +69,10 @@ public sealed class GaugeStripCharacterizationTests
         var source = OpenFixtureSource(fixture.Window);
         var collapsedMinimum = fixture.Window.MinHeight;
         foreach (var (key, expanded, handled) in new[]
-        {
-            (Key.F1, false, false), (Key.Down, true, true), (Key.Space, false, true),
-            (Key.End, true, true), (Key.Home, false, true), (Key.Enter, true, true), (Key.Up, false, true)
-        })
+                 {
+                     (Key.F1, false, false), (Key.Down, true, true), (Key.Space, false, true),
+                     (Key.End, true, true), (Key.Home, false, true), (Key.Enter, true, true), (Key.Up, false, true)
+                 })
         {
             var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.KeyDownEvent };
             fixture.Strip.Divider.RaiseEvent(args);
@@ -93,7 +97,8 @@ public sealed class GaugeStripCharacterizationTests
         strip.DetailsHeight = 20;
         strip.Divider.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
         strip.DetailsHeight = 50;
-        strip.Divider.RaiseEvent(new DragCompletedEventArgs(0, 30, cancelled) { RoutedEvent = Thumb.DragCompletedEvent });
+        strip.Divider.RaiseEvent(
+            new DragCompletedEventArgs(0, 30, cancelled) { RoutedEvent = Thumb.DragCompletedEvent });
         Assert.That(strip.DetailsHeight, Is.EqualTo(expected));
         Assert.That(fixture.Window.CompactGaugeDetails.DetailsHeight, Is.EqualTo(expected));
     }
@@ -117,14 +122,19 @@ public sealed class GaugeStripCharacterizationTests
         var gpuFan = Column(strip.Gpu).First;
         Assert.Multiple(() =>
         {
-            Assert.That(Column(strip.Cpu).First.Value, Is.EqualTo(Strings.Format(Strings.TemperatureFanRpmValue, cpuRpm)));
+            Assert.That(Column(strip.Cpu).First.Value,
+                Is.EqualTo(Strings.Format(Strings.TemperatureFanRpmValue, cpuRpm)));
             Assert.That(Column(strip.Cpu).Second.Value, Is.EqualTo("74 W"));
             Assert.That(gpuFan.Value, Is.EqualTo(Strings.Format(Strings.TemperatureFanRpmValue, gpuRpm)));
-            Assert.That(gpuFan.ValueHelp, Is.EqualTo(gpuChannel is null ? gpuFan.Value : $"{gpuChannel} — {gpuFan.Value}"));
+            Assert.That(gpuFan.ValueHelp,
+                Is.EqualTo(gpuChannel is null ? gpuFan.Value : $"{gpuChannel} — {gpuFan.Value}"));
         });
     }
 
-    private static GaugeDetailsStrip.Column Column(ContentControl control) => (GaugeDetailsStrip.Column)control.Content;
+    private static GaugeDetailsStrip.Column Column(ContentControl control)
+    {
+        return (GaugeDetailsStrip.Column)control.Content;
+    }
 
     private static HwndSource OpenFixtureSource(MainWindow window)
     {

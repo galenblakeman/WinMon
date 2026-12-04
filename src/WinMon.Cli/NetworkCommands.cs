@@ -15,7 +15,8 @@ public static class NetworkCommands
         var command = new Command("network", Strings.NetworkProcessMonitoringHeading);
         foreach (var operation in new[] { "start", "install" })
         {
-            var action = new Command(operation, operation == "start" ? Strings.CliNetworkStart : Strings.CliNetworkInstall);
+            var action = new Command(operation,
+                operation == "start" ? Strings.CliNetworkStart : Strings.CliNetworkInstall);
             action.SetAction(async (_, token) =>
             {
                 try
@@ -27,23 +28,35 @@ public static class NetworkCommands
                             await error.WriteLineAsync(Strings.NetworkProcessMonitoringStoreUnavailable);
                             return 1;
                         }
+
                         if (operation == "install" && !NetworkSetupBroker.IsAvailable)
                         {
                             await error.WriteLineAsync(Strings.CliNetworkBundleRequired);
                             return 1;
                         }
+
                         if (operation == "install")
                         {
                             await output.WriteLineAsync(Strings.NetworkProcessMonitoringNote);
                             await new NetworkSetupBroker().RunAsync("install", VerifyAsync, token);
                         }
-                        else await VerifyAsync(token);
+                        else
+                        {
+                            await VerifyAsync(token);
+                        }
                     }
-                    else await run(operation, token);
+                    else
+                    {
+                        await run(operation, token);
+                    }
+
                     await output.WriteLineAsync(Strings.CliNetworkReady);
                     return 0;
                 }
-                catch (OperationCanceledException) when (token.IsCancellationRequested) { return 130; }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    return 130;
+                }
                 catch (Win32Exception exception) when (exception.NativeErrorCode == 1223)
                 {
                     await error.WriteLineAsync(Strings.NetworkProcessMonitoringCancelled);
@@ -59,6 +72,7 @@ public static class NetworkCommands
             });
             command.Add(action);
         }
+
         return command;
     }
 

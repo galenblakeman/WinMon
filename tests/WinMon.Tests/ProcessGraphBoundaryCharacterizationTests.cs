@@ -10,15 +10,19 @@ public sealed class ProcessGraphBoundaryCharacterizationTests
 {
     private static readonly DateTimeOffset At = new(2026, 1, 2, 12, 0, 0, TimeSpan.Zero);
 
-    private static ProcessUsage Process(int id, double value = 3) =>
-        new(id, At.AddMinutes(-1).ToFileTime(), "app", value, (ulong)value, value)
+    private static ProcessUsage Process(int id, double value = 3)
+    {
+        return new ProcessUsage(id, At.AddMinutes(-1).ToFileTime(), "app", value, (ulong)value, value)
         {
             ImagePath = @"C:\fixture\app.exe", PrivateBytes = (ulong)value,
             ThreadCount = (long)value, HandleCount = (long)value, GpuPercent = value
         };
+    }
 
-    private static MonitorSample Sample(int second, params ProcessUsage[] processes) =>
-        new(At.AddSeconds(second), 20, processes, 0, false, Stopwatch.Frequency * (second + 1));
+    private static MonitorSample Sample(int second, params ProcessUsage[] processes)
+    {
+        return new MonitorSample(At.AddSeconds(second), 20, processes, 0, false, Stopwatch.Frequency * (second + 1));
+    }
 
     [TestCase(-1, 0, false)]
     [TestCase(-1, 0, true)]
@@ -131,8 +135,10 @@ public sealed class ProcessGraphBoundaryCharacterizationTests
 
     [Test]
     public void CachedGroupIdleFillUsesTheCurrentRepresentativesStartBoundaryAndLifetimeDomain(
-        [Values(ProcessSort.Cpu, ProcessSort.Io)] ProcessSort sort, [Values(-1, 0, 1)] int startOffset,
-        [Values(ProcessLifetimeDomain.WindowsFileTime, ProcessLifetimeDomain.UnixMicroseconds)] ProcessLifetimeDomain domain)
+        [Values(ProcessSort.Cpu, ProcessSort.Io)]
+        ProcessSort sort, [Values(-1, 0, 1)] int startOffset,
+        [Values(ProcessLifetimeDomain.WindowsFileTime, ProcessLifetimeDomain.UnixMicroseconds)]
+        ProcessLifetimeDomain domain)
     {
         var process = Process(1, 5);
         MonitorSample[] history = [Sample(0, process), Sample(1) with { CompactedProcesses = 1 }];
@@ -146,14 +152,19 @@ public sealed class ProcessGraphBoundaryCharacterizationTests
         var result = ProcessGraphData.Build(history, 60, [representative], true, sort, reuse)[0];
 
         Assert.That(seeded.Values, Is.EqualTo(new double?[] { 5, 0 }));
-        Assert.That(result.Values, Is.EqualTo(new double?[] { 5,
-            domain == ProcessLifetimeDomain.WindowsFileTime && startOffset <= 0 ? 0 : null }));
-        Assert.That(seeded.Values, Is.EqualTo(new double?[] { 5, 0 }), "A later refresh must not mutate an earlier graph");
+        Assert.That(result.Values, Is.EqualTo(new double?[]
+        {
+            5,
+            domain == ProcessLifetimeDomain.WindowsFileTime && startOffset <= 0 ? 0 : null
+        }));
+        Assert.That(seeded.Values, Is.EqualTo(new double?[] { 5, 0 }),
+            "A later refresh must not mutate an earlier graph");
     }
 
     [Test]
     public void ReuseInvalidatesWhenMetricAndGroupingChangeTogether(
-        [Values(ProcessSort.Gpu, ProcessSort.Memory)] ProcessSort nextSort, [Values(false, true)] bool wasGrouped)
+        [Values(ProcessSort.Gpu, ProcessSort.Memory)]
+        ProcessSort nextSort, [Values(false, true)] bool wasGrouped)
     {
         var first = Process(1, 3) with { GpuPercent = 20, WorkingSetBytes = 7, PrivateBytes = 11 };
         var second = Process(2, 4) with { GpuPercent = 40, WorkingSetBytes = 9, PrivateBytes = 13 };
@@ -167,12 +178,14 @@ public sealed class ProcessGraphBoundaryCharacterizationTests
         Assert.That(result.Values, Is.EqualTo(new double?[] { expected }));
         Assert.That(result.Sort, Is.EqualTo(nextSort));
         Assert.That(result.ScaleMaximum, Is.EqualTo(nextSort == ProcessSort.Gpu
-            ? Math.Ceiling(expected * 11d) / 10 : expected * 1.1));
+            ? Math.Ceiling(expected * 11d) / 10
+            : expected * 1.1));
     }
 
     [Test]
     public void NonfiniteMetricsStayMissingIndividuallyAndKeepTheGroupedAggregationRules(
-        [Values(ProcessSort.Cpu, ProcessSort.Gpu, ProcessSort.Io)] ProcessSort sort,
+        [Values(ProcessSort.Cpu, ProcessSort.Gpu, ProcessSort.Io)]
+        ProcessSort sort,
         [Values(false, true)] bool grouped, [Values(double.NaN, double.PositiveInfinity)] double value)
     {
         var unavailable = Process(1) with { CpuPercent = value, GpuPercent = value, IoBytesPerSecond = value };
@@ -185,7 +198,8 @@ public sealed class ProcessGraphBoundaryCharacterizationTests
 
     [Test]
     public void NegativeFiniteMetricsClampBeforeGroupedAggregation(
-        [Values(ProcessSort.Cpu, ProcessSort.Gpu, ProcessSort.Io)] ProcessSort sort,
+        [Values(ProcessSort.Cpu, ProcessSort.Gpu, ProcessSort.Io)]
+        ProcessSort sort,
         [Values(false, true)] bool grouped)
     {
         var negative = Process(1) with { CpuPercent = -3, GpuPercent = -3, IoBytesPerSecond = -3 };

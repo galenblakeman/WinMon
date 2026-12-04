@@ -59,9 +59,11 @@ public partial class MainWindow
         UsageView.Visibility = UsageTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ConnectionView.Visibility = ConnectionsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         Processes.SystemCounts.Visibility = ProcessesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ServiceView.ServiceCounts.Visibility = ServicesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ServiceView.ServiceCounts.Visibility =
+            ServicesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         UsageView.UsageCounts.Visibility = UsageTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ConnectionView.ConnectionCounts.Visibility = ConnectionsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ConnectionView.ConnectionCounts.Visibility =
+            ConnectionsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         UpdateActivityTopAvailability();
         ApplyActivitySearch();
         RefreshPresentation();
@@ -115,7 +117,8 @@ public partial class MainWindow
         // Retain older incidents without expanding the two-minute row graphs on every refresh.
         var first = Math.Max(0, count - ServiceHistory.Seconds - 1);
         if (frame is not null)
-            while (first < count && CpuGraph.Moment(frame.Sample) - CpuGraph.Moment(frames[first].Sample) > ServiceHistory.Seconds)
+            while (first < count && CpuGraph.Moment(frame.Sample) - CpuGraph.Moment(frames[first].Sample) >
+                   ServiceHistory.Seconds)
                 first++;
         return frames.Skip(first).Take(count - first).ToArray();
     }
@@ -131,6 +134,7 @@ public partial class MainWindow
             total++;
             if (service.State == 4) running++;
         }
+
         return (total, running);
     }
 

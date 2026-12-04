@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Preferences;
@@ -16,7 +17,11 @@ public sealed class PreferenceStoreTests
         await store.SaveAsync(new MonitorPreferences
         {
             NetworkProbesEnabled = true,
-            NetworkProbeTargets = ["Router.example", "router.example", "https://invalid.example", "192.0.2.1", "2001:db8::1", "extra.example"]
+            NetworkProbeTargets =
+            [
+                "Router.example", "router.example", "https://invalid.example", "192.0.2.1", "2001:db8::1",
+                "extra.example"
+            ]
         });
         var saved = await store.LoadAsync();
         Assert.Multiple(() =>
@@ -34,7 +39,7 @@ public sealed class PreferenceStoreTests
         var colors = ChartPalettes.Copy("Ocean", false) with { Cpu = "#abcdef", Temperature = "#123456" };
         Directory.CreateDirectory(testDirectory);
         var legacy = new MonitorPreferences { ChartPalette = selection, CustomPalette = colors };
-        await File.WriteAllTextAsync(settingsPath, System.Text.Json.JsonSerializer.Serialize(legacy));
+        await File.WriteAllTextAsync(settingsPath, JsonSerializer.Serialize(legacy));
         var store = new PreferenceStore(settingsPath);
         var migrated = await store.LoadAsync();
 
@@ -60,7 +65,7 @@ public sealed class PreferenceStoreTests
         Directory.CreateDirectory(testDirectory);
         var id = Guid.NewGuid();
         var valid = new NamedChartPalette(id, "Night", ChartPalettes.Copy("Ocean", false));
-        var entry = System.Text.Json.JsonSerializer.Serialize(valid);
+        var entry = JsonSerializer.Serialize(valid);
         await File.WriteAllTextAsync(settingsPath,
             $$"""{"ChartPalette":"{{valid.Selection}}","Theme":"Light","CustomPalettes":[42,{"Id":false},{{entry}}]}""");
         var store = new PreferenceStore(settingsPath);
@@ -338,7 +343,8 @@ public sealed class PreferenceStoreTests
         Assert.Multiple(() =>
         {
             Assert.That(defaults.KeepResourceTrends, Is.True);
-            Assert.That(store.ResourceTrendArchivePath, Is.EqualTo(Path.Combine(testDirectory, "resource-trends.json.gz")));
+            Assert.That(store.ResourceTrendArchivePath,
+                Is.EqualTo(Path.Combine(testDirectory, "resource-trends.json.gz")));
         });
 
         await store.SaveAsync(new MonitorPreferences { KeepResourceTrends = false });

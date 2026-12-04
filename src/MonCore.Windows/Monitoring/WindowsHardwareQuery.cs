@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Management;
@@ -85,9 +86,11 @@ public sealed class WmiHardwareQuery : IHardwareQuery
     {
         foreach (var item in results)
             using (item)
+            {
                 yield return item;
+            }
     }
 }
 
 // The row prefix is usable, but matches that depend on all provider rows are uncertain.
-internal sealed class TruncatedHardwareRows(List<HardwareRow> rows) : System.Collections.ObjectModel.ReadOnlyCollection<HardwareRow>(rows);
+internal sealed class TruncatedHardwareRows(List<HardwareRow> rows) : ReadOnlyCollection<HardwareRow>(rows);

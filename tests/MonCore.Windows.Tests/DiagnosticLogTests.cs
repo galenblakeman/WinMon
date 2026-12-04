@@ -66,9 +66,13 @@ public sealed class DiagnosticLogTests
         log.TraceEvent(null, "source", TraceEventType.Information, 0, "Writer.FinalFlush");
         log.Stop();
 
-        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var stream =
+               new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
         using (var reader = new StreamReader(stream))
+        {
             Assert.That(reader.ReadToEnd(), Does.Contain("Writer.FirstFlush").And.Contain("Writer.FinalFlush"));
+        }
+
         using var reopened = new DiagnosticLog(_folder, "App");
     }
 
@@ -183,7 +187,9 @@ public sealed class DiagnosticLogTests
             });
             log!.Stop();
             Assert.That(File.ReadAllText(Path.Combine(log.Folder, "winmon.log")),
-                fallback ? Does.Contain("Logging.LocalAppDataFallback") : Does.Not.Contain("Logging.LocalAppDataFallback"));
+                fallback
+                    ? Does.Contain("Logging.LocalAppDataFallback")
+                    : Does.Not.Contain("Logging.LocalAppDataFallback"));
             Assert.That(Trace.Listeners.Cast<TraceListener>(), Does.Not.Contain(log));
         }
         finally
@@ -265,9 +271,12 @@ public sealed class DiagnosticLogTests
             Assert.That(dueTime, Is.EqualTo(TimeSpan.FromSeconds(1)));
             Assert.That(period, Is.EqualTo(dueTime));
             _tick = () => callback(state);
-            return TimeProvider.System.CreateTimer(callback, state, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            return System.CreateTimer(callback, state, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         }
 
-        internal void Tick() => _tick();
+        internal void Tick()
+        {
+            _tick();
+        }
     }
 }

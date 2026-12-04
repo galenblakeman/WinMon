@@ -8,10 +8,18 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class IncidentLifecycleCharacterizationTests
 {
-    private static ProcessUsage Owner(int id, long token = 100, string? name = null) => new(id, token, name ?? "p" + id, 20, 500, 900)
-        { ImagePath = "path", AppName = "app", Publisher = "publisher", PrivateBytes = 700, GpuPercent = 30 };
-    private static MonitorSample Sample(int second, params ProcessUsage[] processes) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), 20, processes, 0, false, (second + 1) * Stopwatch.Frequency);
+    private static ProcessUsage Owner(int id, long token = 100, string? name = null)
+    {
+        return new ProcessUsage(id, token, name ?? "p" + id, 20, 500, 900)
+            { ImagePath = "path", AppName = "app", Publisher = "publisher", PrivateBytes = 700, GpuPercent = 30 };
+    }
+
+    private static MonitorSample Sample(int second, params ProcessUsage[] processes)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 20, processes, 0, false,
+            (second + 1) * Stopwatch.Frequency);
+    }
+
     private static UsageHistory History(params MonitorSample[] samples)
     {
         var usage = new UsageHistory();
@@ -63,7 +71,10 @@ public sealed class IncidentLifecycleCharacterizationTests
     public void CaptureChanges_FiveSecondUpperBoundaryIsInclusiveToTheQpcTick(int offset, bool connected)
     {
         var before = Sample(10, Owner(1));
-        var after = Sample(15, Owner(2)) with { MonotonicTimestamp = before.MonotonicTimestamp + 5 * Stopwatch.Frequency + offset };
+        var after = Sample(15, Owner(2)) with
+        {
+            MonotonicTimestamp = before.MonotonicTimestamp + 5 * Stopwatch.Frequency + offset
+        };
         var result = IncidentTimeline.CaptureChanges([before, after], History(before, after));
         Assert.That(result.ContainsKey(SampleKey.Of(after)), Is.EqualTo(connected));
         if (connected) Assert.That(result[SampleKey.Of(after)].Started.Single().ProcessId, Is.EqualTo(2));
@@ -76,7 +87,8 @@ public sealed class IncidentLifecycleCharacterizationTests
     {
         var before = Sample(10, Owner(1));
         var after = Sample(11, Owner(2)) with { MonotonicTimestamp = before.MonotonicTimestamp + offset };
-        Assert.That(IncidentTimeline.CaptureChanges([before, after], History(before, after)).ContainsKey(SampleKey.Of(after)),
+        Assert.That(
+            IncidentTimeline.CaptureChanges([before, after], History(before, after)).ContainsKey(SampleKey.Of(after)),
             Is.EqualTo(connected));
     }
 
@@ -84,7 +96,8 @@ public sealed class IncidentLifecycleCharacterizationTests
     [TestCase(false, true, true)]
     [TestCase(true, false, true)]
     [TestCase(false, false, true)]
-    public void CaptureChanges_UsesQpcOnlyWhenBothSamplesHavePositiveTokens(bool beforeQpc, bool afterQpc, bool connected)
+    public void CaptureChanges_UsesQpcOnlyWhenBothSamplesHavePositiveTokens(bool beforeQpc, bool afterQpc,
+        bool connected)
     {
         var before = Sample(10, Owner(1)) with { MonotonicTimestamp = beforeQpc ? 100 * Stopwatch.Frequency : 0 };
         var after = Sample(15, Owner(2)) with { MonotonicTimestamp = afterQpc ? 200 * Stopwatch.Frequency : 0 };
@@ -140,7 +153,8 @@ public sealed class IncidentLifecycleCharacterizationTests
     [Test]
     public void CaptureChanges_CompleteEmptyInventoriesProduceAKnownEmptyTransition()
     {
-        var before = Sample(10); var after = Sample(11);
+        var before = Sample(10);
+        var after = Sample(11);
         var result = IncidentTimeline.CaptureChanges([before, after], History(before, after));
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result[SampleKey.Of(after)].Started, Is.Empty);
@@ -150,7 +164,8 @@ public sealed class IncidentLifecycleCharacterizationTests
     [Test]
     public void CaptureChanges_PreservesDomainLifetimeIdentityDuplicateObservationsAndInventoryOrder()
     {
-        var old = Owner(1, 100, "old"); var survivor = Owner(2, 200, "survivor");
+        var old = Owner(1, 100, "old");
+        var survivor = Owner(2, 200, "survivor");
         var stopped = Owner(3, 300, "stopped");
         var reused = Owner(1, 101, "reused");
         var unix = survivor with { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, Name = "unix" };
@@ -158,7 +173,8 @@ public sealed class IncidentLifecycleCharacterizationTests
         var before = Sample(10, old, survivor, stopped, stopped with { Name = "stopped-alias" });
         var after = Sample(11, survivor, reused, unix, started, started with { Name = "started-alias" });
         var result = IncidentTimeline.CaptureChanges([before, after], History(before, after))[SampleKey.Of(after)];
-        Assert.That(result.Started.Select(p => p.Name), Is.EqualTo(new[] { "reused", "unix", "started", "started-alias" }));
+        Assert.That(result.Started.Select(p => p.Name),
+            Is.EqualTo(new[] { "reused", "unix", "started", "started-alias" }));
         Assert.That(result.Stopped.Select(p => p.Name), Is.EqualTo(new[] { "old", "stopped", "stopped-alias" }));
         Assert.That(result.Started[1].Identity, Is.EqualTo(unix.Identity));
     }
@@ -167,8 +183,11 @@ public sealed class IncidentLifecycleCharacterizationTests
     public void CaptureChanges_RepeatedOutputKeysKeepTheLastEligibleTransitionWithoutSortingSamples()
     {
         var a = Sample(10, Owner(1));
-        var c = Sample(10, Owner(3)) with { MonotonicTimestamp = a.MonotonicTimestamp + Stopwatch.Frequency / 2,
-            Timestamp = a.Timestamp.AddMilliseconds(500) };
+        var c = Sample(10, Owner(3)) with
+        {
+            MonotonicTimestamp = a.MonotonicTimestamp + Stopwatch.Frequency / 2,
+            Timestamp = a.Timestamp.AddMilliseconds(500)
+        };
         var b = Sample(11, Owner(2));
         var result = IncidentTimeline.CaptureChanges([a, b, c, b], History(a, c, b));
         Assert.That(result, Has.Count.EqualTo(1));
@@ -179,7 +198,9 @@ public sealed class IncidentLifecycleCharacterizationTests
     [Test]
     public void CaptureChanges_ResultsStayFrozenAcrossLaterPairsAndUsageMutations()
     {
-        var a = Sample(10, Owner(1)); var b = Sample(11, Owner(2)); var c = Sample(12, Owner(3));
+        var a = Sample(10, Owner(1));
+        var b = Sample(11, Owner(2));
+        var c = Sample(12, Owner(3));
         var usage = History(a, b, c);
         var result = IncidentTimeline.CaptureChanges([a, b, c], usage);
         var json = new JsonSerializerOptions { IncludeFields = true };
@@ -197,9 +218,11 @@ public sealed class IncidentLifecycleCharacterizationTests
     [TestCase("invalid-before")]
     public void CaptureChanges_EarlyEligibilityFailureSkipsCorruptLaterInventoryOwners(string gate)
     {
-        var before = Sample(10, Owner(1)); var after = Sample(11, Owner(2));
+        var before = Sample(10, Owner(1));
+        var after = Sample(11, Owner(2));
         var usage = new UsageHistory();
-        if (gate != "missing-before") usage.Add(gate == "invalid-before" ? before with { TotalCpuPercent = null } : before);
+        if (gate != "missing-before")
+            usage.Add(gate == "invalid-before" ? before with { TotalCpuPercent = null } : before);
         usage.Add(after);
         usage.Export()[^1].Observations[0] = default;
         if (gate == "gap") before = before with { IsGap = true };
@@ -209,10 +232,12 @@ public sealed class IncidentLifecycleCharacterizationTests
     [Test]
     public void CaptureChanges_CorruptEligibleInventoryOwnersKeepTheirNullReferenceException()
     {
-        var before = Sample(10, Owner(1)); var after = Sample(11, Owner(2));
+        var before = Sample(10, Owner(1));
+        var after = Sample(11, Owner(2));
         var usage = History(before, after);
         usage.Export()[^1].Observations[0] = default;
-        Assert.That(() => IncidentTimeline.CaptureChanges([before, after], usage), Throws.TypeOf<NullReferenceException>());
+        Assert.That(() => IncidentTimeline.CaptureChanges([before, after], usage),
+            Throws.TypeOf<NullReferenceException>());
         Assert.That(IncidentTimeline.CaptureChanges([before with { IsGap = true }, null!], usage), Is.Empty);
     }
 
@@ -220,7 +245,8 @@ public sealed class IncidentLifecycleCharacterizationTests
     public void CaptureChanges_DuplicateUsageKeysThrowBeforeEvenAnEmptySampleListIsRead()
     {
         var sample = Sample(10, Owner(1));
-        Assert.That(() => IncidentTimeline.CaptureChanges([], History(sample, sample)), Throws.TypeOf<ArgumentException>());
+        Assert.That(() => IncidentTimeline.CaptureChanges([], History(sample, sample)),
+            Throws.TypeOf<ArgumentException>());
     }
 
     [TestCase("usage")]
@@ -229,8 +255,10 @@ public sealed class IncidentLifecycleCharacterizationTests
     [TestCase("after")]
     public void CaptureChanges_NullRequiredInputsKeepTheirExistingExceptions(string input)
     {
-        var before = Sample(10); var after = Sample(11);
-        IReadOnlyList<MonitorSample> samples = input == "samples" ? null! : input == "before" ? [null!, after]
+        var before = Sample(10);
+        var after = Sample(11);
+        IReadOnlyList<MonitorSample> samples = input == "samples" ? null!
+            : input == "before" ? [null!, after]
             : input == "after" ? [before, null!] : [before, after];
         Assert.That(() => IncidentTimeline.CaptureChanges(samples, input == "usage" ? null! : History(before, after)),
             Throws.TypeOf<NullReferenceException>());

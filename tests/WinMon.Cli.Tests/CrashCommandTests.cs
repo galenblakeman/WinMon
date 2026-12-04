@@ -5,7 +5,9 @@ using NUnit.Framework;
 
 namespace WinMon.Cli.Tests;
 
-[TestFixture, SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class CrashCommandTests
 {
     [Test]
@@ -17,7 +19,9 @@ public sealed class CrashCommandTests
             Event("example.exe", "1.0", "example.dll", 0xC0000005, 0x10),
             Event("Other.exe", "1.0", "other.dll", 0xE0434352, 0x20)));
 
-        Assert.That(await command.Parse(["crashes", "--days", "7", "--filter", "EXAMPLE", "--format", "json"]).InvokeAsync(), Is.Zero);
+        Assert.That(
+            await command.Parse(["crashes", "--days", "7", "--filter", "EXAMPLE", "--format", "json"]).InvokeAsync(),
+            Is.Zero);
         using var document = JsonDocument.Parse(output.ToString());
         var report = document.RootElement;
         Assert.Multiple(() =>
@@ -26,9 +30,13 @@ public sealed class CrashCommandTests
             Assert.That(report.GetProperty("days").GetInt32(), Is.EqualTo(7));
             Assert.That(report.GetProperty("groups").GetArrayLength(), Is.EqualTo(1));
             Assert.That(report.GetProperty("groups")[0].GetProperty("count").GetInt32(), Is.EqualTo(2));
-            Assert.That(report.GetProperty("groups")[0].GetProperty("exceptionCode").GetString(), Is.EqualTo("0xC0000005"));
-            Assert.That(report.GetProperty("groups")[0].GetProperty("exceptionName").GetString(), Is.EqualTo("Access violation"));
-            Assert.That(report.GetProperty("coverage").GetProperty("oldestRetainedApplicationEvent").GetDateTimeOffset().Offset, Is.EqualTo(TimeSpan.Zero));
+            Assert.That(report.GetProperty("groups")[0].GetProperty("exceptionCode").GetString(),
+                Is.EqualTo("0xC0000005"));
+            Assert.That(report.GetProperty("groups")[0].GetProperty("exceptionName").GetString(),
+                Is.EqualTo("Access violation"));
+            Assert.That(
+                report.GetProperty("coverage").GetProperty("oldestRetainedApplicationEvent").GetDateTimeOffset().Offset,
+                Is.EqualTo(TimeSpan.Zero));
         });
     }
 
@@ -64,7 +72,8 @@ public sealed class CrashCommandTests
             token.ThrowIfCancellationRequested();
             return Result();
         });
-        Assert.That(await cancelled.Parse(["crashes"]).InvokeAsync(cancellationToken: cancellation.Token), Is.EqualTo(130));
+        Assert.That(await cancelled.Parse(["crashes"]).InvokeAsync(cancellationToken: cancellation.Token),
+            Is.EqualTo(130));
         Assert.That(output.ToString(), Is.Empty);
     }
 
@@ -78,7 +87,8 @@ public sealed class CrashCommandTests
             range = end - start;
             return Result();
         });
-        Assert.That(await command.Parse(["crashes", "--days", days.ToString(), "--format", "json"]).InvokeAsync(), Is.Zero);
+        Assert.That(await command.Parse(["crashes", "--days", days.ToString(), "--format", "json"]).InvokeAsync(),
+            Is.Zero);
         Assert.That(range, Is.EqualTo(TimeSpan.FromDays(days)));
     }
 
@@ -86,7 +96,8 @@ public sealed class CrashCommandTests
     public async Task FailedReaderExitsOneAndSanitizesItsError()
     {
         using var output = new StringWriter();
-        var command = CliCommand.Create(output: output, error: output, readCrashes: (_, _, _) => throw new InvalidOperationException("bad\u001b[31m"));
+        var command = CliCommand.Create(output: output, error: output,
+            readCrashes: (_, _, _) => throw new InvalidOperationException("bad\u001b[31m"));
         Assert.That(await command.Parse(["crashes"]).InvokeAsync(), Is.EqualTo(1));
         Assert.Multiple(() =>
         {
@@ -114,7 +125,9 @@ public sealed class CrashCommandTests
         });
     }
 
-    [Test, SetCulture("de-DE"), SetUICulture("de-DE")]
+    [Test]
+    [SetCulture("de-DE")]
+    [SetUICulture("de-DE")]
     public async Task TableLocalizesFailureNamesWhileJsonKeepsStableNames()
     {
         using var output = new StringWriter();
@@ -130,11 +143,17 @@ public sealed class CrashCommandTests
             Is.EqualTo("Access violation"));
     }
 
-    private static CrashEventResult Result(params IncidentEvent[] events) => new(events,
-        new IncidentEventLogCoverage("Application", IncidentEventCoverageStatus.Complete), false,
-        DateTimeOffset.Parse("2026-11-01T00:00:00Z"));
+    private static CrashEventResult Result(params IncidentEvent[] events)
+    {
+        return new CrashEventResult(events,
+            new IncidentEventLogCoverage("Application", IncidentEventCoverageStatus.Complete), false,
+            DateTimeOffset.Parse("2026-11-01T00:00:00Z"));
+    }
 
-    private static IncidentEvent Event(string application, string version, string module, uint code, ulong offset) => new(
-        DateTimeOffset.UtcNow, "Application Error", 1000, IncidentEventLevel.Error, "", CrashSignature: new(
-            CrashKind.Crash, application, version, module, "1.0", code, offset));
+    private static IncidentEvent Event(string application, string version, string module, uint code, ulong offset)
+    {
+        return new IncidentEvent(
+            DateTimeOffset.UtcNow, "Application Error", 1000, IncidentEventLevel.Error, "", CrashSignature: new(
+                CrashKind.Crash, application, version, module, "1.0", code, offset));
+    }
 }

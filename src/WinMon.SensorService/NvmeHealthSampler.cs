@@ -26,7 +26,9 @@ internal sealed class NvmeHealthSampler(
     {
         var current = Volatile.Read(ref _cache);
         return current is not null && current.Lifetime == lifetime &&
-            Stopwatch.GetTimestamp() - current.MappedAt <= MappingLifetime ? current.Readings : [];
+               Stopwatch.GetTimestamp() - current.MappedAt <= MappingLifetime
+            ? current.Readings
+            : [];
     }
 
     private void Refresh(CancellationToken lifetime)
@@ -41,7 +43,8 @@ internal sealed class NvmeHealthSampler(
             lifetime.ThrowIfCancellationRequested();
             var unchanged = previous is not null && SameVolumes(previous.Volumes, volumes);
             var nextReadAt = unchanged ? previous!.NextReadAt : 0;
-            var retained = previous is null ? [] : unchanged ? previous.Readings :
+            var retained = previous is null ? [] :
+                unchanged ? previous.Readings :
                 KeepMatched(previous.Readings, previous.Volumes, volumes);
             // Drop changed letters before starting any potentially slow health-log query.
             Volatile.Write(ref _cache, new Cache(lifetime, volumes, retained, mappedAt, nextReadAt));
@@ -57,7 +60,9 @@ internal sealed class NvmeHealthSampler(
             Volatile.Write(ref _cache, new Cache(lifetime, confirmed, matched, confirmedAt,
                 SameVolumes(volumes, confirmed) ? mappedAt + HealthInterval : 0));
         }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+        {
+        }
         catch (Exception exception)
         {
             Volatile.Write(ref _cache, null);
@@ -65,8 +70,10 @@ internal sealed class NvmeHealthSampler(
         }
     }
 
-    private static bool SameVolumes(IReadOnlyList<Volume> previous, IReadOnlyList<Volume> current) =>
-        previous.Count == current.Count && previous.SequenceEqual(current);
+    private static bool SameVolumes(IReadOnlyList<Volume> previous, IReadOnlyList<Volume> current)
+    {
+        return previous.Count == current.Count && previous.SequenceEqual(current);
+    }
 
     private static IReadOnlyList<HardwareSensorReading> KeepMatched(IReadOnlyList<HardwareSensorReading> readings,
         IReadOnlyList<Volume> previous, IReadOnlyList<Volume> current)
@@ -75,6 +82,10 @@ internal sealed class NvmeHealthSampler(
         return readings.Where(reading => reading.Target is { } letter && letters.Contains(letter)).ToArray();
     }
 
-    private sealed record Cache(CancellationToken Lifetime, IReadOnlyList<Volume> Volumes,
-        IReadOnlyList<HardwareSensorReading> Readings, long MappedAt, long NextReadAt);
+    private sealed record Cache(
+        CancellationToken Lifetime,
+        IReadOnlyList<Volume> Volumes,
+        IReadOnlyList<HardwareSensorReading> Readings,
+        long MappedAt,
+        long NextReadAt);
 }

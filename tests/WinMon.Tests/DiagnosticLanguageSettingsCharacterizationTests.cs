@@ -1,5 +1,4 @@
 using System.Globalization;
-using PropertyChangedEventArgs = System.ComponentModel.PropertyChangedEventArgs;
 using System.Windows.Automation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -8,12 +7,14 @@ using NUnit.Framework;
 using WinMon.Diagnostics;
 using WinMon.Preferences;
 using WinMon.Resources;
+using PropertyChangedEventArgs = System.ComponentModel.PropertyChangedEventArgs;
 
 namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void LanguageDiagnosticSavesEveryChoiceAndRestoresOriginalWindowState()
     {
         using var fixture = new LanguageSettingsDiagnostic(_directory);
@@ -51,16 +52,23 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 stream.CopyTo(copy);
             }
         }
+
         Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(4));
     }
 
-    [TestCase(false), TestCase(true), Category("Integration")]
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("Integration")]
     public void LanguageDiagnosticCancellationPreservesCompletedOwnedSaveAndRestoresWindow(bool afterJapaneseSave)
     {
         using var fixture = new LanguageSettingsDiagnostic(_directory);
         var original = fixture.Window.Preferences;
         using var cancellation = new CancellationTokenSource();
-        if (afterJapaneseSave) fixture.AfterLanguageChanged = language => { if (language == "ja") cancellation.Cancel(); };
+        if (afterJapaneseSave)
+            fixture.AfterLanguageChanged = language =>
+            {
+                if (language == "ja") cancellation.Cancel();
+            };
         else cancellation.Cancel();
         Assert.Catch<OperationCanceledException>(() => FinishWindowCheck(fixture.Run(cancellation.Token)));
         fixture.AssertHealthy();
@@ -69,7 +77,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.GetFiles(_directory, "*.png"), Has.Length.EqualTo(afterJapaneseSave ? 3 : 0));
     }
 
-    [TestCase("en"), TestCase("zh-Hans"), TestCase("de"), TestCase("ja"), Category("Integration")]
+    [TestCase("en")]
+    [TestCase("zh-Hans")]
+    [TestCase("de")]
+    [TestCase("ja")]
+    [Category("Integration")]
     public void LanguageDiagnosticImageFailurePreservesFileAndLastSavedLanguage(string language)
     {
         using var fixture = new LanguageSettingsDiagnostic(_directory);
@@ -86,7 +98,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.AssertSaved(language);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void LanguageDiagnosticMissingOutputDirectoryPreservesTheCompletedEnglishSave()
     {
         using var fixture = new LanguageSettingsDiagnostic(_directory);
@@ -99,10 +112,20 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.Exists(output), Is.False);
     }
 
-    [TestCase("info"), TestCase("settings"), TestCase("history"), TestCase("memory")]
-    [TestCase("memory-name"), TestCase("tray-show"), TestCase("tray-exit")]
-    [TestCase("sort-preference"), TestCase("sort-index"), TestCase("sort-item")]
-    [TestCase("query"), TestCase("selection"), TestCase("empty-label"), Category("Integration")]
+    [TestCase("info")]
+    [TestCase("settings")]
+    [TestCase("history")]
+    [TestCase("memory")]
+    [TestCase("memory-name")]
+    [TestCase("tray-show")]
+    [TestCase("tray-exit")]
+    [TestCase("sort-preference")]
+    [TestCase("sort-index")]
+    [TestCase("sort-item")]
+    [TestCase("query")]
+    [TestCase("selection")]
+    [TestCase("empty-label")]
+    [Category("Integration")]
     public void LanguageDiagnosticRejectsStalePresentationWithoutRollingBackCompletedSave(string partition)
     {
         using var fixture = new LanguageSettingsDiagnostic(_directory);
@@ -124,22 +147,25 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     case "settings": window.SettingsMenuItem.Header = "owned stale settings"; break;
                     case "history": window.Processes.ProcessHistoryHeader.Text = "owned stale history"; break;
                     case "memory": window.MemoryMetric.Label = "owned stale memory"; break;
-                    case "memory-name": AutomationProperties.SetName(window.MemoryMetric.Toggle, "owned stale memory name"); break;
+                    case "memory-name":
+                        AutomationProperties.SetName(window.MemoryMetric.Toggle, "owned stale memory name"); break;
                     case "tray-show": window.Tray!.ContextMenuStrip!.Items[0].Text = "owned stale tray show"; break;
                     case "tray-exit": window.Tray!.ContextMenuStrip!.Items[1].Text = "owned stale tray exit"; break;
-                    case "sort-preference": window.Preferences = window.Preferences with { ProcessSort = ProcessSort.Cpu }; break;
+                    case "sort-preference":
+                        window.Preferences = window.Preferences with { ProcessSort = ProcessSort.Cpu }; break;
                     case "sort-index":
                         window.Processes.ProcessSortSelector.SelectedIndex = (int)ProcessSort.Cpu;
                         window.Preferences = window.Preferences with { ProcessSort = ProcessSort.Memory };
                         independentSortState = window.Processes.ProcessSortSelector.SelectedIndex == 0 &&
-                            window.Preferences.ProcessSort == ProcessSort.Memory;
+                                               window.Preferences.ProcessSort == ProcessSort.Memory;
                         break;
                     case "sort-item":
                         var items = window.Processes.ProcessSortSelector.Items.Cast<object>().ToArray();
                         items[(int)ProcessSort.Memory] = "owned stale sort label";
                         window.Processes.ProcessSortSelector.ItemsSource = items;
                         window.Processes.ProcessSortSelector.SelectedIndex = (int)ProcessSort.Memory;
-                        independentSortState = window.Processes.ProcessSortSelector.SelectedIndex == (int)ProcessSort.Memory &&
+                        independentSortState =
+                            window.Processes.ProcessSortSelector.SelectedIndex == (int)ProcessSort.Memory &&
                             window.Preferences.ProcessSort == ProcessSort.Memory;
                         break;
                     case "query": window.ActivitySearchBox.Text = "owned stale query"; break;
@@ -151,7 +177,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         // Keep the real modal save for one partition. The others exercise the same save, validation and
         // cleanup using the accepted setting directly, with modal selection covered by the full walkthrough.
         Func<string, MonitorPreferences>? selection = partition == "info"
-            ? null : language => fixture.Window.Preferences with { Language = language };
+            ? null
+            : language => fixture.Window.Preferences with { Language = language };
         var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(
             fixture.Run(languages: [AppLanguages.SystemDefault], selectLanguage: selection)));
         Assert.That(error!.Message, Is.EqualTo("Live language switching left stale text or changed recording state."));
@@ -177,6 +204,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal MainWindow Window => _fixture.Window;
         internal List<string> ObservedLanguages { get; } = [];
         internal Action<string>? AfterLanguageChanged { get; set; }
+
         internal LanguageSettingsDiagnostic(string directory)
         {
             _directory = directory;
@@ -188,30 +216,44 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Window.RefreshVisiblePresentation();
             Strings.Text.PropertyChanged += LanguageChanged;
             Window.Dispatcher.UnhandledException += Unexpected;
-            _watchdog = new DispatcherTimer(DispatcherPriority.Send, Window.Dispatcher) { Interval = TimeSpan.FromSeconds(8) };
+            _watchdog = new DispatcherTimer(DispatcherPriority.Send, Window.Dispatcher)
+                { Interval = TimeSpan.FromSeconds(8) };
             _watchdog.Tick += Abort;
             _watchdog.Start();
         }
+
         private void LanguageChanged(object? sender, PropertyChangedEventArgs args)
         {
             var language = Window.Preferences.Language;
             ObservedLanguages.Add(language);
             AfterLanguageChanged?.Invoke(language);
         }
+
         private void Unexpected(object sender, DispatcherUnhandledExceptionEventArgs args)
         {
             _unexpected.Add(args.Exception);
             args.Handled = true;
             CloseDialogs();
         }
-        private void Abort(object? sender, EventArgs args) { _timedOut = true; CloseDialogs(); }
+
+        private void Abort(object? sender, EventArgs args)
+        {
+            _timedOut = true;
+            CloseDialogs();
+        }
+
         private void CloseDialogs()
         {
             foreach (var dialog in Window.OwnedWindows.OfType<SettingsWindow>().ToArray()) dialog.Close();
         }
-        internal Task Run(CancellationToken token = default, string? output = null, IEnumerable<string>? languages = null,
-            Func<string, MonitorPreferences>? selectLanguage = null) => new WindowDiagnostics(Window)
+
+        internal Task Run(CancellationToken token = default, string? output = null,
+            IEnumerable<string>? languages = null,
+            Func<string, MonitorPreferences>? selectLanguage = null)
+        {
+            return new WindowDiagnostics(Window)
                 .CaptureLanguageSettingsDiagnosticsAsync(output ?? _directory, token, languages, selectLanguage);
+        }
 
         internal void PreparePreviousLanguage(string language)
         {
@@ -222,17 +264,21 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             FinishWindowCheck(Window.Store.SaveAsync(Window.Preferences));
             AssertSaved(previous);
         }
+
         internal void AssertHealthy()
         {
             Assert.That(_timedOut, Is.False, "Owned modal dialog exceeded the fixture deadline");
-            Assert.That(_unexpected, Is.Empty, "Dispatcher callback exceptions are failures, never successful characterization");
+            Assert.That(_unexpected, Is.Empty,
+                "Dispatcher callback exceptions are failures, never successful characterization");
         }
+
         internal void AssertSaved(string language)
         {
             var load = Window.Store.LoadAsync();
             FinishWindowCheck(load);
             Assert.That(load.Result.Language, Is.EqualTo(language));
         }
+
         internal void AssertRestored(MonitorPreferences original)
         {
             Assert.That(Window.Preferences, Is.SameAs(original));
@@ -244,6 +290,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Window.SamplingTask, Is.Null);
             Assert.That(Window.Session.HasLiveSample, Is.False);
         }
+
         public void Dispose()
         {
             _watchdog.Stop();

@@ -6,16 +6,25 @@ using Win32Exception = System.ComponentModel.Win32Exception;
 
 namespace WinMon.NetworkSetup.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class NativeSecurityInvalidHandleCharacterizationTests
 {
     private static readonly Action<SafeScHandle, byte[]> SetSecurity = typeof(NativeService)
         .GetMethod("SetSecurity", BindingFlags.NonPublic | BindingFlags.Static)!
         .CreateDelegate<Action<SafeScHandle, byte[]>>();
-    private static readonly Func<string?, string?, uint, SafeScHandle> OpenManager = Bind<Func<string?, string?, uint, SafeScHandle>>("OpenScManager");
-    private static readonly Func<SafeScHandle, string, uint, SafeScHandle> OpenService = Bind<Func<SafeScHandle, string, uint, SafeScHandle>>("OpenService");
-    private static readonly Func<SafeScHandle, ServiceStatusProcess> Status = Bind<Func<SafeScHandle, ServiceStatusProcess>>("Status");
-    private static readonly Action<SafeScHandle, uint, CancellationToken> Wait = Bind<Action<SafeScHandle, uint, CancellationToken>>("Wait");
+
+    private static readonly Func<string?, string?, uint, SafeScHandle> OpenManager =
+        Bind<Func<string?, string?, uint, SafeScHandle>>("OpenScManager");
+
+    private static readonly Func<SafeScHandle, string, uint, SafeScHandle> OpenService =
+        Bind<Func<SafeScHandle, string, uint, SafeScHandle>>("OpenService");
+
+    private static readonly Func<SafeScHandle, ServiceStatusProcess> Status =
+        Bind<Func<SafeScHandle, ServiceStatusProcess>>("Status");
+
+    private static readonly Action<SafeScHandle, uint, CancellationToken> Wait =
+        Bind<Action<SafeScHandle, uint, CancellationToken>>("Wait");
 
     [Test]
     public void ValidDaclInputsWithUnusableHandlesPreserveErrorsOwnershipAndDescriptorBytes(
@@ -26,18 +35,24 @@ public sealed class NativeSecurityInvalidHandleCharacterizationTests
         using var handle = Handle(kind);
         var closed = handle?.IsClosed;
         var invalid = handle?.IsInvalid;
-        var descriptor = Descriptor(protect, empty, missing: false);
+        var descriptor = Descriptor(protect, empty, false);
         var original = (byte[])descriptor.Clone();
 
         if (kind == "null")
-            Assert.That(Assert.Throws<ArgumentNullException>(() => SetSecurity(handle!, descriptor))!.ParamName, Is.EqualTo("pHandle"));
+        {
+            Assert.That(Assert.Throws<ArgumentNullException>(() => SetSecurity(handle!, descriptor))!.ParamName,
+                Is.EqualTo("pHandle"));
+        }
         else if (kind == "closed")
+        {
             Assert.Throws<ObjectDisposedException>(() => SetSecurity(handle!, descriptor));
+        }
         else
         {
             Assert.That(handle!.DangerousGetHandle(), Is.EqualTo(IntPtr.Zero));
             Assert.That(handle.IsInvalid, Is.True);
-            Assert.That(Assert.Throws<Win32Exception>(() => SetSecurity(handle, descriptor))!.NativeErrorCode, Is.EqualTo(6));
+            Assert.That(Assert.Throws<Win32Exception>(() => SetSecurity(handle, descriptor))!.NativeErrorCode,
+                Is.EqualTo(6));
         }
 
         Assert.That(handle?.IsClosed, Is.EqualTo(closed));
@@ -53,7 +68,7 @@ public sealed class NativeSecurityInvalidHandleCharacterizationTests
         using var handle = Handle(kind);
         var closed = handle?.IsClosed;
         var invalid = handle?.IsInvalid;
-        var descriptor = Descriptor(protect: false, empty: false, missing: true);
+        var descriptor = Descriptor(false, false, true);
         var original = (byte[])descriptor.Clone();
         Assert.That(Assert.Throws<InvalidDataException>(() => SetSecurity(handle!, descriptor))!.Message,
             Is.EqualTo("Missing service DACL."));
@@ -95,10 +110,12 @@ public sealed class NativeSecurityInvalidHandleCharacterizationTests
         using var service = OpenService(manager, "RemoteRegistry", 4);
         if (service.IsInvalid) Assert.Ignore("A query-only RemoteRegistry handle is unavailable on this installation.");
         var before = Status(service);
-        if (before.State != 1) Assert.Ignore("This query-only case requires an already stopped RemoteRegistry service.");
+        if (before.State != 1)
+            Assert.Ignore("This query-only case requires an already stopped RemoteRegistry service.");
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(2));
         var error = Assert.Throws<Win32Exception>(() => Wait(service, 4, limit.Token));
-        Assert.That(error!.NativeErrorCode, Is.EqualTo(before.Win32Exit == 0 ? 1067 : unchecked((int)before.Win32Exit)));
+        Assert.That(error!.NativeErrorCode,
+            Is.EqualTo(before.Win32Exit == 0 ? 1067 : unchecked((int)before.Win32Exit)));
         Assert.That(service.IsClosed, Is.False);
         Assert.That(service.IsInvalid, Is.False);
         Assert.That(manager.IsClosed, Is.False);
@@ -114,13 +131,16 @@ public sealed class NativeSecurityInvalidHandleCharacterizationTests
         return handle;
     }
 
-    private static T Bind<T>(string name) where T : Delegate => typeof(NativeService)
-        .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<T>();
+    private static T Bind<T>(string name) where T : Delegate
+    {
+        return typeof(NativeService)
+            .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<T>();
+    }
 
     private static byte[] Descriptor(bool protect, bool empty, bool missing)
     {
         var owner = new SecurityIdentifier("S-1-5-18");
-        RawAcl? acl = missing ? null : new RawAcl(2, empty ? 0 : 1);
+        var acl = missing ? null : new RawAcl(2, empty ? 0 : 1);
         if (!missing && !empty)
             acl!.InsertAce(0, new CommonAce(AceFlags.None, AceQualifier.AccessAllowed, 0xF01FF, owner, false, null));
         var flags = ControlFlags.SelfRelative;

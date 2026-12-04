@@ -1,18 +1,21 @@
-using WinMon.Monitoring;
 using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using NUnit.Framework;
+using WinMon.Monitoring;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Category("Integration")]
+[TestFixture]
+[NonParallelizable]
+[Category("Integration")]
 public sealed class NetworkSetupExtractionCharacterizationTests
 {
     private static readonly Action<string, CancellationToken> Extract = typeof(NetworkSetupBroker)
         .GetMethod("Extract", BindingFlags.NonPublic | BindingFlags.Static)!
         .CreateDelegate<Action<string, CancellationToken>>();
+
     private static readonly (string Resource, string File)[] Assets =
     [
         ("WinMon.NetworkSetup.exe", "WinMon.NetworkSetup.exe"),
@@ -20,6 +23,7 @@ public sealed class NetworkSetupExtractionCharacterizationTests
         ("WinMon.NetworkSetup.Manifest.json", "network-service-manifest.json"),
         ("WinMon.NetworkSetup.Manifest.sig", "network-service-manifest.sig")
     ];
+
     private string _directory = null!;
 
     [SetUp]
@@ -34,7 +38,8 @@ public sealed class NetworkSetupExtractionCharacterizationTests
     public void TearDown()
     {
         var path = Path.GetFullPath(_directory);
-        Assert.That(Path.GetDirectoryName(path), Is.EqualTo(Path.TrimEndingDirectorySeparator(Path.GetTempPath())).IgnoreCase);
+        Assert.That(Path.GetDirectoryName(path),
+            Is.EqualTo(Path.TrimEndingDirectorySeparator(Path.GetTempPath())).IgnoreCase);
         Assert.That(Path.GetFileName(path), Does.StartWith("WinMon.SetupExtraction."));
         if (Directory.Exists(path)) Directory.Delete(path, true);
     }
@@ -63,14 +68,17 @@ public sealed class NetworkSetupExtractionCharacterizationTests
             new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null).Value
         }.Distinct().ToArray();
         var security = new DirectoryInfo(root).GetAccessControl(AccessControlSections.Access);
-        var rules = security.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().ToArray();
+        var rules = security.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>()
+            .ToArray();
         Assert.Multiple(() =>
         {
             Assert.That(security.AreAccessRulesProtected, Is.True);
             Assert.That(rules.Select(rule => rule.IdentityReference.Value), Is.EquivalentTo(expected));
             Assert.That(rules.All(rule => !rule.IsInherited && rule.AccessControlType == AccessControlType.Allow &&
-                rule.FileSystemRights == FileSystemRights.FullControl && rule.PropagationFlags == PropagationFlags.None &&
-                rule.InheritanceFlags == (InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit)), Is.True);
+                                          rule.FileSystemRights == FileSystemRights.FullControl &&
+                                          rule.PropagationFlags == PropagationFlags.None &&
+                                          rule.InheritanceFlags == (InheritanceFlags.ContainerInherit |
+                                                                    InheritanceFlags.ObjectInherit)), Is.True);
         });
     }
 
@@ -125,10 +133,14 @@ public sealed class NetworkSetupExtractionCharacterizationTests
             var error = Assert.Throws<InvalidDataException>(() => Extract(root, default));
             Assert.That(error!.Message, Is.EqualTo("Missing signed network setup asset."));
         }
-        else Extract(root, default);
+        else
+        {
+            Extract(root, default);
+        }
 
         var written = Assets.Take(missing < 0 ? Assets.Length : missing).ToArray();
-        Assert.That(Directory.GetFiles(root).Select(Path.GetFileName), Is.EquivalentTo(written.Select(asset => asset.File)));
+        Assert.That(Directory.GetFiles(root).Select(Path.GetFileName),
+            Is.EquivalentTo(written.Select(asset => asset.File)));
         foreach (var asset in written)
         {
             using var source = assembly.GetManifestResourceStream(asset.Resource)!;
@@ -145,7 +157,10 @@ public sealed class NetworkSetupExtractionCharacterizationTests
         foreach (var asset in Assets) File.WriteAllText(Path.Combine(root, asset.File), "keep " + asset.File);
         var sourceExists = typeof(NetworkSetupBroker).Assembly.GetManifestResourceInfo(Assets[0].Resource) is not null;
 
-        if (sourceExists) Assert.Throws<IOException>(() => Extract(root, default));
+        if (sourceExists)
+        {
+            Assert.Throws<IOException>(() => Extract(root, default));
+        }
         else
         {
             var error = Assert.Throws<InvalidDataException>(() => Extract(root, default));
@@ -154,7 +169,8 @@ public sealed class NetworkSetupExtractionCharacterizationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Directory.GetFiles(root).Select(Path.GetFileName), Is.EquivalentTo(Assets.Select(asset => asset.File)));
+            Assert.That(Directory.GetFiles(root).Select(Path.GetFileName),
+                Is.EquivalentTo(Assets.Select(asset => asset.File)));
             foreach (var asset in Assets)
                 Assert.That(File.ReadAllText(Path.Combine(root, asset.File)), Is.EqualTo("keep " + asset.File));
         });

@@ -1,6 +1,6 @@
-using MonCore.Windows.Monitoring;
 using System.IO.Pipes;
 using System.Reflection;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using Win32Exception = System.ComponentModel.Win32Exception;
 
@@ -132,6 +132,7 @@ public sealed class HandshakeCharacterizationTests
         {
             release.Set();
         }
+
         Assert.That(await run.Failure(), Is.SameAs(original));
         Assert.That(run.PrepareCalls, Is.EqualTo(1));
         run.AssertPackageDisposed();
@@ -142,24 +143,38 @@ public sealed class HandshakeCharacterizationTests
     {
         var original = new InvalidDataException("Owned invalid package");
         var calls = 0;
-        var invocation = SetupArguments.Parse(["--pipe", NewPipeName(),
-            "--token", Token]);
+        var invocation = SetupArguments.Parse([
+            "--pipe", NewPipeName(),
+            "--token", Token
+        ]);
         Exception? actual = null;
         try
         {
-            await Program.RunHandshakeAsync(invocation, () => { calls++; throw original; }).WaitAsync(Limit);
+            await Program.RunHandshakeAsync(invocation, () =>
+            {
+                calls++;
+                throw original;
+            }).WaitAsync(Limit);
         }
-        catch (Exception exception) { actual = exception; }
+        catch (Exception exception)
+        {
+            actual = exception;
+        }
+
         Assert.That(actual, Is.SameAs(original));
         Assert.That(calls, Is.EqualTo(1));
     }
 
-    private static string NewPipeName() =>
-        $"{Path.GetFileNameWithoutExtension(SetupPaths.SetupExecutableName)}.{Guid.NewGuid():N}";
+    private static string NewPipeName()
+    {
+        return $"{Path.GetFileNameWithoutExtension(SetupPaths.SetupExecutableName)}.{Guid.NewGuid():N}";
+    }
 
     private sealed class Handshake : IAsyncDisposable
     {
-        private readonly string _root = Path.Combine(Path.GetTempPath(), "WinMon-handshake-" + Guid.NewGuid().ToString("N"));
+        private readonly string _root =
+            Path.Combine(Path.GetTempPath(), "WinMon-handshake-" + Guid.NewGuid().ToString("N"));
+
         private readonly CancellationTokenSource _limit = new(Limit);
         private readonly NetworkSetupPackage _package;
         private readonly Task _connected;
@@ -212,7 +227,10 @@ public sealed class HandshakeCharacterizationTests
             _run = Program.RunHandshakeAsync(invocation, () => _package, host);
         }
 
-        private static AssertionException Unexpected() => new("Unexpected setup host boundary.");
+        private static AssertionException Unexpected()
+        {
+            return new AssertionException("Unexpected setup host boundary.");
+        }
 
         internal async Task Send(NetworkSetupRequest request)
         {
@@ -223,13 +241,23 @@ public sealed class HandshakeCharacterizationTests
                 NetworkSetupWireJsonContext.Default.NetworkSetupRequest, _limit.Token);
         }
 
-        internal async Task<NetworkSetupReply> ReadReply() => await NetworkSetupWire.ReadAsync(Server,
-            NetworkSetupWireJsonContext.Default.NetworkSetupReply, _limit.Token);
+        internal async Task<NetworkSetupReply> ReadReply()
+        {
+            return await NetworkSetupWire.ReadAsync(Server,
+                NetworkSetupWireJsonContext.Default.NetworkSetupReply, _limit.Token);
+        }
 
         internal async Task<Exception> Failure()
         {
-            try { await _run.WaitAsync(Limit); }
-            catch (Exception exception) { return exception; }
+            try
+            {
+                await _run.WaitAsync(Limit);
+            }
+            catch (Exception exception)
+            {
+                return exception;
+            }
+
             throw new AssertionException("Handshake unexpectedly succeeded.");
         }
 
@@ -252,12 +280,26 @@ public sealed class HandshakeCharacterizationTests
         public async ValueTask DisposeAsync()
         {
             await Server.DisposeAsync();
-            try { await _connected; }
-            catch (OperationCanceledException) { }
-            catch (ObjectDisposedException) { }
+            try
+            {
+                await _connected;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
             // Observe the existing task even if an assertion failed; never abandon a connected helper.
-            try { await _run; }
-            catch (Exception) { }
+            try
+            {
+                await _run;
+            }
+            catch (Exception)
+            {
+            }
+
             _package.Dispose();
             _limit.Dispose();
             Directory.Delete(_root, true);

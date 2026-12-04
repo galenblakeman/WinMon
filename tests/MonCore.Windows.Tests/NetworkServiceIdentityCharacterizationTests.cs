@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Reflection;
@@ -10,12 +11,15 @@ using NUnit.Framework;
 
 namespace MonCore.Windows.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[NUnit.Framework.Category("Integration")]
 public sealed class NetworkServiceIdentityCharacterizationTests
 {
     private delegate bool ReadServerId(SafePipeHandle pipe, out uint processId);
+
     private static readonly ReadServerId ServerId = typeof(NetworkServiceIdentity)
-        .GetMethod("GetNamedPipeServerProcessId", BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<ReadServerId>();
+        .GetMethod("GetNamedPipeServerProcessId", BindingFlags.Static | BindingFlags.NonPublic)!
+        .CreateDelegate<ReadServerId>();
 
     [Test]
     public void InvalidPipeHandlesKeepTheirIdentityErrorAndCallerOwnership()
@@ -61,7 +65,10 @@ public sealed class NetworkServiceIdentityCharacterizationTests
         Assert.That(ServerId(client.SafePipeHandle, out var serverId), Is.True);
         Assert.That(serverId, Is.EqualTo((uint)Environment.ProcessId));
         Exception? rejection = null;
-        try { NetworkServiceIdentity.Verify(client.SafePipeHandle); }
+        try
+        {
+            NetworkServiceIdentity.Verify(client.SafePipeHandle);
+        }
         catch (UnauthorizedAccessException failure)
         {
             rejection = failure;
@@ -74,6 +81,7 @@ public sealed class NetworkServiceIdentityCharacterizationTests
             rejection = failure;
             Assert.That(failure.Message, Is.EqualTo("Network monitoring service is not installed or accessible."));
         }
+
         Assert.That(rejection, Is.Not.Null);
         Assert.That(client.SafePipeHandle.IsClosed, Is.False);
         byte[] marker = [19, 41, 73];
@@ -89,7 +97,8 @@ public sealed class NetworkServiceIdentityCharacterizationTests
     public async Task InstalledServicePipeIdentityAndScmPidAgreeWithoutProtocolRequests()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        using var pipe = await NetworkServiceClient.ConnectProtectedPipeAsync(NetworkServiceProtocol.PipeName, timeout.Token);
+        using var pipe =
+            await NetworkServiceClient.ConnectProtectedPipeAsync(NetworkServiceProtocol.PipeName, timeout.Token);
         Assert.That(ServerId(pipe.SafePipeHandle, out var before), Is.True);
         Assert.That(before, Is.Not.EqualTo((uint)Environment.ProcessId));
         Assert.That(before, Is.GreaterThan(0));
@@ -132,7 +141,7 @@ public sealed class NetworkServiceIdentityCharacterizationTests
     [Test]
     public void InvalidProcessIdKeepsItsNativeOpenFailure()
     {
-        var failure = Assert.Throws<System.ComponentModel.Win32Exception>(() => InvokeBoundary("VerifyProcessIdentity", null, 0u));
+        var failure = Assert.Throws<Win32Exception>(() => InvokeBoundary("VerifyProcessIdentity", null, 0u));
 
         Assert.That(failure!.NativeErrorCode, Is.EqualTo(87));
         Assert.That(failure.Message, Does.StartWith("Cannot open network service process for limited inspection."));
@@ -148,7 +157,8 @@ public sealed class NetworkServiceIdentityCharacterizationTests
         using var process = Process.GetCurrentProcess();
 
         Assert.That(Assert.Throws<UnauthorizedAccessException>(() => InvokeBoundary(
-            "VerifyProcessIdentity", service, (uint)process.Id))!.Message, Is.EqualTo("Network service identity changed."));
+                "VerifyProcessIdentity", service, (uint)process.Id))!.Message,
+            Is.EqualTo("Network service identity changed."));
 
         Assert.That(service.IsClosed, Is.False);
         Assert.That(process.HasExited, Is.False);

@@ -20,7 +20,8 @@ public sealed class ProcessControllerTests
         var tracker = new SuspendedProcessTracker();
         Assert.That(tracker.Suspend(Process, _ => target, NoService), Is.Null);
         Assert.That(target.Suspended, Is.EqualTo(1));
-        Assert.That(tracker.Suspend(Process, _ => throw new AssertionException("should not open"), NoService), Is.Not.Null);
+        Assert.That(tracker.Suspend(Process, _ => throw new AssertionException("should not open"), NoService),
+            Is.Not.Null);
         Assert.That(tracker.Resume(Process, _ => target), Is.Null);
         Assert.That(target.Resumed, Is.EqualTo(1));
         Assert.That(tracker.Contains(Process), Is.False);
@@ -58,18 +59,21 @@ public sealed class ProcessControllerTests
     public void Suspend_RejectsCriticalAndReusedLifetimes()
     {
         Assert.That(ProcessController.Suspend(Process, _ => new Target { IsCritical = true }, NoService), Is.Not.Null);
-        Assert.That(ProcessController.Suspend(Process, _ => new Target { CreationTicks = 701 }, NoService), Does.Contain("reused"));
+        Assert.That(ProcessController.Suspend(Process, _ => new Target { CreationTicks = 701 }, NoService),
+            Does.Contain("reused"));
     }
 
     [Test]
     public void Affinity_RejectsEmptyAndProcessorsOutsideSystemMask()
     {
-        Assert.That(ProcessController.SetAffinity(Process, 0, _ => throw new AssertionException("should not open")), Is.Not.Null);
+        Assert.That(ProcessController.SetAffinity(Process, 0, _ => throw new AssertionException("should not open")),
+            Is.Not.Null);
         var target = new Target { SystemMask = 3 };
         Assert.That(ProcessController.SetAffinity(Process, 4, _ => target), Is.Not.Null);
         Assert.That(target.AffinityWasSet, Is.False);
         var multiGroup = new Target { GroupCount = 2 };
-        Assert.That(ProcessController.SetAffinity(Process, 1, _ => multiGroup), Is.EqualTo(Strings.CpuAffinityReadOnly));
+        Assert.That(ProcessController.SetAffinity(Process, 1, _ => multiGroup),
+            Is.EqualTo(Strings.CpuAffinityReadOnly));
         Assert.That(multiGroup.AffinityWasSet, Is.False);
     }
 
@@ -93,7 +97,8 @@ public sealed class ProcessControllerTests
     {
         foreach (var target in new[]
                  {
-                     new Target { CreationTicks = 701 }, new Target { HasExited = true }, new Target { IsCritical = true }
+                     new Target { CreationTicks = 701 }, new Target { HasExited = true },
+                     new Target { IsCritical = true }
                  })
         {
             Assert.That(ProcessController.Suspend(Process, _ => target, NoService), Is.Not.Null);
@@ -101,8 +106,11 @@ public sealed class ProcessControllerTests
             Assert.That(ProcessController.SetAffinity(Process, 1, _ => target), Is.Not.Null);
             Assert.That(target.AffinityWasSet, Is.False);
         }
-        Assert.That(ProcessController.Suspend(Process, _ => throw new Win32Exception(5), NoService), Does.Contain("Access denied"));
-        Assert.That(ProcessController.SetAffinity(Process, 1, _ => throw new Win32Exception(5)), Does.Contain("Access denied"));
+
+        Assert.That(ProcessController.Suspend(Process, _ => throw new Win32Exception(5), NoService),
+            Does.Contain("Access denied"));
+        Assert.That(ProcessController.SetAffinity(Process, 1, _ => throw new Win32Exception(5)),
+            Does.Contain("Access denied"));
     }
 
     [Test]
@@ -154,7 +162,8 @@ public sealed class ProcessControllerTests
         Assert.That(ProcessController.SetEfficiency(Process, true, _ => powerFailure), Does.Contain("Access denied"));
         Assert.That(powerFailure.PriorityWrites, Is.Zero);
         Assert.That(powerFailure.PowerWrites, Is.Zero);
-        Assert.That(ProcessController.ReadEfficiency(Process, _ => powerFailure), Is.EqualTo(EfficiencyModeState.Unavailable));
+        Assert.That(ProcessController.ReadEfficiency(Process, _ => powerFailure),
+            Is.EqualTo(EfficiencyModeState.Unavailable));
     }
 
     [Test]
@@ -162,7 +171,8 @@ public sealed class ProcessControllerTests
     {
         var target = new Target();
         Assert.That(ProcessController.Suspend(Process, _ => target,
-            () => new NetworkServiceProcessStatus(Process.ProcessId, false)), Is.EqualTo(Strings.SuspendProcessUnavailable));
+                () => new NetworkServiceProcessStatus(Process.ProcessId, false)),
+            Is.EqualTo(Strings.SuspendProcessUnavailable));
         Assert.That(target.Suspended, Is.Zero);
         Assert.That(ProcessController.Suspend(Process, _ => target,
             () => new NetworkServiceProcessStatus(null, true)), Is.EqualTo(Strings.SuspendProcessUnavailable));
@@ -181,7 +191,10 @@ public sealed class ProcessControllerTests
         Assert.That(tracker.Contains(Process), Is.True);
     }
 
-    private static NetworkServiceProcessStatus NoService() => new(null, false);
+    private static NetworkServiceProcessStatus NoService()
+    {
+        return new NetworkServiceProcessStatus(null, false);
+    }
 
     [Test]
     public void Efficiency_RollbackFailureReportsBothStepsAndRereadsBothValues()
@@ -215,7 +228,7 @@ public sealed class ProcessControllerTests
         public int Suspended { get; private set; }
         public int Resumed { get; private set; }
         public ulong AffinityMask { get; private set; } = 3;
-        public ulong SystemAffinityMask { get => SystemMask; }
+        public ulong SystemAffinityMask => SystemMask;
         public ushort GroupCount { get; init; } = 1;
         public ushort ProcessGroupCount => GroupCount;
         public ulong SystemMask { get; init; } = 3;
@@ -241,12 +254,49 @@ public sealed class ProcessControllerTests
         public int PowerWrites { get; private set; }
         public int PowerReads { get; private set; }
         public int PriorityReads { get; private set; }
-        public ProcessPowerThrottlingState PowerThrottling { get { PowerReads++; return PowerReadError is null ? Power : throw PowerReadError; } }
-        public void Suspend() => Suspended++;
-        public void Resume() => Resumed++;
-        public void SetAffinityMask(ulong mask) { AffinityMask = mask; AffinityWasSet = true; }
-        public void SetPriorityClass(ProcessPriorityClass value) { PriorityWrites++; if (FailPriority) throw new Win32Exception(5); PriorityClass = value; }
-        public void SetPowerThrottling(ProcessPowerThrottlingState value) { PowerWrites++; if (FailRollback && PowerWrites > 1) throw new Win32Exception(5, "rollback denied"); if (PowerWriteError is not null) throw PowerWriteError; Power = value; }
-        public void Dispose() { }
+
+        public ProcessPowerThrottlingState PowerThrottling
+        {
+            get
+            {
+                PowerReads++;
+                return PowerReadError is null ? Power : throw PowerReadError;
+            }
+        }
+
+        public void Suspend()
+        {
+            Suspended++;
+        }
+
+        public void Resume()
+        {
+            Resumed++;
+        }
+
+        public void SetAffinityMask(ulong mask)
+        {
+            AffinityMask = mask;
+            AffinityWasSet = true;
+        }
+
+        public void SetPriorityClass(ProcessPriorityClass value)
+        {
+            PriorityWrites++;
+            if (FailPriority) throw new Win32Exception(5);
+            PriorityClass = value;
+        }
+
+        public void SetPowerThrottling(ProcessPowerThrottlingState value)
+        {
+            PowerWrites++;
+            if (FailRollback && PowerWrites > 1) throw new Win32Exception(5, "rollback denied");
+            if (PowerWriteError is not null) throw PowerWriteError;
+            Power = value;
+        }
+
+        public void Dispose()
+        {
+        }
     }
 }

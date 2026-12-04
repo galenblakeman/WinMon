@@ -13,7 +13,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class MetricDetailsCharacterizationTests
 {
     private const ulong GiB = 1_073_741_824;
@@ -27,11 +31,22 @@ public sealed class MetricDetailsCharacterizationTests
     {
         var generation = Guid.NewGuid();
         var now = DateTimeOffset.UnixEpoch.AddMinutes(20);
-        CpuTemperatureReading Reading(Guid value, string sensor, double celsius) =>
-            new(value, "cpu/0", "CPU", sensor, "CPU Package", celsius, "LibreHardwareMonitorLib 0.9.6");
-        MonitorSample Sample(int seconds, CpuTemperatureReading reading) =>
-            new(now.AddSeconds(seconds), 25, [], 0) { Resources = new ResourceSample
-                { CpuClockMhz = 4300, CpuTemperature = reading } };
+
+        CpuTemperatureReading Reading(Guid value, string sensor, double celsius)
+        {
+            return new CpuTemperatureReading(value, "cpu/0", "CPU", sensor, "CPU Package", celsius,
+                "LibreHardwareMonitorLib 0.9.6");
+        }
+
+        MonitorSample Sample(int seconds, CpuTemperatureReading reading)
+        {
+            return new MonitorSample(now.AddSeconds(seconds), 25, [], 0)
+            {
+                Resources = new ResourceSample
+                    { CpuClockMhz = 4300, CpuTemperature = reading }
+            };
+        }
+
         var matchingPeak = Sample(-10, Reading(generation, "cpu/0/temp", 70));
         var differentGeneration = Sample(-5, Reading(Guid.NewGuid(), "cpu/0/temp", 95));
         var current = Sample(0, Reading(generation, "cpu/0/temp", 55));
@@ -59,13 +74,29 @@ public sealed class MetricDetailsCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = new Style(); _addedResources.Add(key); }
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = new Style();
+                _addedResources.Add(key);
+            }
+
         if (!app.Resources.Contains("TitleBarButtonText"))
-        { app.Resources["TitleBarButtonText"] = new DataTemplate(); _addedResources.Add("TitleBarButtonText"); }
+        {
+            app.Resources["TitleBarButtonText"] = new DataTemplate();
+            _addedResources.Add("TitleBarButtonText");
+        }
+
         if (!app.Resources.Contains(typeof(Button)))
-        { app.Resources[typeof(Button)] = new Style(typeof(Button)); _addedResources.Add(typeof(Button)); }
+        {
+            app.Resources[typeof(Button)] = new Style(typeof(Button));
+            _addedResources.Add(typeof(Button));
+        }
+
         _window = new MainWindow(true);
         _window.Loaded -= _window.OnLoaded;
         _window.Preferences = _window.Preferences with { PrimaryDrive = "C:", SecondaryDrive = "D:" };
@@ -76,24 +107,37 @@ public sealed class MetricDetailsCharacterizationTests
     {
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         foreach (var key in _addedResources) Application.Current.Resources.Remove(key);
         _addedResources.Clear();
     }
 
-    private MetricReadout Metric(string name) => name switch
+    private MetricReadout Metric(string name)
     {
-        "cpu" => _window.CpuMetric, "memory" => _window.MemoryMetric, "disk" => _window.DiskMetric,
-        "secondary" => _window.SecondaryDiskMetric, "network" => _window.NetworkMetric, "gpu" => _window.GpuMetric,
-        _ => throw new ArgumentOutOfRangeException(nameof(name))
-    };
+        return name switch
+        {
+            "cpu" => _window.CpuMetric, "memory" => _window.MemoryMetric, "disk" => _window.DiskMetric,
+            "secondary" => _window.SecondaryDiskMetric, "network" => _window.NetworkMetric, "gpu" => _window.GpuMetric,
+            _ => throw new ArgumentOutOfRangeException(nameof(name))
+        };
+    }
 
-    private static MetricDetails Details(MetricReadout metric) => (MetricDetails)metric.ToolTip;
-    private static string[] Values(MetricReadout metric) => Details(metric).Rows
-        .Where(row => row.Visibility == Visibility.Visible).Select(row => row.Value).ToArray();
+    private static MetricDetails Details(MetricReadout metric)
+    {
+        return (MetricDetails)metric.ToolTip;
+    }
+
+    private static string[] Values(MetricReadout metric)
+    {
+        return Details(metric).Rows
+            .Where(row => row.Visibility == Visibility.Visible).Select(row => row.Value).ToArray();
+    }
+
     private static ResourceSample Filled => new()
     {
         CpuClockMhz = 3250, CpuKernelPercent = 12.5, ProcessCount = 1247, ThreadCount = 18903, HandleCount = 612880,
@@ -115,9 +159,11 @@ public sealed class MetricDetailsCharacterizationTests
         GpuMemoryTotalBytes = 6 * GiB, GpuSharedMemoryUsedBytes = GiB / 4
     };
 
-    private static MonitorSample Sample(int second, ResourceSample resource, params ProcessUsage[] processes) =>
-        new(Start.AddSeconds(second), 35, processes, 0)
-        { Resources = resource, IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
+    private static MonitorSample Sample(int second, ResourceSample resource, params ProcessUsage[] processes)
+    {
+        return new MonitorSample(Start.AddSeconds(second), 35, processes, 0)
+            { Resources = resource, IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
+    }
 
     private void Record(ResourceSample resource, int second = 0)
     {
@@ -125,17 +171,23 @@ public sealed class MetricDetailsCharacterizationTests
         _window.Session.Record(sample, sample);
     }
 
-    private static string[] Expected(string metric) => metric switch
+    private static string[] Expected(string metric)
     {
-        "cpu" => ["3.25 GHz", "22.5% / 12.5%", "1,247 · 18,903", "612,880", Dash],
-        "memory" => ["3.0 GiB / 8.0 GiB", "5.0 GiB", "4.0 GiB / 12.0 GiB", "1.0 GiB", "2.4/s",
-            "2.0 GiB", "512.0 MiB", "256.0 MiB", "128.0 MiB", "64.0 MiB / 32.0 MiB", Dash],
-        "disk" => ["12.5%", "1.3 MB/s", "2.5 MB/s", "2.5 ms", "1.4", "3.0 GiB / 10.0 GiB"],
-        "secondary" => ["25.0%", "5.0 MB/s", "7.0 MB/s", "4.0 ms", "2.4", "7.0 GiB / 20.0 GiB"],
-        "network" => ["fixture adapter", "1 Gbps", "20.0%", "↓25 MB/s / ↑10 MB/s", "↓2.0 GiB / ↑512.0 MiB"],
-        "gpu" => ["fixture GPU", "3D", "2.0 GiB / 6.0 GiB", "256.0 MiB", Dash],
-        _ => throw new ArgumentOutOfRangeException(nameof(metric))
-    };
+        return metric switch
+        {
+            "cpu" => ["3.25 GHz", "22.5% / 12.5%", "1,247 · 18,903", "612,880", Dash],
+            "memory" =>
+            [
+                "3.0 GiB / 8.0 GiB", "5.0 GiB", "4.0 GiB / 12.0 GiB", "1.0 GiB", "2.4/s",
+                "2.0 GiB", "512.0 MiB", "256.0 MiB", "128.0 MiB", "64.0 MiB / 32.0 MiB", Dash
+            ],
+            "disk" => ["12.5%", "1.3 MB/s", "2.5 MB/s", "2.5 ms", "1.4", "3.0 GiB / 10.0 GiB"],
+            "secondary" => ["25.0%", "5.0 MB/s", "7.0 MB/s", "4.0 ms", "2.4", "7.0 GiB / 20.0 GiB"],
+            "network" => ["fixture adapter", "1 Gbps", "20.0%", "↓25 MB/s / ↑10 MB/s", "↓2.0 GiB / ↑512.0 MiB"],
+            "gpu" => ["fixture GPU", "3D", "2.0 GiB / 6.0 GiB", "256.0 MiB", Dash],
+            _ => throw new ArgumentOutOfRangeException(nameof(metric))
+        };
+    }
 
     private static void AssertUptime(string value, long before, long after)
     {
@@ -155,8 +207,11 @@ public sealed class MetricDetailsCharacterizationTests
         var first = new GpuThermalReading("first/0", "First GPU", 95, 1800, null, null, null);
         var second = new GpuThermalReading("second/1", "Second GPU", 65, 950, null, null, null);
         Record(Filled with { GpuId = first.AdapterId, GpuThermals = [first, second] });
-        Record(Filled with { GpuId = second.AdapterId, GpuGraphicsClockMhz = 1860,
-            GpuThermals = [first, second with { TemperatureCelsius = 60 }] }, 1);
+        Record(Filled with
+        {
+            GpuId = second.AdapterId, GpuGraphicsClockMhz = 1860,
+            GpuThermals = [first, second with { TemperatureCelsius = 60 }]
+        }, 1);
         _window.OpenDetails(_window.GpuMetric);
         Assert.Multiple(() =>
         {
@@ -194,7 +249,8 @@ public sealed class MetricDetailsCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(lines[0], Does.StartWith("hot: 60 °C").And.Contain("70 °C"));
-            Assert.That(lines[1], Does.StartWith("cool: 30 °C").And.Contain("80 °C").And.Contain(Strings.DetailUnchangedFor10Minutes));
+            Assert.That(lines[1],
+                Does.StartWith("cool: 30 °C").And.Contain("80 °C").And.Contain(Strings.DetailUnchangedFor10Minutes));
             Assert.That(lines[^1], Is.EqualTo(Strings.DetailAcpiThermalZoneNotCpuDie));
         });
     }
@@ -261,7 +317,10 @@ public sealed class MetricDetailsCharacterizationTests
     [Test]
     public void CpuPackagePower_ShowsWattsBesideTemperatureAndHidesWhenUnavailable()
     {
-        Record(Filled with { CpuTemperature = new(Guid.NewGuid(), "cpu/0", "CPU", "package", "CPU Package", 52, "test") });
+        Record(Filled with
+        {
+            CpuTemperature = new(Guid.NewGuid(), "cpu/0", "CPU", "package", "CPU Package", 52, "test")
+        });
         _window.CpuPackageWattsForFixture = 42.5;
         _window.OpenDetails(_window.CpuMetric);
         var rows = Details(_window.CpuMetric).Rows;
@@ -298,7 +357,12 @@ public sealed class MetricDetailsCharacterizationTests
         else Assert.That(values, Is.EqualTo(expected));
     }
 
-    [TestCase("cpu"), TestCase("memory"), TestCase("disk"), TestCase("secondary"), TestCase("network"), TestCase("gpu")]
+    [TestCase("cpu")]
+    [TestCase("memory")]
+    [TestCase("disk")]
+    [TestCase("secondary")]
+    [TestCase("network")]
+    [TestCase("gpu")]
     public void CompleteReadingsKeepTheirRowOrderUnitsAndAccessibleMetadata(string name)
     {
         Record(Filled);
@@ -315,10 +379,16 @@ public sealed class MetricDetailsCharacterizationTests
         Assert.That(details.Accent, Is.SameAs(Brushes.Tomato));
         Assert.That(details.Peak, Is.EqualTo(ExpectedPeakHeading(name) + Dash));
         Assert.That(AutomationProperties.GetHelpText(metric), Is.EqualTo(details.Definition + "\n" + details.Peak));
-        Assert.That(AutomationProperties.GetHelpText(metric.Toggle), Is.EqualTo(AutomationProperties.GetHelpText(metric)));
+        Assert.That(AutomationProperties.GetHelpText(metric.Toggle),
+            Is.EqualTo(AutomationProperties.GetHelpText(metric)));
     }
 
-    [TestCase("cpu"), TestCase("memory"), TestCase("disk"), TestCase("secondary"), TestCase("network"), TestCase("gpu")]
+    [TestCase("cpu")]
+    [TestCase("memory")]
+    [TestCase("disk")]
+    [TestCase("secondary")]
+    [TestCase("network")]
+    [TestCase("gpu")]
     public void OpeningBeforeTheFirstSampleLeavesUnavailableRowsAndAnObservedUptime(string name)
     {
         var before = Environment.TickCount64;
@@ -335,15 +405,23 @@ public sealed class MetricDetailsCharacterizationTests
         Record(Filled);
         _window.OpenDetails(_window.CpuMetric);
         Assert.That(Details(_window.CpuMetric).Rows.Where(row => row.Label == Strings.DetailCpuTemperature ||
-            row.Label == Strings.Format(Strings.DetailTemperaturePeakWindow, 10) ||
-            row.Label == Strings.DetailPerformanceLimit || row.Label == Strings.DetailSystemThermalZones)
+                                                                 row.Label ==
+                                                                 Strings.Format(Strings.DetailTemperaturePeakWindow,
+                                                                     10) ||
+                                                                 row.Label == Strings.DetailPerformanceLimit ||
+                                                                 row.Label == Strings.DetailSystemThermalZones)
             .Select(row => row.Visibility).ToList(), Has.Count.EqualTo(4).And.All.EqualTo(Visibility.Collapsed));
         _window.OpenDetails(_window.GpuMetric);
         Assert.That(Details(_window.GpuMetric).Rows.Skip(5).Select(row => row.Visibility),
             Is.All.EqualTo(Visibility.Collapsed));
     }
 
-    [TestCase("cpu"), TestCase("memory"), TestCase("disk"), TestCase("secondary"), TestCase("network"), TestCase("gpu")]
+    [TestCase("cpu")]
+    [TestCase("memory")]
+    [TestCase("disk")]
+    [TestCase("secondary")]
+    [TestCase("network")]
+    [TestCase("gpu")]
     public void ANewEmptyReadingClearsPreviouslyDisplayedResourceValues(string name)
     {
         Record(Filled);
@@ -359,9 +437,12 @@ public sealed class MetricDetailsCharacterizationTests
     private static IEnumerable<TestCaseData> ErrorCases()
     {
         foreach (var metric in new[] { "cpu", "memory", "disk", "secondary", "network", "gpu" })
-            foreach (var error in new[] { SamplingError.ReadingsUnavailable, SamplingError.CpuUnavailable,
-                         SamplingError.CpuUnsupported, SamplingError.ProcessesUnavailable })
-                yield return new TestCaseData(metric, error);
+        foreach (var error in new[]
+                 {
+                     SamplingError.ReadingsUnavailable, SamplingError.CpuUnavailable,
+                     SamplingError.CpuUnsupported, SamplingError.ProcessesUnavailable
+                 })
+            yield return new TestCaseData(metric, error);
     }
 
     [TestCaseSource(nameof(ErrorCases))]
@@ -375,7 +456,11 @@ public sealed class MetricDetailsCharacterizationTests
             var values = Values(Metric(name));
             Assert.That(name == "cpu" ? values.Take(5) : values, Is.All.EqualTo(Dash));
         }
-        else AssertRows(name, Expected(name));
+        else
+        {
+            AssertRows(name, Expected(name));
+        }
+
         _window.ShownSamplingError = null;
         _window.OpenDetails(Metric(name));
         AssertRows(name, Expected(name));
@@ -391,26 +476,37 @@ public sealed class MetricDetailsCharacterizationTests
     public void CpuDetailsPreserveClockAvailabilityAndUserKernelClamping(double? clock, double? kernel,
         double? total, string? expectedClock)
     {
-        var sample = Sample(0, Filled with { CpuClockMhz = clock, CpuKernelPercent = kernel }) with { TotalCpuPercent = total };
+        var sample = Sample(0, Filled with { CpuClockMhz = clock, CpuKernelPercent = kernel }) with
+        {
+            TotalCpuPercent = total
+        };
         _window.Session.Record(sample, sample);
         _window.OpenDetails(_window.CpuMetric);
         var values = Values(_window.CpuMetric);
         Assert.That(values[0], Is.EqualTo(expectedClock ?? Dash));
-        Assert.That(values[1], Is.EqualTo(total is null || kernel is null ? Dash : kernel == 40 ? "0.0% / 40.0%" : "22.5% / 12.5%"));
+        Assert.That(values[1],
+            Is.EqualTo(total is null || kernel is null ? Dash : kernel == 40 ? "0.0% / 40.0%" : "22.5% / 12.5%"));
     }
 
     [Test]
     public void MemoryDetailsKeepPartialPairsUnavailableAndZeroDistinctFromMissing()
     {
-        Record(Filled with { UsedMemoryBytes = null, AvailableMemoryBytes = 0, CommitLimitBytes = null,
+        Record(Filled with
+        {
+            UsedMemoryBytes = null, AvailableMemoryBytes = 0, CommitLimitBytes = null,
             CachedBytes = GiB - 1, StandbyBytes = GiB, ModifiedBytes = null, FreeBytes = 0,
-            CompressionStoreBytes = null, NonPagedPoolBytes = null, PagingReadsPerSecond = null });
+            CompressionStoreBytes = null, NonPagedPoolBytes = null, PagingReadsPerSecond = null
+        });
         _window.OpenDetails(_window.MemoryMetric);
-        Assert.That(Values(_window.MemoryMetric), Is.EqualTo(new[] { Dash, "0.0 MiB", Dash, "1024.0 MiB", Dash,
-            "1.0 GiB", Dash, "0.0 MiB", Dash, Dash, Dash }));
+        Assert.That(Values(_window.MemoryMetric), Is.EqualTo(new[]
+        {
+            Dash, "0.0 MiB", Dash, "1024.0 MiB", Dash,
+            "1.0 GiB", Dash, "0.0 MiB", Dash, Dash, Dash
+        }));
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void CpuCountsRequireBothMachineCountsWithoutHidingAnIndependentHandleCount(bool missingProcesses)
     {
         Record(missingProcesses ? Filled with { ProcessCount = null } : Filled with { ThreadCount = null });
@@ -423,8 +519,12 @@ public sealed class MetricDetailsCharacterizationTests
         Assert.That(Values(_window.CpuMetric)[3], Is.EqualTo(Dash));
     }
 
-    [TestCase("disk", "C:", true), TestCase("disk", "c:", false), TestCase("disk", "Z:", false)]
-    [TestCase("secondary", "D:", true), TestCase("secondary", "d:", false), TestCase("secondary", "Z:", false)]
+    [TestCase("disk", "C:", true)]
+    [TestCase("disk", "c:", false)]
+    [TestCase("disk", "Z:", false)]
+    [TestCase("secondary", "D:", true)]
+    [TestCase("secondary", "d:", false)]
+    [TestCase("secondary", "Z:", false)]
     public void DiskDetailsRequireTheExactConfiguredDriveBeforeUsingItsCounters(string name, string drive, bool matches)
     {
         Record(name == "disk" ? Filled with { DiskName = drive } : Filled with { SecondaryDiskName = drive });
@@ -433,20 +533,32 @@ public sealed class MetricDetailsCharacterizationTests
         else Assert.That(Values(Metric(name)), Is.All.EqualTo(Dash));
     }
 
-    [TestCase("disk"), TestCase("secondary")]
+    [TestCase("disk")]
+    [TestCase("secondary")]
     public void DiskDetailsKeepEachPartialCounterIndependentAndRequireBothCapacityValues(string name)
     {
         var resource = name == "disk"
-            ? Filled with { DiskActivePercent = null, DiskReadBytesPerSecond = 0, DiskResponseSeconds = null, DiskTotalBytes = null }
-            : Filled with { SecondaryDiskActivePercent = null, SecondaryDiskReadBytesPerSecond = 0,
-                SecondaryDiskResponseSeconds = null, SecondaryDiskTotalBytes = null };
+            ? Filled with
+            {
+                DiskActivePercent = null, DiskReadBytesPerSecond = 0, DiskResponseSeconds = null,
+                DiskTotalBytes = null
+            }
+            : Filled with
+            {
+                SecondaryDiskActivePercent = null, SecondaryDiskReadBytesPerSecond = 0,
+                SecondaryDiskResponseSeconds = null, SecondaryDiskTotalBytes = null
+            };
         Record(resource);
         _window.OpenDetails(Metric(name));
-        Assert.That(Values(Metric(name)), Is.EqualTo(new[] { Dash, "0.0 MB/s", name == "disk" ? "2.5 MB/s" : "7.0 MB/s",
-            Dash, name == "disk" ? "1.4" : "2.4", Dash }));
+        Assert.That(Values(Metric(name)), Is.EqualTo(new[]
+        {
+            Dash, "0.0 MB/s", name == "disk" ? "2.5 MB/s" : "7.0 MB/s",
+            Dash, name == "disk" ? "1.4" : "2.4", Dash
+        }));
     }
 
-    [TestCase("disk"), TestCase("secondary")]
+    [TestCase("disk")]
+    [TestCase("secondary")]
     public void DiskMatchingReadsTheCurrentPreferencesAfterMetadataNotifications(string name)
     {
         Record(Filled);
@@ -464,14 +576,21 @@ public sealed class MetricDetailsCharacterizationTests
         Assert.That(Values(metric), Is.All.EqualTo(Dash));
     }
 
-    [TestCase("name"), TestCase("link"), TestCase("receive"), TestCase("send"), TestCase("received"), TestCase("sent")]
+    [TestCase("name")]
+    [TestCase("link")]
+    [TestCase("receive")]
+    [TestCase("send")]
+    [TestCase("received")]
+    [TestCase("sent")]
     public void NetworkDetailsPreserveIndependentNamesLinksAndCompleteRateAndCounterPairs(string missing)
     {
         var resource = missing switch
         {
             "name" => Filled with { NetworkName = "" }, "link" => Filled with { LinkBitsPerSecond = null },
-            "receive" => Filled with { ReceiveBytesPerSecond = null }, "send" => Filled with { SendBytesPerSecond = null },
-            "received" => Filled with { ReceivedBytesSinceStart = null }, _ => Filled with { SentBytesSinceStart = null }
+            "receive" => Filled with { ReceiveBytesPerSecond = null },
+            "send" => Filled with { SendBytesPerSecond = null },
+            "received" => Filled with { ReceivedBytesSinceStart = null },
+            _ => Filled with { SentBytesSinceStart = null }
         };
         Record(resource);
         _window.OpenDetails(_window.NetworkMetric);
@@ -484,11 +603,16 @@ public sealed class MetricDetailsCharacterizationTests
         Assert.That(Values(_window.NetworkMetric), Is.EqualTo(expected));
     }
 
-    [TestCase(0d, 0d, "0.0%"), TestCase(20_000_000d, 10_000_000d, "100.0%")]
+    [TestCase(0d, 0d, "0.0%")]
+    [TestCase(20_000_000d, 10_000_000d, "100.0%")]
     [TestCase(-1d, -2d, "0.0%")]
-    public void NetworkUtilizationKeepsTheFullDuplexMaximumAndClampsTheResult(double receive, double send, string utilization)
+    public void NetworkUtilizationKeepsTheFullDuplexMaximumAndClampsTheResult(double receive, double send,
+        string utilization)
     {
-        Record(Filled with { LinkBitsPerSecond = 100_000_000, ReceiveBytesPerSecond = receive, SendBytesPerSecond = send });
+        Record(Filled with
+        {
+            LinkBitsPerSecond = 100_000_000, ReceiveBytesPerSecond = receive, SendBytesPerSecond = send
+        });
         _window.OpenDetails(_window.NetworkMetric);
         Assert.That(Values(_window.NetworkMetric)[1], Is.EqualTo("100 Mbps"));
         Assert.That(Values(_window.NetworkMetric)[2], Is.EqualTo(utilization));
@@ -502,7 +626,9 @@ public sealed class MetricDetailsCharacterizationTests
         Assert.That(Values(_window.GpuMetric), Is.EqualTo(new[] { Dash, Dash, Dash, "0.0 MiB", Dash }));
     }
 
-    [TestCase("cpu", "cpu owner  80.0%"), TestCase("memory", "memory owner  3.0 GiB"), TestCase("gpu", "memory owner  30.0%")]
+    [TestCase("cpu", "cpu owner  80.0%")]
+    [TestCase("memory", "memory owner  3.0 GiB")]
+    [TestCase("gpu", "memory owner  30.0%")]
     public void BusiestRowsUseTheirOwnMetricAndTheFullProcessSample(string name, string expected)
     {
         var cpu = new ProcessUsage(987654, 1, "cpu owner", 80, GiB) { GpuPercent = 5 };
@@ -516,7 +642,8 @@ public sealed class MetricDetailsCharacterizationTests
     [Test]
     public void HistoricalSelectionDoesNotReplaceTheLiveResourceOrBusiestProcessSource()
     {
-        var old = Sample(0, Filled with { UsedMemoryBytes = GiB }, new ProcessUsage(987654, 1, "retained owner", 10, GiB));
+        var old = Sample(0, Filled with { UsedMemoryBytes = GiB },
+            new ProcessUsage(987654, 1, "retained owner", 10, GiB));
         _window.Session.Record(old, old);
         var live = Sample(1, Filled, new ProcessUsage(987658, 2, "live owner", 20, 3 * GiB));
         _window.Session.Record(live, live);
@@ -526,10 +653,13 @@ public sealed class MetricDetailsCharacterizationTests
         Assert.That(Values(_window.MemoryMetric)[10], Is.EqualTo("live owner  3.0 GiB"));
     }
 
-    [TestCase("cpu"), TestCase("memory"), TestCase("gpu")]
+    [TestCase("cpu")]
+    [TestCase("memory")]
+    [TestCase("gpu")]
     public void RestoredHistoryWithoutALiveFullSampleDoesNotInventABusiestProcess(string name)
     {
-        _window.Session.Record(Sample(0, Filled, new ProcessUsage(987654, 1, "retained only", 80, GiB) { GpuPercent = 30 }));
+        _window.Session.Record(Sample(0, Filled,
+            new ProcessUsage(987654, 1, "retained only", 80, GiB) { GpuPercent = 30 }));
         _window.OpenDetails(Metric(name));
         Assert.That(Values(Metric(name))[name == "memory" ? 10 : 4], Is.EqualTo(Dash));
     }
@@ -630,8 +760,10 @@ public sealed class MetricDetailsCharacterizationTests
         return peak;
     }
 
-    private static string ExpectedPeakHeading(string name) =>
-        name == "cpu" ? "CPU usage peak · last 2 min\n" : "Peak · last 2 min\n";
+    private static string ExpectedPeakHeading(string name)
+    {
+        return name == "cpu" ? "CPU usage peak · last 2 min\n" : "Peak · last 2 min\n";
+    }
 
     private string ExpectedGaugePeak(string name, MonitorSample peak, int age)
     {
@@ -651,7 +783,8 @@ public sealed class MetricDetailsCharacterizationTests
 
     [Test]
     public void GaugePeakDetailsUsePeakNativeValuesAndTheActiveView(
-        [Values("cpu", "memory", "disk", "secondary", "network", "gpu")] string name,
+        [Values("cpu", "memory", "disk", "secondary", "network", "gpu")]
+        string name,
         [Values(false, true)] bool compact)
     {
         var peak = PrepareGaugePeak(compact);
@@ -661,23 +794,28 @@ public sealed class MetricDetailsCharacterizationTests
         var expected = ExpectedGaugePeak(name, peak, 11);
         Assert.That(Details(metric).Peak, Is.EqualTo(expected));
         Assert.That(AutomationProperties.GetHelpText(metric), Is.EqualTo(Details(metric).Definition + "\n" + expected));
-        Assert.That(AutomationProperties.GetHelpText(metric.Toggle), Is.EqualTo(AutomationProperties.GetHelpText(metric)));
+        Assert.That(AutomationProperties.GetHelpText(metric.Toggle),
+            Is.EqualTo(AutomationProperties.GetHelpText(metric)));
     }
 
-    private static ResourceSample WithGaugeReading(ResourceSample source, string name, double? value) => name switch
+    private static ResourceSample WithGaugeReading(ResourceSample source, string name, double? value)
     {
-        "cpu" => source,
-        "memory" => source with { UsedMemoryBytes = value is { } used ? (ulong)used : null },
-        "disk" => source with { DiskActivePercent = value },
-        "secondary" => source with { SecondaryDiskActivePercent = value },
-        "network" => source with { ReceiveBytesPerSecond = value },
-        "gpu" => source with { GpuPercent = value },
-        _ => throw new ArgumentOutOfRangeException(nameof(name))
-    };
+        return name switch
+        {
+            "cpu" => source,
+            "memory" => source with { UsedMemoryBytes = value is { } used ? (ulong)used : null },
+            "disk" => source with { DiskActivePercent = value },
+            "secondary" => source with { SecondaryDiskActivePercent = value },
+            "network" => source with { ReceiveBytesPerSecond = value },
+            "gpu" => source with { GpuPercent = value },
+            _ => throw new ArgumentOutOfRangeException(nameof(name))
+        };
+    }
 
     [Test]
     public void GaugePeakDetailsRefreshBeforeGaugesThenReopenWithCurrentAvailability(
-        [Values("cpu", "memory", "disk", "secondary", "network", "gpu")] string name,
+        [Values("cpu", "memory", "disk", "secondary", "network", "gpu")]
+        string name,
         [Values(false, true)] bool compact)
     {
         var peak = PrepareGaugePeak(compact);
@@ -685,7 +823,9 @@ public sealed class MetricDetailsCharacterizationTests
         _window.OpenDetails(metric);
         Assert.That(Details(metric).Peak, Is.EqualTo(ExpectedGaugePeak(name, peak, 11)));
         var missing = Sample(12, WithGaugeReading(CurrentReading, name, null)) with
-            { TotalCpuPercent = name == "cpu" ? null : 20 };
+        {
+            TotalCpuPercent = name == "cpu" ? null : 20
+        };
         _window.Session.Record(missing, missing);
         _window.RefreshVisiblePresentation();
         Assert.That(Details(metric).Peak, Is.EqualTo(ExpectedGaugePeak(name, peak, 12)),
@@ -694,7 +834,9 @@ public sealed class MetricDetailsCharacterizationTests
         Assert.That(Details(metric).Peak, Is.EqualTo(ExpectedPeakHeading(name) + Dash));
 
         var recovered = Sample(13, WithGaugeReading(CurrentReading, name, 0)) with
-            { TotalCpuPercent = name == "cpu" ? 0 : 20 };
+        {
+            TotalCpuPercent = name == "cpu" ? 0 : 20
+        };
         _window.Session.Record(recovered, recovered);
         _window.RefreshVisiblePresentation();
         Assert.That(Details(metric).Peak, Is.EqualTo(ExpectedPeakHeading(name) + Dash),
@@ -718,8 +860,10 @@ public sealed class MetricDetailsCharacterizationTests
         var peak = PrepareGaugePeak(compact, resources);
         _window.OpenDetails(Metric(name));
         var percent = name switch { "gpu" => "70.0%", "disk" => "60.0%", _ => "50.0%" };
-        Assert.That(Details(Metric(name)).Peak, Is.EqualTo("Peak · last 2 min\n" + Metric(name).Label + ": " + percent + "\n" +
-            Strings.Format(Strings.GaugePeakAtTime, peak.Timestamp.ToLocalTime(), 11)));
+        Assert.That(Details(Metric(name)).Peak, Is.EqualTo("Peak · last 2 min\n" + Metric(name).Label + ": " + percent +
+                                                           "\n" +
+                                                           Strings.Format(Strings.GaugePeakAtTime,
+                                                               peak.Timestamp.ToLocalTime(), 11)));
     }
 
     [Test]
@@ -729,7 +873,8 @@ public sealed class MetricDetailsCharacterizationTests
         var gap = Sample(0, PeakReading) with { TotalCpuPercent = 80, IsGap = true };
         _window.Session.Record(gap, gap);
         _window.RefreshVisiblePresentation();
-        if (!compact) Assert.That(_window.CpuMetric.Gauge.Level, Is.Null, "A gauge requires both current and peak readings.");
+        if (!compact)
+            Assert.That(_window.CpuMetric.Gauge.Level, Is.Null, "A gauge requires both current and peak readings.");
         _window.OpenDetails(_window.CpuMetric);
         Assert.That(Details(_window.CpuMetric).Peak, Is.EqualTo(ExpectedPeakHeading("cpu") + Dash));
     }
@@ -748,24 +893,29 @@ public sealed class MetricDetailsCharacterizationTests
         _window.OpenDetails(_window.CpuMetric);
         var heading = "CPU usage peak · last " + seconds / 60 + " min\n";
         Assert.That(Details(_window.CpuMetric).Peak, Is.EqualTo(heading + _window.CpuMetric.Label + ": 80.0%\n" +
-            Strings.Format(Strings.GaugePeakAtTime, boundary.Timestamp.ToLocalTime(), seconds)));
+                                                                Strings.Format(Strings.GaugePeakAtTime,
+                                                                    boundary.Timestamp.ToLocalTime(), seconds)));
 
         var next = latest with { Timestamp = latest.Timestamp.AddTicks(1) };
         _window.Session.Record(next, next);
         _window.RefreshVisiblePresentation();
         Assert.That(Details(_window.CpuMetric).Peak, Is.EqualTo(heading + _window.CpuMetric.Label + ": 80.0%\n" +
-            Strings.Format(Strings.GaugePeakAtTime, boundary.Timestamp.ToLocalTime(), seconds)),
+                                                                Strings.Format(Strings.GaugePeakAtTime,
+                                                                    boundary.Timestamp.ToLocalTime(), seconds)),
             "The open tooltip observes the old peak before this refresh recomputes the gauge window.");
         _window.OpenDetails(_window.CpuMetric);
         Assert.That(Details(_window.CpuMetric).Peak, Is.EqualTo(heading + _window.CpuMetric.Label + ": 20.0%\n" +
-            Strings.Format(Strings.GaugePeakAtTime, next.Timestamp.ToLocalTime(), 0)));
+                                                                Strings.Format(Strings.GaugePeakAtTime,
+                                                                    next.Timestamp.ToLocalTime(), 0)));
     }
 
     [Test]
     public void GaugePeakDetailsTruncateAgeAndPreferMonotonicTime([Values(false, true)] bool monotonic)
     {
         var peak = Sample(0, PeakReading) with
-            { TotalCpuPercent = 80, MonotonicTimestamp = monotonic ? 100 * Stopwatch.Frequency : 0 };
+        {
+            TotalCpuPercent = 80, MonotonicTimestamp = monotonic ? 100 * Stopwatch.Frequency : 0
+        };
         var latest = Sample(monotonic ? 60 : 2, CurrentReading) with
         {
             Timestamp = Start.AddSeconds(monotonic ? 60 : 2.75), TotalCpuPercent = 20,

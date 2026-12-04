@@ -9,11 +9,16 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class AppearancePreviewCharacterizationTests
 {
     private static readonly string[] Accents =
         ["CpuAccent", "MemoryAccent", "DiskAccent", "NetworkAccent", "GpuAccent", "SecondaryDiskAccent"];
+
     private readonly Dictionary<object, object?> _resources = [];
 
     [SetUp]
@@ -29,7 +34,8 @@ public sealed class AppearancePreviewCharacterizationTests
     public void TearDown()
     {
         var resources = Application.Current.Resources;
-        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray()) resources.Remove(key);
+        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
+            resources.Remove(key);
         foreach (var (key, value) in _resources) resources[key] = value;
         _resources.Clear();
     }
@@ -126,13 +132,16 @@ public sealed class AppearancePreviewCharacterizationTests
         });
     }
 
-    private static Dictionary<string, Brush> ResourceBrushes(AppearancePreview preview) =>
-        preview.Resources.Keys.Cast<object>().OfType<string>().Where(key => key != "owned-unrelated")
+    private static Dictionary<string, Brush> ResourceBrushes(AppearancePreview preview)
+    {
+        return preview.Resources.Keys.Cast<object>().OfType<string>().Where(key => key != "owned-unrelated")
             .ToDictionary(key => key, key => (Brush)preview.Resources[key]);
+    }
 
     private static void AssertUpdate(AppearancePreview preview, string? theme, string? palette, GaugeStyle style)
     {
-        var global = Application.Current.Resources.Cast<DictionaryEntry>().ToDictionary(entry => entry.Key, entry => entry.Value);
+        var global = Application.Current.Resources.Cast<DictionaryEntry>()
+            .ToDictionary(entry => entry.Key, entry => entry.Value);
         var readouts = preview.MetricPreviews.ToArray();
         var labels = readouts.Select(readout => readout.Label).ToArray();
         var details = readouts.Select(readout => readout.DetailLabel.Text).ToArray();
@@ -145,15 +154,19 @@ public sealed class AppearancePreviewCharacterizationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(SystemParameters.HighContrast, Is.EqualTo(highContrast), "The native accessibility configuration must stay stable during this integration call.");
+            Assert.That(SystemParameters.HighContrast, Is.EqualTo(highContrast),
+                "The native accessibility configuration must stay stable during this integration call.");
             if (theme == "System") Assert.That(MainWindow.IsSystemLight(), Is.EqualTo(systemLight));
             Assert.That(preview.ChartPreview, Is.SameAs(chart));
             Assert.That(preview.MetricPreviews, Is.EqualTo(readouts));
             Assert.That(readouts.Select(readout => readout.Label), Is.EqualTo(labels));
             Assert.That(readouts.Select(readout => readout.DetailLabel.Text), Is.EqualTo(details));
             Assert.That(readouts.Select(readout => readout.ValueLabel.Text), Is.EqualTo(values));
-            Assert.That(labels, Is.EqualTo(new[] { Strings.CPU, Strings.Memory, Strings.Format(Strings.DiskLabel, "C:"),
-                Strings.Network, Strings.GPU, Strings.Format(Strings.DiskLabel, "D:") }));
+            Assert.That(labels, Is.EqualTo(new[]
+            {
+                Strings.CPU, Strings.Memory, Strings.Format(Strings.DiskLabel, "C:"),
+                Strings.Network, Strings.GPU, Strings.Format(Strings.DiskLabel, "D:")
+            }));
             Assert.That(values, Is.EqualTo(new[] { 32.8, 51.6, 42.0, 28.0, 9.0, 24.0 }
                 .Select(value => Strings.Format(Strings.PercentOneDecimal, value))));
             Assert.That(chart.ShowGrid, Is.True);
@@ -164,15 +177,19 @@ public sealed class AppearancePreviewCharacterizationTests
             {
                 Assert.That(readout.GaugeStyle, Is.EqualTo(style));
                 Assert.That(readout.Height, Is.EqualTo(MetricReadout.LayoutHeight));
-                Assert.That(readout.Gauge.Visibility, Is.EqualTo(style == GaugeStyle.None ? Visibility.Hidden : Visibility.Visible));
+                Assert.That(readout.Gauge.Visibility,
+                    Is.EqualTo(style == GaugeStyle.None ? Visibility.Hidden : Visibility.Visible));
                 Assert.That(readout.IsHitTestVisible, Is.False);
                 Assert.That(readout.Toggle.Focusable, Is.False);
             }
+
             Assert.That(Application.Current.Resources.Keys.Cast<object>(), Is.EquivalentTo(global.Keys));
-            foreach (var (key, value) in global) Assert.That(Application.Current.Resources[key], Is.SameAs(value), key.ToString());
+            foreach (var (key, value) in global)
+                Assert.That(Application.Current.Resources[key], Is.SameAs(value), key.ToString());
         });
         var expectedKeys = new[] { "PanelSurface", "PlotSurface", "Text", "Muted", "Line", "GaugeTrack", "Accent" }
-            .Concat(Accents).Concat(Accents.Select(key => key.Replace("Accent", "ChartAccent", StringComparison.Ordinal))).ToArray();
+            .Concat(Accents)
+            .Concat(Accents.Select(key => key.Replace("Accent", "ChartAccent", StringComparison.Ordinal))).ToArray();
         var brushes = ResourceBrushes(preview);
         Assert.That(brushes.Keys, Is.EquivalentTo(expectedKeys));
         foreach (var (key, brush) in brushes)
@@ -180,6 +197,7 @@ public sealed class AppearancePreviewCharacterizationTests
             Assert.That(brush.IsFrozen, Is.True, key);
             Assert.That(chart.TryFindResource(key), Is.SameAs(brush), key);
         }
+
         if (highContrast)
         {
             foreach (var key in new[] { "PanelSurface", "PlotSurface" })
@@ -191,12 +209,15 @@ public sealed class AppearancePreviewCharacterizationTests
             Assert.That(brushes["Accent"], Is.SameAs(SystemColors.HighlightBrush));
             return;
         }
+
         var finish = ThemeFinishes.IsFinish(theme) ? ThemeFinishes.For(theme!) : null;
         var light = theme == "Light" || systemLight || finish?.Light == true;
         if (finish?.Brushed == true)
-            Assert.That(XamlWriter.Save(brushes["PanelSurface"]), Is.EqualTo(XamlWriter.Save(ThemeFinishes.PanelBrush(finish))));
+            Assert.That(XamlWriter.Save(brushes["PanelSurface"]),
+                Is.EqualTo(XamlWriter.Save(ThemeFinishes.PanelBrush(finish))));
         else
-            AssertColor(brushes["PanelSurface"], finish?.Surface ?? (light ? "#F0F5FA" : "#15191E"), finish?.PanelOpacity ?? 255);
+            AssertColor(brushes["PanelSurface"], finish?.Surface ?? (light ? "#F0F5FA" : "#15191E"),
+                finish?.PanelOpacity ?? 255);
         AssertColor(brushes["PlotSurface"], finish?.Plot ?? (light ? "#FFFFFF" : "#15191E"));
         AssertColor(brushes["Text"], finish?.Text ?? (light ? "#20334A" : "#EDF2F6"));
         AssertColor(brushes["Muted"], finish?.Muted ?? (light ? "#465D78" : "#B3BDC8"));
@@ -210,6 +231,7 @@ public sealed class AppearancePreviewCharacterizationTests
             AssertColor(brushes[Accents[i].Replace("Accent", "ChartAccent", StringComparison.Ordinal)], chartColors[i]);
             Assert.That(readouts[i].TryFindResource(Accents[i]), Is.SameAs(brushes[Accents[i]]));
         }
+
         AssertColor(brushes["Accent"], finish?.UiAccent ?? (light ? "#1469B5" : colors[0]));
     }
 

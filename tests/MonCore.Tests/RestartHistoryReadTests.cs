@@ -8,7 +8,8 @@ using NUnit.Framework;
 
 namespace MonCore.Tests;
 
-[TestFixture, NonParallelizable]
+[TestFixture]
+[NonParallelizable]
 public sealed class RestartHistoryReadTests
 {
     private const string Token = "0123456789abcdef0123456789abcdef";
@@ -16,6 +17,7 @@ public sealed class RestartHistoryReadTests
     private byte[] _samplePayload = [];
     private byte[] _ledgerPayload = [];
     private static readonly MonitorSample Marker = new(DateTimeOffset.UnixEpoch, 10, [], 0, MonotonicTimestamp: 1);
+
     private sealed record Chunk(byte Kind, byte[] Payload, bool BadCrc = false, int? Length = null);
 
     [OneTimeSetUp]
@@ -27,7 +29,8 @@ public sealed class RestartHistoryReadTests
 
     private static byte[] FixturePayload(string file, byte wanted)
     {
-        using var reader = new BinaryReader(File.OpenRead(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", file)));
+        using var reader =
+            new BinaryReader(File.OpenRead(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", file)));
         reader.BaseStream.Position = 8;
         _ = reader.ReadString();
         _ = reader.ReadString();
@@ -40,11 +43,16 @@ public sealed class RestartHistoryReadTests
             var payload = reader.ReadBytes(length);
             if (kind == wanted) return payload;
         }
+
         throw new InvalidDataException("The retained fixture has no requested chunk.");
     }
 
-    private static RestartClock Clock(long elapsedTicks = 0, long? elapsedMilliseconds = null) =>
-        new(() => SavedAt + elapsedTicks, () => SavedTicks + (elapsedMilliseconds ?? elapsedTicks / 10_000), Frequency);
+    private static RestartClock Clock(long elapsedTicks = 0, long? elapsedMilliseconds = null)
+    {
+        return new RestartClock(() => SavedAt + elapsedTicks,
+            () => SavedTicks + (elapsedMilliseconds ?? elapsedTicks / 10_000),
+            Frequency);
+    }
 
     private static (byte[] Bytes, int HeaderLength) FileData(params Chunk[] chunks)
     {
@@ -65,6 +73,7 @@ public sealed class RestartHistoryReadTests
             writer.Write(RestartHistory.Crc32.Compute(chunk.Payload) ^ (chunk.BadCrc ? 1u : 0));
             writer.Write(chunk.Payload);
         }
+
         writer.Write("WMRT"u8);
         writer.Write(chunks.Length);
         writer.Write(RestartHistory.Crc32.Compute(header));
@@ -75,7 +84,11 @@ public sealed class RestartHistoryReadTests
     {
         using var stream = new MemoryStream();
         using (var deflate = new DeflateStream(stream, CompressionLevel.Fastest, true))
-        using (var writer = new BinaryWriter(deflate, Encoding.UTF8)) body(writer);
+        using (var writer = new BinaryWriter(deflate, Encoding.UTF8))
+        {
+            body(writer);
+        }
+
         return stream.ToArray();
     }
 
@@ -88,7 +101,8 @@ public sealed class RestartHistoryReadTests
     public void Read_RejectionsKeepTheirWarningAndLeaveTheCallerStreamOpen(string failure, string reason)
     {
         var data = FileData(new Chunk(2, _samplePayload));
-        if (failure == "version") BinaryPrimitives.WriteInt32LittleEndian(data.Bytes.AsSpan(4), RestartHistory.FormatVersion + 1);
+        if (failure == "version")
+            BinaryPrimitives.WriteInt32LittleEndian(data.Bytes.AsSpan(4), RestartHistory.FormatVersion + 1);
         if (failure == "trailer") data.Bytes[^1] ^= 1;
         if (failure == "trailer-magic") data.Bytes[^12] ^= 1;
         var clock = failure == "age" ? Clock(301 * Frequency) : Clock();
@@ -102,7 +116,11 @@ public sealed class RestartHistoryReadTests
             Assert.That(RestartHistory.Read(stream, failure == "token" ? "other" : Token, clock), Is.Null);
             Assert.That(output.ToString(), Does.Contain("WinMon discarded restart history with " + reason + "."));
         }
-        finally { Trace.Listeners.Remove(listener); }
+        finally
+        {
+            Trace.Listeners.Remove(listener);
+        }
+
         Assert.That(stream.CanRead, Is.True);
         Assert.That(stream.Position, Is.EqualTo(failure switch
         {
@@ -125,7 +143,8 @@ public sealed class RestartHistoryReadTests
     {
         var data = FileData();
         BinaryPrimitives.WriteInt32LittleEndian(data.Bytes.AsSpan(4), version);
-        BinaryPrimitives.WriteUInt32LittleEndian(data.Bytes.AsSpan(data.Bytes.Length - 4), RestartHistory.Crc32.Compute(data.Bytes.AsSpan(0, data.HeaderLength)));
+        BinaryPrimitives.WriteUInt32LittleEndian(data.Bytes.AsSpan(data.Bytes.Length - 4),
+            RestartHistory.Crc32.Compute(data.Bytes.AsSpan(0, data.HeaderLength)));
         using var stream = new MemoryStream(data.Bytes);
         var result = RestartHistory.Read(stream, Token, Clock());
         Assert.That(result is not null, Is.EqualTo(accepted));
@@ -173,7 +192,14 @@ public sealed class RestartHistoryReadTests
     public void Read_NormalModeSkipsAgeChecksButStillChecksFrequencyAndConsultsBothClocks()
     {
         var ticksRead = 0;
-        var clock = Clock(-Frequency) with { TickCount = () => { ticksRead++; return SavedTicks + 900_000; } };
+        var clock = Clock(-Frequency) with
+        {
+            TickCount = () =>
+            {
+                ticksRead++;
+                return SavedTicks + 900_000;
+            }
+        };
         using var stream = new MemoryStream(FileData(new Chunk(2, _samplePayload)).Bytes);
         Assert.That(RestartHistory.Read(stream, Token, clock, false)!.Samples, Has.Count.EqualTo(1));
         Assert.That(ticksRead, Is.EqualTo(1));
@@ -204,7 +230,10 @@ public sealed class RestartHistoryReadTests
     {
         var data = FileData(new Chunk(2, _samplePayload));
         var calls = 0;
-        var clock = Clock() with { Timestamp = () => ++calls <= 2 ? SavedAt : SavedAt + Frequency * 3 / 2 + ticksBeyondDeadline };
+        var clock = Clock() with
+        {
+            Timestamp = () => ++calls <= 2 ? SavedAt : SavedAt + Frequency * 3 / 2 + ticksBeyondDeadline
+        };
         using var stream = new MemoryStream(data.Bytes);
         Assert.That(RestartHistory.Read(stream, Token, clock)!.Samples, Has.Count.EqualTo(expected));
         Assert.That(stream.Position, Is.EqualTo(expected == 0 ? data.HeaderLength : data.Bytes.Length - 12));
@@ -245,6 +274,7 @@ public sealed class RestartHistoryReadTests
             data = ([.. first.Bytes[..^12], .. new byte[8], .. first.Bytes[^12..]], first.HeaderLength);
             BinaryPrimitives.WriteInt32LittleEndian(data.Bytes.AsSpan(data.Bytes.Length - 8), 3);
         }
+
         using var stream = new MemoryStream(data.Bytes);
         var result = RestartHistory.Read(stream, Token, Clock())!;
         Assert.That(result.Samples, Has.Count.EqualTo(1));
@@ -276,7 +306,8 @@ public sealed class RestartHistoryReadTests
         var result = RestartHistory.Read(stream, Token, Clock())!;
         Assert.That(result.Samples, Has.Count.EqualTo(1));
         Assert.That(result.Usage is not null, Is.EqualTo(hasUsage));
-        if (hasUsage) Assert.That(result.Usage!.Apps.Select(app => app.Key), Is.EquivalentTo(new[] { @"C:\app.exe", "tool" }));
+        if (hasUsage)
+            Assert.That(result.Usage!.Apps.Select(app => app.Key), Is.EquivalentTo(new[] { @"C:\app.exe", "tool" }));
     }
 
     [Test]
@@ -290,15 +321,21 @@ public sealed class RestartHistoryReadTests
         Assert.That(result.Investigation!.Find(Marker), Is.Null);
     }
 
-    private static InvestigationHistory.Frame Observation(string name) =>
-        new(SampleKey.Of(Marker), null, false, null, [new ProcessUsage(9, 90, name, 10)], null, null);
-
-    private static byte[] Investigation(string json, int? declaredLength = null) => Compressed(writer =>
+    private static InvestigationHistory.Frame Observation(string name)
     {
-        var bytes = Encoding.UTF8.GetBytes(json);
-        writer.Write(declaredLength ?? bytes.Length);
-        writer.Write(bytes);
-    });
+        return new InvestigationHistory.Frame(SampleKey.Of(Marker), null, false, null,
+            [new ProcessUsage(9, 90, name, 10)], null, null);
+    }
+
+    private static byte[] Investigation(string json, int? declaredLength = null)
+    {
+        return Compressed(writer =>
+        {
+            var bytes = Encoding.UTF8.GetBytes(json);
+            writer.Write(declaredLength ?? bytes.Length);
+            writer.Write(bytes);
+        });
+    }
 
     [TestCase("crc")]
     [TestCase("negative-length")]
@@ -314,12 +351,19 @@ public sealed class RestartHistoryReadTests
         {
             "json" => "{",
             "null" => "null",
-            "too-many" => JsonSerializer.Serialize(new InvestigationHistory.Frame?[] { frame }.Concat(Enumerable.Repeat<InvestigationHistory.Frame?>(null, 60)), InvestigationHistory.Json),
-            "invalid-frame" => JsonSerializer.Serialize(new[] { frame with { Owners = [null!] } }, InvestigationHistory.Json),
+            "too-many" => JsonSerializer.Serialize(
+                new[] { frame }.Concat(Enumerable.Repeat<InvestigationHistory.Frame?>(null, 60)),
+                InvestigationHistory.Json),
+            "invalid-frame" => JsonSerializer.Serialize(new[] { frame with { Owners = [null!] } },
+                InvestigationHistory.Json),
             _ => JsonSerializer.Serialize(new[] { frame }, InvestigationHistory.Json)
         };
-        var length = failure switch { "negative-length" => -1, "excessive-length" => 64 * 1024 * 1024 + 1, _ => (int?)null };
-        using var stream = new MemoryStream(FileData(new Chunk(3, Investigation(json, length), failure == "crc"), new Chunk(2, _samplePayload)).Bytes);
+        var length = failure switch
+        {
+            "negative-length" => -1, "excessive-length" => 64 * 1024 * 1024 + 1, _ => (int?)null
+        };
+        using var stream = new MemoryStream(FileData(new Chunk(3, Investigation(json, length), failure == "crc"),
+            new Chunk(2, _samplePayload)).Bytes);
         var result = RestartHistory.Read(stream, Token, Clock())!;
         Assert.That(result.Samples, Has.Count.EqualTo(1));
         Assert.That(result.Investigation, Is.Not.Null);
@@ -329,7 +373,8 @@ public sealed class RestartHistoryReadTests
     [Test]
     public void Read_InvestigationIgnoresNullEntriesAndKeepsTheFirstDuplicate()
     {
-        var json = JsonSerializer.Serialize(new InvestigationHistory.Frame?[] { null, Observation("first"), Observation("second") }, InvestigationHistory.Json);
+        var json = JsonSerializer.Serialize(new[] { null, Observation("first"), Observation("second") },
+            InvestigationHistory.Json);
         using var stream = new MemoryStream(FileData(new Chunk(3, Investigation(json))).Bytes);
         var result = RestartHistory.Read(stream, Token, Clock())!;
         Assert.That(result.Samples, Is.Empty);
@@ -342,7 +387,8 @@ public sealed class RestartHistoryReadTests
         var frames = Enumerable.Repeat<InvestigationHistory.Frame?>(null, 59).Append(Observation("last"));
         var json = JsonSerializer.Serialize(frames, InvestigationHistory.Json);
         using var stream = new MemoryStream(FileData(new Chunk(3, Investigation(json))).Bytes);
-        Assert.That(RestartHistory.Read(stream, Token, Clock())!.Investigation!.Find(Marker)!.Owners!.Single().Name, Is.EqualTo("last"));
+        Assert.That(RestartHistory.Read(stream, Token, Clock())!.Investigation!.Find(Marker)!.Owners!.Single().Name,
+            Is.EqualTo("last"));
     }
 
     [TestCase(0)]
@@ -352,7 +398,8 @@ public sealed class RestartHistoryReadTests
         var json = JsonSerializer.Serialize(new[] { Observation("short") }, InvestigationHistory.Json);
         var payload = Investigation(json, Encoding.UTF8.GetByteCount(json) + extraDeclaredByte);
         using var stream = new MemoryStream(FileData(new Chunk(3, payload)).Bytes);
-        Assert.That(RestartHistory.Read(stream, Token, Clock())!.Investigation!.Find(Marker)!.Owners!.Single().Name, Is.EqualTo("short"));
+        Assert.That(RestartHistory.Read(stream, Token, Clock())!.Investigation!.Find(Marker)!.Owners!.Single().Name,
+            Is.EqualTo("short"));
     }
 
     [Test]
@@ -390,7 +437,9 @@ public sealed class RestartHistoryReadTests
     {
         Assert.That(() => RestartHistory.Read((Stream)null!, Token, Clock()), Throws.TypeOf<NullReferenceException>());
         Assert.That(() => RestartHistory.Read((Stream)null!, Token, Clock() with
-            { Timestamp = () => throw new InvalidOperationException("clock") }),
+            {
+                Timestamp = () => throw new InvalidOperationException("clock")
+            }),
             Throws.TypeOf<InvalidOperationException>().With.Message.EqualTo("clock"));
     }
 
@@ -420,7 +469,14 @@ public sealed class RestartHistoryReadTests
     {
         using var stream = new NonseekableStream();
         var calls = 0;
-        Assert.That(RestartHistory.Read(stream, Token, Clock() with { Timestamp = () => { calls++; return SavedAt; } }), Is.Null);
+        Assert.That(RestartHistory.Read(stream, Token, Clock() with
+        {
+            Timestamp = () =>
+            {
+                calls++;
+                return SavedAt;
+            }
+        }), Is.Null);
         Assert.That(calls, Is.EqualTo(1));
         Assert.That(stream.CanRead, Is.True);
     }
@@ -433,7 +489,14 @@ public sealed class RestartHistoryReadTests
 
     private sealed class ShortReadStream(byte[] bytes) : MemoryStream(bytes)
     {
-        public override int Read(Span<byte> buffer) => base.Read(buffer[..Math.Min(1, buffer.Length)]);
-        public override int Read(byte[] buffer, int offset, int count) => base.Read(buffer, offset, Math.Min(1, count));
+        public override int Read(Span<byte> buffer)
+        {
+            return base.Read(buffer[..Math.Min(1, buffer.Length)]);
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            return base.Read(buffer, offset, Math.Min(1, count));
+        }
     }
 }

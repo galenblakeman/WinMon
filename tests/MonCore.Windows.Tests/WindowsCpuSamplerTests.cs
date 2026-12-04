@@ -12,7 +12,7 @@ public sealed class WindowsCpuSamplerTests
     [Test]
     public void Sample_ReusesIdenticalIdleReadingAndReplacesChangedMemory()
     {
-        var process = new ProcessCpuTimes(12, 100, "idle", 50, WorkingSetBytes: 100, ReadBytes: 0, WriteBytes: 0);
+        var process = new ProcessCpuTimes(12, 100, "idle", 50, 100, 0, 0);
         using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
             Snapshot(1, 1000, 500, [process]), Snapshot(2, 2000, 1000, [process]),
             Snapshot(3, 3000, 1500, [process]), Snapshot(4, 4000, 2000, [process with { WorkingSetBytes = 200 }])));
@@ -501,7 +501,11 @@ public sealed class WindowsCpuSamplerTests
     private sealed class MetadataClock : TimeProvider
     {
         public long Timestamp { get; set; }
-        public override long GetTimestamp() => Timestamp;
+
+        public override long GetTimestamp()
+        {
+            return Timestamp;
+        }
     }
 
     [Test]
@@ -556,9 +560,10 @@ public sealed class WindowsCpuSamplerTests
         var counted = new ProcessCpuTimes(10, 1, "app", 0) { HandleCount = 100 };
         Assert.Multiple(() =>
         {
-            Assert.That(WindowsCpuSampler.HandleTotal(Snapshot(1, 1_000, 100, [counted], unavailableProcesses: 1)),
+            Assert.That(WindowsCpuSampler.HandleTotal(Snapshot(1, 1_000, 100, [counted], 1)),
                 Is.Null);
-            Assert.That(WindowsCpuSampler.HandleTotal(Snapshot(1, 1_000, 100, [counted, counted with { HandleCount = null }])),
+            Assert.That(
+                WindowsCpuSampler.HandleTotal(Snapshot(1, 1_000, 100, [counted, counted with { HandleCount = null }])),
                 Is.Null);
             Assert.That(WindowsCpuSampler.HandleTotal(Snapshot(1, 1_000, 100, [])), Is.Null);
         });

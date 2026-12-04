@@ -13,7 +13,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 {
     private static HashSet<Task> CurrentExportWrites =>
         (HashSet<Task>)(typeof(MainWindow).GetField("ExportWrites", BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new AssertionException("Missing export ownership boundary")).GetValue(null)!;
+                        ?? throw new AssertionException("Missing export ownership boundary")).GetValue(null)!;
 
     private static void InvokeExportEntry(UpdateUi ui, Action<CsvExportDialog>? exercise)
     {
@@ -25,6 +25,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             ui.Window.ShowInTaskbar = false;
             ui.Window.Show();
         }
+
         Assert.That(CurrentExportWrites, Is.Empty);
         var existing = Application.Current.Windows.Cast<Window>().ToHashSet();
         var observed = new HashSet<CsvExportDialog>();
@@ -32,7 +33,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var previous = SynchronizationContext.Current;
         DispatcherOperation? watch = null;
         Exception? failure = null;
-        Window[] OwnedDialogs() => Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray();
+
+        Window[] OwnedDialogs()
+        {
+            return Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray();
+        }
+
         void Watch()
         {
             foreach (var window in OwnedDialogs())
@@ -43,6 +49,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     window.Close();
                     continue;
                 }
+
                 if (!observed.Add(dialog)) continue;
                 dialog.ContentRendered += (_, _) =>
                 {
@@ -53,17 +60,28 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                         Assert.That(dialog.Choice, Is.Null);
                         exercise!(dialog);
                     }
-                    catch (Exception error) { failure ??= error; }
-                    finally { if (dialog.IsVisible) dialog.Close(); }
+                    catch (Exception error)
+                    {
+                        failure ??= error;
+                    }
+                    finally
+                    {
+                        if (dialog.IsVisible) dialog.Close();
+                    }
                 };
             }
+
             watch = ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Watch));
         }
-        var timeout = new DispatcherTimer(DispatcherPriority.Send, ui.Window.Dispatcher) { Interval = TimeSpan.FromSeconds(10) };
+
+        var timeout = new DispatcherTimer(DispatcherPriority.Send, ui.Window.Dispatcher)
+            { Interval = TimeSpan.FromSeconds(10) };
         timeout.Tick += (_, _) =>
         {
             failure ??= new AssertionException("Export entry exceeded its owned modal bound");
-            foreach (var dialog in OwnedDialogs()) if (dialog.IsVisible) dialog.Close();
+            foreach (var dialog in OwnedDialogs())
+                if (dialog.IsVisible)
+                    dialog.Close();
         };
         try
         {
@@ -86,14 +104,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             SynchronizationContext.SetSynchronizationContext(previous);
             timeout.Stop();
             watch?.Abort();
-            foreach (var dialog in OwnedDialogs()) if (dialog.IsVisible) dialog.Close();
+            foreach (var dialog in OwnedDialogs())
+                if (dialog.IsVisible)
+                    dialog.Close();
         }
     }
 
     [Test]
     public void ExportEntryClosingGuardDoesNotOpenAChoiceOrRegisterAWrite()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         ui.Window.IsClosing = true;
         InvokeExportEntry(ui, null);
         Assert.That(Directory.Exists(_directory), Is.False);
@@ -107,21 +127,29 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase("resources", CsvExportKind.ResourceHistory)]
     public void ExportEntrySelectsTheExistingInitialKindAndCancelCreatesNoWrite(string mode, CsvExportKind expected)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
-        foreach (var tab in new[] { ui.Window.UsageTab, ui.Window.ServicesTab, ui.Window.ConnectionsTab, ui.Window.ProcessesTab })
+        using var ui = new UpdateUi(_directory, true);
+        foreach (var tab in new[]
+                     { ui.Window.UsageTab, ui.Window.ServicesTab, ui.Window.ConnectionsTab, ui.Window.ProcessesTab })
             tab.IsChecked = false;
         switch (mode)
         {
-            case "compact": ui.Window.CompactMode = true; ui.Window.UsageTab.IsChecked = true; break;
+            case "compact":
+                ui.Window.CompactMode = true;
+                ui.Window.UsageTab.IsChecked = true;
+                break;
             case "usage": ui.Window.UsageTab.IsChecked = true; break;
             case "services": ui.Window.ServicesTab.IsChecked = true; break;
             case "connections": ui.Window.ConnectionsTab.IsChecked = true; break;
             case "processes": ui.Window.ProcessesTab.IsChecked = true; break;
         }
+
         InvokeExportEntry(ui, dialog =>
         {
-            var choices = new[] { dialog.ResourceChoice, dialog.ProcessChoice, dialog.UsageChoice, dialog.ServiceChoice,
-                dialog.ConnectionChoice, dialog.TrafficChoice };
+            var choices = new[]
+            {
+                dialog.ResourceChoice, dialog.ProcessChoice, dialog.UsageChoice, dialog.ServiceChoice,
+                dialog.ConnectionChoice, dialog.TrafficChoice
+            };
             var selected = expected switch
             {
                 CsvExportKind.ProcessSamples => dialog.ProcessChoice,
@@ -131,7 +159,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 _ => dialog.ResourceChoice
             };
             Assert.That(choices.Where(choice => choice.IsChecked == true), Is.EqualTo(new[] { selected }));
-            if (expected == CsvExportKind.UsageTotals) Assert.That(dialog.DataNote.Text, Is.EqualTo(Strings.ExportUsageNote));
+            if (expected == CsvExportKind.UsageTotals)
+                Assert.That(dialog.DataNote.Text, Is.EqualTo(Strings.ExportUsageNote));
             dialog.Close();
             Assert.That(dialog.Choice, Is.Null);
             Assert.That(dialog.DialogResult, Is.False);
@@ -142,7 +171,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void ExportEntryCanceledDialogCanBeOpenedAgainWithoutRetainingAChoice()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         CsvExportDialog? first = null;
         for (var attempt = 0; attempt < 2; attempt++)
             InvokeExportEntry(ui, dialog =>
@@ -160,7 +189,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void ExportEntryExpiredHistoricalUsageKeepsTheUnavailablePeriodNote()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         ui.Window.UsageTab.IsChecked = true;
         var selected = new MonitorSample(DateTimeOffset.UnixEpoch, null, [], 0);
         ui.Window.SelectedSample = selected;
@@ -177,7 +206,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void ExportEntryAcceptedDialogWithoutAChoiceStopsBeforeTheNativeSavePicker()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         InvokeExportEntry(ui, dialog =>
         {
             dialog.DialogResult = true;

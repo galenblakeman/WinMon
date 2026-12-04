@@ -2,6 +2,7 @@
 // ReSharper disable CompareOfFloatsByEqualityOperator
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -54,7 +55,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private static async Task<IReadOnlyList<string>> VerifyAutoCaptureReportsAsync(IReadOnlyList<MainWindow.CaptureMarker> markers, string reports, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<string>> VerifyAutoCaptureReportsAsync(
+        IReadOnlyList<MainWindow.CaptureMarker> markers, string reports, CancellationToken cancellationToken)
     {
         if (markers.Count != 2 || markers[0].Fired.Rule.Metric != CaptureMetric.Cpu ||
             markers[1].Fired.Rule.Metric != CaptureMetric.PrimaryDisk)
@@ -72,7 +74,8 @@ internal sealed partial class WindowDiagnostics
         return files;
     }
 
-    private async Task CaptureAutoCaptureToolbarAsync(MainWindow fixture, string output, CancellationToken cancellationToken)
+    private async Task CaptureAutoCaptureToolbarAsync(MainWindow fixture, string output,
+        CancellationToken cancellationToken)
     {
         fixture.Show();
         fixture.RefreshVisiblePresentation();
@@ -91,7 +94,7 @@ internal sealed partial class WindowDiagnostics
         var previousCulture = Strings.Culture;
         try
         {
-            Strings.SetCulture(System.Globalization.CultureInfo.GetCultureInfo("de"));
+            Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
             fixture.RefreshVisiblePresentation();
             fixture.UpdateLayout();
             VerifyAutoCaptureScenarioToolbar(fixture);
@@ -105,7 +108,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private async Task CaptureAutoCaptureMarkersAsync(MainWindow fixture, IReadOnlyList<MainWindow.CaptureMarker> markers, string output,
+    private async Task CaptureAutoCaptureMarkersAsync(MainWindow fixture,
+        IReadOnlyList<MainWindow.CaptureMarker> markers, string output,
         CancellationToken cancellationToken)
     {
         fixture.Width = 1200;
@@ -135,7 +139,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private async Task<Dictionary<string, double>> CaptureAutoCaptureSettingsAsync(MainWindow fixture, string reports, string output, CancellationToken cancellationToken)
+    private async Task<Dictionary<string, double>> CaptureAutoCaptureSettingsAsync(MainWindow fixture, string reports,
+        string output, CancellationToken cancellationToken)
     {
         var menu = fixture.CreateCapturesMenu();
         if (menu.Items.Count != 6)
@@ -150,8 +155,8 @@ internal sealed partial class WindowDiagnostics
             openedSection = dialog.Section;
             dialog.Close();
         });
-        ((System.Windows.Controls.MenuItem)menu.Items[menu.Items.Count - 1]).RaiseEvent(
-            new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+        ((MenuItem)menu.Items[menu.Items.Count - 1]).RaiseEvent(
+            new RoutedEventArgs(MenuItem.ClickEvent));
         if (openedSection != SettingsSection.AutomaticCaptures)
             throw new InvalidOperationException("The captures menu must open Automatic captures settings.");
 
@@ -184,10 +189,12 @@ internal sealed partial class WindowDiagnostics
         });
         action.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         if (!prefilled || !ReferenceEquals(rules, fixture.Preferences.AutoCapture.Rules))
-            throw new InvalidOperationException("The process capture shortcut must open a prefilled, uncommitted rule.");
+            throw new InvalidOperationException(
+                "The process capture shortcut must open a prefilled, uncommitted rule.");
     }
 
-    private async Task CaptureAutoCaptureSettingsThemeAsync(MainWindow fixture, string reports, string output, string theme,
+    private async Task CaptureAutoCaptureSettingsThemeAsync(MainWindow fixture, string reports, string output,
+        string theme,
         Dictionary<string, double> overflow, CancellationToken cancellationToken)
     {
         fixture.Preferences = fixture.Preferences with { Theme = theme };
@@ -197,11 +204,15 @@ internal sealed partial class WindowDiagnostics
         Task? networkSave = null;
         var scoped = fixture.Preferences.AutoCapture with
         {
-            Rules = [.. fixture.Preferences.AutoCapture.Rules,
+            Rules =
+            [
+                .. fixture.Preferences.AutoCapture.Rules,
                 new(CaptureMetric.ApplicationCpu, true, 70, 10) { Target = "renderer.exe" },
-                new(CaptureMetric.ServiceMemory, false, 512, 30) { Target = "Spooler" }]
+                new(CaptureMetric.ServiceMemory, false, 512, 30) { Target = "Spooler" }
+            ]
         };
-        var settings = new SettingsWindow(fixture.Preferences with { AutoCapture = scoped.Normalized() }, captureFolder: reports,
+        var settings = new SettingsWindow(fixture.Preferences with { AutoCapture = scoped.Normalized() },
+            captureFolder: reports,
             checkForUpdates: () => Task.FromResult(Strings.UpToDate),
             changeNetworkMonitoring: (_, _) => networkChange.Task)
         {
@@ -232,19 +243,24 @@ internal sealed partial class WindowDiagnostics
                     var captures = settings.AutoCapture;
                     captures.CaptureTabs.SelectedItem = captures.TargetsTab;
                     settings.UpdateLayout();
-                    await CaptureGalleryWindowAsync(settings, Path.Combine(output, "settings-scoped-rules-" + theme + ".png"), cancellationToken);
+                    await CaptureGalleryWindowAsync(settings,
+                        Path.Combine(output, "settings-scoped-rules-" + theme + ".png"), cancellationToken);
                     captures.AddRuleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     captures.TargetName.Text = @"C:\Tools\worker.exe";
                     settings.UpdateLayout();
                     if (!Equals(captures.TargetName.Foreground, captures.TargetName.FindResource("Text")))
-                        throw new InvalidOperationException("The capture target field must use the settings text color.");
-                    await CaptureGalleryWindowAsync(settings, Path.Combine(output, "settings-scoped-editor-" + theme + ".png"), cancellationToken);
+                        throw new InvalidOperationException(
+                            "The capture target field must use the settings text color.");
+                    await CaptureGalleryWindowAsync(settings,
+                        Path.Combine(output, "settings-scoped-editor-" + theme + ".png"), cancellationToken);
                     captures.DiscardRuleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     captures.CaptureTabs.SelectedItem = captures.ReportTab;
                     settings.ScrollSettingsPageToTop();
                     settings.UpdateLayout();
-                    await CaptureGalleryWindowAsync(settings, Path.Combine(output, "settings-capture-report-options-" + theme + ".png"), cancellationToken);
+                    await CaptureGalleryWindowAsync(settings,
+                        Path.Combine(output, "settings-capture-report-options-" + theme + ".png"), cancellationToken);
                 }
+
                 if (section == SettingsSection.ProcessTraffic)
                 {
                     settings.RemoveNetworkMonitoringServiceButton.BringIntoView();
@@ -260,7 +276,8 @@ internal sealed partial class WindowDiagnostics
                         settings.RefreshNetworkMonitoringState(NetworkMonitoringState.Disabled);
                         settings.ProcessNetworkMonitoringCheckBox.IsChecked = true;
                         networkSave = settings.SaveAsync();
-                        await CaptureAutoCaptureNetworkBusyAsync(settings, networkChange, networkSave, theme, output, cancellationToken);
+                        await CaptureAutoCaptureNetworkBusyAsync(settings, networkChange, networkSave, theme, output,
+                            cancellationToken);
                     }
 
                     settings.ScrollSettingsPageToTop();
@@ -276,7 +293,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private async Task CaptureAutoCaptureNetworkUpdateAsync(SettingsWindow settings, string theme, string output, CancellationToken cancellationToken)
+    private async Task CaptureAutoCaptureNetworkUpdateAsync(SettingsWindow settings, string theme, string output,
+        CancellationToken cancellationToken)
     {
         settings.RefreshNetworkMonitoringState(NetworkMonitoringState.UpdateRequired);
         if (settings.ProcessNetworkMonitoringStatus.Text !=
@@ -290,7 +308,8 @@ internal sealed partial class WindowDiagnostics
             cancellationToken);
     }
 
-    private async Task CaptureAutoCaptureNetworkBusyAsync(SettingsWindow settings, TaskCompletionSource<NetworkMonitoringChangeResult> networkChange,
+    private async Task CaptureAutoCaptureNetworkBusyAsync(SettingsWindow settings,
+        TaskCompletionSource<NetworkMonitoringChangeResult> networkChange,
         Task networkSave, string theme, string output, CancellationToken cancellationToken)
     {
         await Dispatcher.Yield(
@@ -310,8 +329,12 @@ internal sealed partial class WindowDiagnostics
 
     private static void VerifyAutoCaptureScenarioToolbar(MainWindow fixture)
     {
-        Rect Bounds(FrameworkElement element) => element.TransformToAncestor(fixture.ResourceHeader)
-            .TransformBounds(new Rect(new Point(), element.RenderSize));
+        Rect Bounds(FrameworkElement element)
+        {
+            return element.TransformToAncestor(fixture.ResourceHeader)
+                .TransformBounds(new Rect(new Point(), element.RenderSize));
+        }
+
         var historyActions = Bounds(fixture.ChartHistoryActions);
         if (historyActions.Right > fixture.ResourceHeader.ActualWidth ||
             Bounds(fixture.ChartTypeSelector).Right > historyActions.Left)
@@ -320,7 +343,8 @@ internal sealed partial class WindowDiagnostics
         if (Bounds(fixture.FlightRecorderButton).Right > Bounds(fixture.CapturesButton).Left ||
             Bounds(fixture.CapturesButton).Right > Bounds(fixture.ChartPanelToggle).Left ||
             !ReferenceEquals(ButtonIcon.GetData(fixture.FlightRecorderButton), ButtonIcon.History))
-            throw new InvalidOperationException("History and Auto Captures must sit in order before the collapse button.");
+            throw new InvalidOperationException(
+                "History and Auto Captures must sit in order before the collapse button.");
 
         var range = fixture.RangeSelector.TransformToAncestor(fixture.ChartFooter)
             .TransformBounds(new Rect(fixture.RangeSelector.RenderSize));
@@ -328,6 +352,7 @@ internal sealed partial class WindowDiagnostics
             .TransformBounds(new Rect(fixture.ChartViewButton.RenderSize));
         if (pause.Left < 0 || pause.Right >= range.Left || range.Right > fixture.ChartFooter.ActualWidth ||
             Math.Abs(pause.Top + pause.Height / 2 - range.Top - range.Height / 2) > 1)
-            throw new InvalidOperationException("The pause action and range chips must fit on the same chart footer row.");
+            throw new InvalidOperationException(
+                "The pause action and range chips must fit on the same chart footer row.");
     }
 }

@@ -11,10 +11,16 @@ public sealed class CaptureReportsCharacterizationTests
     private string _folder = "";
 
     [SetUp]
-    public void SetUp() => _folder = Directory.CreateTempSubdirectory("WinMonMcpCapture-").FullName;
+    public void SetUp()
+    {
+        _folder = Directory.CreateTempSubdirectory("WinMonMcpCapture-").FullName;
+    }
 
     [TearDown]
-    public void TearDown() => Directory.Delete(_folder, recursive: true);
+    public void TearDown()
+    {
+        Directory.Delete(_folder, true);
+    }
 
     [TestCase(CaptureMetric.Cpu, "cpu")]
     [TestCase(CaptureMetric.Memory, "memory")]
@@ -37,8 +43,10 @@ public sealed class CaptureReportsCharacterizationTests
     [TestCase(CaptureMetric.GpuThermalLimited, "gpu-limit")]
     [TestCase(CaptureMetric.PrimaryDiskLatency, "disk1-latency")]
     [TestCase(CaptureMetric.SecondaryDiskLatency, "disk2-latency")]
-    public void ReportNameUsesStableMetricToken(CaptureMetric metric, string expectedToken) =>
+    public void ReportNameUsesStableMetricToken(CaptureMetric metric, string expectedToken)
+    {
         Assert.That(CaptureReports.FileName(Fired, metric), Does.EndWith($"_{expectedToken}.txt"));
+    }
 
     [Test]
     public void IncidentLookupIncludesExactWindowEdges()
@@ -48,8 +56,10 @@ public sealed class CaptureReportsCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(CaptureReports.FindIncidentsCovering(_folder, Fired.AddSeconds(-30).UtcTicks - 1), Is.Empty);
-            Assert.That(CaptureReports.FindIncidentsCovering(_folder, Fired.AddSeconds(-30).UtcTicks), Is.EqualTo(new[] { bundle }));
-            Assert.That(CaptureReports.FindIncidentsCovering(_folder, Fired.AddSeconds(16).UtcTicks), Is.EqualTo(new[] { bundle }));
+            Assert.That(CaptureReports.FindIncidentsCovering(_folder, Fired.AddSeconds(-30).UtcTicks),
+                Is.EqualTo(new[] { bundle }));
+            Assert.That(CaptureReports.FindIncidentsCovering(_folder, Fired.AddSeconds(16).UtcTicks),
+                Is.EqualTo(new[] { bundle }));
             Assert.That(CaptureReports.FindIncidentsCovering(_folder, Fired.AddSeconds(16).UtcTicks + 1), Is.Empty);
         });
     }
@@ -85,7 +95,7 @@ public sealed class CaptureReportsCharacterizationTests
         var foreign = Path.Combine(_folder, CaptureReports.FileName(Fired.AddSeconds(2), CaptureMetric.Cpu));
         File.WriteAllText(foreign, "foreign file");
 
-        CaptureReports.Prune(_folder, keep: 1);
+        CaptureReports.Prune(_folder, 1);
 
         Assert.That(Directory.GetFiles(_folder), Is.EquivalentTo(new[] { newReport, newBundle, foreign }));
         Assert.That(File.Exists(oldReport), Is.False);

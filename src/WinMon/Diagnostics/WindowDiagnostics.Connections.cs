@@ -16,8 +16,10 @@ namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
-    internal static Task CaptureConnectionsDiagnosticsAsync(string output, CancellationToken cancellationToken) =>
-        CaptureConnectionsDiagnosticsAsync(output, cancellationToken, nativeImages: true);
+    internal static Task CaptureConnectionsDiagnosticsAsync(string output, CancellationToken cancellationToken)
+    {
+        return CaptureConnectionsDiagnosticsAsync(output, cancellationToken, true);
+    }
 
     internal static async Task CaptureConnectionsDiagnosticsAsync(string output, CancellationToken cancellationToken,
         bool nativeImages)
@@ -62,20 +64,21 @@ internal sealed partial class WindowDiagnostics
                 }).ToArray()
             }, new JsonSerializerOptions { WriteIndented = true }), cancellationToken);
             RequireConnectionsScenario(native.Connections.Any(c => c.ProcessId == Environment.ProcessId &&
-                                                c.Protocol == TransportProtocol.Tcp &&
-                                                c.LocalEndpoint.Port == tcpPort &&
-                                                c.RemoteEndpoint is null),
+                                                                   c.Protocol == TransportProtocol.Tcp &&
+                                                                   c.LocalEndpoint.Port == tcpPort &&
+                                                                   c.RemoteEndpoint is null),
                 "Native TCP listener ownership was not observed.");
             RequireConnectionsScenario(native.Connections.Any(c => c.ProcessId == Environment.ProcessId &&
-                                                c.Protocol == TransportProtocol.Tcp &&
-                                                ((c.LocalEndpoint.Port == tcpPort &&
-                                                  c.RemoteEndpoint?.Port == clientPort) ||
-                                                 (c.LocalEndpoint.Port == clientPort &&
-                                                  c.RemoteEndpoint?.Port == tcpPort))),
+                                                                   c.Protocol == TransportProtocol.Tcp &&
+                                                                   ((c.LocalEndpoint.Port == tcpPort &&
+                                                                     c.RemoteEndpoint?.Port == clientPort) ||
+                                                                    (c.LocalEndpoint.Port == clientPort &&
+                                                                     c.RemoteEndpoint?.Port == tcpPort))),
                 "Native TCP peer endpoints were not observed.");
             RequireConnectionsScenario(native.Connections.Any(c => c.ProcessId == Environment.ProcessId &&
-                                                c.Protocol == TransportProtocol.Udp &&
-                                                c.LocalEndpoint.Port == udpPort && c.RemoteEndpoint is null),
+                                                                   c.Protocol == TransportProtocol.Udp &&
+                                                                   c.LocalEndpoint.Port == udpPort &&
+                                                                   c.RemoteEndpoint is null),
                 "Native UDP endpoint ownership was not observed.");
         }
         finally
@@ -188,13 +191,17 @@ internal sealed partial class WindowDiagnostics
             fixture.SetConnectionsForFixture(frame);
             var view = fixture.ConnectionView;
             var gallery = new WindowDiagnostics(fixture) { CaptureNativeGalleryImages = nativeImages };
-            await gallery.CaptureConnectionsSetupAsync(fixture, view, frame, process, created, output, cancellationToken);
+            await gallery.CaptureConnectionsSetupAsync(fixture, view, frame, process, created, output,
+                cancellationToken);
 
-            await gallery.CaptureConnectionsHistoryAsync(fixture, view, sample, process, created, output, cancellationToken);
+            await gallery.CaptureConnectionsHistoryAsync(fixture, view, sample, process, created, output,
+                cancellationToken);
 
-            await gallery.CaptureConnectionsFiltersAsync(fixture, view, frame, endpoints, process, created, output, cancellationToken);
+            await gallery.CaptureConnectionsFiltersAsync(fixture, view, frame, endpoints, process, created, output,
+                cancellationToken);
 
-            await gallery.CaptureConnectionsTrafficAsync(fixture, view, traffic, process, created, output, cancellationToken);
+            await gallery.CaptureConnectionsTrafficAsync(fixture, view, traffic, process, created, output,
+                cancellationToken);
 
             await gallery.CaptureConnectionsPinsAsync(fixture, view, frame, process, output, cancellationToken);
 
@@ -203,7 +210,8 @@ internal sealed partial class WindowDiagnostics
             {
                 Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
                 fixture.Width = 836;
-                await gallery.CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-german-narrow.png"),
+                await gallery.CaptureDiagnosticWindowAsync(fixture,
+                    Path.Combine(output, "connections-german-narrow.png"),
                     cancellationToken);
                 VerifyConnectionsScenarioToolbar(fixture);
             }
@@ -223,7 +231,5 @@ internal sealed partial class WindowDiagnostics
         {
             fixture.CloseForFixture();
         }
-
-
     }
 }

@@ -49,18 +49,24 @@ internal sealed partial class AutoCaptureSection
                 var (rule, index) = item;
                 var name = string.IsNullOrWhiteSpace(rule.Target) ? Strings.CaptureTargetType : rule.Target;
                 var kind = rule.IsService ? Strings.CaptureWindowsService : Strings.CaptureAppTarget;
-                var metric = rule.IsNetwork ? Strings.Network : rule.IsMemory ? Strings.ProcessPrivateMemoryLabel : Strings.CPU;
+                var metric = rule.IsNetwork ? Strings.Network :
+                    rule.IsMemory ? Strings.ProcessPrivateMemoryLabel : Strings.CPU;
                 var value = (rule.Threshold / (rule.IsNetwork ? 8 : 1)).ToString("G", CultureInfo.CurrentCulture);
-                var summary = Strings.Format(Strings.AutoCaptureRuleText, metric, value + " " + ThresholdSuffix(rule), rule.Seconds);
+                var summary = Strings.Format(Strings.AutoCaptureRuleText, metric, value + " " + ThresholdSuffix(rule),
+                    rule.Seconds);
                 return new TargetRow(index, name, kind + " · " + summary) { Enabled = rule.Enabled };
             }).ToArray();
         TargetRulesList.ItemsSource = rows;
         NoTargetRules.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private static bool IsConfiguredTarget(CaptureRuleSetting rule) => rule.Enabled || !string.IsNullOrWhiteSpace(rule.Target);
+    private static bool IsConfiguredTarget(CaptureRuleSetting rule)
+    {
+        return rule.Enabled || !string.IsNullOrWhiteSpace(rule.Target);
+    }
 
-    private CaptureRuleSetting SelectedTargetDefault => TargetDefaults[(TargetType.SelectedIndex * 3) + TargetMetric.SelectedIndex];
+    private CaptureRuleSetting SelectedTargetDefault =>
+        TargetDefaults[TargetType.SelectedIndex * 3 + TargetMetric.SelectedIndex];
 
     internal void StartTargetRule(bool isService, string target)
     {
@@ -68,7 +74,10 @@ internal sealed partial class AutoCaptureSection
         OpenEditor(null, seed: (isService, target));
     }
 
-    private void AddRule_Click(object sender, RoutedEventArgs e) => OpenEditor(null);
+    private void AddRule_Click(object sender, RoutedEventArgs e)
+    {
+        OpenEditor(null);
+    }
 
     private void EditRule_Click(object sender, RoutedEventArgs e)
     {
@@ -116,13 +125,15 @@ internal sealed partial class AutoCaptureSection
             SetTargetLabels(defaults);
             return;
         }
+
         SetTargetCondition(defaults);
     }
 
     private CaptureRuleSetting DefaultForNewRule()
     {
         var fallback = SelectedTargetDefault;
-        return _orderedSettings.FirstOrDefault(rule => rule.Metric == fallback.Metric && !IsConfiguredTarget(rule)) ?? fallback;
+        return _orderedSettings.FirstOrDefault(rule => rule.Metric == fallback.Metric && !IsConfiguredTarget(rule)) ??
+               fallback;
     }
 
     private void SetTargetCondition(CaptureRuleSetting rule)
@@ -138,7 +149,8 @@ internal sealed partial class AutoCaptureSection
         TargetName.ToolTip = rule.IsService ? Strings.CaptureServiceTargetHelp : Strings.CaptureAppTargetHelp;
         AutomationProperties.SetHelpText(TargetName, (string)TargetName.ToolTip);
         ThresholdUnit.Text = ThresholdSuffix(rule);
-        AutomationProperties.SetHelpText(_targetThreshold, Strings.Format(Strings.CaptureThresholdHelp, ThresholdUnit.Text));
+        AutomationProperties.SetHelpText(_targetThreshold,
+            Strings.Format(Strings.CaptureThresholdHelp, ThresholdUnit.Text));
         FeatureNote.Text = rule.IsService ? Strings.CaptureServiceTargetHelp : Strings.CaptureNetworkTargetHelp;
         FeatureNote.Visibility = rule.IsService || rule.IsNetwork ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -161,25 +173,31 @@ internal sealed partial class AutoCaptureSection
             ShowEditorError(Strings.CaptureTargetRequired, TargetName);
             return;
         }
+
         var others = _orderedSettings.Where((item, index) => index != _editingIndex &&
-            item.Metric == rule.Metric && IsConfiguredTarget(item)).ToArray();
-        if (target.Length != 0 && others.Any(item => string.Equals(item.Target, target, StringComparison.OrdinalIgnoreCase)))
+                                                             item.Metric == rule.Metric && IsConfiguredTarget(item))
+            .ToArray();
+        if (target.Length != 0 &&
+            others.Any(item => string.Equals(item.Target, target, StringComparison.OrdinalIgnoreCase)))
         {
             ShowEditorError(Strings.CaptureDuplicateScopedTarget, TargetName);
             return;
         }
+
         if (IsConfiguredTarget(rule) && others.Length >= AutoCapturePreferences.MaxTargetsPerMetric)
         {
-            ShowEditorError(Strings.Format(Strings.CaptureScopedRuleLimit, AutoCapturePreferences.MaxTargetsPerMetric), TargetMetric);
+            ShowEditorError(Strings.Format(Strings.CaptureScopedRuleLimit, AutoCapturePreferences.MaxTargetsPerMetric),
+                TargetMetric);
             return;
         }
 
-        var slot = _editingIndex ?? _orderedSettings.FindIndex(item => item.Metric == rule.Metric && !IsConfiguredTarget(item));
+        var slot = _editingIndex ??
+                   _orderedSettings.FindIndex(item => item.Metric == rule.Metric && !IsConfiguredTarget(item));
         if (slot < 0) _orderedSettings.Add(rule);
         else _orderedSettings[slot] = rule;
         if (IsConfiguredTarget(rule))
             _orderedSettings.RemoveAll(item => item.Metric == rule.Metric && !IsConfiguredTarget(item));
-        CloseEditor(refresh: true);
+        CloseEditor(true);
     }
 
     private void ShowEditorError(string error, Control field)
@@ -195,10 +213,13 @@ internal sealed partial class AutoCaptureSection
     {
         if (_editingIndex is not { } index) return;
         _orderedSettings.RemoveAt(index);
-        CloseEditor(refresh: true);
+        CloseEditor(true);
     }
 
-    private void DiscardRule_Click(object sender, RoutedEventArgs e) => CloseEditor(refresh: false);
+    private void DiscardRule_Click(object sender, RoutedEventArgs e)
+    {
+        CloseEditor(false);
+    }
 
     private void CloseEditor(bool refresh)
     {

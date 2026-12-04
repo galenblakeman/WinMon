@@ -9,20 +9,34 @@ namespace MonCore.Windows.Tests;
 [TestFixture]
 public sealed class SnapshotValidationCharacterizationTests
 {
-    private static ProcessNetworkReading ProcessRow() => new(42, 100, 5, 7, 0, null);
-    private static ProcessNetworkFlowReading FlowRow() => new(42, 100, TransportProtocol.Tcp,
-        "127.0.0.1:4000", "127.0.0.2:5000", 5, 7, 0, null);
-    private static ProcessNetworkSnapshot Valid() => new(
-        Guid.Parse("10000000-0000-0000-0000-000000000001"), 1, 100, 10, 20, 70,
-        ProcessNetworkQuality.Provisional, 0, 0, [ProcessRow()])
+    private static ProcessNetworkReading ProcessRow()
     {
-        SubscriptionId = Guid.Parse("20000000-0000-0000-0000-000000000002"),
-        FlowTrafficSupported = true, FlowQuality = ProcessNetworkQuality.Provisional, Flows = [FlowRow()]
-    };
+        return new ProcessNetworkReading(42, 100, 5, 7, 0, null);
+    }
 
-    private static void Reject(ProcessNetworkSnapshot snapshot) => Assert.That(
-        Assert.Throws<InvalidDataException>(() => NetworkServiceClient.ValidateSnapshot(snapshot))!.Message,
-        Is.EqualTo("Network service snapshot is invalid."));
+    private static ProcessNetworkFlowReading FlowRow()
+    {
+        return new ProcessNetworkFlowReading(42, 100, TransportProtocol.Tcp,
+            "127.0.0.1:4000", "127.0.0.2:5000", 5, 7, 0, null);
+    }
+
+    private static ProcessNetworkSnapshot Valid()
+    {
+        return new ProcessNetworkSnapshot(
+            Guid.Parse("10000000-0000-0000-0000-000000000001"), 1, 100, 10, 20, 70,
+            ProcessNetworkQuality.Provisional, 0, 0, [ProcessRow()])
+        {
+            SubscriptionId = Guid.Parse("20000000-0000-0000-0000-000000000002"),
+            FlowTrafficSupported = true, FlowQuality = ProcessNetworkQuality.Provisional, Flows = [FlowRow()]
+        };
+    }
+
+    private static void Reject(ProcessNetworkSnapshot snapshot)
+    {
+        Assert.That(
+            Assert.Throws<InvalidDataException>(() => NetworkServiceClient.ValidateSnapshot(snapshot))!.Message,
+            Is.EqualTo("Network service snapshot is invalid."));
+    }
 
     private static IEnumerable<TestCaseData> InvalidCases()
     {
@@ -54,9 +68,13 @@ public sealed class SnapshotValidationCharacterizationTests
             ("flow-sent-negative", s => s with { Flows = [FlowRow() with { SentBytes = -1 }] }),
             ("flow-protocol", s => s with { Flows = [FlowRow() with { Protocol = (TransportProtocol)999 }] }),
             ("flow-protocol-negative", s => s with { Flows = [FlowRow() with { Protocol = (TransportProtocol)(-1) }] }),
-            ("failure-negative", s => s with { Quality = ProcessNetworkQuality.Unavailable, Failure = (ProcessNetworkFailure)(-1) }),
+            ("failure-negative",
+                s => s with { Quality = ProcessNetworkQuality.Unavailable, Failure = (ProcessNetworkFailure)(-1) }),
             ("unavailable-reason-without-incomplete", s => s with
-            { Quality = ProcessNetworkQuality.Unavailable, IncompleteReasons = ProcessNetworkIncompleteReason.NativeLoss }),
+            {
+                Quality = ProcessNetworkQuality.Unavailable,
+                IncompleteReasons = ProcessNetworkIncompleteReason.NativeLoss
+            }),
             ("local-endpoint-control", s => s with { Flows = [FlowRow() with { LocalEndpoint = "bad\nendpoint" }] }),
             ("local-endpoint-null", s => s with { Flows = [FlowRow() with { LocalEndpoint = null! }] }),
             ("remote-endpoint-null", s => s with { Flows = [FlowRow() with { RemoteEndpoint = null! }] }),
@@ -74,21 +92,29 @@ public sealed class SnapshotValidationCharacterizationTests
     }
 
     [TestCaseSource(nameof(InvalidCases))]
-    public void RejectsMalformedSnapshotWithTheOriginalWireError(Func<ProcessNetworkSnapshot> create) => Reject(create());
+    public void RejectsMalformedSnapshotWithTheOriginalWireError(Func<ProcessNetworkSnapshot> create)
+    {
+        Reject(create());
+    }
 
     [Test]
-    public void NullSnapshotRetainsItsOriginalNullReferenceException() =>
+    public void NullSnapshotRetainsItsOriginalNullReferenceException()
+    {
         Assert.Throws<NullReferenceException>(() => NetworkServiceClient.ValidateSnapshot(null!));
+    }
 
     private static IEnumerable<TestCaseData> Rates()
     {
         (string Id, double? Value, bool Accepted)[] rates =
-        [ ("missing", null, true), ("zero", 0, true), ("maximum-finite", double.MaxValue, true),
-          ("negative", -double.Epsilon, false), ("nan", double.NaN, false),
-          ("positive-infinity", double.PositiveInfinity, false), ("negative-infinity", double.NegativeInfinity, false) ];
+        [
+            ("missing", null, true), ("zero", 0, true), ("maximum-finite", double.MaxValue, true),
+            ("negative", -double.Epsilon, false), ("nan", double.NaN, false),
+            ("positive-infinity", double.PositiveInfinity, false), ("negative-infinity", double.NegativeInfinity, false)
+        ];
         foreach (var target in new[] { "process-receive", "process-send", "flow-receive", "flow-send" })
-            foreach (var rate in rates)
-                yield return new TestCaseData(target, rate.Value, rate.Accepted).SetName("RateContract_" + target + "_" + rate.Id);
+        foreach (var rate in rates)
+            yield return new TestCaseData(target, rate.Value, rate.Accepted).SetName("RateContract_" + target + "_" +
+                rate.Id);
     }
 
     [TestCaseSource(nameof(Rates))]
@@ -113,14 +139,16 @@ public sealed class SnapshotValidationCharacterizationTests
         foreach (var reason in reasons)
         {
             foreach (var incomplete in new[] { false, true })
-                yield return new TestCaseData(reason, incomplete, reason == 0 || (reason != (ProcessNetworkIncompleteReason)256 && incomplete))
+                yield return new TestCaseData(reason, incomplete,
+                        reason == 0 || (reason != (ProcessNetworkIncompleteReason)256 && incomplete))
                     .SetName($"ReasonContract_{index}_{(incomplete ? "incomplete" : "ordinary")}");
             index++;
         }
     }
 
     [TestCaseSource(nameof(Reasons))]
-    public void KnownIncompleteReasonsRequireTheIncompleteFlag(ProcessNetworkIncompleteReason reason, bool incomplete, bool accepted)
+    public void KnownIncompleteReasonsRequireTheIncompleteFlag(ProcessNetworkIncompleteReason reason, bool incomplete,
+        bool accepted)
     {
         var snapshot = Valid() with
         {
@@ -134,21 +162,35 @@ public sealed class SnapshotValidationCharacterizationTests
     private static IEnumerable<TestCaseData> Failures()
     {
         foreach (var failure in Enum.GetValues<ProcessNetworkFailure>().Append((ProcessNetworkFailure)999))
-            foreach (var unavailable in new[] { false, true })
-                yield return new TestCaseData(failure, unavailable, failure != (ProcessNetworkFailure)999 && (failure == 0 || unavailable))
-                    .SetName($"FailureContract_{(int)failure}_{(unavailable ? "unavailable" : "available")}");
+        foreach (var unavailable in new[] { false, true })
+            yield return new TestCaseData(failure, unavailable,
+                    failure != (ProcessNetworkFailure)999 && (failure == 0 || unavailable))
+                .SetName($"FailureContract_{(int)failure}_{(unavailable ? "unavailable" : "available")}");
     }
 
     [TestCaseSource(nameof(Failures))]
-    public void DefinedCollectorFailuresRequireUnavailableQuality(ProcessNetworkFailure failure, bool unavailable, bool accepted)
+    public void DefinedCollectorFailuresRequireUnavailableQuality(ProcessNetworkFailure failure, bool unavailable,
+        bool accepted)
     {
-        var snapshot = Valid() with { Failure = failure, Quality = unavailable ? ProcessNetworkQuality.Unavailable : ProcessNetworkQuality.Provisional };
+        var snapshot = Valid() with
+        {
+            Failure = failure,
+            Quality = unavailable ? ProcessNetworkQuality.Unavailable : ProcessNetworkQuality.Provisional
+        };
         if (accepted) Assert.DoesNotThrow(() => NetworkServiceClient.ValidateSnapshot(snapshot));
         else Reject(snapshot);
     }
 
-    [TestCase(0, true)] [TestCase(1, true)] [TestCase(2, true)] [TestCase(4, true)] [TestCase(8, true)]
-    [TestCase(16, true)] [TestCase(32, true)] [TestCase(63, true)] [TestCase(64, false)] [TestCase(-1, false)]
+    [TestCase(0, true)]
+    [TestCase(1, true)]
+    [TestCase(2, true)]
+    [TestCase(4, true)]
+    [TestCase(8, true)]
+    [TestCase(16, true)]
+    [TestCase(32, true)]
+    [TestCase(63, true)]
+    [TestCase(64, false)]
+    [TestCase(-1, false)]
     public void FlowQualityKeepsItsKnownBitMask(int bits, bool accepted)
     {
         var snapshot = Valid() with { FlowQuality = (ProcessNetworkQuality)bits };
@@ -156,9 +198,14 @@ public sealed class SnapshotValidationCharacterizationTests
         else Reject(snapshot);
     }
 
-    [TestCase(0L, 0L, 0L, true)] [TestCase(100L, 0L, 0L, true)] [TestCase(100L, 100L, 100L, true)]
-    [TestCase(100L, 101L, 101L, false)] [TestCase(100L, 20L, 19L, false)]
-    [TestCase(-1L, 0L, 0L, false)] [TestCase(100L, -1L, 0L, false)] [TestCase(100L, 0L, 101L, false)]
+    [TestCase(0L, 0L, 0L, true)]
+    [TestCase(100L, 0L, 0L, true)]
+    [TestCase(100L, 100L, 100L, true)]
+    [TestCase(100L, 101L, 101L, false)]
+    [TestCase(100L, 20L, 19L, false)]
+    [TestCase(-1L, 0L, 0L, false)]
+    [TestCase(100L, -1L, 0L, false)]
+    [TestCase(100L, 0L, 101L, false)]
     public void WindowsRetainTheirOrderedInclusiveBoundaries(long observed, long start, long end, bool accepted)
     {
         var snapshot = Valid() with { TimestampQpc = observed, WindowStartQpc = start, WindowEndQpc = end };
@@ -169,15 +216,16 @@ public sealed class SnapshotValidationCharacterizationTests
     private static IEnumerable<TestCaseData> Generations()
     {
         foreach (var unavailable in new[] { false, true })
-            foreach (var generation in new[] { false, true })
-                foreach (var sequence in new long[] { -1, 0, 1 })
-                    yield return new TestCaseData(unavailable, generation, sequence,
-                        sequence >= 0 && (unavailable || (generation && sequence > 0)))
-                        .SetName($"GenerationContract_{unavailable}_{generation}_{sequence}");
+        foreach (var generation in new[] { false, true })
+        foreach (var sequence in new long[] { -1, 0, 1 })
+            yield return new TestCaseData(unavailable, generation, sequence,
+                    sequence >= 0 && (unavailable || (generation && sequence > 0)))
+                .SetName($"GenerationContract_{unavailable}_{generation}_{sequence}");
     }
 
     [TestCaseSource(nameof(Generations))]
-    public void GenerationAndSequenceRequirementsFollowAvailability(bool unavailable, bool generation, long sequence, bool accepted)
+    public void GenerationAndSequenceRequirementsFollowAvailability(bool unavailable, bool generation, long sequence,
+        bool accepted)
     {
         var snapshot = Valid() with
         {
@@ -188,7 +236,10 @@ public sealed class SnapshotValidationCharacterizationTests
         else Reject(snapshot);
     }
 
-    [TestCase(0, true)] [TestCase(8191, true)] [TestCase(8192, true)] [TestCase(8193, false)]
+    [TestCase(0, true)]
+    [TestCase(8191, true)]
+    [TestCase(8192, true)]
+    [TestCase(8193, false)]
     public void ProcessRowsKeepTheirInclusiveCapacity(int count, bool accepted)
     {
         var snapshot = Valid() with { Processes = Enumerable.Repeat(ProcessRow(), count).ToArray() };
@@ -196,17 +247,28 @@ public sealed class SnapshotValidationCharacterizationTests
         else Reject(snapshot);
     }
 
-    [TestCase(0, true)] [TestCase(65535, true)] [TestCase(65536, true)] [TestCase(65537, false)]
+    [TestCase(0, true)]
+    [TestCase(65535, true)]
+    [TestCase(65536, true)]
+    [TestCase(65537, false)]
     public void FlowRowsKeepTheirInclusiveCapacity(int count, bool accepted)
     {
         var flow = FlowRow();
-        var snapshot = Valid() with { Flows = Enumerable.Range(1, count).Select(id => flow with { ProcessId = id }).ToArray() };
+        var snapshot = Valid() with
+        {
+            Flows = Enumerable.Range(1, count).Select(id => flow with { ProcessId = id }).ToArray()
+        };
         if (accepted) Assert.DoesNotThrow(() => NetworkServiceClient.ValidateSnapshot(snapshot));
         else Reject(snapshot);
     }
 
-    [TestCase("same", false)] [TestCase("counters-only", false)] [TestCase("process", true)]
-    [TestCase("birth", true)] [TestCase("protocol", true)] [TestCase("local", true)] [TestCase("remote", true)]
+    [TestCase("same", false)]
+    [TestCase("counters-only", false)]
+    [TestCase("process", true)]
+    [TestCase("birth", true)]
+    [TestCase("protocol", true)]
+    [TestCase("local", true)]
+    [TestCase("remote", true)]
     public void FlowUniquenessUsesTheExistingFivePartIdentity(string change, bool accepted)
     {
         var first = FlowRow();
@@ -235,8 +297,11 @@ public sealed class SnapshotValidationCharacterizationTests
     }
 
     [Test]
-    public void UnknownAggregateQualityBitsRemainAcceptedWithOtherwiseOrdinaryData() =>
-        Assert.DoesNotThrow(() => NetworkServiceClient.ValidateSnapshot(Valid() with { Quality = (ProcessNetworkQuality)(1 << 30) }));
+    public void UnknownAggregateQualityBitsRemainAcceptedWithOtherwiseOrdinaryData()
+    {
+        Assert.DoesNotThrow(() =>
+            NetworkServiceClient.ValidateSnapshot(Valid() with { Quality = (ProcessNetworkQuality)(1 << 30) }));
+    }
 
     [TestCase("127.0.0.1:0", "127.0.0.2:65535", true)]
     [TestCase("127.0.0.1:65536", "127.0.0.2:80", false)]
@@ -264,14 +329,25 @@ public sealed class SnapshotValidationCharacterizationTests
             Sequence = long.MaxValue, Frequency = long.MaxValue, TimestampQpc = long.MaxValue,
             WindowStartQpc = 0, WindowEndQpc = long.MaxValue, EventsLost = long.MaxValue,
             LateEvents = long.MaxValue, DroppedEvents = long.MaxValue,
-            Processes = [ProcessRow() with { ProcessId = int.MaxValue, CreationTicks = long.MaxValue, ReceivedBytes = long.MaxValue, SentBytes = long.MaxValue }]
+            Processes =
+            [
+                ProcessRow() with
+                {
+                    ProcessId = int.MaxValue, CreationTicks = long.MaxValue, ReceivedBytes = long.MaxValue,
+                    SentBytes = long.MaxValue
+                }
+            ]
         };
         Assert.DoesNotThrow(() => NetworkServiceClient.ValidateSnapshot(snapshot));
     }
 
-    [TestCase(false)] [TestCase(true)]
-    public void EmptyFlowCollectionsDoNotRequireFlowSupport(bool supported) =>
-        Assert.DoesNotThrow(() => NetworkServiceClient.ValidateSnapshot(Valid() with { FlowTrafficSupported = supported, Flows = [] }));
+    [TestCase(false)]
+    [TestCase(true)]
+    public void EmptyFlowCollectionsDoNotRequireFlowSupport(bool supported)
+    {
+        Assert.DoesNotThrow(() =>
+            NetworkServiceClient.ValidateSnapshot(Valid() with { FlowTrafficSupported = supported, Flows = [] }));
+    }
 
     [Test]
     public void ValidationPreservesCollectionReferencesOrderAndAllPayloadValues()
@@ -305,7 +381,8 @@ public sealed class SnapshotValidationCharacterizationTests
         Reject(Valid() with
         {
             Processes = [ProcessRow() with { ProcessId = 0 }],
-            Flows = new PoisonList<ProcessNetworkFlowReading>(false, new InvalidOperationException("Flow enumeration must not run."))
+            Flows = new PoisonList<ProcessNetworkFlowReading>(false,
+                new InvalidOperationException("Flow enumeration must not run."))
         });
     }
 
@@ -318,14 +395,23 @@ public sealed class SnapshotValidationCharacterizationTests
             Processes = new PoisonList<ProcessNetworkReading>(false, failure),
             Flows = new PoisonList<ProcessNetworkFlowReading>(false, new IOException("Flow enumeration must not run."))
         };
-        Assert.That(Assert.Throws<InvalidOperationException>(() => NetworkServiceClient.ValidateSnapshot(snapshot)), Is.SameAs(failure));
+        Assert.That(Assert.Throws<InvalidOperationException>(() => NetworkServiceClient.ValidateSnapshot(snapshot)),
+            Is.SameAs(failure));
     }
 
     private sealed class PoisonList<T>(bool failCount, Exception failure) : IReadOnlyList<T>
     {
         public int Count => failCount ? throw failure : 1;
         public T this[int index] => throw failure;
-        public IEnumerator<T> GetEnumerator() => throw failure;
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public IEnumerator<T> GetEnumerator()
+        {
+            throw failure;
+        }
+
+        IEnumerator IEnumerable.GetEnumerator()
+        {
+            return GetEnumerator();
+        }
     }
 }

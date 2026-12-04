@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -9,8 +10,10 @@ namespace WinMon.Cli;
 public sealed class CliSettingsStore(string? path = null)
 {
     private const long MaximumFileBytes = 1024 * 1024;
+
     public string Path { get; } = System.IO.Path.GetFullPath(path ?? System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinMon", "cli-settings.json"));
+
     public static JsonSerializerOptions JsonOptions { get; } = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true, WriteIndented = true,
@@ -19,7 +22,10 @@ public sealed class CliSettingsStore(string? path = null)
 
     public CliPreferences Load(Action? warn = null)
     {
-        try { return Read(); }
+        try
+        {
+            return Read();
+        }
         catch (Exception exception) when (IsSettingsError(exception))
         {
             Trace.TraceWarning("CLI settings load failed: {0}", exception);
@@ -34,37 +40,56 @@ public sealed class CliSettingsStore(string? path = null)
         {
             using var stream = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
             if (stream.Length > MaximumFileBytes) throw new InvalidDataException("CLI settings are too large.");
-            var value = JsonSerializer.Deserialize<CliPreferences>(stream, JsonOptions) ?? throw new JsonException("Missing settings.");
+            var value = JsonSerializer.Deserialize<CliPreferences>(stream, JsonOptions) ??
+                        throw new JsonException("Missing settings.");
             value.Normalize();
             return value;
         }
-        catch (FileNotFoundException) { return new(); }
-        catch (DirectoryNotFoundException) { return new(); }
+        catch (FileNotFoundException)
+        {
+            return new();
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return new();
+        }
     }
 
     public void Update(Action<CliPreferences> update, bool reset = false)
     {
-        if (!TryUpdate(update, waitForLock: true, reset)) throw new IOException("CLI settings are busy.");
+        if (!TryUpdate(update, true, reset)) throw new IOException("CLI settings are busy.");
     }
 
     internal bool TryUpdate(Action<CliPreferences> update, bool waitForLock, bool reset = false)
     {
-        var mutexName = "Local\\WinMon.Cli.Settings." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.ToUpperInvariant())));
+        var mutexName = "Local\\WinMon.Cli.Settings." +
+                        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.ToUpperInvariant())));
         using var mutex = new Mutex(false, mutexName);
         var acquired = false;
         string? temporary = null;
         try
         {
-            try { acquired = mutex.WaitOne(waitForLock ? TimeSpan.FromSeconds(2) : TimeSpan.Zero); }
-            catch (AbandonedMutexException) { acquired = true; }
+            try
+            {
+                acquired = mutex.WaitOne(waitForLock ? TimeSpan.FromSeconds(2) : TimeSpan.Zero);
+            }
+            catch (AbandonedMutexException)
+            {
+                acquired = true;
+            }
+
             if (!acquired) return false;
             CliPreferences preferences;
-            try { preferences = reset ? new() : Read(); }
+            try
+            {
+                preferences = reset ? new() : Read();
+            }
             catch (JsonException)
             {
                 File.Copy(Path, Path + ".invalid-" + Guid.NewGuid().ToString("N"));
                 preferences = new();
             }
+
             update(preferences);
             preferences.Normalize();
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
@@ -75,21 +100,31 @@ public sealed class CliSettingsStore(string? path = null)
                 if (stream.Length > MaximumFileBytes) throw new InvalidDataException("CLI settings are too large.");
                 stream.Flush(true);
             }
+
             MoveIntoPlace(temporary, Path);
             return true;
         }
         finally
         {
             if (temporary is not null)
-                try { File.Delete(temporary); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                try
+                {
+                    File.Delete(temporary);
+                }
+                catch (IOException)
+                {
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+
             if (acquired) mutex.ReleaseMutex();
         }
     }
 
     private static void MoveIntoPlace(string source, string destination)
     {
-        for (var attempt = 0; ; attempt++)
-        {
+        for (var attempt = 0;; attempt++)
             try
             {
                 File.Move(source, destination, true);
@@ -100,11 +135,13 @@ public sealed class CliSettingsStore(string? path = null)
             {
                 Thread.Sleep(25 << attempt);
             }
-        }
     }
 
-    internal static bool IsSettingsError(Exception exception) => exception is IOException or InvalidDataException or UnauthorizedAccessException
-        or JsonException or System.Security.SecurityException or WaitHandleCannotBeOpenedException;
+    internal static bool IsSettingsError(Exception exception)
+    {
+        return exception is IOException or InvalidDataException or UnauthorizedAccessException
+            or JsonException or SecurityException or WaitHandleCannotBeOpenedException;
+    }
 }
 
 public sealed class CliSettingsSession(CliSettingsStore store, InteractiveState state, Action warn)
@@ -133,15 +170,16 @@ public sealed class CliSettingsSession(CliSettingsStore store, InteractiveState 
     {
         if (_before is not { } before || _after is not { } after ||
             (!force && (Clock.GetElapsedTime(_changedAt) < SaveDelay ||
-                (Failed && Clock.GetElapsedTime(_failedAt) < _retryDelay)))) return;
+                        (Failed && Clock.GetElapsedTime(_failedAt) < _retryDelay)))) return;
         try
         {
-            if (!store.TryUpdate(current => CliPreferences.Merge(before, after, current), waitForLock: force))
+            if (!store.TryUpdate(current => CliPreferences.Merge(before, after, current), force))
             {
                 if (force) throw new IOException("CLI settings are busy.");
                 _changedAt = Clock.GetTimestamp();
                 return;
             }
+
             _before = _after = null;
             Failed = state.SettingsSaveFailed = false;
         }
@@ -149,8 +187,9 @@ public sealed class CliSettingsSession(CliSettingsStore store, InteractiveState 
         {
             Trace.TraceWarning("CLI settings save failed: {0}", exception);
             _failedAt = Clock.GetTimestamp();
-            _retryDelay = !Failed ? InitialRetryDelay :
-                TimeSpan.FromTicks(Math.Min((_retryDelay * 2).Ticks, MaximumRetryDelay.Ticks));
+            _retryDelay = !Failed
+                ? InitialRetryDelay
+                : TimeSpan.FromTicks(Math.Min((_retryDelay * 2).Ticks, MaximumRetryDelay.Ticks));
             if (!Failed)
             {
                 Failed = state.SettingsSaveFailed = true;

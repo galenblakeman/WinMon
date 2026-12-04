@@ -20,7 +20,7 @@ internal static class SetupService
 #if SENSOR_SETUP
         , Func<Task>? reportPawnIoPending = null
 #endif
-        )
+    )
     {
         if (operation is not ("install" or "remove")) throw new InvalidDataException("Unsupported setup operation.");
         host ??= new SetupHost();
@@ -76,6 +76,7 @@ internal static class SetupService
             InstalledFiles.Validate(directory, true, out var complete);
             return complete;
         }
+
         if (serviceExists) throw new UnauthorizedAccessException("Missing owned service installation.");
         return true;
     }
@@ -169,10 +170,10 @@ internal static class SetupService
         {
             if (serviceChanged) host.StopOwnedIfRunning(CancellationToken.None);
             RollbackInstallFiles(host.InstallDirectory, backedUp ? backup : null, stage, swapped, () =>
-                {
-                    if (stopped || serviceChanged) host.RestoreService(state, CancellationToken.None);
-                    if (registrationChanged) host.RestoreRegistration(registration);
-                });
+            {
+                if (stopped || serviceChanged) host.RestoreService(state, CancellationToken.None);
+                if (registrationChanged) host.RestoreRegistration(registration);
+            });
         }
 
         void BackUpCurrentInstallation()
@@ -228,7 +229,8 @@ internal static class SetupService
         package.ArchiveStream.Position = 0;
         SetupFailure.At("archive", () => PackageExtraction.ExtractServiceArchive(package.ArchiveStream, stage));
         CopySetupHelper(package, stage);
-        SetupFailure.At("policy", () => AuthorizationPolicy.Save(Path.Combine(stage, SetupPaths.PolicyFileName), users));
+        SetupFailure.At("policy",
+            () => AuthorizationPolicy.Save(Path.Combine(stage, SetupPaths.PolicyFileName), users));
         SetupFailure.At("protect", () => ProtectTree(stage));
         SetupFailure.At("inventory", () => InstalledFiles.Write(stage));
         SetupFailure.At("inventory", () => InstalledFiles.Validate(stage));
@@ -293,6 +295,7 @@ internal static class SetupService
             host.RestoreRegistration(null);
             return;
         }
+
         InstalledFiles.Validate(root, true, out _);
         RetireInstallation(root, StagingPath("removed", host.InstallDirectory),
             DeleteInstallation, () => host.RestoreRegistration(null));
@@ -311,7 +314,10 @@ internal static class SetupService
         return SiblingPath(installDirectory ?? SetupPaths.InstallDirectory, $"{kind}-{Guid.NewGuid():N}");
     }
 
-    internal static string PendingSwapPath(string installDirectory) => SiblingPath(installDirectory, "pending-swap");
+    internal static string PendingSwapPath(string installDirectory)
+    {
+        return SiblingPath(installDirectory, "pending-swap");
+    }
 
     private static string SiblingPath(string installDirectory, string suffix)
     {
@@ -413,7 +419,10 @@ internal static class SetupService
                 child.SetAccessControl(ProtectedInstallation.Security());
                 pending.Push(child);
             }
-            else ProtectFile((FileInfo)item);
+            else
+            {
+                ProtectFile((FileInfo)item);
+            }
         }
     }
 
@@ -446,7 +455,8 @@ internal static class SetupService
             DeleteEntry(item);
     }
 
-    internal static void RetireInstallation(string root, string retired, Action<string> cleanup, Action? afterMove = null)
+    internal static void RetireInstallation(string root, string retired, Action<string> cleanup,
+        Action? afterMove = null)
     {
         // Vacate the canonical path before cleanup can leave a partial inventory behind.
         Directory.Move(root, retired);
@@ -506,10 +516,13 @@ internal static class SetupService
         else ((FileInfo)item).Delete();
     }
 
-    private static bool CanDeferDeletion(string root, FileSystemInfo item) =>
-        string.Equals(Environment.ProcessPath, SetupPaths.InstalledSetupExecutable, StringComparison.OrdinalIgnoreCase) &&
-        (item is DirectoryInfo || string.Equals(item.FullName,
-            Path.Combine(root, SetupPaths.SetupExecutableName), StringComparison.OrdinalIgnoreCase));
+    private static bool CanDeferDeletion(string root, FileSystemInfo item)
+    {
+        return string.Equals(Environment.ProcessPath, SetupPaths.InstalledSetupExecutable,
+                   StringComparison.OrdinalIgnoreCase) &&
+               (item is DirectoryInfo || string.Equals(item.FullName,
+                   Path.Combine(root, SetupPaths.SetupExecutableName), StringComparison.OrdinalIgnoreCase));
+    }
 
     private static void DeferDeletion(FileSystemInfo item)
     {
@@ -552,6 +565,7 @@ internal static class RevocationTransaction
                     stopForRollback();
                     restore();
                 }
+
                 rolledBack = true;
             }
             catch (Exception rollbackFailure)

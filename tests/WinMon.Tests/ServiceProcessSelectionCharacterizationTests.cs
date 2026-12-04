@@ -7,7 +7,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ServiceProcessSelectionCharacterizationTests
 {
     private ServicesView _view = null!;
@@ -17,19 +21,28 @@ public sealed class ServiceProcessSelectionCharacterizationTests
     private ListBox Rows => (ListBox)_view.FindName("Rows");
     private ServiceDisplayRow[] Shown => Rows.Items.Cast<ServiceDisplayRow>().ToArray();
     private TextBlock Summary => (TextBlock)_view.FindName("Summary");
-    private Button Button(string name) => (Button)_view.FindName(name);
+
+    private Button Button(string name)
+    {
+        return (Button)_view.FindName(name);
+    }
 
     [SetUp]
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         if (!app.Resources.Contains("CaptionButton"))
-        { app.Resources["CaptionButton"] = new Style(typeof(Button)); _addedCaptionStyle = true; }
+        {
+            app.Resources["CaptionButton"] = new Style(typeof(Button));
+            _addedCaptionStyle = true;
+        }
+
         _view = new ServicesView { TopServiceCount = 0 };
         _view.RestoreFilters(0, 0, true);
         _view.CopyRequested += text => _copies.Add(text);
         _view.PropertiesRequested += (name, details) => _properties.Add((name, details));
-        _view.ActionRequested += (_, _, _) => Assert.Fail("Worker selection must never request a native service action.");
+        _view.ActionRequested +=
+            (_, _, _) => Assert.Fail("Worker selection must never request a native service action.");
     }
 
     [TearDown]
@@ -71,7 +84,7 @@ public sealed class ServiceProcessSelectionCharacterizationTests
         var first = Frame(1, Worker("worker-old"));
         SelectWorker(first);
         HideWorker("collapsed", first.Groups[0].Key);
-        var next = Frame(2, partition == "missing" ? null : Worker("replacement-worker", created: 3000));
+        var next = Frame(2, partition == "missing" ? null : Worker("replacement-worker", 3000));
         _view.Update(next, [first, next], false);
         Assert.That(Rows.SelectedItem, Is.Null);
         Assert.That(Summary.Text, Is.EqualTo(Strings.SelectService));
@@ -95,7 +108,11 @@ public sealed class ServiceProcessSelectionCharacterizationTests
         var otherHost = ServiceRankingTests.P(300, 3000, 20, 200, 3000);
         next = next with
         {
-            Groups = [.. next.Groups, new("host:300:3000", [new("other", "Other Agent", 4, 300, 1)], otherHost, [otherHost, current])]
+            Groups =
+            [
+                .. next.Groups,
+                new("host:300:3000", [new("other", "Other Agent", 4, 300, 1)], otherHost, [otherHost, current])
+            ]
         };
         _view.Update(next, [first, next], false);
         AssertCurrentDetails(current.Name, "Other Agent");
@@ -150,7 +167,8 @@ public sealed class ServiceProcessSelectionCharacterizationTests
         }
         else
         {
-            AssertCurrentDetails(Strings.Format(Strings.SharedServiceHost, current.Name, 100), "Agent", 100, "host-old");
+            AssertCurrentDetails(Strings.Format(Strings.SharedServiceHost, current.Name, 100), "Agent", 100,
+                "host-old");
             Assert.That(_copies.Single(), Does.Contain("Peer (peer)"));
         }
     }
@@ -195,7 +213,8 @@ public sealed class ServiceProcessSelectionCharacterizationTests
         Assert.That(Button("CopyDetails").IsEnabled, Is.True);
         Click("CopyDetails");
         Click("Properties");
-        Assert.That(_copies.Single(), Does.StartWith(name + Environment.NewLine).And.Contain(service).And.Contain($"PID {processId}"));
+        Assert.That(_copies.Single(),
+            Does.StartWith(name + Environment.NewLine).And.Contain(service).And.Contain($"PID {processId}"));
         Assert.That(_copies.Single(), Does.Not.Contain(oldName));
         Assert.That(_properties.Single().Name, Is.EqualTo(name));
         Assert.That(_properties.Single().Details, Is.EqualTo(_copies.Single()));
@@ -211,12 +230,21 @@ public sealed class ServiceProcessSelectionCharacterizationTests
         }
     }
 
-    private void Click(string name) => Button(name).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
-    private static ProcessUsage Worker(string name, long created = 2000, double cpu = 5) =>
-        ServiceRankingTests.P(200, created, cpu, 300, 2000) with { Name = name };
+    private void Click(string name)
+    {
+        Button(name).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+    }
+
+    private static ProcessUsage Worker(string name, long created = 2000, double cpu = 5)
+    {
+        return ServiceRankingTests.P(200, created, cpu, 300, 2000) with { Name = name };
+    }
+
     private static ServiceFrame Frame(int second, ProcessUsage? worker)
     {
         var host = ServiceRankingTests.P(100, 1000, 10, 100, 1000);
-        return worker is null ? ServiceRankingTests.Frame(second, host) : ServiceRankingTests.Frame(second, host, worker);
+        return worker is null
+            ? ServiceRankingTests.Frame(second, host)
+            : ServiceRankingTests.Frame(second, host, worker);
     }
 }

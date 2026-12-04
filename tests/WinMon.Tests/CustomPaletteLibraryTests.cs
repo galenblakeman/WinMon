@@ -1,16 +1,23 @@
+using System.Drawing;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Reflection;
 using NUnit.Framework;
 using WinMon.Preferences;
 using WinMon.Resources;
+using Color = System.Drawing.Color;
 using Forms = System.Windows.Forms;
+using Size = System.Windows.Size;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class CustomPaletteLibraryTests
 {
     private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -41,7 +48,8 @@ public sealed class CustomPaletteLibraryTests
     {
         _ = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var editor = new CustomPaletteEditor();
-        var window = new Window { Content = editor, Width = 550, Height = 500, ShowInTaskbar = false, ShowActivated = false };
+        var window = new Window
+            { Content = editor, Width = 550, Height = 500, ShowInTaskbar = false, ShowActivated = false };
         try
         {
             window.Show();
@@ -54,8 +62,8 @@ public sealed class CustomPaletteLibraryTests
             editor.ShowColorPicker = (dialog, _) =>
             {
                 calls++;
-                Assert.That(dialog.Color.ToArgb(), Is.EqualTo(System.Drawing.ColorTranslator.FromHtml(label).ToArgb()));
-                dialog.Color = System.Drawing.Color.FromArgb(13, 27, 42);
+                Assert.That(dialog.Color.ToArgb(), Is.EqualTo(ColorTranslator.FromHtml(label).ToArgb()));
+                dialog.Color = Color.FromArgb(13, 27, 42);
                 return accept ? Forms.DialogResult.OK : Forms.DialogResult.Cancel;
             };
             var click = typeof(CustomPaletteEditor).GetMethod("Swatch_Click", PrivateInstance)!
@@ -64,7 +72,10 @@ public sealed class CustomPaletteLibraryTests
             Assert.That(calls, Is.EqualTo(1));
             Assert.That(editor.Palette, Is.EqualTo(accept ? original with { Cpu = "#0D1B2A" } : original));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [TestCase(true)]
@@ -72,19 +83,30 @@ public sealed class CustomPaletteLibraryTests
     public void DeletingAnActivePaletteChangesTheDraftOnlyAfterConfirmation(bool accept)
     {
         var saved = new NamedChartPalette(Guid.NewGuid(), "Fixture deletion", ChartPalettes.Copy("Classic", false));
-        var window = new SettingsWindow(new MonitorPreferences { ChartPalette = saved.Selection, CustomPalettes = [saved] }, () => []);
+        var window =
+            new SettingsWindow(new MonitorPreferences { ChartPalette = saved.Selection, CustomPalettes = [saved] },
+                () => []);
         try
         {
             var confirmations = new List<(string Message, string Title)>();
-            window.ConfirmPaletteChange = (message, title) => { confirmations.Add((message, title)); return accept; };
+            window.ConfirmPaletteChange = (message, title) =>
+            {
+                confirmations.Add((message, title));
+                return accept;
+            };
             var delete = typeof(SettingsWindow).GetMethod("DeletePalette", PrivateInstance)!
                 .CreateDelegate<Action<NamedChartPalette>>(window);
             delete(saved);
-            Assert.That(confirmations, Is.EqualTo(new[] { (Strings.Format(Strings.PaletteDeleteActive, saved.Name), Strings.PaletteDeleteTitle) }));
+            Assert.That(confirmations,
+                Is.EqualTo(new[]
+                    { (Strings.Format(Strings.PaletteDeleteActive, saved.Name), Strings.PaletteDeleteTitle) }));
             Assert.That(window.PaletteLibrary.Entries.Select(row => row.Entry),
                 Is.EqualTo(accept ? Array.Empty<NamedChartPalette>() : new[] { saved }));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [TestCase(false, false)]
@@ -99,16 +121,29 @@ public sealed class CustomPaletteLibraryTests
         try
         {
             ChartPaletteFile.Write(path, [palette]);
-            window.ShowPaletteImportPicker = dialog => { dialog.FileName = path; return selectFile; };
+            window.ShowPaletteImportPicker = dialog =>
+            {
+                dialog.FileName = path;
+                return selectFile;
+            };
             var confirmations = new List<string>();
-            window.ConfirmPaletteChange = (message, _) => { confirmations.Add(message); return confirm; };
+            window.ConfirmPaletteChange = (message, _) =>
+            {
+                confirmations.Add(message);
+                return confirm;
+            };
             typeof(SettingsWindow).GetMethod("ImportPalettes", PrivateInstance)!.CreateDelegate<Action>(window)();
             Assert.That(confirmations.Count, Is.EqualTo(selectFile ? 1 : 0));
             if (selectFile) Assert.That(confirmations[0], Does.Contain(palette.Name));
             Assert.That(window.PaletteLibrary.Entries.Select(row => row.Entry.Name),
                 Is.EqualTo(selectFile && confirm ? new[] { palette.Name } : Array.Empty<string>()));
         }
-        finally { window.Close(); File.Delete(path); folder.Delete(); }
+        finally
+        {
+            window.Close();
+            File.Delete(path);
+            folder.Delete();
+        }
     }
 
     [Test]

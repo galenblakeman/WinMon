@@ -14,25 +14,26 @@ public sealed class DiskTraceLedgerTests
     public void MatchesIssuedIoAndSeparatesUnknownBoundaryAndOtherVolumeRequests()
     {
         var ledger = new DiskTraceLedger(2, 1000, 4000);
-        ledger.ProcessStarted(12, 1, @"C:\apps\builder.exe", At(1), rundown: true);
-        ledger.Issued(101, 12, 30, At(10), write: false);
-        ledger.Completed(101, 30, 2, 1100, 80, At(14), 4, write: false);
-        ledger.Issued(102, 12, 30, At(20), write: true);
-        ledger.Completed(102, 30, 2, 4800, 200, At(24), 4, write: true);
-        ledger.Completed(104, 30, 2, 4900, 200, At(26), 4, write: true);
-        ledger.Completed(105, 30, 2, 5000, 7, At(26), 4, write: true);
-        ledger.Completed(106, 30, 3, 1100, 80, At(26), 4, write: false);
-        ledger.Completed(107, 30, 2, 1100, 64, At(30), 4, write: false);
-        ledger.Issued(108, 12, 30, At(20), write: false);
-        ledger.Completed(108, 31, 2, 1100, 16, At(30), 10, write: false);
+        ledger.ProcessStarted(12, 1, @"C:\apps\builder.exe", At(1), true);
+        ledger.Issued(101, 12, 30, At(10), false);
+        ledger.Completed(101, 30, 2, 1100, 80, At(14), 4, false);
+        ledger.Issued(102, 12, 30, At(20), true);
+        ledger.Completed(102, 30, 2, 4800, 200, At(24), 4, true);
+        ledger.Completed(104, 30, 2, 4900, 200, At(26), 4, true);
+        ledger.Completed(105, 30, 2, 5000, 7, At(26), 4, true);
+        ledger.Completed(106, 30, 3, 1100, 80, At(26), 4, false);
+        ledger.Completed(107, 30, 2, 1100, 64, At(30), 4, false);
+        ledger.Issued(108, 12, 30, At(20), false);
+        ledger.Completed(108, 31, 2, 1100, 16, At(30), 10, false);
 
-        var result = ledger.Finish("C:", Start, Start.AddSeconds(8), 0, shortened: false);
+        var result = ledger.Finish("C:", Start, Start.AddSeconds(8), 0, false);
         Assert.Multiple(() =>
         {
             Assert.That(result.ObservedOperations, Is.EqualTo(4));
             Assert.That(result.ObservedBytes, Is.EqualTo(360));
             Assert.That(result.BoundaryOperations, Is.EqualTo(1));
-            Assert.That(result.Processes, Is.EqualTo(new[] { new IncidentDiskProcess(12, 1, "builder.exe", 2, 80, 200) }));
+            Assert.That(result.Processes,
+                Is.EqualTo(new[] { new IncidentDiskProcess(12, 1, "builder.exe", 2, 80, 200) }));
         });
     }
 
@@ -40,15 +41,15 @@ public sealed class DiskTraceLedgerTests
     public void PidReuseDoesNotRenameAnIssuedRequestAndLostEventsWithholdAttribution()
     {
         var ledger = new DiskTraceLedger(1, 0, 1000);
-        ledger.ProcessStarted(7, 30, "first.exe", At(1), rundown: true);
-        ledger.Issued(15, 7, 13, At(10), write: false);
-        ledger.ProcessStarted(7, 31, "second.exe", At(15), rundown: false);
+        ledger.ProcessStarted(7, 30, "first.exe", At(1), true);
+        ledger.Issued(15, 7, 13, At(10), false);
+        ledger.ProcessStarted(7, 31, "second.exe", At(15), false);
         ledger.ProcessStopped(7, 30, At(16));
-        ledger.Issued(16, 7, 14, At(20), write: false);
-        ledger.Completed(15, 13, 1, 0, 10, At(30), 20, write: false);
-        ledger.Completed(16, 14, 1, 0, 20, At(31), 11, write: false);
-        var clean = ledger.Finish("C:", Start, Start.AddSeconds(8), 0, shortened: false);
-        var lost = ledger.Finish("C:", Start, Start.AddSeconds(8), 3, shortened: false);
+        ledger.Issued(16, 7, 14, At(20), false);
+        ledger.Completed(15, 13, 1, 0, 10, At(30), 20, false);
+        ledger.Completed(16, 14, 1, 0, 20, At(31), 11, false);
+        var clean = ledger.Finish("C:", Start, Start.AddSeconds(8), 0, false);
+        var lost = ledger.Finish("C:", Start, Start.AddSeconds(8), 3, false);
         Assert.Multiple(() =>
         {
             Assert.That(clean.Processes.Select(row => (row.Lifetime, row.Name)),
@@ -65,8 +66,8 @@ public sealed class DiskTraceLedgerTests
     {
         var ledger = new DiskTraceLedger(1, 0, 1000);
         for (var index = 0; index < IncidentDiskTrace.MaximumEvents; index++) ledger.CountEvent();
-        ledger.Completed(1, 2, 1, 0, 10, At(30), 3, write: false);
-        var report = ledger.Finish("C:", Start, Start.AddSeconds(1), 0, shortened: true);
+        ledger.Completed(1, 2, 1, 0, 10, At(30), 3, false);
+        var report = ledger.Finish("C:", Start, Start.AddSeconds(1), 0, true);
         Assert.Multiple(() =>
         {
             Assert.That(ledger.Limit.Task.IsCompletedSuccessfully, Is.True);
@@ -75,5 +76,8 @@ public sealed class DiskTraceLedgerTests
         });
     }
 
-    private static long At(int milliseconds) => Stopwatch.Frequency * milliseconds / 1000;
+    private static long At(int milliseconds)
+    {
+        return Stopwatch.Frequency * milliseconds / 1000;
+    }
 }

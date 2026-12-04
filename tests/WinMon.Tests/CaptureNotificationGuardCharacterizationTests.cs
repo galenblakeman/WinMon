@@ -7,7 +7,10 @@ using Forms = System.Windows.Forms;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
 public sealed class CaptureNotificationGuardCharacterizationTests
 {
     private readonly List<object> _addedResources = [];
@@ -21,13 +24,29 @@ public sealed class CaptureNotificationGuardCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = new Style(); _addedResources.Add(key); }
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = new Style();
+                _addedResources.Add(key);
+            }
+
         if (!app.Resources.Contains("TitleBarButtonText"))
-        { app.Resources["TitleBarButtonText"] = new DataTemplate(); _addedResources.Add("TitleBarButtonText"); }
+        {
+            app.Resources["TitleBarButtonText"] = new DataTemplate();
+            _addedResources.Add("TitleBarButtonText");
+        }
+
         if (!app.Resources.Contains(typeof(Button)))
-        { app.Resources[typeof(Button)] = new Style(typeof(Button)); _addedResources.Add(typeof(Button)); }
+        {
+            app.Resources[typeof(Button)] = new Style(typeof(Button));
+            _addedResources.Add(typeof(Button));
+        }
+
         _window = new MainWindow(true);
         _window.Loaded -= _window.OnLoaded;
         _tray = new Forms.NotifyIcon { Visible = false };
@@ -43,7 +62,8 @@ public sealed class CaptureNotificationGuardCharacterizationTests
     public void TearDown()
     {
         _window.Tray = null;
-        foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+        foreach (var view in new FrameworkElement[]
+                     { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
             view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
         _window.CloseForFixture();
         _tray.Dispose();
@@ -51,7 +71,8 @@ public sealed class CaptureNotificationGuardCharacterizationTests
         _addedResources.Clear();
         if (_root is not null)
         {
-            Assert.That(Path.GetFullPath(_root), Does.StartWith(Path.GetFullPath(Path.Combine(Path.GetTempPath(), "WinMon.CaptureNotification."))));
+            Assert.That(Path.GetFullPath(_root),
+                Does.StartWith(Path.GetFullPath(Path.Combine(Path.GetTempPath(), "WinMon.CaptureNotification."))));
             Directory.Delete(_root, true);
         }
     }
@@ -167,7 +188,18 @@ public sealed class CaptureNotificationGuardCharacterizationTests
             new Guid(second, 0, 0, new byte[8]), "fixture rule " + second);
     }
 
-    private static MethodInfo Method(string name) => typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
-    private T Get<T>(string name) => (T)typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_window)!;
-    private void Set<T>(string name, T value) => typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_window, value);
+    private static MethodInfo Method(string name)
+    {
+        return typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
+    }
+
+    private T Get<T>(string name)
+    {
+        return (T)typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_window)!;
+    }
+
+    private void Set<T>(string name, T value)
+    {
+        typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_window, value);
+    }
 }

@@ -1,12 +1,14 @@
-using MonCore.Windows.Diagnostics;
 using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using MonCore.Windows.Diagnostics;
 using NUnit.Framework;
 
 namespace WinMon.NetworkSetup.Tests;
 
-[TestFixture, Category("Integration"), Category("Elevated")]
+[TestFixture]
+[Category("Integration")]
+[Category("Elevated")]
 [Explicit("Requires elevation for read-only service inspection and protected temporary log folders.")]
 public sealed class NativeReadOnlyTests
 {
@@ -20,12 +22,17 @@ public sealed class NativeReadOnlyTests
             Assert.That(state.SecurityDescriptor, Is.Not.Null.And.Not.Empty);
             Assert.DoesNotThrow(() => NativeService.ValidateSecurity(state.SecurityDescriptor!));
         }
-        else Assert.That(state.SecurityDescriptor, Is.Null);
+        else
+        {
+            Assert.That(state.SecurityDescriptor, Is.Null);
+        }
+
         var registration = SetupRegistration.Capture();
         if (registration is not null)
         {
             Assert.That(registration["InstallLocation"], Is.EqualTo(SetupPaths.InstallDirectory));
-            Assert.That(registration["UninstallString"], Is.EqualTo($"\"{SetupPaths.InstalledSetupExecutable}\" --uninstall"));
+            Assert.That(registration["UninstallString"],
+                Is.EqualTo($"\"{SetupPaths.InstalledSetupExecutable}\" --uninstall"));
         }
     }
 
@@ -47,14 +54,16 @@ public sealed class NativeReadOnlyTests
             var application = Path.Combine(root, "App");
             ensure(application, userSecurity(user), user);
             Assert.DoesNotThrow(() => LogDirectories.ValidateDirectory(new DirectoryInfo(application), user));
-            Assert.Throws<UnauthorizedAccessException>(() => LogDirectories.ValidateDirectory(new DirectoryInfo(application), null));
+            Assert.Throws<UnauthorizedAccessException>(() =>
+                LogDirectories.ValidateDirectory(new DirectoryInfo(application), null));
             var service = Path.Combine(root, "Service");
             ensure(service, serviceSecurity(user), null);
             Assert.DoesNotThrow(() => LogDirectories.ValidateDirectory(new DirectoryInfo(service), null));
             var privatePath = Path.Combine(root, "Elevated");
             ensure(privatePath, protectedSecurity(false), null);
             var users = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
-            Assert.That(new DirectoryInfo(privatePath).GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier))
+            Assert.That(new DirectoryInfo(privatePath).GetAccessControl()
+                .GetAccessRules(true, true, typeof(SecurityIdentifier))
                 .Cast<FileSystemAccessRule>().Any(rule => rule.IdentityReference == users), Is.False);
         }
         finally
@@ -74,6 +83,9 @@ public sealed class NativeReadOnlyTests
         else Assert.Throws<UnauthorizedAccessException>(LogDirectories.ValidateAppPath);
     }
 
-    private static T Method<T>(string name) where T : Delegate => typeof(LogDirectories)
-        .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<T>();
+    private static T Method<T>(string name) where T : Delegate
+    {
+        return typeof(LogDirectories)
+            .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<T>();
+    }
 }

@@ -19,6 +19,7 @@ public sealed class CollectorRegressionTests
             Assert.That(f.Register(), Is.False);
             f.Clock.At(3);
         }
+
         f.Native.OwnerRead = pid => new(pid, Birth(2), Owner);
         f.Queue.Lifecycle(true, 42, Tick(2));
         f.Queue.Network(42, Tick(2) + 1, 17, false);
@@ -162,7 +163,10 @@ public sealed class CollectorRegressionTests
         await using var f = new CollectorRuntimeFixture();
         for (var index = 0; index < 8193; index++) f.Queue.Lifecycle(false, 99, Tick(8));
         var reads = 0;
-        f.Clock.OnTimestamp = () => { if (++reads == 2) f.Queue.Cancel(); };
+        f.Clock.OnTimestamp = () =>
+        {
+            if (++reads == 2) f.Queue.Cancel();
+        };
 
         await f.Queue.Consume().WaitAsync(TimeSpan.FromSeconds(5));
 

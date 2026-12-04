@@ -11,12 +11,18 @@ internal static class ActivityCommands
     internal static Command Create(string name, Func<IFrameSource>? createSource, TextWriter output, TextWriter error,
         TimeProvider samplingClock)
     {
-        var format = new Option<string>("--format") { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
+        var format = new Option<string>("--format")
+            { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
         format.AcceptOnlyFromAmong("table", "json");
         var filter = new Option<string>("--filter") { Description = Strings.CliFilter, DefaultValueFactory = _ => "" };
         var top = new Option<int>("--top") { Description = Strings.CliTop, DefaultValueFactory = _ => 20 };
-        var duration = new Option<int>("--duration") { Description = Strings.CliCollectionSeconds, DefaultValueFactory = _ => 1 };
-        var sort = new Option<string>("--sort") { Description = Strings.CliSort, DefaultValueFactory = _ => name == "usage" ? "cpu-time" : name == "connections" ? "pid" : "cpu" };
+        var duration = new Option<int>("--duration")
+            { Description = Strings.CliCollectionSeconds, DefaultValueFactory = _ => 1 };
+        var sort = new Option<string>("--sort")
+        {
+            Description = Strings.CliSort,
+            DefaultValueFactory = _ => name == "usage" ? "cpu-time" : name == "connections" ? "pid" : "cpu"
+        };
         var sorts = name switch
         {
             "usage" => new[] { "cpu-time", "io", "gpu-time", "processes", "last-active" },
@@ -25,7 +31,11 @@ internal static class ActivityCommands
         };
         sort.AcceptOnlyFromAmong(sorts);
         var noColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
-        var command = new Command(name, name switch { "services" => Strings.Services, "usage" => Strings.UsageTab, _ => Strings.ConnectionsTab })
+        var command = new Command(name,
+                name switch
+                {
+                    "services" => Strings.Services, "usage" => Strings.UsageTab, _ => Strings.ConnectionsTab
+                })
             { format, filter, top, duration, sort, noColor };
         top.Validators.Add(result =>
         {
@@ -46,6 +56,7 @@ internal static class ActivityCommands
                 await Task.Delay(TimeSpan.FromSeconds(1), samplingClock, token);
                 samples.Add(source.Capture(new SamplingOptions()));
             }
+
             token.ThrowIfCancellationRequested();
             var report = ActivityReport.Create(samples, Array.IndexOf(sorts, result.GetValue(sort)),
                 result.GetValue(filter)!, result.GetValue(top));
@@ -63,12 +74,15 @@ internal static class ActivityCommands
         var console = AnsiConsole.Create(new AnsiConsoleSettings
         {
             Out = new AnsiConsoleOutput(output), Ansi = redirected ? AnsiSupport.No : AnsiSupport.Detect,
-            ColorSystem = noColor || Environment.GetEnvironmentVariable("NO_COLOR") is not null ? ColorSystemSupport.NoColors : ColorSystemSupport.Detect,
+            ColorSystem = noColor || Environment.GetEnvironmentVariable("NO_COLOR") is not null
+                ? ColorSystemSupport.NoColors
+                : ColorSystemSupport.Detect,
             Interactive = InteractionSupport.No
         });
         var table = new Table();
         foreach (var column in report.Columns) table.AddColumn(Markup.Escape(SnapshotReport.SafeText(column)));
-        foreach (var row in report.Rows) table.AddRow(row.Cells.Select(cell => Markup.Escape(SnapshotReport.SafeText(cell))).ToArray());
+        foreach (var row in report.Rows)
+            table.AddRow(row.Cells.Select(cell => Markup.Escape(SnapshotReport.SafeText(cell))).ToArray());
         console.Write(table);
         console.WriteLine(SnapshotReport.SafeText(report.Note));
     }

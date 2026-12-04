@@ -9,7 +9,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ConnectionsRefreshCharacterizationTests
 {
     private static readonly DateTimeOffset Start = new(2025, 2, 11, 12, 0, 0, TimeSpan.Zero);
@@ -21,13 +25,28 @@ public sealed class ConnectionsRefreshCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = new Style(); _addedResources.Add(key); }
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = new Style();
+                _addedResources.Add(key);
+            }
+
         if (!app.Resources.Contains("TitleBarButtonText"))
-        { app.Resources["TitleBarButtonText"] = new DataTemplate(); _addedResources.Add("TitleBarButtonText"); }
+        {
+            app.Resources["TitleBarButtonText"] = new DataTemplate();
+            _addedResources.Add("TitleBarButtonText");
+        }
+
         if (!app.Resources.Contains(typeof(Button)))
-        { app.Resources[typeof(Button)] = new Style(typeof(Button)); _addedResources.Add(typeof(Button)); }
+        {
+            app.Resources[typeof(Button)] = new Style(typeof(Button));
+            _addedResources.Add(typeof(Button));
+        }
     }
 
     [TearDown]
@@ -35,11 +54,13 @@ public sealed class ConnectionsRefreshCharacterizationTests
     {
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
             _window = null;
         }
+
         foreach (var key in _addedResources) Application.Current.Resources.Remove(key);
         _addedResources.Clear();
     }
@@ -53,33 +74,48 @@ public sealed class ConnectionsRefreshCharacterizationTests
         return _window;
     }
 
-    private static MonitorSample Sample(int second, ProcessUsage? owner = null) =>
-        new(Start.AddSeconds(second), 50, [owner ?? Owner], 0) { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
+    private static MonitorSample Sample(int second, ProcessUsage? owner = null)
+    {
+        return new MonitorSample(Start.AddSeconds(second), 50, [owner ?? Owner], 0)
+            { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
+    }
 
-    private static NetworkConnection Endpoint(TransportProtocol protocol, ProcessUsage? owner = null) =>
-        new((owner ?? Owner).ProcessId, (owner ?? Owner).CreationTicks, protocol, new IPEndPoint(IPAddress.Loopback, 1234));
+    private static NetworkConnection Endpoint(TransportProtocol protocol, ProcessUsage? owner = null)
+    {
+        return new NetworkConnection((owner ?? Owner).ProcessId, (owner ?? Owner).CreationTicks, protocol,
+            new IPEndPoint(IPAddress.Loopback, 1234));
+    }
 
-    private static NetworkConnectionsFrame Frame(int tcp = 2, int udp = 1, string availability = "full", ProcessUsage? owner = null) =>
-        new(Enumerable.Repeat(Endpoint(TransportProtocol.Tcp, owner), tcp)
+    private static NetworkConnectionsFrame Frame(int tcp = 2, int udp = 1, string availability = "full",
+        ProcessUsage? owner = null)
+    {
+        return new NetworkConnectionsFrame(Enumerable.Repeat(Endpoint(TransportProtocol.Tcp, owner), tcp)
                 .Concat(Enumerable.Repeat(Endpoint(TransportProtocol.Udp, owner), udp)).ToArray(),
             new NetworkAddressFamilyStatus(availability != "unavailable"),
             new NetworkAddressFamilyStatus(availability == "full"));
+    }
 
-    private static ProcessNetworkFrame Network(long received, long sent, ProcessNetworkQuality quality = ProcessNetworkQuality.None) =>
-        new(100, 100, quality, [new ProcessNetworkReading(Owner.ProcessId, Owner.CreationTicks, received, sent, 100, 50)]);
+    private static ProcessNetworkFrame Network(long received, long sent,
+        ProcessNetworkQuality quality = ProcessNetworkQuality.None)
+    {
+        return new ProcessNetworkFrame(100, 100, quality,
+            [new ProcessNetworkReading(Owner.ProcessId, Owner.CreationTicks, received, sent, 100, 50)]);
+    }
 
     private static void Counts(MainWindow window, string tcp, string udp)
     {
         Assert.That(window.ConnectionView.ConnectionTcpValue.Text, Is.EqualTo(tcp));
         Assert.That(window.ConnectionView.ConnectionUdpValue.Text, Is.EqualTo(udp));
-        Assert.That(AutomationProperties.GetName(window.ConnectionView.ConnectionCounts), Is.EqualTo(window.ConnectionView.ConnectionCounts.ToolTip));
+        Assert.That(AutomationProperties.GetName(window.ConnectionView.ConnectionCounts),
+            Is.EqualTo(window.ConnectionView.ConnectionCounts.ToolTip));
     }
 
     [TestCase("full", "2", "1")]
     [TestCase("partial", "2", "1")]
     [TestCase("unavailable", null, null)]
     [TestCase("empty", "0", "0")]
-    public void EndpointCountsDistinguishEmptyPartialAndUnavailableCollections(string availability, string? tcp, string? udp)
+    public void EndpointCountsDistinguishEmptyPartialAndUnavailableCollections(string availability, string? tcp,
+        string? udp)
     {
         var window = Window();
         var sample = Sample(0);
@@ -98,7 +134,8 @@ public sealed class ConnectionsRefreshCharacterizationTests
     [TestCase(true, SamplingError.CpuUnavailable)]
     [TestCase(true, SamplingError.ReadingsUnavailable)]
     [TestCase(true, SamplingError.ProcessesUnavailable)]
-    public void LiveDiagnosticFramesAndNativeCapturesKeepTheirDifferentErrorPolicies(bool diagnostic, SamplingError error)
+    public void LiveDiagnosticFramesAndNativeCapturesKeepTheirDifferentErrorPolicies(bool diagnostic,
+        SamplingError error)
     {
         var window = Window(diagnostic);
         var sample = Sample(0);
@@ -147,14 +184,15 @@ public sealed class ConnectionsRefreshCharacterizationTests
         window.RefreshVisiblePresentation();
         Counts(window, Strings.MissingReading, Strings.MissingReading);
         Assert.That(window.ConnectionView.ConnectionCounts.ToolTip, Is.EqualTo(Strings.ConnectionsHistoryUnavailable +
-            $"\nTCP: {Strings.MissingReading}\nUDP: {Strings.MissingReading}"));
+                                                                               $"\nTCP: {Strings.MissingReading}\nUDP: {Strings.MissingReading}"));
         Assert.That(window.ConnectionView.ConnectionVolumeValue.Text, Is.Empty);
         Assert.That(window.ConnectionView.ReceiveHeader.Visibility, Is.EqualTo(Visibility.Collapsed));
     }
 
     [TestCase("unavailable")]
     [TestCase("partial")]
-    public void RetainedHistoricalCollectionsKeepFailureAndPartialWarningsDistinctFromMissingHistory(string availability)
+    public void RetainedHistoricalCollectionsKeepFailureAndPartialWarningsDistinctFromMissingHistory(
+        string availability)
     {
         var window = Window();
         var selected = Sample(0);
@@ -185,12 +223,17 @@ public sealed class ConnectionsRefreshCharacterizationTests
         window.Session.Record(sample, sample, connections: Frame(), network: Network(1500, 600, quality));
         window.SetConnectionsForFixture(Frame());
         window.SetProcessNetworkForFixture(Network(1500, 600, quality));
-        Assert.That(window.ConnectionView.ConnectionVolumeValue.Text, Is.EqualTo($"  ·  {Strings.History}: ↓ {received ?? Strings.MissingReading} | ↑ {sent ?? Strings.MissingReading}"));
+        Assert.That(window.ConnectionView.ConnectionVolumeValue.Text,
+            Is.EqualTo(
+                $"  ·  {Strings.History}: ↓ {received ?? Strings.MissingReading} | ↑ {sent ?? Strings.MissingReading}"));
         var details = (string)window.ConnectionView.ConnectionCounts.ToolTip;
-        Assert.That(details, Does.Contain(Strings.ConnectionsNetworkOwnerTotals + "\n" + Strings.ConnectionsRateTiming));
+        Assert.That(details,
+            Does.Contain(Strings.ConnectionsNetworkOwnerTotals + "\n" + Strings.ConnectionsRateTiming));
         Assert.That(details, Does.Contain(Strings.ConnectionsSinceStart));
         Assert.That(details, Does.Contain(window.ConnectionView.ConnectionVolumeValue.Text.Trim()));
-        Assert.That(details, Does.Contain(received is null ? Strings.NetworkProcessMonitoringUnavailable : Strings.ConnectionsTrafficHelp));
+        Assert.That(details,
+            Does.Contain(
+                received is null ? Strings.NetworkProcessMonitoringUnavailable : Strings.ConnectionsTrafficHelp));
         Counts(window, "2", "1");
         Assert.That(window.ConnectionView.ReceiveHeader.Visibility, Is.EqualTo(Visibility.Visible));
         var row = window.ConnectionView.DisplayedRows.Single();
@@ -208,7 +251,8 @@ public sealed class ConnectionsRefreshCharacterizationTests
         window.SetProcessNetworkForFixture(Network(1500, 600));
         Assert.That(window.ConnectionView.ConnectionVolumeValue.Text,
             Is.EqualTo($"  ·  {Strings.History}: ↓ ≈ 1.5 KB | ↑ ≈ 600 B"));
-        Assert.That(window.ConnectionView.ConnectionCounts.ToolTip, Does.Contain(Strings.NetworkProcessMonitoringIncomplete));
+        Assert.That(window.ConnectionView.ConnectionCounts.ToolTip,
+            Does.Contain(Strings.NetworkProcessMonitoringIncomplete));
     }
 
     [TestCase(false)]
@@ -222,14 +266,18 @@ public sealed class ConnectionsRefreshCharacterizationTests
         Counts(window, "2", "1");
         Assert.That(window.ConnectionView.ConnectionVolumeValue.Text,
             Is.EqualTo($"  ·  {Strings.History}: ↓ {Strings.MissingReading} | ↑ {Strings.MissingReading}"));
-        Assert.That(window.ConnectionView.ConnectionCounts.ToolTip, Does.Contain(Strings.NetworkProcessMonitoringUnavailable));
+        Assert.That(window.ConnectionView.ConnectionCounts.ToolTip,
+            Does.Contain(Strings.NetworkProcessMonitoringUnavailable));
     }
 
     [Test]
     public void SelectedTrafficUsesItsOwnWindowAndExcludesLaterCountersAndQualityFlags()
     {
         var window = Window(false);
-        window.Preferences = window.Preferences with { ConnectionTrafficSeconds = 1, ProcessNetworkMonitoringEnabled = false };
+        window.Preferences = window.Preferences with
+        {
+            ConnectionTrafficSeconds = 1, ProcessNetworkMonitoringEnabled = false
+        };
         foreach (var second in new[] { 0, 1, 2 })
         {
             var sample = Sample(second);
@@ -239,12 +287,17 @@ public sealed class ConnectionsRefreshCharacterizationTests
                     second == 2 ? ProcessNetworkQuality.Incomplete : ProcessNetworkQuality.None));
             if (second == 1) window.SelectedSample = sample;
         }
+
         window.RefreshVisiblePresentation();
-        Assert.That(window.ConnectionView.ConnectionVolumeValue.Text, Is.EqualTo($"  ·  {Strings.History}: ↓ 200 B | ↑ 200 B"));
+        Assert.That(window.ConnectionView.ConnectionVolumeValue.Text,
+            Is.EqualTo($"  ·  {Strings.History}: ↓ 200 B | ↑ 200 B"));
         Assert.That(window.ConnectionView.DisplayedRows.Single().Received, Is.EqualTo("200 B"));
-        Assert.That(window.ConnectionView.ConnectionCounts.ToolTip, Does.Contain(Strings.Format(Strings.GaugePeakWindowMinutes, 0)));
-        Assert.That(window.ConnectionView.ConnectionCounts.ToolTip, Does.Contain(Strings.Format(Strings.ConnectionsTrafficCoverage, 1)));
-        Assert.That(window.ConnectionView.ConnectionCounts.ToolTip, Does.Not.Contain(Strings.NetworkProcessMonitoringIncomplete));
+        Assert.That(window.ConnectionView.ConnectionCounts.ToolTip,
+            Does.Contain(Strings.Format(Strings.GaugePeakWindowMinutes, 0)));
+        Assert.That(window.ConnectionView.ConnectionCounts.ToolTip,
+            Does.Contain(Strings.Format(Strings.ConnectionsTrafficCoverage, 1)));
+        Assert.That(window.ConnectionView.ConnectionCounts.ToolTip,
+            Does.Not.Contain(Strings.NetworkProcessMonitoringIncomplete));
         Assert.That(window.ConnectionView.ReceiveHeader.Visibility, Is.EqualTo(Visibility.Visible));
     }
 
@@ -274,7 +327,8 @@ public sealed class ConnectionsRefreshCharacterizationTests
         window.Preferences = window.Preferences with { ProcessNetworkMonitoringEnabled = enabled };
         window.RefreshVisiblePresentation();
         Assert.That(window.ConnectionView.ConnectionVolumeValue.Text, Is.EqualTo(enabled && NetworkSetupBroker.Supported
-            ? $"  ·  {Strings.History}: ↓ 1.5 KB | ↑ 600 B" : ""));
+            ? $"  ·  {Strings.History}: ↓ 1.5 KB | ↑ 600 B"
+            : ""));
     }
 
     [TestCase(false)]

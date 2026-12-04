@@ -17,7 +17,7 @@ public sealed class NetworkChartScaleTests
     [TestCase(180_000_000, 400_000_000)]
     public void Maximum_RoundsPeakUpToOneTwoFiveByteRateStep(double bitsPerSecond, double expected)
     {
-        var samples = new[] { Sample(receiveBytesPerSecond: bitsPerSecond / 8, sendBytesPerSecond: 0) };
+        var samples = new[] { Sample(bitsPerSecond / 8, 0) };
 
         Assert.That(NetworkChartScale.Maximum(samples), Is.EqualTo(expected));
     }
@@ -27,15 +27,17 @@ public sealed class NetworkChartScaleTests
     [TestCase(1.2, 2)]
     [TestCase(37, 50)]
     [TestCase(600, 1000)]
-    public void RoundUp_ReturnsTheNextOneTwoFiveStep(double value, double expected) =>
+    public void RoundUp_ReturnsTheNextOneTwoFiveStep(double value, double expected)
+    {
         Assert.That(NetworkChartScale.RoundUp(value), Is.EqualTo(expected).Within(1e-9));
+    }
 
     [Test]
     public void Maximum_IgnoresGapsAndMissingRates()
     {
         var samples = new[]
         {
-            Sample(875_000, 0, isGap: true),
+            Sample(875_000, 0, true),
             Sample(null, 1),
             Sample(1, null)
         };
@@ -83,8 +85,12 @@ public sealed class NetworkChartScaleTests
         Assert.Multiple(() =>
         {
             Assert.That(NetworkChartScale.BitsPerSecond(new ResourceSample { ReceiveBytesPerSecond = 1 }), Is.Null);
-            Assert.That(NetworkChartScale.BitsPerSecond(new ResourceSample { ReceiveBytesPerSecond = -1, SendBytesPerSecond = 1 }), Is.Null);
-            Assert.That(NetworkChartScale.BitsPerSecond(new ResourceSample { ReceiveBytesPerSecond = 1, SendBytesPerSecond = double.NaN }), Is.Null);
+            Assert.That(
+                NetworkChartScale.BitsPerSecond(new ResourceSample
+                    { ReceiveBytesPerSecond = -1, SendBytesPerSecond = 1 }), Is.Null);
+            Assert.That(
+                NetworkChartScale.BitsPerSecond(new ResourceSample
+                    { ReceiveBytesPerSecond = 1, SendBytesPerSecond = double.NaN }), Is.Null);
         });
     }
 
@@ -92,11 +98,15 @@ public sealed class NetworkChartScaleTests
     [TestCase(true)]
     public void BitsPerSecond_AcceptsTheLargestFiniteResultAndRejectsConversionOverflow(bool sending)
     {
-        ResourceSample Rates(double value) => new()
+        ResourceSample Rates(double value)
         {
-            ReceiveBytesPerSecond = sending ? 0 : value,
-            SendBytesPerSecond = sending ? value : 0
-        };
+            return new ResourceSample
+            {
+                ReceiveBytesPerSecond = sending ? 0 : value,
+                SendBytesPerSecond = sending ? value : 0
+            };
+        }
+
         var largest = double.MaxValue / 8;
 
         Assert.Multiple(() =>

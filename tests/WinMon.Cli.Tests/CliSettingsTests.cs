@@ -1,7 +1,7 @@
-using WinMon.Resources;
 using System.Text.Json;
 using MonCore.Monitoring;
 using NUnit.Framework;
+using WinMon.Resources;
 
 namespace WinMon.Cli.Tests;
 
@@ -14,7 +14,8 @@ public sealed class CliSettingsTests
     [SetUp]
     public void SetUp()
     {
-        _directory = Path.Combine(TestContext.CurrentContext.WorkDirectory, "cli-settings-" + Guid.NewGuid().ToString("N"));
+        _directory = Path.Combine(TestContext.CurrentContext.WorkDirectory,
+            "cli-settings-" + Guid.NewGuid().ToString("N"));
         _store = new CliSettingsStore(Path.Combine(_directory, "cli-settings.json"));
     }
 
@@ -24,8 +25,10 @@ public sealed class CliSettingsTests
         if (Directory.Exists(_directory)) Directory.Delete(_directory, true);
     }
 
-    private static void Key(InteractiveState state, ConsoleKey key, char character = '\0') =>
+    private static void Key(InteractiveState state, ConsoleKey key, char character = '\0')
+    {
         state.Handle(new ConsoleKeyInfo(character, key, false, false, false), 5);
+    }
 
     private static InteractiveState State(CliPreferences preferences)
     {
@@ -48,13 +51,15 @@ public sealed class CliSettingsTests
             Key(state, ConsoleKey.B, 'b');
             Assert.That(state.NetworkEnabled, Is.True);
         }
+
         Key(state, ConsoleKey.Oem2, '/');
         Key(state, ConsoleKey.B, 'b');
         Assert.That(state.Draft, Is.EqualTo("b"));
         Assert.That(state.NetworkEnabled, Is.True);
         Key(state, ConsoleKey.Escape);
         Key(state, ConsoleKey.B, 'b');
-        session.Observe(); session.Flush(force: true);
+        session.Observe();
+        session.Flush(true);
         Assert.That(_store.Load().Network, Is.False);
     }
 
@@ -71,7 +76,8 @@ public sealed class CliSettingsTests
     [Test]
     public void FourTabSettingsGainHardwareWithoutChangingExistingEntries()
     {
-        var preferences = new CliPreferences { Tabs = [new() { Top = 1 }, new() { Top = 2 }, new() { Top = 3 }, new() { Top = 4 }] };
+        var preferences = new CliPreferences
+            { Tabs = [new() { Top = 1 }, new() { Top = 2 }, new() { Top = 3 }, new() { Top = 4 }] };
 
         preferences.Normalize();
 
@@ -88,6 +94,7 @@ public sealed class CliSettingsTests
             Directory.CreateDirectory(_directory);
             File.WriteAllText(_store.Path, json);
         }
+
         using var output = new StringWriter();
         var invoked = false;
         var command = CliCommand.Create(output: output, error: output, settingsStore: _store, runWatch: (state, _) =>
@@ -111,6 +118,7 @@ public sealed class CliSettingsTests
             Directory.CreateDirectory(_directory);
             File.WriteAllText(_store.Path, json);
         }
+
         using var output = new StringWriter();
         var invoked = false;
         var command = CliCommand.Create(output: output, error: output, settingsStore: _store, runWatch: (state, _) =>
@@ -131,16 +139,20 @@ public sealed class CliSettingsTests
     {
         var state = State(new());
         var session = new CliSettingsSession(_store, state, () => Assert.Fail("Unexpected save failure"));
-        Key(state, ConsoleKey.G); Key(state, ConsoleKey.A); Key(state, ConsoleKey.T);
+        Key(state, ConsoleKey.G);
+        Key(state, ConsoleKey.A);
+        Key(state, ConsoleKey.T);
         session.Observe();
-        Key(state, ConsoleKey.F2); Key(state, ConsoleKey.W); Key(state, ConsoleKey.S);
+        Key(state, ConsoleKey.F2);
+        Key(state, ConsoleKey.W);
+        Key(state, ConsoleKey.S);
         state.Active.Filter = state.Active.Draft = "temporary";
         Key(state, ConsoleKey.Spacebar);
         Assert.That(state.Paused, Is.True);
         state.Active.Details = true;
         state.Active.SelectedKey = "temporary";
         session.Observe();
-        session.Flush(force: true);
+        session.Flush(true);
         var restored = State(_store.Load());
         Assert.Multiple(() =>
         {
@@ -163,32 +175,39 @@ public sealed class CliSettingsTests
     {
         _store.Update(settings =>
         {
-            settings.ActiveTab = TerminalTab.Connections; settings.Network = true;
-            settings.Tabs[0].Grouped = true; settings.Tabs[2].AppsOnly = true; settings.Tabs[2].Top = 20;
+            settings.ActiveTab = TerminalTab.Connections;
+            settings.Network = true;
+            settings.Tabs[0].Grouped = true;
+            settings.Tabs[2].AppsOnly = true;
+            settings.Tabs[2].Top = 20;
         });
         using var output = new StringWriter();
         using var error = new StringWriter();
         var invoked = false;
-        var command = CliCommand.Create(output: output, error: error, settingsStore: _store, runWatch: (state, noSave) =>
-        {
-            invoked = true;
-            Assert.Multiple(() =>
+        var command = CliCommand.Create(output: output, error: error, settingsStore: _store,
+            runWatch: (state, noSave) =>
             {
-                Assert.That(state.Tab, Is.EqualTo(TerminalTab.Connections));
-                Assert.That(state.Active.Top, Is.EqualTo(10));
-                Assert.That(state.Active.Sort, Is.EqualTo(1));
-                Assert.That(state.Active.AppsOnly, Is.False);
-                Assert.That(state.NetworkEnabled, Is.False);
-                Assert.That(state.CapturePreferences().Tabs[0].Grouped, Is.False);
-                Assert.That(noSave, Is.False);
+                invoked = true;
+                Assert.Multiple(() =>
+                {
+                    Assert.That(state.Tab, Is.EqualTo(TerminalTab.Connections));
+                    Assert.That(state.Active.Top, Is.EqualTo(10));
+                    Assert.That(state.Active.Sort, Is.EqualTo(1));
+                    Assert.That(state.Active.AppsOnly, Is.False);
+                    Assert.That(state.NetworkEnabled, Is.False);
+                    Assert.That(state.CapturePreferences().Tabs[0].Grouped, Is.False);
+                    Assert.That(noSave, Is.False);
+                });
+                var session = new CliSettingsSession(_store, state, () => Assert.Fail("Unexpected save failure"));
+                session.Flush(true);
+                Key(state, ConsoleKey.R);
+                session.Observe();
+                session.Flush(true);
+                return 0;
             });
-            var session = new CliSettingsSession(_store, state, () => Assert.Fail("Unexpected save failure"));
-            session.Flush(force: true);
-            Key(state, ConsoleKey.R);
-            session.Observe(); session.Flush(force: true);
-            return 0;
-        });
-        var exit = await command.Parse(["watch", "--top", "10", "--sort", "send", "--grouped=false", "--apps-only=false", "--network=false"])
+        var exit = await command.Parse([
+                "watch", "--top", "10", "--sort", "send", "--grouped=false", "--apps-only=false", "--network=false"
+            ])
             .InvokeAsync();
         var saved = _store.Load();
         Assert.Multiple(() =>
@@ -208,16 +227,21 @@ public sealed class CliSettingsTests
     [Category("Integration")]
     public async Task ExplicitTabUsesThatTabsSavedSettingsAndNoSaveIsPassedThrough()
     {
-        _store.Update(settings => { settings.Tabs[1].Top = 0; settings.Tabs[1].Sort = 3; });
+        _store.Update(settings =>
+        {
+            settings.Tabs[1].Top = 0;
+            settings.Tabs[1].Sort = 3;
+        });
         var invoked = false;
         using var output = new StringWriter();
-        var command = CliCommand.Create(output: output, error: output, settingsStore: _store, runWatch: (state, noSave) =>
-        {
-            invoked = true;
-            Assert.That(state.Active.Sort, Is.EqualTo(3));
-            Assert.That(noSave, Is.True);
-            return 0;
-        });
+        var command = CliCommand.Create(output: output, error: output, settingsStore: _store,
+            runWatch: (state, noSave) =>
+            {
+                invoked = true;
+                Assert.That(state.Active.Sort, Is.EqualTo(3));
+                Assert.That(noSave, Is.True);
+                return 0;
+            });
         Assert.That(await command.Parse(["watch", "--tab", "services", "--no-save"]).InvokeAsync(), Is.Zero);
         Assert.That(invoked, Is.True);
         Assert.That(_store.Load().ActiveTab, Is.EqualTo(TerminalTab.Processes));
@@ -227,7 +251,11 @@ public sealed class CliSettingsTests
     [Category("Integration")]
     public async Task SavedTabIsUsedToValidateSortAndNameRequiresAll()
     {
-        _store.Update(settings => { settings.ActiveTab = TerminalTab.Services; settings.Tabs[1].Top = 10; });
+        _store.Update(settings =>
+        {
+            settings.ActiveTab = TerminalTab.Services;
+            settings.Tabs[1].Top = 10;
+        });
         using var output = new StringWriter();
         var command = CliCommand.Create(output: output, error: output, settingsStore: _store,
             runWatch: (_, _) => throw new AssertionException("Invalid saved/argument combination must not run"));
@@ -238,7 +266,12 @@ public sealed class CliSettingsTests
     [Category("Integration")]
     public async Task ExplicitFiniteTopTakesPrecedenceOverSavedServiceNameSort()
     {
-        _store.Update(saved => { saved.ActiveTab = TerminalTab.Services; saved.Tabs[1].Top = 0; saved.Tabs[1].Sort = 3; });
+        _store.Update(saved =>
+        {
+            saved.ActiveTab = TerminalTab.Services;
+            saved.Tabs[1].Top = 0;
+            saved.Tabs[1].Sort = 3;
+        });
         using var output = new StringWriter();
         var invoked = false;
         var command = CliCommand.Create(output: output, error: output, settingsStore: _store, runWatch: (state, _) =>
@@ -262,10 +295,13 @@ public sealed class CliSettingsTests
         var firstSession = new CliSettingsSession(_store, first, () => Assert.Fail("Unexpected failure"));
         var secondSession = new CliSettingsSession(_store, second, () => Assert.Fail("Unexpected failure"));
         first.Active.SavedPins["C:\\first.exe"] = new("C:\\first.exe", "first");
-        Key(first, ConsoleKey.G); firstSession.Observe();
+        Key(first, ConsoleKey.G);
+        firstSession.Observe();
         second.Active.SavedPins["C:\\second.exe"] = new("C:\\second.exe", "second");
-        Key(second, ConsoleKey.A); secondSession.Observe();
-        firstSession.Flush(force: true); secondSession.Flush(force: true);
+        Key(second, ConsoleKey.A);
+        secondSession.Observe();
+        firstSession.Flush(true);
+        secondSession.Flush(true);
         var saved = _store.Load();
         Assert.That(saved.Tabs[0].Grouped, Is.True);
         Assert.That(saved.Tabs[0].AppsOnly, Is.True);
@@ -284,8 +320,15 @@ public sealed class CliSettingsTests
             Thread.Sleep(75);
             locked.Dispose();
         });
-        try { _store.Update(saved => saved.Network = true); }
-        finally { await release; }
+        try
+        {
+            _store.Update(saved => saved.Network = true);
+        }
+        finally
+        {
+            await release;
+        }
+
         Assert.That(_store.Load().Network, Is.True);
         Assert.That(Directory.GetFiles(_directory, "*.tmp"), Is.Empty);
     }
@@ -299,6 +342,7 @@ public sealed class CliSettingsTests
         {
             Assert.Throws<UnauthorizedAccessException>(() => _store.Update(saved => saved.Network = true));
         }
+
         Assert.That(_store.Load().Network, Is.False);
         Assert.That(Directory.GetFiles(_directory, "*.tmp"), Is.Empty);
     }
@@ -348,7 +392,7 @@ public sealed class CliSettingsTests
         var session = new CliSettingsSession(_store, state, () => warnings++);
         Key(state, ConsoleKey.G);
         session.Observe();
-        Assert.DoesNotThrow(() => session.Flush(force: true));
+        Assert.DoesNotThrow(() => session.Flush(true));
         Assert.That(session.Failed, Is.True);
         Assert.That(warnings, Is.EqualTo(1));
         Assert.That(File.ReadAllText(_store.Path), Is.EqualTo(original));
@@ -376,7 +420,8 @@ public sealed class CliSettingsTests
     public void InvalidStoredControlsAndNullPinsAreNormalized()
     {
         Directory.CreateDirectory(_directory);
-        File.WriteAllText(_store.Path, "{\"activeTab\":99,\"tabs\":[{\"top\":-1,\"sort\":99,\"pins\":[null,{\"identity\":\"process:42\",\"name\":\"old PID\"}]},null]}");
+        File.WriteAllText(_store.Path,
+            "{\"activeTab\":99,\"tabs\":[{\"top\":-1,\"sort\":99,\"pins\":[null,{\"identity\":\"process:42\",\"name\":\"old PID\"}]},null]}");
         var saved = _store.Load();
         Assert.That(saved.Tabs, Has.Length.EqualTo(5));
         Assert.That(saved.Tabs[0].Top, Is.Zero);
@@ -402,7 +447,10 @@ public sealed class CliSettingsTests
         var state = State(new());
         var warnings = 0;
         var session = new CliSettingsSession(_store, state, () => warnings++);
-        Key(state, ConsoleKey.G); session.Observe(); session.Flush(force: true); session.Flush(force: true);
+        Key(state, ConsoleKey.G);
+        session.Observe();
+        session.Flush(true);
+        session.Flush(true);
         Assert.That(session.Failed, Is.True);
         Assert.That(warnings, Is.EqualTo(1));
         Assert.That(state.Active.Grouped, Is.True);
@@ -508,9 +556,12 @@ public sealed class CliSettingsTests
         var clock = new ManualClock();
         var state = State(new());
         var session = new CliSettingsSession(_store, state, () => Assert.Fail("Unexpected failure")) { Clock = clock };
-        session.Observe(); session.Flush(force: true);
+        session.Observe();
+        session.Flush(true);
         Assert.That(File.Exists(_store.Path), Is.False);
-        Key(state, ConsoleKey.G); session.Observe(); session.Flush();
+        Key(state, ConsoleKey.G);
+        session.Observe();
+        session.Flush();
         Assert.That(File.Exists(_store.Path), Is.False);
         clock.Milliseconds = 499;
         session.Flush();
@@ -520,22 +571,25 @@ public sealed class CliSettingsTests
         Assert.That(_store.Load().Tabs[0].Grouped, Is.True);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void LaterChangesRestartDebounceAndForceFlushPreservesAllChanges()
     {
         var clock = new ManualClock();
         var state = State(new());
         var session = new CliSettingsSession(_store, state, () => Assert.Fail("Unexpected failure")) { Clock = clock };
-        Key(state, ConsoleKey.G); session.Observe();
+        Key(state, ConsoleKey.G);
+        session.Observe();
         clock.Milliseconds = 499;
-        Key(state, ConsoleKey.A); session.Observe();
+        Key(state, ConsoleKey.A);
+        session.Observe();
         clock.Milliseconds = 500;
         session.Flush();
         Assert.That(File.Exists(_store.Path), Is.False, "The most recent change restarts the debounce.");
         clock.Milliseconds = 998;
         session.Flush();
         Assert.That(File.Exists(_store.Path), Is.False);
-        session.Flush(force: true);
+        session.Flush(true);
         var saved = _store.Load();
         Assert.Multiple(() =>
         {
@@ -548,10 +602,15 @@ public sealed class CliSettingsTests
     {
         internal long Milliseconds { get; set; }
         public override long TimestampFrequency => 1000;
-        public override long GetTimestamp() => Milliseconds;
+
+        public override long GetTimestamp()
+        {
+            return Milliseconds;
+        }
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public async Task LiveSettingsFlushDefersWhileAnotherWriterHoldsTheLock()
     {
         using var acquired = new ManualResetEventSlim();
@@ -564,7 +623,8 @@ public sealed class CliSettingsTests
         }));
         var clock = new ManualClock();
         var state = State(new());
-        var session = new CliSettingsSession(_store, state, () => Assert.Fail("A busy lock is a deferral.")) { Clock = clock };
+        var session = new CliSettingsSession(_store, state, () => Assert.Fail("A busy lock is a deferral."))
+            { Clock = clock };
         try
         {
             Assert.That(acquired.Wait(TimeSpan.FromSeconds(5)), Is.True);
@@ -613,7 +673,7 @@ public sealed class CliSettingsTests
         session.Flush();
         Assert.That(File.Exists(_store.Path), Is.False);
         if (!quitting) clock.Milliseconds++;
-        session.Flush(force: quitting);
+        session.Flush(quitting);
 
         var saved = _store.Load().Tabs[0];
         Assert.Multiple(() =>
@@ -630,7 +690,12 @@ public sealed class CliSettingsTests
     [Category("Integration")]
     public async Task SnapshotsIgnoreInteractivePreferencesAndDoNotModifyThem()
     {
-        _store.Update(saved => { saved.ActiveTab = TerminalTab.Usage; saved.Network = true; saved.Tabs[0].PinnedOnly = true; });
+        _store.Update(saved =>
+        {
+            saved.ActiveTab = TerminalTab.Usage;
+            saved.Network = true;
+            saved.Tabs[0].PinnedOnly = true;
+        });
         var before = File.ReadAllText(_store.Path);
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -649,6 +714,7 @@ public sealed class CliSettingsTests
     private sealed class SnapshotSource : IFrameSource
     {
         internal int Captures { get; private set; }
+
         public CapturedFrame Capture(SamplingOptions options)
         {
             Captures++;
@@ -656,7 +722,12 @@ public sealed class CliSettingsTests
                 10, [new ProcessUsage(42, 1, "first", 10, 1024)], 0));
         }
 
-        public void Reset() { }
-        public void Dispose() { }
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
     }
 }

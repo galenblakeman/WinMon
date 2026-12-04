@@ -13,7 +13,10 @@ public sealed class ServicePolicyInstallationTests
     private PolicyDirectory? _entryLimitTree;
 
     [OneTimeTearDown]
-    public void RemoveEntryLimitTree() => _entryLimitTree?.Dispose();
+    public void RemoveEntryLimitTree()
+    {
+        _entryLimitTree?.Dispose();
+    }
 
     [Test]
     public void AncestorsAreValidatedBeforeEveryNestedEntryAndBeforePolicyDeserialization()
@@ -51,7 +54,10 @@ public sealed class ServicePolicyInstallationTests
         File.WriteAllText(tree.Policy, Valid);
         var ancestors = new List<string>();
         _ = ServicePolicy.ReadInstallation(tree.Root, Path.Combine(tree.Root.FullName, "not-an-ancestor"),
-            entry => { if (entry is DirectoryInfo) ancestors.Add(entry.FullName); });
+            entry =>
+            {
+                if (entry is DirectoryInfo) ancestors.Add(entry.FullName);
+            });
         Assert.That(ancestors[0], Is.EqualTo(tree.Root.FullName));
         Assert.That(ancestors[1], Is.EqualTo(tree.Root.Parent!.FullName));
         Assert.That(ancestors.Last(), Is.EqualTo(Path.GetPathRoot(tree.Root.FullName)));
@@ -67,7 +73,8 @@ public sealed class ServicePolicyInstallationTests
         var child = Directory.CreateDirectory(Path.Combine(tree.Root.FullName, "child"));
         var nested = Path.Combine(child.FullName, "payload.bin");
         File.WriteAllText(nested, "test payload");
-        var target = point == "root" ? tree.Root.FullName : point == "ancestor" ? tree.Root.Parent!.FullName : child.FullName;
+        var target = point == "root" ? tree.Root.FullName :
+            point == "ancestor" ? tree.Root.Parent!.FullName : child.FullName;
         var expected = new UnauthorizedAccessException("controlled protection failure");
         var seen = new List<string>();
         var error = Assert.Throws<UnauthorizedAccessException>(() => ServicePolicy.ReadInstallation(tree.Root,
@@ -96,10 +103,11 @@ public sealed class ServicePolicyInstallationTests
 
             var checks = 0;
             if (accepted)
-                Assert.That(ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++), Is.EqualTo(new[] { Account }));
+                Assert.That(ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++),
+                    Is.EqualTo(new[] { Account }));
             else
                 Assert.That(Assert.Throws<InvalidDataException>(() =>
-                    ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++))!.Message,
+                        ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++))!.Message,
                     Is.EqualTo("Service installation contains too many entries."));
             Assert.That(checks, Is.EqualTo(1 + Math.Min(entries, 4096)));
         }
@@ -117,8 +125,9 @@ public sealed class ServicePolicyInstallationTests
         using var tree = new PolicyDirectory();
         File.WriteAllText(tree.Policy, length == 0 ? "" : Valid.PadRight(length));
         if (accepted) Assert.That(Read(tree), Is.EqualTo(new[] { Account }));
-        else Assert.That(Assert.Throws<InvalidDataException>(() => Read(tree))!.Message,
-            Is.EqualTo("Invalid authorization policy size."));
+        else
+            Assert.That(Assert.Throws<InvalidDataException>(() => Read(tree))!.Message,
+                Is.EqualTo("Invalid authorization policy size."));
         using var exclusive = new FileStream(tree.Policy, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         Assert.That(exclusive.Length, Is.EqualTo(length));
     }
@@ -133,7 +142,10 @@ public sealed class ServicePolicyInstallationTests
     {
         using var tree = new PolicyDirectory();
         File.WriteAllText(tree.Policy, json);
-        if (kind == "json") Assert.Throws<JsonException>(() => Read(tree));
+        if (kind == "json")
+        {
+            Assert.Throws<JsonException>(() => Read(tree));
+        }
         else
         {
             var message = kind switch
@@ -143,6 +155,7 @@ public sealed class ServicePolicyInstallationTests
             };
             Assert.That(Assert.Throws<InvalidDataException>(() => Read(tree))!.Message, Is.EqualTo(message));
         }
+
         using var exclusive = new FileStream(tree.Policy, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         Assert.That(exclusive.Length, Is.GreaterThan(0));
     }
@@ -178,8 +191,10 @@ public sealed class ServicePolicyInstallationTests
         Assert.Throws<IOException>(() => Read(tree));
     }
 
-    private static IReadOnlyCollection<string> Read(PolicyDirectory tree) =>
-        ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => { });
+    private static IReadOnlyCollection<string> Read(PolicyDirectory tree)
+    {
+        return ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => { });
+    }
 
     private static PolicyDirectory CreateEntryLimitTree()
     {
@@ -197,6 +212,8 @@ public sealed class ServicePolicyInstallationTests
         }
     }
 
-    private static string EntryPath(PolicyDirectory tree, int index) =>
-        Path.Combine(tree.Root.FullName, "entry-" + index);
+    private static string EntryPath(PolicyDirectory tree, int index)
+    {
+        return Path.Combine(tree.Root.FullName, "entry-" + index);
+    }
 }

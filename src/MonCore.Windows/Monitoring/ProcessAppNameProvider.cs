@@ -17,11 +17,13 @@ internal sealed class ProcessAppNameProvider
 
     private readonly Func<string, (string Description, string Product, string Publisher, string FileVersion, string
         ProductVersion)> _read;
+
     private readonly TimeProvider _clock;
 
     private readonly record struct Entry(
         (string Description, string Product, string Publisher, string FileVersion, string ProductVersion) Names,
-        long? FailedAt = null, bool Invalid = false);
+        long? FailedAt = null,
+        bool Invalid = false);
 
     public ProcessAppNameProvider(
         Func<string, (string Description, string Product, string Publisher, string FileVersion, string ProductVersion)>?
@@ -60,12 +62,14 @@ internal sealed class ProcessAppNameProvider
 
         var activePaths = _activePaths ??= new(StringComparer.OrdinalIgnoreCase);
         foreach (var process in processes)
-            if (!string.IsNullOrEmpty(process.ImagePath)) activePaths.Add(process.ImagePath);
+            if (!string.IsNullOrEmpty(process.ImagePath))
+                activePaths.Add(process.ImagePath);
 
         // Active paths can exceed the cache's usual limit. Evicting them in scan order causes a miss
         // on every path in the next sample. The native snapshot already caps the active process count.
         foreach (var path in _cache.Keys)
-            if (!activePaths.Contains(path)) _cache.Remove(path);
+            if (!activePaths.Contains(path))
+                _cache.Remove(path);
         activePaths.Clear();
     }
 

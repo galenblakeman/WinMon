@@ -9,7 +9,8 @@ namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
-    private async Task<ResourceSample> CaptureUnavailableDiskTargetAsync(MonitorPreferences original, string missing, string outputDirectory, CancellationToken cancellationToken)
+    private async Task<ResourceSample> CaptureUnavailableDiskTargetAsync(MonitorPreferences original, string missing,
+        string outputDirectory, CancellationToken cancellationToken)
     {
         window.Preferences = original with { SecondaryDrive = missing, ShowSecondaryDisk = true };
         window.SecondaryDiskMetric.Toggle.IsChecked = true;
@@ -27,7 +28,8 @@ internal sealed partial class WindowDiagnostics
         return unavailable;
     }
 
-    private async Task<ResourceSample?> CaptureAvailableDiskTargetAsync(string? second, string outputDirectory, CancellationToken cancellationToken)
+    private async Task<ResourceSample?> CaptureAvailableDiskTargetAsync(string? second, string outputDirectory,
+        CancellationToken cancellationToken)
     {
         ResourceSample? dualNative = null;
         if (second is not null)
@@ -97,5 +99,4 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("Saving the disk selectors did not return the selected volumes.");
         }
     }
-
 }

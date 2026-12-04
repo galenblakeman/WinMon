@@ -3,7 +3,8 @@ using NUnit.Framework;
 
 namespace MonCore.Windows.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class ServiceCatalogIntegrationTests
 {
     [Test]
@@ -16,7 +17,9 @@ public sealed class ServiceCatalogIntegrationTests
             Assert.That(catalog.ObservedFileTime, Is.GreaterThan(0));
             Assert.That(catalog.Services, Is.Not.Empty);
             Assert.That(catalog.Services.Select(service => service.Name), Is.Unique);
-            Assert.That(catalog.Services.All(service => service.Name.Length > 0 && service.DisplayName is not null && service.ProcessId >= 0), Is.True);
+            Assert.That(
+                catalog.Services.All(service =>
+                    service.Name.Length > 0 && service.DisplayName is not null && service.ProcessId >= 0), Is.True);
         });
     }
 
@@ -28,7 +31,8 @@ public sealed class ServiceCatalogIntegrationTests
         var snapshot = first.Services.ToArray();
         var byName = snapshot.ToDictionary(service => service.Name, StringComparer.Ordinal);
         var second = reader.Read();
-        var unchanged = second.Services.Where(service => byName.TryGetValue(service.Name, out var previous) && previous == service).ToArray();
+        var unchanged = second.Services
+            .Where(service => byName.TryGetValue(service.Name, out var previous) && previous == service).ToArray();
 
         Assert.Multiple(() =>
         {

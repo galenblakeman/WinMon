@@ -104,10 +104,13 @@ public sealed class SnapshotTests
     public async Task TableTreatsNamesAsTextAndRemovesTerminalControls()
     {
         using var output = new StringWriter();
-        var frame = Frame with { Full = Frame.Full with
+        var frame = Frame with
         {
-            Processes = [new ProcessUsage(1, 1, "[red]test[/]\u001b\n\u202e", 2)]
-        } };
+            Full = Frame.Full with
+            {
+                Processes = [new ProcessUsage(1, 1, "[red]test[/]\u001b\n\u202e", 2)]
+            }
+        };
         var source = new FakeSource(frame);
         var clock = new SamplingClock();
         var command = CliCommand.Create(clock, () => source, output)
@@ -160,15 +163,30 @@ public sealed class SnapshotTests
             Assert.That(CliCommand.Create().Subcommands.Single(c => c.Name == "snapshot").Description,
                 Does.Contain("Windows-Ressourcen"));
         }
-        finally { CultureInfo.CurrentUICulture = previous; }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     private sealed class FakeSource(CapturedFrame? frame = null) : IFrameSource
     {
         public int Captures { get; private set; }
         public bool Disposed { get; private set; }
-        public CapturedFrame Capture(SamplingOptions options) { Captures++; return frame ?? Frame; }
-        public void Reset() { }
-        public void Dispose() => Disposed = true;
+
+        public CapturedFrame Capture(SamplingOptions options)
+        {
+            Captures++;
+            return frame ?? Frame;
+        }
+
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+            Disposed = true;
+        }
     }
 }

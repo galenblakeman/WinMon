@@ -46,10 +46,15 @@ internal partial class FlightRecorderWindow
                     token.ThrowIfCancellationRequested();
                     return file.Extension.Equals(".wmincident", StringComparison.OrdinalIgnoreCase);
                 })
-                .OrderByDescending(file => file.LastWriteTimeUtc).ThenBy(file => file.Name, StringComparer.OrdinalIgnoreCase)
-                .Take(CaptureReports.Keep).Select(file => new SavedIncidentRow(file.FullName, file.LastWriteTimeUtc)).ToArray();
+                .OrderByDescending(file => file.LastWriteTimeUtc)
+                .ThenBy(file => file.Name, StringComparer.OrdinalIgnoreCase)
+                .Take(CaptureReports.Keep).Select(file => new SavedIncidentRow(file.FullName, file.LastWriteTimeUtc))
+                .ToArray();
         }
-        catch (DirectoryNotFoundException) { return []; }
+        catch (DirectoryNotFoundException)
+        {
+            return [];
+        }
     }
 
     private async Task RefreshSavedIncidentsAsync()
@@ -63,17 +68,22 @@ internal partial class FlightRecorderWindow
         try
         {
             var folder = CaptureFolder?.Invoke();
-            var rows = folder is null ? [] : await Task.Run(() => ListSavedIncidents(folder, cancellation.Token), cancellation.Token);
+            var rows = folder is null
+                ? []
+                : await Task.Run(() => ListSavedIncidents(folder, cancellation.Token), cancellation.Token);
             if (cancellation.IsCancellationRequested) return;
             SavedIncidentList.ItemsSource = rows;
             SavedIncidentStatus.Text = rows.Length == 0 ? Strings.SavedIncidentsEmpty : Strings.SavedIncidentsNewest;
             if (previous is not null)
                 SavedIncidentList.SelectedItem = rows.FirstOrDefault(row => row.Path == previous);
         }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
         catch (Exception ex) when (IsSavedIncidentReadError(ex))
         {
-            if (!cancellation.IsCancellationRequested) SavedIncidentStatus.Text = Strings.SavedIncidentsFolderUnavailable;
+            if (!cancellation.IsCancellationRequested)
+                SavedIncidentStatus.Text = Strings.SavedIncidentsFolderUnavailable;
         }
         finally
         {
@@ -99,9 +109,14 @@ internal partial class FlightRecorderWindow
                 var recording = await Task.Run(() => IncidentRecording.Load(row.Path), cancellation.Token);
                 if (!cancellation.IsCancellationRequested) SavedIncidentDetail.Text = SavedIncidentSummary(recording);
             }
-            finally { _savedIncidentDetailSlot.Release(); }
+            finally
+            {
+                _savedIncidentDetailSlot.Release();
+            }
         }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
         catch (Exception ex) when (IsSavedIncidentReadError(ex))
         {
             if (!cancellation.IsCancellationRequested) SavedIncidentDetail.Text = Strings.SavedIncidentUnavailable;
@@ -121,7 +136,7 @@ internal partial class FlightRecorderWindow
         var target = trigger is { Target.Length: > 0 } ? trigger.Target : trigger?.ProcessName;
         var rule = string.IsNullOrWhiteSpace(target) ? metric : $"{metric} · {target}";
         var selection = Strings.Format(Strings.SavedIncidentSelection, sample.Timestamp.ToLocalTime());
-        var coverage = FormatEventCoverage(recording.WindowsEvents, pending: false);
+        var coverage = FormatEventCoverage(recording.WindowsEvents, false);
         return string.Join(Environment.NewLine, new[] { selection, rule, coverage }.Where(line => line.Length > 0));
     }
 
@@ -131,7 +146,10 @@ internal partial class FlightRecorderWindow
         _savedIncidentDetailRead?.Cancel();
     }
 
-    private async void OnOpenSavedIncident(object sender, RoutedEventArgs e) => await OpenSelectedSavedIncidentAsync();
+    private async void OnOpenSavedIncident(object sender, RoutedEventArgs e)
+    {
+        await OpenSelectedSavedIncidentAsync();
+    }
 
     private async void OnSavedIncidentDoubleClick(object sender, MouseButtonEventArgs e)
     {
@@ -155,10 +173,15 @@ internal partial class FlightRecorderWindow
             await OpenRecordingAsync(row.Path);
             Graph.Focus();
         }
-        catch (Exception ex) when (IsSavedIncidentReadError(ex)) { FileError(ex); }
+        catch (Exception ex) when (IsSavedIncidentReadError(ex))
+        {
+            FileError(ex);
+        }
     }
 
-    private static bool IsSavedIncidentReadError(Exception ex) =>
-        ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException
+    private static bool IsSavedIncidentReadError(Exception ex)
+    {
+        return ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException
             or ArgumentException or NotSupportedException or OverflowException;
+    }
 }

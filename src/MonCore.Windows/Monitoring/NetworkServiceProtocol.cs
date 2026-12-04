@@ -1,6 +1,5 @@
-
-
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using MonCore.Monitoring;
 
 namespace MonCore.Windows.Monitoring;
@@ -17,6 +16,7 @@ public static class NetworkServiceProtocol
     // Empty strings and single-digit numbers give a lower bound for each row's JSON size.
     private static readonly int MinimumProcessRowBytes =
         JsonSerializer.SerializeToUtf8Bytes(new ProcessNetworkReading(0, 0, 0, 0, 0, 0)).Length;
+
     private static readonly int MinimumFlowRowBytes =
         JsonSerializer.SerializeToUtf8Bytes(new ProcessNetworkFlowReading(0, 0, 0, "", "", 0, 0, 0, 0)).Length;
 
@@ -24,8 +24,10 @@ public static class NetworkServiceProtocol
 
     internal static string InstalledExecutable => ProtectedServiceEndpoints.Network.InstalledServiceExecutable;
 
-    public static Task WriteAsync<T>(Stream stream, T value, CancellationToken token) =>
-        LocalServiceWire.WriteAsync(stream, value, token);
+    public static Task WriteAsync<T>(Stream stream, T value, CancellationToken token)
+    {
+        return LocalServiceWire.WriteAsync(stream, value, token);
+    }
 
     public static async Task WriteSnapshotAsync(Stream stream, ProcessNetworkSnapshot snapshot,
         Func<ProcessNetworkSnapshot, ProcessNetworkSnapshot> fitSnapshot, CancellationToken token)
@@ -33,7 +35,8 @@ public static class NetworkServiceProtocol
         var minimumBytes = (long)MinimumProcessRowBytes * snapshot.Processes.Count +
                            (long)MinimumFlowRowBytes * snapshot.Flows.Count;
         var definitelyOversized = minimumBytes > MaximumMessageBytes;
-        var response = new NetworkServiceResponse(Version, "ok", definitelyOversized ? fitSnapshot(snapshot) : snapshot);
+        var response =
+            new NetworkServiceResponse(Version, "ok", definitelyOversized ? fitSnapshot(snapshot) : snapshot);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(response);
         if (!definitelyOversized && bytes.Length > MaximumMessageBytes)
             bytes = JsonSerializer.SerializeToUtf8Bytes(response with { Snapshot = fitSnapshot(snapshot) });
@@ -41,16 +44,20 @@ public static class NetworkServiceProtocol
     }
 
     public static Task<T> ReadAsync<T>(Stream stream, CancellationToken token,
-        int maximumBytes = MaximumMessageBytes) => LocalServiceWire.ReadAsync<T>(stream, token, maximumBytes);
+        int maximumBytes = MaximumMessageBytes)
+    {
+        return LocalServiceWire.ReadAsync<T>(stream, token, maximumBytes);
+    }
 }
+
 public sealed record NetworkServiceRequest(int Version, string Operation)
 {
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SupportsFlowCounterEpochs { get; init; }
 }
 
 public sealed record NetworkServiceResponse(int Version, string Status, ProcessNetworkSnapshot? Snapshot = null)
 {
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SupportsAllProcesses { get; init; }
 }

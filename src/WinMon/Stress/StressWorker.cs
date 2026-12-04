@@ -7,7 +7,16 @@ using MonCore.Windows.Monitoring;
 
 namespace WinMon.Stress;
 
-internal enum StressOutcome { Completed, Stopped, TemperatureLimit, SensorLost, Failed, GpuUnavailable, GpuDeviceLost }
+internal enum StressOutcome
+{
+    Completed,
+    Stopped,
+    TemperatureLimit,
+    SensorLost,
+    Failed,
+    GpuUnavailable,
+    GpuDeviceLost
+}
 
 internal sealed record StressWork(long MeasurementTicks, long CpuIterations, long GpuPixels)
 {
@@ -15,7 +24,10 @@ internal sealed record StressWork(long MeasurementTicks, long CpuIterations, lon
     internal double CpuMillionsPerMinute => PerMinute(CpuIterations, 1_000_000);
     internal double GpuBillionsPerMinute => PerMinute(GpuPixels, 1_000_000_000);
 
-    private double PerMinute(long work, double scale) => work / scale * TimeSpan.TicksPerMinute / MeasurementTicks;
+    private double PerMinute(long work, double scale)
+    {
+        return work / scale * TimeSpan.TicksPerMinute / MeasurementTicks;
+    }
 }
 
 internal static class StressWorker
@@ -34,9 +46,11 @@ internal static class StressWorker
     private const int GpuDeviceLost = 21;
     private static long _checksum;
 
-    internal static bool ValidSettings(int workers, int seconds, string? adapter) =>
-        workers >= 0 && workers <= Environment.ProcessorCount && seconds is >= 1 and <= MaximumSeconds &&
-        (workers > 0 || adapter is not null);
+    internal static bool ValidSettings(int workers, int seconds, string? adapter)
+    {
+        return workers >= 0 && workers <= Environment.ProcessorCount && seconds is >= 1 and <= MaximumSeconds &&
+               (workers > 0 || adapter is not null);
+    }
 
     internal static async Task<StressOutcome> SuperviseAsync(int workers, int seconds, string? adapter,
         Action<int> ready, Action<byte[]> preview, Action<StressWork> work, CancellationToken token,
@@ -51,7 +65,7 @@ internal static class StressWorker
         start.ArgumentList.Add(seconds.ToString(CultureInfo.InvariantCulture));
         start.ArgumentList.Add(adapter ?? "-");
         using var child = (launch is null ? Process.Start(start) : launch(start))
-            ?? throw new InvalidOperationException("The workload process did not start.");
+                          ?? throw new InvalidOperationException("The workload process did not start.");
         try
         {
             job.Assign(child);
@@ -93,6 +107,7 @@ internal static class StressWorker
             if (signal[0] != ReadySignal) return StressOutcome.Failed;
             ready(child.Id);
         }
+
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(seconds + 10));
         if (started && !await ReadTelemetryAsync(output, signal, acceptPreview, preview, work, deadline.Token)
@@ -125,6 +140,7 @@ internal static class StressWorker
             if (signal[0] == PreviewPacket) preview(payload);
             else PublishWork(payload, work);
         }
+
         return true;
     }
 
@@ -137,8 +153,10 @@ internal static class StressWorker
     }
 
     // A redirected pipe may still be reading when Stop is clicked. Allow job cleanup to interrupt it.
-    private static Task<int> ReadOutputAsync(Stream output, byte[] buffer, CancellationToken token) =>
-        output.ReadAtLeastAsync(buffer, buffer.Length, false, token).AsTask().WaitAsync(token);
+    private static Task<int> ReadOutputAsync(Stream output, byte[] buffer, CancellationToken token)
+    {
+        return output.ReadAtLeastAsync(buffer, buffer.Length, false, token).AsTask().WaitAsync(token);
+    }
 
     private static ProcessStartInfo LaunchInfo(string argument)
     {
@@ -162,15 +180,20 @@ internal static class StressWorker
 
         WindowsStressGraphics? graphics = null;
         if (adapter is not null)
-        {
-            try { graphics = new WindowsStressGraphics(adapter); }
-            catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException or DllNotFoundException)
+            try
+            {
+                graphics = new WindowsStressGraphics(adapter);
+            }
+            catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException
+                                           or DllNotFoundException)
             {
                 return GpuUnavailable;
             }
-        }
 
-        using (graphics) return RunWorkload(workers, seconds, graphics, output);
+        using (graphics)
+        {
+            return RunWorkload(workers, seconds, graphics, output);
+        }
     }
 
     private static int RunWorkload(int workers, int seconds, WindowsStressGraphics? graphics, Stream? outputStream)
@@ -205,7 +228,8 @@ internal static class StressWorker
                     while (cpu.Count < target && !duration.IsCancellationRequested)
                     {
                         var counter = counters[cpu.Count] = new CpuWorkCounter();
-                        cpu.Add(Task.Factory.StartNew(() => BurnCpu(counter, measureFrom, measureUntil, duration.Token), CancellationToken.None,
+                        cpu.Add(Task.Factory.StartNew(() => BurnCpu(counter, measureFrom, measureUntil, duration.Token),
+                            CancellationToken.None,
                             TaskCreationOptions.LongRunning, TaskScheduler.Default));
                     }
 
@@ -223,11 +247,14 @@ internal static class StressWorker
                             if (graphics.CapturePreview((float)elapsed.TotalSeconds, out var frame))
                                 packets.Writer.TryWrite(new WorkerPacket(PreviewPacket, frame));
                         }
+
                         graphics.DrawBatch(duration.Token, measureFrom, measureUntil);
                     }
                     else
                     {
-                        duration.Token.WaitHandle.WaitOne(cpu.Count == workers ? WorkInterval : TimeSpan.FromMilliseconds(25));
+                        duration.Token.WaitHandle.WaitOne(cpu.Count == workers
+                            ? WorkInterval
+                            : TimeSpan.FromMilliseconds(25));
                     }
                 }
             }
@@ -263,7 +290,10 @@ internal static class StressWorker
         }
     }
 
-    internal static TimeSpan RampDuration(int seconds) => TimeSpan.FromSeconds(Math.Min(5, seconds / 3d));
+    internal static TimeSpan RampDuration(int seconds)
+    {
+        return TimeSpan.FromSeconds(Math.Min(5, seconds / 3d));
+    }
 
     private static async Task WritePacketsAsync(ChannelReader<WorkerPacket> packets, Stream output)
     {
@@ -290,6 +320,7 @@ internal static class StressWorker
                 value ^= value >> 27;
                 value *= 0x2545f4914f6cdd1dUL;
             }
+
             var finished = Stopwatch.GetTimestamp();
             if (started >= measureFrom && finished <= measureUntil)
                 Volatile.Write(ref counter.Iterations, iterations += CpuBatch);

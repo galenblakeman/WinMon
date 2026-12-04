@@ -7,7 +7,9 @@ using NUnit.Framework;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA)]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
 public sealed class GuideTargetCharacterizationTests
 {
     private readonly List<object> _addedResources = [];
@@ -17,13 +19,29 @@ public sealed class GuideTargetCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = new Style(); _addedResources.Add(key); }
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = new Style();
+                _addedResources.Add(key);
+            }
+
         if (!app.Resources.Contains("TitleBarButtonText"))
-        { app.Resources["TitleBarButtonText"] = new DataTemplate(); _addedResources.Add("TitleBarButtonText"); }
+        {
+            app.Resources["TitleBarButtonText"] = new DataTemplate();
+            _addedResources.Add("TitleBarButtonText");
+        }
+
         if (!app.Resources.Contains(typeof(Button)))
-        { app.Resources[typeof(Button)] = new Style(typeof(Button)); _addedResources.Add(typeof(Button)); }
+        {
+            app.Resources[typeof(Button)] = new Style(typeof(Button));
+            _addedResources.Add(typeof(Button));
+        }
+
         _window = new MainWindow(true);
         _window.Loaded -= _window.OnLoaded;
     }
@@ -33,10 +51,12 @@ public sealed class GuideTargetCharacterizationTests
     {
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         foreach (var key in _addedResources) Application.Current.Resources.Remove(key);
         _addedResources.Clear();
     }
@@ -46,13 +66,16 @@ public sealed class GuideTargetCharacterizationTests
         foreach (var (topic, name) in new[]
                  {
                      ("Charts", "ChartTypeSelector"), ("Processes", "ProcessesTab"), ("Services", "ServicesTab"),
-                     ("Usage", "UsageTab"), ("Connections", "ConnectionsTab"), ("Capture", "ChartViewButton"), ("Export", "ExportMenuItem"),
-                     ("Automatic", "SettingsMenuItem"), ("History", "FlightRecorderButton"), ("Compact", "CompactMenuItem"), ("Walkthrough", "ChartBody")
+                     ("Usage", "UsageTab"), ("Connections", "ConnectionsTab"), ("Capture", "ChartViewButton"),
+                     ("Export", "ExportMenuItem"),
+                     ("Automatic", "SettingsMenuItem"), ("History", "FlightRecorderButton"),
+                     ("Compact", "CompactMenuItem"), ("Walkthrough", "ChartBody")
                  })
         {
             yield return new TestCaseData(topic, name, false).SetName("StoredTopicKeepsTarget_" + topic + "_Normal");
             var compactTarget = topic == "Compact" ? "CompactViewButton" : name;
-            yield return new TestCaseData(topic, compactTarget, true).SetName("StoredTopicKeepsTarget_" + topic + "_HiddenDisabled");
+            yield return new TestCaseData(topic, compactTarget, true).SetName("StoredTopicKeepsTarget_" + topic +
+                                                                              "_HiddenDisabled");
         }
     }
 
@@ -69,12 +92,16 @@ public sealed class GuideTargetCharacterizationTests
             target!.Visibility = Visibility.Collapsed;
             target.IsEnabled = false;
         }
+
         var historical = new MonitorSample(DateTimeOffset.UnixEpoch, 20, [], 0);
         _window.SelectedSample = historical;
         var preferences = _window.Preferences;
         var focus = Keyboard.FocusedElement;
-        var checkedTabs = new[] { _window.ProcessesTab.IsChecked, _window.ServicesTab.IsChecked,
-            _window.UsageTab.IsChecked, _window.ConnectionsTab.IsChecked };
+        var checkedTabs = new[]
+        {
+            _window.ProcessesTab.IsChecked, _window.ServicesTab.IsChecked,
+            _window.UsageTab.IsChecked, _window.ConnectionsTab.IsChecked
+        };
 
         var result = _window.GuideTarget(topic);
 
@@ -85,8 +112,11 @@ public sealed class GuideTargetCharacterizationTests
             Assert.That(_window.Preferences, Is.SameAs(preferences));
             Assert.That(_window.SelectedSample, Is.SameAs(historical));
             Assert.That(Keyboard.FocusedElement, Is.SameAs(focus));
-            Assert.That(new[] { _window.ProcessesTab.IsChecked, _window.ServicesTab.IsChecked,
-                _window.UsageTab.IsChecked, _window.ConnectionsTab.IsChecked }, Is.EqualTo(checkedTabs));
+            Assert.That(new[]
+            {
+                _window.ProcessesTab.IsChecked, _window.ServicesTab.IsChecked,
+                _window.UsageTab.IsChecked, _window.ConnectionsTab.IsChecked
+            }, Is.EqualTo(checkedTabs));
             Assert.That(_window.IsVisible, Is.False);
             Assert.That(new WindowInteropHelper(_window).Handle, Is.EqualTo(IntPtr.Zero));
             if (hidden)
@@ -99,7 +129,7 @@ public sealed class GuideTargetCharacterizationTests
 
     private static IEnumerable<TestCaseData> UnknownTopics()
     {
-        foreach (var (id, value) in new (string, string?)[]
+        foreach (var (id, value) in new[]
                  {
                      ("Null", null), ("Empty", ""), ("Blank", " "), ("Lowercase", "charts"),
                      ("LeadingSpace", " Charts"), ("TrailingSpace", "Charts "), ("Typo", "Chartz"),
@@ -108,9 +138,13 @@ public sealed class GuideTargetCharacterizationTests
                      ("LeadingTab", "\tCharts"), ("TrailingNewline", "Charts\n")
                  })
             yield return new TestCaseData(new object?[] { value }).SetName("UnknownTopicReturnsNoTarget_" + id);
-        foreach (var topic in new[] { "Charts", "Processes", "Services", "Usage", "Connections", "Export",
-                     "Automatic", "Compact", "Walkthrough" })
-            yield return new TestCaseData(topic.ToUpperInvariant()).SetName("UnknownTopicReturnsNoTarget_Upper_" + topic);
+        foreach (var topic in new[]
+                 {
+                     "Charts", "Processes", "Services", "Usage", "Connections", "Export",
+                     "Automatic", "Compact", "Walkthrough"
+                 })
+            yield return new TestCaseData(topic.ToUpperInvariant()).SetName(
+                "UnknownTopicReturnsNoTarget_Upper_" + topic);
     }
 
     [TestCaseSource(nameof(UnknownTopics))]

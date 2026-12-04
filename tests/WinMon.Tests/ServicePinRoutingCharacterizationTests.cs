@@ -8,7 +8,11 @@ using WinMon.Controls;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ServicePinRoutingCharacterizationTests
 {
     private ServicesView _view = null!;
@@ -25,6 +29,7 @@ public sealed class ServicePinRoutingCharacterizationTests
             app.Resources["CaptionButton"] = new Style(typeof(Button));
             _addedResources.Add("CaptionButton");
         }
+
         _view = new ServicesView();
         _view.ActionRequested += (_, _, _) => Assert.Fail("Pin routing must not request a native service action.");
     }
@@ -39,11 +44,17 @@ public sealed class ServicePinRoutingCharacterizationTests
         _addedResources.Clear();
     }
 
-    private static ServiceGroup Group(string key, params string[] names) =>
-        new(key, names.Select(name => new ServiceObservation(name, "Fixture " + name, 1, 0, 1)).ToArray(), null, []);
+    private static ServiceGroup Group(string key, params string[] names)
+    {
+        return new ServiceGroup(key,
+            names.Select(name => new ServiceObservation(name, "Fixture " + name, 1, 0, 1)).ToArray(), null,
+            []);
+    }
 
-    private static ServiceFrame Frame(params ServiceGroup[] groups) =>
-        new(new MonitorSample(DateTimeOffset.UnixEpoch.AddDays(1), 0, [], 0), groups);
+    private static ServiceFrame Frame(params ServiceGroup[] groups)
+    {
+        return new ServiceFrame(new MonitorSample(DateTimeOffset.UnixEpoch.AddDays(1), 0, [], 0), groups);
+    }
 
     private void Update(ServiceFrame frame, bool historical = false)
     {
@@ -73,7 +84,8 @@ public sealed class ServicePinRoutingCharacterizationTests
         var container = Rows.ItemContainerGenerator.ContainerFromItem(row) as ListBoxItem;
         Assert.That(container, Is.Not.Null, "The real row template must be generated.");
         return Children<Button>(container!).Single(button => ReferenceEquals(button.DataContext, row) &&
-            AutomationProperties.GetName(button) == row.PinAccessibleName);
+                                                             AutomationProperties.GetName(button) ==
+                                                             row.PinAccessibleName);
     }
 
     private static RoutedEventArgs Click(Button button)
@@ -203,8 +215,12 @@ public sealed class ServicePinRoutingCharacterizationTests
             _view.RestorePins(["alpha"]);
             _view.PinnedOnly = true;
         }
-        _window = new Window { Content = _view, Width = 960, Height = 620, ShowInTaskbar = false,
-            Title = "Service pin routing fixture" };
+
+        _window = new Window
+        {
+            Content = _view, Width = 960, Height = 620, ShowInTaskbar = false,
+            Title = "Service pin routing fixture"
+        };
         _window.Show();
         _window.Activate();
         _view.UpdateLayout();

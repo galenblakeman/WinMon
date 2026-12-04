@@ -59,12 +59,16 @@ public sealed class SensorSelectionTests
         var package = Reading("CPU Package", 45);
         Assert.Multiple(() =>
         {
-            Assert.That(SensorSelection.SelectPackageCandidate([package, package with { SensorId = "sensor/1" }]), Is.Null);
-            Assert.That(SensorSelection.SelectPackageCandidate([package, package with { HardwareId = "cpu/1" }]), Is.Null);
+            Assert.That(SensorSelection.SelectPackageCandidate([package, package with { SensorId = "sensor/1" }]),
+                Is.Null);
+            Assert.That(SensorSelection.SelectPackageCandidate([package, package with { HardwareId = "cpu/1" }]),
+                Is.Null);
             Assert.That(SensorSelection.SelectPackageCandidate([package with { Celsius = null }]), Is.Null);
         });
     }
 
-    private static SensorReading Reading(string name, double? value) =>
-        new("cpu/0", "CPU", "sensor/0", name, value, "LibreHardwareMonitorLib 0.9.6", 12);
+    private static SensorReading Reading(string name, double? value)
+    {
+        return new SensorReading("cpu/0", "CPU", "sensor/0", name, value, "LibreHardwareMonitorLib 0.9.6", 12);
+    }
 }

@@ -27,7 +27,9 @@ internal static class ApplicationTheme
     {
         if (Application.Current is not { } app) return;
         if (highContrast ?? SystemParameters.HighContrast)
+        {
             ApplyHighContrastTheme(app);
+        }
         else
         {
             ApplyThemeSurfaces(app, light, finish, backdropActive);
@@ -76,7 +78,8 @@ internal static class ApplicationTheme
                  }) app.Resources[key] = SystemColors.WindowTextBrush;
     }
 
-    private static void ApplyThemeSurfaces(Application app, bool light, ThemeFinishes.Finish? finish, bool backdropActive)
+    private static void ApplyThemeSurfaces(Application app, bool light, ThemeFinishes.Finish? finish,
+        bool backdropActive)
     {
         SetBrush("Surface", finish?.Surface ?? (light ? "#F0F5FA" : "#15191E"));
         if (finish is null || !finish.Brushed)
@@ -124,7 +127,8 @@ internal static class ApplicationTheme
         SetBrush("SnapshotAccentText", "#07171B");
     }
 
-    private static void ApplyThemeText(Func<MonitorPreferences> currentPreferences, bool light, ThemeFinishes.Finish? finish)
+    private static void ApplyThemeText(Func<MonitorPreferences> currentPreferences, bool light,
+        ThemeFinishes.Finish? finish)
     {
         var (defaultText, defaultMuted, track) = light
             ? ("#20334A", "#465D78", "#CCD9E5")
@@ -142,7 +146,8 @@ internal static class ApplicationTheme
         SetBrush("GaugeTrack", finish?.GaugeTrack ?? track);
     }
 
-    private static void ApplyThemeAccents(Func<MonitorPreferences> currentPreferences, bool light, ThemeFinishes.Finish? finish)
+    private static void ApplyThemeAccents(Func<MonitorPreferences> currentPreferences, bool light,
+        ThemeFinishes.Finish? finish)
     {
         var (palette, custom) = NamedChartPalette.ForRendering(currentPreferences());
         var colors = ChartPalettes.ColorsForTheme(palette, light, finish, custom);
@@ -154,6 +159,7 @@ internal static class ApplicationTheme
             SetBrush(keys[i], colors[i]);
             SetBrush(keys[i].Replace("Accent", "ChartAccent", StringComparison.Ordinal), chartColors[i]);
         }
+
         SetBrush("TemperatureOverlayAccent", ChartPalettes.TemperatureOverlayColor(palette, light, finish, custom));
 
         var uiAccent = ChartPalettes.InterfaceAccent(palette, light, finish, colors[0]);
@@ -193,5 +199,4 @@ internal static class ApplicationTheme
             app.Resources[key] = new SolidColorBrush(Color.FromArgb(opacity, value.R, value.G, value.B));
         }
     }
-
 }

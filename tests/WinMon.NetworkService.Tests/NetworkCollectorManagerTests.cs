@@ -240,6 +240,7 @@ public sealed class NetworkCollectorManagerTests
                 cancellation.Cancel();
                 return Task.FromCanceled(cancellation.Token);
             }
+
             return FailStart ? Task.FromException(new IOException("Test startup failure")) : Task.CompletedTask;
         }
 
@@ -249,10 +250,15 @@ public sealed class NetworkCollectorManagerTests
                 ProcessNetworkQuality.Provisional, 0, 0, []);
         }
 
-        public ProcessNetworkSnapshot SnapshotAllProcesses() =>
-            Snapshot(User) with { Processes = [new ProcessNetworkReading(42, 100, 1, 1, null, null)] };
+        public ProcessNetworkSnapshot SnapshotAllProcesses()
+        {
+            return Snapshot(User) with { Processes = [new ProcessNetworkReading(42, 100, 1, 1, null, null)] };
+        }
 
-        public void SetCollectAllProcesses(bool enabled) => ScopeChanges.Add(enabled);
+        public void SetCollectAllProcesses(bool enabled)
+        {
+            ScopeChanges.Add(enabled);
+        }
 
         public ValueTask DisposeAsync()
         {

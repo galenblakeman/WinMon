@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Input;
 using System.Windows.Media;
 using MonCore.Monitoring;
+using WinMon.Preferences;
 
 namespace WinMon.Controls;
 
@@ -14,14 +16,27 @@ internal sealed class ResourceTrendGraph : FrameworkElement
     private DateTimeOffset _start;
     private DateTimeOffset _end;
     private int _selected = -1;
-    internal WinMon.Preferences.TemperatureUnit TemperatureUnit { get; set; }
+    internal TemperatureUnit TemperatureUnit { get; set; }
     internal ResourceTrendMetric? SelectedPeakMetric { get; private set; }
 
     internal event EventHandler<ResourceTrendBucket>? BucketSelected;
 
-    protected override AutomationPeer OnCreateAutomationPeer() => new FrameworkElementAutomationPeer(this);
-    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnGotKeyboardFocus(e); InvalidateVisual(); }
-    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnLostKeyboardFocus(e); InvalidateVisual(); }
+    protected override AutomationPeer OnCreateAutomationPeer()
+    {
+        return new FrameworkElementAutomationPeer(this);
+    }
+
+    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnGotKeyboardFocus(e);
+        InvalidateVisual();
+    }
+
+    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnLostKeyboardFocus(e);
+        InvalidateVisual();
+    }
 
     internal void SetData(IReadOnlyList<ResourceTrendBucket> buckets, ResourceTrendMetric metric,
         DateTimeOffset start, DateTimeOffset end, ResourceTrendBucket? selection)
@@ -50,17 +65,20 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             DrawKeyboardFocus(drawing);
             return;
         }
+
         var values = _buckets.Select(bucket => (Bucket: bucket, Value: Value(bucket)))
             .Where(pair => pair.Value?.Average is not null).ToArray();
         var secondaryValues = _metric == ResourceTrendMetric.Receive
             ? _buckets.Select(bucket => (Bucket: bucket, Value: Value(bucket, ResourceTrendMetric.Send)))
-                .Where(pair => pair.Value?.Average is not null).ToArray() : [];
+                .Where(pair => pair.Value?.Average is not null).ToArray()
+            : [];
         if (values.Length == 0 && secondaryValues.Length == 0)
         {
             if (_metric == ResourceTrendMetric.Receive) DrawProbeTimeouts(drawing, bounds);
             DrawKeyboardFocus(drawing);
             return;
         }
+
         var maximum = values.Concat(secondaryValues).Max(pair => PlotMaximum(pair.Value!));
         maximum = Math.Max(1, maximum);
         for (var i = 0; i <= 4; i++)
@@ -68,10 +86,12 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             var y = bounds.Top + bounds.Height * i / 4;
             Label(drawing, FormatValue(maximum * (4 - i) / 4), new Point(0, Math.Max(0, y - 7)), muted);
         }
+
         var width = Math.Max(1, (int)Math.Floor(bounds.Width));
         DrawPrimarySeries(drawing, values, bounds, width, maximum, accent);
         if (secondaryValues.Length > 0)
-            DrawBinnedLine(drawing, secondaryValues, bounds, width, maximum, Resource("NetworkAccent", Brushes.MediumPurple));
+            DrawBinnedLine(drawing, secondaryValues, bounds, width, maximum,
+                Resource("NetworkAccent", Brushes.MediumPurple));
         if (_metric == ResourceTrendMetric.Receive) DrawProbeTimeouts(drawing, bounds);
         if (_selected >= 0 && _selected < _buckets.Count)
         {
@@ -79,6 +99,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             var selectionPen = new Pen(muted, 1) { DashStyle = DashStyles.Dash };
             drawing.DrawLine(selectionPen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
         }
+
         DrawKeyboardFocus(drawing);
     }
 
@@ -106,6 +127,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             var y = bounds.Top + bounds.Height * i / 4;
             drawing.DrawLine(new Pen(line, .6), new Point(bounds.Left, y), new Point(bounds.Right, y));
         }
+
         Label(drawing, _start.ToLocalTime().ToString("g"), new Point(bounds.Left, bounds.Bottom + 5), muted);
         Label(drawing, _end.ToLocalTime().ToString("g"), new Point(bounds.Right, bounds.Bottom + 5), muted, 1);
     }
@@ -117,7 +139,8 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             Math.Max(0, ActualWidth - 1), Math.Max(0, ActualHeight - 1)));
     }
 
-    private void DrawPrimarySeries(DrawingContext drawing, (ResourceTrendBucket Bucket, ResourceTrendValue? Value)[] values,
+    private void DrawPrimarySeries(DrawingContext drawing,
+        (ResourceTrendBucket Bucket, ResourceTrendValue? Value)[] values,
         Rect bounds, int width, double maximum, Brush accent)
     {
         var columns = BinColumns(values, bounds, width);
@@ -134,12 +157,14 @@ internal sealed class ResourceTrendGraph : FrameworkElement
                     open = false;
                     continue;
                 }
+
                 var point = new Point(bounds.Left + x, Y(column.Average, maximum, bounds));
                 if (!open || column.BreaksBefore) context.BeginFigure(point, false, false);
                 else context.LineTo(point, true, false);
                 open = true;
             }
         }
+
         if (segment.CanFreeze) segment.Freeze();
         drawing.DrawGeometry(null, new Pen(accent, 1.5), segment);
     }
@@ -147,24 +172,25 @@ internal sealed class ResourceTrendGraph : FrameworkElement
     private static void DrawRangeColumns(DrawingContext drawing, TrendColumn?[] columns, Rect bounds, double maximum,
         Brush accent)
     {
-        var wash = SystemParameters.HighContrast ? null : new SolidColorBrush(Color.FromArgb(56,
-            accent is SolidColorBrush solid ? solid.Color.R : (byte)30,
-            accent is SolidColorBrush colored ? colored.Color.G : (byte)144,
-            accent is SolidColorBrush blue ? blue.Color.B : (byte)255));
+        var wash = SystemParameters.HighContrast
+            ? null
+            : new SolidColorBrush(Color.FromArgb(56,
+                accent is SolidColorBrush solid ? solid.Color.R : (byte)30,
+                accent is SolidColorBrush colored ? colored.Color.G : (byte)144,
+                accent is SolidColorBrush blue ? blue.Color.B : (byte)255));
         if (wash is { CanFreeze: true }) wash.Freeze();
         for (var x = 0; x < columns.Length; x++)
         {
             if (columns[x] is not { } column) continue;
             if (column.Peak is { } peak && (column.GapWithinColumn || peak > column.Average))
-            {
                 drawing.DrawRectangle(accent, null, new Rect(bounds.Left + x, Y(peak, maximum, bounds), 1, 2));
-            }
             if (column.GapWithinColumn) continue;
             var top = Y(column.Max, maximum, bounds);
             var bottom = Y(column.Min, maximum, bounds);
             drawing.DrawRectangle(wash, null, new Rect(bounds.Left + x, top, 1, Math.Max(1, bottom - top)));
             if (wash is null)
-                drawing.DrawLine(new Pen(accent, 1), new Point(bounds.Left + x, top), new Point(bounds.Left + x, bottom));
+                drawing.DrawLine(new Pen(accent, 1), new Point(bounds.Left + x, top),
+                    new Point(bounds.Left + x, bottom));
             if (column.Partial)
             {
                 var partial = new Pen(accent, 1) { DashStyle = DashStyles.Dot };
@@ -195,7 +221,10 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         e.Handled = true;
     }
 
-    internal void Select(int index) => SelectBucket(index, null);
+    internal void Select(int index)
+    {
+        SelectBucket(index, null);
+    }
 
     private void SelectBucket(int index, ResourceTrendMetric? peakMetric)
     {
@@ -223,9 +252,11 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             SelectBucket(peak.Index, peak.Metric);
             return;
         }
+
         var fraction = Math.Clamp((point.X - bounds.Left) / Math.Max(1, bounds.Width), 0, 1);
         var time = _start + TimeSpan.FromTicks((long)((_end - _start).Ticks * fraction));
-        Select(_buckets.Select((bucket, index) => (bucket, index)).MinBy(item => Math.Abs((item.bucket.StartUtc - time).Ticks)).index);
+        Select(_buckets.Select((bucket, index) => (bucket, index))
+            .MinBy(item => Math.Abs((item.bucket.StartUtc - time).Ticks)).index);
     }
 
     private (int Index, ResourceTrendMetric Metric)? PeakNear(Point point, Rect bounds)
@@ -234,8 +265,9 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         var maximum = 1d;
         var series = _metric == ResourceTrendMetric.Receive ? new[] { _metric, ResourceTrendMetric.Send } : [_metric];
         foreach (var bucket in _buckets)
-            foreach (var metric in series)
-                if (Value(bucket, metric) is { Average: not null } value) maximum = Math.Max(maximum, PlotMaximum(value));
+        foreach (var metric in series)
+            if (Value(bucket, metric) is { Average: not null } value)
+                maximum = Math.Max(maximum, PlotMaximum(value));
 
         (int Index, ResourceTrendMetric Metric)? selected = null;
         var closest = 4d;
@@ -246,7 +278,8 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             if (dx > 2) continue;
             foreach (var metric in series)
             {
-                if (Value(bucket, metric) is not { Average: { } average, PeakUtcTicks: not null } value || value.Maximum <= average)
+                if (Value(bucket, metric) is not { Average: { } average, PeakUtcTicks: not null } value ||
+                    value.Maximum <= average)
                     continue;
                 var distance = dx + Math.Abs(Y(value.Maximum, maximum, bounds) - point.Y);
                 if (distance >= closest) continue;
@@ -254,10 +287,12 @@ internal sealed class ResourceTrendGraph : FrameworkElement
                 selected = (index, metric);
             }
         }
+
         return selected;
     }
 
-    private void DrawBinnedLine(DrawingContext drawing, (ResourceTrendBucket Bucket, ResourceTrendValue? Value)[] values,
+    private void DrawBinnedLine(DrawingContext drawing,
+        (ResourceTrendBucket Bucket, ResourceTrendValue? Value)[] values,
         Rect bounds, int width, double maximum, Brush brush)
     {
         var columns = BinColumns(values, bounds, width);
@@ -269,80 +304,133 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             {
                 if (columns[x] is not { } column) continue;
                 if (column.Peak is { } peak && (column.GapWithinColumn || peak > column.Average))
-                {
                     drawing.DrawRectangle(brush, null, new Rect(bounds.Left + x, Y(peak, maximum, bounds), 1, 2));
+                if (column.GapWithinColumn)
+                {
+                    open = false;
+                    continue;
                 }
-                if (column.GapWithinColumn) { open = false; continue; }
+
                 var point = new Point(bounds.Left + x, Y(column.Average, maximum, bounds));
                 if (!open || column.BreaksBefore) context.BeginFigure(point, false, false);
                 else context.LineTo(point, true, false);
                 open = true;
             }
         }
+
         if (line.CanFreeze) line.Freeze();
         var pen = new Pen(brush, 1.2) { DashStyle = DashStyles.Dot };
         drawing.DrawGeometry(null, pen, line);
     }
 
-    private TrendColumn?[] BinColumns((ResourceTrendBucket Bucket, ResourceTrendValue? Value)[] values, Rect bounds, int width)
+    private TrendColumn?[] BinColumns((ResourceTrendBucket Bucket, ResourceTrendValue? Value)[] values, Rect bounds,
+        int width)
     {
         var columns = new TrendColumn?[width + 1];
         ResourceTrendBucket? previous = null;
         foreach (var (bucket, value) in values)
         {
             var column = Column(bucket.StartUtc, bounds, width);
-            var breaks = value!.IsBreak || (previous is not null && bucket.StartUtc - previous.StartUtc > TimeSpan.FromMinutes(1));
+            var breaks = value!.IsBreak ||
+                         (previous is not null && bucket.StartUtc - previous.StartUtc > TimeSpan.FromMinutes(1));
             columns[column] = columns[column]?.Add(value, breaks) ?? TrendColumn.From(value, breaks);
             previous = bucket;
         }
+
         return columns;
     }
 
-    private ResourceTrendValue? Value(ResourceTrendBucket bucket) => Value(bucket, _metric);
-    private static ResourceTrendValue? Value(ResourceTrendBucket bucket, ResourceTrendMetric metric) =>
-        bucket.Values.TryGetValue(metric, out var value) ? value : null;
+    private ResourceTrendValue? Value(ResourceTrendBucket bucket)
+    {
+        return Value(bucket, _metric);
+    }
+
+    private static ResourceTrendValue? Value(ResourceTrendBucket bucket, ResourceTrendMetric metric)
+    {
+        return bucket.Values.TryGetValue(metric, out var value) ? value : null;
+    }
+
     private int IndexOf(ResourceTrendBucket bucket)
     {
         for (var index = 0; index < _buckets.Count; index++)
-            if (ReferenceEquals(_buckets[index], bucket) || _buckets[index] == bucket) return index;
+            if (ReferenceEquals(_buckets[index], bucket) || _buckets[index] == bucket)
+                return index;
         return -1;
     }
-    private int Column(DateTimeOffset time, Rect bounds, int width) => Math.Clamp((int)((time - _start).TotalSeconds / (_end - _start).TotalSeconds * width), 0, width);
-    private static double Y(double value, double maximum, Rect bounds) => bounds.Bottom - Math.Clamp(value / maximum, 0, 1) * bounds.Height;
-    private Brush Resource(string key, Brush fallback) => TryFindResource(key) as Brush ?? fallback;
-    private string FormatValue(double value) => ResourceTrendArchive.IsTemperature(_metric)
-        ? GaugeReadoutText.Temperature(value, TemperatureUnit)
-        : _metric is ResourceTrendMetric.CpuPerformanceLimited or ResourceTrendMetric.GpuThermalLimited
-            ? value == 0 ? Strings.SettingsOff : value == 1 ? Strings.SettingsOn : "" : _metric switch
+
+    private int Column(DateTimeOffset time, Rect bounds, int width)
     {
-        ResourceTrendMetric.MemoryBytes => TableMetricText.Memory((ulong)value),
-        ResourceTrendMetric.PagingReadsPerSecond => SnapshotText.PerSecond(value),
-        ResourceTrendMetric.PrimaryDiskLatency or ResourceTrendMetric.SecondaryDiskLatency => CaptureReportText.Latency(value),
-        ResourceTrendMetric.Receive or ResourceTrendMetric.Send or ResourceTrendMetric.PrimaryDiskRead or
-            ResourceTrendMetric.PrimaryDiskWrite or ResourceTrendMetric.SecondaryDiskRead or ResourceTrendMetric.SecondaryDiskWrite => TableMetricText.IoRate(value),
-        _ => value.ToString("F0", System.Globalization.CultureInfo.CurrentCulture) + "%"
-    };
+        return Math.Clamp((int)((time - _start).TotalSeconds / (_end - _start).TotalSeconds * width), 0, width);
+    }
+
+    private static double Y(double value, double maximum, Rect bounds)
+    {
+        return bounds.Bottom - Math.Clamp(value / maximum, 0, 1) * bounds.Height;
+    }
+
+    private Brush Resource(string key, Brush fallback)
+    {
+        return TryFindResource(key) as Brush ?? fallback;
+    }
+
+    private string FormatValue(double value)
+    {
+        return ResourceTrendArchive.IsTemperature(_metric)
+            ? GaugeReadoutText.Temperature(value, TemperatureUnit)
+            : _metric is ResourceTrendMetric.CpuPerformanceLimited or ResourceTrendMetric.GpuThermalLimited
+                ? value == 0 ? Strings.SettingsOff : value == 1 ? Strings.SettingsOn : ""
+                : _metric switch
+                {
+                    ResourceTrendMetric.MemoryBytes => TableMetricText.Memory((ulong)value),
+                    ResourceTrendMetric.PagingReadsPerSecond => SnapshotText.PerSecond(value),
+                    ResourceTrendMetric.PrimaryDiskLatency or ResourceTrendMetric.SecondaryDiskLatency =>
+                        CaptureReportText.Latency(value),
+                    ResourceTrendMetric.Receive or ResourceTrendMetric.Send or ResourceTrendMetric.PrimaryDiskRead or
+                        ResourceTrendMetric.PrimaryDiskWrite or ResourceTrendMetric.SecondaryDiskRead
+                        or ResourceTrendMetric.SecondaryDiskWrite => TableMetricText.IoRate(value),
+                    _ => value.ToString("F0", CultureInfo.CurrentCulture) + "%"
+                };
+    }
+
     private void Label(DrawingContext drawing, string text, Point point, Brush brush, double alignment = 0)
     {
-        var glyph = new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+        var glyph = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
             new Typeface("Segoe UI"), 11, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
         drawing.DrawText(glyph, new Point(point.X - glyph.Width * alignment, point.Y));
     }
 
-    private static double PlotMaximum(ResourceTrendValue value) => value.PeakUtcTicks.HasValue ? value.Maximum : value.Average!.Value;
+    private static double PlotMaximum(ResourceTrendValue value)
+    {
+        return value.PeakUtcTicks.HasValue ? value.Maximum : value.Average!.Value;
+    }
 
-    private readonly record struct TrendColumn(double WeightedSum, double Seconds, double Min, double Max, bool BreaksBefore,
-        double? Peak, bool GapWithinColumn = false, bool Partial = false)
+    private readonly record struct TrendColumn(
+        double WeightedSum,
+        double Seconds,
+        double Min,
+        double Max,
+        bool BreaksBefore,
+        double? Peak,
+        bool GapWithinColumn = false,
+        bool Partial = false)
     {
         internal double Average => WeightedSum / Seconds;
-        internal static TrendColumn From(ResourceTrendValue value, bool breaksBefore) => new(value.WeightedSum,
-            value.ObservedSeconds, value.Average!.Value, PlotMaximum(value), breaksBefore,
-            value.PeakUtcTicks.HasValue ? value.Maximum : null,
-            Partial: value.ObservedSeconds < 59.999);
-        internal TrendColumn Add(ResourceTrendValue value, bool breaksBefore) => new(WeightedSum + value.WeightedSum,
-            Seconds + value.ObservedSeconds, Math.Min(Min, value.Average!.Value), Math.Max(Max, PlotMaximum(value)),
-            BreaksBefore || breaksBefore, value.PeakUtcTicks.HasValue ? Math.Max(Peak ?? 0, value.Maximum) : Peak,
-            GapWithinColumn || breaksBefore,
-            Partial || value.ObservedSeconds < 59.999);
+
+        internal static TrendColumn From(ResourceTrendValue value, bool breaksBefore)
+        {
+            return new TrendColumn(value.WeightedSum,
+                value.ObservedSeconds, value.Average!.Value, PlotMaximum(value), breaksBefore,
+                value.PeakUtcTicks.HasValue ? value.Maximum : null,
+                Partial: value.ObservedSeconds < 59.999);
+        }
+
+        internal TrendColumn Add(ResourceTrendValue value, bool breaksBefore)
+        {
+            return new TrendColumn(WeightedSum + value.WeightedSum,
+                Seconds + value.ObservedSeconds, Math.Min(Min, value.Average!.Value), Math.Max(Max, PlotMaximum(value)),
+                BreaksBefore || breaksBefore, value.PeakUtcTicks.HasValue ? Math.Max(Peak ?? 0, value.Maximum) : Peak,
+                GapWithinColumn || breaksBefore,
+                Partial || value.ObservedSeconds < 59.999);
+        }
     }
 }

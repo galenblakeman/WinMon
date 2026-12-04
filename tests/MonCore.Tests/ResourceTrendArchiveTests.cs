@@ -28,15 +28,21 @@ public sealed class ResourceTrendArchiveTests
             {
                 Assert.That(bucket.StartUtc, Is.EqualTo(start));
                 Assert.That(bucket.Values[ResourceTrendMetric.Receive].Average, Is.EqualTo(2048));
-                Assert.That(probes["router.example"], Is.EqualTo(new NetworkProbeMinute("router.example", 2, 1, 0, 30, 18)));
+                Assert.That(probes["router.example"],
+                    Is.EqualTo(new NetworkProbeMinute("router.example", 2, 1, 0, 30, 18)));
                 Assert.That(probes["router.example"].AverageRoundTripMilliseconds, Is.EqualTo(15));
-                Assert.That(probes["remote.example"], Is.EqualTo(new NetworkProbeMinute("remote.example", 0, 0, 1, 0, null)));
+                Assert.That(probes["remote.example"],
+                    Is.EqualTo(new NetworkProbeMinute("remote.example", 0, 0, 1, 0, null)));
                 Assert.That(probes["remote.example"].AverageRoundTripMilliseconds, Is.Null);
             });
         }
-        finally { folder.Delete(recursive: true); }
+        finally
+        {
+            folder.Delete(true);
+        }
 
-        void Add(int second, string target, NetworkProbeOutcome outcome, long? latency, double interval = 1) =>
+        void Add(int second, string target, NetworkProbeOutcome outcome, long? latency, double interval = 1)
+        {
             archive.Add(new MonitorSample(start.AddSeconds(second), null, [], 0)
             {
                 IntervalSeconds = interval,
@@ -46,6 +52,7 @@ public sealed class ResourceTrendArchiveTests
                     NetworkProbe = new(target, outcome, latency)
                 }
             });
+        }
     }
 
     [Test]
@@ -53,11 +60,17 @@ public sealed class ResourceTrendArchiveTests
     {
         var start = DateTimeOffset.UnixEpoch.AddDays(1);
         var archive = new ResourceTrendArchive();
-        Add(1, 1, new() { UsedMemoryBytes = 50, TotalMemoryBytes = 100, CommittedBytes = 200, CommitLimitBytes = 400,
-            PagingReadsPerSecond = 0 });
+        Add(1, 1, new()
+        {
+            UsedMemoryBytes = 50, TotalMemoryBytes = 100, CommittedBytes = 200, CommitLimitBytes = 400,
+            PagingReadsPerSecond = 0
+        });
         Add(3, 2, new() { UsedMemoryBytes = 25, TotalMemoryBytes = 100, CommittedBytes = 416, CommitLimitBytes = 400 });
-        Add(4, 1, new() { UsedMemoryBytes = 10, TotalMemoryBytes = 100, CommittedBytes = 100, CommitLimitBytes = 0,
-            PagingReadsPerSecond = 30 });
+        Add(4, 1, new()
+        {
+            UsedMemoryBytes = 10, TotalMemoryBytes = 100, CommittedBytes = 100, CommitLimitBytes = 0,
+            PagingReadsPerSecond = 30
+        });
         Add(5, 1, new() { PagingReadsPerSecond = -1 });
         var folder = Directory.CreateTempSubdirectory("WinMonMemoryTrends-");
         try
@@ -83,10 +96,16 @@ public sealed class ResourceTrendArchiveTests
                 Assert.That(physical.ObservedSeconds, Is.EqualTo(4));
             });
         }
-        finally { folder.Delete(recursive: true); }
+        finally
+        {
+            folder.Delete(true);
+        }
 
-        void Add(int second, double interval, ResourceSample readings) =>
-            archive.Add(new MonitorSample(start.AddSeconds(second), null, [], 0) { IntervalSeconds = interval, Resources = readings });
+        void Add(int second, double interval, ResourceSample readings)
+        {
+            archive.Add(new MonitorSample(start.AddSeconds(second), null, [], 0)
+                { IntervalSeconds = interval, Resources = readings });
+        }
     }
 
     [Test]
@@ -111,11 +130,19 @@ public sealed class ResourceTrendArchiveTests
     {
         var archive = new ResourceTrendArchive();
         var anchor = DateTimeOffset.UnixEpoch;
-        var resource = new ResourceSample { DiskName = "C:", DiskResponseSeconds = .002,
-            SecondaryDiskName = "D:", SecondaryDiskResponseSeconds = .020 };
+        var resource = new ResourceSample
+        {
+            DiskName = "C:", DiskResponseSeconds = .002,
+            SecondaryDiskName = "D:", SecondaryDiskResponseSeconds = .020
+        };
         archive.Add(Sample(1, 0, anchor.AddSeconds(1)) with { Resources = resource });
-        archive.Add(Sample(1, 0, anchor.AddSeconds(2)) with { Resources = resource with
-            { DiskResponseSeconds = .038, SecondaryDiskResponseSeconds = null } });
+        archive.Add(Sample(1, 0, anchor.AddSeconds(2)) with
+        {
+            Resources = resource with
+            {
+                DiskResponseSeconds = .038, SecondaryDiskResponseSeconds = null
+            }
+        });
         archive.Add(Sample(1, 0, anchor.AddSeconds(61)) with { Resources = resource with { DiskName = "E:" } });
 
         var buckets = archive.Snapshot().Buckets;
@@ -128,7 +155,8 @@ public sealed class ResourceTrendArchiveTests
             Assert.That(secondary.Average, Is.EqualTo(20));
             Assert.That(secondary.ObservedSeconds, Is.EqualTo(1));
             Assert.That(buckets[1].Values[ResourceTrendMetric.PrimaryDiskLatency].DeviceLabel, Is.EqualTo("E:"));
-            Assert.That(buckets[1].Values[ResourceTrendMetric.PrimaryDiskLatency].Break, Is.EqualTo(ResourceTrendBreak.ResourceChanged));
+            Assert.That(buckets[1].Values[ResourceTrendMetric.PrimaryDiskLatency].Break,
+                Is.EqualTo(ResourceTrendBreak.ResourceChanged));
         });
     }
 
@@ -180,7 +208,8 @@ public sealed class ResourceTrendArchiveTests
     {
         var archive = new ResourceTrendArchive();
         for (var second = 1; second <= 120; second++)
-            archive.Add(Sample(1, 42, DateTimeOffset.UnixEpoch.AddSeconds(second + (second % 2 == 0 ? 0.0001 : -0.0001)),
+            archive.Add(Sample(1, 42,
+                DateTimeOffset.UnixEpoch.AddSeconds(second + (second % 2 == 0 ? 0.0001 : -0.0001)),
                 second * Stopwatch.Frequency));
 
         var state = archive.Snapshot(DateTimeOffset.UnixEpoch.AddMinutes(3));
@@ -292,7 +321,10 @@ public sealed class ResourceTrendArchiveTests
                 Assert.That(value.PeakUtcTicks, Is.EqualTo(DateTimeOffset.UnixEpoch.AddSeconds(5).UtcTicks));
             });
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Test]
@@ -303,7 +335,8 @@ public sealed class ResourceTrendArchiveTests
         {
             [ResourceTrendMetric.Cpu] = new(20, 1, 20, 20, "", ResourceTrendBreak.None)
         };
-        var restored = ResourceTrendArchive.Restore(new ResourceTrendArchiveState(2, anchor.AddSeconds(1), [new(anchor, values)]));
+        var restored =
+            ResourceTrendArchive.Restore(new ResourceTrendArchiveState(2, anchor.AddSeconds(1), [new(anchor, values)]));
         restored.Add(Sample(1, 90, anchor.AddSeconds(2)));
         restored.Add(Sample(1, 60, anchor.AddSeconds(61)));
         var buckets = restored.Snapshot().Buckets;
@@ -313,7 +346,8 @@ public sealed class ResourceTrendArchiveTests
             Assert.That(buckets[0].Values[ResourceTrendMetric.Cpu].PeakUtcTicks, Is.Null);
             Assert.That(buckets[0].Values.ContainsKey(ResourceTrendMetric.CommitUtilizationPercent), Is.False);
             Assert.That(buckets[0].Values.ContainsKey(ResourceTrendMetric.PagingReadsPerSecond), Is.False);
-            Assert.That(buckets[1].Values[ResourceTrendMetric.Cpu].PeakUtcTicks, Is.EqualTo(anchor.AddSeconds(61).UtcTicks));
+            Assert.That(buckets[1].Values[ResourceTrendMetric.Cpu].PeakUtcTicks,
+                Is.EqualTo(anchor.AddSeconds(61).UtcTicks));
         });
     }
 
@@ -338,13 +372,17 @@ public sealed class ResourceTrendArchiveTests
     {
         var archive = new ResourceTrendArchive();
         archive.Add(Sample(1, 10) with { Resources = new ResourceSample { DiskName = "C:", DiskActivePercent = 20 } });
-        archive.Add(Sample(1, 10, DateTimeOffset.UnixEpoch.AddSeconds(2)) with { Resources = new ResourceSample { DiskName = "D:", DiskActivePercent = 30 } });
+        archive.Add(Sample(1, 10, DateTimeOffset.UnixEpoch.AddSeconds(2)) with
+        {
+            Resources = new ResourceSample { DiskName = "D:", DiskActivePercent = 30 }
+        });
 
         var values = archive.Snapshot().Buckets.Single().Values;
 
         Assert.Multiple(() =>
         {
-            Assert.That(values[ResourceTrendMetric.PrimaryDiskActive].Break, Is.EqualTo(ResourceTrendBreak.ResourceChanged));
+            Assert.That(values[ResourceTrendMetric.PrimaryDiskActive].Break,
+                Is.EqualTo(ResourceTrendBreak.ResourceChanged));
             Assert.That(values[ResourceTrendMetric.PrimaryDiskActive].Average, Is.Null);
             Assert.That(values[ResourceTrendMetric.Cpu].Average, Is.EqualTo(10));
         });
@@ -354,9 +392,16 @@ public sealed class ResourceTrendArchiveTests
     public void Add_ResourceChangesBetweenMinutes_BreaksNewDeviceAndKeepsItsFriendlyLabel()
     {
         var archive = new ResourceTrendArchive();
-        archive.Add(Sample(1, 10) with { Resources = new ResourceSample { NetworkId = "ethernet-a", NetworkName = "Ethernet", ReceiveBytesPerSecond = 20 } });
+        archive.Add(Sample(1, 10) with
+        {
+            Resources = new ResourceSample
+                { NetworkId = "ethernet-a", NetworkName = "Ethernet", ReceiveBytesPerSecond = 20 }
+        });
         archive.Add(Sample(1, 10, DateTimeOffset.UnixEpoch.AddMinutes(1).AddSeconds(1)) with
-        { Resources = new ResourceSample { NetworkId = "ethernet-b", NetworkName = "Ethernet 2", ReceiveBytesPerSecond = 30 } });
+        {
+            Resources = new ResourceSample
+                { NetworkId = "ethernet-b", NetworkName = "Ethernet 2", ReceiveBytesPerSecond = 30 }
+        });
 
         var value = archive.Snapshot().Buckets.Last().Values[ResourceTrendMetric.Receive];
 
@@ -431,7 +476,8 @@ public sealed class ResourceTrendArchiveTests
 
         var buckets = archive.Snapshot(DateTimeOffset.UnixEpoch.AddMinutes(2)).Buckets;
 
-        Assert.That(buckets.Single(bucket => bucket.StartUtc == DateTimeOffset.UnixEpoch).Values[ResourceTrendMetric.Cpu].Break,
+        Assert.That(
+            buckets.Single(bucket => bucket.StartUtc == DateTimeOffset.UnixEpoch).Values[ResourceTrendMetric.Cpu].Break,
             Is.EqualTo(ResourceTrendBreak.ClockChanged));
     }
 
@@ -471,7 +517,10 @@ public sealed class ResourceTrendArchiveTests
             Assert.That(recovered.ObservedSeconds, Is.EqualTo(2));
             Assert.That(recovered.Average, Is.EqualTo(20));
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [TestCase(-8)]
@@ -512,7 +561,8 @@ public sealed class ResourceTrendArchiveTests
             Assert.That(restored.Snapshot().Buckets.Single().Values[ResourceTrendMetric.Cpu].Average, Is.EqualTo(42));
 
             Assert.That(() => ResourceTrendArchive.SaveAsync(path,
-                new ResourceTrendArchiveState(4, DateTimeOffset.UtcNow, [])).GetAwaiter().GetResult(), Throws.TypeOf<InvalidDataException>());
+                    new ResourceTrendArchiveState(4, DateTimeOffset.UtcNow, [])).GetAwaiter().GetResult(),
+                Throws.TypeOf<InvalidDataException>());
             Assert.That(await File.ReadAllBytesAsync(path), Is.EqualTo(saved));
         }
         finally
@@ -534,10 +584,15 @@ public sealed class ResourceTrendArchiveTests
 
             using var cancelled = new CancellationTokenSource();
             cancelled.Cancel();
-            Assert.That(async () => await ResourceTrendArchive.SaveAsync(path, archive.Snapshot(), cancelled.Token), Throws.InstanceOf<OperationCanceledException>());
+            Assert.That(async () => await ResourceTrendArchive.SaveAsync(path, archive.Snapshot(), cancelled.Token),
+                Throws.InstanceOf<OperationCanceledException>());
             Assert.That(await File.ReadAllBytesAsync(path), Is.EqualTo(original));
 
-            await using (var stream = File.Open(path, FileMode.Open, FileAccess.Write, FileShare.None)) stream.SetLength(ResourceTrendArchive.MaximumFileBytes + 1);
+            await using (var stream = File.Open(path, FileMode.Open, FileAccess.Write, FileShare.None))
+            {
+                stream.SetLength(ResourceTrendArchive.MaximumFileBytes + 1);
+            }
+
             Assert.ThrowsAsync<InvalidDataException>(async () => await ResourceTrendArchive.LoadAsync(path));
         }
         finally
@@ -550,8 +605,10 @@ public sealed class ResourceTrendArchiveTests
     public void Restore_RejectsUnknownMetricAndImpossibleDuration()
     {
         var value = new ResourceTrendValue(10, 61, 10, 10, "", ResourceTrendBreak.None);
-        var state = new ResourceTrendArchiveState(1, DateTimeOffset.UtcNow, [new ResourceTrendBucket(DateTimeOffset.UnixEpoch,
-            new Dictionary<ResourceTrendMetric, ResourceTrendValue> { [(ResourceTrendMetric)99] = value })]);
+        var state = new ResourceTrendArchiveState(1, DateTimeOffset.UtcNow, [
+            new ResourceTrendBucket(DateTimeOffset.UnixEpoch,
+                new Dictionary<ResourceTrendMetric, ResourceTrendValue> { [(ResourceTrendMetric)99] = value })
+        ]);
 
         Assert.That(() => ResourceTrendArchive.Restore(state), Throws.TypeOf<InvalidDataException>());
     }
@@ -613,15 +670,28 @@ public sealed class ResourceTrendArchiveTests
         {
             await ResourceTrendArchive.SaveAsync(path, state);
             var original = await File.ReadAllBytesAsync(path);
-            var corrupted = state with { Buckets = [bucket with { Values =
-                new Dictionary<ResourceTrendMetric, ResourceTrendValue> { [ResourceTrendMetric.Receive] = invalid } }] };
+            var corrupted = state with
+            {
+                Buckets =
+                [
+                    bucket with
+                    {
+                        Values =
+                        new Dictionary<ResourceTrendMetric, ResourceTrendValue>
+                            { [ResourceTrendMetric.Receive] = invalid }
+                    }
+                ]
+            };
             Assert.That(() => ResourceTrendArchive.Restore(corrupted),
                 Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("Invalid resource trend value."));
             Assert.That(async () => await ResourceTrendArchive.SaveAsync(path, corrupted),
                 Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("Invalid resource trend value."));
             Assert.That(await File.ReadAllBytesAsync(path), Is.EqualTo(original));
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [TestCase(ResourceTrendMetric.Cpu)]
@@ -633,11 +703,20 @@ public sealed class ResourceTrendArchiveTests
     {
         var value = new ResourceTrendValue(6000, 60, 100, 100, "device", ResourceTrendBreak.None);
         var state = new ResourceTrendArchiveState(1, DateTimeOffset.UnixEpoch.AddMinutes(1),
-            [new(DateTimeOffset.UnixEpoch, new Dictionary<ResourceTrendMetric, ResourceTrendValue> { [metric] = value })]);
-        Assert.That(ResourceTrendArchive.Restore(state).Snapshot().Buckets.Single().Values[metric].Average, Is.EqualTo(100));
+        [
+            new(DateTimeOffset.UnixEpoch, new Dictionary<ResourceTrendMetric, ResourceTrendValue> { [metric] = value })
+        ]);
+        Assert.That(ResourceTrendArchive.Restore(state).Snapshot().Buckets.Single().Values[metric].Average,
+            Is.EqualTo(100));
         var above = value with { Maximum = double.BitIncrement(100) };
-        Assert.That(() => ResourceTrendArchive.Restore(state with { Buckets =
-            [new(DateTimeOffset.UnixEpoch, new Dictionary<ResourceTrendMetric, ResourceTrendValue> { [metric] = above })] }),
+        Assert.That(() => ResourceTrendArchive.Restore(state with
+            {
+                Buckets =
+                [
+                    new(DateTimeOffset.UnixEpoch,
+                        new Dictionary<ResourceTrendMetric, ResourceTrendValue> { [metric] = above })
+                ]
+            }),
             Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("Invalid resource trend value."));
     }
 
@@ -659,8 +738,14 @@ public sealed class ResourceTrendArchiveTests
             "duplicate" => [bucket, bucket],
             "backward" => [bucket, bucket with { StartUtc = bucket.StartUtc.AddMinutes(-1) }],
             "null-values" => [bucket with { Values = null! }],
-            "too-many-values" => [bucket with { Values = Enumerable.Range(0, Enum.GetValues<ResourceTrendMetric>().Length + 1)
-                .ToDictionary(i => (ResourceTrendMetric)i, _ => value) }],
+            "too-many-values" =>
+            [
+                bucket with
+                {
+                    Values = Enumerable.Range(0, Enum.GetValues<ResourceTrendMetric>().Length + 1)
+                        .ToDictionary(i => (ResourceTrendMetric)i, _ => value)
+                }
+            ],
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         Assert.That(() => ResourceTrendArchive.Restore(new(1, DateTimeOffset.UnixEpoch.AddMinutes(1), buckets)),
@@ -687,6 +772,7 @@ public sealed class ResourceTrendArchiveTests
                     remaining -= count;
                 }
             }
+
             Assert.ThrowsAsync<InvalidDataException>(async () => await ResourceTrendArchive.LoadAsync(path));
         }
         finally
@@ -699,19 +785,32 @@ public sealed class ResourceTrendArchiveTests
     public void Restore_DeviceChangesInSameMinute_RemainsUnavailableAfterRestartMarker()
     {
         var archive = new ResourceTrendArchive();
-        archive.Add(Sample(1, 10) with { Resources = new ResourceSample { NetworkId = "old", NetworkName = "Ethernet", ReceiveBytesPerSecond = 100 } });
+        archive.Add(Sample(1, 10) with
+        {
+            Resources = new ResourceSample
+                { NetworkId = "old", NetworkName = "Ethernet", ReceiveBytesPerSecond = 100 }
+        });
         var restored = ResourceTrendArchive.Restore(archive.Snapshot());
         restored.Add(Sample(1, 20, DateTimeOffset.UnixEpoch.AddSeconds(3)) with
-        { Resources = new ResourceSample { NetworkId = "new", NetworkName = "Ethernet", ReceiveBytesPerSecond = 200 } });
+        {
+            Resources = new ResourceSample
+                { NetworkId = "new", NetworkName = "Ethernet", ReceiveBytesPerSecond = 200 }
+        });
         var bucket = restored.Snapshot().Buckets.Single();
         Assert.Multiple(() =>
         {
-            Assert.That(bucket.Values[ResourceTrendMetric.Receive].Break, Is.EqualTo(ResourceTrendBreak.ResourceChanged));
+            Assert.That(bucket.Values[ResourceTrendMetric.Receive].Break,
+                Is.EqualTo(ResourceTrendBreak.ResourceChanged));
             Assert.That(bucket.Values[ResourceTrendMetric.Receive].Average, Is.Null);
             Assert.That(bucket.Values[ResourceTrendMetric.Cpu].Average, Is.EqualTo(15));
         });
     }
 
-    private static MonitorSample Sample(double seconds, double cpu, DateTimeOffset? timestamp = null, long monotonic = 0) =>
-        new(timestamp ?? DateTimeOffset.UnixEpoch.AddSeconds(seconds), cpu, [], 0, false, monotonic) { IntervalSeconds = seconds };
+    private static MonitorSample Sample(double seconds, double cpu, DateTimeOffset? timestamp = null,
+        long monotonic = 0)
+    {
+        return new MonitorSample(timestamp ?? DateTimeOffset.UnixEpoch.AddSeconds(seconds), cpu, [], 0, false,
+                monotonic)
+            { IntervalSeconds = seconds };
+    }
 }

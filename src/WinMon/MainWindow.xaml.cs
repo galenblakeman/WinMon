@@ -8,7 +8,6 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shell;
 using System.Windows.Threading;
@@ -21,8 +20,11 @@ using WinMon.Monitoring;
 using WinMon.Preferences;
 using WinMon.Shortcuts;
 using WinMon.Updates;
-using Color = System.Windows.Media.Color;
+using Brushes = System.Windows.Media.Brushes;
 using Forms = System.Windows.Forms;
+using Size = System.Windows.Size;
+using System.Windows.Media;
+using Color = System.Windows.Media.Color;
 
 // ReSharper disable ConvertIfStatementToSwitchStatement
 namespace WinMon;
@@ -249,12 +251,15 @@ public partial class MainWindow
         {
             ProcessNetwork = network?.Snapshot,
             ProcessNetworkSessionId = network?.SessionId ?? Guid.Empty,
-            NetworkProbeTargets = !_diagnosticMode && preferences.NetworkProbesEnabled ? preferences.NetworkProbeTargets : [],
+            NetworkProbeTargets = !_diagnosticMode && preferences.NetworkProbesEnabled
+                ? preferences.NetworkProbeTargets
+                : [],
             CpuTemperature = CurrentCpuTemperature(),
             HardwareFans = _cpuTemperature?.Fans ?? [],
             IncludeDiskTemperatures = !_diagnosticMode,
             GpuDeviceId = preferences.GpuDeviceId,
-            IncludeGpuDeviceIdentity = preferences.CpuTemperatureMonitoringEnabled && preferences.GpuFanChannels.Count > 0
+            IncludeGpuDeviceIdentity =
+                preferences.CpuTemperatureMonitoringEnabled && preferences.GpuFanChannels.Count > 0
         };
     }
 
@@ -354,17 +359,23 @@ public partial class MainWindow
                            ? Strings.Format(Strings.PercentInteger, Math.Round(percent))
                            : Strings.MissingReading)));
         if (_preferences.ResourceChartType == ResourceChartType.Temperature)
-            return Strings.DetailTemperature + " · " + (visible is null ? Strings.Unavailable :
-                string.Join(", ", new[] { CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature,
-                    CaptureMetric.PrimaryDiskTemperature, CaptureMetric.SecondaryDiskTemperature }.Select(metric =>
+            return Strings.DetailTemperature + " · " + (visible is null
+                ? Strings.Unavailable
+                : string.Join(", ", new[]
+                {
+                    CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature,
+                    CaptureMetric.PrimaryDiskTemperature, CaptureMetric.SecondaryDiskTemperature
+                }.Select(metric =>
                     CaptureReportText.MetricName(metric, visible.Resources) + " " + GaugeReadoutText.Temperature(
-                        visible.IsGap ? null : ThermalMetrics.Value(metric, visible.Resources), _preferences.TemperatureUnit))));
+                        visible.IsGap ? null : ThermalMetrics.Value(metric, visible.Resources),
+                        _preferences.TemperatureUnit))));
         return OverallGraph.FocusTemperatureDescription(visible) is { } temperature
             ? Strings.CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick + " " + temperature
             : Strings.CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick;
     }
 
-    private void RefreshPresentedProcesses(IReadOnlyList<MonitorSample> samples, MonitorSample? latest, MonitorSample? visible)
+    private void RefreshPresentedProcesses(IReadOnlyList<MonitorSample> samples, MonitorSample? latest,
+        MonitorSample? visible)
     {
         // A hidden live process list is refreshed when its tab is selected. Historical capture
         // reports still need current process rows for Copy capture on any tab.
@@ -403,6 +414,7 @@ public partial class MainWindow
             RestoreChartControls();
             return;
         }
+
         var mask = 0;
         for (var i = 0; i < Metrics.Length; i++)
             if (Metrics[i].Toggle.IsChecked == true)
@@ -489,7 +501,7 @@ public partial class MainWindow
         var gpuLimited = GpuThermalLimited(gpuThermal);
         CpuMetric.SetLimitMarker(cpuLimited ? MetricLimitMarker.Performance : MetricLimitMarker.None);
         GpuMetric.SetLimitMarker(gpuLimited ? MetricLimitMarker.Thermal : MetricLimitMarker.None);
-        CpuMetricHost.BorderBrush = cpuLimited ? CpuMetric.LimitBrush : System.Windows.Media.Brushes.Transparent;
+        CpuMetricHost.BorderBrush = cpuLimited ? CpuMetric.LimitBrush : Brushes.Transparent;
         foreach (var (source, box, _) in _compactTiles)
             if (source == CpuMetric)
             {
@@ -497,13 +509,14 @@ public partial class MainWindow
                 if (cpuLimited)
                     box.BorderBrush = CpuMetric.LimitBrush;
                 else
-                    box.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, "Line");
+                    box.SetResourceReference(Border.BorderBrushProperty, "Line");
             }
     }
 
     internal static bool GpuThermalLimited(GpuThermalReading? thermal)
     {
-        return thermal is { TemperatureCelsius: { } temperature, WarningCelsius: { } warning } && temperature >= warning;
+        return thermal is { TemperatureCelsius: { } temperature, WarningCelsius: { } warning } &&
+               temperature >= warning;
     }
 
     private void ConfigureDiskLayout()
@@ -583,7 +596,7 @@ public partial class MainWindow
         if (availableWidth <= 0) return;
 
         PinButton.ContentTemplate = (DataTemplate)TitleBarArea.Resources["TitleBarButtonText"];
-        TitleBarActions.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        TitleBarActions.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         if (TitleBarActions.DesiredSize.Width > availableWidth)
             PinButton.ContentTemplate = (DataTemplate)TitleBarArea.Resources["TitleBarIconOnly"];
         TitleBarActions.InvalidateMeasure();
@@ -643,6 +656,7 @@ public partial class MainWindow
                     Content = label, Tag = new ResourceChartChoice(type), ToolTip = label
                 });
             }
+
             ChartTypeSelector.Items.Add(new Separator());
             foreach (var metric in new[] { 0, 1, 2, 5, 3, 4 })
             {
@@ -697,6 +711,7 @@ public partial class MainWindow
                 Metrics[i].Toggle.IsChecked = (mask & (1 << i)) != 0;
                 Metrics[i].Toggle.IsEnabled = (required & (1 << i)) == 0;
             }
+
             OverallGraph.VisibleMetrics = mask;
         }
         finally
@@ -758,7 +773,10 @@ public partial class MainWindow
         }
     }
 
-    private void OnGuide(object sender, RoutedEventArgs e) => OpenGuide(HelpMenu);
+    private void OnGuide(object sender, RoutedEventArgs e)
+    {
+        OpenGuide(HelpMenu);
+    }
 
     private void OpenGuide(IInputElement? returnFocus)
     {
@@ -797,8 +815,10 @@ public partial class MainWindow
     }
 
     /// <summary>The dashboard control associated with a Guide action tag.</summary>
-    internal FrameworkElement? GuideTarget(string topic) =>
-        topic is not null && GuideLinks.Targets.TryGetValue(topic, out var target) ? target(this) : null;
+    internal FrameworkElement? GuideTarget(string topic)
+    {
+        return topic is not null && GuideLinks.Targets.TryGetValue(topic, out var target) ? target(this) : null;
+    }
 
     internal void ShowGuideTarget(string topic)
     {
@@ -937,7 +957,10 @@ public partial class MainWindow
 
     // WPF requires a void event handler; ShowSettingsAsync handles operation failures.
     // ReSharper disable once AsyncVoidEventHandlerMethod
-    private async void OnSettings(object sender, RoutedEventArgs e) => await ShowSettingsAsync();
+    private async void OnSettings(object sender, RoutedEventArgs e)
+    {
+        await ShowSettingsAsync();
+    }
 
     private async Task ShowSettingsAsync((bool IsService, string Target)? captureTarget = null,
         SettingsSection? section = null)
@@ -987,24 +1010,25 @@ public partial class MainWindow
         }
     }
 
-    private SettingsWindow CreateSettingsDialog((bool IsService, string Target)? captureTarget, SettingsSection? section)
+    private SettingsWindow CreateSettingsDialog((bool IsService, string Target)? captureTarget,
+        SettingsSection? section)
     {
         var dialog = new SettingsWindow(
-            preferences: _preferences with
+            _preferences with
             {
                 AlwaysOnTop = Topmost,
                 StartWithWindows = !_diagnosticMode && StartupRegistration.IsEnabled
             },
-            loadDrives: null,
-            isShortcutAvailable: IsShortcutAvailable,
-            shortcutStatus: ShortcutStatus,
-            checkForUpdates: async () =>
+            null,
+            IsShortcutAvailable,
+            ShortcutStatus,
+            async () =>
             {
                 await CheckForUpdatesAsync(true, Lifetime.Token);
                 return UpdateStatusText.Text;
             },
-            captureFolder: _preferenceStore.DefaultCaptureFolder,
-            lastUpdateCheck: _lastUpdateCheck,
+            _preferenceStore.DefaultCaptureFolder,
+            _lastUpdateCheck,
             currentNetworkName: Session.History.Latest?.Resources.NetworkName,
             changeNetworkMonitoring: ChangeNetworkMonitoringAsync,
             removeNetworkService: RemoveNetworkMonitoringAsync,
@@ -1119,7 +1143,8 @@ public partial class MainWindow
         var (light, finish) = ApplicationTheme.Resolve(_preferences);
         ApplyGaugeStyle();
         if (Application.Current is null) return;
-        BackdropActive = backdropActive ?? WindowTheme.SetBackdrop(this, finish?.Backdrop ?? ThemeFinishes.BackdropKind.None);
+        BackdropActive = backdropActive ??
+                         WindowTheme.SetBackdrop(this, finish?.Backdrop ?? ThemeFinishes.BackdropKind.None);
         OverallGraph.UseSeriesPatterns = _preferences.ChartPalette == "Colorblind";
         ApplicationTheme.Apply(light, finish, BackdropActive, highContrast, () => _preferences);
         foreach (var row in Processes.Rows) row.InvalidateVisual();
@@ -1127,7 +1152,10 @@ public partial class MainWindow
         OverallGraph.InvalidateVisual();
     }
 
-    internal static bool IsSystemLight() => ApplicationTheme.IsSystemLight();
+    internal static bool IsSystemLight()
+    {
+        return ApplicationTheme.IsSystemLight();
+    }
 
     private void EnsureVisible()
     {
@@ -1184,7 +1212,7 @@ public partial class MainWindow
         if (e.Key == Key.Tab && activeModifiers is ModifierKeys.Control or (ModifierKeys.Control | ModifierKeys.Shift))
         {
             e.Handled = true;
-            CycleActivityTab(backward: activeModifiers.HasFlag(ModifierKeys.Shift));
+            CycleActivityTab(activeModifiers.HasFlag(ModifierKeys.Shift));
             return;
         }
 
@@ -1296,6 +1324,7 @@ public partial class MainWindow
                 {
                     Trace.TraceError("WinMon shutdown preference save failed: {0}", ex);
                 }
+
                 await SaveNormalHistoryAsync();
             }
         }
@@ -1394,11 +1423,14 @@ public partial class MainWindow
             if (!QueueFinalUsageArchiveCheckpoint().Wait(TimeSpan.FromSeconds(3)))
                 Trace.TraceWarning("Usage archive save reached the session-end deadline.");
         }
-        catch (AggregateException ex) { Trace.TraceError("Usage archive session-end save failed: {0}", ex.InnerException); }
+        catch (AggregateException ex)
+        {
+            Trace.TraceError("Usage archive session-end save failed: {0}", ex.InnerException);
+        }
+
         // Settings publishes its changes on this dispatcher after writing them. A pending save may
         // already have committed newer preferences, so leave its file alone while the dispatcher is blocked.
         if (_settingsWriteTask.IsCompleted)
-        {
             try
             {
                 if (!Task.Run(() => _preferenceStore.SaveAsync(preferences, CancellationToken.None))
@@ -1409,10 +1441,8 @@ public partial class MainWindow
             {
                 Trace.TraceError("WinMon session-end preference save failed: {0}", ex.InnerException);
             }
-        }
 
         if (preferences.KeepHistoryAcrossRestarts)
-        {
             try
             {
                 if (!QueueDetailedHistorySave().Wait(RestartHistory.Budget))
@@ -1422,7 +1452,7 @@ public partial class MainWindow
             {
                 Trace.TraceError("WinMon session-end history save failed: {0}", ex.InnerException);
             }
-        }
+
         WaitForCaptureWritesForSessionEnd();
     }
 

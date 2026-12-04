@@ -7,24 +7,41 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class ProcessGroupingTests
 {
-    private static MonitorSample Sample(int second, params ProcessUsage[] processes) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), 50, processes, 0, false, second * Stopwatch.Frequency);
+    private static MonitorSample Sample(int second, params ProcessUsage[] processes)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 50, processes, 0, false,
+            second * Stopwatch.Frequency);
+    }
 
-    private static ProcessUsage Usage(int id, double cpu) =>
-        new(id, id * 10, "worker" + id, cpu) { ImagePath = @"C:\worker.exe" };
+    private static ProcessUsage Usage(int id, double cpu)
+    {
+        return new ProcessUsage(id, id * 10, "worker" + id, cpu) { ImagePath = @"C:\worker.exe" };
+    }
 
-    private static ProcessUsage Group(params MonitorSample[] history) =>
-        ProcessRanking.Rank(history, grouped: true, includeInactive: true).Processes.Single(p => p.ImagePath == @"C:\worker.exe");
+    private static ProcessUsage Group(params MonitorSample[] history)
+    {
+        return ProcessRanking.Rank(history, grouped: true, includeInactive: true).Processes
+            .Single(p => p.ImagePath == @"C:\worker.exe");
+    }
 
     [Test]
     public void Group_HistoricalCpuRepresentativeKeepsCurrentTotalsAndIndependentGpuRepresentative()
     {
-        var first = Usage(1, 5) with { WorkingSetBytes = 100, PrivateBytes = 40, ThreadCount = 3, HandleCount = 10,
-            GpuPercent = 80, GpuId = "first", GpuEngine = "first-engine", IoBytesPerSecond = 10 };
-        var second = Usage(2, 5) with { PrivateBytes = 50, ThreadCount = 4, HandleCount = 20,
-            GpuPercent = 80, GpuId = "second", GpuEngine = "second-engine" };
-        var exited = Usage(3, 20) with { WorkingSetBytes = 900, PrivateBytes = 900, ThreadCount = 900, HandleCount = 900,
-            GpuPercent = 1, IoBytesPerSecond = 20, AppName = "exited-app" };
+        var first = Usage(1, 5) with
+        {
+            WorkingSetBytes = 100, PrivateBytes = 40, ThreadCount = 3, HandleCount = 10,
+            GpuPercent = 80, GpuId = "first", GpuEngine = "first-engine", IoBytesPerSecond = 10
+        };
+        var second = Usage(2, 5) with
+        {
+            PrivateBytes = 50, ThreadCount = 4, HandleCount = 20,
+            GpuPercent = 80, GpuId = "second", GpuEngine = "second-engine"
+        };
+        var exited = Usage(3, 20) with
+        {
+            WorkingSetBytes = 900, PrivateBytes = 900, ThreadCount = 900, HandleCount = 900,
+            GpuPercent = 1, IoBytesPerSecond = 20, AppName = "exited-app"
+        };
         var result = Group(Sample(1, first, second, exited), Sample(2, second, first));
         Assert.Multiple(() =>
         {
@@ -71,7 +88,8 @@ public sealed class ProcessGroupingTests
     }
 
     [TestCaseSource(nameof(WindowStates))]
-    public void Group_AppWindowUsesCurrentMembersOrFallsBackToHistoricalMembers(bool? first, bool? second, bool current, bool? expected)
+    public void Group_AppWindowUsesCurrentMembersOrFallsBackToHistoricalMembers(bool? first, bool? second, bool current,
+        bool? expected)
     {
         var a = Usage(1, 2) with { HasAppWindow = first };
         var b = Usage(2, 3) with { HasAppWindow = second };
@@ -92,11 +110,17 @@ public sealed class ProcessGroupingTests
         var a = Usage(1, 3);
         var b = Usage(2, 99) with { CpuAvailable = false };
         if (mode != "missing")
-            a = a with { WorkingSetBytes = 0, PrivateBytes = 0, ThreadCount = 0, HandleCount = 0,
-                IoBytesPerSecond = 0, GpuPercent = 0 };
+            a = a with
+            {
+                WorkingSetBytes = 0, PrivateBytes = 0, ThreadCount = 0, HandleCount = 0,
+                IoBytesPerSecond = 0, GpuPercent = 0
+            };
         if (mode == "zero")
-            b = b with { WorkingSetBytes = 0, PrivateBytes = 0, ThreadCount = 0, HandleCount = 0,
-                IoBytesPerSecond = 0, GpuPercent = 0 };
+            b = b with
+            {
+                WorkingSetBytes = 0, PrivateBytes = 0, ThreadCount = 0, HandleCount = 0,
+                IoBytesPerSecond = 0, GpuPercent = 0
+            };
         var result = Group(Sample(1, a, b));
         Assert.Multiple(() =>
         {
@@ -125,11 +149,24 @@ public sealed class ProcessGroupingTests
         var one = Usage(2, 3);
         switch (metric)
         {
-            case "workingSet": maximum = maximum with { WorkingSetBytes = ulong.MaxValue }; one = one with { WorkingSetBytes = 1 }; break;
-            case "private": maximum = maximum with { PrivateBytes = ulong.MaxValue }; one = one with { PrivateBytes = 1 }; break;
-            case "threads": maximum = maximum with { ThreadCount = long.MaxValue }; one = one with { ThreadCount = 1 }; break;
-            case "handles": maximum = maximum with { HandleCount = long.MaxValue }; one = one with { HandleCount = 1 }; break;
+            case "workingSet":
+                maximum = maximum with { WorkingSetBytes = ulong.MaxValue };
+                one = one with { WorkingSetBytes = 1 };
+                break;
+            case "private":
+                maximum = maximum with { PrivateBytes = ulong.MaxValue };
+                one = one with { PrivateBytes = 1 };
+                break;
+            case "threads":
+                maximum = maximum with { ThreadCount = long.MaxValue };
+                one = one with { ThreadCount = 1 };
+                break;
+            case "handles":
+                maximum = maximum with { HandleCount = long.MaxValue };
+                one = one with { HandleCount = 1 };
+                break;
         }
+
         var sample = unknownFirst ? Sample(1, Usage(3, 1), maximum, one) : Sample(1, maximum, one);
         Assert.That(() => Group(sample), Throws.TypeOf<OverflowException>());
         var healthy = Group(Sample(2, Usage(99, 4)));
@@ -140,8 +177,11 @@ public sealed class ProcessGroupingTests
     [Test]
     public void Group_ExitedLifetimesKeepDuplicatePidMembershipButNoCurrentReadings()
     {
-        var old = Usage(7, 8) with { CreationTicks = 1, WorkingSetBytes = 100, PrivateBytes = 200,
-            ThreadCount = 3, HandleCount = 4, HasAppWindow = false };
+        var old = Usage(7, 8) with
+        {
+            CreationTicks = 1, WorkingSetBytes = 100, PrivateBytes = 200,
+            ThreadCount = 3, HandleCount = 4, HasAppWindow = false
+        };
         var reused = old with { CreationTicks = 2, CpuPercent = 4 };
         var other = Usage(99, 1) with { ImagePath = @"C:\other.exe" };
         var result = Group(Sample(1, reused, old), Sample(2, other));

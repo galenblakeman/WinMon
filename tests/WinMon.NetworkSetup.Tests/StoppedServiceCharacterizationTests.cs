@@ -3,13 +3,21 @@ using NUnit.Framework;
 
 namespace WinMon.NetworkSetup.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class StoppedServiceCharacterizationTests
 {
-    private static readonly Func<string?, string?, uint, SafeScHandle> OpenManager = Bind<Func<string?, string?, uint, SafeScHandle>>("OpenScManager");
-    private static readonly Func<SafeScHandle, string, uint, SafeScHandle> OpenService = Bind<Func<SafeScHandle, string, uint, SafeScHandle>>("OpenService");
-    private static readonly Func<SafeScHandle, ServiceStatusProcess> Status = Bind<Func<SafeScHandle, ServiceStatusProcess>>("Status");
-    private static readonly Action<SafeScHandle, CancellationToken> Stop = Bind<Action<SafeScHandle, CancellationToken>>("Stop");
+    private static readonly Func<string?, string?, uint, SafeScHandle> OpenManager =
+        Bind<Func<string?, string?, uint, SafeScHandle>>("OpenScManager");
+
+    private static readonly Func<SafeScHandle, string, uint, SafeScHandle> OpenService =
+        Bind<Func<SafeScHandle, string, uint, SafeScHandle>>("OpenService");
+
+    private static readonly Func<SafeScHandle, ServiceStatusProcess> Status =
+        Bind<Func<SafeScHandle, ServiceStatusProcess>>("Status");
+
+    private static readonly Action<SafeScHandle, CancellationToken> Stop =
+        Bind<Action<SafeScHandle, CancellationToken>>("Stop");
 
     [Test]
     public void AlreadyStoppedServiceReturnsIdempotentlyWithQueryOnlyAccessAndCallerOwnership()
@@ -27,6 +35,9 @@ public sealed class StoppedServiceCharacterizationTests
         Assert.That(manager.IsClosed, Is.False);
     }
 
-    private static T Bind<T>(string name) where T : Delegate => typeof(NativeService)
-        .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<T>();
+    private static T Bind<T>(string name) where T : Delegate
+    {
+        return typeof(NativeService)
+            .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<T>();
+    }
 }

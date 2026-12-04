@@ -88,7 +88,8 @@ public sealed class CollectorQueueCharacterizationTests
         if (previous) f.Collector.SignalFailure(ProcessNetworkFailure.TraceConsumer);
         Assert.That(f.Complete(new InvalidOperationException("Synthetic channel failure")), Is.True);
         await f.Consume().WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.That(f.Collector.Failure, Is.EqualTo(previous ? ProcessNetworkFailure.TraceConsumer : ProcessNetworkFailure.EventConsumer));
+        Assert.That(f.Collector.Failure,
+            Is.EqualTo(previous ? ProcessNetworkFailure.TraceConsumer : ProcessNetworkFailure.EventConsumer));
         Assert.That(f.Count, Is.Zero);
         Assert.That(f.RateGap, Is.EqualTo(1));
     }
@@ -111,7 +112,8 @@ public sealed class CollectorQueueCharacterizationTests
         {
             Assert.That(probe.Reads, Is.EqualTo(1));
             Assert.That(f.Count, Is.Zero);
-            Assert.That(f.Collector.Failure, Is.EqualTo(owned ? ProcessNetworkFailure.None : ProcessNetworkFailure.EventConsumer));
+            Assert.That(f.Collector.Failure,
+                Is.EqualTo(owned ? ProcessNetworkFailure.None : ProcessNetworkFailure.EventConsumer));
             Assert.That(f.RateGap, Is.EqualTo(owned ? 0 : 1));
         });
     }
@@ -138,11 +140,18 @@ public sealed class CollectorQueueCharacterizationTests
     {
         internal Action Read = () => throw new InvalidOperationException("Unexpected native probe");
         internal int Reads;
-        public ProcessCreationStatus ReadCreation(int pid, out long creation) =>
+
+        public ProcessCreationStatus ReadCreation(int pid, out long creation)
+        {
             throw new InvalidOperationException("Unexpected creation probe");
+        }
+
         public bool TryRead(int pid, out ProcessOwner owner)
         {
-            Reads++; Read(); owner = null!; return false;
+            Reads++;
+            Read();
+            owner = null!;
+            return false;
         }
     }
 }

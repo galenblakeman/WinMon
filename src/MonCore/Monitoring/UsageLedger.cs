@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
 
 namespace MonCore.Monitoring;
 
@@ -56,7 +57,7 @@ public readonly record struct UsageLifetimeState(int ProcessId, long CreationTic
     public ProcessLifetimeDomain LifetimeDomain { get; init; } = ProcessLifetimeIdentity.WindowsFileTime;
 
     /// <summary>Actual executable identity when its totals belong to a shared overflow entry.</summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ExecutableKey { get; init; }
 }
 
@@ -176,7 +177,8 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private Lifetime ReconcileExecutable(ProcessUsage process, ProcessLifetimeIdentity id, Lifetime lifetime, string? executableKey)
+    private Lifetime ReconcileExecutable(ProcessUsage process, ProcessLifetimeIdentity id, Lifetime lifetime,
+        string? executableKey)
     {
         // exec can replace an executable without changing its PID/start identity.
         if (executableKey is not null && lifetime.ExecutableKey is not null &&
@@ -186,6 +188,7 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
             _lifetimes[id] = lifetime;
             lifetime.Entry.Lifetimes++;
         }
+
         // Older snapshots did not save overflow executable keys. Establish the baseline without recounting.
         lifetime.ExecutableKey ??= executableKey;
         return lifetime;
@@ -222,7 +225,7 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
             [.. entries.Select(entry => entry.ToState())],
             [
                 .. _lifetimes.Select(pair => new UsageLifetimeState(pair.Key.ProcessId, pair.Key.StartToken,
-                    index[pair.Value.Entry], pair.Value.Absences)
+                        index[pair.Value.Entry], pair.Value.Absences)
                     { LifetimeDomain = pair.Key.Domain, ExecutableKey = pair.Value.ExecutableKey })
             ]) { IdentityPolicyId = _identityPolicy.Id };
     }
@@ -250,8 +253,10 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
 
     private void RestoreLifetime(UsageLifetimeState lifetime, Entry entry)
     {
-        var key = lifetime.ExecutableKey ?? (ReferenceEquals(_identityPolicy, ProcessIdentityPolicy.Windows) || entry.Key == OtherAppsKey
-            ? null : entry.Key);
+        var key = lifetime.ExecutableKey ??
+                  (ReferenceEquals(_identityPolicy, ProcessIdentityPolicy.Windows) || entry.Key == OtherAppsKey
+                      ? null
+                      : entry.Key);
         _lifetimes[new ProcessLifetimeIdentity(lifetime.ProcessId, lifetime.CreationTicks, lifetime.LifetimeDomain)] =
             new Lifetime(entry, key) { Seen = _generation, Absences = lifetime.Absences };
     }

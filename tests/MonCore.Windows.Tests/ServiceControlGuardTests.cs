@@ -10,9 +10,9 @@ public sealed class ServiceControlGuardTests
     {
         string?[] actions = [null, "", "Start", "STOP", "Restart", " start", "stop ", "pause"];
         for (var i = 0; i < actions.Length; i++)
-        foreach (var cancelled in new[] { false, true })
-            yield return new TestCaseData(actions[i], cancelled)
-                .SetName($"UnsupportedActionReturnsFaultedTaskBeforeCancellation_{i}_{cancelled}");
+            foreach (var cancelled in new[] { false, true })
+                yield return new TestCaseData(actions[i], cancelled)
+                    .SetName($"UnsupportedActionReturnsFaultedTaskBeforeCancellation_{i}_{cancelled}");
     }
 
     [TestCaseSource(nameof(UnsupportedActions))]

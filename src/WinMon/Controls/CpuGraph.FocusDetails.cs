@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using MonCore.Monitoring;
@@ -30,16 +31,20 @@ public sealed partial class CpuGraph
     private double _responseScale = 1;
 
     /// <summary>Committed memory as a share of the commit limit.</summary>
-    internal static double? CommitPercent(ResourceSample r) =>
-        r is { CommitLimitBytes: > 0 and var limit, CommittedBytes: { } committed }
+    internal static double? CommitPercent(ResourceSample r)
+    {
+        return r is { CommitLimitBytes: > 0 and var limit, CommittedBytes: { } committed }
             ? Math.Clamp(committed * 100d / limit, 0, 100)
             : null;
+    }
 
     /// <summary>Dedicated GPU memory in use as a share of its total.</summary>
-    internal static double? GpuMemoryPercent(ResourceSample r) =>
-        r is { GpuMemoryTotalBytes: > 0 and var total, GpuMemoryUsedBytes: { } used }
+    internal static double? GpuMemoryPercent(ResourceSample r)
+    {
+        return r is { GpuMemoryTotalBytes: > 0 and var total, GpuMemoryUsedBytes: { } used }
             ? Math.Clamp(used * 100d / total, 0, 100)
             : null;
+    }
 
     private bool FocusesDisk => ChartType == ResourceChartType.Focus && FocusedResource() is 2 or 5;
     private bool FocusesSecondaryDisk => FocusedResource() == 5;
@@ -53,23 +58,29 @@ public sealed partial class CpuGraph
             KernelSeries => r.CpuKernelPercent,
             GpuMemorySeries => GpuMemoryPercent(r),
             CommitSeries => CommitPercent(r),
-            ReadSeries => (secondary ? r.SecondaryDiskReadBytesPerSecond : r.DiskReadBytesPerSecond) * 100 / _diskRateScale,
-            WriteSeries => (secondary ? r.SecondaryDiskWriteBytesPerSecond : r.DiskWriteBytesPerSecond) * 100 / _diskRateScale,
-            ResponseSeries => (secondary ? r.SecondaryDiskResponseSeconds : r.DiskResponseSeconds) * 100_000 / _responseScale,
+            ReadSeries => (secondary ? r.SecondaryDiskReadBytesPerSecond : r.DiskReadBytesPerSecond) * 100 /
+                          _diskRateScale,
+            WriteSeries => (secondary ? r.SecondaryDiskWriteBytesPerSecond : r.DiskWriteBytesPerSecond) * 100 /
+                           _diskRateScale,
+            ResponseSeries => (secondary ? r.SecondaryDiskResponseSeconds : r.DiskResponseSeconds) * 100_000 /
+                              _responseScale,
             _ => null
         };
     }
 
     /// <summary>The resource whose device identity decides whether a series' trace may join across samples.</summary>
-    private int SeriesSource(int series) => series switch
+    private int SeriesSource(int series)
     {
-        ReceiveSeries or SendSeries => 3,
-        KernelSeries => 0,
-        GpuMemorySeries => 4,
-        CommitSeries => 1,
-        ReadSeries or WriteSeries or ResponseSeries => FocusesSecondaryDisk ? 5 : 2,
-        _ => series
-    };
+        return series switch
+        {
+            ReceiveSeries or SendSeries => 3,
+            KernelSeries => 0,
+            GpuMemorySeries => 4,
+            CommitSeries => 1,
+            ReadSeries or WriteSeries or ResponseSeries => FocusesSecondaryDisk ? 5 : 2,
+            _ => series
+        };
+    }
 
     /// <summary>Round the visible disk throughput and response peaks for the Disk Focus lanes.</summary>
     private void UpdateFocusDetailScales()
@@ -83,13 +94,17 @@ public sealed partial class CpuGraph
             var r = sample.Resources;
             rate = Math.Max(rate, Finite(secondary ? r.SecondaryDiskReadBytesPerSecond : r.DiskReadBytesPerSecond));
             rate = Math.Max(rate, Finite(secondary ? r.SecondaryDiskWriteBytesPerSecond : r.DiskWriteBytesPerSecond));
-            response = Math.Max(response, Finite(secondary ? r.SecondaryDiskResponseSeconds : r.DiskResponseSeconds) * 1000);
+            response = Math.Max(response,
+                Finite(secondary ? r.SecondaryDiskResponseSeconds : r.DiskResponseSeconds) * 1000);
         }
 
         _diskRateScale = NetworkChartScale.RoundUp(Math.Max(rate, 100_000));
         _responseScale = NetworkChartScale.RoundUp(Math.Max(response, 1));
 
-        static double Finite(double? value) => value is { } number && double.IsFinite(number) ? number : 0;
+        static double Finite(double? value)
+        {
+            return value is { } number && double.IsFinite(number) ? number : 0;
+        }
     }
 
     /// <summary>Draw the focused resource's own breakdown on the main Focus plot, then its legend.</summary>
@@ -132,10 +147,14 @@ public sealed partial class CpuGraph
         LegendItem(dc, ref legend, right, Strings.ChartCommitted, committed, text, DashStyles.Dash);
     }
 
-    private static double Layered(double below, double above) => 1 - (1 - below) * (1 - above);
+    private static double Layered(double below, double above)
+    {
+        return 1 - (1 - below) * (1 - above);
+    }
 
     /// <summary>Draw a line or swatch sample and its text, skipping items that would pass the right edge.</summary>
-    private void LegendItem(DrawingContext dc, ref Point origin, double right, string text, Brush color, Brush textBrush,
+    private void LegendItem(DrawingContext dc, ref Point origin, double right, string text, Brush color,
+        Brush textBrush,
         DashStyle? dash = null, double fill = 0, double lineThickness = 1.7)
     {
         var width = 22 + LabelWidth(text);
@@ -171,8 +190,11 @@ public sealed partial class CpuGraph
         return new Rect(plot.Left, top, plot.Width, slot < details ? unit * 2 : unit);
     }
 
-    private string DiskDetailRange(int lane) => Strings.Format(Strings.LaneScaleRange,
-        lane == 0 ? RateText.Format(_diskRateScale * 8) : Milliseconds(_responseScale));
+    private string DiskDetailRange(int lane)
+    {
+        return Strings.Format(Strings.LaneScaleRange,
+            lane == 0 ? RateText.Format(_diskRateScale * 8) : Milliseconds(_responseScale));
+    }
 
     /// <summary>Disk Focus lanes: read solid and write dashed on a throughput scale, then response time.</summary>
     private void DrawDiskDetailLanes(DrawingContext dc, Rect plot, int resources, int focus, Brush accent, Brush line,
@@ -206,7 +228,10 @@ public sealed partial class CpuGraph
         }
     }
 
-    internal static string Milliseconds(double value) =>
-        (value < 10 ? value.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)
-            : value.ToString("0", System.Globalization.CultureInfo.CurrentCulture)) + " ms";
+    internal static string Milliseconds(double value)
+    {
+        return (value < 10
+            ? value.ToString("0.##", CultureInfo.CurrentCulture)
+            : value.ToString("0", CultureInfo.CurrentCulture)) + " ms";
+    }
 }

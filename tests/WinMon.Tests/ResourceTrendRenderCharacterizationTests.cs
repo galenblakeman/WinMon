@@ -4,8 +4,11 @@ using NUnit.Framework;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA)]
-[SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ResourceTrendRenderCharacterizationTests
 {
     private static PreparedTrendRender Render(string name)
@@ -15,10 +18,22 @@ public sealed class ResourceTrendRenderCharacterizationTests
         return prepared;
     }
 
-    private static GeometryDrawing Primary(PreparedTrendRender prepared) => prepared.Shapes.Single(shape => shape.Pen?.Thickness == 1.5);
-    private static GeometryDrawing Secondary(PreparedTrendRender prepared) => prepared.Shapes.Single(shape => shape.Pen?.Thickness == 1.2);
-    private static GeometryDrawing[] Washes(PreparedTrendRender prepared) => prepared.Shapes
-        .Where(shape => shape.Brush is SolidColorBrush { Color.A: 56 }).ToArray();
+    private static GeometryDrawing Primary(PreparedTrendRender prepared)
+    {
+        return prepared.Shapes.Single(shape => shape.Pen?.Thickness == 1.5);
+    }
+
+    private static GeometryDrawing Secondary(PreparedTrendRender prepared)
+    {
+        return prepared.Shapes.Single(shape => shape.Pen?.Thickness == 1.2);
+    }
+
+    private static GeometryDrawing[] Washes(PreparedTrendRender prepared)
+    {
+        return prepared.Shapes
+            .Where(shape => shape.Brush is SolidColorBrush { Color.A: 56 }).ToArray();
+    }
+
     private static void PointIs(Point actual, double x, double y)
     {
         Assert.That(actual.X, Is.EqualTo(x).Within(1e-8));
@@ -28,8 +43,10 @@ public sealed class ResourceTrendRenderCharacterizationTests
     [TestCase("small-width", 0)]
     [TestCase("small-height", 0)]
     [TestCase("minimum", 6)]
-    public void PlotBoundsKeepTheExistingMinimumDrawingThreshold(string name, int shapes) =>
+    public void PlotBoundsKeepTheExistingMinimumDrawingThreshold(string name, int shapes)
+    {
         Assert.That(Render(name).Shapes, Has.Count.EqualTo(shapes));
+    }
 
     [TestCase("empty")]
     [TestCase("missing")]
@@ -51,7 +68,8 @@ public sealed class ResourceTrendRenderCharacterizationTests
         var trace = Primary(prepared);
         var points = PreparedTrendRender.Points(trace.Geometry);
         Assert.That(points, Has.Length.EqualTo(5));
-        for (var index = 0; index < points.Length; index++) PointIs(points[index], 34 + index * 40, 8 + 100 * (1 - (10 + index * 20) / 90d));
+        for (var index = 0; index < points.Length; index++)
+            PointIs(points[index], 34 + index * 40, 8 + 100 * (1 - (10 + index * 20) / 90d));
         Assert.That(((SolidColorBrush)trace.Pen.Brush).Color, Is.EqualTo(Colors.Red));
         Assert.That(trace.Pen.DashStyle.Dashes, Is.Empty);
     }
@@ -79,14 +97,18 @@ public sealed class ResourceTrendRenderCharacterizationTests
     {
         var prepared = Render(name);
         Assert.That(prepared.Shapes.Count(shape => shape.Pen?.Thickness == 1 &&
-            shape.Pen.DashStyle.Dashes.SequenceEqual(DashStyles.Dot.Dashes)), Is.EqualTo(dottedRanges));
+                                                   shape.Pen.DashStyle.Dashes.SequenceEqual(DashStyles.Dot.Dashes)),
+            Is.EqualTo(dottedRanges));
     }
 
     [TestCase("primary", 1)]
     [TestCase("break", 2)]
     [TestCase("gap", 2)]
-    public void ExplicitBreaksAndRealTimeGapsKeepSeparateFigures(string name, int figures) =>
-        Assert.That(PathGeometry.CreateFromGeometry(Primary(Render(name)).Geometry).Figures, Has.Count.EqualTo(figures));
+    public void ExplicitBreaksAndRealTimeGapsKeepSeparateFigures(string name, int figures)
+    {
+        Assert.That(PathGeometry.CreateFromGeometry(Primary(Render(name)).Geometry).Figures,
+            Has.Count.EqualTo(figures));
+    }
 
     [Test]
     public void AGapWithinOneScreenColumnOmitsItsRangeAndTrace()
@@ -116,7 +138,12 @@ public sealed class ResourceTrendRenderCharacterizationTests
         Assert.That(secondary, Has.Length.EqualTo(2));
         PointIs(secondary[0], 64, 58);
         PointIs(secondary[1], 98, 8);
-        if (primaryPoints > 0) { PointIs(primary[0], 64, 103); PointIs(primary[1], 98, 93); }
+        if (primaryPoints > 0)
+        {
+            PointIs(primary[0], 64, 103);
+            PointIs(primary[1], 98, 93);
+        }
+
         Assert.That(((SolidColorBrush)Secondary(prepared).Pen.Brush).Color, Is.EqualTo(Colors.Lime));
         Assert.That(Secondary(prepared).Pen.DashStyle.Dashes, Is.EqualTo(DashStyles.Dot.Dashes));
     }
@@ -138,12 +165,14 @@ public sealed class ResourceTrendRenderCharacterizationTests
     {
         var prepared = Render(name);
         var markers = prepared.Shapes.Where(shape => shape.Pen?.Thickness == 1 &&
-            shape.Pen.DashStyle.Dashes.SequenceEqual(DashStyles.Dash.Dashes)).ToArray();
+                                                     shape.Pen.DashStyle.Dashes.SequenceEqual(DashStyles.Dash.Dashes))
+            .ToArray();
         Assert.That(markers, Has.Length.EqualTo(x < 0 ? 0 : 1));
         if (x >= 0)
         {
             var points = PreparedTrendRender.Points(markers[0].Geometry);
-            PointIs(points[0], x, 8); PointIs(points[1], x, 108);
+            PointIs(points[0], x, 8);
+            PointIs(points[1], x, 108);
         }
     }
 
@@ -158,7 +187,10 @@ public sealed class ResourceTrendRenderCharacterizationTests
             Assert.That(Washes(prepared).Select(shape => ((SolidColorBrush)shape.Brush).Color),
                 Is.All.EqualTo(Color.FromArgb(56, 30, 144, 255)));
         }
-        else Assert.That(Washes(prepared), Is.Empty);
+        else
+        {
+            Assert.That(Washes(prepared), Is.Empty);
+        }
     }
 
     [Test]
@@ -168,7 +200,8 @@ public sealed class ResourceTrendRenderCharacterizationTests
         Assert.That(((SolidColorBrush)Primary(prepared).Pen.Brush).Color, Is.EqualTo(Colors.DodgerBlue));
         Assert.That(((SolidColorBrush)prepared.Shapes[0].Brush).Color, Is.EqualTo(Colors.Transparent));
         Assert.That(prepared.Shapes.Count(shape => shape.Pen?.Thickness == .6 &&
-            shape.Pen.Brush is SolidColorBrush brush && brush.Color == Colors.DimGray), Is.EqualTo(5));
+                                                   shape.Pen.Brush is SolidColorBrush brush &&
+                                                   brush.Color == Colors.DimGray), Is.EqualTo(5));
     }
 
     [TestCase("clipped-time")]
@@ -186,7 +219,8 @@ public sealed class ResourceTrendRenderCharacterizationTests
     {
         var points = PreparedTrendRender.Points(Primary(Render("zero-values")).Geometry);
         Assert.That(points, Has.Length.EqualTo(2));
-        PointIs(points[0], 34, 108); PointIs(points[1], 74, 108);
+        PointIs(points[0], 34, 108);
+        PointIs(points[1], 74, 108);
     }
 
     [TestCaseSource(typeof(PreparedTrendRender), nameof(PreparedTrendRender.Cases))]

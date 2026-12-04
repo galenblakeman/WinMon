@@ -38,8 +38,12 @@ public static class ButtonIcon
     public static Geometry ChevronLeft { get; } = Create("M 10,3 L 5,8 L 10,13");
     public static Geometry ChevronRight { get; } = Create("M 6,3 L 11,8 L 6,13");
     public static Geometry Peak { get; } = Create("M 2,13 A 6,6 0 0 1 14,13 M 9.25,10.83 L 11.75,6.5");
-    public static Geometry PerformanceLimit { get; } = Create("M 2,13 A 6,6 0 0 1 14,13 M 8,4 L 8,10 M 5.5,7.5 L 8,10 L 10.5,7.5");
-    public static Geometry ThermalLimit { get; } = Create("M 8,1 C 5,5 11,6 7,10 C 5,12 6,15 8,15 C 11,15 12,12 10,9 C 10,12 8,12 8,10 C 8,8 11,6 8,1");
+
+    public static Geometry PerformanceLimit { get; } =
+        Create("M 2,13 A 6,6 0 0 1 14,13 M 8,4 L 8,10 M 5.5,7.5 L 8,10 L 10.5,7.5");
+
+    public static Geometry ThermalLimit { get; } =
+        Create("M 8,1 C 5,5 11,6 7,10 C 5,12 6,15 8,15 C 11,15 12,12 10,9 C 10,12 8,12 8,10 C 8,8 11,6 8,1");
 
     public static Geometry Expand { get; } =
         Create("M 2,6 L 2,2 L 6,2 M 10,2 L 14,2 L 14,6 M 14,10 L 14,14 L 10,14 M 6,14 L 2,14 L 2,10");
@@ -70,7 +74,10 @@ public static class ButtonIcon
         "M 6.5,1 L 9.5,1 L 10,3 L 11.2,3.7 L 13.2,3.1 L 14.7,5.7 L 13.2,7.1 L 13.2,8.9 L 14.7,10.3 L 13.2,12.9 L 11.2,12.3 L 10,13 L 9.5,15 L 6.5,15 L 6,13 L 4.8,12.3 L 2.8,12.9 L 1.3,10.3 L 2.8,8.9 L 2.8,7.1 L 1.3,5.7 L 2.8,3.1 L 4.8,3.7 L 6,3 Z M 8,5.5 A 2.5,2.5 0 1 1 8,10.5 A 2.5,2.5 0 1 1 8,5.5");
 
     public static Geometry Info { get; } = Create("M 8,1 A 7,7 0 1 1 8,15 A 7,7 0 1 1 8,1 M 8,7 L 8,12 M 8,4 L 8,5");
-    public static Geometry Book { get; } = Create("M 8,4 Q 5,1 1,2 L 1,12 Q 5,11 8,14 Q 11,11 15,12 L 15,2 Q 11,1 8,4 L 8,14");
+
+    public static Geometry Book { get; } =
+        Create("M 8,4 Q 5,1 1,2 L 1,12 Q 5,11 8,14 Q 11,11 15,12 L 15,2 Q 11,1 8,4 L 8,14");
+
     public static Geometry Locate { get; } =
         Create("M 8,3 A 5,5 0 1 1 8,13 A 5,5 0 1 1 8,3 M 8,1 L 8,5 M 8,11 L 8,15 M 1,8 L 5,8 M 11,8 L 15,8");
 

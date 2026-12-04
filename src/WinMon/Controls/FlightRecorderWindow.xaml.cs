@@ -1,28 +1,35 @@
-using System.Globalization;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using Microsoft.Win32;
 using MonCore.Monitoring;
 using WinMon.Monitoring;
+using WinMon.Preferences;
 
 namespace WinMon.Controls;
 
 internal partial class FlightRecorderWindow : Window
 {
     private MonitorSample[] _samples = [];
-    private static readonly CaptureMetric[] AllMetrics = [CaptureMetric.Cpu, CaptureMetric.Memory, CaptureMetric.PrimaryDisk,
+
+    private static readonly CaptureMetric[] AllMetrics =
+    [
+        CaptureMetric.Cpu, CaptureMetric.Memory, CaptureMetric.PrimaryDisk,
         CaptureMetric.SecondaryDisk, CaptureMetric.Network, CaptureMetric.Gpu,
-        CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature, CaptureMetric.PrimaryDiskTemperature, CaptureMetric.SecondaryDiskTemperature,
+        CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature, CaptureMetric.PrimaryDiskTemperature,
+        CaptureMetric.SecondaryDiskTemperature,
         CaptureMetric.CpuPerformanceLimited, CaptureMetric.GpuThermalLimited,
-        CaptureMetric.PrimaryDiskLatency, CaptureMetric.SecondaryDiskLatency];
+        CaptureMetric.PrimaryDiskLatency, CaptureMetric.SecondaryDiskLatency
+    ];
+
     private CaptureMetric[] _metrics = AllMetrics;
     private bool _temperatureChartsEnabled;
-    internal WinMon.Preferences.TemperatureUnit TemperatureUnit { get; set; }
+    internal TemperatureUnit TemperatureUnit { get; set; }
     private int _index;
     private bool _fileBusy;
     private readonly Func<DateTimeOffset, DateTimeOffset, CancellationToken, Task<IncidentEventResult>>? _eventReader;
@@ -42,19 +49,26 @@ internal partial class FlightRecorderWindow : Window
     private CrashGroup? _selectedCrashGroup;
     private bool _updatingCrashes;
     private IReadOnlyDictionary<SampleKey, ConnectionCapture> _traffic = new Dictionary<SampleKey, ConnectionCapture>();
-    private IReadOnlyDictionary<SampleKey, (IReadOnlyList<ProcessUsage> Started, IReadOnlyList<ProcessUsage> Stopped)>? _changes;
+
+    private IReadOnlyDictionary<SampleKey, (IReadOnlyList<ProcessUsage> Started, IReadOnlyList<ProcessUsage> Stopped)>?
+        _changes;
+
     private ResourceTrendArchiveState? _trends;
     private ResourceTrendBucket[] _trendBuckets = [];
     private ResourceTrendBucket? _trendSelection;
     private string? _trendNotice;
     private bool _updatingTrends;
-    private static readonly ResourceTrendMetric[] AllTrendMetrics = [ResourceTrendMetric.Cpu, ResourceTrendMetric.MemoryBytes,
+
+    private static readonly ResourceTrendMetric[] AllTrendMetrics =
+    [
+        ResourceTrendMetric.Cpu, ResourceTrendMetric.MemoryBytes,
         ResourceTrendMetric.CommitUtilizationPercent, ResourceTrendMetric.PagingReadsPerSecond,
         ResourceTrendMetric.PrimaryDiskActive, ResourceTrendMetric.SecondaryDiskActive, ResourceTrendMetric.Receive,
         ResourceTrendMetric.Gpu, ResourceTrendMetric.CpuTemperature, ResourceTrendMetric.GpuTemperature,
         ResourceTrendMetric.PrimaryDiskTemperature, ResourceTrendMetric.SecondaryDiskTemperature,
         ResourceTrendMetric.CpuPerformanceLimited, ResourceTrendMetric.GpuThermalLimited,
-        ResourceTrendMetric.PrimaryDiskLatency, ResourceTrendMetric.SecondaryDiskLatency];
+        ResourceTrendMetric.PrimaryDiskLatency, ResourceTrendMetric.SecondaryDiskLatency
+    ];
 
     private ResourceTrendMetric[] _trendMetrics = AllTrendMetrics;
 
@@ -99,9 +113,9 @@ internal partial class FlightRecorderWindow : Window
         RememberEventsRatio();
     }
 
-    private void OnEventsResizeKeyUp(object sender, System.Windows.Input.KeyEventArgs e)
+    private void OnEventsResizeKeyUp(object sender, KeyEventArgs e)
     {
-        if (e.Key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Right)
+        if (e.Key is Key.Left or Key.Right)
             RememberEventsRatio();
     }
 
@@ -113,19 +127,26 @@ internal partial class FlightRecorderWindow : Window
     }
 
     internal FlightRecorderWindow(IReadOnlyList<MonitorSample> samples,
-        IReadOnlyDictionary<SampleKey, (IReadOnlyList<ProcessUsage> Started, IReadOnlyList<ProcessUsage> Stopped)>? changes = null,
+        IReadOnlyDictionary<SampleKey, (IReadOnlyList<ProcessUsage> Started, IReadOnlyList<ProcessUsage> Stopped)>?
+            changes = null,
         IReadOnlyList<ConnectionCapture>? traffic = null,
         Func<DateTimeOffset, DateTimeOffset, CancellationToken, Task<IncidentEventResult>>? eventReader = null,
         bool temperatureChartsEnabled = false)
     {
         _temperatureChartsEnabled = temperatureChartsEnabled;
         _metrics = DetailedMetrics();
-        _trendMetrics = AllTrendMetrics.Where(metric => temperatureChartsEnabled || !ResourceTrendArchive.IsTemperature(metric)).ToArray();
+        _trendMetrics = AllTrendMetrics
+            .Where(metric => temperatureChartsEnabled || !ResourceTrendArchive.IsTemperature(metric)).ToArray();
         InitializeComponent();
         ConfigureEventsSidebar(false, 0.5);
         WindowTheme.Attach(this);
         Closing += (_, args) => args.Cancel = _fileBusy;
-        Closed += (_, _) => { _closed = true; InvalidateEventRead(); CancelSavedIncidentReads(); };
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            InvalidateEventRead();
+            CancelSavedIncidentReads();
+        };
         _eventReader = eventReader;
         Graph.VisibleMetrics = 63;
         Graph.MetricLabels = [Strings.CPU, Strings.Memory, Strings.Disk, Strings.Network, Strings.GPU, Strings.Disk];
@@ -150,7 +171,8 @@ internal partial class FlightRecorderWindow : Window
         _temperatureChartsEnabled = enabled;
         _metrics = DetailedMetrics();
         _trendMetrics = AllTrendMetrics.Where(item => enabled || !ResourceTrendArchive.IsTemperature(item)).ToArray();
-        Metric.ItemsSource = _metrics.Select(item => CaptureReportText.MetricName(item, Selection?.Resources ?? new ResourceSample())).ToArray();
+        Metric.ItemsSource = _metrics
+            .Select(item => CaptureReportText.MetricName(item, Selection?.Resources ?? new ResourceSample())).ToArray();
         Metric.SelectedIndex = Math.Max(0, Array.IndexOf(_metrics, metric));
         _updatingTrends = true;
         TrendMetric.ItemsSource = _trendMetrics.Select(TrendMetricName).ToArray();
@@ -161,7 +183,8 @@ internal partial class FlightRecorderWindow : Window
     }
 
     internal void Update(IReadOnlyList<MonitorSample> samples,
-        IReadOnlyDictionary<SampleKey, (IReadOnlyList<ProcessUsage> Started, IReadOnlyList<ProcessUsage> Stopped)>? changes = null,
+        IReadOnlyDictionary<SampleKey, (IReadOnlyList<ProcessUsage> Started, IReadOnlyList<ProcessUsage> Stopped)>?
+            changes = null,
         IReadOnlyList<ConnectionCapture>? traffic = null)
     {
         _openedRecording = false;
@@ -177,8 +200,9 @@ internal partial class FlightRecorderWindow : Window
         _traffic = (traffic ?? []).Where(frame => keys.Contains(SampleKey.Of(frame.Sample)))
             .ToDictionary(frame => SampleKey.Of(frame.Sample));
         Source.Text = "";
-        Coverage.Text = _samples.Length == 0 ? Strings.FlightRecorderEmpty :
-            Strings.Format(Strings.FlightRecorderCoverage, _samples[0].Timestamp.ToLocalTime(),
+        Coverage.Text = _samples.Length == 0
+            ? Strings.FlightRecorderEmpty
+            : Strings.Format(Strings.FlightRecorderCoverage, _samples[0].Timestamp.ToLocalTime(),
                 _samples[^1].Timestamp.ToLocalTime(), _samples.Length);
         Metric.ItemsSource = _metrics.Select(metric => CaptureReportText.MetricName(metric,
             _samples.LastOrDefault()?.Resources ?? new ResourceSample())).ToArray();
@@ -191,10 +215,14 @@ internal partial class FlightRecorderWindow : Window
 
     private CaptureMetric SelectedMetric => _metrics[Math.Clamp(Metric.SelectedIndex, 0, _metrics.Length - 1)];
 
-    private CaptureMetric[] DetailedMetrics() => AllMetrics.Where(metric =>
-        _temperatureChartsEnabled || !ThermalMetrics.IsTemperature(metric) || metric == _recordedMetric).ToArray();
+    private CaptureMetric[] DetailedMetrics()
+    {
+        return AllMetrics.Where(metric =>
+            _temperatureChartsEnabled || !ThermalMetrics.IsTemperature(metric) || metric == _recordedMetric).ToArray();
+    }
 
     internal MonitorSample? Selection => _index >= 0 && _index < _samples.Length ? _samples[_index] : null;
+
     internal void SelectTrendMinuteForFixture(DateTimeOffset startUtc)
     {
         var index = Array.FindIndex(_trendBuckets, bucket => bucket.StartUtc == startUtc);
@@ -210,8 +238,10 @@ internal partial class FlightRecorderWindow : Window
         _trends = trends;
         _trendNotice = notice;
         _updatingTrends = true;
-        _trendSelection = selectedStart is { } start ? trends?.Buckets.FirstOrDefault(bucket => bucket.StartUtc == start)
-            ?? new ResourceTrendBucket(start, new Dictionary<ResourceTrendMetric, ResourceTrendValue>()) : null;
+        _trendSelection = selectedStart is { } start
+            ? trends?.Buckets.FirstOrDefault(bucket => bucket.StartUtc == start)
+              ?? new ResourceTrendBucket(start, new Dictionary<ResourceTrendMetric, ResourceTrendValue>())
+            : null;
         TrendRange.ItemsSource = new[] { Strings.FlightRecorderTrend24Hours, Strings.FlightRecorderTrend7Days };
         TrendMetric.ItemsSource = _trendMetrics.Select(TrendMetricName).ToArray();
         TrendRange.SelectedIndex = rangeIndex;
@@ -228,9 +258,12 @@ internal partial class FlightRecorderWindow : Window
         NextButton.IsEnabled = _index >= 0 && _index < _samples.Length - 1;
         var sample = Selection;
         SaveButton.IsEnabled = !_fileBusy && sample is not null;
-        var seconds = _samples.Length < 2 ? 1 :
-            Math.Max(1, (int)Math.Ceiling(CpuGraph.Moment(_samples[^1]) - CpuGraph.Moment(_samples[0])) + 1);
-        Graph.ChartType = ThermalMetrics.IsTemperature(SelectedMetric) ? WinMon.Preferences.ResourceChartType.Temperature : WinMon.Preferences.ResourceChartType.Overlay;
+        var seconds = _samples.Length < 2
+            ? 1
+            : Math.Max(1, (int)Math.Ceiling(CpuGraph.Moment(_samples[^1]) - CpuGraph.Moment(_samples[0])) + 1);
+        Graph.ChartType = ThermalMetrics.IsTemperature(SelectedMetric)
+            ? ResourceChartType.Temperature
+            : ResourceChartType.Overlay;
         Graph.TemperatureUnit = TemperatureUnit;
         Graph.SetData(_samples, seconds, sample);
         ShowSelectedProbe(sample);
@@ -245,20 +278,28 @@ internal partial class FlightRecorderWindow : Window
             UpdateEventPresentation();
             return;
         }
+
         SelectedTime.Text = sample.Timestamp.ToLocalTime().ToString("G", CultureInfo.CurrentCulture);
-        Readings.Text = string.Join("   ·   ", AllMetrics.OrderByDescending(metric => metric == SelectedMetric).Select(metric =>
-            CaptureReportText.MetricName(metric, sample.Resources) + " " +
-            HistoricalValue(metric, sample)));
+        Readings.Text = string.Join("   ·   ", AllMetrics.OrderByDescending(metric => metric == SelectedMetric)
+            .Select(metric =>
+                CaptureReportText.MetricName(metric, sample.Resources) + " " +
+                HistoricalValue(metric, sample)));
         var comparison = IncidentTimeline.Compare(_samples, sample, SelectedMetric, _traffic);
         ComparisonSummary.Text = CaptureReportText.MetricName(SelectedMetric, sample.Resources) + ": " +
-            string.Join("   ·   ", new[] { (Strings.FlightRecorderBefore, comparison.Before),
-                (Strings.FlightRecorderDuring, comparison.During), (Strings.FlightRecorderAfter, comparison.After) }
-                .Select(period => period.Item1 + " " + Reading(period.Item2, false)));
+                                 string.Join("   ·   ", new[]
+                                     {
+                                         (Strings.FlightRecorderBefore, comparison.Before),
+                                         (Strings.FlightRecorderDuring, comparison.During),
+                                         (Strings.FlightRecorderAfter, comparison.After)
+                                     }
+                                     .Select(period => period.Item1 + " " + Reading(period.Item2, false)));
         ComparisonProcesses.ItemsSource = comparison.Processes.Select(row => new
         {
             row.Process.Name, Pid = row.Process.ProcessId,
             Before = Reading(row.Before, true), During = Reading(row.During, true), After = Reading(row.After, true),
-            Change = row.Change is { } delta ? (delta > 0 ? "+" : delta < 0 ? "−" : "") + Value(Math.Abs(delta), true) : "—"
+            Change = row.Change is { } delta
+                ? (delta > 0 ? "+" : delta < 0 ? "−" : "") + Value(Math.Abs(delta), true)
+                : "—"
         }).ToArray();
         var traffic = _traffic.GetValueOrDefault(SampleKey.Of(sample));
         var rates = IncidentTimeline.ProcessReadings(sample, CaptureMetric.Network, traffic)
@@ -278,7 +319,8 @@ internal partial class FlightRecorderWindow : Window
     private void UpdateLifecycleDetails(MonitorSample sample)
     {
         var changes = _changes is not null && _changes.TryGetValue(SampleKey.Of(sample), out var fullChanges)
-            ? fullChanges : IncidentTimeline.Changes(_index > 0 ? _samples[_index - 1] : null, sample);
+            ? fullChanges
+            : IncidentTimeline.Changes(_index > 0 ? _samples[_index - 1] : null, sample);
         Changes.Text = changes is { } observed
             ? Strings.Format(Strings.FlightRecorderChangeSummary, Names(observed.Started), Names(observed.Stopped))
             : Strings.FlightRecorderChangesUnavailable;
@@ -296,28 +338,48 @@ internal partial class FlightRecorderWindow : Window
         var text = CaptureReportText.Value(metric, value);
         if (metric == CaptureMetric.CpuPerformanceLimited && sample.Resources.CpuPerformanceLimitPercent is { } limit)
             text += " (" + Strings.DetailPerformanceLimit + " " + Percent(limit) +
-                (sample.Resources.CpuPerformanceLimitFlags is { } flags ? " · 0x" + flags.ToString("X", CultureInfo.InvariantCulture) : "") + ")";
+                    (sample.Resources.CpuPerformanceLimitFlags is { } flags
+                        ? " · 0x" + flags.ToString("X", CultureInfo.InvariantCulture)
+                        : "") + ")";
         return text;
     }
 
-    private static string Percent(double? value) => value is { } number
-        ? number.ToString("F1", CultureInfo.CurrentCulture) + "%" : "—";
-
-    private string Reading(IncidentTimeline.Reading reading, bool process) => reading.Average is { } value
-        ? Strings.Format(Strings.FlightRecorderObservedMean, Value(value, process), reading.Observations) : "—";
-
-    private string Value(double value, bool process) => !process ? ThermalMetrics.IsTemperature(SelectedMetric)
-        ? GaugeReadoutText.Temperature(value, TemperatureUnit) : ThermalMetrics.IsThermal(SelectedMetric)
-            ? Percent(value * 100) : CaptureReportText.Value(SelectedMetric, value) : SelectedMetric switch
+    private static string Percent(double? value)
     {
-        CaptureMetric.Memory => TableMetricText.Memory((ulong)value),
-        CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency or
-            CaptureMetric.Network => TableMetricText.IoRate(value),
-        _ => Percent(value)
-    };
+        return value is { } number
+            ? number.ToString("F1", CultureInfo.CurrentCulture) + "%"
+            : "—";
+    }
 
-    private static string Names(IReadOnlyList<ProcessUsage> processes) => processes.Count == 0 ? "—" :
-        string.Join(", ", processes.Select(p => $"{p.Name} ({p.ProcessId})"));
+    private string Reading(IncidentTimeline.Reading reading, bool process)
+    {
+        return reading.Average is { } value
+            ? Strings.Format(Strings.FlightRecorderObservedMean, Value(value, process), reading.Observations)
+            : "—";
+    }
+
+    private string Value(double value, bool process)
+    {
+        return !process
+            ? ThermalMetrics.IsTemperature(SelectedMetric)
+                ? GaugeReadoutText.Temperature(value, TemperatureUnit)
+                : ThermalMetrics.IsThermal(SelectedMetric)
+                    ? Percent(value * 100)
+                    : CaptureReportText.Value(SelectedMetric, value)
+            : SelectedMetric switch
+            {
+                CaptureMetric.Memory => TableMetricText.Memory((ulong)value),
+                CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.PrimaryDiskLatency
+                    or CaptureMetric.SecondaryDiskLatency or
+                    CaptureMetric.Network => TableMetricText.IoRate(value),
+                _ => Percent(value)
+            };
+    }
+
+    private static string Names(IReadOnlyList<ProcessUsage> processes)
+    {
+        return processes.Count == 0 ? "—" : string.Join(", ", processes.Select(p => $"{p.Name} ({p.ProcessId})"));
+    }
 
     private void FindPeak()
     {
@@ -330,6 +392,7 @@ internal partial class FlightRecorderWindow : Window
         FindPeak();
         RefreshMarkerSelection();
     }
+
     private async void OnRefresh(object sender, RoutedEventArgs e)
     {
         if (HistoryMode.SelectedIndex == 2) await RefreshSavedIncidentsAsync();
@@ -352,19 +415,38 @@ internal partial class FlightRecorderWindow : Window
         else CancelSavedIncidentReads();
     }
 
-    private ResourceTrendMetric SelectedTrendMetric => _trendMetrics[Math.Clamp(TrendMetric.SelectedIndex, 0, _trendMetrics.Length - 1)];
-    private TimeSpan SelectedTrendRange => TrendRange.SelectedIndex == 1 ? TimeSpan.FromDays(7) : TimeSpan.FromHours(24);
+    private ResourceTrendMetric SelectedTrendMetric =>
+        _trendMetrics[Math.Clamp(TrendMetric.SelectedIndex, 0, _trendMetrics.Length - 1)];
 
-    private void OnTrendRangeChanged(object sender, SelectionChangedEventArgs e) { if (!_updatingTrends) UpdateTrendPresentation(); }
-    private void OnTrendMetricChanged(object sender, SelectionChangedEventArgs e) { if (!_updatingTrends) UpdateTrendPresentation(); }
-    private void OnTrendPrevious(object sender, RoutedEventArgs e) => MoveTrend(-1);
-    private void OnTrendNext(object sender, RoutedEventArgs e) => MoveTrend(1);
+    private TimeSpan SelectedTrendRange =>
+        TrendRange.SelectedIndex == 1 ? TimeSpan.FromDays(7) : TimeSpan.FromHours(24);
+
+    private void OnTrendRangeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_updatingTrends) UpdateTrendPresentation();
+    }
+
+    private void OnTrendMetricChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_updatingTrends) UpdateTrendPresentation();
+    }
+
+    private void OnTrendPrevious(object sender, RoutedEventArgs e)
+    {
+        MoveTrend(-1);
+    }
+
+    private void OnTrendNext(object sender, RoutedEventArgs e)
+    {
+        MoveTrend(1);
+    }
 
     private void MoveTrend(int direction)
     {
         if (_trendBuckets.Length == 0) return;
-        var index = _trendSelection is null ? direction < 0 ? _trendBuckets.Length - 1 : 0 :
-            Math.Clamp(Array.IndexOf(_trendBuckets, _trendSelection) + direction, 0, _trendBuckets.Length - 1);
+        var index = _trendSelection is null
+            ? direction < 0 ? _trendBuckets.Length - 1 : 0
+            : Math.Clamp(Array.IndexOf(_trendBuckets, _trendSelection) + direction, 0, _trendBuckets.Length - 1);
         TrendGraph.Select(index);
     }
 
@@ -372,21 +454,28 @@ internal partial class FlightRecorderWindow : Window
     {
         TrendLegend.Text = SelectedTrendMetric == ResourceTrendMetric.Receive
             ? Strings.FlightRecorderTrendNetworkLegend + " · " + Strings.FlightRecorderTrendPeakLegend
-            : ResourceTrendArchive.IsThermal(SelectedTrendMetric) ? Strings.ThermalTrendPeaks : Strings.FlightRecorderTrendPeakLegend;
+            : ResourceTrendArchive.IsThermal(SelectedTrendMetric)
+                ? Strings.ThermalTrendPeaks
+                : Strings.FlightRecorderTrendPeakLegend;
         if (_trends is null)
         {
             TrendCoverage.Text = _trendNotice ?? Strings.FlightRecorderTrendEmpty;
             TrendSelection.Text = "";
             ShowTrendProbes(null);
             TrendPrevious.IsEnabled = TrendNext.IsEnabled = OpenTrendDetail.IsEnabled = false;
-            TrendGraph.SetData([], SelectedTrendMetric, DateTimeOffset.UtcNow - SelectedTrendRange, DateTimeOffset.UtcNow, null);
+            TrendGraph.SetData([], SelectedTrendMetric, DateTimeOffset.UtcNow - SelectedTrendRange,
+                DateTimeOffset.UtcNow, null);
             return;
         }
+
         var end = _trends.EndUtc;
         var start = end - SelectedTrendRange;
         var retained = _trends.Buckets.Where(bucket => bucket.StartUtc < end && bucket.StartUtc.AddMinutes(1) > start)
             .ToDictionary(bucket => bucket.StartUtc);
-        if (retained.Count == 0) _trendBuckets = [];
+        if (retained.Count == 0)
+        {
+            _trendBuckets = [];
+        }
         else
         {
             var first = Minute(start);
@@ -398,16 +487,20 @@ internal partial class FlightRecorderWindow : Window
                     new Dictionary<ResourceTrendMetric, ResourceTrendValue>());
             }).ToArray();
         }
+
         if (_trendSelection is { } selection)
             _trendSelection = _trendBuckets.MinBy(bucket => Math.Abs((bucket.StartUtc - selection.StartUtc).Ticks));
         if (SelectedTrendMetric == ResourceTrendMetric.Receive &&
             _trendBuckets.Any(bucket => bucket.NetworkProbes?.Any(probe => probe.Timeouts > 0) == true))
             TrendLegend.Text += " · " + Strings.NetworkProbeTimeoutLegend;
-        var observed = _trendBuckets.Where(bucket => bucket.Values.TryGetValue(SelectedTrendMetric, out var value) && value.Average is not null)
+        var observed = _trendBuckets.Where(bucket =>
+                bucket.Values.TryGetValue(SelectedTrendMetric, out var value) && value.Average is not null)
             .Sum(bucket => bucket.Values[SelectedTrendMetric].ObservedSeconds);
-        var coverage = _trendBuckets.Length == 0 ? Strings.FlightRecorderTrendEmpty :
-            Strings.Format(Strings.FlightRecorderTrendCoverage, start.ToLocalTime(), end.ToLocalTime(),
-                "≈" + Math.Min(SelectedTrendRange.TotalMinutes, observed / 60).ToString("N1", CultureInfo.CurrentCulture),
+        var coverage = _trendBuckets.Length == 0
+            ? Strings.FlightRecorderTrendEmpty
+            : Strings.Format(Strings.FlightRecorderTrendCoverage, start.ToLocalTime(), end.ToLocalTime(),
+                "≈" + Math.Min(SelectedTrendRange.TotalMinutes, observed / 60)
+                    .ToString("N1", CultureInfo.CurrentCulture),
                 SelectedTrendRange.TotalMinutes);
         TrendCoverage.Text = _trendNotice is { Length: > 0 } ? coverage + Environment.NewLine + _trendNotice : coverage;
         TrendGraph.TemperatureUnit = TemperatureUnit;
@@ -431,6 +524,7 @@ internal partial class FlightRecorderWindow : Window
             TrendPrevious.IsEnabled = TrendNext.IsEnabled = OpenTrendDetail.IsEnabled = false;
             return;
         }
+
         UpdateTrendSelectionText(bucket);
         ShowTrendProbes(SelectedTrendMetric == ResourceTrendMetric.Receive ? bucket.NetworkProbes : null);
         var index = Array.IndexOf(_trendBuckets, bucket);
@@ -438,7 +532,9 @@ internal partial class FlightRecorderWindow : Window
         TrendNext.IsEnabled = index >= 0 && index < _trendBuckets.Length - 1;
         var hasDetail = NearestDetailedSample(bucket) is not null;
         var canLookUp = CaptureFolder is not null && KnownPeak(bucket) is not null;
-        OpenTrendDetail.Content = !hasDetail && canLookUp ? Strings.FlightRecorderTrendFindIncident : Strings.FlightRecorderOpenDetailed;
+        OpenTrendDetail.Content = !hasDetail && canLookUp
+            ? Strings.FlightRecorderTrendFindIncident
+            : Strings.FlightRecorderOpenDetailed;
         OpenTrendDetail.IsEnabled = !_findingTrendIncident && (hasDetail || canLookUp);
     }
 
@@ -446,29 +542,45 @@ internal partial class FlightRecorderWindow : Window
     {
         var value = bucket.Values.TryGetValue(SelectedTrendMetric, out var known) ? known : null;
         TrendSelection.Text = value?.Average is { } average
-            ? Strings.Format(Strings.FlightRecorderTrendSelected, TrendMinuteTime(bucket), TrendValue(average), value.ObservedSeconds) +
-              TrendSupplement(bucket) + (value.DeviceLabel.Length > 0 ? " · " + Strings.Format(Strings.FlightRecorderTrendDevice, value.DeviceLabel) : "")
+            ? Strings.Format(Strings.FlightRecorderTrendSelected, TrendMinuteTime(bucket), TrendValue(average),
+                  value.ObservedSeconds) +
+              TrendSupplement(bucket) + (value.DeviceLabel.Length > 0
+                  ? " · " + Strings.Format(Strings.FlightRecorderTrendDevice, value.DeviceLabel)
+                  : "")
               + (value.Break != ResourceTrendBreak.None ? " · " + TrendBreakText(value.Break) : "")
               + (bucket.StartUtc.AddMinutes(1) > _trends?.EndUtc ? " · " + Strings.FlightRecorderTrendInProgress : "")
-            : Strings.Format(Strings.FlightRecorderTrendSelected, TrendMinuteTime(bucket), TrendBreakText(value?.Break), 0);
+            : Strings.Format(Strings.FlightRecorderTrendSelected, TrendMinuteTime(bucket), TrendBreakText(value?.Break),
+                0);
         TrendSelection.Text += TrendPeakText(value);
         if (SelectedTrendMetric == ResourceTrendMetric.Receive)
         {
             var upload = bucket.Values.GetValueOrDefault(ResourceTrendMetric.Send);
-            TrendSelection.Text = Strings.FlightRecorderTrendReceive + ": " + TrendSelection.Text + Environment.NewLine +
-                Strings.FlightRecorderTrendSend + ": " + Strings.Format(Strings.FlightRecorderTrendSelected,
-                    TrendMinuteTime(bucket), upload?.Average is { } rate ? TableMetricText.IoRate(rate) : TrendBreakText(upload?.Break),
-                    upload?.Average is not null ? upload.ObservedSeconds : 0) + TrendPeakText(upload);
+            TrendSelection.Text = Strings.FlightRecorderTrendReceive + ": " + TrendSelection.Text +
+                                  Environment.NewLine +
+                                  Strings.FlightRecorderTrendSend + ": " + Strings.Format(
+                                      Strings.FlightRecorderTrendSelected,
+                                      TrendMinuteTime(bucket),
+                                      upload?.Average is { } rate
+                                          ? TableMetricText.IoRate(rate)
+                                          : TrendBreakText(upload?.Break),
+                                      upload?.Average is not null ? upload.ObservedSeconds : 0) + TrendPeakText(upload);
         }
     }
 
-    private string TrendPeakText(ResourceTrendValue? value) => value is { Average: not null, PeakUtcTicks: { } ticks }
-        ? " · " + Strings.Format(Strings.FlightRecorderTrendPeak, TrendValue(value.Maximum), new DateTimeOffset(ticks, TimeSpan.Zero).ToLocalTime())
-        : "";
+    private string TrendPeakText(ResourceTrendValue? value)
+    {
+        return value is { Average: not null, PeakUtcTicks: { } ticks }
+            ? " · " + Strings.Format(Strings.FlightRecorderTrendPeak, TrendValue(value.Maximum),
+                new DateTimeOffset(ticks, TimeSpan.Zero).ToLocalTime())
+            : "";
+    }
 
-    private static string TrendMinuteTime(ResourceTrendBucket bucket) => bucket.StartUtc.ToLocalTime().ToString("G", CultureInfo.CurrentCulture)
-        + " – " + bucket.StartUtc.AddMinutes(1).ToLocalTime().ToString("T", CultureInfo.CurrentCulture)
-        + " (" + bucket.StartUtc.ToLocalTime().ToString("zzz", CultureInfo.CurrentCulture) + ")";
+    private static string TrendMinuteTime(ResourceTrendBucket bucket)
+    {
+        return bucket.StartUtc.ToLocalTime().ToString("G", CultureInfo.CurrentCulture)
+               + " – " + bucket.StartUtc.AddMinutes(1).ToLocalTime().ToString("T", CultureInfo.CurrentCulture)
+               + " (" + bucket.StartUtc.ToLocalTime().ToString("zzz", CultureInfo.CurrentCulture) + ")";
+    }
 
     private async void OnOpenTrendDetail(object sender, RoutedEventArgs e)
     {
@@ -480,6 +592,7 @@ internal partial class FlightRecorderWindow : Window
             Select(Array.IndexOf(_samples, sample));
             return;
         }
+
         if (KnownPeak(bucket) is not { } peak || CaptureFolder?.Invoke() is not { } folder) return;
         var metric = SelectedTrendMetric;
         _findingTrendIncident = true;
@@ -501,29 +614,33 @@ internal partial class FlightRecorderWindow : Window
             _findingTrendIncident = false;
             if (!_closed) UpdateTrendSelection();
         }
+
         if (missing) TrendSelection.Text += Environment.NewLine + Strings.FlightRecorderTrendIncidentMissing;
     }
 
     private bool CanApplyTrendIncident(ResourceTrendBucket bucket, ResourceTrendMetric metric,
-        (ResourceTrendMetric Metric, ResourceTrendValue Value) peak) =>
-        !_closed && !_fileBusy && HistoryMode.SelectedIndex == 1 && _trendSelection == bucket &&
-        SelectedTrendMetric == metric && KnownPeak(bucket) == peak;
+        (ResourceTrendMetric Metric, ResourceTrendValue Value) peak)
+    {
+        return !_closed && !_fileBusy && HistoryMode.SelectedIndex == 1 && _trendSelection == bucket &&
+               SelectedTrendMetric == metric && KnownPeak(bucket) == peak;
+    }
 
     private (ResourceTrendMetric Metric, ResourceTrendValue Value)? KnownPeak(ResourceTrendBucket bucket)
     {
         if (TrendGraph.SelectedPeakMetric is { } clicked && bucket.Values.GetValueOrDefault(clicked) is
-            { Average: not null, PeakUtcTicks: not null } clickedValue)
+                { Average: not null, PeakUtcTicks: not null } clickedValue)
             return (clicked, clickedValue);
 
         var metric = SelectedTrendMetric;
         var value = bucket.Values.GetValueOrDefault(metric);
         if (metric == ResourceTrendMetric.Receive && bucket.Values.GetValueOrDefault(ResourceTrendMetric.Send) is
-            { Average: not null, PeakUtcTicks: not null } upload &&
+                { Average: not null, PeakUtcTicks: not null } upload &&
             (value is not { Average: not null, PeakUtcTicks: not null } || upload.Maximum > value.Maximum))
         {
             metric = ResourceTrendMetric.Send;
             value = upload;
         }
+
         return value is { Average: not null, PeakUtcTicks: not null } ? (metric, value) : null;
     }
 
@@ -533,112 +650,154 @@ internal partial class FlightRecorderWindow : Window
         if (KnownPeak(bucket) is { } peak)
             return _samples.FirstOrDefault(sample => IsTrendPeak(sample, peak.Metric, peak.Value));
         var end = bucket.StartUtc.AddMinutes(1);
-        return _samples.Where(sample => !sample.IsGap && sample.Timestamp >= bucket.StartUtc && sample.Timestamp < end &&
-                (TrendSampleValue(sample, SelectedTrendMetric) is not null ||
-                 (SelectedTrendMetric == ResourceTrendMetric.Receive && sample.Resources.SendBytesPerSecond is not null)))
+        return _samples.Where(sample => !sample.IsGap && sample.Timestamp >= bucket.StartUtc &&
+                                        sample.Timestamp < end &&
+                                        (TrendSampleValue(sample, SelectedTrendMetric) is not null ||
+                                         (SelectedTrendMetric == ResourceTrendMetric.Receive &&
+                                          sample.Resources.SendBytesPerSecond is not null)))
             .MinBy(sample => Math.Abs((sample.Timestamp.ToUniversalTime() - bucket.StartUtc.AddSeconds(30)).Ticks));
     }
 
-    private static bool IsTrendPeak(MonitorSample sample, ResourceTrendMetric metric, ResourceTrendValue peak) =>
-        !sample.IsGap && sample.Timestamp.UtcTicks == peak.PeakUtcTicks && TrendSampleValue(sample, metric) == peak.Maximum;
+    private static bool IsTrendPeak(MonitorSample sample, ResourceTrendMetric metric, ResourceTrendValue peak)
+    {
+        return !sample.IsGap && sample.Timestamp.UtcTicks == peak.PeakUtcTicks &&
+               TrendSampleValue(sample, metric) == peak.Maximum;
+    }
 
-    internal static (IncidentRecording Recording, string Name)? FindTrendIncident(string folder, ResourceTrendMetric metric,
+    internal static (IncidentRecording Recording, string Name)? FindTrendIncident(string folder,
+        ResourceTrendMetric metric,
         ResourceTrendValue peak)
     {
         if (peak.PeakUtcTicks is not { } ticks) return null;
         foreach (var path in CaptureReports.FindIncidentsCovering(folder, ticks).Take(CaptureReports.Keep))
-        {
             try
             {
                 var recording = IncidentRecording.Load(path);
                 var index = Array.FindIndex(recording.Observations, item => IsTrendPeak(item.Sample, metric, peak));
-                if (index >= 0) return (recording with { Metric = DetailMetric(metric), SelectedIndex = index }, Path.GetFileName(path));
+                if (index >= 0)
+                    return (recording with { Metric = DetailMetric(metric), SelectedIndex = index },
+                        Path.GetFileName(path));
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or OverflowException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
+                                           or JsonException or OverflowException)
             {
                 Trace.TraceWarning("WinMon could not read a saved incident for a trend peak: {0}", ex.Message);
             }
-        }
+
         return null;
     }
 
-    private static CaptureMetric DetailMetric(ResourceTrendMetric metric) => metric switch
+    private static CaptureMetric DetailMetric(ResourceTrendMetric metric)
     {
-        ResourceTrendMetric.MemoryBytes or ResourceTrendMetric.CommitUtilizationPercent or ResourceTrendMetric.PagingReadsPerSecond => CaptureMetric.Memory,
-        ResourceTrendMetric.PrimaryDiskActive => CaptureMetric.PrimaryDisk,
-        ResourceTrendMetric.SecondaryDiskActive => CaptureMetric.SecondaryDisk,
-        ResourceTrendMetric.Receive or ResourceTrendMetric.Send => CaptureMetric.Network,
-        _ => Enum.TryParse<CaptureMetric>(metric.ToString(), out var capture) ? capture : CaptureMetric.Cpu
-    };
+        return metric switch
+        {
+            ResourceTrendMetric.MemoryBytes or ResourceTrendMetric.CommitUtilizationPercent
+                or ResourceTrendMetric.PagingReadsPerSecond => CaptureMetric.Memory,
+            ResourceTrendMetric.PrimaryDiskActive => CaptureMetric.PrimaryDisk,
+            ResourceTrendMetric.SecondaryDiskActive => CaptureMetric.SecondaryDisk,
+            ResourceTrendMetric.Receive or ResourceTrendMetric.Send => CaptureMetric.Network,
+            _ => Enum.TryParse<CaptureMetric>(metric.ToString(), out var capture) ? capture : CaptureMetric.Cpu
+        };
+    }
 
-    private string TrendMetricName(ResourceTrendMetric metric) => metric switch
+    private string TrendMetricName(ResourceTrendMetric metric)
     {
-        ResourceTrendMetric.Cpu => Strings.CPU,
-        ResourceTrendMetric.MemoryBytes => Strings.FlightRecorderTrendPhysicalMemory,
-        ResourceTrendMetric.CommitUtilizationPercent => Strings.FlightRecorderTrendCommitUtilization,
-        ResourceTrendMetric.PagingReadsPerSecond => Strings.DetailPagingReads,
-        ResourceTrendMetric.PrimaryDiskActive => Strings.FlightRecorderTrendPrimaryDisk,
-        ResourceTrendMetric.SecondaryDiskActive => Strings.FlightRecorderTrendSecondaryDisk,
-        ResourceTrendMetric.Receive => Strings.Network,
-        ResourceTrendMetric.Gpu => Strings.GPU,
-        _ => Enum.TryParse<CaptureMetric>(metric.ToString(), out var capture) &&
-            (ThermalMetrics.IsThermal(capture) || CaptureRules.IsDiskLatency(capture))
-            ? CaptureReportText.MetricName(capture, new ResourceSample()) : Strings.Unavailable
-    };
+        return metric switch
+        {
+            ResourceTrendMetric.Cpu => Strings.CPU,
+            ResourceTrendMetric.MemoryBytes => Strings.FlightRecorderTrendPhysicalMemory,
+            ResourceTrendMetric.CommitUtilizationPercent => Strings.FlightRecorderTrendCommitUtilization,
+            ResourceTrendMetric.PagingReadsPerSecond => Strings.DetailPagingReads,
+            ResourceTrendMetric.PrimaryDiskActive => Strings.FlightRecorderTrendPrimaryDisk,
+            ResourceTrendMetric.SecondaryDiskActive => Strings.FlightRecorderTrendSecondaryDisk,
+            ResourceTrendMetric.Receive => Strings.Network,
+            ResourceTrendMetric.Gpu => Strings.GPU,
+            _ => Enum.TryParse<CaptureMetric>(metric.ToString(), out var capture) &&
+                 (ThermalMetrics.IsThermal(capture) || CaptureRules.IsDiskLatency(capture))
+                ? CaptureReportText.MetricName(capture, new ResourceSample())
+                : Strings.Unavailable
+        };
+    }
 
-    private string TrendValue(double value) => ResourceTrendArchive.IsTemperature(SelectedTrendMetric)
-        ? GaugeReadoutText.Temperature(value, TemperatureUnit)
-        : SelectedTrendMetric is ResourceTrendMetric.CpuPerformanceLimited or ResourceTrendMetric.GpuThermalLimited
-            ? value > 0 ? Strings.SettingsOn : Strings.SettingsOff : SelectedTrendMetric switch
+    private string TrendValue(double value)
     {
-        ResourceTrendMetric.MemoryBytes => TableMetricText.Memory((ulong)value),
-        ResourceTrendMetric.PagingReadsPerSecond => SnapshotText.PerSecond(value),
-        ResourceTrendMetric.PrimaryDiskLatency or ResourceTrendMetric.SecondaryDiskLatency => CaptureReportText.Latency(value),
-        ResourceTrendMetric.Receive or ResourceTrendMetric.Send or ResourceTrendMetric.PrimaryDiskRead or
-            ResourceTrendMetric.PrimaryDiskWrite or ResourceTrendMetric.SecondaryDiskRead or ResourceTrendMetric.SecondaryDiskWrite =>
-            TableMetricText.IoRate(value),
-        _ => value.ToString("F1", CultureInfo.CurrentCulture) + "%"
-    };
+        return ResourceTrendArchive.IsTemperature(SelectedTrendMetric)
+            ? GaugeReadoutText.Temperature(value, TemperatureUnit)
+            : SelectedTrendMetric is ResourceTrendMetric.CpuPerformanceLimited or ResourceTrendMetric.GpuThermalLimited
+                ? value > 0 ? Strings.SettingsOn : Strings.SettingsOff
+                : SelectedTrendMetric switch
+                {
+                    ResourceTrendMetric.MemoryBytes => TableMetricText.Memory((ulong)value),
+                    ResourceTrendMetric.PagingReadsPerSecond => SnapshotText.PerSecond(value),
+                    ResourceTrendMetric.PrimaryDiskLatency or ResourceTrendMetric.SecondaryDiskLatency =>
+                        CaptureReportText.Latency(value),
+                    ResourceTrendMetric.Receive or ResourceTrendMetric.Send or ResourceTrendMetric.PrimaryDiskRead or
+                        ResourceTrendMetric.PrimaryDiskWrite or ResourceTrendMetric.SecondaryDiskRead
+                        or ResourceTrendMetric.SecondaryDiskWrite =>
+                        TableMetricText.IoRate(value),
+                    _ => value.ToString("F1", CultureInfo.CurrentCulture) + "%"
+                };
+    }
 
-    private string TrendBreakText(ResourceTrendBreak? value) => value switch
+    private string TrendBreakText(ResourceTrendBreak? value)
     {
-        ResourceTrendBreak.ResourceChanged => Strings.FlightRecorderTrendDeviceChanged,
-        ResourceTrendBreak.ClockChanged => Strings.FlightRecorderTrendClockChanged,
-        ResourceTrendBreak.CollectionRestart => Strings.FlightRecorderTrendRestart,
-        _ => Strings.FlightRecorderTrendNoReading
-    };
+        return value switch
+        {
+            ResourceTrendBreak.ResourceChanged => Strings.FlightRecorderTrendDeviceChanged,
+            ResourceTrendBreak.ClockChanged => Strings.FlightRecorderTrendClockChanged,
+            ResourceTrendBreak.CollectionRestart => Strings.FlightRecorderTrendRestart,
+            _ => Strings.FlightRecorderTrendNoReading
+        };
+    }
 
     private string TrendSupplement(ResourceTrendBucket bucket)
     {
-        if (SelectedTrendMetric == ResourceTrendMetric.MemoryBytes && bucket.Values.TryGetValue(ResourceTrendMetric.MemoryPercent, out var memory) &&
+        if (SelectedTrendMetric == ResourceTrendMetric.MemoryBytes &&
+            bucket.Values.TryGetValue(ResourceTrendMetric.MemoryPercent, out var memory) &&
             memory.Average is { } percent) return " · " + percent.ToString("F1", CultureInfo.CurrentCulture) + "%";
         var reads = SelectedTrendMetric == ResourceTrendMetric.PrimaryDiskActive ? ResourceTrendMetric.PrimaryDiskRead :
-            SelectedTrendMetric == ResourceTrendMetric.SecondaryDiskActive ? ResourceTrendMetric.SecondaryDiskRead : (ResourceTrendMetric?)null;
-        var writes = SelectedTrendMetric == ResourceTrendMetric.PrimaryDiskActive ? ResourceTrendMetric.PrimaryDiskWrite :
-            SelectedTrendMetric == ResourceTrendMetric.SecondaryDiskActive ? ResourceTrendMetric.SecondaryDiskWrite : (ResourceTrendMetric?)null;
-        return reads is { } read && writes is { } write && bucket.Values.GetValueOrDefault(read)?.Average is { } received &&
+            SelectedTrendMetric == ResourceTrendMetric.SecondaryDiskActive ? ResourceTrendMetric.SecondaryDiskRead :
+            (ResourceTrendMetric?)null;
+        var writes = SelectedTrendMetric == ResourceTrendMetric.PrimaryDiskActive
+            ?
+            ResourceTrendMetric.PrimaryDiskWrite
+            :
+            SelectedTrendMetric == ResourceTrendMetric.SecondaryDiskActive
+                ? ResourceTrendMetric.SecondaryDiskWrite
+                : (ResourceTrendMetric?)null;
+        return reads is { } read && writes is { } write &&
+               bucket.Values.GetValueOrDefault(read)?.Average is { } received &&
                bucket.Values.GetValueOrDefault(write)?.Average is { } writeRate
-            ? " · ↓" + TableMetricText.IoRate(received) + " · ↑" + TableMetricText.IoRate(writeRate) : "";
+            ? " · ↓" + TableMetricText.IoRate(received) + " · ↑" + TableMetricText.IoRate(writeRate)
+            : "";
     }
 
-    private static double? TrendSampleValue(MonitorSample sample, ResourceTrendMetric metric) => metric switch
+    private static double? TrendSampleValue(MonitorSample sample, ResourceTrendMetric metric)
     {
-        ResourceTrendMetric.Cpu => sample.TotalCpuPercent,
-        ResourceTrendMetric.MemoryBytes => sample.Resources.UsedMemoryBytes,
-        ResourceTrendMetric.CommitUtilizationPercent => sample.Resources.GetCommitUtilizationPercent(),
-        ResourceTrendMetric.PagingReadsPerSecond => sample.Resources.PagingReadsPerSecond,
-        ResourceTrendMetric.PrimaryDiskActive => sample.Resources.DiskActivePercent,
-        ResourceTrendMetric.SecondaryDiskActive => sample.Resources.SecondaryDiskActivePercent,
-        ResourceTrendMetric.Receive => sample.Resources.ReceiveBytesPerSecond,
-        ResourceTrendMetric.Send => sample.Resources.SendBytesPerSecond,
-        ResourceTrendMetric.Gpu => sample.Resources.GpuPercent,
-        ResourceTrendMetric.PrimaryDiskLatency => CaptureRules.Value(CaptureMetric.PrimaryDiskLatency, sample),
-        ResourceTrendMetric.SecondaryDiskLatency => CaptureRules.Value(CaptureMetric.SecondaryDiskLatency, sample),
-        _ => Enum.TryParse<CaptureMetric>(metric.ToString(), out var capture) ? ThermalMetrics.Value(capture, sample.Resources) : null
-    };
+        return metric switch
+        {
+            ResourceTrendMetric.Cpu => sample.TotalCpuPercent,
+            ResourceTrendMetric.MemoryBytes => sample.Resources.UsedMemoryBytes,
+            ResourceTrendMetric.CommitUtilizationPercent => sample.Resources.GetCommitUtilizationPercent(),
+            ResourceTrendMetric.PagingReadsPerSecond => sample.Resources.PagingReadsPerSecond,
+            ResourceTrendMetric.PrimaryDiskActive => sample.Resources.DiskActivePercent,
+            ResourceTrendMetric.SecondaryDiskActive => sample.Resources.SecondaryDiskActivePercent,
+            ResourceTrendMetric.Receive => sample.Resources.ReceiveBytesPerSecond,
+            ResourceTrendMetric.Send => sample.Resources.SendBytesPerSecond,
+            ResourceTrendMetric.Gpu => sample.Resources.GpuPercent,
+            ResourceTrendMetric.PrimaryDiskLatency => CaptureRules.Value(CaptureMetric.PrimaryDiskLatency, sample),
+            ResourceTrendMetric.SecondaryDiskLatency => CaptureRules.Value(CaptureMetric.SecondaryDiskLatency, sample),
+            _ => Enum.TryParse<CaptureMetric>(metric.ToString(), out var capture)
+                ? ThermalMetrics.Value(capture, sample.Resources)
+                : null
+        };
+    }
 
-    private static DateTimeOffset Minute(DateTimeOffset value) => new(value.UtcDateTime.AddTicks(
-        -(value.UtcDateTime.Ticks % TimeSpan.TicksPerMinute)));
+    private static DateTimeOffset Minute(DateTimeOffset value)
+    {
+        return new DateTimeOffset(value.UtcDateTime.AddTicks(
+            -(value.UtcDateTime.Ticks % TimeSpan.TicksPerMinute)));
+    }
 
     internal IncidentRecording Recording(int secondsBeforeAndAfter = 0)
     {
@@ -657,11 +816,14 @@ internal partial class FlightRecorderWindow : Window
             var sample = _samples[index];
             var capture = _traffic.GetValueOrDefault(SampleKey.Of(sample));
             var changes = _changes is not null && _changes.TryGetValue(SampleKey.Of(sample), out var known)
-                ? known : IncidentTimeline.Changes(index > 0 ? _samples[index - 1] : null, sample);
+                ? known
+                : IncidentTimeline.Changes(index > 0 ? _samples[index - 1] : null, sample);
             observations[index - first] = new IncidentObservation(sample, capture?.Network is { } network
-                ? network with { Flows = [], CurrentFlows = null } : null, capture?.Owners ?? [],
+                    ? network with { Flows = [], CurrentFlows = null }
+                    : null, capture?.Owners ?? [],
                 changes?.Started, changes?.Stopped);
         }
+
         return new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
             observations, SelectedMetric, _index - first)
         {
@@ -690,13 +852,19 @@ internal partial class FlightRecorderWindow : Window
             if (sample.Timestamp < earliest) earliest = sample.Timestamp;
             if (sample.Timestamp > latest) latest = sample.Timestamp;
         }
-        return events with { Events = events.Events.Where(item => item.Timestamp >= earliest && item.Timestamp <= latest).ToArray() };
+
+        return events with
+        {
+            Events = events.Events.Where(item => item.Timestamp >= earliest && item.Timestamp <= latest).ToArray()
+        };
     }
 
-    private static bool WithinSaveRange(MonitorSample sample, MonitorSample selected, int seconds) =>
-        sample.MonotonicTimestamp > 0 && selected.MonotonicTimestamp > 0
+    private static bool WithinSaveRange(MonitorSample sample, MonitorSample selected, int seconds)
+    {
+        return sample.MonotonicTimestamp > 0 && selected.MonotonicTimestamp > 0
             ? Math.Abs(sample.MonotonicTimestamp - selected.MonotonicTimestamp) <= seconds * Stopwatch.Frequency
             : Math.Abs((sample.Timestamp - selected.Timestamp).Ticks) <= seconds * TimeSpan.TicksPerSecond;
+    }
 
     internal void OpenRecording(IncidentRecording recording, string name)
     {
@@ -707,7 +875,8 @@ internal partial class FlightRecorderWindow : Window
         var changes = observations.Where(frame => frame.Started is not null && frame.Stopped is not null)
             .ToDictionary(frame => SampleKey.Of(frame.Sample), frame => (frame.Started!, frame.Stopped!));
         Update(observations.Select(frame => frame.Sample).ToArray(), changes,
-            observations.Select(frame => new ConnectionCapture(frame.Sample, null, frame.Owners, frame.Network)).ToArray());
+            observations.Select(frame => new ConnectionCapture(frame.Sample, null, frame.Owners, frame.Network))
+                .ToArray());
         _loadingRecording = false;
         _openedRecording = true;
         HistoryMode.SelectedIndex = 0;
@@ -718,11 +887,15 @@ internal partial class FlightRecorderWindow : Window
         SetDiskTrace(recording.DiskTrace);
     }
 
-    private void CanSaveIncident(object sender, CanExecuteRoutedEventArgs e) =>
+    private void CanSaveIncident(object sender, CanExecuteRoutedEventArgs e)
+    {
         e.CanExecute = SaveButton.IsEnabled && SaveButton.Visibility == Visibility.Visible;
+    }
 
-    private void CanOpenIncident(object sender, CanExecuteRoutedEventArgs e) =>
+    private void CanOpenIncident(object sender, CanExecuteRoutedEventArgs e)
+    {
         e.CanExecute = OpenButton.IsEnabled && OpenButton.Visibility == Visibility.Visible;
+    }
 
     // WPF event handlers await file work so sampling and painting remain responsive.
     private async void OnSave(object sender, RoutedEventArgs e)
@@ -734,7 +907,10 @@ internal partial class FlightRecorderWindow : Window
             if (dialog.ShowDialog() != true || dialog.Choice is not { } choice) return;
             await SaveRecordingAsync(choice.Path, choice.SecondsBeforeAndAfter, choice.Overwrite);
         }
-        catch (Exception ex) { FileError(ex); }
+        catch (Exception ex)
+        {
+            FileError(ex);
+        }
     }
 
     internal async Task SaveRecordingAsync(string path, int secondsBeforeAndAfter, bool overwrite = false)
@@ -743,7 +919,10 @@ internal partial class FlightRecorderWindow : Window
         SetFileBusy(true);
         var write = Task.Run(() => recording.Save(path, overwrite));
         SaveStarted?.Invoke(write);
-        try { await write; }
+        try
+        {
+            await write;
+        }
         finally
         {
             SaveFinished?.Invoke(write);
@@ -751,7 +930,10 @@ internal partial class FlightRecorderWindow : Window
         }
     }
 
-    private async void OnOpen(object sender, RoutedEventArgs e) => await ChooseRecordingAsync();
+    private async void OnOpen(object sender, RoutedEventArgs e)
+    {
+        await ChooseRecordingAsync();
+    }
 
     internal async Task ChooseRecordingAsync(Func<OpenFileDialog, Window, bool?>? showPicker = null)
     {
@@ -762,7 +944,10 @@ internal partial class FlightRecorderWindow : Window
             if ((showPicker is null ? dialog.ShowDialog(this) : showPicker(dialog, this)) != true) return;
             await OpenRecordingAsync(dialog.FileName);
         }
-        catch (Exception ex) { FileError(ex); }
+        catch (Exception ex)
+        {
+            FileError(ex);
+        }
     }
 
     private OpenFileDialog CreateRecordingPicker()
@@ -780,7 +965,10 @@ internal partial class FlightRecorderWindow : Window
             var recording = await Task.Run(() => IncidentRecording.Load(path));
             OpenRecording(recording, Path.GetFileName(path));
         }
-        finally { SetFileBusy(false); }
+        finally
+        {
+            SetFileBusy(false);
+        }
     }
 
     private void SetFileBusy(bool busy)
@@ -794,15 +982,33 @@ internal partial class FlightRecorderWindow : Window
     private void FileError(Exception error)
     {
         if (Owner is MainWindow { IsClosing: true }) return;
-        MessageDialog.ShowNotice(this, Strings.Format(Strings.FlightRecorderFileError, error.Message), Strings.FlightRecorderTitle);
+        MessageDialog.ShowNotice(this, Strings.Format(Strings.FlightRecorderFileError, error.Message),
+            Strings.FlightRecorderTitle);
     }
-    private void OnPeak(object sender, RoutedEventArgs e) => FindPeak();
-    private void OnPrevious(object sender, RoutedEventArgs e) => Select(_index - 1);
-    private void OnNext(object sender, RoutedEventArgs e) => Select(_index + 1);
-    private void OnClose(object sender, RoutedEventArgs e) => Close();
-    private void OnKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+
+    private void OnPeak(object sender, RoutedEventArgs e)
     {
-        if (e.Key != System.Windows.Input.Key.Escape) return;
+        FindPeak();
+    }
+
+    private void OnPrevious(object sender, RoutedEventArgs e)
+    {
+        Select(_index - 1);
+    }
+
+    private void OnNext(object sender, RoutedEventArgs e)
+    {
+        Select(_index + 1);
+    }
+
+    private void OnClose(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
+
+    private void OnKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
         e.Handled = true;
         Close();
     }
@@ -811,11 +1017,20 @@ internal partial class FlightRecorderWindow : Window
     internal IReadOnlyList<CrashGroup> CrashSummaryGroups => _crashGroups;
     internal bool EventReadPending => _eventReadPending;
     internal string EventCoverageTextValue => EventCoverageText.Text;
-    internal void SelectEventForFixture(IncidentEventMapping item) => SelectEvent(item);
+
+    internal void SelectEventForFixture(IncidentEventMapping item)
+    {
+        SelectEvent(item);
+    }
 
     private void BeginEventRead()
     {
-        if (_eventReader is null || _openedRecording || _loadingRecording || _samples.Length == 0) { ApplyEvents(IncidentEventResult.Unknown); return; }
+        if (_eventReader is null || _openedRecording || _loadingRecording || _samples.Length == 0)
+        {
+            ApplyEvents(IncidentEventResult.Unknown);
+            return;
+        }
+
         var start = _samples.Min(sample => sample.Timestamp).ToUniversalTime();
         var end = _samples.Max(sample => sample.Timestamp).ToUniversalTime();
         var generation = ++_eventReadGeneration;
@@ -826,14 +1041,16 @@ internal partial class FlightRecorderWindow : Window
         _ = ReadEventsAsync(start, end, generation, cancellation);
     }
 
-    private async Task ReadEventsAsync(DateTimeOffset start, DateTimeOffset end, int generation, CancellationTokenSource cancellation)
+    private async Task ReadEventsAsync(DateTimeOffset start, DateTimeOffset end, int generation,
+        CancellationTokenSource cancellation)
     {
         Task<IncidentEventResult>? read = null;
         try
         {
             read = _eventReader!(start, end, cancellation.Token);
             var result = await read.WaitAsync(TimeSpan.FromSeconds(5), cancellation.Token);
-            if (generation != _eventReadGeneration || cancellation.IsCancellationRequested || _openedRecording || _closed) return;
+            if (generation != _eventReadGeneration || cancellation.IsCancellationRequested || _openedRecording ||
+                _closed) return;
             _eventReadPending = false;
             ApplyEvents(result);
         }
@@ -842,16 +1059,23 @@ internal partial class FlightRecorderWindow : Window
             cancellation.Cancel();
             if (generation != _eventReadGeneration || _openedRecording || _closed) return;
             _eventReadPending = false;
-            ApplyEvents(new IncidentEventResult([], [new("Application", IncidentEventCoverageStatus.TimedOut),
-                new("System", IncidentEventCoverageStatus.TimedOut)], false));
+            ApplyEvents(new IncidentEventResult([], [
+                new("Application", IncidentEventCoverageStatus.TimedOut),
+                new("System", IncidentEventCoverageStatus.TimedOut)
+            ], false));
         }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
         catch
         {
-            if (generation != _eventReadGeneration || cancellation.IsCancellationRequested || _openedRecording || _closed) return;
+            if (generation != _eventReadGeneration || cancellation.IsCancellationRequested || _openedRecording ||
+                _closed) return;
             _eventReadPending = false;
-            ApplyEvents(new IncidentEventResult([], [new("Application", IncidentEventCoverageStatus.Unreadable),
-                new("System", IncidentEventCoverageStatus.Unreadable)], false));
+            ApplyEvents(new IncidentEventResult([], [
+                new("Application", IncidentEventCoverageStatus.Unreadable),
+                new("System", IncidentEventCoverageStatus.Unreadable)
+            ], false));
         }
         finally
         {
@@ -877,10 +1101,12 @@ internal partial class FlightRecorderWindow : Window
     private void ApplyEvents(IncidentEventResult result)
     {
         _events = result;
-        var retained = (_changes?.Values.SelectMany(change => change.Started.Concat(change.Stopped)) ?? Enumerable.Empty<ProcessUsage>())
+        var retained = (_changes?.Values.SelectMany(change => change.Started.Concat(change.Stopped)) ??
+                        Enumerable.Empty<ProcessUsage>())
             .Concat(_traffic.Values.SelectMany(capture => capture.Owners));
         _eventMappings = IncidentEventMapper.Map(result, _samples, retained);
-        if (_selectedEvent is { } selected && !_eventMappings.Any(item => item.Event == selected.Event)) _selectedEvent = null;
+        if (_selectedEvent is { } selected && !_eventMappings.Any(item => item.Event == selected.Event))
+            _selectedEvent = null;
         _crashGroups = CrashGroups.Build(result.Events);
         if (_selectedCrashGroup is { } selectedGroup)
             _selectedCrashGroup = _crashGroups.FirstOrDefault(group => group.Key == selectedGroup.Key);
@@ -892,8 +1118,10 @@ internal partial class FlightRecorderWindow : Window
     {
         var selected = Selection;
         var moment = selected is null ? double.NaN : CpuGraph.Moment(selected);
-        var rows = double.IsNaN(moment) ? Array.Empty<EventRow>() : _eventMappings.Where(item => item.Moment >= moment - 15 && item.Moment < moment + 15)
-            .Select(item => new EventRow(item, EventSummary(item), EventMessage(item.Event))).ToArray();
+        var rows = double.IsNaN(moment)
+            ? Array.Empty<EventRow>()
+            : _eventMappings.Where(item => item.Moment >= moment - 15 && item.Moment < moment + 15)
+                .Select(item => new EventRow(item, EventSummary(item), EventMessage(item.Event))).ToArray();
         IReadOnlyList<EventRow> displayed = rows.Length == 0 && IsComplete(_events)
             ? [new EventRow(null, Strings.FlightRecorderEventNoEvents, "")]
             : rows;
@@ -902,16 +1130,22 @@ internal partial class FlightRecorderWindow : Window
         {
             Events.ItemsSource = displayed;
             EventsCount.Text = rows.Length.ToString(CultureInfo.CurrentCulture);
-            Events.SelectedItem = _selectedEvent is null ? null :
-                displayed.FirstOrDefault(row => row.Mapping?.Event == _selectedEvent.Event);
+            Events.SelectedItem = _selectedEvent is null
+                ? null
+                : displayed.FirstOrDefault(row => row.Mapping?.Event == _selectedEvent.Event);
         }
-        finally { _updatingEvents = false; }
+        finally
+        {
+            _updatingEvents = false;
+        }
+
         UpdateCrashPresentation();
         EventCoverageText.Text = FormatEventCoverage(_events, _eventReadPending);
         SelectedEvent.Text = _selectedEvent is null ? "" : EventTooltip(_selectedEvent);
         if (_selectedEvent?.LinkedProcess is { } linked)
         {
-            var row = (Processes.ItemsSource as IEnumerable<ProcessContributor>)?.FirstOrDefault(item => item.Process.Identity == linked.Identity);
+            var row = (Processes.ItemsSource as IEnumerable<ProcessContributor>)?.FirstOrDefault(item =>
+                item.Process.Identity == linked.Identity);
             if (row is not null)
             {
                 Processes.SelectedItem = row;
@@ -953,27 +1187,37 @@ internal partial class FlightRecorderWindow : Window
             Crashes.ItemsSource = rows;
             Crashes.Visibility = rows.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             CrashHeading.Visibility = rows.Length == 0 || EventsCollapsed ? Visibility.Collapsed : Visibility.Visible;
-            Crashes.SelectedItem = _selectedCrashGroup is null ? null : rows.FirstOrDefault(row => row.Group.Key == _selectedCrashGroup.Key);
+            Crashes.SelectedItem = _selectedCrashGroup is null
+                ? null
+                : rows.FirstOrDefault(row => row.Group.Key == _selectedCrashGroup.Key);
         }
-        finally { _updatingCrashes = false; }
+        finally
+        {
+            _updatingCrashes = false;
+        }
     }
 
     private static string CrashFailure(CrashGroup group)
     {
         if (group.Key.Kind == CrashKind.Hang) return Strings.FlightRecorderCrashNotResponding;
-        var code = group.Key.ExceptionCode is { } exception ? "0x" + exception.ToString("X8", CultureInfo.InvariantCulture) : "";
+        var code = group.Key.ExceptionCode is { } exception
+            ? "0x" + exception.ToString("X8", CultureInfo.InvariantCulture)
+            : "";
         var named = ExceptionName(group.Key.ExceptionCode);
         var exceptionText = named is null ? code : code + " (" + named + ")";
         return string.Join(" · ", new[] { group.Key.Module, exceptionText }.Where(text => !string.IsNullOrEmpty(text)));
     }
 
-    private static string? ExceptionName(uint? code) => code switch
+    private static string? ExceptionName(uint? code)
     {
-        0xC0000005 => Strings.FlightRecorderCrashAccessViolation,
-        0xC0000409 => Strings.FlightRecorderCrashStackBufferOverrun,
-        0xE0434352 => Strings.FlightRecorderCrashUnhandledDotNetException,
-        _ => null
-    };
+        return code switch
+        {
+            0xC0000005 => Strings.FlightRecorderCrashAccessViolation,
+            0xC0000409 => Strings.FlightRecorderCrashStackBufferOverrun,
+            0xE0434352 => Strings.FlightRecorderCrashUnhandledDotNetException,
+            _ => null
+        };
+    }
 
     private void OnCrashSelected(object sender, SelectionChangedEventArgs e)
     {
@@ -986,67 +1230,131 @@ internal partial class FlightRecorderWindow : Window
             UpdateEventPresentation();
             return;
         }
+
         _selectedCrashGroup = row.Group;
-        var item = _eventMappings.LastOrDefault(mapping => row.Group.Events.Any(member => ReferenceEquals(member, mapping.Event)));
+        var item = _eventMappings.LastOrDefault(mapping =>
+            row.Group.Events.Any(member => ReferenceEquals(member, mapping.Event)));
         if (item is not null) SelectEvent(item);
         else RefreshMarkerSelection();
     }
 
-    private static ChartMarkerPattern EventPattern(IncidentEventLevel level) => level switch
+    private static ChartMarkerPattern EventPattern(IncidentEventLevel level)
     {
-        IncidentEventLevel.Error => ChartMarkerPattern.Diamond,
-        IncidentEventLevel.Warning => ChartMarkerPattern.Triangle,
-        _ => ChartMarkerPattern.Square
-    };
-    private static string EventBrush(IncidentEventLevel level) => level switch
+        return level switch
+        {
+            IncidentEventLevel.Error => ChartMarkerPattern.Diamond,
+            IncidentEventLevel.Warning => ChartMarkerPattern.Triangle,
+            _ => ChartMarkerPattern.Square
+        };
+    }
+
+    private static string EventBrush(IncidentEventLevel level)
     {
-        IncidentEventLevel.Error => "DiskAccent", IncidentEventLevel.Warning => "SecondaryDiskAccent", _ => "NetworkAccent"
-    };
-    private static string EventLevel(IncidentEventLevel level) => level switch
+        return level switch
+        {
+            IncidentEventLevel.Error => "DiskAccent", IncidentEventLevel.Warning => "SecondaryDiskAccent",
+            _ => "NetworkAccent"
+        };
+    }
+
+    private static string EventLevel(IncidentEventLevel level)
     {
-        IncidentEventLevel.Error => Strings.FlightRecorderEventError, IncidentEventLevel.Warning => Strings.FlightRecorderEventWarning,
-        IncidentEventLevel.Information => Strings.FlightRecorderEventInformation, _ => Strings.FlightRecorderEventUnknownLevel
-    };
-    private static string EventSummary(IncidentEventMapping item) => $"{item.Event.Timestamp.ToLocalTime():G} · {EventLevel(item.Event.Level)} · {item.Event.Provider} ({item.Event.EventId})";
-    private static string EventMessage(IncidentEvent item) => item.Message.Length == 0 ? Strings.MissingReading : item.Message;
-    private static string EventTooltip(IncidentEventMapping item) => EventSummary(item) + Environment.NewLine +
-        (item.ObservationIndex is null || item.Approximate ? string.Join(" · ",
-            new[] { item.ObservationIndex is null ? Strings.FlightRecorderEventBetweenObservations : "",
-                item.Approximate ? Strings.FlightRecorderEventApproximate : "" }.Where(text => text.Length > 0)) + " · " : "") + EventMessage(item.Event);
+        return level switch
+        {
+            IncidentEventLevel.Error => Strings.FlightRecorderEventError,
+            IncidentEventLevel.Warning => Strings.FlightRecorderEventWarning,
+            IncidentEventLevel.Information => Strings.FlightRecorderEventInformation,
+            _ => Strings.FlightRecorderEventUnknownLevel
+        };
+    }
+
+    private static string EventSummary(IncidentEventMapping item)
+    {
+        return
+            $"{item.Event.Timestamp.ToLocalTime():G} · {EventLevel(item.Event.Level)} · {item.Event.Provider} ({item.Event.EventId})";
+    }
+
+    private static string EventMessage(IncidentEvent item)
+    {
+        return item.Message.Length == 0 ? Strings.MissingReading : item.Message;
+    }
+
+    private static string EventTooltip(IncidentEventMapping item)
+    {
+        return EventSummary(item) + Environment.NewLine +
+               (item.ObservationIndex is null || item.Approximate
+                   ? string.Join(" · ",
+                       new[]
+                       {
+                           item.ObservationIndex is null ? Strings.FlightRecorderEventBetweenObservations : "",
+                           item.Approximate ? Strings.FlightRecorderEventApproximate : ""
+                       }.Where(text => text.Length > 0)) + " · "
+                   : "") + EventMessage(item.Event);
+    }
+
     private void RefreshMarkerSelection()
     {
-        var markers = _eventMappings.Select(item => new ChartMarker(item.Moment, EventBrush(item.Event.Level), EventTooltip(item),
-            item.Event == _selectedEvent?.Event || _selectedCrashGroup?.Events.Any(member => ReferenceEquals(member, item.Event)) == true,
+        var markers = _eventMappings.Select(item => new ChartMarker(item.Moment, EventBrush(item.Event.Level),
+            EventTooltip(item),
+            item.Event == _selectedEvent?.Event ||
+            _selectedCrashGroup?.Events.Any(member => ReferenceEquals(member, item.Event)) == true,
             item, EventPattern(item.Event.Level)));
         if (SelectedMetric == CaptureMetric.Network)
             markers = markers.Concat(_samples.Where(sample => !sample.IsGap &&
-                    sample.Resources.NetworkProbe is { Outcome: NetworkProbeOutcome.Timeout })
+                                                              sample.Resources.NetworkProbe is
+                                                                  { Outcome: NetworkProbeOutcome.Timeout })
                 .Select(sample => new ChartMarker(CpuGraph.Moment(sample), "NetworkAccent", ProbeText(sample),
                     false, sample, ChartMarkerPattern.Diamond)));
         Graph.Markers = markers.OrderBy(marker => marker.Moment).ToArray();
         Graph.InvalidateVisual();
     }
+
     private static string FormatEventCoverage(IncidentEventResult result, bool pending)
     {
         if (pending) return Strings.Format(Strings.FlightRecorderEventCoverage, Strings.FlightRecorderEventReading);
-        var detail = string.Join(Environment.NewLine, result.Coverage.Select(item => Strings.Format(Strings.FlightRecorderEventLogCoverage,
-            item.Log, CoverageStatus(item.Status))));
-        if (result.LimitReached) detail += Environment.NewLine + Strings.Format(Strings.FlightRecorderEventLimit, result.Events.Count);
+        var detail = string.Join(Environment.NewLine, result.Coverage.Select(item =>
+            Strings.Format(Strings.FlightRecorderEventLogCoverage,
+                item.Log, CoverageStatus(item.Status))));
+        if (result.LimitReached)
+            detail += Environment.NewLine + Strings.Format(Strings.FlightRecorderEventLimit, result.Events.Count);
         return detail;
     }
 
-    private static bool IsComplete(IncidentEventResult result) => result.Coverage.Count > 0 &&
-        result.Coverage.All(item => item.Status == IncidentEventCoverageStatus.Complete);
-    private static string CoverageStatus(IncidentEventCoverageStatus status) => status switch
+    private static bool IsComplete(IncidentEventResult result)
     {
-        IncidentEventCoverageStatus.Complete => Strings.FlightRecorderEventComplete,
-        IncidentEventCoverageStatus.Unreadable => Strings.FlightRecorderEventUnreadable,
-        IncidentEventCoverageStatus.TimedOut => Strings.FlightRecorderEventTimedOut,
-        _ => Strings.Unknown
-    };
+        return result.Coverage.Count > 0 &&
+               result.Coverage.All(item => item.Status == IncidentEventCoverageStatus.Complete);
+    }
 
-    private sealed record ProcessContributor(ProcessUsage Process, string Name, int Pid, string Cpu, string Memory, string Io, string Gpu, string Network);
+    private static string CoverageStatus(IncidentEventCoverageStatus status)
+    {
+        return status switch
+        {
+            IncidentEventCoverageStatus.Complete => Strings.FlightRecorderEventComplete,
+            IncidentEventCoverageStatus.Unreadable => Strings.FlightRecorderEventUnreadable,
+            IncidentEventCoverageStatus.TimedOut => Strings.FlightRecorderEventTimedOut,
+            _ => Strings.Unknown
+        };
+    }
+
+    private sealed record ProcessContributor(
+        ProcessUsage Process,
+        string Name,
+        int Pid,
+        string Cpu,
+        string Memory,
+        string Io,
+        string Gpu,
+        string Network);
+
     private sealed record EventRow(IncidentEventMapping? Mapping, string Summary, string Message);
-    private sealed record CrashRow(CrashGroup Group, string Application, string Failure, string Details, string Summary,
-        string AccessibleName, string CountText);
+
+    private sealed record CrashRow(
+        CrashGroup Group,
+        string Application,
+        string Failure,
+        string Details,
+        string Summary,
+        string AccessibleName,
+        string CountText);
 }

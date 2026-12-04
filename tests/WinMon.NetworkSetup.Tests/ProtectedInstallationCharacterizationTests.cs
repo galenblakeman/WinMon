@@ -53,6 +53,7 @@ public sealed class ProtectedInstallationCharacterizationTests
             file.SetAccessControl(security);
             item = file;
         }
+
         var before = Security(item).GetSecurityDescriptorBinaryForm();
 
         Assert.That(Assert.Throws<UnauthorizedAccessException>(() => ProtectedInstallation.Check(item))!.Message,
@@ -87,8 +88,10 @@ public sealed class ProtectedInstallationCharacterizationTests
                     process.WaitForExit();
                     Assert.Fail("Creating the owned junction timed out.");
                 }
+
                 Assert.That(process.ExitCode, Is.Zero, process.StandardError.ReadToEnd());
             }
+
             link.Refresh();
             Assert.That(link.Attributes & FileAttributes.ReparsePoint, Is.EqualTo(FileAttributes.ReparsePoint));
             var before = target.GetAccessControl().GetSecurityDescriptorBinaryForm();
@@ -127,8 +130,12 @@ public sealed class ProtectedInstallationCharacterizationTests
         Assert.Throws<NullReferenceException>(() => ProtectedInstallation.Check(null!));
     }
 
-    private static FileSystemSecurity Security(FileSystemInfo item) => item is DirectoryInfo directory
-        ? directory.GetAccessControl() : ((FileInfo)item).GetAccessControl();
+    private static FileSystemSecurity Security(FileSystemInfo item)
+    {
+        return item is DirectoryInfo directory
+            ? directory.GetAccessControl()
+            : ((FileInfo)item).GetAccessControl();
+    }
 
     private sealed class ProtectionDirectory : IDisposable
     {
@@ -137,7 +144,8 @@ public sealed class ProtectedInstallationCharacterizationTests
         public void Dispose()
         {
             if (!string.Equals(Root.Parent?.FullName,
-                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())), StringComparison.OrdinalIgnoreCase) ||
+                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())),
+                    StringComparison.OrdinalIgnoreCase) ||
                 !Root.Name.StartsWith("WinMon-setup-protection-", StringComparison.Ordinal))
                 throw new InvalidOperationException("Refusing cleanup outside the owned protection fixture.");
             Root.Delete(true);

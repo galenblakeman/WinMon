@@ -9,7 +9,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private long _ticks;
 
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-        public override long GetTimestamp() => Interlocked.Read(ref _ticks);
+
+        public override long GetTimestamp()
+        {
+            return Interlocked.Read(ref _ticks);
+        }
 
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
@@ -35,6 +39,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     if (_timers.Count(timer => timer.Duration == duration) >= count) return;
                     scheduled = _scheduled.Task;
                 }
+
                 await scheduled.WaitAsync(cancellationToken);
             }
         }
@@ -48,25 +53,45 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 due = _timers.Where(timer => timer.Due <= now).ToArray();
                 foreach (var timer in due) _timers.Remove(timer);
             }
+
             foreach (var timer in due) timer.Fire();
         }
 
-        private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private static TaskCompletionSource NewSignal()
+        {
+            return new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
 
-        private sealed class DelayTimer(DiagnosticClock clock, TimerCallback callback, object? state,
-            TimeSpan duration, long due) : ITimer
+        private sealed class DelayTimer(
+            DiagnosticClock clock,
+            TimerCallback callback,
+            object? state,
+            TimeSpan duration,
+            long due) : ITimer
         {
             private TimerCallback? _callback = callback;
             internal TimeSpan Duration { get; } = duration;
             internal long Due { get; } = due;
 
-            internal void Fire() => Interlocked.Exchange(ref _callback, null)?.Invoke(state);
-            public bool Change(TimeSpan dueTime, TimeSpan period) => throw new NotSupportedException();
+            internal void Fire()
+            {
+                Interlocked.Exchange(ref _callback, null)?.Invoke(state);
+            }
+
+            public bool Change(TimeSpan dueTime, TimeSpan period)
+            {
+                throw new NotSupportedException();
+            }
+
             public void Dispose()
             {
                 Interlocked.Exchange(ref _callback, null);
-                lock (clock._timers) clock._timers.Remove(this);
+                lock (clock._timers)
+                {
+                    clock._timers.Remove(this);
+                }
             }
+
             public ValueTask DisposeAsync()
             {
                 Dispose();

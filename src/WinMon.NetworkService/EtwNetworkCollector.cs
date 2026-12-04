@@ -5,6 +5,7 @@
 
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using Microsoft.Diagnostics.Tracing;
@@ -26,7 +27,9 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     private const int BatchSize = 4_096;
     private readonly object _gate = new();
     private readonly HashSet<string> _allowedSids;
+
     private readonly IProcessOwnerProbe _processOwners;
+
     // Null keeps production QPC reads on the original hot path, without virtual dispatch per packet.
     private readonly TimeProvider? _timeProvider;
     private readonly Func<int>? _readEventsLost;
@@ -62,10 +65,15 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     private long _allProcessesSince = long.MaxValue;
     private bool _hasCollectedAllProcesses;
 
-    internal EtwNetworkCollector(IReadOnlyCollection<string> allowedSids) : this(allowedSids, NativeProcessOwners.Instance) { }
+    internal EtwNetworkCollector(IReadOnlyCollection<string> allowedSids) : this(allowedSids,
+        NativeProcessOwners.Instance)
+    {
+    }
 
     internal EtwNetworkCollector(IReadOnlyCollection<string> allowedSids, IProcessOwnerProbe processOwners)
-        : this(allowedSids, processOwners, TimeProvider.System) { }
+        : this(allowedSids, processOwners, TimeProvider.System)
+    {
+    }
 
     internal EtwNetworkCollector(IReadOnlyCollection<string> allowedSids, IProcessOwnerProbe processOwners,
         TimeProvider timeProvider, Func<int>? readEventsLost = null)
@@ -78,7 +86,8 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         _processOwners = processOwners;
         ArgumentNullException.ThrowIfNull(timeProvider);
         if (timeProvider.TimestampFrequency != Stopwatch.Frequency)
-            throw new ArgumentException("The collector clock must use Stopwatch timestamp units.", nameof(timeProvider));
+            throw new ArgumentException("The collector clock must use Stopwatch timestamp units.",
+                nameof(timeProvider));
         _timeProvider = ReferenceEquals(timeProvider, TimeProvider.System) ? null : timeProvider;
         _readEventsLost = readEventsLost;
     }
@@ -152,7 +161,10 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         return ReadSnapshot(ownerSid);
     }
 
-    public ProcessNetworkSnapshot SnapshotAllProcesses() => ReadSnapshot(null);
+    public ProcessNetworkSnapshot SnapshotAllProcesses()
+    {
+        return ReadSnapshot(null);
+    }
 
     public void SetCollectAllProcesses(bool enabled)
     {
@@ -173,11 +185,11 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             var now = Timestamp();
             DrainPendingQuality(now);
             var snapshot = (ownerSid is null
-                ? _ledger.SnapshotAllProcesses(now, _allProcessesSince)
-                : _ledger.Snapshot(ownerSid, now)) with
-            {
-                DroppedEvents = Interlocked.Read(ref _droppedEvents)
-            };
+                    ? _ledger.SnapshotAllProcesses(now, _allProcessesSince)
+                    : _ledger.Snapshot(ownerSid, now)) with
+                {
+                    DroppedEvents = Interlocked.Read(ref _droppedEvents)
+                };
             if (CoverageReasons != ProcessNetworkIncompleteReason.None)
                 snapshot = snapshot with
                 {
@@ -195,14 +207,22 @@ internal sealed class EtwNetworkCollector : INetworkCollector
 
     private void RegisterCallbacks(KernelTraceEventParser kernel)
     {
-        kernel.TcpIpSend += data => Enqueue(data, data.size, true, TransportProtocol.Tcp, data.saddr, data.sport, data.daddr, data.dport);
-        kernel.TcpIpRecv += data => Enqueue(data, data.size, false, TransportProtocol.Tcp, data.saddr, data.sport, data.daddr, data.dport);
-        kernel.TcpIpSendIPV6 += data => Enqueue(data, data.size, true, TransportProtocol.Tcp, data.saddr, data.sport, data.daddr, data.dport);
-        kernel.TcpIpRecvIPV6 += data => Enqueue(data, data.size, false, TransportProtocol.Tcp, data.saddr, data.sport, data.daddr, data.dport);
-        kernel.UdpIpSend += data => Enqueue(data, data.size, true, TransportProtocol.Udp, data.saddr, data.sport, data.daddr, data.dport);
-        kernel.UdpIpRecv += data => Enqueue(data, data.size, false, TransportProtocol.Udp, data.saddr, data.sport, data.daddr, data.dport);
-        kernel.UdpIpSendIPV6 += data => Enqueue(data, data.size, true, TransportProtocol.Udp, data.saddr, data.sport, data.daddr, data.dport);
-        kernel.UdpIpRecvIPV6 += data => Enqueue(data, data.size, false, TransportProtocol.Udp, data.saddr, data.sport, data.daddr, data.dport);
+        kernel.TcpIpSend += data => Enqueue(data, data.size, true, TransportProtocol.Tcp, data.saddr, data.sport,
+            data.daddr, data.dport);
+        kernel.TcpIpRecv += data => Enqueue(data, data.size, false, TransportProtocol.Tcp, data.saddr, data.sport,
+            data.daddr, data.dport);
+        kernel.TcpIpSendIPV6 += data => Enqueue(data, data.size, true, TransportProtocol.Tcp, data.saddr, data.sport,
+            data.daddr, data.dport);
+        kernel.TcpIpRecvIPV6 += data => Enqueue(data, data.size, false, TransportProtocol.Tcp, data.saddr, data.sport,
+            data.daddr, data.dport);
+        kernel.UdpIpSend += data => Enqueue(data, data.size, true, TransportProtocol.Udp, data.saddr, data.sport,
+            data.daddr, data.dport);
+        kernel.UdpIpRecv += data => Enqueue(data, data.size, false, TransportProtocol.Udp, data.saddr, data.sport,
+            data.daddr, data.dport);
+        kernel.UdpIpSendIPV6 += data => Enqueue(data, data.size, true, TransportProtocol.Udp, data.saddr, data.sport,
+            data.daddr, data.dport);
+        kernel.UdpIpRecvIPV6 += data => Enqueue(data, data.size, false, TransportProtocol.Udp, data.saddr, data.sport,
+            data.daddr, data.dport);
         kernel.ProcessStart += data => Enqueue(new(CollectorEventKind.Start, data.ProcessID, EventQpc(data), 0, false));
         kernel.ProcessStop += data => Enqueue(new(CollectorEventKind.Stop, data.ProcessID, EventQpc(data), 0, false));
     }
@@ -226,12 +246,14 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             Enqueue(new(CollectorEventKind.Network, data.ProcessID, EventQpc(data), bytes, send));
             return;
         }
+
         // ETW uses source/destination orientation; normalize every flow as local/remote.
         if (!send)
         {
             (source, destination) = (destination, source);
             (sourcePort, destinationPort) = (destinationPort, sourcePort);
         }
+
         Enqueue(new(CollectorEventKind.Network, data.ProcessID, EventQpc(data), bytes, send, protocol,
             source, sourcePort, destination, destinationPort));
     }
@@ -246,7 +268,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
 
     private static string Endpoint(IPAddress address, int port)
     {
-        return address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6
+        return address.AddressFamily == AddressFamily.InterNetworkV6
             ? $"[{address}]:{port}"
             : $"{address}:{port}";
     }
@@ -329,7 +351,9 @@ internal sealed class EtwNetworkCollector : INetworkCollector
                 if (_owners.TryGetValue(item.ProcessId, out var current) && item.EventQpc > current.StartedQpc)
                 {
                     if (current.VerificationPending)
+                    {
                         EndInferredLifetime(item.ProcessId, item.EventQpc);
+                    }
                     else
                     {
                         ledger.End(item.ProcessId, item.EventQpc);
@@ -505,6 +529,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
                 _owners.Clear();
                 _rejectedUntil.Clear();
             }
+
             foreach (var processId in _owners.Keys.ToArray())
             {
                 var status = _processOwners.ReadCreation(processId, out var creationTicks);
@@ -550,9 +575,15 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             }
     }
 
-    private long Timestamp() => _timeProvider is { } clock ? clock.GetTimestamp() : Stopwatch.GetTimestamp();
+    private long Timestamp()
+    {
+        return _timeProvider is { } clock ? clock.GetTimestamp() : Stopwatch.GetTimestamp();
+    }
 
-    private DateTime UtcNow() => _timeProvider?.GetUtcNow().UtcDateTime ?? DateTime.UtcNow;
+    private DateTime UtcNow()
+    {
+        return _timeProvider?.GetUtcNow().UtcDateTime ?? DateTime.UtcNow;
+    }
 
     private long EventQpc(TraceEvent data)
     {
@@ -651,9 +682,16 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     private sealed class NativeProcessOwners : IProcessOwnerProbe
     {
         internal static NativeProcessOwners Instance { get; } = new();
-        public ProcessCreationStatus ReadCreation(int processId, out long creationTicks) =>
-            ProcessOwnerProbe.ReadCreation(processId, out creationTicks);
-        public bool TryRead(int processId, out ProcessOwner owner) => ProcessOwnerProbe.TryRead(processId, out owner);
+
+        public ProcessCreationStatus ReadCreation(int processId, out long creationTicks)
+        {
+            return ProcessOwnerProbe.ReadCreation(processId, out creationTicks);
+        }
+
+        public bool TryRead(int processId, out ProcessOwner owner)
+        {
+            return ProcessOwnerProbe.TryRead(processId, out owner);
+        }
     }
 
     private enum CollectorEventKind
@@ -675,7 +713,10 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         IPAddress? RemoteAddress = null,
         int RemotePort = 0);
 
-    private readonly record struct OwnerCache(long CreationTicks, long StartedQpc, long ValidThroughQpc,
+    private readonly record struct OwnerCache(
+        long CreationTicks,
+        long StartedQpc,
+        long ValidThroughQpc,
         bool VerificationPending = false);
 
     private readonly record struct RejectedOwner(long UntilQpc, bool Unknown, long OtherOwnerCreationTicks);

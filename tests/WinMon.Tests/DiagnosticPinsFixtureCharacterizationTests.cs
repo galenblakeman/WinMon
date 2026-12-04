@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -11,7 +12,8 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void PinsFixtureDiagnosticPreservesPinFilteringGroupingSnapshotDividerAndRowUnpinContracts()
     {
         using var fixture = new PinsDiagnosticScope(_directory);
@@ -27,8 +29,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(window.Processes.Pins.Count(true), Is.EqualTo(1));
         Assert.That(window.Processes.PinnedRows.Count(row => row.Visibility == Visibility.Visible), Is.EqualTo(2));
         using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "pins.json")));
-        foreach (var name in new[] { "StableOrder", "Deduplicated", "Exited", "PinnedOnly", "Search", "AppsOnly",
-                     "GroupedPins", "SnapshotCopy", "RowButtonUnpin" })
+        foreach (var name in new[]
+                 {
+                     "StableOrder", "Deduplicated", "Exited", "PinnedOnly", "Search", "AppsOnly",
+                     "GroupedPins", "SnapshotCopy", "RowButtonUnpin"
+                 })
             Assert.That(report.RootElement.GetProperty(name).GetBoolean(), Is.True, name);
         Assert.That(report.RootElement.GetProperty("Themes").EnumerateArray().Select(value => value.GetString()),
             Is.EqualTo(new[] { "Dark", "Light" }));
@@ -50,13 +55,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void PinsFixtureDiagnosticPreCancellationLeavesItsOriginalUnshownFixtureAndNoOutput()
     {
         using var fixture = new PinsDiagnosticScope(_directory);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        Assert.Catch<OperationCanceledException>(() => FinishWindowCheck(WindowDiagnostics.CapturePinsFixtureAsync(_directory, cancellation.Token)));
+        Assert.Catch<OperationCanceledException>(() =>
+            FinishWindowCheck(WindowDiagnostics.CapturePinsFixtureAsync(_directory, cancellation.Token)));
         var window = fixture.CreatedWindow();
         Assert.That(window.IsVisible, Is.False);
         Assert.That(window.Session.History.Samples, Has.Count.EqualTo(120));
@@ -65,7 +72,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void PinsFixtureDiagnosticCancellationAfterSnapshotCopyPreservesReturnToLiveAndTheUnshownFixture()
     {
         using var fixture = new PinsDiagnosticScope(_directory);
@@ -75,8 +83,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var signalled = false;
         DispatcherHookEventHandler posted = (_, args) =>
         {
-            if (!signalled && args.Operation.Priority == DispatcherPriority.Render && window.Preferences.Theme == "Light")
-            { signalled = true; cancellation.Cancel(); }
+            if (!signalled && args.Operation.Priority == DispatcherPriority.Render &&
+                window.Preferences.Theme == "Light")
+            {
+                signalled = true;
+                cancellation.Cancel();
+            }
         };
         window.Dispatcher.Hooks.OperationPosted += posted;
         try
@@ -100,19 +112,26 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void PinsFixtureDiagnosticNullOutputRetainsArgumentFailureAndTheUnshownFixture()
     {
         using var fixture = new PinsDiagnosticScope(_directory);
-        var error = Assert.Throws<ArgumentNullException>(() => FinishWindowCheck(WindowDiagnostics.CapturePinsFixtureAsync(null!, default)));
+        var error = Assert.Throws<ArgumentNullException>(() =>
+            FinishWindowCheck(WindowDiagnostics.CapturePinsFixtureAsync(null!, default)));
         Assert.That(error!.ParamName, Is.EqualTo("path1"));
         Assert.That(fixture.CreatedWindow().IsVisible, Is.False);
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
     }
 
-    [TestCase("pins-dark.png"), TestCase("pins-dark-150.png"), TestCase("pins-only.png")]
-    [TestCase("pins-light.png"), TestCase("pins-minimum.png")]
-    [TestCase("divider-chart-minimum.png"), TestCase("divider-process-minimum.png"), TestCase("pins.json")]
+    [TestCase("pins-dark.png")]
+    [TestCase("pins-dark-150.png")]
+    [TestCase("pins-only.png")]
+    [TestCase("pins-light.png")]
+    [TestCase("pins-minimum.png")]
+    [TestCase("divider-chart-minimum.png")]
+    [TestCase("divider-process-minimum.png")]
+    [TestCase("pins.json")]
     [Category("Integration")]
     public void PinsFixtureDiagnosticWriteFailurePreservesTheSentinelAndOriginalFixtureLifetime(string name)
     {
@@ -120,24 +139,32 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var path = Path.Combine(_directory, name);
         File.WriteAllText(path, "owned pin diagnostic sentinel");
         using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        Assert.Throws<IOException>(() => FinishWindowCheck(WindowDiagnostics.CapturePinsFixtureAsync(_directory, default)));
+        Assert.Throws<IOException>(() =>
+            FinishWindowCheck(WindowDiagnostics.CapturePinsFixtureAsync(_directory, default)));
         Assert.That(File.ReadAllText(path), Is.EqualTo("owned pin diagnostic sentinel"));
         Assert.That(fixture.CreatedWindow().IsVisible, Is.False);
         Assert.That(fixture.CreatedWindow().Session.HasLiveSample, Is.False);
         if (name == "pins.json") Assert.That(fixture.CreatedWindow().SnapshotCopiedTimer.IsEnabled, Is.False);
     }
 
-    [TestCase("empty"), TestCase("no-fill"), Category("Integration")]
+    [TestCase("empty")]
+    [TestCase("no-fill")]
+    [Category("Integration")]
     public void PinsFixtureDiagnosticPreservesMissingOrUnfilledPinTemplateFailures(string mode)
     {
         using var fixture = new PinsDiagnosticScope(_directory, mode);
-        var error = Assert.Catch(() => FinishWindowCheck(WindowDiagnostics.CapturePinsFixtureAsync(_directory, default)));
-        if (mode == "empty") Assert.That(error, Is.TypeOf<NullReferenceException>());
+        var error =
+            Assert.Catch(() => FinishWindowCheck(WindowDiagnostics.CapturePinsFixtureAsync(_directory, default)));
+        if (mode == "empty")
+        {
+            Assert.That(error, Is.TypeOf<NullReferenceException>());
+        }
         else
         {
             Assert.That(error, Is.TypeOf<InvalidOperationException>());
             Assert.That(error!.Message, Does.StartWith("UI presentation failed:"));
         }
+
         Assert.That(fixture.CreatedWindow().IsVisible, Is.False);
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
     }
@@ -146,6 +173,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         private readonly UpdateUi _ui;
         private readonly Window[] _existing;
+
         internal PinsDiagnosticScope(string directory, string captionMode = "normal")
         {
             _ui = new UpdateUi(directory, true);
@@ -154,7 +182,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 "Fixtures", "DiagnosticPins", "App.xaml.xml"));
             XNamespace presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
             XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
-            var caption = document.Root!.Element(presentation + "Application.Resources")!.Elements(presentation + "Style")
+            var caption = document.Root!.Element(presentation + "Application.Resources")!
+                .Elements(presentation + "Style")
                 .Single(style => (string?)style.Attribute(xaml + "Key") == "CaptionButton");
             var dictionary = new XElement(presentation + "ResourceDictionary",
                 new XAttribute(XNamespace.Xmlns + "x", xaml.NamespaceName),
@@ -162,23 +191,33 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 new XElement(caption));
             if (captionMode == "no-fill")
                 foreach (var setter in dictionary.Descendants(presentation + "Setter")
-                             .Where(setter => (string?)setter.Attribute("Property") == "Fill").ToArray()) setter.Remove();
+                             .Where(setter => (string?)setter.Attribute("Property") == "Fill").ToArray())
+                    setter.Remove();
             var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
             Application.Current.Resources["CaptionButton"] = captionMode == "empty"
-                ? new Style(typeof(System.Windows.Controls.Button)) : resources["CaptionButton"];
+                ? new Style(typeof(Button))
+                : resources["CaptionButton"];
             _existing = Application.Current.Windows.Cast<Window>().ToArray();
         }
-        internal MainWindow CreatedWindow() => Application.Current.Windows.OfType<MainWindow>().Single(window => !_existing.Contains(window));
+
+        internal MainWindow CreatedWindow()
+        {
+            return Application.Current.Windows.OfType<MainWindow>().Single(window => !_existing.Contains(window));
+        }
+
         public void Dispose()
         {
-            foreach (var window in Application.Current.Windows.OfType<MainWindow>().Where(window => !_existing.Contains(window)).ToArray())
+            foreach (var window in Application.Current.Windows.OfType<MainWindow>()
+                         .Where(window => !_existing.Contains(window)).ToArray())
             {
                 window.SnapshotCopiedTimer.Stop();
-                foreach (var view in new FrameworkElement[] { window.UsageView, window.Processes, window.ServiceView, window.ConnectionView })
+                foreach (var view in new FrameworkElement[]
+                             { window.UsageView, window.Processes, window.ServiceView, window.ConnectionView })
                     view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
                 window.CloseForFixture();
                 window.Lifetime.Dispose();
             }
+
             _ui.Dispose();
         }
     }

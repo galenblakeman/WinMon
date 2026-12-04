@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using MonCore.Monitoring;
 using NUnit.Framework;
+using WinMon.Resources;
 
 namespace WinMon.Cli.Tests;
 
@@ -21,7 +22,8 @@ public sealed class ActivityReportTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(processes.Reads, Is.LessThanOrEqualTo(processes.Count), "Owner resolution must scan the process list at most once.");
+            Assert.That(processes.Reads, Is.LessThanOrEqualTo(processes.Count),
+                "Owner resolution must scan the process list at most once.");
             Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.EqualTo(1));
             Assert.That(json.GetProperty("truncated").GetBoolean(), Is.True);
             Assert.That(json.GetProperty("entries")[0].GetProperty("name").GetString(), Is.EqualTo("worker128"));
@@ -41,8 +43,10 @@ public sealed class ActivityReportTests
         int[] expectedPorts, bool truncated)
     {
         var frame = Frame([new ProcessUsage(42, 123, "zeta", 1), new ProcessUsage(7, 123, "alpha", 1)],
-            [Endpoint(42, 123, 1000), Endpoint(7, 123, 1001), Endpoint(7, 123, 1002),
-                Endpoint(11, 123, 1003), Endpoint(42, null, 1004)]);
+        [
+            Endpoint(42, 123, 1000), Endpoint(7, 123, 1001), Endpoint(7, 123, 1002),
+            Endpoint(11, 123, 1003), Endpoint(42, null, 1004)
+        ]);
 
         var report = Build("connections", [frame], sort, filter, top);
         var json = JsonSerializer.SerializeToElement(report.Data, SnapshotReport.JsonOptions);
@@ -57,7 +61,8 @@ public sealed class ActivityReportTests
             Assert.That(table.Rows.Count, Is.EqualTo(expectedPorts.Length));
             for (var i = 0; i < entries.Length; i++)
             {
-                Assert.That(table.Rows[i].Cells[0], Is.EqualTo(entries[i].GetProperty("name").GetString() ?? WinMon.Resources.Strings.Unavailable));
+                Assert.That(table.Rows[i].Cells[0],
+                    Is.EqualTo(entries[i].GetProperty("name").GetString() ?? Strings.Unavailable));
                 Assert.That(table.Rows[i].Cells[1], Is.EqualTo(entries[i].GetProperty("pid").GetInt32().ToString()));
                 Assert.That(table.Rows[i].Cells[2], Does.Contain("127.0.0.1:" + expectedPorts[i] + " "));
             }
@@ -71,17 +76,21 @@ public sealed class ActivityReportTests
         return ActivityReport.Create(samples, sort, filter, top);
     }
 
-    private static CapturedFrame Frame(IReadOnlyList<ProcessUsage> processes, NetworkConnection[] endpoints) =>
-        new(new MonitorSample(DateTimeOffset.UnixEpoch, 20, processes, 0))
+    private static CapturedFrame Frame(IReadOnlyList<ProcessUsage> processes, NetworkConnection[] endpoints)
+    {
+        return new CapturedFrame(new MonitorSample(DateTimeOffset.UnixEpoch, 20, processes, 0))
         {
             Connections = new(endpoints, NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success)
         };
+    }
 
     [Test]
     public void ConnectionReportsDoNotFormatEndpointsOutsideTop()
     {
-        var frame = Frame([], [Endpoint(1, null, 1000),
-            new NetworkConnection(2, null, TransportProtocol.Tcp, new IPEndPoint(new UnformattableAddress(), 1001))]);
+        var frame = Frame([], [
+            Endpoint(1, null, 1000),
+            new NetworkConnection(2, null, TransportProtocol.Tcp, new IPEndPoint(new UnformattableAddress(), 1001))
+        ]);
 
         var report = Build("connections", [frame], 0, "", 1);
         var json = JsonSerializer.SerializeToElement(report.Data, SnapshotReport.JsonOptions);
@@ -105,28 +114,46 @@ public sealed class ActivityReportTests
         var json = JsonSerializer.SerializeToElement(report.Data, SnapshotReport.JsonOptions);
 
         Assert.That(json.GetProperty("entries").EnumerateArray().Select(entry => entry.GetProperty("name").GetString()),
-            Is.EqualTo(new string?[] { "windows-owner", null, null }));
+            Is.EqualTo(new[] { "windows-owner", null, null }));
         Assert.That(report.Table.Rows.Select(row => row.Cells[0]), Is.EqualTo(new[]
-            { "windows-owner", WinMon.Resources.Strings.Unavailable, WinMon.Resources.Strings.Unavailable }));
+            { "windows-owner", Strings.Unavailable, Strings.Unavailable }));
     }
 
-    private static NetworkConnection Endpoint(int pid, long? created, int port) =>
-        new(pid, created, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, port));
+    private static NetworkConnection Endpoint(int pid, long? created, int port)
+    {
+        return new NetworkConnection(pid, created, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, port));
+    }
 
     private sealed class UnformattableAddress() : IPAddress(0)
     {
-        public override string ToString() => throw new AssertionException("An endpoint outside Top must not be formatted.");
+        public override string ToString()
+        {
+            throw new AssertionException("An endpoint outside Top must not be formatted.");
+        }
     }
 
     private sealed class CountingProcesses(ProcessUsage[] processes) : IReadOnlyList<ProcessUsage>
     {
         public int Reads { get; private set; }
         public int Count => processes.Length;
-        public ProcessUsage this[int index] { get { Reads++; return processes[index]; } }
+
+        public ProcessUsage this[int index]
+        {
+            get
+            {
+                Reads++;
+                return processes[index];
+            }
+        }
+
         public IEnumerator<ProcessUsage> GetEnumerator()
         {
             for (var i = 0; i < Count; i++) yield return this[i];
         }
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        IEnumerator IEnumerable.GetEnumerator()
+        {
+            return GetEnumerator();
+        }
     }
 }

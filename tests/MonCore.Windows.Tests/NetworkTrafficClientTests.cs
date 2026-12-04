@@ -33,7 +33,7 @@ public sealed class NetworkTrafficClientTests
         using var cancellation = new CancellationTokenSource();
         var recovered = new FakeConnection([Snapshot(ProcessNetworkQuality.None)], cancellation);
         var attempts = 0;
-        Guid gapSession = Guid.Empty;
+        var gapSession = Guid.Empty;
         NetworkTrafficClient? client = null;
         client = new NetworkTrafficClient(
             _ => ++attempts == 1
@@ -167,7 +167,8 @@ public sealed class NetworkTrafficClientTests
         };
     }
 
-    private sealed class FakeConnection(IReadOnlyList<ProcessNetworkSnapshot> snapshots,
+    private sealed class FakeConnection(
+        IReadOnlyList<ProcessNetworkSnapshot> snapshots,
         CancellationTokenSource? cancellation) : INetworkTrafficConnection
     {
         private int _snapshotIndex;
@@ -201,7 +202,10 @@ public sealed class NetworkTrafficClientTests
         public TaskCompletionSource SnapshotStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool Disposed { get; private set; }
 
-        public Task SubscribeAsync(CancellationToken token) => Task.CompletedTask;
+        public Task SubscribeAsync(CancellationToken token)
+        {
+            return Task.CompletedTask;
+        }
 
         public async Task<ProcessNetworkSnapshot> SnapshotAsync(CancellationToken token)
         {

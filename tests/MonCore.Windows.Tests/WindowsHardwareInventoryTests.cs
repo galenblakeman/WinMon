@@ -13,10 +13,15 @@ public sealed class WindowsHardwareInventoryTests
         {
             ["Win32_BaseBoard"] = [Row(("Manufacturer", "Maker"), ("Product", "Board"), ("SerialNumber", "secret"))],
             ["Win32_DiskDrive"] = [Row(("Index", 0), ("Model", "Disk"), ("Size", 100UL))],
-            ["MSFT_Disk"] = [Row(("Number", 0), ("UniqueId", "one"), ("UniqueIdFormat", 1), ("BusType", 17), ("HealthStatus", 0))],
+            ["MSFT_Disk"] =
+                [Row(("Number", 0), ("UniqueId", "one"), ("UniqueIdFormat", 1), ("BusType", 17), ("HealthStatus", 0))],
             ["MSFT_PhysicalDisk"] = [Row(("UniqueId", "one"), ("UniqueIdFormat", 1), ("MediaType", 4))],
             ["MSFT_Partition"] = [Row(("DiskNumber", 0), ("DriveLetter", "C"))],
-            ["MSFT_NetAdapter"] = [Row(("Name", "Alias"), ("InterfaceDescription", "Adapter"), ("InterfaceType", 6), ("State", 1), ("InterfaceOperationalStatus", 1))]
+            ["MSFT_NetAdapter"] =
+            [
+                Row(("Name", "Alias"), ("InterfaceDescription", "Adapter"), ("InterfaceType", 6), ("State", 1),
+                    ("InterfaceOperationalStatus", 1))
+            ]
         };
         var inventory = WindowsHardwareInventory.Read(query, new Probe(), false);
         Assert.Multiple(() =>
@@ -32,8 +37,11 @@ public sealed class WindowsHardwareInventoryTests
     [Test]
     public void Read_CancellationStopsBeforeAnyProviderRead()
     {
-        using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-        Assert.That(() => WindowsHardwareInventory.Read(new Query(), new Probe(), cancellationToken: cancellation.Token), Throws.InstanceOf<OperationCanceledException>());
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        Assert.That(
+            () => WindowsHardwareInventory.Read(new Query(), new Probe(), cancellationToken: cancellation.Token),
+            Throws.InstanceOf<OperationCanceledException>());
     }
 
     [Test]
@@ -71,8 +79,11 @@ public sealed class WindowsHardwareInventoryTests
     [TestCase("MSFT_NetAdapter")]
     public void Read_MarksBoundedProviderListsAsPartial(string provider)
     {
-        var query = new Query { [provider] = Enumerable.Range(0, 257).Select(_ =>
-            Row(("Capacity", 1), ("State", 1), ("InterfaceType", 6))).ToArray() };
+        var query = new Query
+        {
+            [provider] = Enumerable.Range(0, 257).Select(_ =>
+                Row(("Capacity", 1), ("State", 1), ("InterfaceType", 6))).ToArray()
+        };
         var inventory = WindowsHardwareInventory.Read(query, new Probe());
         Assert.Multiple(() =>
         {
@@ -122,10 +133,16 @@ public sealed class WindowsHardwareInventoryTests
         var query = new Query
         {
             ["Win32_DiskDrive"] = null,
-            ["MSFT_Disk"] = [Row(("Number", 2), ("Model", "Same"), ("Manufacturer", "Maker"), ("Size", 123UL),
-                ("UniqueId", "duplicated"), ("UniqueIdFormat", 1), ("BusType", 999))],
-            ["MSFT_PhysicalDisk"] = [Row(("UniqueId", "duplicated"), ("UniqueIdFormat", 1), ("MediaType", 4)),
-                Row(("UniqueId", "duplicated"), ("UniqueIdFormat", 1), ("MediaType", 3))],
+            ["MSFT_Disk"] =
+            [
+                Row(("Number", 2), ("Model", "Same"), ("Manufacturer", "Maker"), ("Size", 123UL),
+                    ("UniqueId", "duplicated"), ("UniqueIdFormat", 1), ("BusType", 999))
+            ],
+            ["MSFT_PhysicalDisk"] =
+            [
+                Row(("UniqueId", "duplicated"), ("UniqueIdFormat", 1), ("MediaType", 4)),
+                Row(("UniqueId", "duplicated"), ("UniqueIdFormat", 1), ("MediaType", 3))
+            ],
             ["MSFT_Partition"] = null
         };
         var value = WindowsHardwareInventory.Read(query, new Probe());
@@ -147,8 +164,12 @@ public sealed class WindowsHardwareInventoryTests
     {
         var query = new Query();
         var empty = WindowsHardwareInventory.Read(query, new Probe());
-        foreach (var provider in new[] { "Win32_Processor", "Win32_BaseBoard", "Win32_PhysicalMemory",
-            "Win32_PhysicalMemoryArray", "Win32_DiskDrive", "MSFT_Disk", "MSFT_PhysicalDisk", "MSFT_Partition", "MSFT_NetAdapter" })
+        foreach (var provider in new[]
+                 {
+                     "Win32_Processor", "Win32_BaseBoard", "Win32_PhysicalMemory",
+                     "Win32_PhysicalMemoryArray", "Win32_DiskDrive", "MSFT_Disk", "MSFT_PhysicalDisk", "MSFT_Partition",
+                     "MSFT_NetAdapter"
+                 })
             query[provider] = null;
         var failed = WindowsHardwareInventory.Read(query, new Probe { Fail = true });
         Assert.Multiple(() =>
@@ -174,7 +195,13 @@ public sealed class WindowsHardwareInventoryTests
     public void Read_CancellationStopsAfterEachProvider(string provider)
     {
         using var cancellation = new CancellationTokenSource();
-        var query = new Query { OnRead = name => { if (name == provider) cancellation.Cancel(); } };
+        var query = new Query
+        {
+            OnRead = name =>
+            {
+                if (name == provider) cancellation.Cancel();
+            }
+        };
         Assert.That(() => WindowsHardwareInventory.Read(query, new Probe(), cancellationToken: cancellation.Token),
             Throws.InstanceOf<OperationCanceledException>());
     }
@@ -182,24 +209,49 @@ public sealed class WindowsHardwareInventoryTests
     private sealed class Query : Dictionary<string, IReadOnlyList<HardwareRow>?>, IHardwareQuery
     {
         public Action<string>? OnRead { get; init; }
+
         public IReadOnlyList<HardwareRow>? Read(string scope, string className, params string[] properties)
         {
             OnRead?.Invoke(className);
             return TryGetValue(className, out var rows) ? rows : [];
         }
     }
+
     private sealed class Probe : IHardwareProbe
     {
         public bool VolumeError { get; init; }
         public int VolumeCount { get; init; } = 1;
         public bool Fail { get; init; }
-        public WindowsHardwareProbe.CpuReading Cpu() => Fail ? throw new IOException() : new(["CPU"], 4, 8);
-        public (ulong? InstalledBytes, ulong? UsableBytes) Memory() => Fail ? throw new IOException() : (16UL, 15UL);
-        public IReadOnlyList<WindowsHardwareProbe.GpuReading> Graphics() => Fail ? throw new IOException() : [];
-        public IReadOnlyList<WindowsHardwareProbe.VolumeReading> Volumes() => Fail ? throw new IOException() : Enumerable.Range(0, VolumeCount).Select(i => new WindowsHardwareProbe.VolumeReading($"{(char)('A' + i % 26)}:\\", "label", "NTFS", 100, 50, VolumeError)).ToArray();
+
+        public WindowsHardwareProbe.CpuReading Cpu()
+        {
+            return Fail ? throw new IOException() : new(["CPU"], 4, 8);
+        }
+
+        public (ulong? InstalledBytes, ulong? UsableBytes) Memory()
+        {
+            return Fail ? throw new IOException() : (16UL, 15UL);
+        }
+
+        public IReadOnlyList<WindowsHardwareProbe.GpuReading> Graphics()
+        {
+            return Fail ? throw new IOException() : [];
+        }
+
+        public IReadOnlyList<WindowsHardwareProbe.VolumeReading> Volumes()
+        {
+            return Fail
+                ? throw new IOException()
+                : Enumerable.Range(0, VolumeCount).Select(i =>
+                    new WindowsHardwareProbe.VolumeReading($"{(char)('A' + i % 26)}:\\", "label", "NTFS", 100, 50,
+                        VolumeError)).ToArray();
+        }
     }
+
     private static HardwareRow Row(params (string Key, object Value)[] fields)
     {
-        var result = new HardwareRow(); foreach (var (key, value) in fields) result[key] = value; return result;
+        var result = new HardwareRow();
+        foreach (var (key, value) in fields) result[key] = value;
+        return result;
     }
 }

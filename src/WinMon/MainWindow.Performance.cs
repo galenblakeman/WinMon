@@ -1,13 +1,14 @@
-using System;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
 using System.Security;
 using System.Windows;
 using MonCore.Monitoring;
 using WinMon.Controls;
 using WinMon.Diagnostics;
+using WinMon.Preferences;
+using System;
+using System.IO;
+using System.Linq;
 
 namespace WinMon;
 
@@ -35,7 +36,8 @@ public partial class MainWindow
         finally
         {
             var completed = Stopwatch.GetTimestamp();
-            _performanceRecorder.Record(new DashboardPerformanceObservation(generation, completed, drainId, started, completed, visible, chart, tab));
+            _performanceRecorder.Record(new DashboardPerformanceObservation(generation, completed, drainId, started,
+                completed, visible, chart, tab));
         }
     }
 
@@ -60,8 +62,8 @@ public partial class MainWindow
     private void ShowPerformanceFolderFailure()
     {
         if (IsClosing) return;
-        var owner = OwnedWindows.OfType<Preferences.SettingsWindow>().FirstOrDefault(window => window.IsActive)
-            ?? (Window)this;
+        var owner = OwnedWindows.OfType<SettingsWindow>().FirstOrDefault(window => window.IsActive)
+                    ?? (Window)this;
         MessageDialog.ShowNotice(owner, Strings.OpenPerformanceLogsFolderFailed, Strings.OpenPerformanceLogsFolder);
     }
 }

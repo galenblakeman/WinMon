@@ -8,11 +8,15 @@ namespace MonCore.Windows.Monitoring;
 /// <summary>Rejects a same-named pipe unless its server is the running LocalSystem SCM service.</summary>
 internal static class NetworkServiceIdentity
 {
-    internal static Task EnsureRunningAsync(CancellationToken token) =>
-        ProtectedServiceIdentity.EnsureRunningAsync(ProtectedServiceEndpoints.Network, token);
+    internal static Task EnsureRunningAsync(CancellationToken token)
+    {
+        return ProtectedServiceIdentity.EnsureRunningAsync(ProtectedServiceEndpoints.Network, token);
+    }
 
-    internal static Task EnsureRunningAsync(CancellationToken token, Func<uint, IServiceStartupScope>? open) =>
-        ProtectedServiceIdentity.EnsureRunningAsync(ProtectedServiceEndpoints.Network, token, open);
+    internal static Task EnsureRunningAsync(CancellationToken token, Func<uint, IServiceStartupScope>? open)
+    {
+        return ProtectedServiceIdentity.EnsureRunningAsync(ProtectedServiceEndpoints.Network, token, open);
+    }
 
     internal static void Verify(SafePipeHandle pipe)
     {
@@ -122,7 +126,8 @@ internal static class NetworkServiceIdentity
 
     internal static bool ConfigurationMatches(uint serviceType, string? account, string? command)
     {
-        return ProtectedServiceIdentity.ConfigurationMatches(ProtectedServiceEndpoints.Network, serviceType, account, command);
+        return ProtectedServiceIdentity.ConfigurationMatches(ProtectedServiceEndpoints.Network, serviceType, account,
+            command);
     }
 
     private const uint ScManagerConnect = 0x0001,

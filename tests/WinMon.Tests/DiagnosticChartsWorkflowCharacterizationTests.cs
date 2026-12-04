@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,12 +11,17 @@ using WinMon.Diagnostics;
 using WinMon.Monitoring;
 using WinMon.Preferences;
 using WinMon.Resources;
+using WinMon.Updates;
 
 namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [TestCase(0), TestCase(1), TestCase(2), Category("Integration"), SetCulture("en-US")]
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ChartsWorkflowDiagnosticRejectsInsufficientSamplesWithoutOpeningControls(int count)
     {
         using var scope = new ChartsWorkflowScope(_directory, count);
@@ -30,7 +36,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         scope.AssertOwnerAvailable();
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ChartsWorkflowDiagnosticRejectsInitiallyExpandedControlsWithoutChangingThem()
     {
         using var scope = new ChartsWorkflowScope(_directory);
@@ -39,7 +47,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var exception = Assert.Throws<InvalidOperationException>(scope.Run);
         Assert.Multiple(() =>
         {
-            Assert.That(exception!.Message, Is.EqualTo("Resource controls must start collapsed with a show-controls tooltip."));
+            Assert.That(exception!.Message,
+                Is.EqualTo("Resource controls must start collapsed with a show-controls tooltip."));
             Assert.That(scope.Window.Preferences, Is.SameAs(before));
             Assert.That(scope.Window.ChartResourcesPopup.IsOpen, Is.True);
             Assert.That(Directory.GetFiles(_directory), Is.Empty);
@@ -47,7 +56,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         scope.AssertOwnerAvailable();
     }
 
-    [TestCase(false), TestCase(true), Category("Integration"), SetCulture("en-US")]
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ChartsWorkflowDiagnosticRejectsMalformedMenuBeforeCapturing(bool separator)
     {
         using var scope = new ChartsWorkflowScope(_directory);
@@ -65,7 +77,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         scope.AssertOwnerAvailable();
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ChartsWorkflowDiagnosticPreCancellationRestoresThemeAndClosesTooltip()
     {
         using var scope = new ChartsWorkflowScope(_directory);
@@ -76,8 +90,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
     }
 
-    [TestCase(0), TestCase(1), TestCase(2), TestCase(3), TestCase(4), TestCase(5)]
-    [Category("Integration"), SetCulture("en-US")]
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(4)]
+    [TestCase(5)]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ChartsWorkflowDiagnosticRejectsInvalidLogicalReadingsWithoutReplacingSamples(int partition)
     {
         using var scope = new ChartsWorkflowScope(_directory, logicalPartition: partition);
@@ -97,7 +117,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         scope.AssertOwnerAvailable();
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ChartsWorkflowDiagnosticLockedFirstCapturePreservesSentinelAndClosesTooltip()
     {
         using var scope = new ChartsWorkflowScope(_directory);
@@ -113,10 +135,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Directory.GetFiles(_directory).Select(Path.GetFileName),
                 Is.EqualTo(new[] { "chart-help-header-dark.png" }));
         }
-        finally { PreserveChartsWorkflowArtifacts("locked-first-capture"); }
+        finally
+        {
+            PreserveChartsWorkflowArtifacts("locked-first-capture");
+        }
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ChartsWorkflowDiagnosticPreservesSamplesAndExercisesChoicesFocusAndGermanLegend()
     {
         using var scope = new ChartsWorkflowScope(_directory);
@@ -150,18 +177,25 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 select $"chart-help-{target}-{theme}.png";
             var chartNames = Enum.GetValues<ResourceChartType>().Where(type => type != ResourceChartType.Temperature)
                 .Select(type => $"chart-{type.ToString().ToLowerInvariant()}.png");
-            string[] expected = [.. helpNames, .. chartNames, "chart-menu.png", "chart-focus-network.png",
-                "chart-focus-cpu-only.png", "chart-focus-resources.png", "chart-legend-narrow-german.png"];
+            string[] expected =
+            [
+                .. helpNames, .. chartNames, "chart-menu.png", "chart-focus-network.png",
+                "chart-focus-cpu-only.png", "chart-focus-resources.png", "chart-legend-narrow-german.png"
+            ];
             Assert.That(names, Is.EquivalentTo(expected));
             foreach (var path in Directory.GetFiles(_directory, "*.png"))
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                    BitmapCacheOption.OnLoad);
                 Assert.That(frame.PixelWidth, Is.GreaterThan(0));
                 Assert.That(frame.PixelHeight, Is.GreaterThan(0));
             }
         }
-        finally { PreserveChartsWorkflowArtifacts("complete"); }
+        finally
+        {
+            PreserveChartsWorkflowArtifacts("complete");
+        }
     }
 
     private static void AssertChartsWorkflowFirstCaptureState(ChartsWorkflowScope scope, MonitorPreferences original)
@@ -177,7 +211,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         scope.AssertOwnerAvailable();
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void CpuSensorBannerTracksLiveFocusAndOpensHardwareSettings()
     {
         using var scope = new ChartsWorkflowScope(_directory);
@@ -250,14 +286,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             {
                 InstallDesignActionStyles();
                 InstallServicesWorkflowTitleStyles();
-                Assert.That(Updates.UpdateRuntime.RestartHistory, Is.Null);
+                Assert.That(UpdateRuntime.RestartHistory, Is.Null);
                 Window.StopForFixtureAsync().GetAwaiter().GetResult();
                 Window.OnLoaded(Window, new RoutedEventArgs(FrameworkElement.LoadedEvent));
                 Window.Preferences = Window.Preferences with { Language = "en", Theme = "Dark" };
                 Window.ApplyLanguage();
                 Window.ApplyTheme(false, false);
                 var anchor = DateTimeOffset.UnixEpoch.AddDays(1);
-                double?[]? processors = logicalPartition switch
+                var processors = logicalPartition switch
                 {
                     0 => null,
                     1 => [],
@@ -269,7 +305,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 };
                 for (var i = 0; i < count; i++)
                     Window.Session.History.Add(new MonitorSample(anchor.AddSeconds(i), 20 + i, [], 0,
-                        false, System.Diagnostics.Stopwatch.Frequency * (i + 1))
+                        false, Stopwatch.Frequency * (i + 1))
                     {
                         LogicalProcessorPercents = processors,
                         Resources = new ResourceSample { TotalMemoryBytes = 8UL << 30, UsedMemoryBytes = 4UL << 30 }
@@ -281,10 +317,18 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Window.UpdateLayout();
                 AssertOwnerAvailable();
             }
-            catch { Dispose(); throw; }
+            catch
+            {
+                Dispose();
+                throw;
+            }
         }
 
-        internal void Cancel() => _stop.Cancel();
+        internal void Cancel()
+        {
+            _stop.Cancel();
+        }
+
         internal void Run()
         {
             _stop.CancelAfter(TimeSpan.FromSeconds(45));
@@ -297,6 +341,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
                 Dispatcher.PushFrame(frame);
             }
+
             bounded.GetAwaiter().GetResult();
         }
 
@@ -314,7 +359,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         public void Dispose()
         {
             _stop.Cancel();
-            try { _ui.Dispose(); }
+            try
+            {
+                _ui.Dispose();
+            }
             finally
             {
                 CultureInfo.CurrentUICulture = _culture;

@@ -4,12 +4,19 @@ using MonCore.Windows.Monitoring;
 
 namespace WinMon.Mcp;
 
-internal sealed record PublishedFrame(long Sequence, CapturedFrame Frame, long ObservedAt,
-    ProcessNetworkFrame? Network = null, NetworkTrafficState TrafficState = NetworkTrafficState.NotStarted,
+internal sealed record PublishedFrame(
+    long Sequence,
+    CapturedFrame Frame,
+    long ObservedAt,
+    ProcessNetworkFrame? Network = null,
+    NetworkTrafficState TrafficState = NetworkTrafficState.NotStarted,
     Guid TrafficSessionId = default);
 
-internal sealed record PublishedUsage(PublishedFrame Frame, IReadOnlyList<AppUsage> Apps,
-    DateTimeOffset Since, long MachineBusyTicks);
+internal sealed record PublishedUsage(
+    PublishedFrame Frame,
+    IReadOnlyList<AppUsage> Apps,
+    DateTimeOffset Since,
+    long MachineBusyTicks);
 
 /// <summary>One MonitorSession owns all native calls; requests read immutable publications.</summary>
 internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
@@ -35,11 +42,15 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
     private Task? _stop;
     private readonly Func<NetworkTrafficClient> _createTraffic;
     private NetworkTrafficClient? _traffic;
+
     private Task? _trafficRun;
+
     // MonitorSession reads options and publishes inline on its serial collector thread.
     private (NetworkTrafficState State, Guid SessionId) _observedTraffic;
 
-    public SamplingOwner() : this(() => new WindowsFrameSource(), TimeProvider.System) { }
+    public SamplingOwner() : this(() => new WindowsFrameSource(), TimeProvider.System)
+    {
+    }
 
     internal SamplingOwner(Func<IFrameSource> createSource, TimeProvider clock, TimeSpan? interval = null,
         Func<NetworkTrafficClient>? createTraffic = null, TimeSpan? idleTimeout = null)
@@ -52,8 +63,11 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
             {
                 var traffic = Volatile.Read(ref _traffic)?.Sample;
                 _observedTraffic = (traffic?.State ?? NetworkTrafficState.NotStarted, traffic?.SessionId ?? Guid.Empty);
-                return new SamplingOptions { ProcessNetwork = traffic?.Snapshot,
-                    ProcessNetworkSessionId = _observedTraffic.SessionId };
+                return new SamplingOptions
+                {
+                    ProcessNetwork = traffic?.Snapshot,
+                    ProcessNetworkSessionId = _observedTraffic.SessionId
+                };
             }, action => action(), interval);
         _session.History.Resize(120);
         _session.Recorded += Publish;
@@ -77,27 +91,45 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
             if (_run is null)
             {
                 _sampling = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
-                lock (_gate) _warmupSequence = _sequence + 2;
+                lock (_gate)
+                {
+                    _warmupSequence = _sequence + 2;
+                }
+
                 _run = _session.Run(_sampling.Token);
             }
+
             _requests++;
             return new Request(this);
         }
-        finally { _lifecycle.Release(); }
+        finally
+        {
+            _lifecycle.Release();
+        }
     }
 
     private async ValueTask ReleaseAsync()
     {
         if (_shutdown.IsCancellationRequested) return;
-        try { await _lifecycle.WaitAsync(_shutdown.Token); }
-        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested) { return; }
+        try
+        {
+            await _lifecycle.WaitAsync(_shutdown.Token);
+        }
+        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        {
+            return;
+        }
+
         try
         {
             if (--_requests != 0 || _shutdown.IsCancellationRequested) return;
             _idle = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
             _idleTask = StopWhenIdleAsync(_idle.Token);
         }
-        finally { _lifecycle.Release(); }
+        finally
+        {
+            _lifecycle.Release();
+        }
     }
 
     private async Task StopWhenIdleAsync(CancellationToken cancellationToken)
@@ -106,10 +138,18 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
         {
             await Task.Delay(_idleTimeout, _clock, cancellationToken);
             await _lifecycle.WaitAsync(cancellationToken);
-            try { await StopSamplingAsync(); }
-            finally { _lifecycle.Release(); }
+            try
+            {
+                await StopSamplingAsync();
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
     }
 
     private async Task CancelIdleAsync()
@@ -138,26 +178,40 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         Task stop;
-        lock (_gate) stop = _stop ??= StopCoreAsync();
+        lock (_gate)
+        {
+            stop = _stop ??= StopCoreAsync();
+        }
+
         await stop.WaitAsync(cancellationToken);
     }
 
     private async Task StopCoreAsync()
     {
         await _shutdown.CancelAsync();
-        lock (_gate) _changed.TrySetCanceled(_shutdown.Token);
+        lock (_gate)
+        {
+            _changed.TrySetCanceled(_shutdown.Token);
+        }
+
         await _lifecycle.WaitAsync();
         try
         {
             await CancelIdleAsync();
             await StopSamplingAsync();
         }
-        finally { _lifecycle.Release(); }
+        finally
+        {
+            _lifecycle.Release();
+        }
     }
 
     public ValueTask DisposeAsync()
     {
-        lock (_gate) return new ValueTask(_dispose ??= DisposeCoreAsync());
+        lock (_gate)
+        {
+            return new ValueTask(_dispose ??= DisposeCoreAsync());
+        }
     }
 
     private async Task DisposeCoreAsync()
@@ -183,17 +237,31 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
     internal long Now => _clock.GetTimestamp();
     internal TimeProvider Clock => _clock;
     internal DateTimeOffset UtcNow => _clock.GetUtcNow();
-    internal double Seconds(long from, long to) => _clock.GetElapsedTime(from, to).TotalSeconds;
-    internal bool IsFresh(PublishedFrame frame) => Seconds(frame.ObservedAt, Now) is >= 0 and <= 2;
+
+    internal double Seconds(long from, long to)
+    {
+        return _clock.GetElapsedTime(from, to).TotalSeconds;
+    }
+
+    internal bool IsFresh(PublishedFrame frame)
+    {
+        return Seconds(frame.ObservedAt, Now) is >= 0 and <= 2;
+    }
 
     internal PublishedFrame[] ReadAfter(long sequence)
     {
-        lock (_gate) return _frames.Where(frame => frame.Sequence > sequence).ToArray();
+        lock (_gate)
+        {
+            return _frames.Where(frame => frame.Sequence > sequence).ToArray();
+        }
     }
 
     internal PublishedUsage? ReadUsage()
     {
-        lock (_gate) return _usage;
+        lock (_gate)
+        {
+            return _usage;
+        }
     }
 
     internal async Task WaitForChangeAsync(long sequence, CancellationToken cancellationToken)
@@ -205,6 +273,7 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
             if (_sequence > sequence) return;
             changed = _changed.Task;
         }
+
         await changed.WaitAsync(cancellationToken);
     }
 
@@ -213,7 +282,8 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
         cancellationToken.ThrowIfCancellationRequested();
         await using var request = await AcquireAsync(cancellationToken);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5), _clock);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token, _shutdown.Token);
+        using var linked =
+            CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token, _shutdown.Token);
         try
         {
             while (true)
@@ -225,10 +295,15 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
                         return _frames.Last();
                     sequence = _sequence;
                 }
+
                 await WaitForChangeAsync(sequence, linked.Token);
             }
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && !_shutdown.IsCancellationRequested) { return null; }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested &&
+                                                 !_shutdown.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     private void Publish()
@@ -240,24 +315,34 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
         lock (_gate)
         {
             var observedAt = ReferenceEquals(_clock, TimeProvider.System) && frame.Full.MonotonicTimestamp > 0
-                ? frame.Full.MonotonicTimestamp : Now;
+                ? frame.Full.MonotonicTimestamp
+                : Now;
             var published = new PublishedFrame(++_sequence, frame, observedAt, _session.ProcessNetwork,
                 _observedTraffic.State, _observedTraffic.SessionId);
             _frames.Enqueue(published);
-            _usage = new PublishedUsage(published, _session.Usage.Apps, _session.Usage.Since, _session.Usage.MachineBusyTicks);
+            _usage = new PublishedUsage(published, _session.Usage.Apps, _session.Usage.Since,
+                _session.Usage.MachineBusyTicks);
             while (_frames.Count > 120) _frames.Dequeue();
             changed = _changed;
             _changed = NewSignal();
         }
+
         changed.TrySetResult();
     }
 
-    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private static TaskCompletionSource NewSignal()
+    {
+        return new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
 
     private sealed class Request(SamplingOwner owner) : IAsyncDisposable
     {
         private SamplingOwner? _owner = owner;
-        public ValueTask DisposeAsync() => Interlocked.Exchange(ref _owner, null)?.ReleaseAsync() ?? ValueTask.CompletedTask;
+
+        public ValueTask DisposeAsync()
+        {
+            return Interlocked.Exchange(ref _owner, null)?.ReleaseAsync() ?? ValueTask.CompletedTask;
+        }
     }
 
     private sealed class PublishingSource(IFrameSource source, Action<CapturedFrame> captured) : IFrameSource
@@ -268,7 +353,15 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
             captured(frame);
             return frame;
         }
-        public void Reset() => source.Reset();
-        public void Dispose() => source.Dispose();
+
+        public void Reset()
+        {
+            source.Reset();
+        }
+
+        public void Dispose()
+        {
+            source.Dispose();
+        }
     }
 }

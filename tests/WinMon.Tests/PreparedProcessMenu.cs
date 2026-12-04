@@ -3,26 +3,45 @@ using System.Globalization;
 using System.Text.Json;
 using System.Windows.Controls;
 using MonCore.Monitoring;
-using Path = System.Windows.Shapes.Path;
 using WinMon.Controls;
 using WinMon.Monitoring;
+using Path = System.Windows.Shapes.Path;
 
 namespace WinMon.Tests;
 
 internal sealed class PreparedProcessMenu
 {
-    internal static readonly string[] Cases = ["minimal", "full", "control", "owned", "observed", "unknown-suspension",
+    internal static readonly string[] Cases =
+    [
+        "minimal", "full", "control", "owned", "observed", "unknown-suspension",
         "suspend-denied", "efficiency-on", "efficiency-mixed", "efficiency-unavailable", "grouped", "unavailable",
-        "historical", "ineligible", "pinned", "navigation-unbound"];
+        "historical", "ineligible", "pinned", "navigation-unbound"
+    ];
 
     internal static PreparedProcessMenu Create(string name)
     {
         if (!Cases.Contains(name)) throw new ArgumentException(name);
         var fixture = new PreparedProcessMenu(name == "grouped", name == "unavailable");
         if (name == "minimal") return fixture;
-        if (name == "full") { fixture.Inspect(); fixture.Pin(); fixture.Priority(); }
-        if (name == "historical") { fixture.Historical = true; fixture.Inspect(false); }
-        if (name == "pinned") { fixture.Pinned = true; fixture.Pin(); }
+        if (name == "full")
+        {
+            fixture.Inspect();
+            fixture.Pin();
+            fixture.Priority();
+        }
+
+        if (name == "historical")
+        {
+            fixture.Historical = true;
+            fixture.Inspect(false);
+        }
+
+        if (name == "pinned")
+        {
+            fixture.Pinned = true;
+            fixture.Pin();
+        }
+
         if (name == "navigation-unbound") fixture.Inspect(true, false);
         if (name == "grouped") fixture.Refresh(Original with { MemberIds = [8123, 9000], MemberCount = 2 }, true);
         fixture.Owned = name == "owned";
@@ -58,9 +77,11 @@ internal sealed class PreparedProcessMenu
         Refresh(Original, grouped, unavailable);
     }
 
-    internal void Refresh(ProcessUsage process, bool grouped = false, bool unavailable = false) =>
+    internal void Refresh(ProcessUsage process, bool grouped = false, bool unavailable = false)
+    {
         Row.Update(process, [Sample], 120, false, null, grouped,
             unavailable ? PinnedProcessState.Exited : PinnedProcessState.Present);
+    }
 
     internal void Inspect(bool navigation = true, bool navigationPredicate = true)
     {
@@ -71,17 +92,26 @@ internal sealed class PreparedProcessMenu
             navigationPredicate ? (action, _) => Read(action, action == "usage") : null);
     }
 
-    internal void Pin() => Row.EnablePinning((_, _) => Read("pin", Pinned),
-        (p, grouped) => Targets.Add((grouped ? "pin-group" : "pin-process", p)));
+    internal void Pin()
+    {
+        Row.EnablePinning((_, _) => Read("pin", Pinned),
+            (p, grouped) => Targets.Add((grouped ? "pin-group" : "pin-process", p)));
+    }
 
-    internal void Priority() => Row.EnablePriorityActions(p => Read("priority", true),
-        p => Read("read-priority", ProcessPriorityClass.Normal),
-        (p, value) => Targets.Add(("priority:" + value, p)));
+    internal void Priority()
+    {
+        Row.EnablePriorityActions(p => Read("priority", true),
+            p => Read("read-priority", ProcessPriorityClass.Normal),
+            (p, value) => Targets.Add(("priority:" + value, p)));
+    }
 
-    internal void Controls() => Row.EnableControlActions(p => Read("control", CanControl),
-        p => Read("can-suspend", CanSuspend), p => Read("owned", Owned),
-        p => Read("observed", Observed), p => Read("efficiency", Efficiency),
-        (action, snapshot) => Actions.Add((action, snapshot)));
+    internal void Controls()
+    {
+        Row.EnableControlActions(p => Read("control", CanControl),
+            p => Read("can-suspend", CanSuspend), p => Read("owned", Owned),
+            p => Read("observed", Observed), p => Read("efficiency", Efficiency),
+            (action, snapshot) => Actions.Add((action, snapshot)));
+    }
 
     private T Read<T>(string name, T value)
     {
@@ -96,22 +126,33 @@ internal sealed class PreparedProcessMenu
         return Row.PrepareProcessMenu();
     }
 
-    internal MenuItem Item(string header) => Row.ContextMenu!.Items.OfType<MenuItem>()
-        .Single(item => Equals(item.Header, header));
-
-    internal string Snapshot() => JsonSerializer.Serialize(new
+    internal MenuItem Item(string header)
     {
-        Items = Row.ContextMenu!.Items.Cast<object>().Select(Describe).ToArray(),
-        Calls = Calls.ToArray(),
-        Actions = Actions.Select(a => new { a.Action, a.Snapshot }).ToArray(),
-        Targets = Targets.Select(t => new { t.Action, t.Process }).ToArray()
-    });
+        return Row.ContextMenu!.Items.OfType<MenuItem>()
+            .Single(item => Equals(item.Header, header));
+    }
 
-    private static object Describe(object item) => item is not MenuItem menu ? new { Separator = true } : (object)new
+    internal string Snapshot()
     {
-        Header = menu.Header?.ToString(), menu.IsEnabled, menu.IsCheckable, menu.IsChecked,
-        ToolTip = menu.ToolTip?.ToString(),
-        Icon = menu.Icon is Path path ? path.Data.ToString(CultureInfo.InvariantCulture) : null,
-        Children = menu.Items.Cast<object>().Select(Describe).ToArray()
-    };
+        return JsonSerializer.Serialize(new
+        {
+            Items = Row.ContextMenu!.Items.Cast<object>().Select(Describe).ToArray(),
+            Calls = Calls.ToArray(),
+            Actions = Actions.Select(a => new { a.Action, a.Snapshot }).ToArray(),
+            Targets = Targets.Select(t => new { t.Action, t.Process }).ToArray()
+        });
+    }
+
+    private static object Describe(object item)
+    {
+        return item is not MenuItem menu
+            ? new { Separator = true }
+            : (object)new
+            {
+                Header = menu.Header?.ToString(), menu.IsEnabled, menu.IsCheckable, menu.IsChecked,
+                ToolTip = menu.ToolTip?.ToString(),
+                Icon = menu.Icon is Path path ? path.Data.ToString(CultureInfo.InvariantCulture) : null,
+                Children = menu.Items.Cast<object>().Select(Describe).ToArray()
+            };
+    }
 }

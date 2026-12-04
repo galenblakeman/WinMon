@@ -13,7 +13,10 @@ namespace WinMon.Tests;
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
     [StructLayout(LayoutKind.Sequential)]
-    private struct PositionRect { public int Left, Top, Right, Bottom; }
+    private struct PositionRect
+    {
+        public int Left, Top, Right, Bottom;
+    }
 
     [DllImport("user32.dll", EntryPoint = "GetWindowRect", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -28,11 +31,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal readonly DispatcherTimer Timer;
         internal readonly Action Recover;
         internal readonly PositionHook Hook;
-        internal nint Handle;
+        internal readonly nint Handle;
 
         internal PositionFlow(string directory, bool show = false)
         {
-            _ui = new UpdateUi(directory, diagnostic: true);
+            _ui = new UpdateUi(directory, true);
             Recover = Bind<Action>("RecoverWindowPosition");
             Hook = Bind<PositionHook>("WindowPositionHook");
             Timer = new DispatcherTimer(DispatcherPriority.Background, Window.Dispatcher)
@@ -52,14 +55,18 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Flush();
         }
 
-        private T Bind<T>(string name) where T : Delegate =>
-            (typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new AssertionException("Missing position callback: " + name)).CreateDelegate<T>(Window);
+        private T Bind<T>(string name) where T : Delegate
+        {
+            return (typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?? throw new AssertionException("Missing position callback: " + name)).CreateDelegate<T>(Window);
+        }
+
         internal WindowPosition? Saved
         {
             get => (WindowPosition?)_ui.Field("_windowPosition").GetValue(Window);
             set => _ui.Field("_windowPosition").SetValue(Window, value);
         }
+
         internal PositionRect Bounds()
         {
             var success = ReadPositionRect(Handle, out var bounds);
@@ -67,34 +74,57 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(success, Is.True, "Owned HWND geometry query failed: " + error);
             return bounds;
         }
-        internal void Flush() => FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
-        public void Dispose() { Timer.Stop(); _ui.Dispose(); }
+
+        internal void Flush()
+        {
+            FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+        }
+
+        public void Dispose()
+        {
+            Timer.Stop();
+            _ui.Dispose();
+        }
     }
 
-    [TestCase("closing"), TestCase("moving"), TestCase("minimized"), TestCase("maximized"), TestCase("missing-source")]
+    [TestCase("closing")]
+    [TestCase("moving")]
+    [TestCase("minimized")]
+    [TestCase("maximized")]
+    [TestCase("missing-source")]
     public void WindowPositionRecoveryGuardsStopTheTimerWithoutChangingTheSavedTarget(string guard)
     {
         using var flow = new PositionFlow(_directory);
         var saved = new WindowPosition("owned-disconnected-display", new DrawingPoint(30, 40));
         flow.Saved = saved;
         if (guard == "closing") flow.Window.IsClosing = true;
-        if (guard == "moving") { var handled = false; flow.Hook(0, 0x0231, 0, 0, ref handled); }
+        if (guard == "moving")
+        {
+            var handled = false;
+            flow.Hook(0, 0x0231, 0, 0, ref handled);
+        }
+
         if (guard == "minimized") flow.Window.WindowState = WindowState.Minimized;
         if (guard == "maximized") flow.Window.WindowState = WindowState.Maximized;
-        var before = (flow.Window.Left, flow.Window.Top, flow.Window.Width, flow.Window.Height, flow.Window.WindowState);
+        var before = (flow.Window.Left, flow.Window.Top, flow.Window.Width, flow.Window.Height,
+            flow.Window.WindowState);
         flow.Timer.Start();
         flow.Recover();
         Assert.That(flow.Timer.IsEnabled, Is.False);
         Assert.That(flow.Saved, Is.SameAs(saved));
-        Assert.That((flow.Window.Left, flow.Window.Top, flow.Window.Width, flow.Window.Height, flow.Window.WindowState), Is.EqualTo(before));
+        Assert.That((flow.Window.Left, flow.Window.Top, flow.Window.Width, flow.Window.Height, flow.Window.WindowState),
+            Is.EqualTo(before));
         Assert.That(Directory.Exists(_directory), Is.False);
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void WindowPositionRecoveryFallsBackForMissingTargetsWithoutReplacingTheOriginalChoice(bool missingMonitor)
     {
-        using var flow = new PositionFlow(_directory, show: true);
-        var saved = missingMonitor ? new WindowPosition("owned-disconnected-" + Guid.NewGuid().ToString("N"), new DrawingPoint(80, 90)) : null;
+        using var flow = new PositionFlow(_directory, true);
+        var saved = missingMonitor
+            ? new WindowPosition("owned-disconnected-" + Guid.NewGuid().ToString("N"), new DrawingPoint(80, 90))
+            : null;
         flow.Saved = saved;
         flow.Window.Left = -100000;
         flow.Window.Top = -100000;
@@ -109,10 +139,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(flow.Window.SamplingTask, Is.Null);
     }
 
-    [TestCase(24, 30), TestCase(-400, -500), TestCase(int.MaxValue, int.MaxValue)]
+    [TestCase(24, 30)]
+    [TestCase(-400, -500)]
+    [TestCase(int.MaxValue, int.MaxValue)]
     public void WindowPositionRecoveryRestoresAndClampsTheOwnedWindowWithoutResizing(int x, int y)
     {
-        using var flow = new PositionFlow(_directory, show: true);
+        using var flow = new PositionFlow(_directory, true);
         var screen = Forms.Screen.FromHandle(flow.Handle);
         var saved = new WindowPosition(screen.DeviceName, new DrawingPoint(x, y));
         flow.Saved = saved;
@@ -134,7 +166,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void WindowPositionMoveMessagesRememberTheUsersNewPositionAndStopRecovery()
     {
-        using var flow = new PositionFlow(_directory, show: true);
+        using var flow = new PositionFlow(_directory, true);
         flow.Saved = new WindowPosition("owned-old-display", new DrawingPoint(1, 2));
         var handled = true;
         Assert.That(flow.Hook(flow.Handle, 0x0231, 0, 0, ref handled), Is.EqualTo(nint.Zero));
@@ -143,13 +175,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         flow.Flush();
         var moved = flow.Bounds();
         flow.Recover();
-        Assert.That((flow.Bounds().Left, flow.Bounds().Top), Is.EqualTo((moved.Left, moved.Top)), "An active user move must not be undone");
+        Assert.That((flow.Bounds().Left, flow.Bounds().Top), Is.EqualTo((moved.Left, moved.Top)),
+            "An active user move must not be undone");
         var screen = Forms.Screen.FromHandle(flow.Handle);
         flow.Timer.Start();
         Assert.That(flow.Hook(flow.Handle, 0x0232, 0, 0, ref handled), Is.EqualTo(nint.Zero));
         Assert.That(handled, Is.True, "The hook observes messages without claiming them");
         Assert.That(flow.Timer.IsEnabled, Is.False);
-        var saved = WindowPosition.Capture(screen.DeviceName, screen.WorkingArea, new DrawingPoint(moved.Left, moved.Top));
+        var saved = WindowPosition.Capture(screen.DeviceName, screen.WorkingArea,
+            new DrawingPoint(moved.Left, moved.Top));
         Assert.That(flow.Saved, Is.EqualTo(saved));
         var size = new DrawingSize(moved.Right - moved.Left, moved.Bottom - moved.Top);
         var expected = saved.Resolve([(screen.DeviceName, screen.WorkingArea)], size);

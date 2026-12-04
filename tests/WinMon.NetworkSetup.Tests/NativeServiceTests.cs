@@ -6,25 +6,39 @@ namespace WinMon.NetworkSetup.Tests;
 [TestFixture]
 public sealed class NativeServiceTests
 {
-    [TestCase(1u, false), TestCase(4u, true)]
+    [TestCase(1u, false)]
+    [TestCase(4u, true)]
     public void StableStateCanBeCapturedForRollback(uint state, bool running)
     {
         Assert.That(NativeService.WasRunning(state), Is.EqualTo(running));
     }
 
-    [TestCase(0u), TestCase(2u), TestCase(3u), TestCase(5u), TestCase(6u), TestCase(7u), TestCase(8u)]
+    [TestCase(0u)]
+    [TestCase(2u)]
+    [TestCase(3u)]
+    [TestCase(5u)]
+    [TestCase(6u)]
+    [TestCase(7u)]
+    [TestCase(8u)]
     public void OtherStatesCannotBeCapturedForRollback(uint state)
     {
         Assert.Throws<InvalidOperationException>(() => NativeService.WasRunning(state));
     }
 
-    [TestCase(1u), TestCase(4u), TestCase(5u), TestCase(6u), TestCase(7u)]
+    [TestCase(1u)]
+    [TestCase(4u)]
+    [TestCase(5u)]
+    [TestCase(6u)]
+    [TestCase(7u)]
     public void StoppedRunningAndPausedStatesCanProceedPastStopPreparation(uint state)
     {
         Assert.DoesNotThrow(() => NativeService.ValidateStoppableState(state));
     }
 
-    [TestCase(0u), TestCase(2u), TestCase(3u), TestCase(8u)]
+    [TestCase(0u)]
+    [TestCase(2u)]
+    [TestCase(3u)]
+    [TestCase(8u)]
     public void StopPreparationRejectsOtherStatesAfterPolling(uint state)
     {
         Assert.Throws<InvalidOperationException>(() => NativeService.ValidateStoppableState(state));

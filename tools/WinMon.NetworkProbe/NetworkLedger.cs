@@ -33,6 +33,7 @@ internal sealed class NetworkLedger
             OutOfOrderStarts++;
             return false;
         }
+
         if (_active.TryGetValue(processId, out var active))
         {
             if (active.CreationTicks == creationTicks || timestampUtc <= active.StartedAtUtc)
@@ -40,6 +41,7 @@ internal sealed class NetworkLedger
                 OutOfOrderStarts++;
                 return false;
             }
+
             active.ExitedAtUtc = timestampUtc;
             _active.Remove(processId);
         }
@@ -49,6 +51,7 @@ internal sealed class NetworkLedger
             CapacityRejectedStarts++;
             return false;
         }
+
         var lifetime = new Lifetime(processId, creationTicks, timestampUtc);
         _active.Add(processId, lifetime);
         _lifetimes.Add(lifetime);
@@ -76,16 +79,19 @@ internal sealed class NetworkLedger
             InvalidEvents++;
             return false;
         }
+
         if (!_active.TryGetValue(processId, out var active))
         {
             UnknownProcessEvents++;
             return false;
         }
+
         if (timestampUtc <= active.StartedAtUtc)
         {
             OutOfLifetimeEvents++;
             return false;
         }
+
         active.Add(tcp, ipv6, send, bytes);
         return true;
     }
@@ -117,7 +123,8 @@ internal sealed class NetworkLedger
 
     private static void ValidateTimestamp(DateTime timestampUtc)
     {
-        if (timestampUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(timestampUtc));
+        if (timestampUtc.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("Timestamp must be UTC.", nameof(timestampUtc));
     }
 
     private void RecordLifecycleTimestamp(int processId, DateTime timestampUtc)
@@ -129,6 +136,7 @@ internal sealed class NetworkLedger
             var oldest = _latestLifecycleByProcess.MinBy(entry => entry.Value).Key;
             _latestLifecycleByProcess.Remove(oldest);
         }
+
         if (!_latestLifecycleByProcess.TryGetValue(processId, out previous) || timestampUtc > previous)
             _latestLifecycleByProcess[processId] = timestampUtc;
     }
@@ -147,8 +155,11 @@ internal sealed class NetworkLedger
             _bytes[key] = checked(_bytes.GetValueOrDefault(key) + bytes);
         }
 
-        internal IEnumerable<NetworkLedgerRow> Rows() => _bytes.Select(entry => new NetworkLedgerRow(ProcessId, CreationTicks,
-            entry.Key.Tcp, entry.Key.Ipv6, entry.Key.Send, entry.Value));
+        internal IEnumerable<NetworkLedgerRow> Rows()
+        {
+            return _bytes.Select(entry => new NetworkLedgerRow(ProcessId, CreationTicks,
+                entry.Key.Tcp, entry.Key.Ipv6, entry.Key.Send, entry.Value));
+        }
     }
 }
 

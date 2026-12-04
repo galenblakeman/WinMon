@@ -24,10 +24,12 @@ internal partial class StressTestView : PerformanceTestPage
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Stopwatch _elapsed = new();
     private readonly DispatcherTimer _watchdog = new() { Interval = TimeSpan.FromSeconds(1) };
+
     private readonly DispatcherTimer _previewTimer = new(DispatcherPriority.Background)
     {
         Interval = TimeSpan.FromMilliseconds(125)
     };
+
     private readonly List<StressPoint> _points = [];
     private CancellationTokenSource? _run;
     private StressSafety? _safety;
@@ -42,7 +44,7 @@ internal partial class StressTestView : PerformanceTestPage
     private string? _resultText;
     private byte[]? _previewFrame;
     private bool _closed;
-    private bool _initialized;
+    private readonly bool _initialized;
 
     internal StressTestView(MonitorPreferences preferences)
     {
@@ -61,7 +63,7 @@ internal partial class StressTestView : PerformanceTestPage
         _initialized = true;
         UpdateSelection();
         SetStatus(Strings.StressReady);
-        SetRunButton(Strings.StressStart, active: false);
+        SetRunButton(Strings.StressStart, false);
         _watchdog.Tick += OnWatchdog;
         _previewTimer.Tick += ShowPreview;
         Loaded += OnLoaded;
@@ -105,12 +107,15 @@ internal partial class StressTestView : PerformanceTestPage
                 if (token.IsCancellationRequested) break;
                 if (!MatchesSelection(cpu, adapter)) continue;
                 UpdateReadings(metrics.Cpu, metrics.Gpu, temperatures.Fresh?.Celsius, metrics.GpuTemperature,
-                    worker == _worker ? metrics.WorkerGpu : null, metrics.Processors, temperatures.Display?.Celsius, timestamp);
+                    worker == _worker ? metrics.WorkerGpu : null, metrics.Processors, temperatures.Display?.Celsius,
+                    timestamp);
             } while (await timer.WaitForNextTickAsync(token));
 
             await restore;
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
         catch (Exception ex)
         {
             Trace.TraceWarning("Stress test telemetry failed: {0}", ex);
@@ -127,8 +132,10 @@ internal partial class StressTestView : PerformanceTestPage
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private bool MatchesSelection(bool cpu, WindowsGpuDevice? adapter) =>
-        cpu == UsesCpu && adapter == (UsesGpu ? Adapter : null);
+    private bool MatchesSelection(bool cpu, WindowsGpuDevice? adapter)
+    {
+        return cpu == UsesCpu && adapter == (UsesGpu ? Adapter : null);
+    }
 
     private void SetAdapters(WindowsGpuDevice[] devices)
     {
@@ -140,6 +147,7 @@ internal partial class StressTestView : PerformanceTestPage
             preferred = device;
             break;
         }
+
         Adapters.SelectedItem = preferred ?? devices.FirstOrDefault();
         GpuMode.IsEnabled = BothMode.IsEnabled = devices.Length != 0;
         if (devices.Length == 0)
@@ -149,7 +157,10 @@ internal partial class StressTestView : PerformanceTestPage
         }
     }
 
-    internal override void RefreshChart() => Chart.InvalidateVisual();
+    internal override void RefreshChart()
+    {
+        Chart.InvalidateVisual();
+    }
 
     internal override void ClosePage()
     {
@@ -157,10 +168,14 @@ internal partial class StressTestView : PerformanceTestPage
         _watchdog.Stop();
         _previewTimer.Stop();
         if (!_lifetime.IsCancellationRequested)
-        {
-            try { _lifetime.Cancel(); }
-            catch (ObjectDisposedException) { }
-        }
+            try
+            {
+                _lifetime.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
         _run?.Cancel();
     }
 
@@ -178,8 +193,9 @@ internal partial class StressTestView : PerformanceTestPage
     {
         CpuLimitField.Visibility = CpuLabel.Visibility = CpuUsage.Visibility =
             CpuTemperature.Visibility = CpuPeak.Visibility = UsesCpu ? Visibility.Visible : Visibility.Collapsed;
-        GpuPreviewPanel.Visibility = AdapterField.Visibility = GpuLimitField.Visibility = GpuLabel.Visibility = GpuUsage.Visibility =
-            GpuTemperature.Visibility = GpuPeak.Visibility = UsesGpu ? Visibility.Visible : Visibility.Collapsed;
+        GpuPreviewPanel.Visibility = AdapterField.Visibility = GpuLimitField.Visibility = GpuLabel.Visibility =
+            GpuUsage.Visibility =
+                GpuTemperature.Visibility = GpuPeak.Visibility = UsesGpu ? Visibility.Visible : Visibility.Collapsed;
         CpuPreviewPanel.Visibility = UsesGpu ? Visibility.Collapsed : Visibility.Visible;
         PreviewLabel.Text = UsesGpu ? Strings.StressGpuPreview : Strings.ChartLogicalProcessors;
         UtilizationHeader.Text = Strings.StressUtilization;
@@ -190,13 +206,18 @@ internal partial class StressTestView : PerformanceTestPage
 
     private void UpdateLimitFields()
     {
-        CpuLimit.IsEnabled = HasFreshSample && _cpuTemperature is not null || !string.IsNullOrWhiteSpace(CpuLimit.Text);
-        GpuLimit.IsEnabled = HasFreshSample && _gpuTemperature is not null || !string.IsNullOrWhiteSpace(GpuLimit.Text);
+        CpuLimit.IsEnabled =
+            (HasFreshSample && _cpuTemperature is not null) || !string.IsNullOrWhiteSpace(CpuLimit.Text);
+        GpuLimit.IsEnabled =
+            (HasFreshSample && _gpuTemperature is not null) || !string.IsNullOrWhiteSpace(GpuLimit.Text);
     }
 
     private bool HasFreshSample => _lastSample != 0 && Stopwatch.GetElapsedTime(_lastSample) < StressSafety.Freshness;
 
-    internal override Task RunOrStopAsync() => RunOrStopAsync(null);
+    internal override Task RunOrStopAsync()
+    {
+        return RunOrStopAsync(null);
+    }
 
     internal async Task RunOrStopAsync(StressSupervisor? supervise)
     {
@@ -211,13 +232,13 @@ internal partial class StressTestView : PerformanceTestPage
         var workers = UsesCpu ? Environment.ProcessorCount : 0;
         var adapter = UsesGpu ? Adapter?.Adapter : null;
         _duration = ((Choice)Durations.SelectedItem).Value;
-        if (!StressWorker.ValidSettings(workers, _duration, adapter) || UsesGpu && adapter is null) return;
+        if (!StressWorker.ValidSettings(workers, _duration, adapter) || (UsesGpu && adapter is null)) return;
 
         ClearResult();
         Chart.CpuLimit = _cpuLimit;
         Chart.GpuLimit = _gpuLimit;
         Settings.IsEnabled = false;
-        SetRunButton(Strings.StressStop, active: true);
+        SetRunButton(Strings.StressStop, true);
         SetStatus(Strings.StressStarting);
         using var run = new CancellationTokenSource();
         _run = run;
@@ -266,12 +287,18 @@ internal partial class StressTestView : PerformanceTestPage
         PublishResult(safety, outcome, work);
     }
 
-    private bool TryReadLimits() =>
-        TryLimit(CpuLimit, UsesCpu, _cpuTemperature, out _cpuLimit) &&
-        TryLimit(GpuLimit, UsesGpu, _gpuTemperature, out _gpuLimit);
+    private bool TryReadLimits()
+    {
+        return TryLimit(CpuLimit, UsesCpu, _cpuTemperature, out _cpuLimit) &&
+               TryLimit(GpuLimit, UsesGpu, _gpuTemperature, out _gpuLimit);
+    }
 
-    private StressSafety? CreateSafety(CancellationTokenSource run) =>
-        _cpuLimit is not null || _gpuLimit is not null ? new StressSafety(run, _cpuLimit, _gpuLimit, _lastSample) : null;
+    private StressSafety? CreateSafety(CancellationTokenSource run)
+    {
+        return _cpuLimit is not null || _gpuLimit is not null
+            ? new StressSafety(run, _cpuLimit, _gpuLimit, _lastSample)
+            : null;
+    }
 
     private void PublishResult(StressSafety? safety, StressOutcome outcome, StressWork? work)
     {
@@ -280,6 +307,7 @@ internal partial class StressTestView : PerformanceTestPage
             var (cpu, gpu) = safety.StopTemperatures;
             (_cpuPeak, _gpuPeak) = (Peak(_cpuPeak, cpu), Peak(_gpuPeak, gpu));
         }
+
         ShowPreview(null, EventArgs.Empty);
         _outcome = safety?.Reason ?? _stopReason ?? outcome;
         _resultWork = work;
@@ -288,7 +316,7 @@ internal partial class StressTestView : PerformanceTestPage
         Chart.InvalidateVisual();
         Settings.IsEnabled = true;
         RunButton.IsEnabled = true;
-        SetRunButton(Strings.StressAgain, active: false);
+        SetRunButton(Strings.StressAgain, false);
         UtilizationHeader.Text = Strings.StressPeakUtilization;
         RefreshReadouts();
         SetStatus(Strings.Format(Strings.StressEndStatus, OutcomeText(_outcome.Value),
@@ -300,7 +328,8 @@ internal partial class StressTestView : PerformanceTestPage
     private string FormatResult()
     {
         var workload = BothMode.IsChecked == true ? Strings.StressBoth : UsesGpu ? Strings.GPU : Strings.CPU;
-        var lines = new List<string> { AppInfo.ToolResultTitle(Strings.StressTitle), Status.Text, $"{Strings.StressWorkload}\t{workload}" };
+        var lines = new List<string>
+            { AppInfo.ToolResultTitle(Strings.StressTitle), Status.Text, $"{Strings.StressWorkload}\t{workload}" };
         if (UsesGpu && Adapter is { } adapter) lines.Add($"{Strings.GPU}\t{adapter.Name}");
 
         lines.Add($"{Strings.StressWorkload}\t{Strings.StressPeakUtilization}\t{Strings.StressPeakTemperature}");
@@ -327,7 +356,8 @@ internal partial class StressTestView : PerformanceTestPage
         catch (ExternalException ex)
         {
             Trace.TraceWarning("StressTest.ClipboardFailed: {0}", ex.ErrorCode);
-            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
+            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain,
+                Strings.CopyResult);
         }
     }
 
@@ -372,17 +402,16 @@ internal partial class StressTestView : PerformanceTestPage
         (_cpuPercent, _gpuPercent, _cpuTemperature, _gpuTemperature) = (cpu, gpu, cpuTemperature, gpuTemperature);
         _cpuTemperatureForDisplay = cpuTemperatureForDisplay ?? cpuTemperature;
         if (_run is { IsCancellationRequested: false })
-        {
             if (_elapsed.IsRunning)
             {
                 (_cpuPeak, _gpuPeak) = (Peak(_cpuPeak, cpuTemperature), Peak(_gpuPeak, gpuTemperature));
                 (_cpuUsagePeak, _gpuUsagePeak) = (Peak(_cpuUsagePeak, cpu), Peak(_gpuUsagePeak, gpu));
                 Chart.Seconds = _elapsed.Elapsed.TotalSeconds;
-                _points.Add(new StressPoint(Chart.Seconds, cpu, gpu, workerGpu, _cpuTemperatureForDisplay, gpuTemperature));
+                _points.Add(new StressPoint(Chart.Seconds, cpu, gpu, workerGpu, _cpuTemperatureForDisplay,
+                    gpuTemperature));
                 ChartPlaceholder.Visibility = Visibility.Collapsed;
                 Chart.InvalidateVisual();
             }
-        }
 
         UpdateLimitFields();
         if (_outcome is null)
@@ -398,7 +427,8 @@ internal partial class StressTestView : PerformanceTestPage
         var readings = processors?.Select((percent, index) =>
         {
             var rounded = percent is { } value ? Math.Round(value) : (double?)null;
-            return new ProcessorReading(Strings.Format(Strings.LogicalProcessorLabel, index), rounded is null ? "—" : Percent(rounded), rounded);
+            return new ProcessorReading(Strings.Format(Strings.LogicalProcessorLabel, index),
+                rounded is null ? "—" : Percent(rounded), rounded);
         }).ToArray();
         if (ProcessorPreview.ItemsSource is ProcessorReading[] previous && readings is not null &&
             previous.AsSpan().SequenceEqual(readings)) return;
@@ -432,7 +462,7 @@ internal partial class StressTestView : PerformanceTestPage
         ClearPreview();
         UpdateCpuPreview(null);
         UtilizationHeader.Text = Strings.StressUtilization;
-        SetRunButton(Strings.StressStart, active: false);
+        SetRunButton(Strings.StressStart, false);
         RefreshReadouts();
     }
 
@@ -447,7 +477,8 @@ internal partial class StressTestView : PerformanceTestPage
         if (_resultWork is not { } work) return;
 
         ThroughputHeader.Text = Strings.Format(_outcome == StressOutcome.Completed
-            ? Strings.StressThroughput : Strings.StressPartialThroughput, StressWork.Version);
+            ? Strings.StressThroughput
+            : Strings.StressPartialThroughput, StressWork.Version);
         if (cpu) CpuThroughput.Text = Strings.Format(Strings.StressCpuThroughput, work.CpuMillionsPerMinute);
         if (gpu) GpuThroughput.Text = Strings.Format(Strings.StressGpuThroughput, work.GpuBillionsPerMinute);
     }
@@ -488,42 +519,61 @@ internal partial class StressTestView : PerformanceTestPage
             FormatTime(TimeSpan.FromSeconds(Math.Max(0, _duration - elapsed.TotalSeconds))));
     }
 
-    private void SetStatus(string status) => Status.Text = status;
+    private void SetStatus(string status)
+    {
+        Status.Text = status;
+    }
 
     private void SetRunButton(string label, bool active)
     {
         RunLabel.Text = label;
-        RunButton.SetResourceReference(Control.BackgroundProperty, active ? "Raised" : "Accent");
-        RunButton.SetResourceReference(Control.ForegroundProperty, active ? "Text" : "AccentButtonText");
+        RunButton.SetResourceReference(BackgroundProperty, active ? "Raised" : "Accent");
+        RunButton.SetResourceReference(ForegroundProperty, active ? "Text" : "AccentButtonText");
     }
 
-    private string Temperature(double? value) => value is null ? Strings.Unavailable :
-        GaugeReadoutText.Temperature(value, _preferences.TemperatureUnit);
-
-    private static string Percent(double? value) => value is { } percent
-        ? (percent / 100).ToString("P0", CultureInfo.CurrentCulture)
-        : Strings.Unavailable;
-
-    private static double? Peak(double? maximum, double? value) =>
-        value is null ? maximum : maximum is null ? value : Math.Max(value.Value, maximum.Value);
-
-    private static string FormatTime(TimeSpan duration) => duration.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
-
-    private static string OutcomeText(StressOutcome result) => result switch
+    private string Temperature(double? value)
     {
-        StressOutcome.Completed => Strings.StressCompleted,
-        StressOutcome.Stopped => Strings.StressStopped,
-        StressOutcome.TemperatureLimit => Strings.StressLimitReached,
-        StressOutcome.SensorLost => Strings.StressSensorLost,
-        StressOutcome.GpuUnavailable => Strings.StressGpuUnavailable,
-        StressOutcome.GpuDeviceLost => Strings.StressGpuLost,
-        _ => Strings.StressFailed
-    };
+        return value is null ? Strings.Unavailable : GaugeReadoutText.Temperature(value, _preferences.TemperatureUnit);
+    }
+
+    private static string Percent(double? value)
+    {
+        return value is { } percent
+            ? (percent / 100).ToString("P0", CultureInfo.CurrentCulture)
+            : Strings.Unavailable;
+    }
+
+    private static double? Peak(double? maximum, double? value)
+    {
+        return value is null ? maximum : maximum is null ? value : Math.Max(value.Value, maximum.Value);
+    }
+
+    private static string FormatTime(TimeSpan duration)
+    {
+        return duration.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
+    }
+
+    private static string OutcomeText(StressOutcome result)
+    {
+        return result switch
+        {
+            StressOutcome.Completed => Strings.StressCompleted,
+            StressOutcome.Stopped => Strings.StressStopped,
+            StressOutcome.TemperatureLimit => Strings.StressLimitReached,
+            StressOutcome.SensorLost => Strings.StressSensorLost,
+            StressOutcome.GpuUnavailable => Strings.StressGpuUnavailable,
+            StressOutcome.GpuDeviceLost => Strings.StressGpuLost,
+            _ => Strings.StressFailed
+        };
+    }
 
     private sealed record ProcessorReading(string Label, string Display, double? Value);
 
     private sealed record Choice(int Value, string Label)
     {
-        public override string ToString() => Label;
+        public override string ToString()
+        {
+            return Label;
+        }
     }
 }

@@ -39,6 +39,7 @@ internal sealed class EtwHeader : IDisposable
             typeof(TraceEventSource).GetField("sessionStartTimeQPC", Fields)!.SetValue(source, 1000L);
             typeof(TraceEvent).GetField("traceEventSource", Fields)!.SetValue(Data, source);
         }
+
         _record = Marshal.AllocHGlobal(Marshal.SizeOf(type));
         try
         {
@@ -53,6 +54,7 @@ internal sealed class EtwHeader : IDisposable
     }
 
     internal TraceEvent Data { get; }
+
     public void Dispose()
     {
         if (_record == 0) return;
@@ -65,19 +67,27 @@ internal sealed class EtwHeader : IDisposable
 internal sealed class EtwCallbackFixture : IAsyncDisposable
 {
     private const BindingFlags Members = BindingFlags.Instance | BindingFlags.NonPublic;
-    private static readonly Type EventType = typeof(EtwNetworkCollector).GetNestedType("CollectorEvent", BindingFlags.NonPublic)!;
+
+    private static readonly Type EventType =
+        typeof(EtwNetworkCollector).GetNestedType("CollectorEvent", BindingFlags.NonPublic)!;
+
     private static readonly Type ReaderType = typeof(ChannelReader<>).MakeGenericType(EventType);
     private readonly object _reader;
 
-    internal EtwCallbackFixture() : this(new EtwNetworkCollector(["S-1-5-21-1-2-3-1001"])) { }
+    internal EtwCallbackFixture() : this(new EtwNetworkCollector(["S-1-5-21-1-2-3-1001"]))
+    {
+    }
 
     internal EtwCallbackFixture(EtwNetworkCollector collector)
     {
         Collector = collector;
         Offset = 17;
-        Packet = typeof(EtwNetworkCollector).GetMethod("Enqueue", Members, [typeof(TraceEvent), typeof(int), typeof(bool),
-            typeof(TransportProtocol), typeof(IPAddress), typeof(int), typeof(IPAddress), typeof(int)])!
-            .CreateDelegate<Action<TraceEvent, int, bool, TransportProtocol, IPAddress, int, IPAddress, int>>(Collector);
+        Packet = typeof(EtwNetworkCollector).GetMethod("Enqueue", Members, [
+                typeof(TraceEvent), typeof(int), typeof(bool),
+                typeof(TransportProtocol), typeof(IPAddress), typeof(int), typeof(IPAddress), typeof(int)
+            ])!
+            .CreateDelegate<
+                Action<TraceEvent, int, bool, TransportProtocol, IPAddress, int, IPAddress, int>>(Collector);
         var channel = Field("_events").GetValue(Collector)!;
         _reader = typeof(Channel<>).MakeGenericType(EventType).GetProperty("Reader")!.GetValue(channel)!;
     }
@@ -88,12 +98,18 @@ internal sealed class EtwCallbackFixture : IAsyncDisposable
     internal long Dropped => Read<long>("_droppedEvents");
     internal int RateGap => Read<int>("_rateGapPending");
     internal int Ambiguous => Read<int>("_flowAmbiguous");
-    internal long Offset { set => Field("_qpcOffset").SetValue(Collector, value); }
+
+    internal long Offset
+    {
+        set => Field("_qpcOffset").SetValue(Collector, value);
+    }
+
     internal static long TwoSeconds => 17 + 2 * Stopwatch.Frequency;
 
     internal void Lifecycle(bool start, int pid, long timestamp)
     {
-        var kind = Enum.Parse(typeof(EtwNetworkCollector).GetNestedType("CollectorEventKind", BindingFlags.NonPublic)!, start ? "Start" : "Stop");
+        var kind = Enum.Parse(typeof(EtwNetworkCollector).GetNestedType("CollectorEventKind", BindingFlags.NonPublic)!,
+            start ? "Start" : "Stop");
         var item = Activator.CreateInstance(EventType, kind, pid, timestamp, 0, false, null, null, 0, null, 0)!;
         typeof(EtwNetworkCollector).GetMethod("Enqueue", Members, [EventType])!.Invoke(Collector, [item]);
     }
@@ -101,19 +117,34 @@ internal sealed class EtwCallbackFixture : IAsyncDisposable
     internal void Network(int pid, long timestamp, int bytes, bool send, TransportProtocol? protocol = null,
         IPAddress? local = null, int localPort = 0, IPAddress? remote = null, int remotePort = 0)
     {
-        var kind = Enum.Parse(typeof(EtwNetworkCollector).GetNestedType("CollectorEventKind", BindingFlags.NonPublic)!, "Network");
-        var item = Activator.CreateInstance(EventType, kind, pid, timestamp, bytes, send, protocol, local, localPort, remote, remotePort)!;
+        var kind = Enum.Parse(typeof(EtwNetworkCollector).GetNestedType("CollectorEventKind", BindingFlags.NonPublic)!,
+            "Network");
+        var item = Activator.CreateInstance(EventType, kind, pid, timestamp, bytes, send, protocol, local, localPort,
+            remote, remotePort)!;
         typeof(EtwNetworkCollector).GetMethod("Enqueue", Members, [EventType])!.Invoke(Collector, [item]);
     }
 
-    internal bool Batch() => typeof(EtwNetworkCollector).GetMethod("ProcessBatch", Members)!.CreateDelegate<Func<bool>>(Collector)();
-    internal Task Consume() => typeof(EtwNetworkCollector).GetMethod("ConsumeAsync", Members)!.CreateDelegate<Func<Task>>(Collector)();
-    internal void Cancel() => Read<CancellationTokenSource>("_stop").Cancel();
+    internal bool Batch()
+    {
+        return typeof(EtwNetworkCollector).GetMethod("ProcessBatch", Members)!.CreateDelegate<Func<bool>>(Collector)();
+    }
+
+    internal Task Consume()
+    {
+        return typeof(EtwNetworkCollector).GetMethod("ConsumeAsync", Members)!.CreateDelegate<Func<Task>>(Collector)();
+    }
+
+    internal void Cancel()
+    {
+        Read<CancellationTokenSource>("_stop").Cancel();
+    }
+
     internal bool Complete(Exception? error = null)
     {
         var channel = Field("_events").GetValue(Collector)!;
         var writer = typeof(Channel<>).MakeGenericType(EventType).GetProperty("Writer")!.GetValue(channel)!;
-        return (bool)typeof(ChannelWriter<>).MakeGenericType(EventType).GetMethod("TryComplete")!.Invoke(writer, [error])!;
+        return (bool)typeof(ChannelWriter<>).MakeGenericType(EventType).GetMethod("TryComplete")!.Invoke(writer,
+            [error])!;
     }
 
     internal QueuedPacket? Take()
@@ -121,16 +152,42 @@ internal sealed class EtwCallbackFixture : IAsyncDisposable
         object?[] args = [null];
         if (!(bool)ReaderType.GetMethod("TryRead")!.Invoke(_reader, args)!) return null;
         var item = args[0]!;
-        T Get<T>(string name) => (T)EventType.GetProperty(name)!.GetValue(item)!;
+
+        T Get<T>(string name)
+        {
+            return (T)EventType.GetProperty(name)!.GetValue(item)!;
+        }
+
         return new(Get<object>("Kind").ToString()!, Get<int>("ProcessId"), Get<long>("EventQpc"), Get<int>("Bytes"),
-            Get<bool>("Send"), Get<TransportProtocol?>("Protocol"), Get<IPAddress?>("LocalAddress"), Get<int>("LocalPort"),
+            Get<bool>("Send"), Get<TransportProtocol?>("Protocol"), Get<IPAddress?>("LocalAddress"),
+            Get<int>("LocalPort"),
             Get<IPAddress?>("RemoteAddress"), Get<int>("RemotePort"));
     }
 
-    private T Read<T>(string name) => (T)Field(name).GetValue(Collector)!;
-    private static FieldInfo Field(string name) => typeof(EtwNetworkCollector).GetField(name, Members)!;
-    public ValueTask DisposeAsync() => Collector.DisposeAsync();
+    private T Read<T>(string name)
+    {
+        return (T)Field(name).GetValue(Collector)!;
+    }
+
+    private static FieldInfo Field(string name)
+    {
+        return typeof(EtwNetworkCollector).GetField(name, Members)!;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        return Collector.DisposeAsync();
+    }
 }
 
-internal sealed record QueuedPacket(string Kind, int Pid, long Qpc, int Bytes, bool Send, TransportProtocol? Protocol,
-    IPAddress? Local, int LocalPort, IPAddress? Remote, int RemotePort);
+internal sealed record QueuedPacket(
+    string Kind,
+    int Pid,
+    long Qpc,
+    int Bytes,
+    bool Send,
+    TransportProtocol? Protocol,
+    IPAddress? Local,
+    int LocalPort,
+    IPAddress? Remote,
+    int RemotePort);

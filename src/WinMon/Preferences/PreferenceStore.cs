@@ -44,8 +44,11 @@ public sealed class PreferenceStore
 
     /// <summary>Where automatic capture reports go unless another folder is chosen: beside the settings file.</summary>
     internal string DefaultCaptureFolder => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "Captures");
+
     internal string UsageArchivePath => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "usage-history.json");
-    internal string ResourceTrendArchivePath => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "resource-trends.json.gz");
+
+    internal string ResourceTrendArchivePath =>
+        Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "resource-trends.json.gz");
 
     /// <summary>Where the opt-in normal-exit history snapshot is stored.</summary>
     internal string NormalHistoryPath => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".",
@@ -231,9 +234,12 @@ public sealed class PreferenceStore
         return RestoreChartConfiguration(normalized);
     }
 
-    private static string[] NormalizeProbeTargets(string[]? targets) => (targets ?? [])
-        .Where(MonCore.Monitoring.NetworkProbeReading.IsValidTarget)
-        .Distinct(StringComparer.OrdinalIgnoreCase).Take(MonCore.Monitoring.NetworkProbeReading.MaximumTargets).ToArray();
+    private static string[] NormalizeProbeTargets(string[]? targets)
+    {
+        return (targets ?? [])
+            .Where(NetworkProbeReading.IsValidTarget)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(NetworkProbeReading.MaximumTargets).ToArray();
+    }
 
     private static MonitorPreferences RestoreChartConfiguration(MonitorPreferences normalized)
     {
@@ -242,24 +248,38 @@ public sealed class PreferenceStore
 
         normalized = normalized.RememberChartConfiguration();
         return normalized.ResourceChartType == ResourceChartType.Temperature && !normalized.TemperatureChartsEnabled
-            ? normalized.SelectChart(ResourceChartType.Overlay) : normalized;
+            ? normalized.SelectChart(ResourceChartType.Overlay)
+            : normalized;
     }
 
-    private static string? NormalizeDeviceId(string? id) => string.IsNullOrWhiteSpace(id) ? null : id.Trim();
+    private static string? NormalizeDeviceId(string? id)
+    {
+        return string.IsNullOrWhiteSpace(id) ? null : id.Trim();
+    }
 
-    private static int NormalizeGaugePeakWindow(int seconds) =>
-        seconds is 60 or 120 or 300 or 600 ? seconds : MonitorPreferences.ShortRangeSeconds;
+    private static int NormalizeGaugePeakWindow(int seconds)
+    {
+        return seconds is 60 or 120 or 300 or 600 ? seconds : MonitorPreferences.ShortRangeSeconds;
+    }
 
-    private static int NormalizeConnectionTrafficWindow(int seconds) =>
-        seconds is 0 or 60 or 300 or 1800 ? seconds : 300;
+    private static int NormalizeConnectionTrafficWindow(int seconds)
+    {
+        return seconds is 0 or 60 or 300 or 1800 ? seconds : 300;
+    }
 
-    private static int NormalizeFocusMetric(ResourceChartType chartType, int metric, string? secondaryDrive) =>
-        chartType != ResourceChartType.Focus && secondaryDrive is null && metric == 5 ? 0 : Math.Clamp(metric, 0, 5);
+    private static int NormalizeFocusMetric(ResourceChartType chartType, int metric, string? secondaryDrive)
+    {
+        return chartType != ResourceChartType.Focus && secondaryDrive is null && metric == 5
+            ? 0
+            : Math.Clamp(metric, 0, 5);
+    }
 
-    private static ProcessSort NormalizeProcessSort(MonitorPreferences preferences) =>
-        preferences is { SortByGpu: true, ProcessSort: ProcessSort.Cpu }
+    private static ProcessSort NormalizeProcessSort(MonitorPreferences preferences)
+    {
+        return preferences is { SortByGpu: true, ProcessSort: ProcessSort.Cpu }
             ? ProcessSort.Gpu
             : NormalizeEnum(preferences.ProcessSort, ProcessSort.Cpu);
+    }
 
     private static Dictionary<string, FanChannelPreference> NormalizeGpuFans(
         IReadOnlyDictionary<string, FanChannelPreference>? channels)
@@ -288,9 +308,12 @@ public sealed class PreferenceStore
         return value is { } coordinate && double.IsFinite(coordinate) ? coordinate : null;
     }
 
-    private static string NormalizeTheme(string? theme) => theme is null
-        ? "Dark"
-        : ThemeNames.Canonical.GetValueOrDefault(theme.Trim().ToLowerInvariant(), "Dark");
+    private static string NormalizeTheme(string? theme)
+    {
+        return theme is null
+            ? "Dark"
+            : ThemeNames.Canonical.GetValueOrDefault(theme.Trim().ToLowerInvariant(), "Dark");
+    }
 
     private static class ThemeNames
     {

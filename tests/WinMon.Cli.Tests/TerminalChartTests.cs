@@ -4,6 +4,7 @@ using MonCore.Monitoring;
 using NUnit.Framework;
 using Spectre.Console;
 using Spectre.Console.Rendering;
+using WinMon.Controls;
 using WinMon.Resources;
 
 namespace WinMon.Cli.Tests;
@@ -11,17 +12,25 @@ namespace WinMon.Cli.Tests;
 [TestFixture]
 public sealed class TerminalChartTests
 {
-    private static MonitorSample Sample(int second, double cpu = 20) => new(DateTimeOffset.UnixEpoch.AddSeconds(second), cpu,
-        [new ProcessUsage(42, 1, "spiky", cpu, (ulong)(second + 1) * 1024, second * 1000)
-        { GpuPercent = second, ThreadCount = second + 2, HandleCount = second + 3 }], 0)
+    private static MonitorSample Sample(int second, double cpu = 20)
     {
-        IntervalSeconds = 1,
-        Resources = new ResourceSample { TotalMemoryBytes = 32UL * 1024 * 1024 * 1024,
-            UsedMemoryBytes = 16UL * 1024 * 1024 * 1024, CpuClockMhz = 4300,
-            GpuPercent = 76, DiskActivePercent = 10, DiskName = "C:", DiskBytesPerSecond = 200_000,
-            NetworkId = "nic-1", NetworkName = "Ethernet", LinkBitsPerSecond = 1_000_000_000,
-            ReceiveBytesPerSecond = 12_500_000, SendBytesPerSecond = 1_000_000 }
-    };
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), cpu,
+        [
+            new ProcessUsage(42, 1, "spiky", cpu, (ulong)(second + 1) * 1024, second * 1000)
+                { GpuPercent = second, ThreadCount = second + 2, HandleCount = second + 3 }
+        ], 0)
+        {
+            IntervalSeconds = 1,
+            Resources = new ResourceSample
+            {
+                TotalMemoryBytes = 32UL * 1024 * 1024 * 1024,
+                UsedMemoryBytes = 16UL * 1024 * 1024 * 1024, CpuClockMhz = 4300,
+                GpuPercent = 76, DiskActivePercent = 10, DiskName = "C:", DiskBytesPerSecond = 200_000,
+                NetworkId = "nic-1", NetworkName = "Ethernet", LinkBitsPerSecond = 1_000_000_000,
+                ReceiveBytesPerSecond = 12_500_000, SendBytesPerSecond = 1_000_000
+            }
+        };
+    }
 
     private static InteractiveState State()
     {
@@ -34,8 +43,11 @@ public sealed class TerminalChartTests
     private static string Render(InteractiveState state, int width, int height, bool unicode = true)
     {
         using var output = new StringWriter(CultureInfo.InvariantCulture);
-        var console = AnsiConsole.Create(new AnsiConsoleSettings { Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
-            Ansi = AnsiSupport.No, ColorSystem = ColorSystemSupport.NoColors });
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.No, ColorSystem = ColorSystemSupport.NoColors
+        });
         console.Profile.Width = width;
         console.Write(InteractiveMonitor.BuildView(state, 0, 100, width, height, unicode));
         return output.ToString();
@@ -63,7 +75,10 @@ public sealed class TerminalChartTests
                 Assert.That(disk, Is.GreaterThan(memory));
                 Assert.That(network, Is.GreaterThan(disk));
             }
-            else Assert.That(disk, Is.GreaterThan(gpu));
+            else
+            {
+                Assert.That(disk, Is.GreaterThan(gpu));
+            }
         });
     }
 
@@ -72,13 +87,16 @@ public sealed class TerminalChartTests
     [SetCulture("en-US")]
     public void CompactSummaryKeepsFiveGaugesWithTheirDetails(bool unicode)
     {
-        var sample = Sample(60) with { Resources = Sample(60).Resources with
+        var sample = Sample(60) with
         {
-            GpuMemoryUsedBytes = 2UL * 1024 * 1024 * 1024,
-            GpuMemoryTotalBytes = 8UL * 1024 * 1024 * 1024,
-            DiskReadBytesPerSecond = 279_400, DiskWriteBytesPerSecond = 998_500,
-            NetworkName = new string('N', 100)
-        } };
+            Resources = Sample(60).Resources with
+            {
+                GpuMemoryUsedBytes = 2UL * 1024 * 1024 * 1024,
+                GpuMemoryTotalBytes = 8UL * 1024 * 1024 * 1024,
+                DiskReadBytesPerSecond = 279_400, DiskWriteBytesPerSecond = 998_500,
+                NetworkName = new string('N', 100)
+            }
+        };
         var state = new InteractiveState(ProcessSort.Cpu, "");
         state.Observe(sample, null);
         var lines = Render(state, 80, 24, unicode).Split('\n').Skip(2).Take(5)
@@ -91,7 +109,8 @@ public sealed class TerminalChartTests
                 .And.Contain(SnapshotReport.Rate(998_500)));
             Assert.That(lines[3], Does.StartWith(Strings.Network).And.Contain("12.5 MB/s").And.Contain("1 MB/s"));
             Assert.That(lines[4], Does.StartWith(Strings.GPU).And.Contain("76.0%")
-                .And.Contain(Controls.GaugeReadoutText.GpuMemory(sample.Resources.GpuMemoryUsedBytes, sample.Resources.GpuMemoryTotalBytes)));
+                .And.Contain(GaugeReadoutText.GpuMemory(sample.Resources.GpuMemoryUsedBytes,
+                    sample.Resources.GpuMemoryTotalBytes)));
             Assert.That(lines.All(line => Regex.IsMatch(line, unicode ? @"\[[█░]{10}\]" : @"\[[#-]{10}\]")), Is.True);
             Assert.That(lines.Select(line => line.IndexOf('[')).Distinct().Count(), Is.EqualTo(1));
             Assert.That(lines.All(line => new Segment(line).CellCount() <= 80), Is.True);
@@ -102,9 +121,14 @@ public sealed class TerminalChartTests
     public void ResourceHistoryDoesNotMixAdaptersOrVolumesAndDownloadDoesNotRequireLinkSpeed()
     {
         var first = Sample(0);
-        var last = Sample(60) with { Resources = first.Resources with
-            { NetworkId = "nic-2", ReceiveBytesPerSecond = 0, SendBytesPerSecond = 0,
-                DiskName = "D:", DiskActivePercent = 0 } };
+        var last = Sample(60) with
+        {
+            Resources = first.Resources with
+            {
+                NetworkId = "nic-2", ReceiveBytesPerSecond = 0, SendBytesPerSecond = 0,
+                DiskName = "D:", DiskActivePercent = 0
+            }
+        };
         var state = new InteractiveState(ProcessSort.Cpu, "");
         state.Observe(last, null, [first, last]);
         var lines = Render(state, 120, 36).Split('\n');
@@ -152,8 +176,10 @@ public sealed class TerminalChartTests
     {
         var lines = Render(State(), 120, 36).Split('\n');
         var start = Array.FindIndex(lines, line => line.StartsWith("╭", StringComparison.Ordinal));
-        var primary = lines[start + 1].Split('│').Where((_, index) => index % 2 == 1).Select(cell => cell.Trim()).ToArray();
-        var secondary = lines[start + 3].Split('│').Where((_, index) => index % 2 == 1).Select(cell => cell.Trim()).ToArray();
+        var primary = lines[start + 1].Split('│').Where((_, index) => index % 2 == 1).Select(cell => cell.Trim())
+            .ToArray();
+        var secondary = lines[start + 3].Split('│').Where((_, index) => index % 2 == 1).Select(cell => cell.Trim())
+            .ToArray();
         Assert.Multiple(() =>
         {
             Assert.That(primary, Is.EqualTo(new[] { "40.0%", "50.0%", "10.0%", "↓12.5 MB/s", "76.0%" }));
@@ -165,8 +191,13 @@ public sealed class TerminalChartTests
     [Test]
     public void NetworkGaugeUsesUploadAwareRateScaleWithoutRequiringLinkSpeed()
     {
-        var sample = Sample(60) with { Resources = Sample(60).Resources with
-            { LinkBitsPerSecond = null, ReceiveBytesPerSecond = 125_000, SendBytesPerSecond = 375_000 } };
+        var sample = Sample(60) with
+        {
+            Resources = Sample(60).Resources with
+            {
+                LinkBitsPerSecond = null, ReceiveBytesPerSecond = 125_000, SendBytesPerSecond = 375_000
+            }
+        };
         var state = new InteractiveState(ProcessSort.Cpu, "");
         state.Observe(sample, null);
         var lines = Render(state, 120, 36).Split('\n');
@@ -222,8 +253,10 @@ public sealed class TerminalChartTests
             Assert.That(text[0], Is.EqualTo('─'));
             Assert.That(text[12], Is.EqualTo(' '));
             Assert.That(text[^1], Is.EqualTo('─'));
-            Assert.That(TerminalCharts.Sparkline([history[^1]], [100d], 100, 24, true), Is.EqualTo(new string(' ', 23) + "█"));
-            Assert.That(TerminalCharts.Sparkline([history[^1]], [100d], 100, 24, false), Is.EqualTo(new string(' ', 23) + "@"));
+            Assert.That(TerminalCharts.Sparkline([history[^1]], [100d], 100, 24, true),
+                Is.EqualTo(new string(' ', 23) + "█"));
+            Assert.That(TerminalCharts.Sparkline([history[^1]], [100d], 100, 24, false),
+                Is.EqualTo(new string(' ', 23) + "@"));
         });
         history[20] = history[20] with { IsGap = true };
         Assert.That(TerminalCharts.Sparkline(history, values, 100, 24, true)[8], Is.EqualTo(' '));
@@ -250,13 +283,17 @@ public sealed class TerminalChartTests
     {
         var state = State();
         var p = state.DisplayedFrame!.Full.Processes[0];
-        var full = Sample(60) with { Processes = Enumerable.Range(1, 100).Select(i => p with { ProcessId = i }).ToArray() };
+        var full = Sample(60) with
+        {
+            Processes = Enumerable.Range(1, 100).Select(i => p with { ProcessId = i }).ToArray()
+        };
         state.Observe(full, null);
         var rendered = Render(state, width, height);
         Assert.Multiple(() =>
         {
             Assert.That(rendered.Split('\n').Length, Is.LessThanOrEqualTo(height + 1));
-            Assert.That(rendered.Split('\n').All(line => new Segment(line.TrimEnd('\r')).CellCount() <= width), Is.True);
+            Assert.That(rendered.Split('\n').All(line => new Segment(line.TrimEnd('\r')).CellCount() <= width),
+                Is.True);
             Assert.That(rendered, Does.Contain("[Q] Quit").And.Contain("↓1 CPU"));
             Assert.That(rendered, Does.Not.Contain(Strings.History).And.Not.Contain("older → newer"));
             Assert.That(rendered.Contains('░'), Is.EqualTo(height >= 24));
@@ -286,8 +323,11 @@ public sealed class TerminalChartTests
     public void UnavailableTableMetricsUseDashesWhileGaugeLabelsRemainUnchanged()
     {
         var sample = Sample(60);
-        sample = sample with { Processes = [sample.Processes[0] with { GpuPercent = null }],
-            Resources = sample.Resources with { GpuPercent = null } };
+        sample = sample with
+        {
+            Processes = [sample.Processes[0] with { GpuPercent = null }],
+            Resources = sample.Resources with { GpuPercent = null }
+        };
         var state = new InteractiveState(ProcessSort.Cpu, "");
         state.Observe(sample, null, [sample]);
         var text = Render(state, 120, 36);
@@ -305,10 +345,19 @@ public sealed class TerminalChartTests
     public void NumericTableValuesShareTheirColumnsRightEdge(int width)
     {
         var sample = Sample(60);
-        sample = sample with { Processes = [sample.Processes[0],
-            sample.Processes[0] with { ProcessId = 7, Name = "small", CpuPercent = 2,
-                WorkingSetBytes = 1024, GpuPercent = 1, IoBytesPerSecond = 100,
-                ThreadCount = 3, HandleCount = 4 }] };
+        sample = sample with
+        {
+            Processes =
+            [
+                sample.Processes[0],
+                sample.Processes[0] with
+                {
+                    ProcessId = 7, Name = "small", CpuPercent = 2,
+                    WorkingSetBytes = 1024, GpuPercent = 1, IoBytesPerSecond = 100,
+                    ThreadCount = 3, HandleCount = 4
+                }
+            ]
+        };
         var state = new InteractiveState(ProcessSort.Cpu, "");
         state.Observe(sample, null, [sample]);
         var lines = Render(state, width, 36).Split('\n');
@@ -339,7 +388,8 @@ public sealed class TerminalChartTests
         Assert.That(text.Split('\n').Length, Is.LessThanOrEqualTo(height + 1));
         Assert.That(text, Does.Contain("[Q] Quit"));
         state.Handle(new ConsoleKeyInfo('\0', ConsoleKey.RightArrow, false, false, false), 5);
-        Assert.That(Render(state, width, height).Contains(Strings.CliColumnsHint, StringComparison.Ordinal), Is.EqualTo(hidden));
+        Assert.That(Render(state, width, height).Contains(Strings.CliColumnsHint, StringComparison.Ordinal),
+            Is.EqualTo(hidden));
     }
 
     [Test]
@@ -380,7 +430,9 @@ public sealed class TerminalChartTests
     {
         var state = State();
         var p = Sample(60).Processes[0];
-        state.Observe(Sample(60) with { Processes = Enumerable.Range(1, 100).Select(i => p with { ProcessId = i }).ToArray() }, null);
+        state.Observe(
+            Sample(60) with { Processes = Enumerable.Range(1, 100).Select(i => p with { ProcessId = i }).ToArray() },
+            null);
         var page = TerminalCharts.PageSize(120, 36, TerminalTab.Processes);
         Render(state, 120, 36);
         state.Handle(new ConsoleKeyInfo('\0', ConsoleKey.PageDown, false, false, false), page);
@@ -398,8 +450,11 @@ public sealed class TerminalChartTests
         var state = State();
         state.NetworkEnabled = true;
         using var output = new StringWriter();
-        var console = AnsiConsole.Create(new AnsiConsoleSettings { Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
-            Ansi = AnsiSupport.Yes, ColorSystem = ColorSystemSupport.TrueColor });
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.Yes, ColorSystem = ColorSystemSupport.TrueColor
+        });
         console.Profile.Width = 120;
         console.Write(InteractiveMonitor.BuildView(state, 0, 100, 120, 36));
         var plain = Regex.Replace(output.ToString(), "\u001b\\[[0-9;]*m", "");
@@ -423,6 +478,9 @@ public sealed class TerminalChartTests
             var rendered = Render(State(), 120, 36);
             Assert.That(rendered.Split('\n').All(line => new Segment(line.TrimEnd('\r')).CellCount() <= 120), Is.True);
         }
-        finally { CultureInfo.CurrentUICulture = previous; }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 }

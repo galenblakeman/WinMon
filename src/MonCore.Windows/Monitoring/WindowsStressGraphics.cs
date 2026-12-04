@@ -41,14 +41,17 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         {
             WindowsGpuMemory.WithStressAdapter(adapterId, adapter =>
             {
-                int* levels = stackalloc int[] { 0xb000, 0xa100, 0xa000 }; // D3D feature levels 11.0, 10.1 and 10.0
-                supported = ProbeDevice(adapter, 0, 0, 0, (nint)levels, 3, 7, 0, out var featureLevel, 0) >= 0 && featureLevel >= 0xa000;
+                var levels = stackalloc int[] { 0xb000, 0xa100, 0xa000 }; // D3D feature levels 11.0, 10.1 and 10.0
+                supported = ProbeDevice(adapter, 0, 0, 0, (nint)levels, 3, 7, 0, out var featureLevel, 0) >= 0 &&
+                            featureLevel >= 0xa000;
             });
         }
-        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException or DllNotFoundException)
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException
+                                       or DllNotFoundException)
         {
             Trace.TraceWarning("Direct3D hardware probe failed: {0}", ex);
         }
+
         return supported;
     }
 
@@ -65,7 +68,8 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
                 Width = Width, Height = Height, MipLevels = 1, ArraySize = 1, Format = 28,
                 SampleCount = 1, BindFlags = 0x20
             };
-            var createTexture = (delegate* unmanaged[Stdcall]<nint, TextureDescription*, nint, nint*, int>)Slot(_device, 5);
+            var createTexture =
+                (delegate* unmanaged[Stdcall]<nint, TextureDescription*, nint, nint*, int>)Slot(_device, 5);
             nint handle = 0;
             Check(createTexture(_device, &texture, 0, &handle));
             _texture = handle;
@@ -76,7 +80,7 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
             Check(createTexture(_device, &texture, 0, &handle));
             _staging = handle;
 
-            uint* buffer = stackalloc uint[6] { 16, 0, 4, 0, 0, 0 }; // D3D11_BUFFER_DESC, constant buffer
+            var buffer = stackalloc uint[6] { 16, 0, 4, 0, 0, 0 }; // D3D11_BUFFER_DESC, constant buffer
             handle = 0;
             Check(((delegate* unmanaged[Stdcall]<nint, uint*, nint, nint*, int>)Slot(_device, 3))(
                 _device, buffer, 0, &handle));
@@ -111,7 +115,8 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         frame = [];
         if (_previewPending)
         {
-            var map = (delegate* unmanaged[Stdcall]<nint, nint, uint, uint, uint, MappedTexture*, int>)Slot(_context, 14);
+            var map =
+                (delegate* unmanaged[Stdcall]<nint, nint, uint, uint, uint, MappedTexture*, int>)Slot(_context, 14);
             MappedTexture mapped;
             var result = map(_context, _staging, 0, 1, 0x100000, &mapped); // READ, DO_NOT_WAIT
             if (result != StillDrawing)
@@ -149,15 +154,18 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
             ((delegate* unmanaged[Stdcall]<nint, nint, nint, void>)Slot(_context, 47))(_context, _staging, _texture);
             _previewPending = true;
         }
+
         _hasScene = true;
-        float* scene = stackalloc float[4] { seconds, 0, 0, 0 };
+        var scene = stackalloc float[4] { seconds, 0, 0, 0 };
         ((delegate* unmanaged[Stdcall]<nint, nint, uint, nint, float*, uint, uint, void>)Slot(_context, 48))(
             _context, _scene, 0, 0, scene, 0, 0);
         return frame.Length != 0;
     }
 
-    private static uint AveragePixels(uint left, uint right) =>
-        (left & right) + (((left ^ right) & 0xfefefefe) >> 1);
+    private static uint AveragePixels(uint left, uint right)
+    {
+        return (left & right) + (((left ^ right) & 0xfefefefe) >> 1);
+    }
 
     public void DrawBatch(CancellationToken token, long measureFrom = 0, long measureUntil = long.MaxValue)
     {
@@ -165,13 +173,17 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         var oldest = _batches[_nextQuery];
         if (_queuedBatches == MaxQueuedBatches)
         {
-            if (_fence == 0) WaitForBatch(_batchQueries[_nextQuery], token);
+            if (_fence == 0)
+            {
+                WaitForBatch(_batchQueries[_nextQuery], token);
+            }
             else
             {
                 WaitForFence(oldest.Signal, token);
                 AdjustBatchSize(oldest);
             }
         }
+
         if (token.IsCancellationRequested) return;
 
         var submittedAt = Stopwatch.GetTimestamp();
@@ -223,7 +235,7 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
 
     private void CreateBatchQueries()
     {
-        uint* eventQuery = stackalloc uint[2] { 0, 0 }; // D3D11_QUERY_EVENT
+        var eventQuery = stackalloc uint[2] { 0, 0 }; // D3D11_QUERY_EVENT
         var createQuery = (delegate* unmanaged[Stdcall]<nint, uint*, nint*, int>)Slot(_device, 24);
         for (var index = 0; index < _batchQueries.Length; index++)
         {
@@ -263,7 +275,7 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         var start = Stopwatch.GetTimestamp();
         while (!token.IsCancellationRequested)
         {
-            int finished = 0;
+            var finished = 0;
             var result = getData(_context, query, &finished, sizeof(int), 1); // do not flush on each poll
             Check(result);
             if (result == 0 && finished != 0) return;
@@ -279,7 +291,10 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         try
         {
             fixed (byte* bytes = source)
+            {
                 Check(Compile(bytes, (nuint)source.Length, 0, 0, 0, entry, profile, 0, 0, out blob, out errors));
+            }
+
             var buffer = ((delegate* unmanaged[Stdcall]<nint, nint>)Slot(blob, 3))(blob);
             var length = ((delegate* unmanaged[Stdcall]<nint, nuint>)Slot(blob, 4))(blob);
             nint shader = 0;
@@ -294,9 +309,15 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         }
     }
 
-    private static void Check(int result) => Marshal.ThrowExceptionForHR(result);
+    private static void Check(int result)
+    {
+        Marshal.ThrowExceptionForHR(result);
+    }
 
-    private static nint Slot(nint instance, int index) => (*(nint**)instance)[index];
+    private static nint Slot(nint instance, int index)
+    {
+        return (*(nint**)instance)[index];
+    }
 
     private static void Release(ref nint instance)
     {
@@ -323,72 +344,87 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
     }
 
     private const string Shader = """
-        cbuffer Scene : register(b0) { float seconds; };
+                                  cbuffer Scene : register(b0) { float seconds; };
 
-        float4 vs(uint vertex : SV_VertexID) : SV_Position
-        {
-            float2 uv = float2((vertex << 1) & 2, vertex & 2);
-            return float4(uv * float2(2, -2) + float2(-1, 1), 0, 1);
-        }
+                                  float4 vs(uint vertex : SV_VertexID) : SV_Position
+                                  {
+                                      float2 uv = float2((vertex << 1) & 2, vertex & 2);
+                                      return float4(uv * float2(2, -2) + float2(-1, 1), 0, 1);
+                                  }
 
-        float4 ps(float4 position : SV_Position) : SV_Target
-        {
-            // Do arithmetic across the full render target, including the background.
-            float3 value = frac(position.xyx * float3(0.00131, 0.00091, 0.00171));
-            [loop] for (int i = 0; i < 48; ++i)
-                value = frac(value.yzx * 1.39 + value * value + 0.17);
+                                  float4 ps(float4 position : SV_Position) : SV_Target
+                                  {
+                                      // Do arithmetic across the full render target, including the background.
+                                      float3 value = frac(position.xyx * float3(0.00131, 0.00091, 0.00171));
+                                      [loop] for (int i = 0; i < 48; ++i)
+                                          value = frac(value.yzx * 1.39 + value * value + 0.17);
 
-            float2 screen = (position.xy - float2(768, 432)) / 465;
-            float tilt = 0.52 + 0.10 * sin(seconds * 0.85);
-            float s = sin(tilt), c = cos(tilt);
-            float3 ray = float3(0, -s, c);
-            float3 origin = float3(screen.x, -screen.y * c + 2.5 * s, -screen.y * s - 2.5 * c);
-            float distance = 1.35;
-            float3 p = 0;
-            [loop] for (int j = 0; j < 30; ++j)
-            {
-                p = origin + ray * distance;
-                float surface = length(float2(length(p.xz) - 0.79, p.y)) - 0.26;
-                if (surface < 0.004)
-                {
-                    float across = length(p.xz) - 0.79;
-                    float around = atan2(p.z, p.x) * (40 / 6.2831853) + seconds * 1.2;
-                    float tube = atan2(p.y, across) * (16 / 6.2831853);
-                    float wire = 1 - smoothstep(0.045, 0.15,
-                        min(abs(frac(around + 0.5) - 0.5), abs(frac(tube + 0.5) - 0.5)));
-                    float3 normal = normalize(float3(normalize(p.xz) * across, p.y).xzy);
-                    float diffuse = saturate(dot(normal, float3(-0.45, 0.66, -0.60)));
-                    float rim = 1 - saturate(dot(normal, -ray));
-                    float3 surfaceColor = lerp(float3(0.020, 0.047, 0.068), float3(0.026, 0.148, 0.164), diffuse);
-                    float3 wireColor = lerp(float3(0.04, 0.48, 0.52), float3(0.20, 0.96, 0.91), diffuse);
-                    return float4(lerp(surfaceColor, wireColor, wire) + rim * rim * float3(0.025, 0.12, 0.15)
-                        + 0.007 * value, 1);
-                }
-                distance += surface;
-                if (distance > 3.65) break;
-            }
-            float floorDistance = (origin.y + 0.35) / -ray.y;
-            float2 floorPoint = (origin + ray * floorDistance).xz;
-            float2 grid = abs(frac(floorPoint * 3 + 0.5) - 0.5);
-            float lines = 1 - smoothstep(0.008, 0.023, min(grid.x, grid.y));
-            float floorFade = exp2(-0.7 * dot(floorPoint, floorPoint));
-            float2 edge = 1 - smoothstep(0.62, 0.98, abs(position.xy / float2(768, 432) - 1));
-            // Match the GPU preview panel at every edge, including when WPF letterboxes the render.
-            float3 background = float3(7, 12, 15) / 255;
-            return float4(background + edge.x * edge.y * (0.007 * value +
-                floorFade * (float3(0.016, 0.085, 0.098) + float3(0.018, 0.071, 0.085) * lines)), 1);
-        }
-        """;
+                                      float2 screen = (position.xy - float2(768, 432)) / 465;
+                                      float tilt = 0.52 + 0.10 * sin(seconds * 0.85);
+                                      float s = sin(tilt), c = cos(tilt);
+                                      float3 ray = float3(0, -s, c);
+                                      float3 origin = float3(screen.x, -screen.y * c + 2.5 * s, -screen.y * s - 2.5 * c);
+                                      float distance = 1.35;
+                                      float3 p = 0;
+                                      [loop] for (int j = 0; j < 30; ++j)
+                                      {
+                                          p = origin + ray * distance;
+                                          float surface = length(float2(length(p.xz) - 0.79, p.y)) - 0.26;
+                                          if (surface < 0.004)
+                                          {
+                                              float across = length(p.xz) - 0.79;
+                                              float around = atan2(p.z, p.x) * (40 / 6.2831853) + seconds * 1.2;
+                                              float tube = atan2(p.y, across) * (16 / 6.2831853);
+                                              float wire = 1 - smoothstep(0.045, 0.15,
+                                                  min(abs(frac(around + 0.5) - 0.5), abs(frac(tube + 0.5) - 0.5)));
+                                              float3 normal = normalize(float3(normalize(p.xz) * across, p.y).xzy);
+                                              float diffuse = saturate(dot(normal, float3(-0.45, 0.66, -0.60)));
+                                              float rim = 1 - saturate(dot(normal, -ray));
+                                              float3 surfaceColor = lerp(float3(0.020, 0.047, 0.068), float3(0.026, 0.148, 0.164), diffuse);
+                                              float3 wireColor = lerp(float3(0.04, 0.48, 0.52), float3(0.20, 0.96, 0.91), diffuse);
+                                              return float4(lerp(surfaceColor, wireColor, wire) + rim * rim * float3(0.025, 0.12, 0.15)
+                                                  + 0.007 * value, 1);
+                                          }
+                                          distance += surface;
+                                          if (distance > 3.65) break;
+                                      }
+                                      float floorDistance = (origin.y + 0.35) / -ray.y;
+                                      float2 floorPoint = (origin + ray * floorDistance).xz;
+                                      float2 grid = abs(frac(floorPoint * 3 + 0.5) - 0.5);
+                                      float lines = 1 - smoothstep(0.008, 0.023, min(grid.x, grid.y));
+                                      float floorFade = exp2(-0.7 * dot(floorPoint, floorPoint));
+                                      float2 edge = 1 - smoothstep(0.62, 0.98, abs(position.xy / float2(768, 432) - 1));
+                                      // Match the GPU preview panel at every edge, including when WPF letterboxes the render.
+                                      float3 background = float3(7, 12, 15) / 255;
+                                      return float4(background + edge.x * edge.y * (0.007 * value +
+                                          floorFade * (float3(0.016, 0.085, 0.098) + float3(0.018, 0.071, 0.085) * lines)), 1);
+                                  }
+                                  """;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct TextureDescription
     {
-        public uint Width, Height, MipLevels, ArraySize, Format, SampleCount, SampleQuality,
-            Usage, BindFlags, CpuAccessFlags, MiscFlags;
+        public uint Width,
+            Height,
+            MipLevels,
+            ArraySize,
+            Format,
+            SampleCount,
+            SampleQuality,
+            Usage,
+            BindFlags,
+            CpuAccessFlags,
+            MiscFlags;
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private readonly record struct Viewport(float X, float Y, float Width, float Height, float MinDepth, float MaxDepth);
+    private readonly record struct Viewport(
+        float X,
+        float Y,
+        float Width,
+        float Height,
+        float MinDepth,
+        float MaxDepth);
 
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct MappedTexture(nint Data, uint RowPitch, uint DepthPitch);

@@ -12,7 +12,10 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
 public sealed class CsvDialogCharacterizationTests
 {
     private readonly List<CsvExportDialog> _dialogs = [];
@@ -35,9 +38,14 @@ public sealed class CsvDialogCharacterizationTests
         _dialogs.Clear();
     }
 
-    private static RadioButton[] Choices(CsvExportDialog dialog) =>
-        [dialog.ResourceChoice, dialog.ProcessChoice, dialog.UsageChoice,
-            dialog.ServiceChoice, dialog.ConnectionChoice, dialog.TrafficChoice];
+    private static RadioButton[] Choices(CsvExportDialog dialog)
+    {
+        return
+        [
+            dialog.ResourceChoice, dialog.ProcessChoice, dialog.UsageChoice,
+            dialog.ServiceChoice, dialog.ConnectionChoice, dialog.TrafficChoice
+        ];
+    }
 
     private static void CheckFileName(string actual, string prefix)
     {
@@ -53,11 +61,22 @@ public sealed class CsvDialogCharacterizationTests
         var timedOut = false;
         RoutedEventHandler run = (_, _) =>
         {
-            try { loaded(); }
-            catch (Exception ex) { failure = ex; dialog.Close(); }
+            try
+            {
+                loaded();
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+                dialog.Close();
+            }
         };
         var deadline = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromSeconds(10) };
-        EventHandler expire = (_, _) => { timedOut = true; dialog.Close(); };
+        EventHandler expire = (_, _) =>
+        {
+            timedOut = true;
+            dialog.Close();
+        };
         deadline.Tick += expire;
         dialog.Loaded += run;
         bool? result;
@@ -73,13 +92,16 @@ public sealed class CsvDialogCharacterizationTests
             dialog.Loaded -= run;
             if (dialog.IsVisible) dialog.Close();
         }
+
         if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
         Assert.That(timedOut, Is.False, "The owned modal dialog must close through the tested action");
         return result;
     }
 
-    private static void Save(CsvExportDialog dialog) =>
+    private static void Save(CsvExportDialog dialog)
+    {
         dialog.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
 
     [TestCase(CsvExportKind.ResourceHistory, 0, "resources", nameof(Strings.ExportResourceNote))]
     [TestCase(CsvExportKind.ProcessSamples, 1, "processes", nameof(Strings.ExportProcessNote))]
@@ -99,7 +121,8 @@ public sealed class CsvDialogCharacterizationTests
             Assert.That(choices.Select(choice => choice.IsChecked).ToArray(),
                 Is.EqualTo(Enumerable.Range(0, choices.Length).Select(i => (bool?)(i == selected)).ToArray()));
             Assert.That(dialog.DataNote.Text, Is.EqualTo(Strings.Text[noteKey]));
-            Assert.That(dialog.TimeChoices.Visibility, Is.EqualTo(selected == 2 ? Visibility.Collapsed : Visibility.Visible));
+            Assert.That(dialog.TimeChoices.Visibility,
+                Is.EqualTo(selected == 2 ? Visibility.Collapsed : Visibility.Visible));
             Assert.That(dialog.MinHeight, Is.EqualTo(selected == 2 ? 500 : 630));
             Assert.That(dialog.RetainedChoice.IsChecked, Is.True);
             Assert.That(dialog.RangeChoice.IsChecked, Is.False);
@@ -164,7 +187,8 @@ public sealed class CsvDialogCharacterizationTests
         dialog.RangeChoice.IsChecked = range;
         dialog.FileNameBox.Text = "chosen.csv";
         Assert.That(RunModal(dialog, () => Save(dialog)), Is.True);
-        Assert.That(dialog.Choice, Is.EqualTo(new CsvExportChoice(kind, range && kind != CsvExportKind.UsageTotals, "chosen.csv")));
+        Assert.That(dialog.Choice,
+            Is.EqualTo(new CsvExportChoice(kind, range && kind != CsvExportKind.UsageTotals, "chosen.csv")));
     }
 
     [TestCase(" report ", "report.csv")]
@@ -244,6 +268,9 @@ public sealed class CsvDialogCharacterizationTests
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
             CheckFileName(Create(CsvExportKind.ResourceHistory).FileNameBox.Text, "resources");
         }
-        finally { CultureInfo.CurrentCulture = previous; }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 }

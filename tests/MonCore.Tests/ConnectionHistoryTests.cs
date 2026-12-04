@@ -13,6 +13,7 @@ public sealed class ConnectionHistoryTests
         return new ProcessNetworkFlowReading(42, 1, TransportProtocol.Tcp, "127.0.0.1:5000", "127.0.0.1:443",
             10, 20, 1, 2);
     }
+
     private static MonitorSample Sample(int second)
     {
         return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 0, [], 0, false,
@@ -127,7 +128,7 @@ public sealed class ConnectionHistoryTests
     [Test]
     public void Add_UsesTheFullEntryBudgetAndResizeReleasesEvictedEntries()
     {
-        var history = new ConnectionHistory(10, entryBudget: 2);
+        var history = new ConnectionHistory(10, 2);
         var first = Sample(1);
         var second = Sample(2);
         history.Add(first, Endpoints(1), [], null);

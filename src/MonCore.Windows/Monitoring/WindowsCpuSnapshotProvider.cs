@@ -70,7 +70,8 @@ internal sealed class WindowsCpuSnapshotProvider(bool includeProcesses = true) :
         var systemTimes = new SystemCpuTimes(NativeMethods.ToLong(idleTime), NativeMethods.ToLong(kernelTime),
             NativeMethods.ToLong(userTime));
         if (!includeProcesses)
-            return new CpuSnapshot(DateTimeOffset.Now, Stopwatch.GetTimestamp(), systemTimes, [], 0, logicalProcessorTimes);
+            return new CpuSnapshot(DateTimeOffset.Now, Stopwatch.GetTimestamp(), systemTimes, [], 0,
+                logicalProcessorTimes);
 
         var length = Query();
         (_processes, _spareProcesses) = (_spareProcesses, _processes);

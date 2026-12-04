@@ -4,8 +4,12 @@ namespace WinMon.Cli;
 
 public sealed record CliPin(string Identity, string Name)
 {
-    public static string? Executable(string? path) => !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path)
-        ? path.Replace('/', '\\') : null;
+    public static string? Executable(string? path)
+    {
+        return !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path)
+            ? path.Replace('/', '\\')
+            : null;
+    }
 }
 
 public sealed record CliTabPreferences
@@ -29,8 +33,12 @@ public sealed record CliTabPreferences
         // Preferences are input, including null array entries and obsolete PID-based identities.
         Pins = (Pins ?? []).Where(pin => pin?.Identity is { Length: > 0 and <= 32768 } &&
                                          pin.Name is { Length: > 0 and <= 256 })
-            .Select(pin => pin.Identity.StartsWith("exe:", StringComparison.Ordinal) ? pin with { Identity = pin.Identity[4..] } : pin)
-            .Where(pin => (pin.Identity.StartsWith("service:", StringComparison.Ordinal) && tab == TerminalTab.Services) ||
+            .Select(pin =>
+                pin.Identity.StartsWith("exe:", StringComparison.Ordinal)
+                    ? pin with { Identity = pin.Identity[4..] }
+                    : pin)
+            .Where(pin =>
+                (pin.Identity.StartsWith("service:", StringComparison.Ordinal) && tab == TerminalTab.Services) ||
                 (tab != TerminalTab.Services && Path.IsPathFullyQualified(pin.Identity)))
             .DistinctBy(pin => pin.Identity, StringComparer.OrdinalIgnoreCase).Take(256).ToArray();
     }
@@ -45,8 +53,11 @@ public sealed record CliTabPreferences
         if (before.Workers != after.Workers) target.Workers = after.Workers;
         if (before.Status != after.Status) target.Status = after.Status;
         if (before.TrafficSeconds != after.TrafficSeconds) target.TrafficSeconds = after.TrafficSeconds;
-        var removed = before.Pins.Select(pin => pin.Identity).Except(after.Pins.Select(pin => pin.Identity), StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var added = after.Pins.Where(pin => !before.Pins.Any(old => StringComparer.OrdinalIgnoreCase.Equals(old.Identity, pin.Identity)));
+        var removed = before.Pins.Select(pin => pin.Identity)
+            .Except(after.Pins.Select(pin => pin.Identity), StringComparer.OrdinalIgnoreCase)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var added = after.Pins.Where(pin =>
+            !before.Pins.Any(old => StringComparer.OrdinalIgnoreCase.Equals(old.Identity, pin.Identity)));
         target.Pins = target.Pins.Where(pin => !removed.Contains(pin.Identity)).Concat(added)
             .DistinctBy(pin => pin.Identity, StringComparer.OrdinalIgnoreCase).ToArray();
     }
@@ -93,8 +104,12 @@ public sealed record CliPreferences
     {
         if (before.ActiveTab != after.ActiveTab) target.ActiveTab = after.ActiveTab;
         if (before.Network != after.Network) target.Network = after.Network;
-        for (var i = 0; i < target.Tabs.Length; i++) CliTabPreferences.Merge(before.Tabs[i], after.Tabs[i], target.Tabs[i]);
+        for (var i = 0; i < target.Tabs.Length; i++)
+            CliTabPreferences.Merge(before.Tabs[i], after.Tabs[i], target.Tabs[i]);
     }
 
-    internal static string Serialize(CliPreferences preferences) => JsonSerializer.Serialize(preferences, CliSettingsStore.JsonOptions);
+    internal static string Serialize(CliPreferences preferences)
+    {
+        return JsonSerializer.Serialize(preferences, CliSettingsStore.JsonOptions);
+    }
 }

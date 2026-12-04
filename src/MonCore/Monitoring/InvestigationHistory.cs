@@ -7,60 +7,103 @@ namespace MonCore.Monitoring;
 /// <summary>Immutable aligned observations saved with resource history; never resumes live traffic counters.</summary>
 public sealed class InvestigationHistory
 {
-    internal sealed record Frame(SampleKey Key, IReadOnlyList<ServiceGroup>? Services, bool ServicesAvailable,
-        NetworkConnectionsFrame? Connections, IReadOnlyList<ProcessUsage>? Owners, ProcessNetworkFrame? Network,
+    internal sealed record Frame(
+        SampleKey Key,
+        IReadOnlyList<ServiceGroup>? Services,
+        bool ServicesAvailable,
+        NetworkConnectionsFrame? Connections,
+        IReadOnlyList<ProcessUsage>? Owners,
+        ProcessNetworkFrame? Network,
         UsageHistory.Frame? Usage);
 
     private readonly Dictionary<SampleKey, Frame> _frames;
-    internal InvestigationHistory(IEnumerable<Frame> frames) => _frames = frames.DistinctBy(frame => frame.Key)
-        .ToDictionary(frame => frame.Key);
 
-    internal Frame? Find(MonitorSample sample) => _frames.GetValueOrDefault(SampleKey.Of(sample));
+    internal InvestigationHistory(IEnumerable<Frame> frames)
+    {
+        _frames = frames.DistinctBy(frame => frame.Key)
+            .ToDictionary(frame => frame.Key);
+    }
 
-    internal static bool Valid(Frame frame) => ValidServices(frame.Services) && ValidOwners(frame.Owners) &&
-        ValidConnections(frame.Connections) && ValidNetwork(frame.Network) && ValidUsage(frame.Usage);
+    internal Frame? Find(MonitorSample sample)
+    {
+        return _frames.GetValueOrDefault(SampleKey.Of(sample));
+    }
 
-    private static bool ValidProcess(ProcessUsage? process) => process?.Name is not null &&
-        process.ImagePath is not null && process.AppName is not null && process.Publisher is not null &&
-        ValidProcessDetails(process);
+    internal static bool Valid(Frame frame)
+    {
+        return ValidServices(frame.Services) && ValidOwners(frame.Owners) &&
+               ValidConnections(frame.Connections) && ValidNetwork(frame.Network) && ValidUsage(frame.Usage);
+    }
 
-    private static bool ValidProcessDetails(ProcessUsage process) => process.ProductName is not null &&
-        process.FileVersion is not null && process.ProductVersion is not null && process.GpuEngine is not null &&
-        process.GpuId is not null && process.MemberIds is not null;
+    private static bool ValidProcess(ProcessUsage? process)
+    {
+        return process?.Name is not null &&
+               process.ImagePath is not null && process.AppName is not null && process.Publisher is not null &&
+               ValidProcessDetails(process);
+    }
 
-    private static bool ValidServices(IReadOnlyList<ServiceGroup>? groups) =>
-        groups is null || (groups.Count <= ServiceHistory.MaximumObservations && groups.All(ValidServiceGroup));
+    private static bool ValidProcessDetails(ProcessUsage process)
+    {
+        return process.ProductName is not null &&
+               process.FileVersion is not null && process.ProductVersion is not null && process.GpuEngine is not null &&
+               process.GpuId is not null && process.MemberIds is not null;
+    }
 
-    private static bool ValidServiceGroup(ServiceGroup? group) => group?.Services is { Count: > 0 } &&
-        group.Services.All(service => service?.Name is not null && service.DisplayName is not null) &&
-        ValidServiceProcesses(group);
+    private static bool ValidServices(IReadOnlyList<ServiceGroup>? groups)
+    {
+        return groups is null || (groups.Count <= ServiceHistory.MaximumObservations && groups.All(ValidServiceGroup));
+    }
 
-    private static bool ValidServiceProcesses(ServiceGroup group) =>
-        group.Processes is not null && group.Processes.All(ValidProcess) && (group.Host is null || ValidProcess(group.Host));
+    private static bool ValidServiceGroup(ServiceGroup? group)
+    {
+        return group?.Services is { Count: > 0 } &&
+               group.Services.All(service => service?.Name is not null && service.DisplayName is not null) &&
+               ValidServiceProcesses(group);
+    }
 
-    private static bool ValidOwners(IReadOnlyList<ProcessUsage>? owners) =>
-        owners is null || (owners.Count <= 100_000 && owners.All(ValidProcess));
+    private static bool ValidServiceProcesses(ServiceGroup group)
+    {
+        return group.Processes is not null && group.Processes.All(ValidProcess) &&
+               (group.Host is null || ValidProcess(group.Host));
+    }
 
-    private static bool ValidConnections(NetworkConnectionsFrame? connections) =>
-        connections is null || (connections.Connections is not null &&
-                                connections.Connections.Count <= 100_000 && connections.Ipv4 is not null &&
-                                connections.Ipv6 is not null && connections.Connections.All(connection =>
-                                    connection?.LocalEndpoint != null));
+    private static bool ValidOwners(IReadOnlyList<ProcessUsage>? owners)
+    {
+        return owners is null || (owners.Count <= 100_000 && owners.All(ValidProcess));
+    }
 
-    private static bool ValidNetwork(ProcessNetworkFrame? network) =>
-        network is null || (network.Processes is not null && network.Flows is not null &&
-                            network.Owners is not null && network.Owners.All(ValidProcess) && ValidTrafficRows(network));
+    private static bool ValidConnections(NetworkConnectionsFrame? connections)
+    {
+        return connections is null || (connections.Connections is not null &&
+                                       connections.Connections.Count <= 100_000 && connections.Ipv4 is not null &&
+                                       connections.Ipv6 is not null && connections.Connections.All(connection =>
+                                           connection?.LocalEndpoint != null));
+    }
 
-    private static bool ValidTrafficRows(ProcessNetworkFrame network) =>
-        network.Processes.Count <= 100_000 && network.Flows.Count <= 100_000 &&
-        network.Processes.All(reading => reading is not null) &&
-        network.Flows.All(flow => flow?.LocalEndpoint is not null && flow.RemoteEndpoint is not null);
+    private static bool ValidNetwork(ProcessNetworkFrame? network)
+    {
+        return network is null || (network.Processes is not null && network.Flows is not null &&
+                                   network.Owners is not null && network.Owners.All(ValidProcess) &&
+                                   ValidTrafficRows(network));
+    }
 
-    private static bool ValidUsage(UsageHistory.Frame? usage) =>
-        usage is null || (usage.Observations is { Length: <= 500_000 } &&
-                          usage.Observations.All(observation => observation.Owner is { } owner &&
-                                                                owner.Key is not null && owner.Name is not null && owner.ImagePath is not null &&
-                                                                owner.AppName is not null && owner.Publisher is not null));
+    private static bool ValidTrafficRows(ProcessNetworkFrame network)
+    {
+        return network.Processes.Count <= 100_000 && network.Flows.Count <= 100_000 &&
+               network.Processes.All(reading => reading is not null) &&
+               network.Flows.All(flow => flow?.LocalEndpoint is not null && flow.RemoteEndpoint is not null);
+    }
+
+    private static bool ValidUsage(UsageHistory.Frame? usage)
+    {
+        return usage is null || (usage.Observations is { Length: <= 500_000 } &&
+                                 usage.Observations.All(observation => observation.Owner is { } owner &&
+                                                                       owner.Key is not null &&
+                                                                       owner.Name is not null &&
+                                                                       owner.ImagePath is not null &&
+                                                                       owner.AppName is not null &&
+                                                                       owner.Publisher is not null));
+    }
 
     internal static InvestigationHistory Capture(MonitorSession session)
     {
@@ -78,10 +121,14 @@ public sealed class InvestigationHistory
         }));
     }
 
-    private static (NetworkConnectionsFrame? Endpoints, IReadOnlyList<ProcessUsage>? Owners, ProcessNetworkFrame? Network)
-        CapturedConnection(ConnectionCapture? capture) => capture is null ? (null, null, null) :
+    private static (NetworkConnectionsFrame? Endpoints, IReadOnlyList<ProcessUsage>? Owners, ProcessNetworkFrame?
+        Network)
+        CapturedConnection(ConnectionCapture? capture)
+    {
+        return capture is null ? (null, null, null) :
             capture.Network?.AllProcesses == true ? (capture.Connections, [], null) :
             (capture.Connections, capture.Owners, capture.Network);
+    }
 
     internal InvestigationHistory Align(IReadOnlyList<MonitorSample> samples)
     {
@@ -91,8 +138,12 @@ public sealed class InvestigationHistory
             // Normal restart may rebase the monotonic clock, including after reboot. Wall time is unchanged.
             var original = Find(sample) ?? byTime[sample.Timestamp].FirstOrDefault();
             var key = SampleKey.Of(sample);
-            return original is null ? new Frame(key, null, false, null, null, null, null) : original with
-            { Key = key, Usage = original.Usage is { } usage ? usage with { Key = key } : null };
+            return original is null
+                ? new Frame(key, null, false, null, null, null, null)
+                : original with
+                {
+                    Key = key, Usage = original.Usage is { } usage ? usage with { Key = key } : null
+                };
         }));
     }
 
@@ -115,19 +166,24 @@ public sealed class InvestigationHistory
     internal static readonly JsonSerializerOptions Json = new()
     {
         IgnoreReadOnlyProperties = true,
-        Converters = { new EndpointConverter(), new SetConverter<ProcessLifetimeIdentity>(),
-            new SetConverter<ProcessNetworkFlowIdentity>(), new LifetimeConverter() }
+        Converters =
+        {
+            new EndpointConverter(), new SetConverter<ProcessLifetimeIdentity>(),
+            new SetConverter<ProcessNetworkFlowIdentity>(), new LifetimeConverter()
+        }
     };
 
     private sealed class LifetimeConverter : JsonConverter<ProcessLifetimeIdentity>
     {
-        public override ProcessLifetimeIdentity Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        public override ProcessLifetimeIdentity Read(ref Utf8JsonReader reader, Type type,
+            JsonSerializerOptions options)
         {
             using var json = JsonDocument.ParseValue(ref reader);
             var value = json.RootElement;
             return new ProcessLifetimeIdentity(value.GetProperty("pid").GetInt32(),
                 value.GetProperty("token").GetInt64(), (ProcessLifetimeDomain)value.GetProperty("domain").GetInt32());
         }
+
         public override void Write(Utf8JsonWriter writer, ProcessLifetimeIdentity value, JsonSerializerOptions options)
         {
             writer.WriteStartObject();
@@ -140,17 +196,27 @@ public sealed class InvestigationHistory
 
     private sealed class EndpointConverter : JsonConverter<IPEndPoint>
     {
-        public override IPEndPoint Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
-            IPEndPoint.Parse(reader.GetString()!);
-        public override void Write(Utf8JsonWriter writer, IPEndPoint value, JsonSerializerOptions options) =>
+        public override IPEndPoint Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        {
+            return IPEndPoint.Parse(reader.GetString()!);
+        }
+
+        public override void Write(Utf8JsonWriter writer, IPEndPoint value, JsonSerializerOptions options)
+        {
             writer.WriteStringValue(value.ToString());
+        }
     }
 
     private sealed class SetConverter<T> : JsonConverter<IReadOnlySet<T>>
     {
-        public override IReadOnlySet<T>? Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
-            JsonSerializer.Deserialize<HashSet<T>>(ref reader, options);
-        public override void Write(Utf8JsonWriter writer, IReadOnlySet<T> value, JsonSerializerOptions options) =>
+        public override IReadOnlySet<T>? Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        {
+            return JsonSerializer.Deserialize<HashSet<T>>(ref reader, options);
+        }
+
+        public override void Write(Utf8JsonWriter writer, IReadOnlySet<T> value, JsonSerializerOptions options)
+        {
             JsonSerializer.Serialize(writer, value.ToArray(), options);
+        }
     }
 }

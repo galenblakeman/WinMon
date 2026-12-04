@@ -20,7 +20,12 @@ public sealed class ArchiveExtractionCharacterizationTests
         using var archive = Archive((Service, [1]));
         var calls = 0;
         Action<string> directory = _ => calls++;
-        FileStream FileFactory(string path) { calls++; return new(path, FileMode.CreateNew); }
+
+        FileStream FileFactory(string path)
+        {
+            calls++;
+            return new(path, FileMode.CreateNew);
+        }
 
         var error = Assert.Throws<ArgumentNullException>(() => PackageExtraction.ExtractServiceArchive(
             argument == "archive" ? null! : archive,
@@ -53,7 +58,10 @@ public sealed class ArchiveExtractionCharacterizationTests
         Assert.That(tree.Directories, Is.EqualTo(new[] { ".", ".", "runtime" }));
         Assert.That(tree.Files, Is.EqualTo(new[] { Service, Path.Combine("runtime", "payload.bin") }));
         foreach (var name in tree.Files)
-            using (File.Open(Path.Combine(tree.Stage, name), FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+            using (File.Open(Path.Combine(tree.Stage, name), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+            }
+
         Assert.That(archive.CanRead, Is.True);
         Assert.That(archive.ToArray(), Is.EqualTo(original));
     }
@@ -83,6 +91,7 @@ public sealed class ArchiveExtractionCharacterizationTests
             Assert.That(tree.Files, Is.Empty);
             Assert.That(Directory.EnumerateFileSystemEntries(tree.Stage), Is.Empty);
         }
+
         Assert.That(archive.CanRead, Is.True);
     }
 
@@ -201,16 +210,23 @@ public sealed class ArchiveExtractionCharacterizationTests
         {
             Assert.That(File.ReadAllBytes(Path.Combine(tree.Stage, Service)),
                 Is.EqualTo(declared == 0 ? Array.Empty<byte>() : new byte[] { 42 }));
-            using (File.Open(Path.Combine(tree.Stage, Service), FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+            using (File.Open(Path.Combine(tree.Stage, Service), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+            }
         }
-        else Assert.That(tree.Directories, Is.EqualTo(new[] { "." }));
+        else
+        {
+            Assert.That(tree.Directories, Is.EqualTo(new[] { "." }));
+        }
+
         Assert.That(archive.CanRead, Is.True);
     }
 
     [TestCase(1, true)]
     [TestCase(2, false)]
     [Category("Integration")]
-    public void CombinedUncompressedBytesAcceptTheLimitAndRejectTheNextByteBeforeOpeningAnotherFile(int finalBytes, bool accepted)
+    public void CombinedUncompressedBytesAcceptTheLimitAndRejectTheNextByteBeforeOpeningAnotherFile(int finalBytes,
+        bool accepted)
     {
         using var tree = new ExtractionDirectory();
         using var archive = new MemoryStream();
@@ -220,32 +236,39 @@ public sealed class ArchiveExtractionCharacterizationTests
             using (var first = zip.CreateEntry(Service, CompressionLevel.Fastest).Open())
             {
                 var zeros = new byte[65_536];
-                for (long remaining = firstLength; remaining > 0;)
+                for (var remaining = firstLength; remaining > 0;)
                 {
                     var count = (int)Math.Min(remaining, zeros.Length);
                     first.Write(zeros, 0, count);
                     remaining -= count;
                 }
             }
+
             using var last = zip.CreateEntry("last.bin", CompressionLevel.Fastest).Open();
             last.Write(new byte[finalBytes]);
         }
+
         archive.Position = 0;
         var outputs = new List<CountingFileStream>();
+
         FileStream CreateFile(string path)
         {
             var output = new CountingFileStream(path);
             outputs.Add(output);
             return output;
         }
-        void Extract() => PackageExtraction.ExtractServiceArchive(archive, tree.Stage,
-            path => { Directory.CreateDirectory(path); }, CreateFile);
+
+        void Extract()
+        {
+            PackageExtraction.ExtractServiceArchive(archive, tree.Stage,
+                path => { Directory.CreateDirectory(path); }, CreateFile);
+        }
 
         if (accepted) Assert.DoesNotThrow(Extract);
         else Assert.That(Assert.Throws<InvalidDataException>(Extract)!.Message, Is.EqualTo("Archive is too large."));
 
         Assert.That(outputs.Select(output => output.BytesWritten),
-            Is.EqualTo(accepted ? new long[] { firstLength, finalBytes } : [firstLength]));
+            Is.EqualTo(accepted ? new[] { firstLength, finalBytes } : [firstLength]));
         Assert.That(outputs.All(output => !output.CanWrite), Is.True);
         Assert.That(File.Exists(Path.Combine(tree.Stage, "last.bin")), Is.EqualTo(accepted));
         Assert.That(archive.CanRead, Is.True);
@@ -276,13 +299,19 @@ public sealed class ArchiveExtractionCharacterizationTests
         var failure = new IOException("Controlled factory failure.");
         var directories = 0;
         var files = 0;
+
         void CreateDirectory(string path)
         {
             directories++;
             if ((phase == "stage" && directories == 1) || (phase == "parent" && directories == 2)) throw failure;
             Directory.CreateDirectory(path);
         }
-        FileStream CreateFile(string path) { files++; throw failure; }
+
+        FileStream CreateFile(string path)
+        {
+            files++;
+            throw failure;
+        }
 
         Assert.That(Assert.Throws<IOException>(() => PackageExtraction.ExtractServiceArchive(
             archive, tree.Stage, CreateDirectory, CreateFile)), Is.SameAs(failure));
@@ -306,6 +335,7 @@ public sealed class ArchiveExtractionCharacterizationTests
         var disposeFailure = new IOException("Controlled disposal failure.");
         ObservedFileStream? output = null;
         var files = 0;
+
         FileStream CreateFile(string path)
         {
             files++;
@@ -320,7 +350,10 @@ public sealed class ArchiveExtractionCharacterizationTests
         Assert.That(output!.Disposed, Is.True);
         Assert.That(output.CanWrite, Is.False);
         Assert.That(File.Exists(Path.Combine(tree.Stage, "later.bin")), Is.False);
-        using (File.Open(Path.Combine(tree.Stage, Service), FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+        using (File.Open(Path.Combine(tree.Stage, Service), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+        }
+
         Assert.That(archive.CanRead, Is.True);
     }
 
@@ -328,12 +361,15 @@ public sealed class ArchiveExtractionCharacterizationTests
     {
         var stream = new MemoryStream();
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, true))
+        {
             foreach (var (name, bytes) in entries)
             {
                 var entry = zip.CreateEntry(name, CompressionLevel.NoCompression);
                 using var output = entry.Open();
                 output.Write(bytes);
             }
+        }
+
         stream.Position = 0;
         return stream;
     }
@@ -348,16 +384,22 @@ public sealed class ArchiveExtractionCharacterizationTests
         BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(central + fieldOffset, 4), value);
     }
 
-    private sealed class ObservedFileStream(string path, string phase, IOException operationFailure, IOException disposeFailure)
+    private sealed class ObservedFileStream(
+        string path,
+        string phase,
+        IOException operationFailure,
+        IOException disposeFailure)
         : FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None)
     {
         internal bool Disposed { get; private set; }
         public override long Length => phase == "length" ? throw operationFailure : base.Length;
+
         public override void Write(byte[] buffer, int offset, int count)
         {
             if (phase is "write" or "write-and-dispose") throw operationFailure;
             base.Write(buffer, offset, count);
         }
+
         protected override void Dispose(bool disposing)
         {
             base.Dispose(disposing);
@@ -367,12 +409,21 @@ public sealed class ArchiveExtractionCharacterizationTests
         }
     }
 
-    private sealed class CountingFileStream(string path) : FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None)
+    private sealed class CountingFileStream(string path)
+        : FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None)
     {
         internal long BytesWritten { get; private set; }
         public override long Length => BytesWritten;
-        public override void Write(byte[] buffer, int offset, int count) => BytesWritten += count;
-        public override void Write(ReadOnlySpan<byte> buffer) => BytesWritten += buffer.Length;
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            BytesWritten += count;
+        }
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            BytesWritten += buffer.Length;
+        }
     }
 
     private sealed class ExtractionDirectory : IDisposable
@@ -381,13 +432,27 @@ public sealed class ArchiveExtractionCharacterizationTests
         internal string Stage => Path.Combine(Root.FullName, "stage");
         internal readonly List<string> Directories = [];
         internal readonly List<string> Files = [];
-        internal void Extract(Stream archive) => PackageExtraction.ExtractServiceArchive(archive, Stage,
-            path => { Directories.Add(Path.GetRelativePath(Stage, path)); Directory.CreateDirectory(path); },
-            path => { Files.Add(Path.GetRelativePath(Stage, path)); return new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None); });
+
+        internal void Extract(Stream archive)
+        {
+            PackageExtraction.ExtractServiceArchive(archive, Stage,
+                path =>
+                {
+                    Directories.Add(Path.GetRelativePath(Stage, path));
+                    Directory.CreateDirectory(path);
+                },
+                path =>
+                {
+                    Files.Add(Path.GetRelativePath(Stage, path));
+                    return new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                });
+        }
+
         public void Dispose()
         {
             if (!string.Equals(Root.Parent?.FullName,
-                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())), StringComparison.OrdinalIgnoreCase) ||
+                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())),
+                    StringComparison.OrdinalIgnoreCase) ||
                 !Root.Name.StartsWith("WinMon-archive-characterization-", StringComparison.Ordinal))
                 throw new InvalidOperationException("Refusing cleanup outside the owned archive fixture.");
             Root.Delete(true);

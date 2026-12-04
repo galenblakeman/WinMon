@@ -75,11 +75,15 @@ internal static class UpdateFiles
             "." + Path.GetFileNameWithoutExtension(job.Target) + "-" + job.Token + ".new.exe");
     }
 
-    internal static UpdateJob CliJob(UpdateJob job) =>
-        job with { Target = Path.Combine(Path.GetDirectoryName(job.Target)!, "WinMon.Cli.exe") };
+    internal static UpdateJob CliJob(UpdateJob job)
+    {
+        return job with { Target = Path.Combine(Path.GetDirectoryName(job.Target)!, "WinMon.Cli.exe") };
+    }
 
-    internal static UpdateJob McpJob(UpdateJob job) =>
-        job with { Target = Path.Combine(Path.GetDirectoryName(job.Target)!, "WinMon.Mcp.exe") };
+    internal static UpdateJob McpJob(UpdateJob job)
+    {
+        return job with { Target = Path.Combine(Path.GetDirectoryName(job.Target)!, "WinMon.Mcp.exe") };
+    }
 }
 
 internal static class UpdateInstallation

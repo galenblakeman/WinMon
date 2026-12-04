@@ -6,11 +6,15 @@ using NUnit.Framework;
 
 namespace MonCore.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class InvestigationHistoryTests
 {
-    private static MonitorSession Session() => new(() => throw new InvalidOperationException(),
-        () => new SamplingOptions(), action => action(), retainUsageHistory: true);
+    private static MonitorSession Session()
+    {
+        return new MonitorSession(() => throw new InvalidOperationException(),
+            () => new SamplingOptions(), action => action(), retainUsageHistory: true);
+    }
 
     [TestCase(false)]
     [TestCase(true)]
@@ -86,10 +90,13 @@ public sealed class InvestigationHistoryTests
                         damaged = true;
                         break;
                     }
+
                     stream.Position += length;
                 }
+
                 Assert.That(damaged, Is.True);
             }
+
             File.WriteAllBytes(path, bytes);
             var contents = RestartHistory.Read(path, "test", clock)!;
             var copy = Session();
@@ -102,7 +109,10 @@ public sealed class InvestigationHistoryTests
                 Assert.That(copy.UsageHistory.Query(copy.History.Latest!, 1), Is.Null);
             });
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [TestCase(false)]
@@ -127,22 +137,33 @@ public sealed class InvestigationHistoryTests
             {
                 Owners = [process], CurrentLifetimes = new HashSet<ProcessLifetimeIdentity> { process.Identity },
                 CurrentFlows = new HashSet<ProcessNetworkFlowIdentity>(), FlowTrafficSupported = true,
-                Flows = [new ProcessNetworkFlowReading(42, 100, TransportProtocol.Tcp, "[fe80::1%3]:5",
-                    "10.0.0.2:443", 500, 200, null, 50)]
+                Flows =
+                [
+                    new ProcessNetworkFlowReading(42, 100, TransportProtocol.Tcp, "[fe80::1%3]:5",
+                        "10.0.0.2:443", 500, 200, null, 50)
+                ]
             };
-            var connections = new NetworkConnectionsFrame([new NetworkConnection(42, 100, TransportProtocol.Tcp,
-                IPEndPoint.Parse("[fe80::1%3]:5"), IPEndPoint.Parse("10.0.0.2:443"), TcpState.Established)],
+            var connections = new NetworkConnectionsFrame([
+                    new NetworkConnection(42, 100, TransportProtocol.Tcp,
+                        IPEndPoint.Parse("[fe80::1%3]:5"), IPEndPoint.Parse("10.0.0.2:443"), TcpState.Established)
+                ],
                 NetworkAddressFamilyStatus.Success, new NetworkAddressFamilyStatus(false, 5));
             // Deliberately omit the process from compacted history: Usage must retain the original interval.
-            var earlier = sample with { Timestamp = now.AddSeconds(-1), MonotonicTimestamp = qpc - Stopwatch.Frequency };
-            session.Record(earlier with { Processes = [] }, earlier, new ServiceFrame(earlier, [group]), connections, network);
-            session.Record(sample with { Processes = [] }, sample, new ServiceFrame(sample, [group]), connections, network);
+            var earlier = sample with
+            {
+                Timestamp = now.AddSeconds(-1), MonotonicTimestamp = qpc - Stopwatch.Frequency
+            };
+            session.Record(earlier with { Processes = [] }, earlier, new ServiceFrame(earlier, [group]), connections,
+                network);
+            session.Record(sample with { Processes = [] }, sample, new ServiceFrame(sample, [group]), connections,
+                network);
             var investigation = session.CaptureInvestigation();
             IReadOnlyList<MonitorSample> samples;
             InvestigationHistory? restored;
             if (normal)
             {
-                Assert.That(RestartHistory.SaveNormal(path, "test", session.History.Samples, clock, investigation), Is.True);
+                Assert.That(RestartHistory.SaveNormal(path, "test", session.History.Samples, clock, investigation),
+                    Is.True);
                 var reboot = clock with { Timestamp = () => Stopwatch.Frequency * 5, TickCount = () => 5000 };
                 var contents = RestartHistory.ReadNormal(path, reboot, now.AddSeconds(1), 1800)!.Value;
                 samples = contents.Samples;
@@ -156,6 +177,7 @@ public sealed class InvestigationHistoryTests
                 samples = contents.Samples;
                 restored = contents.Investigation;
             }
+
             var copy = Session();
             copy.History.Resize(1800);
             foreach (var item in samples) copy.Record(item);
@@ -177,6 +199,9 @@ public sealed class InvestigationHistoryTests
                 Assert.That(copy.Usage.Apps, Is.Empty, "Restored history is never counted into the new session.");
             });
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 }

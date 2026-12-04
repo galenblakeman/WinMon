@@ -7,14 +7,22 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class IncidentEventMappingCharacterizationTests
 {
-    private static MonitorSample Sample(double wall, double moment, bool gap = false) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(wall), 1, [], 0, gap,
+    private static MonitorSample Sample(double wall, double moment, bool gap = false)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(wall), 1, [], 0, gap,
             (long)Math.Round(moment * Stopwatch.Frequency));
+    }
 
-    private static IncidentEvent Event(double wall) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(wall), "provider", 123, IncidentEventLevel.Warning, "message");
+    private static IncidentEvent Event(double wall)
+    {
+        return new IncidentEvent(DateTimeOffset.UnixEpoch.AddSeconds(wall), "provider", 123, IncidentEventLevel.Warning,
+            "message");
+    }
 
-    private static IncidentEventResult Events(params IncidentEvent[] events) => new(events, [], false);
+    private static IncidentEventResult Events(params IncidentEvent[] events)
+    {
+        return new IncidentEventResult(events, [], false);
+    }
 
     private static void AssertMapping(IncidentEventMapping actual, IncidentEvent item, double moment,
         int? selected, bool approximate, ProcessUsage? owner = null)
@@ -73,7 +81,8 @@ public sealed class IncidentEventMappingCharacterizationTests
     [TestCase(-1d, 10d, 0)]
     [TestCase(11d, 20d, 1)]
     [TestCase(20d, 20d, null)]
-    public void OutsideIntervalsUseNearestObservationMomentRatherThanExtrapolating(double wall, double moment, int? selected)
+    public void OutsideIntervalsUseNearestObservationMomentRatherThanExtrapolating(double wall, double moment,
+        int? selected)
     {
         var item = Event(wall);
         AssertMapping(IncidentEventMapper.Map(Events(item), [Sample(0, 10), Sample(10, 20)]).Single(),
@@ -98,10 +107,12 @@ public sealed class IncidentEventMappingCharacterizationTests
 
     [TestCase(10d, false)]
     [TestCase(30d, true)]
-    public void EqualLengthContainingIntervalsKeepFirstPlacementAndCompareEveryCandidate(double lastMoment, bool approximate)
+    public void EqualLengthContainingIntervalsKeepFirstPlacementAndCompareEveryCandidate(double lastMoment,
+        bool approximate)
     {
         var item = Event(5);
-        AssertMapping(IncidentEventMapper.Map(Events(item), [Sample(0, 10), Sample(10, 20), Sample(0, lastMoment)]).Single(),
+        AssertMapping(
+            IncidentEventMapper.Map(Events(item), [Sample(0, 10), Sample(10, 20), Sample(0, lastMoment)]).Single(),
             item, 15, null, approximate);
     }
 
@@ -134,7 +145,7 @@ public sealed class IncidentEventMappingCharacterizationTests
     {
         var item = Event(0);
         AssertMapping(IncidentEventMapper.Map(Events(item),
-            [Sample(0, 1), Sample(1, 2), Sample(0, 1 + differenceMicroseconds / 1_000_000d)]).Single(),
+                [Sample(0, 1), Sample(1, 2), Sample(0, 1 + differenceMicroseconds / 1_000_000d)]).Single(),
             item, 1, 0, approximate);
     }
 
@@ -166,7 +177,8 @@ public sealed class IncidentEventMappingCharacterizationTests
     public void WallOnlyObservationsUseUtcTicksAsChartMoments()
     {
         var item = Event(1);
-        var samples = new[] { Sample(0, 10) with { MonotonicTimestamp = 0 }, Sample(2, 12) with { MonotonicTimestamp = 0 } };
+        var samples = new[]
+            { Sample(0, 10) with { MonotonicTimestamp = 0 }, Sample(2, 12) with { MonotonicTimestamp = 0 } };
         AssertMapping(IncidentEventMapper.Map(Events(item), samples).Single(),
             item, DateTimeOffset.UnixEpoch.UtcTicks / (double)TimeSpan.TicksPerSecond + 1, 0, false);
     }
@@ -197,7 +209,8 @@ public sealed class IncidentEventMappingCharacterizationTests
     public void IncompleteEventIdentityDoesNotReadUnavailableOwnerInventories(int? pid, long? token)
     {
         var item = Event(0) with { ProcessId = pid, CreationTicks = token };
-        AssertMapping(IncidentEventMapper.Map(Events(item), [Sample(0, 10) with { Processes = null! }], [null!]).Single(),
+        AssertMapping(
+            IncidentEventMapper.Map(Events(item), [Sample(0, 10) with { Processes = null! }], [null!]).Single(),
             item, 10, 0, true);
     }
 
@@ -209,7 +222,8 @@ public sealed class IncidentEventMappingCharacterizationTests
         var extra = first with { Name = "extra" };
         var foreign = first with { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds };
         var item = Event(0) with { ProcessId = 42, CreationTicks = 100 };
-        var samples = new[] { Sample(0, 10) with { Processes = [foreign, first] }, Sample(1, 11) with { Processes = [second] } };
+        var samples = new[]
+            { Sample(0, 10) with { Processes = [foreign, first] }, Sample(1, 11) with { Processes = [second] } };
 
         AssertMapping(IncidentEventMapper.Map(Events(item), samples, [extra]).Single(), item, 10, 0, false, first);
     }
@@ -236,8 +250,10 @@ public sealed class IncidentEventMappingCharacterizationTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(Assert.Throws<ArgumentNullException>(() => IncidentEventMapper.Map(null!, null!))!.ParamName, Is.EqualTo("result"));
-            Assert.That(Assert.Throws<ArgumentNullException>(() => IncidentEventMapper.Map(Events(), null!))!.ParamName, Is.EqualTo("samples"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => IncidentEventMapper.Map(null!, null!))!.ParamName,
+                Is.EqualTo("result"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => IncidentEventMapper.Map(Events(), null!))!.ParamName,
+                Is.EqualTo("samples"));
         });
     }
 
@@ -247,10 +263,12 @@ public sealed class IncidentEventMappingCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.Throws<ArgumentNullException>(() => IncidentEventMapper.Map(new(null!, [], false), []));
-            Assert.Throws<NullReferenceException>(() => IncidentEventMapper.Map(Events(new IncidentEvent[] { null! }), []));
+            Assert.Throws<NullReferenceException>(() =>
+                IncidentEventMapper.Map(Events(new IncidentEvent[] { null! }), []));
             Assert.Throws<NullReferenceException>(() => IncidentEventMapper.Map(Events(Event(0)), [null!]));
             Assert.Throws<NullReferenceException>(() => IncidentEventMapper.Map(
-                Events(Event(0) with { ProcessId = 42, CreationTicks = 100 }), [Sample(0, 10) with { Processes = null! }]));
+                Events(Event(0) with { ProcessId = 42, CreationTicks = 100 }),
+                [Sample(0, 10) with { Processes = null! }]));
         });
     }
 }

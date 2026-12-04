@@ -16,12 +16,14 @@ namespace WinMon.Tests;
 [SetUICulture("en-US")]
 public sealed class CpuLogicalSelectionCharacterizationTests
 {
-    private static MonitorSample Sample(int second, int processors) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), 25, [], 0,
+    private static MonitorSample Sample(int second, int processors)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 25, [], 0,
             MonotonicTimestamp: Stopwatch.Frequency * (100 + second))
         {
             LogicalProcessorPercents = Enumerable.Range(0, processors).Select(index => (double?)(10 + index)).ToArray()
         };
+    }
 
     private static CpuGraph Graph(int width = 836, int height = 360)
     {
@@ -61,7 +63,7 @@ public sealed class CpuLogicalSelectionCharacterizationTests
         bitmap.Render(graph);
         var cursors = Drawings(VisualTreeHelper.GetDrawing(graph)).OfType<GeometryDrawing>()
             .Where(drawing => drawing.Geometry is LineGeometry && drawing.Pen?.Brush is SolidColorBrush brush &&
-                brush.Color == Colors.Magenta && drawing.Pen.DashStyle.Dashes.Count > 0)
+                              brush.Color == Colors.Magenta && drawing.Pen.DashStyle.Dashes.Count > 0)
             .Select(drawing => (LineGeometry)drawing.Geometry).ToArray();
         var pixels = new byte[width * height * 4];
         bitmap.CopyPixels(pixels, width * 4, 0);
@@ -72,7 +74,8 @@ public sealed class CpuLogicalSelectionCharacterizationTests
     {
         if (drawing is DrawingGroup group)
             foreach (var child in group.Children)
-                foreach (var leaf in Drawings(child)) yield return leaf;
+            foreach (var leaf in Drawings(child))
+                yield return leaf;
         else yield return drawing;
     }
 
@@ -92,15 +95,19 @@ public sealed class CpuLogicalSelectionCharacterizationTests
             Assert.That(cursor.StartPoint.Y, Is.EqualTo(bounds.Top).Within(0.001));
             Assert.That(cursor.EndPoint.Y, Is.EqualTo(bounds.Bottom).Within(0.001));
             var colored = 0;
-            for (var y = Math.Max(0, (int)bounds.Top); y <= Math.Min(rendered.Height - 1, (int)Math.Ceiling(bounds.Bottom)); y++)
-                for (var column = Math.Max(0, (int)x - 2); column <= Math.Min(rendered.Width - 1, (int)x + 2); column++)
-                {
-                    var offset = (y * rendered.Width + column) * 4;
-                    if (rendered.Pixels[offset] > rendered.Pixels[offset + 1] + 80 &&
-                        rendered.Pixels[offset + 2] > rendered.Pixels[offset + 1] + 80) colored++;
-                }
+            for (var y = Math.Max(0, (int)bounds.Top);
+                 y <= Math.Min(rendered.Height - 1, (int)Math.Ceiling(bounds.Bottom));
+                 y++)
+            for (var column = Math.Max(0, (int)x - 2); column <= Math.Min(rendered.Width - 1, (int)x + 2); column++)
+            {
+                var offset = (y * rendered.Width + column) * 4;
+                if (rendered.Pixels[offset] > rendered.Pixels[offset + 1] + 80 &&
+                    rendered.Pixels[offset + 2] > rendered.Pixels[offset + 1] + 80) colored++;
+            }
+
             Assert.That(colored, Is.GreaterThan(0), "Each processor cursor must also reach its rasterized plot.");
         }
+
         Assert.That(graph.LogicalProcessorPlotBounds(processors), Is.Null);
     }
 
@@ -113,7 +120,8 @@ public sealed class CpuLogicalSelectionCharacterizationTests
     [TestCase(64, 40, 0)]
     [TestCase(64, 50, 0.5)]
     [TestCase(64, 60, 1)]
-    public void EachProcessorCursorUsesItsOwnTimelineAtBothBoundariesAndTheMiddle(int processors, int second, double fraction)
+    public void EachProcessorCursorUsesItsOwnTimelineAtBothBoundariesAndTheMiddle(int processors, int second,
+        double fraction)
     {
         var graph = Graph();
         SetSelected(graph, processors, second);
@@ -179,7 +187,8 @@ public sealed class CpuLogicalSelectionCharacterizationTests
         var green = 0;
         for (var offset = 0; offset < rendered.Pixels.Length; offset += 4)
             if (rendered.Pixels[offset + 1] > rendered.Pixels[offset] + 80 &&
-                rendered.Pixels[offset + 1] > rendered.Pixels[offset + 2] + 80) green++;
+                rendered.Pixels[offset + 1] > rendered.Pixels[offset + 2] + 80)
+                green++;
         Assert.That(green, Is.GreaterThan(0), "An empty chart must not satisfy the missing-cursor assertion.");
     }
 

@@ -11,7 +11,8 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class UsageViewTests
 {
-    [Test, Apartment(ApartmentState.STA)]
+    [Test]
+    [Apartment(ApartmentState.STA)]
     public void CalendarUsageHasCalendarLabelsAndUnknownRunningCounts()
     {
         var view = _view = new UsageView();
@@ -22,9 +23,12 @@ public sealed class UsageViewTests
         Assert.That(view.ResetUsage.IsEnabled, Is.False);
         Assert.That(view.ArchiveScope.IsEnabled, Is.True);
         Assert.That(view.Rows.Items.Cast<UsageDisplayRow>().Single().Processes, Does.Contain(Strings.MissingReading));
-        Assert.That(UsageText.PeriodNote(frame), Does.Contain("recorded coverage").And.Not.Contain(Strings.UsagePeriodPartial));
+        Assert.That(UsageText.PeriodNote(frame),
+            Does.Contain("recorded coverage").And.Not.Contain(Strings.UsagePeriodPartial));
     }
-    [Test, Apartment(ApartmentState.STA)]
+
+    [Test]
+    [Apartment(ApartmentState.STA)]
     public void CaptureReportUsesPeriodTotalsAndCurrentSearch()
     {
         var view = _view = new UsageView();
@@ -192,7 +196,9 @@ public sealed class UsageViewTests
     {
         var view = _view = new UsageView();
         var apps = Enumerable.Range(1, 6).Select(i => App("app" + i, 100 - i) with
-            { Key = "C:\\app" + i + ".exe", ImagePath = "C:\\app" + i + ".exe" }).ToArray();
+        {
+            Key = "C:\\app" + i + ".exe", ImagePath = "C:\\app" + i + ".exe"
+        }).ToArray();
         view.Load(new(5, UsageSort.CpuTime, true));
         view.Update(new UsageFrame(apps, 1000, 0, Now, Now, false));
         view.SearchText = "not-found";

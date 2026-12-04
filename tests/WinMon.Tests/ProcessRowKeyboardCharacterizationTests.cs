@@ -8,7 +8,11 @@ using WinMon.Controls;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ProcessRowKeyboardCharacterizationTests
 {
     private static readonly ProcessUsage First = new(8123, 100, "first.exe", 10);
@@ -23,12 +27,17 @@ public sealed class ProcessRowKeyboardCharacterizationTests
     }
 
     private static void Update(ProcessRow row, ProcessUsage process, bool grouped = false,
-        PinnedProcessState state = PinnedProcessState.Present) =>
+        PinnedProcessState state = PinnedProcessState.Present)
+    {
         row.Update(process, [new MonitorSample(DateTimeOffset.UnixEpoch, 20, [process], 0)],
             120, false, null, grouped, state);
+    }
 
-    private static KeyEventArgs Input(Key key) => new(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
-        { RoutedEvent = Keyboard.KeyDownEvent };
+    private static KeyEventArgs Input(Key key)
+    {
+        return new KeyEventArgs(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
+            { RoutedEvent = Keyboard.KeyDownEvent };
+    }
 
     [TestCase(Key.Enter, false)]
     [TestCase(Key.Enter, true)]
@@ -134,12 +143,14 @@ public sealed class ProcessRowKeyboardCharacterizationTests
         var row = Row(First);
         var failure = new InvalidOperationException("selection failure");
         var laterCalls = 0;
+
         void Fail(ProcessUsage process, bool grouped)
         {
             Assert.That(process, Is.SameAs(First));
             Assert.That(grouped, Is.False);
             throw failure;
         }
+
         row.ProcessSelected += Fail;
         row.ProcessSelected += (_, _) => laterCalls++;
         var input = Input(key);
@@ -233,6 +244,10 @@ public sealed class ProcessRowKeyboardCharacterizationTests
     {
         public override Visual RootVisual { get; set; } = null!;
         public override bool IsDisposed => false;
-        protected override CompositionTarget GetCompositionTargetCore() => null!;
+
+        protected override CompositionTarget GetCompositionTargetCore()
+        {
+            return null!;
+        }
     }
 }

@@ -31,8 +31,11 @@ internal static class SetupRegistration
             throw new UnauthorizedAccessException("Unrelated uninstall registration.");
     }
 
-    internal static Dictionary<string, object> ReadValues(RegistryKey key) =>
-        Names.Where(name => key.GetValue(name) is not null).ToDictionary(name => name, name => key.GetValue(name)!);
+    internal static Dictionary<string, object> ReadValues(RegistryKey key)
+    {
+        return Names.Where(name => key.GetValue(name) is not null)
+            .ToDictionary(name => name, name => key.GetValue(name)!);
+    }
 
     internal static void Write()
     {

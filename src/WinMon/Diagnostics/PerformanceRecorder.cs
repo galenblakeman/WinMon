@@ -13,11 +13,32 @@ using MonCore.Windows.Diagnostics;
 
 namespace WinMon.Diagnostics;
 
-internal enum PerformanceRecordingState { Idle, Starting, Recording, Stopping, Complete, Incomplete }
-internal enum PerformanceStopReason { User, Deadline, FileLimit, Exit, WriteFailure, FinalizationTimeout }
+internal enum PerformanceRecordingState
+{
+    Idle,
+    Starting,
+    Recording,
+    Stopping,
+    Complete,
+    Incomplete
+}
 
-internal readonly record struct PerformanceRecordingStatus(PerformanceRecordingState State, TimeSpan Elapsed,
-    long DroppedRecords, PerformanceStopReason? Reason, string? Folder);
+internal enum PerformanceStopReason
+{
+    User,
+    Deadline,
+    FileLimit,
+    Exit,
+    WriteFailure,
+    FinalizationTimeout
+}
+
+internal readonly record struct PerformanceRecordingStatus(
+    PerformanceRecordingState State,
+    TimeSpan Elapsed,
+    long DroppedRecords,
+    PerformanceStopReason? Reason,
+    string? Folder);
 
 /// <summary>Owns one opt-in desktop performance recording and its independent file writer.</summary>
 internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
@@ -59,11 +80,17 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
         _finalizationBudget = finalizationBudget ?? TimeSpan.FromSeconds(2);
     }
 
-    private static string PrepareAppFolder() => LogDirectories.PreparePerformancePath(DiagnosticLog.AppFolder);
+    private static string PrepareAppFolder()
+    {
+        return LogDirectories.PreparePerformancePath(DiagnosticLog.AppFolder);
+    }
 
     public long ActiveGeneration => Volatile.Read(ref _active)?.Generation ?? 0;
 
-    internal Task<string> ResolveFolderAsync() => Task.Run(_prepareFolder);
+    internal Task<string> ResolveFolderAsync()
+    {
+        return Task.Run(_prepareFolder);
+    }
 
     internal PerformanceRecordingStatus GetStatus()
     {
@@ -116,7 +143,10 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
         catch (TimeoutException)
         {
             lock (_gate)
+            {
                 if (ReferenceEquals(_current, run)) run.Reason = PerformanceStopReason.FinalizationTimeout;
+            }
+
             return false;
         }
     }
@@ -124,7 +154,9 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
     private void End(Recording run, PerformanceStopReason reason)
     {
         lock (_gate)
+        {
             if (ReferenceEquals(_current, run)) EndLocked(run, reason);
+        }
     }
 
     private void EndLocked(Recording run, PerformanceStopReason reason)
@@ -181,9 +213,14 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
                 }
             }
 
-            var (written, finalDropped) = await DrainAsync(run, file, startedAt, header.Length + 1).ConfigureAwait(false);
+            var (written, finalDropped) =
+                await DrainAsync(run, file, startedAt, header.Length + 1).ConfigureAwait(false);
             PerformanceStopReason reason;
-            lock (_gate) reason = run.Reason ?? PerformanceStopReason.WriteFailure;
+            lock (_gate)
+            {
+                reason = run.Reason ?? PerformanceStopReason.WriteFailure;
+            }
+
             WriteLine(file, JsonSerializer.SerializeToUtf8Bytes(new
             {
                 kind = "footer", reason = reason.ToString(), recordsWritten = written,
@@ -210,6 +247,7 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
                 _current = null;
             }
         }
+
         return complete;
     }
 
@@ -243,6 +281,7 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
                     while (reader.TryRead(out _)) run.OmittedAtLimit++;
                     return (written, Interlocked.Read(ref run.Dropped));
                 }
+
                 WriteLine(file, line);
                 bytes += line.Length + 1;
                 written++;
@@ -253,6 +292,7 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
                 flush = flushTimer.WaitForNextTickAsync().AsTask();
             }
         }
+
         return (written, Interlocked.Read(ref run.Dropped));
     }
 
@@ -262,9 +302,12 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
         file.WriteByte((byte)'\n');
     }
 
-    private static TimeSpan Elapsed(Recording run) => run.ActiveAt is { } active
-        ? Stopwatch.GetElapsedTime(active, run.StoppedAt ?? Stopwatch.GetTimestamp())
-        : TimeSpan.Zero;
+    private static TimeSpan Elapsed(Recording run)
+    {
+        return run.ActiveAt is { } active
+            ? Stopwatch.GetElapsedTime(active, run.StoppedAt ?? Stopwatch.GetTimestamp())
+            : TimeSpan.Zero;
+    }
 
     private static void Prune(string folder)
     {
@@ -280,11 +323,11 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
         var name = Path.GetFileNameWithoutExtension(path).AsSpan();
         var stampLength = FileStampFormat.Length - 4; // Two literal delimiters in the date format.
         return name.Length == FilePrefix.Length + stampLength + 1 + 32 &&
-            name.StartsWith(FilePrefix, StringComparison.Ordinal) && name[FilePrefix.Length + stampLength] == '-' &&
-            DateTime.TryParseExact(name.Slice(FilePrefix.Length, stampLength), FileStampFormat,
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out _) &&
-            Guid.TryParseExact(name[(FilePrefix.Length + stampLength + 1)..], "N", out _) &&
-            (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0;
+               name.StartsWith(FilePrefix, StringComparison.Ordinal) && name[FilePrefix.Length + stampLength] == '-' &&
+               DateTime.TryParseExact(name.Slice(FilePrefix.Length, stampLength), FileStampFormat,
+                   CultureInfo.InvariantCulture, DateTimeStyles.None, out _) &&
+               Guid.TryParseExact(name[(FilePrefix.Length + stampLength + 1)..], "N", out _) &&
+               (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0;
     }
 
     private sealed class Recording(long generation, int queueLimit)
@@ -292,8 +335,10 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
         public long Generation { get; } = generation;
         public Guid Id { get; } = Guid.NewGuid();
         public TaskCompletionSource<bool> Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public Channel<QueuedObservation> Queue { get; } = Channel.CreateBounded<QueuedObservation>(
             new BoundedChannelOptions(queueLimit) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
+
         public Task<bool> Writer { get; set; } = Task.FromResult(false);
         public long? ActiveAt;
         public long DeadlineAt;

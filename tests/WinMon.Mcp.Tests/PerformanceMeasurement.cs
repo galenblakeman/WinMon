@@ -5,19 +5,28 @@ using NUnit.Framework;
 
 namespace WinMon.Mcp.Tests;
 
-[TestFixture, Category("Performance")]
+[TestFixture]
+[Category("Performance")]
 public sealed class PerformanceMeasurement
 {
-    [Test, Explicit("Measures a published server for about four minutes; requires dotnet-counters, dotnet-gcdump and WINMON_MCP_TEST_EXE.")]
+    [Test]
+    [Explicit(
+        "Measures a published server for about four minutes; requires dotnet-counters, dotnet-gcdump and WINMON_MCP_TEST_EXE.")]
     public async Task MeasurePublishedServer()
     {
         var executable = Environment.GetEnvironmentVariable("WINMON_MCP_TEST_EXE")
-            ?? throw new InvalidOperationException("Set WINMON_MCP_TEST_EXE to the published server.");
+                         ?? throw new InvalidOperationException("Set WINMON_MCP_TEST_EXE to the published server.");
         var directory = Environment.GetEnvironmentVariable("WINMON_MCP_PERF_OUTPUT")
-            ?? Path.Combine(TestContext.CurrentContext.WorkDirectory, "mcp-performance");
+                        ?? Path.Combine(TestContext.CurrentContext.WorkDirectory, "mcp-performance");
         Directory.CreateDirectory(directory);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(6));
-        var before = Process.GetProcessesByName("WinMon.Mcp").Select(p => { using (p) return p.Id; }).ToHashSet();
+        var before = Process.GetProcessesByName("WinMon.Mcp").Select(p =>
+        {
+            using (p)
+            {
+                return p.Id;
+            }
+        }).ToHashSet();
         await using var client = await McpClient.CreateAsync(new StdioClientTransport(new StdioClientTransportOptions
         {
             Command = executable, WorkingDirectory = Path.GetTempPath(),
@@ -29,8 +38,11 @@ public sealed class PerformanceMeasurement
             UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true
         };
-        foreach (var argument in new[] { "collect", "-p", server.Id.ToString(), "--counters", "EventCounters\\System.Runtime",
-                     "--format", "csv", "--duration", "00:00:05:30", "-o", Path.Combine(directory, "counters.csv") })
+        foreach (var argument in new[]
+                 {
+                     "collect", "-p", server.Id.ToString(), "--counters", "EventCounters\\System.Runtime",
+                     "--format", "csv", "--duration", "00:00:05:30", "-o", Path.Combine(directory, "counters.csv")
+                 })
             counterStart.ArgumentList.Add(argument);
         using var counters = Process.Start(counterStart)!;
         var counterOut = counters.StandardOutput.ReadToEndAsync(timeout.Token);
@@ -38,15 +50,18 @@ public sealed class PerformanceMeasurement
         var measurements = new List<object>();
         var timeline = new List<object>();
         var watch = Stopwatch.StartNew();
-        string phase = "warmup";
+        var phase = "warmup";
         using var sampling = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
         var memoryTask = Task.Run(async () =>
         {
             while (!sampling.IsCancellationRequested)
             {
                 server.Refresh();
-                timeline.Add(new { Seconds = watch.Elapsed.TotalSeconds, Phase = phase,
-                    server.PrivateMemorySize64, server.WorkingSet64, CpuSeconds = server.TotalProcessorTime.TotalSeconds });
+                timeline.Add(new
+                {
+                    Seconds = watch.Elapsed.TotalSeconds, Phase = phase,
+                    server.PrivateMemorySize64, server.WorkingSet64, CpuSeconds = server.TotalProcessorTime.TotalSeconds
+                });
                 await Task.Delay(1000, sampling.Token);
             }
         }, sampling.Token);
@@ -61,22 +76,27 @@ public sealed class PerformanceMeasurement
                     var elapsed = Stopwatch.StartNew();
                     var result = await client.CallToolAsync("get_system_snapshot", cancellationToken: timeout.Token);
                     Assert.That(result.IsError, Is.Not.True);
-                    measurements.Add(new { Name = "snapshotLatency", Milliseconds = elapsed.Elapsed.TotalMilliseconds });
+                    measurements.Add(new
+                        { Name = "snapshotLatency", Milliseconds = elapsed.Elapsed.TotalMilliseconds });
                     await Task.Delay(500, timeout.Token);
                 }
             });
             await Measure("fourConcurrentSamples", async () =>
             {
                 var calls = Enumerable.Range(0, 4).Select(_ => client.CallToolAsync("sample_performance",
-                    new Dictionary<string, object?> { ["durationSeconds"] = 60 }, cancellationToken: timeout.Token).AsTask()).ToArray();
+                        new Dictionary<string, object?> { ["durationSeconds"] = 60 }, cancellationToken: timeout.Token)
+                    .AsTask()).ToArray();
                 var results = await Task.WhenAll(calls);
                 foreach (var result in results)
                 {
                     Assert.That(result.IsError, Is.Not.True);
                     var json = result.StructuredContent!.Value;
                     Assert.That(json.GetProperty("status").GetString(), Is.EqualTo("ok"));
-                    measurements.Add(new { Name = "sampleResult", Bytes = JsonSerializer.SerializeToUtf8Bytes(result).Length,
-                        Data = json });
+                    measurements.Add(new
+                    {
+                        Name = "sampleResult", Bytes = JsonSerializer.SerializeToUtf8Bytes(result).Length,
+                        Data = json
+                    });
                 }
             });
             await Measure("steadyRetention", async () => await Task.Delay(60000, timeout.Token));
@@ -87,11 +107,25 @@ public sealed class PerformanceMeasurement
         finally
         {
             sampling.Cancel();
-            try { await memoryTask; } catch (OperationCanceledException) { }
+            try
+            {
+                await memoryTask;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+
             // Counter collection ends on process exit; dispose the MCP client before awaiting it.
             await client.DisposeAsync();
-            try { await counters.WaitForExitAsync(timeout.Token); }
-            catch (OperationCanceledException) { if (!counters.HasExited) counters.Kill(true); }
+            try
+            {
+                await counters.WaitForExitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                if (!counters.HasExited) counters.Kill(true);
+            }
+
             var diagnostics = await counterError;
             await counterOut;
             File.WriteAllText(Path.Combine(directory, "measurements.json"), JsonSerializer.Serialize(new
@@ -100,6 +134,7 @@ public sealed class PerformanceMeasurement
                 Timeline = timeline, CountersExitCode = counters.ExitCode, CounterDiagnostics = diagnostics
             }, new JsonSerializerOptions { WriteIndented = true }));
         }
+
         Assert.That(counters.ExitCode, Is.Zero);
 
         async Task CollectHeap(string name)
@@ -124,8 +159,16 @@ public sealed class PerformanceMeasurement
             using var diagnostic = Process.Start(start)!;
             var stdout = diagnostic.StandardOutput.ReadToEndAsync(timeout.Token);
             var stderr = diagnostic.StandardError.ReadToEndAsync(timeout.Token);
-            try { await diagnostic.WaitForExitAsync(timeout.Token); }
-            catch { if (!diagnostic.HasExited) diagnostic.Kill(true); throw; }
+            try
+            {
+                await diagnostic.WaitForExitAsync(timeout.Token);
+            }
+            catch
+            {
+                if (!diagnostic.HasExited) diagnostic.Kill(true);
+                throw;
+            }
+
             var output = await stdout;
             Assert.That(diagnostic.ExitCode, Is.Zero, await stderr);
             return output;
@@ -139,9 +182,12 @@ public sealed class PerformanceMeasurement
             var elapsed = Stopwatch.StartNew();
             await action();
             server.Refresh();
-            measurements.Add(new { Name = name, DurationSeconds = elapsed.Elapsed.TotalSeconds,
+            measurements.Add(new
+            {
+                Name = name, DurationSeconds = elapsed.Elapsed.TotalSeconds,
                 CpuMilliseconds = (server.TotalProcessorTime - cpu).TotalMilliseconds,
-                server.PrivateMemorySize64, server.WorkingSet64 });
+                server.PrivateMemorySize64, server.WorkingSet64
+            });
         }
     }
 }

@@ -3,16 +3,23 @@ using System.Windows;
 using System.Windows.Controls;
 using MonCore.Monitoring;
 using NUnit.Framework;
+using WinMon.Controls;
 using WinMon.Monitoring;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ProcessNavigationCharacterizationTests
 {
     private static readonly DateTimeOffset Start = DateTimeOffset.UnixEpoch.AddDays(1);
+
     private static readonly ProcessUsage Process = new(8123, 100, "example.exe", 10)
         { ImagePath = @"C:\Apps\example.exe" };
+
     private const string SharedConnectionQuery = "example";
     private readonly List<object> _addedResources = [];
     private MainWindow? _window;
@@ -21,18 +28,23 @@ public sealed class ProcessNavigationCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
             if (!app.Resources.Contains(key))
             {
                 app.Resources[key] = new Style();
                 _addedResources.Add(key);
             }
+
         if (!app.Resources.Contains("TitleBarButtonText"))
         {
             app.Resources["TitleBarButtonText"] = new DataTemplate();
             _addedResources.Add("TitleBarButtonText");
         }
+
         if (!app.Resources.Contains(typeof(Button)))
         {
             app.Resources[typeof(Button)] = new Style(typeof(Button));
@@ -56,21 +68,34 @@ public sealed class ProcessNavigationCharacterizationTests
         return _window;
     }
 
-    private static MonitorSample Sample(int second = 0, params ProcessUsage[] processes) =>
-        new(Start.AddSeconds(second), 20, processes, 0) { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
+    private static MonitorSample Sample(int second = 0, params ProcessUsage[] processes)
+    {
+        return new MonitorSample(Start.AddSeconds(second), 20, processes, 0)
+            { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
+    }
 
     private static ProcessDetailsSnapshot Snapshot(bool historical = false, MonitorSample? sample = null,
-        bool grouped = false, ProcessUsage? process = null) =>
-        new(process ?? Process, grouped, sample?.Timestamp, historical, true, "", sample is null ? null : SampleKey.Of(sample));
+        bool grouped = false, ProcessUsage? process = null)
+    {
+        return new ProcessDetailsSnapshot(process ?? Process, grouped, sample?.Timestamp, historical, true, "",
+            sample is null ? null : SampleKey.Of(sample));
+    }
 
-    private static NetworkConnection Connection(int pid = 8123, long? ticks = 100) =>
-        new(pid, ticks, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, 1234));
+    private static NetworkConnection Connection(int pid = 8123, long? ticks = 100)
+    {
+        return new NetworkConnection(pid, ticks, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, 1234));
+    }
 
-    private static NetworkConnectionsFrame Frame(params NetworkConnection[] connections) =>
-        new(connections, NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+    private static NetworkConnectionsFrame Frame(params NetworkConnection[] connections)
+    {
+        return new NetworkConnectionsFrame(connections, NetworkAddressFamilyStatus.Success,
+            NetworkAddressFamilyStatus.Success);
+    }
 
-    private static bool Can(MainWindow window, string target, ProcessDetailsSnapshot snapshot) =>
-        window.Processes.CanNavigate!(target, snapshot);
+    private static bool Can(MainWindow window, string target, ProcessDetailsSnapshot snapshot)
+    {
+        return window.Processes.CanNavigate!(target, snapshot);
+    }
 
     [TestCase(false, true)]
     [TestCase(true, false)]
@@ -97,7 +122,10 @@ public sealed class ProcessNavigationCharacterizationTests
         snapshot = mismatch switch
         {
             "missing" => snapshot with { Sample = null },
-            "timestamp" => snapshot with { Sample = SampleKey.Of(sample with { Timestamp = sample.Timestamp.AddTicks(1) }) },
+            "timestamp" => snapshot with
+            {
+                Sample = SampleKey.Of(sample with { Timestamp = sample.Timestamp.AddTicks(1) })
+            },
             "monotonic" => snapshot with { Sample = SampleKey.Of(sample with { MonotonicTimestamp = 1 }) },
             _ => snapshot
         };
@@ -153,6 +181,7 @@ public sealed class ProcessNavigationCharacterizationTests
             var frame = kind == "empty" ? Frame() : new NetworkConnectionsFrame([Connection()], new(false), new(false));
             window.Session.Record(Sample(), connections: frame);
         }
+
         Assert.That(Can(window, "connections", Snapshot()), Is.False);
     }
 
@@ -174,10 +203,13 @@ public sealed class ProcessNavigationCharacterizationTests
     public void ExecutableGroupsIncludeOnlyOwnersWithMatchingNonemptyPaths(string kind, bool expected)
     {
         var window = Window();
-        var owner = Process with { ProcessId = 9000, ImagePath = kind switch
+        var owner = Process with
         {
-            "different" => @"C:\Other\example.exe", "missing" => "", _ => @"c:\APPS\EXAMPLE.EXE"
-        } };
+            ProcessId = 9000, ImagePath = kind switch
+            {
+                "different" => @"C:\Other\example.exe", "missing" => "", _ => @"c:\APPS\EXAMPLE.EXE"
+            }
+        };
         var sample = Sample(0, owner);
         window.Session.Record(sample, sample, connections: Frame(Connection(9000)));
         var process = kind == "empty-snapshot" ? Process with { ImagePath = "" } : Process;
@@ -222,14 +254,16 @@ public sealed class ProcessNavigationCharacterizationTests
         window.SetConnectionsForFixture(Frame(Connection(9000)));
         Assert.That(Can(window, "connections", Snapshot(grouped: true)), Is.EqualTo(ownersPresent));
         window.SetConnectionsForFixture(Frame(Connection()));
-        Assert.That(Can(window, "connections", Snapshot()), Is.True, "The selected process identity is always included.");
+        Assert.That(Can(window, "connections", Snapshot()), Is.True,
+            "The selected process identity is always included.");
     }
 
     [Test]
     public void PartialAddressFamilyAvailabilityStillAllowsAnExactLifetime()
     {
         var window = Window();
-        window.Session.Record(Sample(), connections: new([Connection()], new(false), NetworkAddressFamilyStatus.Success));
+        window.Session.Record(Sample(),
+            connections: new([Connection()], new(false), NetworkAddressFamilyStatus.Success));
         Assert.That(Can(window, "connections", Snapshot()), Is.True);
     }
 
@@ -274,16 +308,19 @@ public sealed class ProcessNavigationCharacterizationTests
     private static void PrepareConnectionOwnerButton(MainWindow window, params ProcessUsage[] members)
     {
         window.ConnectionsTab.IsChecked = true;
-        window.Processes.Load(new Controls.ProcessListSettings(5, ProcessSort.Cpu, false, true, true), []);
+        window.Processes.Load(new ProcessListSettings(5, ProcessSort.Cpu, false, true, true), []);
         window.ActivitySearchBox.Text = SharedConnectionQuery;
-        window.ConnectionView.Update(Frame(members.Select(member => Connection(member.ProcessId, member.CreationTicks)).ToArray()),
+        window.ConnectionView.Update(
+            Frame(members.Select(member => Connection(member.ProcessId, member.CreationTicks)).ToArray()),
             members, window.SelectedSample is not null);
         window.ConnectionView.Rows.SelectedItem = window.ConnectionView.DisplayedRows.Single();
         Assert.That(window.ConnectionView.ShowProcess.IsEnabled, Is.True);
     }
 
-    private static void ClickConnectionOwner(MainWindow window) =>
+    private static void ClickConnectionOwner(MainWindow window)
+    {
         window.ConnectionView.ShowProcess.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
 
     [TestCase(false, false)]
     [TestCase(false, true)]
@@ -325,7 +362,8 @@ public sealed class ProcessNavigationCharacterizationTests
         var second = Process with { ProcessId = 8124, CreationTicks = 200, ImagePath = @"C:\Current\second.exe" };
         var sample = Sample(0, first, second);
         window.Session.Record(sample, sample);
-        var members = new[] { second with { ImagePath = Process.ImagePath }, first with { ImagePath = Process.ImagePath } };
+        var members = new[]
+            { second with { ImagePath = Process.ImagePath }, first with { ImagePath = Process.ImagePath } };
         PrepareConnectionOwnerButton(window, members);
 
         ClickConnectionOwner(window);
@@ -378,7 +416,10 @@ public sealed class ProcessNavigationCharacterizationTests
         window.Session.Record(original, original);
         PrepareConnectionOwnerButton(window, Process);
         window.Processes.Selection.Select(Process, false);
-        if (replacement == "selected-empty") window.SelectedSample = Sample(1);
+        if (replacement == "selected-empty")
+        {
+            window.SelectedSample = Sample(1);
+        }
         else
         {
             var changed = replacement switch
@@ -391,7 +432,9 @@ public sealed class ProcessNavigationCharacterizationTests
             var next = changed is null ? Sample(1) : Sample(1, changed);
             window.Session.Record(next, replacement == "no-full" ? null : next);
         }
-        Assert.That(window.ConnectionView.ShowProcess.IsEnabled, Is.True, "No row refresh has occurred since eligibility was observed.");
+
+        Assert.That(window.ConnectionView.ShowProcess.IsEnabled, Is.True,
+            "No row refresh has occurred since eligibility was observed.");
 
         ClickConnectionOwner(window);
 

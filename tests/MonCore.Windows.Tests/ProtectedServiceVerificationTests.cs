@@ -19,7 +19,8 @@ public sealed class ProtectedServiceVerificationTests
     {
         using var process = Process.GetCurrentProcess();
         using var identity = WindowsIdentity.GetCurrent();
-        var method = typeof(ProtectedServiceIdentity).GetMethod("IsLocalSystem", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var method =
+            typeof(ProtectedServiceIdentity).GetMethod("IsLocalSystem", BindingFlags.Static | BindingFlags.NonPublic)!;
         Assert.That(method.Invoke(null, [process.SafeHandle, Endpoint, null]), Is.EqualTo(identity.IsSystem));
         Assert.That(process.SafeHandle.IsClosed, Is.False);
     }
@@ -28,25 +29,38 @@ public sealed class ProtectedServiceVerificationTests
     public void LocalSystemCheck_RejectsInvalidProcessHandle()
     {
         using var process = new SafeProcessHandle(IntPtr.Zero, false);
-        var method = typeof(ProtectedServiceIdentity).GetMethod("IsLocalSystem", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var method =
+            typeof(ProtectedServiceIdentity).GetMethod("IsLocalSystem", BindingFlags.Static | BindingFlags.NonPublic)!;
         Assert.That(method.Invoke(null, [process, Endpoint, null]), Is.EqualTo(false));
         Assert.That(process.IsClosed, Is.False);
     }
 
-    [Test, NUnit.Framework.Category("Integration")]
+    [Test]
+    [NUnit.Framework.Category("Integration")]
     public async Task Verify_DefaultBoundaryRejectsUnrelatedLocalPipe()
     {
         var name = "WinMon-identity-test-" + Guid.NewGuid().ToString("N");
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous);
         using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
         var accepted = server.WaitForConnectionAsync(timeout.Token);
         await client.ConnectAsync(timeout.Token);
         await accepted;
         Exception? failure = null;
-        try { ProtectedServiceIdentity.Verify(Endpoint, client.SafePipeHandle); }
-        catch (UnauthorizedAccessException exception) { failure = exception; }
-        catch (InvalidOperationException exception) { failure = exception; }
+        try
+        {
+            ProtectedServiceIdentity.Verify(Endpoint, client.SafePipeHandle);
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            failure = exception;
+        }
+        catch (InvalidOperationException exception)
+        {
+            failure = exception;
+        }
+
         Assert.That(failure, Is.Not.Null);
         Assert.That(client.IsConnected, Is.True);
         Assert.That(client.SafePipeHandle.IsClosed, Is.False);
@@ -58,7 +72,8 @@ public sealed class ProtectedServiceVerificationTests
         using var pipe = new SafePipeHandle(IntPtr.Zero, false);
         Assert.That(Assert.Throws<ArgumentNullException>(() => ProtectedServiceIdentity.Verify(null!, pipe))!.ParamName,
             Is.EqualTo("endpoint"));
-        Assert.That(Assert.Throws<UnauthorizedAccessException>(() => ProtectedServiceIdentity.Verify(Endpoint, pipe))!.Message,
+        Assert.That(
+            Assert.Throws<UnauthorizedAccessException>(() => ProtectedServiceIdentity.Verify(Endpoint, pipe))!.Message,
             Is.EqualTo("Cannot identify privileged service pipe server."));
         Assert.That(pipe.IsClosed, Is.False);
     }
@@ -71,7 +86,12 @@ public sealed class ProtectedServiceVerificationTests
         ProtectedServiceIdentity.Verify(Endpoint, pipe, operations);
         Assert.Multiple(() =>
         {
-            Assert.That(operations.Calls, Is.EqualTo(new[] { "pipe", "service", "trust", "status", "process", "times", "system", "status", "times", "dispose process", "dispose service" }));
+            Assert.That(operations.Calls,
+                Is.EqualTo(new[]
+                {
+                    "pipe", "service", "trust", "status", "process", "times", "system", "status", "times",
+                    "dispose process", "dispose service"
+                }));
             Assert.That(pipe.IsClosed, Is.False);
         });
     }
@@ -93,10 +113,13 @@ public sealed class ProtectedServiceVerificationTests
     {
         using var pipe = new SafePipeHandle(IntPtr.Zero, false);
         var operations = new Operations { Failure = failure };
-        Assert.That(Assert.Throws<UnauthorizedAccessException>(() => ProtectedServiceIdentity.Verify(Endpoint, pipe, operations))!.Message,
+        Assert.That(
+            Assert.Throws<UnauthorizedAccessException>(() =>
+                ProtectedServiceIdentity.Verify(Endpoint, pipe, operations))!.Message,
             Is.EqualTo(message));
         Assert.That(operations.Calls.Contains("dispose service"), Is.EqualTo(failure is not ("pipe" or "zero")));
-        Assert.That(operations.Calls.Contains("dispose process"), Is.EqualTo(failure is not ("pipe" or "zero" or "trust" or "state" or "pid")));
+        Assert.That(operations.Calls.Contains("dispose process"),
+            Is.EqualTo(failure is not ("pipe" or "zero" or "trust" or "state" or "pid")));
         Assert.That(pipe.IsClosed, Is.False);
     }
 
@@ -118,18 +141,26 @@ public sealed class ProtectedServiceVerificationTests
         private int _statuses;
         private int _times;
         private bool _processOpened;
+
         public bool GetPipeProcessId(SafePipeHandle pipe, out uint processId)
         {
             Calls.Add("pipe");
             processId = Failure == "zero" ? 0u : 42u;
             return Failure != "pipe";
         }
+
         public ProtectedServiceIdentity.IVerificationService OpenService(ProtectedServiceEndpoint endpoint)
         {
             Calls.Add("service");
             return this;
         }
-        public bool IsTrusted(ProtectedServiceEndpoint endpoint) { Calls.Add("trust"); return Failure != "trust"; }
+
+        public bool IsTrusted(ProtectedServiceEndpoint endpoint)
+        {
+            Calls.Add("trust");
+            return Failure != "trust";
+        }
+
         public (uint State, uint ProcessId) Status()
         {
             Calls.Add("status");
@@ -137,6 +168,7 @@ public sealed class ProtectedServiceVerificationTests
             return ((Failure == "state" && _statuses == 1) || (Failure == "recheck state" && _statuses == 2) ? 1u : 4u,
                 (Failure == "pid" && _statuses == 1) || (Failure == "recheck pid" && _statuses == 2) ? 43u : 42u);
         }
+
         public ProtectedServiceIdentity.IVerificationProcess OpenProcess(uint processId)
         {
             Calls.Add("process");
@@ -145,6 +177,7 @@ public sealed class ProtectedServiceVerificationTests
             _processOpened = true;
             return this;
         }
+
         public bool Times(out long creation, out long exit)
         {
             Calls.Add("times");
@@ -153,11 +186,14 @@ public sealed class ProtectedServiceVerificationTests
             exit = (Failure == "initial exit" && _times == 1) || (Failure == "recheck exit" && _times == 2) ? 1 : 0;
             return !((Failure == "initial times" && _times == 1) || (Failure == "recheck times" && _times == 2));
         }
-        public bool IsLocalSystem(ProtectedServiceEndpoint endpoint, ProtectedServiceIdentity.IVerificationService service)
+
+        public bool IsLocalSystem(ProtectedServiceEndpoint endpoint,
+            ProtectedServiceIdentity.IVerificationService service)
         {
             Calls.Add("system");
             return Failure != "system";
         }
+
         void IDisposable.Dispose()
         {
             Calls.Add(_processOpened ? "dispose process" : "dispose service");

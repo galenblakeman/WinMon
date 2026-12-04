@@ -25,7 +25,10 @@ public static class WindowsConnections
     private const int Udp6RowSize = 28;
 
     /// <summary>Reads the tables once with a fresh reader; the sampler keeps a <see cref="Reader"/> instead.</summary>
-    public static NetworkConnectionsFrame Capture() => new Reader().Capture();
+    public static NetworkConnectionsFrame Capture()
+    {
+        return new Reader().Capture();
+    }
 
     /// <summary>Reads endpoint ownership every tick, reusing table buffers and the previous tick's process start times.</summary>
     /// <remarks>
@@ -71,7 +74,9 @@ public static class WindowsConnections
     internal sealed class RowReuse
     {
         private List<NetworkConnection> _list = [];
+
         private Dictionary<NetworkConnection, NetworkConnection> _rows = [];
+
         // Swapped with _rows each tick, so a large table does not allocate a new dictionary every second.
         private Dictionary<NetworkConnection, NetworkConnection> _spare = [];
 
@@ -151,7 +156,8 @@ public static class WindowsConnections
         var table = ReadTable(read);
         // Leave room to grow so the next tick reads straight into this buffer.
         if (table.Buffer is { } bytes)
-            buffer = GC.AllocateUninitializedArray<byte>(Math.Min(MaxTableBytes, bytes.Length + bytes.Length / 4 + 4096));
+            buffer = GC.AllocateUninitializedArray<byte>(
+                Math.Min(MaxTableBytes, bytes.Length + bytes.Length / 4 + 4096));
         return table;
     }
 

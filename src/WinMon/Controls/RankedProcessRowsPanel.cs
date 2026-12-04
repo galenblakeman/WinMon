@@ -17,6 +17,7 @@ public sealed class RankedProcessRowsPanel : StackPanel
             child.Arrange(new Rect(0, top, Math.Max(arrangeSize.Width, desired.Width), desired.Height));
             top += desired.Height;
         }
+
         return arrangeSize;
     }
 }

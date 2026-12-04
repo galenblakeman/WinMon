@@ -8,7 +8,8 @@ namespace WinMon.NetworkSetup.Tests;
 [TestFixture]
 public sealed class InstallationRecoveryTests
 {
-    [TestCase(0), TestCase(65_537)]
+    [TestCase(0)]
+    [TestCase(65_537)]
     public void InventoryReaderRejectsOutOfRangeSize(int length)
     {
         using var stream = new MemoryStream(new byte[length]);
@@ -30,7 +31,9 @@ public sealed class InstallationRecoveryTests
         Assert.That(actual.Files, Is.EqualTo(Manifest.Files));
     }
 
-    [Test, Category("Integration"), Category("Elevated")]
+    [Test]
+    [Category("Integration")]
+    [Category("Elevated")]
     [Explicit("Requires elevation to assign protected owners and permissions.")]
     public void ProtectedInventory_RoundTripsNestedFilesAndRejectsMissingPayload()
     {
@@ -42,7 +45,10 @@ public sealed class InstallationRecoveryTests
             foreach (var file in Manifest.Files)
                 using (var stream = ProtectedInstallation.CreateFile(Path.Combine(root, file), FileMode.CreateNew,
                            FileAccess.Write, FileShare.None))
+                {
                     stream.Write([1, 2, 3]);
+                }
+
             SetupService.ProtectTree(root);
             InstalledFiles.Write(root);
             var tree = InstalledFiles.Validate(root);
@@ -62,7 +68,10 @@ public sealed class InstallationRecoveryTests
     }
 
     private static InstalledFileList Manifest => new(SetupPaths.ServiceName + ".v1",
-        [SetupPaths.ServiceExecutableName, SetupPaths.SetupExecutableName, SetupPaths.PolicyFileName, @"runtime\native.dll"]);
+    [
+        SetupPaths.ServiceExecutableName, SetupPaths.SetupExecutableName, SetupPaths.PolicyFileName,
+        @"runtime\native.dll"
+    ]);
 
     [Test]
     public void RecoveryAcceptsOnlyMissingExpectedFilesAndReportsIncomplete()
@@ -87,7 +96,8 @@ public sealed class InstallationRecoveryTests
             Throws.TypeOf<InvalidDataException>());
         Assert.That(() => InstalledFiles.ValidateContents(Manifest with { Owner = "other" }, remaining, ["."], true),
             Throws.TypeOf<InvalidDataException>());
-        Assert.That(() => InstalledFiles.ValidateContents(Manifest with { Files = ["../outside"] }, remaining, ["."], true),
+        Assert.That(
+            () => InstalledFiles.ValidateContents(Manifest with { Files = ["../outside"] }, remaining, ["."], true),
             Throws.TypeOf<InvalidDataException>());
     }
 
@@ -144,7 +154,9 @@ public sealed class InstallationRecoveryTests
         }
     }
 
-    [Test, Category("Integration"), Category("Elevated")]
+    [Test]
+    [Category("Integration")]
+    [Category("Elevated")]
     [Explicit("Requires elevation to assign protected owners and permissions.")]
     public void RecoveryValidatesProtectedTreeBeforeAcceptingMissingFiles()
     {
@@ -154,18 +166,27 @@ public sealed class InstallationRecoveryTests
             ProtectedInstallation.CreateDirectory(root);
             using (var stream = ProtectedInstallation.CreateFile(Path.Combine(root, InstalledFiles.FileName),
                        FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
                 JsonSerializer.Serialize(stream, Manifest, InstallationJsonContext.Default.InstalledFileList);
+            }
+
             InstalledFiles.Validate(root, true, out var complete);
             Assert.That(complete, Is.False);
             Assert.That(() => InstalledFiles.Validate(root), Throws.TypeOf<InvalidDataException>());
 
             var extra = Path.Combine(root, "unrelated.txt");
-            using (ProtectedInstallation.CreateFile(extra, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
+            using (ProtectedInstallation.CreateFile(extra, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+            }
+
             Assert.That(() => InstalledFiles.Validate(root, true, out _), Throws.TypeOf<InvalidDataException>());
             File.Delete(extra);
 
             var policy = Path.Combine(root, SetupPaths.PolicyFileName);
-            using (ProtectedInstallation.CreateFile(policy, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
+            using (ProtectedInstallation.CreateFile(policy, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+            }
+
             var fileSecurity = ProtectedInstallation.FileSecurity();
             fileSecurity.AddAccessRule(new FileSystemAccessRule(
                 new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null),

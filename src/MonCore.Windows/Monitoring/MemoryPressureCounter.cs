@@ -4,17 +4,29 @@ using Microsoft.Win32.SafeHandles;
 
 namespace MonCore.Windows.Monitoring;
 
-internal readonly record struct MemoryPressureRaw(double? PagingReadsPerSecond, ulong? StandbyCoreBytes,
-    ulong? StandbyNormalBytes, ulong? StandbyReserveBytes, ulong? ModifiedBytes, ulong? FreeBytes,
-    double? ProcessorPerformancePercent = null, double? ProcessorPerformanceLimitPercent = null,
-    double? ProcessorPerformanceLimitFlags = null, bool Collected = true)
+internal readonly record struct MemoryPressureRaw(
+    double? PagingReadsPerSecond,
+    ulong? StandbyCoreBytes,
+    ulong? StandbyNormalBytes,
+    ulong? StandbyReserveBytes,
+    ulong? ModifiedBytes,
+    ulong? FreeBytes,
+    double? ProcessorPerformancePercent = null,
+    double? ProcessorPerformanceLimitPercent = null,
+    double? ProcessorPerformanceLimitFlags = null,
+    bool Collected = true)
 {
     public IReadOnlyList<ThermalZoneRaw> ThermalZones { get; init; } = [];
 }
 
-internal readonly record struct MemoryPressureReading(double? PagingReadsPerSecond, ulong? StandbyBytes,
-    ulong? ModifiedBytes, ulong? FreeBytes, double? ProcessorPerformancePercent = null,
-    double? ProcessorPerformanceLimitPercent = null, uint? ProcessorPerformanceLimitFlags = null)
+internal readonly record struct MemoryPressureReading(
+    double? PagingReadsPerSecond,
+    ulong? StandbyBytes,
+    ulong? ModifiedBytes,
+    ulong? FreeBytes,
+    double? ProcessorPerformancePercent = null,
+    double? ProcessorPerformanceLimitPercent = null,
+    uint? ProcessorPerformanceLimitFlags = null)
 {
     public IReadOnlyList<ThermalZoneRaw> ThermalZones { get; init; } = [];
 }
@@ -38,7 +50,10 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
     private bool _hasBaseline;
     private long _previousTimestamp;
 
-    internal static void WarmUpNativeCounters() => NativeMemoryPressurePdh.WarmUp();
+    internal static void WarmUpNativeCounters()
+    {
+        NativeMemoryPressurePdh.WarmUp();
+    }
 
     public MemoryPressureReading Read()
     {
@@ -50,17 +65,19 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
             // default bypasses struct property initializers, including the empty zone list.
             return new MemoryPressureReading(null, null, null, null);
         }
+
         var current = _timestamp();
         var validRate = _hasBaseline && (current - _previousTimestamp) / (double)Stopwatch.Frequency is > 0 and <= 5;
         _previousTimestamp = current;
         _hasBaseline = true;
         return new MemoryPressureReading(
-            validRate ? ValidRate(raw.PagingReadsPerSecond) : null,
-            Sum(raw.StandbyCoreBytes, raw.StandbyNormalBytes, raw.StandbyReserveBytes), raw.ModifiedBytes, raw.FreeBytes,
-            validRate ? ValidRate(raw.ProcessorPerformancePercent) : null,
-            validRate ? ValidPercent(raw.ProcessorPerformanceLimitPercent) : null,
-            validRate ? ValidFlags(raw.ProcessorPerformanceLimitFlags) : null)
-        { ThermalZones = raw.ThermalZones };
+                validRate ? ValidRate(raw.PagingReadsPerSecond) : null,
+                Sum(raw.StandbyCoreBytes, raw.StandbyNormalBytes, raw.StandbyReserveBytes), raw.ModifiedBytes,
+                raw.FreeBytes,
+                validRate ? ValidRate(raw.ProcessorPerformancePercent) : null,
+                validRate ? ValidPercent(raw.ProcessorPerformanceLimitPercent) : null,
+                validRate ? ValidFlags(raw.ProcessorPerformanceLimitFlags) : null)
+            { ThermalZones = raw.ThermalZones };
     }
 
     public void Reset()
@@ -70,23 +87,46 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         _pdh.Reset();
     }
 
-    public void Dispose() => _pdh.Dispose();
+    public void Dispose()
+    {
+        _pdh.Dispose();
+    }
 
     private static ulong? Sum(ulong? first, ulong? second, ulong? third)
     {
         if (first is not { } a || second is not { } b || third is not { } c) return null;
-        try { return checked(a + b + c); }
-        catch (OverflowException) { return null; }
+        try
+        {
+            return checked(a + b + c);
+        }
+        catch (OverflowException)
+        {
+            return null;
+        }
     }
 
-    private static double? ValidRate(double? value) => value is { } rate && double.IsFinite(rate) && rate >= 0
-        ? rate : null;
+    private static double? ValidRate(double? value)
+    {
+        return value is { } rate && double.IsFinite(rate) && rate >= 0
+            ? rate
+            : null;
+    }
 
-    private static double? ValidPercent(double? value) => value is { } percent && double.IsFinite(percent) &&
-        percent is >= 0 and <= 100 ? percent : null;
+    private static double? ValidPercent(double? value)
+    {
+        return value is { } percent && double.IsFinite(percent) &&
+               percent is >= 0 and <= 100
+            ? percent
+            : null;
+    }
 
-    private static uint? ValidFlags(double? value) => value is { } flags && double.IsFinite(flags) &&
-        flags is >= 0 and <= uint.MaxValue && Math.Truncate(flags) == flags ? (uint)flags : null;
+    private static uint? ValidFlags(double? value)
+    {
+        return value is { } flags && double.IsFinite(flags) &&
+               flags is >= 0 and <= uint.MaxValue && Math.Truncate(flags) == flags
+            ? (uint)flags
+            : null;
+    }
 
     internal static IReadOnlyList<ThermalZoneRaw> SelectThermalZones(IReadOnlyList<ThermalZoneRaw> high,
         IReadOnlyList<ThermalZoneRaw> coarse)
@@ -95,10 +135,12 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         var result = new List<ThermalZoneRaw>(high.Count + coarse.Count);
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var zone in high)
-            if (!string.IsNullOrWhiteSpace(zone.Name) && WindowsThermalZones.ToCelsius(zone.Kelvin, zone.HighPrecision) is not null && names.Add(zone.Name))
+            if (!string.IsNullOrWhiteSpace(zone.Name) &&
+                WindowsThermalZones.ToCelsius(zone.Kelvin, zone.HighPrecision) is not null && names.Add(zone.Name))
                 result.Add(zone);
         foreach (var zone in coarse)
-            if (!string.IsNullOrWhiteSpace(zone.Name) && WindowsThermalZones.ToCelsius(zone.Kelvin, zone.HighPrecision) is not null && names.Add(zone.Name))
+            if (!string.IsNullOrWhiteSpace(zone.Name) &&
+                WindowsThermalZones.ToCelsius(zone.Kelvin, zone.HighPrecision) is not null && names.Add(zone.Name))
                 result.Add(zone);
         return result;
     }
@@ -108,8 +150,19 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         private const string PagingReadsPath = @"\Memory\Page Reads/sec";
         private static readonly long RetryDelay = 30 * Stopwatch.Frequency;
         private SafeMemoryPdhQuery? _query;
-        private IntPtr _pagingReads, _standbyCore, _standbyNormal, _standbyReserve, _modified, _free, _performance,
-            _performanceLimit, _performanceLimitFlags, _thermalHigh, _thermalCoarse;
+
+        private IntPtr _pagingReads,
+            _standbyCore,
+            _standbyNormal,
+            _standbyReserve,
+            _modified,
+            _free,
+            _performance,
+            _performanceLimit,
+            _performanceLimitFlags,
+            _thermalHigh,
+            _thermalCoarse;
+
         private long _retryAfter;
 
         internal static void WarmUp()
@@ -123,7 +176,8 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
                         _ = Native.PdhAddEnglishCounterW(query, PagingReadsPath, UIntPtr.Zero, out _);
                 }
             }
-            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException
+                                           or BadImageFormatException)
             {
                 Trace.TraceWarning("PDH warm-up unavailable: {0}", ex.Message);
             }
@@ -155,7 +209,10 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
             _retryAfter = 0;
         }
 
-        public void Dispose() => Reset();
+        public void Dispose()
+        {
+            Reset();
+        }
 
         private bool EnsureQuery()
         {
@@ -204,9 +261,11 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         private static double? Read(IntPtr counter)
         {
             if (counter == IntPtr.Zero) return null;
-            var status = Native.PdhGetFormattedCounterValue(counter, PdhFmtDouble | PdhFmtNoScale | PdhFmtNoCap100, out _, out var value);
+            var status = Native.PdhGetFormattedCounterValue(counter, PdhFmtDouble | PdhFmtNoScale | PdhFmtNoCap100,
+                out _, out var value);
             return status == 0 && value.Status is 0 or 1 && double.IsFinite(value.Value) && value.Value >= 0
-                ? value.Value : null;
+                ? value.Value
+                : null;
         }
 
         private static ulong? Bytes(IntPtr counter)
@@ -215,12 +274,16 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
             return value is >= 0 and <= ulong.MaxValue ? (ulong)value.Value : null;
         }
 
-        internal delegate uint ReadCounterArray(IntPtr counter, uint format, ref uint bytes, out uint count, IntPtr buffer);
+        internal delegate uint ReadCounterArray(IntPtr counter, uint format, ref uint bytes, out uint count,
+            IntPtr buffer);
 
-        internal static IReadOnlyList<ThermalZoneRaw> ReadZones(IntPtr counter, bool highPrecision) =>
-            counter == IntPtr.Zero ? [] : ReadZones(counter, highPrecision, Native.PdhGetFormattedCounterArrayW);
+        internal static IReadOnlyList<ThermalZoneRaw> ReadZones(IntPtr counter, bool highPrecision)
+        {
+            return counter == IntPtr.Zero ? [] : ReadZones(counter, highPrecision, Native.PdhGetFormattedCounterArrayW);
+        }
 
-        internal static IReadOnlyList<ThermalZoneRaw> ReadZones(IntPtr counter, bool highPrecision, ReadCounterArray read)
+        internal static IReadOnlyList<ThermalZoneRaw> ReadZones(IntPtr counter, bool highPrecision,
+            ReadCounterArray read)
         {
             if (counter == IntPtr.Zero) return [];
             uint bytes = 0;
@@ -231,10 +294,14 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
             try
             {
                 status = read(counter, PdhFmtDouble, ref bytes, out var count, buffer);
-                if (status != 0 || count > 4096 || (ulong)count * (uint)Marshal.SizeOf<CounterItem>() > bytes) return [];
+                if (status != 0 || count > 4096 || (ulong)count * (uint)Marshal.SizeOf<CounterItem>() > bytes)
+                    return [];
                 return DecodeZones(buffer, count, highPrecision);
             }
-            finally { Marshal.FreeHGlobal(buffer); }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
         }
 
         private static IReadOnlyList<ThermalZoneRaw> DecodeZones(IntPtr buffer, uint count, bool highPrecision)
@@ -246,19 +313,25 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
                 var item = IntPtr.Add(buffer, checked((int)i * stride));
                 var value = Marshal.PtrToStructure<CounterItem>(item);
                 if (value.Value.Status is 0 or 1 && double.IsFinite(value.Value.Value))
-                    result.Add(new ThermalZoneRaw(Marshal.PtrToStringUni(value.Name) ?? "", value.Value.Value, highPrecision));
+                    result.Add(new ThermalZoneRaw(Marshal.PtrToStringUni(value.Name) ?? "", value.Value.Value,
+                        highPrecision));
             }
+
             return result;
         }
 
         private const uint PdhFmtDouble = 0x00000200;
+
         // Preserve unscaled byte/rate values and avoid clipping processor boost at 100.
         private const uint PdhFmtNoScale = 0x00001000;
         private const uint PdhFmtNoCap100 = 0x00008000;
 
         private sealed class SafeMemoryPdhQuery() : SafeHandleZeroOrMinusOneIsInvalid(true)
         {
-            protected override bool ReleaseHandle() => Native.PdhCloseQuery(handle) == 0;
+            protected override bool ReleaseHandle()
+            {
+                return Native.PdhCloseQuery(handle) == 0;
+            }
         }
 
         [StructLayout(LayoutKind.Explicit, Size = 16)]
@@ -269,7 +342,11 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         }
 
         [StructLayout(LayoutKind.Sequential)]
-        private struct CounterItem { public IntPtr Name; public CounterValue Value; }
+        private struct CounterItem
+        {
+            public IntPtr Name;
+            public CounterValue Value;
+        }
 
         private static class Native
         {

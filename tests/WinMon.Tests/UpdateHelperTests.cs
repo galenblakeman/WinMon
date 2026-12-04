@@ -62,7 +62,8 @@ public sealed class UpdateHelperTests
             case "directory": fixture.Host.Root = fixture.Application; break;
             case "token": fixture.Job = fixture.Job with { Token = Guid.NewGuid().ToString("N") }; break;
             case "helper": fixture.Host.HelperPath = Path.Combine(fixture.Application, "WinMon.Update.exe"); break;
-            case "target": fixture.Job = fixture.Job with { Target = Path.Combine(fixture.Application, "foreign.exe") }; break;
+            case "target":
+                fixture.Job = fixture.Job with { Target = Path.Combine(fixture.Application, "foreign.exe") }; break;
             case "signature":
                 var manifestPath = Path.Combine(fixture.Directory, "update-manifest.json");
                 File.AppendAllText(manifestPath, " ");
@@ -77,6 +78,7 @@ public sealed class UpdateHelperTests
             case "parent-time": fixture.Host.Parent.StartTicks++; break;
             case "parent-path": fixture.Host.Parent.FileName = Path.Combine(fixture.Application, "other.exe"); break;
         }
+
         fixture.SaveJob();
 
         Assert.That(fixture.Run(), Is.EqualTo(1));
@@ -154,7 +156,8 @@ public sealed class UpdateHelperTests
             Assert.That(reads, Is.EqualTo(2));
             Assert.That(fixture.Host.Parent.Waits, Is.EqualTo(cancel ? Array.Empty<int>() : new[] { 60000 }));
             Assert.That(fixture.Host.Parent.Disposed, Is.True);
-            Assert.That(fixture.Host.States, Is.EqualTo(cancel ? Array.Empty<string>() : new[] { "replacing", "awaiting-ready", "succeeded" }));
+            Assert.That(fixture.Host.States,
+                Is.EqualTo(cancel ? Array.Empty<string>() : new[] { "replacing", "awaiting-ready", "succeeded" }));
             Assert.That(fixture.Host.Starts, Has.Count.EqualTo(cancel ? 0 : 1));
             if (cancel) Assert.That(File.ReadAllText(fixture.Target), Is.EqualTo("old executable"));
             else Assert.That(File.ReadAllBytes(fixture.Target), Is.EqualTo(fixture.Executable));
@@ -191,7 +194,8 @@ public sealed class UpdateHelperTests
         Assert.That(UpdateRuntime.RunHelper(fixture.Directory, "invalid", fixture.Host), Is.EqualTo(1));
         Assert.Multiple(() =>
         {
-            Assert.That(File.ReadAllText(Path.Combine(fixture.Directory, "helper-error.log")), Does.Contain("Invalid update job."));
+            Assert.That(File.ReadAllText(Path.Combine(fixture.Directory, "helper-error.log")),
+                Does.Contain("Invalid update job."));
             Assert.That(File.ReadAllText(fixture.Target), Is.EqualTo("old executable"));
             Assert.That(fixture.Host.Starts, Is.Empty);
             Assert.That(fixture.Host.States, Is.Empty);
@@ -281,7 +285,8 @@ public sealed class UpdateHelperTests
             guard.WaitOne();
             try
             {
-                Assert.That(Task.Run(fixture.Run).WaitAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult(), Is.EqualTo(1));
+                Assert.That(Task.Run(fixture.Run).WaitAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult(),
+                    Is.EqualTo(1));
                 Assert.That(File.ReadAllText(fixture.Target), Is.EqualTo("old executable"));
                 Assert.That(fixture.Host.Starts, Is.Empty);
                 Assert.That(fixture.State.Status, Is.EqualTo("failed"));
@@ -340,7 +345,8 @@ public sealed class UpdateHelperTests
                 Assert.That(File.ReadAllBytes(fixture.Target), Is.EqualTo(fixture.Executable));
                 Assert.That(fixture.State.Status, Is.EqualTo("awaiting-ready"));
                 Assert.That(fixture.Host.States, Does.Not.Contain("rolled-back").And.Not.Contain("succeeded"));
-                Assert.That(fixture.Host.Starts, Has.Count.EqualTo(1), "Failed recovery must not restart the replacement.");
+                Assert.That(fixture.Host.Starts, Has.Count.EqualTo(1),
+                    "Failed recovery must not restart the replacement.");
                 Assert.That(File.ReadAllText(Path.Combine(fixture.Directory, "helper-error.log")),
                     Does.Contain("The updated app did not become ready."));
                 Assert.That(fixture.Host.Child.Disposed, Is.True);
@@ -441,7 +447,7 @@ public sealed class UpdateHelperTests
     [Category("Integration")]
     public void InstalledLifecycleRetainsItsDistinctFailureAndReadinessBehavior(string outcome)
     {
-        using var fixture = new Fixture(installed: true);
+        using var fixture = new Fixture(true);
         fixture.Host.Setup.ExitsWithinTimeout = outcome != "slow-installer";
         fixture.Host.Setup.ExitCode = outcome == "installer-exit" ? 5 : 0;
         fixture.Host.FailInstallerStart = outcome == "installer-start";
@@ -473,7 +479,9 @@ public sealed class UpdateHelperTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly string _root = Path.Combine(Path.GetTempPath(), "WinMon.HelperTests", Guid.NewGuid().ToString("N"));
+        private readonly string _root =
+            Path.Combine(Path.GetTempPath(), "WinMon.HelperTests", Guid.NewGuid().ToString("N"));
+
         internal Fixture(bool installed = false, bool existingCli = false, bool existingMcp = false,
             byte[]? executable = null)
         {
@@ -491,14 +499,19 @@ public sealed class UpdateHelperTests
             byte[] portable;
             using (var memory = new MemoryStream())
             {
-                using (var archive = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))
+                using (var archive = new ZipArchive(memory, ZipArchiveMode.Create, true))
                 {
                     var zipEntry = archive.CreateEntry("WinMon.exe");
                     zipEntry.LastWriteTime = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
-                    using (var entry = zipEntry.Open()) entry.Write(Executable);
+                    using (var entry = zipEntry.Open())
+                    {
+                        entry.Write(Executable);
+                    }
                 }
+
                 portable = memory.ToArray();
             }
+
             var manifest = new UpdateManifest(1, Job.Version, "win-x64",
                 Asset($"WinMon-{Job.Version}-win-x64.zip", portable),
                 Asset($"WinMon-{Job.Version}-Setup-x64.exe", Executable));
@@ -512,7 +525,8 @@ public sealed class UpdateHelperTests
             Host = new FakeHost
             {
                 Root = Path.GetDirectoryName(Directory)!, HelperPath = Path.Combine(Directory, "WinMon.Update.exe"),
-                Key = key.ExportSubjectPublicKeyInfoPem(), Installed = installed, Target = Target, Executable = Executable
+                Key = key.ExportSubjectPublicKeyInfoPem(), Installed = installed, Target = Target,
+                Executable = Executable
             };
             Host.Parent.FileName = Target;
             SaveJob();
@@ -527,8 +541,16 @@ public sealed class UpdateHelperTests
         internal string Token { get; }
         internal FakeHost Host { get; }
         internal UpdateState State => UpdateFiles.ReadJson<UpdateState>(Path.Combine(Directory, "state.json"));
-        internal void SaveJob() => UpdateFiles.WriteJson(Path.Combine(Directory, "job.json"), Job);
-        internal int Run() => UpdateRuntime.RunHelper(Directory, Token, Host);
+
+        internal void SaveJob()
+        {
+            UpdateFiles.WriteJson(Path.Combine(Directory, "job.json"), Job);
+        }
+
+        internal int Run()
+        {
+            return UpdateRuntime.RunHelper(Directory, Token, Host);
+        }
 
         public void Dispose()
         {
@@ -536,8 +558,10 @@ public sealed class UpdateHelperTests
             System.IO.Directory.Delete(_root, true);
         }
 
-        private static UpdateAsset Asset(string name, byte[] bytes) =>
-            new(name, Convert.ToHexString(SHA256.HashData(bytes)), bytes.Length);
+        private static UpdateAsset Asset(string name, byte[] bytes)
+        {
+            return new UpdateAsset(name, Convert.ToHexString(SHA256.HashData(bytes)), bytes.Length);
+        }
     }
 
     private sealed class FakeHost : UpdateHelperHost, IDisposable
@@ -573,43 +597,60 @@ public sealed class UpdateHelperTests
         internal override string PublicKey => Key;
         internal override string CurrentVersion => Version;
         internal override DateTime UtcNow => DateTime.UnixEpoch.AddSeconds(AdvanceClock ? 70 * _clockReads++ : 0);
-        internal override bool IsInstalled(string target) => Installed;
-        internal override bool IsProcessRunning(int id, long ticks) => ParentStillRunning;
+
+        internal override bool IsInstalled(string target)
+        {
+            return Installed;
+        }
+
+        internal override bool IsProcessRunning(int id, long ticks)
+        {
+            return ParentStillRunning;
+        }
+
         internal override IUpdateHelperProcess OpenProcess(int id)
         {
             Assert.That(id, Is.EqualTo(42));
             return Parent;
         }
+
         internal string GuardName => _events + "Guard";
-        internal override Mutex CreateMutex() => new(false, GuardName);
+
+        internal override Mutex CreateMutex()
+        {
+            return new Mutex(false, GuardName);
+        }
+
         internal EventWaitHandle Event(string name)
         {
             if (!_signals.TryGetValue(name, out var signal))
-                _signals[name] = signal = new EventWaitHandle(name == "Commit", EventResetMode.ManualReset, _events + name);
+                _signals[name] =
+                    signal = new EventWaitHandle(name == "Commit", EventResetMode.ManualReset, _events + name);
             return signal;
         }
+
         internal override EventWaitHandle Signal(string token, string name, bool create = false)
         {
             Event(name);
             return EventWaitHandle.OpenExisting(_events + name);
         }
+
         internal override IUpdateHelperProcess? Start(ProcessStartInfo start)
         {
             Starts.Add(start);
             if (Path.GetFileName(start.FileName).EndsWith("-Setup-x64.exe", StringComparison.Ordinal))
             {
                 if (FailInstallerStart) return null;
-                if (Setup.ExitCode == 0)
-                {
-                    File.WriteAllBytes(Target, Executable);
-                }
+                if (Setup.ExitCode == 0) File.WriteAllBytes(Target, Executable);
                 return Setup;
             }
+
             if (FailFirstLaunch && Starts.Count == 1) return null;
             OnLaunch?.Invoke();
             if (Healthy) Event("Healthy").Set();
             return Child;
         }
+
         internal override void WriteState(string directory, UpdateState state)
         {
             if (state.Status == "replacing") FailReplacing?.Invoke();
@@ -622,14 +663,17 @@ public sealed class UpdateHelperTests
                     throw new IOException("state locked");
                 }
             }
+
             States.Add(state.Status);
             base.WriteState(directory, state);
         }
+
         internal override void Sleep(int milliseconds)
         {
             Assert.That(milliseconds, Is.EqualTo(100));
             Sleeps++;
         }
+
         public void Dispose()
         {
             foreach (var signal in _signals.Values) signal.Dispose();
@@ -659,16 +703,33 @@ public sealed class UpdateHelperTests
         internal Action? OnWait;
         internal Action? OnHasExitedRead;
         internal List<int> Waits { get; } = [];
+
         public bool WaitForExit(int milliseconds)
         {
             Waits.Add(milliseconds);
             OnWait?.Invoke();
             return ExitsWithinTimeout;
         }
-        public void WaitForExit() => UnboundedWaits++;
-        public void CloseMainWindow() => Closed = true;
-        public void Kill() => Killed = true;
-        public void Dispose() => Disposed = true;
+
+        public void WaitForExit()
+        {
+            UnboundedWaits++;
+        }
+
+        public void CloseMainWindow()
+        {
+            Closed = true;
+        }
+
+        public void Kill()
+        {
+            Killed = true;
+        }
+
+        public void Dispose()
+        {
+            Disposed = true;
+        }
     }
 #endif
 }

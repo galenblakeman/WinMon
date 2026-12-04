@@ -50,8 +50,10 @@ internal sealed record ProcessListFrame(
     ProcessUsage? Trigger = null);
 
 /// <summary>Optional instance-scoped control adapters; omitted dependencies retain the native defaults.</summary>
-internal sealed class ProcessActionDependencies(Func<int, IProcessControlTarget> openTarget,
-    Func<NetworkServiceProcessStatus> readService, Func<ProcessUsage, bool?> observeSuspension)
+internal sealed class ProcessActionDependencies(
+    Func<int, IProcessControlTarget> openTarget,
+    Func<NetworkServiceProcessStatus> readService,
+    Func<ProcessUsage, bool?> observeSuspension)
 {
     internal Func<int, IProcessControlTarget> OpenTarget { get; } = openTarget;
     internal Func<NetworkServiceProcessStatus> ReadService { get; } = readService;
@@ -91,7 +93,9 @@ public partial class ProcessesView
     private readonly ProcessActionDependencies? _actionDependencies;
     internal bool IsHistorical => _frame?.Selected is not null;
 
-    public ProcessesView() : this(null) { }
+    public ProcessesView() : this(null)
+    {
+    }
 
     internal ProcessesView(ProcessActionDependencies? actionDependencies)
     {
@@ -101,7 +105,8 @@ public partial class ProcessesView
         ProcessActionDrawer.CollapsedChanged += hidden => ActionsHiddenChanged?.Invoke(hidden);
         ProcessActions.EnablePriorityActions(CanSetProcessPriority, process => ProcessPriorityChanger.Read(process),
             SetProcessPriority);
-        ProcessActions.EnableControlActions(CanControlProcess, process => ProcessController.CanSuspend(process), _suspended.Contains, IsSuspended,
+        ProcessActions.EnableControlActions(CanControlProcess, process => ProcessController.CanSuspend(process),
+            _suspended.Contains, IsSuspended,
             process => ProcessController.ReadEfficiency(process));
         // Item order matches ProcessSort so the selected index is the sort column.
         ProcessSortSelector.ItemsSource = SortNames();
@@ -176,10 +181,7 @@ public partial class ProcessesView
     /// <summary>Block count and sort changes while Settings saves the preferences file.</summary>
     internal bool RankingEnabled
     {
-        set
-        {
-            ProcessSortSelector.IsEnabled = value;
-        }
+        set => ProcessSortSelector.IsEnabled = value;
     }
 
     /// <summary>Whether a toolbar dropdown is open, so Escape belongs to it.</summary>
@@ -200,7 +202,10 @@ public partial class ProcessesView
             IndividualChip.IsChecked = !settings.Grouped;
             AppsOnlyCheckBox.IsChecked = settings.AppsOnly;
         }
-        finally { _loadingSettings = false; }
+        finally
+        {
+            _loadingSettings = false;
+        }
     }
 
     /// <summary>Ignore control changes while the window shuts down.</summary>
@@ -232,12 +237,19 @@ public partial class ProcessesView
         if (selected is not null && frame.Trigger is { } trigger)
         {
             var key = ProcessRanking.GroupKey(trigger);
-            var row = top.FirstOrDefault(p => ProcessIdentityPolicy.Windows.Comparer.Equals(ProcessRanking.GroupKey(p), key));
+            var row = top.FirstOrDefault(p =>
+                ProcessIdentityPolicy.Windows.Comparer.Equals(ProcessRanking.GroupKey(p), key));
             extraTrigger = row is null;
-            row ??= Inclusive().Processes.FirstOrDefault(p => ProcessIdentityPolicy.Windows.Comparer.Equals(ProcessRanking.GroupKey(p), key)) ?? trigger;
-            top = [row, .. top.Where(p => !ProcessIdentityPolicy.Windows.Comparer.Equals(ProcessRanking.GroupKey(p), key))];
+            row ??= Inclusive().Processes.FirstOrDefault(p =>
+                ProcessIdentityPolicy.Windows.Comparer.Equals(ProcessRanking.GroupKey(p), key)) ?? trigger;
+            top =
+            [
+                row, .. top.Where(p => !ProcessIdentityPolicy.Windows.Comparer.Equals(ProcessRanking.GroupKey(p), key))
+            ];
         }
-        var rest = pinnedOnly ? [] : extraTrigger ? unpinned.Where(p => !top.Contains(p)).ToArray() : unpinned.Skip(top.Length).ToArray();
+
+        var rest = pinnedOnly ? [] :
+            extraTrigger ? unpinned.Where(p => !top.Contains(p)).ToArray() : unpinned.Skip(top.Length).ToArray();
         var displayed = pinned.Select(p => p.Usage).Concat(top).ToArray();
         var processData = ProcessGraphData.Build(rowSamples, MonitorPreferences.ShortRangeSeconds, displayed, grouped,
             processSort, _graphReuse);
@@ -246,7 +258,8 @@ public partial class ProcessesView
 
         RefreshProcessActions(rowSamples, grouped, Inclusive);
         UpdateRemainderRow(rest, query, appsOnly, processSort, grouped, visible);
-        UpdateViewStatus(displayed, visible, selected, latest, appsOnly, query, processSort, pinnedOnly, frame, ranking);
+        UpdateViewStatus(displayed, visible, selected, latest, appsOnly, query, processSort, pinnedOnly, frame,
+            ranking);
         if (selected is null || visible is null) return null;
         return CreateSnapshotReport(visible, displayed, grouped, SortHeaders.First(h => h.Sort == processSort).Text,
             processSort, query, appsOnly, rest, pinned, top, topCount, extraTrigger);
@@ -271,8 +284,15 @@ public partial class ProcessesView
             _liveSelection = null;
             UpdateRetention();
         }
+
         if (frame.Selected is not null)
-            frame = frame with { Settings = frame.Settings with { TopCount = CaptureReportText.AppLimit, Grouped = true, PinnedOnly = false } };
+            frame = frame with
+            {
+                Settings = frame.Settings with
+                {
+                    TopCount = CaptureReportText.AppLimit, Grouped = true, PinnedOnly = false
+                }
+            };
         if (_settings != frame.Settings) Load(frame.Settings, Pins.Snapshot());
         GroupedChip.IsEnabled = IndividualChip.IsEnabled = PinnedOnlyCheckBox.IsEnabled = frame.Selected is null;
         _frame = frame;
@@ -300,7 +320,8 @@ public partial class ProcessesView
         return rowSamples;
     }
 
-    private void UpdateRowHistoryLabels(MonitorSample? visible, MonitorSample? selected, ProcessSort processSort, bool grouped)
+    private void UpdateRowHistoryLabels(MonitorSample? visible, MonitorSample? selected, ProcessSort processSort,
+        bool grouped)
     {
         var historyMetric = processSort switch
         {
@@ -359,38 +380,42 @@ public partial class ProcessesView
         CoverageLabel.ToolTip = CoverageLabel.Text + Strings.UnattributedCPUIsTotalCPUMinusAllMeasuredProcessesKernel;
     }
 
-    private static string EmptySortMessage(ProcessSort sort) => sort switch
+    private static string EmptySortMessage(ProcessSort sort)
     {
-        ProcessSort.Gpu => Strings.NoMeasurableGPUActivityAmongAccessibleProcessesInThisWindow,
-        ProcessSort.Memory => Strings.NoMemoryReadingsAmongAccessibleProcesses,
-        ProcessSort.Io => Strings.NoMeasurableIOAmongAccessibleProcessesInThisWindow,
-        ProcessSort.Threads or ProcessSort.Handles => Strings.NoProcessCountReadings,
-        _ => Strings.NoMeasurableActiveProcessesInThisWindow
-    };
+        return sort switch
+        {
+            ProcessSort.Gpu => Strings.NoMeasurableGPUActivityAmongAccessibleProcessesInThisWindow,
+            ProcessSort.Memory => Strings.NoMemoryReadingsAmongAccessibleProcesses,
+            ProcessSort.Io => Strings.NoMeasurableIOAmongAccessibleProcessesInThisWindow,
+            ProcessSort.Threads or ProcessSort.Handles => Strings.NoProcessCountReadings,
+            _ => Strings.NoMeasurableActiveProcessesInThisWindow
+        };
+    }
 
     private SnapshotReport CreateSnapshotReport(MonitorSample visible, ProcessUsage[] displayed, bool grouped,
-        string sortText, ProcessSort processSort, string query, bool appsOnly, ProcessUsage[] rest, PinnedProcess[] pinned,
+        string sortText, ProcessSort processSort, string query, bool appsOnly, ProcessUsage[] rest,
+        PinnedProcess[] pinned,
         ProcessUsage[] top, int topCount, bool extraTrigger)
     {
         return new SnapshotReport(visible, displayed, grouped,
-                sortText, query, appsOnly,
-                CoverageLabel.Text,
-                rest.Length == 0
-                    ? null
-                    : new SnapshotRemainder(
-                        rest.Length +
-                        (query.Length == 0 && !appsOnly && processSort == ProcessSort.Memory &&
-                         !grouped
-                            ? visible.CompactedProcesses
-                            : 0),
-                        rest.Sum(p => p.CpuPercent),
-                        rest.Any(p => p.IoBytesPerSecond is not null)
-                            ? rest.Sum(p => p.IoBytesPerSecond ?? 0)
-                            : null))
-            {
-                ProcessStates = [.. pinned.Select(p => ProcessRow.StateText(p.State)), .. top.Select(_ => "")],
-                TopCount = topCount, TriggerIncludedOutsideTop = extraTrigger
-            };
+            sortText, query, appsOnly,
+            CoverageLabel.Text,
+            rest.Length == 0
+                ? null
+                : new SnapshotRemainder(
+                    rest.Length +
+                    (query.Length == 0 && !appsOnly && processSort == ProcessSort.Memory &&
+                     !grouped
+                        ? visible.CompactedProcesses
+                        : 0),
+                    rest.Sum(p => p.CpuPercent),
+                    rest.Any(p => p.IoBytesPerSecond is not null)
+                        ? rest.Sum(p => p.IoBytesPerSecond ?? 0)
+                        : null))
+        {
+            ProcessStates = [.. pinned.Select(p => ProcessRow.StateText(p.State)), .. top.Select(_ => "")],
+            TopCount = topCount, TriggerIncludedOutsideTop = extraTrigger
+        };
     }
 
     internal event Action<string>? SearchRequested;
@@ -459,7 +484,8 @@ public partial class ProcessesView
         var liveSelected = _liveSelection?.RetentionSnapshot();
         Retention = pins is null && selected is null && liveSelected is null
             ? null
-            : process => pins?.Invoke(process) == true || selected?.Invoke(process) == true || liveSelected?.Invoke(process) == true;
+            : process => pins?.Invoke(process) == true || selected?.Invoke(process) == true ||
+                         liveSelected?.Invoke(process) == true;
         RetentionChanged?.Invoke();
     }
 
@@ -471,10 +497,11 @@ public partial class ProcessesView
     /// <summary>Summarize CPU that the measured processes do not cover, without inventing a process for it.</summary>
     private static string Coverage(int unavailableProcesses, double? totalCpu, double measuredCpu)
     {
-        var unread = unavailableProcesses == 1 ? Strings.ProcessNeedsAdministratorAccess
+        var unread = unavailableProcesses == 1
+            ? Strings.ProcessNeedsAdministratorAccess
             : unavailableProcesses > 0
-            ? Strings.Format(Strings.ProcessesNeedAdministratorAccess, unavailableProcesses)
-            : "";
+                ? Strings.Format(Strings.ProcessesNeedAdministratorAccess, unavailableProcesses)
+                : "";
         if (totalCpu is not { } total) return unread;
         var unattributed = Strings.Format(Strings.Unattributed, Math.Max(0, total - measuredCpu));
         return unread.Length > 0 ? $"{unattributed} · {unread}" : unattributed;
@@ -603,7 +630,8 @@ public partial class ProcessesView
         row.EnableProcessActions(CanEndProcess, EndProcess);
         row.EnablePriorityActions(CanSetProcessPriority, process => ProcessPriorityChanger.Read(process),
             SetProcessPriority);
-        row.EnableControlActions(CanControlProcess, process => ProcessController.CanSuspend(process), _suspended.Contains, IsSuspended, process => ProcessController.ReadEfficiency(process),
+        row.EnableControlActions(CanControlProcess, process => ProcessController.CanSuspend(process),
+            _suspended.Contains, IsSuspended, process => ProcessController.ReadEfficiency(process),
             OnProcessAction, ShowSuspendedStatus);
         row.ProcessSelected += SelectProcess;
         row.EnableInspectionActions(
@@ -646,7 +674,8 @@ public partial class ProcessesView
         {
             _rows[i].Visibility = i < top.Length ? Visibility.Visible : Visibility.Collapsed;
             if (i < top.Length)
-                _rows[i].Update(top[i], samples, MonitorPreferences.ShortRangeSeconds, wide, data[pinnedCount + i], grouped);
+                _rows[i].Update(top[i], samples, MonitorPreferences.ShortRangeSeconds, wide, data[pinnedCount + i],
+                    grouped);
         }
     }
 
@@ -763,7 +792,8 @@ public partial class ProcessesView
 
     private void OnProcessControlAction(string action, ProcessDetailsSnapshot snapshot)
     {
-        if (snapshot is not { Available: true, Historical: false, Grouped: false } || !CanControlProcess(snapshot.Process)) return;
+        if (snapshot is not { Available: true, Historical: false, Grouped: false } ||
+            !CanControlProcess(snapshot.Process)) return;
         var process = snapshot.Process;
         switch (action)
         {
@@ -777,7 +807,7 @@ public partial class ProcessesView
     private void SuspendProcess(ProcessUsage process)
     {
         if (new ProcessActionDialog(Strings.Format(Strings.SuspendProcessConfirmation, process.Name), true)
-            { Owner = Window.GetWindow(this) }.ShowDialog() != true || !CanControlProcess(process)) return;
+                { Owner = Window.GetWindow(this) }.ShowDialog() != true || !CanControlProcess(process)) return;
         if (_suspended.Suspend(process, _actionDependencies?.OpenTarget, _actionDependencies?.ReadService) is { } error)
             MessageDialog.ShowNotice(Window.GetWindow(this), error, Strings.SuspendProcess);
         else RefreshSuspensionStatus(process);
@@ -798,6 +828,7 @@ public partial class ProcessesView
             MessageDialog.ShowNotice(Window.GetWindow(this), Strings.CpuAffinityUnavailable, Strings.SetAffinity);
             return;
         }
+
         var dialog = new ProcessAffinityDialog(affinity.Process, affinity.System, affinity.Groups != 1)
             { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true && CanControlProcess(process) &&
@@ -810,7 +841,8 @@ public partial class ProcessesView
         var state = ProcessController.ReadEfficiency(process, _actionDependencies?.OpenTarget);
         if (state == EfficiencyModeState.Unavailable)
             MessageDialog.ShowNotice(Window.GetWindow(this), Strings.EfficiencyModeUnavailable, Strings.EfficiencyMode);
-        else if (ProcessController.SetEfficiency(process, state != EfficiencyModeState.On, _actionDependencies?.OpenTarget) is { } error)
+        else if (ProcessController.SetEfficiency(process, state != EfficiencyModeState.On,
+                     _actionDependencies?.OpenTarget) is { } error)
             MessageDialog.ShowNotice(Window.GetWindow(this), error, Strings.EfficiencyMode);
     }
 
@@ -838,6 +870,7 @@ public partial class ProcessesView
         {
             Trace.TraceWarning("Process.CopyInspectionFailed: {0}", error);
         }
+
         if (!_closing) Copy(snapshot.Format());
     }
 
@@ -891,9 +924,11 @@ public partial class ProcessesView
         return observed;
     }
 
-    private bool ShowSuspendedStatus(ProcessUsage process) =>
-        _observedSuspensions.TryGetValue((process.ProcessId, process.CreationTicks), out var observed) &&
-        observed == true && _suspended.Contains(process);
+    private bool ShowSuspendedStatus(ProcessUsage process)
+    {
+        return _observedSuspensions.TryGetValue((process.ProcessId, process.CreationTicks), out var observed) &&
+               observed == true && _suspended.Contains(process);
+    }
 
     private bool? RefreshSuspensionStatus(ProcessUsage process)
     {

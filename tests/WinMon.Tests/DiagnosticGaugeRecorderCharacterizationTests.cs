@@ -11,21 +11,30 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [TestCase(GaugeStyle.None), TestCase(GaugeStyle.LeftBar), TestCase(GaugeStyle.BottomBar)]
-    [TestCase(GaugeStyle.SegmentedBar), TestCase(GaugeStyle.Bowl), TestCase(GaugeStyle.Needle)]
+    [TestCase(GaugeStyle.None)]
+    [TestCase(GaugeStyle.LeftBar)]
+    [TestCase(GaugeStyle.BottomBar)]
+    [TestCase(GaugeStyle.SegmentedBar)]
+    [TestCase(GaugeStyle.Bowl)]
+    [TestCase(GaugeStyle.Needle)]
     [TestCase(GaugeStyle.SegmentedArc)]
     public void GaugeCornerDiagnosticAcceptsEachOriginalStyleWithoutChangingReadout(GaugeStyle style)
     {
         CheckGaugeCorner(style, "valid", false);
     }
 
-    [TestCase(GaugeStyle.Bowl, "text", true), TestCase(GaugeStyle.Bowl, "tooltip", true)]
-    [TestCase(GaugeStyle.Bowl, "hidden", true), TestCase(GaugeStyle.Bowl, "collapsed", true)]
+    [TestCase(GaugeStyle.Bowl, "text", true)]
+    [TestCase(GaugeStyle.Bowl, "tooltip", true)]
+    [TestCase(GaugeStyle.Bowl, "hidden", true)]
+    [TestCase(GaugeStyle.Bowl, "collapsed", true)]
     [TestCase(GaugeStyle.Bowl, "icon", true)]
-    [TestCase(GaugeStyle.None, "text", true), TestCase(GaugeStyle.None, "visible", true)]
-    [TestCase(GaugeStyle.None, "icon", true), TestCase(GaugeStyle.None, "tooltip", false)]
+    [TestCase(GaugeStyle.None, "text", true)]
+    [TestCase(GaugeStyle.None, "visible", true)]
+    [TestCase(GaugeStyle.None, "icon", true)]
+    [TestCase(GaugeStyle.None, "tooltip", false)]
     [TestCase(GaugeStyle.None, "hidden", false)]
-    public void GaugeCornerDiagnosticPreservesTextTooltipVisibilityAndIconRules(GaugeStyle style, string partition, bool rejected)
+    public void GaugeCornerDiagnosticPreservesTextTooltipVisibilityAndIconRules(GaugeStyle style, string partition,
+        bool rejected)
     {
         CheckGaugeCorner(style, partition, rejected);
     }
@@ -33,7 +42,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void GaugeCornerDiagnosticPreservesTheOriginalNullReadoutFailure()
     {
-        Func<(MetricReadout, string), bool> check = corner => WindowDiagnostics.InvalidGaugeCorner(GaugeStyle.Bowl, corner);
+        Func<(MetricReadout, string), bool> check = corner =>
+            WindowDiagnostics.InvalidGaugeCorner(GaugeStyle.Bowl, corner);
         Assert.Throws<NullReferenceException>(() => check((null!, "80%")));
     }
 
@@ -55,6 +65,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             readout.ScaleLabel.ToolTip = readout.ToolTip;
             Assert.That(readout.PeakIconVisible, Is.EqualTo(!arc));
         }
+
         if (partition == "text") readout.ScaleLabel.Text = "wrong";
         if (partition == "tooltip") readout.ScaleLabel.ToolTip = new object();
         if (partition == "visible") readout.ScaleLabel.Visibility = Visibility.Visible;
@@ -84,8 +95,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var originalProcess = new ProcessUsage(-1, 100, "original", 3);
         var resources = new ResourceSample { DiskName = "fixture", TotalMemoryBytes = 1234, GpuPercent = 17 };
         var incoming = new MonitorSample(DateTimeOffset.UnixEpoch.AddDays(2), 7, [originalProcess], 2,
-            IsGap: true, MonotonicTimestamp: Stopwatch.Frequency * 100L)
-        { Resources = resources, IndependentProcessReadings = true, CompactedProcesses = 4, IntervalSeconds = 2 };
+                true, Stopwatch.Frequency * 100L)
+            { Resources = resources, IndependentProcessReadings = true, CompactedProcesses = 4, IntervalSeconds = 2 };
         var makeSample = typeof(WindowDiagnostics).GetMethod("CreateFlightRecorderComparisonSample",
             BindingFlags.NonPublic | BindingFlags.Static)!.CreateDelegate<Func<MonitorSample, int, MonitorSample>>();
         Func<int, MonitorSample> make = second => makeSample(incoming, second);
@@ -93,14 +104,18 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(result.Timestamp, Is.EqualTo(incoming.Timestamp.AddSeconds(second)));
-            Assert.That(result.MonotonicTimestamp, Is.EqualTo(incoming.MonotonicTimestamp + second * Stopwatch.Frequency));
+            Assert.That(result.MonotonicTimestamp,
+                Is.EqualTo(incoming.MonotonicTimestamp + second * Stopwatch.Frequency));
             Assert.That(result.TotalCpuPercent, Is.EqualTo(cpu));
             Assert.That(result.Resources.DiskActivePercent, Is.EqualTo(disk));
             Assert.That(result.Resources.ReceiveBytesPerSecond, Is.EqualTo(receive));
             Assert.That(result.Resources.SendBytesPerSecond, Is.EqualTo(20_000));
             Assert.That(result.Resources.LinkBitsPerSecond, Is.EqualTo(100_000_000));
-            Assert.That(result.Resources, Is.EqualTo(resources with { DiskActivePercent = disk,
-                ReceiveBytesPerSecond = receive, SendBytesPerSecond = 20_000, LinkBitsPerSecond = 100_000_000 }));
+            Assert.That(result.Resources, Is.EqualTo(resources with
+            {
+                DiskActivePercent = disk,
+                ReceiveBytesPerSecond = receive, SendBytesPerSecond = 20_000, LinkBitsPerSecond = 100_000_000
+            }));
             Assert.That(result.Processes, Has.Count.EqualTo(1));
             Assert.That(result.Processes[0], Is.EqualTo(new ProcessUsage(9000, 9000, "comparison-worker", processCpu,
                 100_000_000, processIo)));
@@ -122,13 +137,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         // Retained for unrelated example diagnostics; gauge-corner checks use the named seam above.
         var method = typeof(WindowDiagnostics).GetNestedTypes(BindingFlags.NonPublic)
-            .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic |
+                                                BindingFlags.DeclaredOnly))
             .Single(value => value.Name == name);
         return (T)method.CreateDelegate(typeof(T), Closure(method.DeclaringType!));
 
         object Closure(Type type)
         {
-            var value = Activator.CreateInstance(type, nonPublic: true)!;
+            var value = Activator.CreateInstance(type, true)!;
             foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
             {
                 var capture = captures.SingleOrDefault(field.FieldType.IsInstanceOfType);
@@ -137,6 +153,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                          field.FieldType.Name.StartsWith("<>c__DisplayClass", StringComparison.Ordinal))
                     field.SetValue(value, Closure(field.FieldType));
             }
+
             return value;
         }
     }

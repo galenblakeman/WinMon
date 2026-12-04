@@ -14,9 +14,11 @@ public sealed class ConnectionQueryTests
         [new NetworkConnection(42, 100, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, 5000))],
         NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
 
-    private static ConnectionQueryRow Row(ProcessNetworkFrame network, params ProcessUsage[] owners) =>
-        ConnectionQuery.Build(Endpoints, owners.Length == 0 ? [Owner] : owners, network, [], null,
+    private static ConnectionQueryRow Row(ProcessNetworkFrame network, params ProcessUsage[] owners)
+    {
+        return ConnectionQuery.Build(Endpoints, owners.Length == 0 ? [Owner] : owners, network, [], null,
             new ConnectionQueryOptions(NetworkEnabled: true)).Single();
+    }
 
     [TestCase(-1d, 20d)]
     [TestCase(10d, -1d)]
@@ -92,7 +94,7 @@ public sealed class ConnectionQueryTests
         var capture = new ConnectionCapture(sample, endpoints, owners, network);
 
         var rows = ConnectionQuery.Build(endpoints, owners, network, [capture], capture,
-            new ConnectionQueryOptions(Sort: metric, NetworkEnabled: true, TrafficSeconds: 0));
+            new ConnectionQueryOptions(metric, NetworkEnabled: true, TrafficSeconds: 0));
 
         Assert.That(rows.Select(row => row.Process?.ProcessId), Is.EqualTo(new[] { first, second, third }));
     }
@@ -102,8 +104,10 @@ public sealed class ConnectionQueryTests
     {
         var sibling = Owner with { ProcessId = 43, CreationTicks = 101 };
         var row = Row(new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.None,
-            [new(42, 100, long.MaxValue - 1, 20, double.MaxValue, 10),
-             new(43, 101, 10, long.MaxValue - 1, double.MaxValue, 20)]), Owner, sibling);
+        [
+            new(42, 100, long.MaxValue - 1, 20, double.MaxValue, 10),
+            new(43, 101, 10, long.MaxValue - 1, double.MaxValue, 20)
+        ]), Owner, sibling);
 
         Assert.Multiple(() =>
         {
@@ -127,7 +131,8 @@ public sealed class ConnectionQueryTests
             Assert.That(row.Members, Has.Count.EqualTo(2));
             Assert.That(row.Network.HasTotals, Is.True);
             Assert.That(row.Network.ReceivedBytes, Is.EqualTo(123));
-            Assert.That(row.Network.Quality, Is.EqualTo(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete));
+            Assert.That(row.Network.Quality,
+                Is.EqualTo(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete));
         });
     }
 
@@ -135,7 +140,10 @@ public sealed class ConnectionQueryTests
     [TestCase(null)]
     public void EndpointWithoutMatchingLifetimeCannotBorrowReusedPidMetadata(long? creation)
     {
-        var endpoints = Endpoints with { Connections = [Endpoints.Connections[0] with { ProcessCreationTicks = creation }] };
+        var endpoints = Endpoints with
+        {
+            Connections = [Endpoints.Connections[0] with { ProcessCreationTicks = creation }]
+        };
         var row = ConnectionQuery.Build(endpoints, [Owner], null, [], null).Single();
 
         Assert.Multiple(() =>

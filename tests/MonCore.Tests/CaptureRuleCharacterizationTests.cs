@@ -9,17 +9,37 @@ public sealed class CaptureRuleCharacterizationTests
 {
     private const ulong MiB = 1024 * 1024;
     private static readonly string WorkerPath = Path.Combine(Path.GetTempPath(), "capture-apps", "worker.exe");
-    private static ProcessUsage Process(int id = 1, double cpu = 5) => new(id, id, "worker", cpu)
-        { ImagePath = WorkerPath, PrivateBytes = 2 * MiB };
-    private static MonitorSample Frame(int second, params ProcessUsage[] processes) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), 20, processes, 0, false, (second + 1) * Stopwatch.Frequency);
-    private static ServiceFrame Services(MonitorSample sample, params ProcessUsage[] processes) =>
-        new(sample, [new("host", [new("svc", "Service", 4, 1, 0)], processes.FirstOrDefault(), processes)]);
-    private static ProcessNetworkFrame Network(params ProcessNetworkReading[] readings) =>
-        new(1, 1, ProcessNetworkQuality.None, readings);
-    private static ProcessNetworkReading Reading(int id = 1, double? receive = 1_000_000, double? send = 0) =>
-        new(id, id, 0, 0, receive, send);
-    private static CaptureRules Engine(CaptureMetric metric, double threshold = 1, int duration = 1, string? target = null,
+
+    private static ProcessUsage Process(int id = 1, double cpu = 5)
+    {
+        return new ProcessUsage(id, id, "worker", cpu)
+            { ImagePath = WorkerPath, PrivateBytes = 2 * MiB };
+    }
+
+    private static MonitorSample Frame(int second, params ProcessUsage[] processes)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 20, processes, 0, false,
+            (second + 1) * Stopwatch.Frequency);
+    }
+
+    private static ServiceFrame Services(MonitorSample sample, params ProcessUsage[] processes)
+    {
+        return new ServiceFrame(sample,
+            [new("host", [new("svc", "Service", 4, 1, 0)], processes.FirstOrDefault(), processes)]);
+    }
+
+    private static ProcessNetworkFrame Network(params ProcessNetworkReading[] readings)
+    {
+        return new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.None, readings);
+    }
+
+    private static ProcessNetworkReading Reading(int id = 1, double? receive = 1_000_000, double? send = 0)
+    {
+        return new ProcessNetworkReading(id, id, 0, 0, receive, send);
+    }
+
+    private static CaptureRules Engine(CaptureMetric metric, double threshold = 1, int duration = 1,
+        string? target = null,
         int logical = 4)
     {
         var rule = new CaptureRuleSetting(metric, true, threshold, duration);
@@ -32,7 +52,8 @@ public sealed class CaptureRuleCharacterizationTests
     [TestCase(CaptureMetric.Cpu, false)]
     [TestCase(CaptureMetric.ApplicationMemory, false)]
     [TestCase(CaptureMetric.ServiceNetwork, false)]
-    public void ProcessCpuClassificationDistinguishesWholeMachineAndOtherTargetedMetrics(CaptureMetric metric, bool expected)
+    public void ProcessCpuClassificationDistinguishesWholeMachineAndOtherTargetedMetrics(CaptureMetric metric,
+        bool expected)
     {
         var rule = new CaptureRuleSetting(metric, true, 1, 1);
 
@@ -47,8 +68,10 @@ public sealed class CaptureRuleCharacterizationTests
     [TestCase(CaptureMetric.ServiceMemory, 1_048_576d)]
     [TestCase(CaptureMetric.Cpu, 100d)]
     [TestCase((CaptureMetric)int.MaxValue, 100d)]
-    public void MaximumThreshold_PreservesMetricUnitsAndFallback(CaptureMetric metric, double expected) =>
+    public void MaximumThreshold_PreservesMetricUnitsAndFallback(CaptureMetric metric, double expected)
+    {
         Assert.That(CaptureRuleSetting.MaximumThreshold(metric), Is.EqualTo(expected));
+    }
 
     [TestCase("name", 20d)]
     [TestCase("filename", 60d)]
@@ -60,7 +83,10 @@ public sealed class CaptureRuleCharacterizationTests
     public void Observe_ApplicationTargetsKeepExactCaseInsensitiveNameAndPathRules(string kind, double? expected)
     {
         var selected = Process() with { Name = "alias" };
-        var sibling = Process(2, 10) with { Name = "unrelated", ImagePath = Path.Combine(Path.GetTempPath(), "other", "worker.exe") };
+        var sibling = Process(2, 10) with
+        {
+            Name = "unrelated", ImagePath = Path.Combine(Path.GetTempPath(), "other", "worker.exe")
+        };
         var target = kind switch
         {
             "name" => "ALIAS", "filename" => "WORKER.EXE", "stem" => "WoRkEr", "full" => WorkerPath.ToUpperInvariant(),
@@ -102,11 +128,23 @@ public sealed class CaptureRuleCharacterizationTests
             "unavailable" => services with { Available = false, Sample = null!, Groups = null! },
             "qpc" => services with { Sample = sample with { MonotonicTimestamp = sample.MonotonicTimestamp + 1 } },
             "wall" => services with { Sample = sample with { Timestamp = sample.Timestamp.AddTicks(1) } },
-            "offset" => services with { Sample = sample with { Timestamp = sample.Timestamp.ToOffset(TimeSpan.FromHours(2)) } },
+            "offset" => services with
+            {
+                Sample = sample with { Timestamp = sample.Timestamp.ToOffset(TimeSpan.FromHours(2)) }
+            },
             "absent-name" => services with { Groups = [] },
             "empty" => Services(sample),
             "pending" => services with { Groups = [services.Groups[0] with { Host = null }] },
-            "shared" => services with { Groups = [services.Groups[0] with { Services = [.. services.Groups[0].Services, new("other", "Other", 4, 1, 0)] }] },
+            "shared" => services with
+            {
+                Groups =
+                [
+                    services.Groups[0] with
+                    {
+                        Services = [.. services.Groups[0].Services, new("other", "Other", 4, 1, 0)]
+                    }
+                ]
+            },
             _ => services
         };
         var result = Engine(CaptureMetric.ServiceCpu, target: "SVC").Observe(sample, services);
@@ -152,10 +190,16 @@ public sealed class CaptureRuleCharacterizationTests
         bool independent, bool gap, double? expected)
     {
         var process = Process();
-        var sample = Frame(1, process) with { TotalCpuPercent = machineKnown ? 20 : null,
-            IndependentProcessReadings = independent, IsGap = gap };
+        var sample = Frame(1, process) with
+        {
+            TotalCpuPercent = machineKnown ? 20 : null,
+            IndependentProcessReadings = independent, IsGap = gap
+        };
         var result = Engine(metric).Observe(sample, Services(sample, process), Network(Reading()));
-        if (expected is null) Assert.That(result, Is.Empty);
+        if (expected is null)
+        {
+            Assert.That(result, Is.Empty);
+        }
         else
         {
             var fired = result.Single();
@@ -167,7 +211,8 @@ public sealed class CaptureRuleCharacterizationTests
 
     [Test]
     public void Observe_ScopedCpuUsesTheConfiguredLogicalProcessorMultiplier(
-        [Values(CaptureMetric.ApplicationCpu, CaptureMetric.ServiceCpu)] CaptureMetric metric, [Values(-1, 0, 1, 4)] int logical)
+        [Values(CaptureMetric.ApplicationCpu, CaptureMetric.ServiceCpu)]
+        CaptureMetric metric, [Values(-1, 0, 1, 4)] int logical)
     {
         var process = Process();
         var sample = Frame(1, process);
@@ -178,7 +223,8 @@ public sealed class CaptureRuleCharacterizationTests
 
     [Test]
     public void Observe_ScopedMetricThresholdIsStrict(
-        [Values(CaptureMetric.ApplicationCpu, CaptureMetric.ApplicationMemory, CaptureMetric.ApplicationNetwork)] CaptureMetric metric,
+        [Values(CaptureMetric.ApplicationCpu, CaptureMetric.ApplicationMemory, CaptureMetric.ApplicationNetwork)]
+        CaptureMetric metric,
         [Values(-1, 0, 1)] int offset)
     {
         var cpu = offset < 0 ? Math.BitDecrement(5d) : offset > 0 ? Math.BitIncrement(5d) : 5;
@@ -221,12 +267,14 @@ public sealed class CaptureRuleCharacterizationTests
         reading = unavailable switch
         {
             "pid" => reading with { ProcessId = 3 }, "token" => reading with { CreationTicks = 3 },
-            "receive" => reading with { ReceiveBytesPerSecond = null }, "send" => reading with { SendBytesPerSecond = null },
+            "receive" => reading with { ReceiveBytesPerSecond = null },
+            "send" => reading with { SendBytesPerSecond = null },
             _ => reading
         };
         var network = Network(Reading(), reading);
         if (unavailable == "missing") network = network with { Processes = [Reading()] };
-        Assert.That(Engine(CaptureMetric.ApplicationNetwork).Observe(Frame(1, Process(), second), network: network), Is.Empty);
+        Assert.That(Engine(CaptureMetric.ApplicationNetwork).Observe(Frame(1, Process(), second), network: network),
+            Is.Empty);
     }
 
     [TestCase(false)]
@@ -243,8 +291,11 @@ public sealed class CaptureRuleCharacterizationTests
     public void Observe_NetworkUsesTheBusierCombinedDirectionWithoutAligningNetworkClockMetadata()
     {
         var network = Network(Reading(receive: 1_000_000), Reading(2, 0, 2_000_000)) with
-            { TimestampQpc = -100, Frequency = 0, WindowStartQpc = -1, WindowEndQpc = -1 };
-        var result = Engine(CaptureMetric.ApplicationNetwork).Observe(Frame(1, Process(), Process(2)), network: network).Single();
+        {
+            TimestampQpc = -100, Frequency = 0, WindowStartQpc = -1, WindowEndQpc = -1
+        };
+        var result = Engine(CaptureMetric.ApplicationNetwork).Observe(Frame(1, Process(), Process(2)), network: network)
+            .Single();
         Assert.That(result.PeakValue, Is.EqualTo(16));
         Assert.That(result.Run, Is.EqualTo(new[] { 16d }));
     }
@@ -263,7 +314,8 @@ public sealed class CaptureRuleCharacterizationTests
     [TestCase(double.PositiveInfinity, true)]
     public void Observe_ScopedNetworkDoesNotAddFiniteRateValidation(double receive, bool fires)
     {
-        var result = Engine(CaptureMetric.ApplicationNetwork).Observe(Frame(1, Process()), network: Network(Reading(receive: receive)));
+        var result = Engine(CaptureMetric.ApplicationNetwork)
+            .Observe(Frame(1, Process()), network: Network(Reading(receive: receive)));
         if (fires) Assert.That(result.Single().PeakValue, Is.EqualTo(double.PositiveInfinity));
         else Assert.That(result, Is.Empty);
     }
@@ -275,7 +327,8 @@ public sealed class CaptureRuleCharacterizationTests
         Assert.That(engine.Observe(Frame(1, Process()), network: Network(Reading())), Is.Empty);
         Assert.That(engine.Observe(Frame(2, Process())), Is.Empty);
         Assert.That(engine.Observe(Frame(3, Process()), network: Network(Reading())), Is.Empty);
-        Assert.That(engine.Observe(Frame(4, Process()), network: Network(Reading())).Single().Run, Is.EqualTo(new[] { 8d, 8d }));
+        Assert.That(engine.Observe(Frame(4, Process()), network: Network(Reading())).Single().Run,
+            Is.EqualTo(new[] { 8d, 8d }));
     }
 
     [TestCase(false)]
@@ -379,13 +432,16 @@ public sealed class CaptureRuleCharacterizationTests
     [Test]
     public void Observe_PreservesMixedRuleOrderAndProcessAttachment()
     {
-        CaptureRuleSetting[] rules = [new(CaptureMetric.Process, true, 1, 1),
-            new(CaptureMetric.ApplicationCpu, true, 1, 1) { Target = "worker" }, new(CaptureMetric.Cpu, true, 1, 1)];
+        CaptureRuleSetting[] rules =
+        [
+            new(CaptureMetric.Process, true, 1, 1),
+            new(CaptureMetric.ApplicationCpu, true, 1, 1) { Target = "worker" }, new(CaptureMetric.Cpu, true, 1, 1)
+        ];
         var process = Process();
         var sample = Frame(1, process);
         var result = new CaptureRules(rules, TimeSpan.Zero, 4).Observe(sample);
         Assert.That(result.Select(f => f.Rule.Metric), Is.EqualTo(rules.Select(r => r.Metric)));
-        Assert.That(result.Select(f => f.Process), Is.EqualTo(new ProcessUsage?[] { process, null, null }));
+        Assert.That(result.Select(f => f.Process), Is.EqualTo(new[] { process, null, null }));
         Assert.That(result.Select(f => f.PeakValue), Is.EqualTo(new[] { 20d, 20d, 20d }));
     }
 
@@ -408,11 +464,13 @@ public sealed class CaptureRuleCharacterizationTests
             : invalid == "network" ? CaptureMetric.ApplicationNetwork : CaptureMetric.ApplicationCpu;
         if (invalid == "processes") sample = sample with { Processes = null! };
         if (invalid == "process") sample = sample with { Processes = [null!] };
-        if (invalid == "service-members") services = services with { Groups = [services.Groups[0] with { Processes = null! }] };
+        if (invalid == "service-members")
+            services = services with { Groups = [services.Groups[0] with { Processes = null! }] };
         if (invalid == "service-sample") services = services with { Sample = null! };
         if (invalid == "network") network = network with { Processes = null! };
         Assert.That(() => Engine(metric).Observe(sample, services, network), invalid is "processes" or "network"
-            ? Throws.TypeOf<ArgumentNullException>() : Throws.TypeOf<NullReferenceException>());
+            ? Throws.TypeOf<ArgumentNullException>()
+            : Throws.TypeOf<NullReferenceException>());
     }
 
     [Test]
@@ -420,7 +478,8 @@ public sealed class CaptureRuleCharacterizationTests
     {
         var engine = Engine(CaptureMetric.ApplicationCpu, 10, 2);
         Assert.That(engine.Observe(Frame(1, Process())), Is.Empty);
-        Assert.That(() => engine.Observe(null!), Throws.TypeOf<ArgumentNullException>().With.Property("ParamName").EqualTo("full"));
+        Assert.That(() => engine.Observe(null!),
+            Throws.TypeOf<ArgumentNullException>().With.Property("ParamName").EqualTo("full"));
         Assert.That(engine.Observe(Frame(2, Process())).Single().Run, Is.EqualTo(new[] { 20d, 20d }));
     }
 }

@@ -6,13 +6,24 @@ namespace MonCore.Monitoring;
 public sealed class UsageHistory
 {
     /// <summary>Per-process observations retained for Capture-mode usage totals.</summary>
-    internal sealed record Owner(ProcessLifetimeIdentity Identity, string Key, string Name, string ImagePath,
-        string AppName, string Publisher, bool IsApp);
+    internal sealed record Owner(
+        ProcessLifetimeIdentity Identity,
+        string Key,
+        string Name,
+        string ImagePath,
+        string AppName,
+        string Publisher,
+        bool IsApp);
 
     internal readonly record struct Observation(Owner Owner, double CpuTicks, double IoBytes, double? GpuSeconds);
 
-    internal sealed record Frame(SampleKey Key, double IntervalSeconds, bool Valid, double MachineBusyTicks,
-        double AttributedTicks, Observation[] Observations)
+    internal sealed record Frame(
+        SampleKey Key,
+        double IntervalSeconds,
+        bool Valid,
+        double MachineBusyTicks,
+        double AttributedTicks,
+        Observation[] Observations)
     {
         public double StartMoment => Key.Moment - IntervalSeconds;
         public bool CpuComplete { get; init; } = true;
@@ -40,7 +51,10 @@ public sealed class UsageHistory
     /// <summary>Maximum retained elapsed seconds and frame count.</summary>
     public int Capacity { get; private set; }
 
-    internal IReadOnlyList<Frame> Export() => _frames.ToArray();
+    internal IReadOnlyList<Frame> Export()
+    {
+        return _frames.ToArray();
+    }
 
     internal void Restore(Frame frame)
     {
@@ -54,6 +68,7 @@ public sealed class UsageHistory
                 frame.Observations[i] = observation with { Owner = owner };
             _nextOwners[observation.Owner.Identity] = frame.Observations[i].Owner;
         }
+
         (_owners, _nextOwners) = (_nextOwners, _owners);
         _nextOwners.Clear();
         _frames.Enqueue(frame);
@@ -66,7 +81,9 @@ public sealed class UsageHistory
     public bool WasMemoryLimited { get; private set; }
 
     public DateTimeOffset? OldestTimestamp => _frames.TryPeek(out var frame)
-        ? frame.Key.Timestamp - TimeSpan.FromSeconds(frame.IntervalSeconds) : null;
+        ? frame.Key.Timestamp - TimeSpan.FromSeconds(frame.IntervalSeconds)
+        : null;
+
     public DateTimeOffset? LatestTimestamp => _frames.LastOrDefault()?.Key.Timestamp;
 
     public bool IsAvailableAt(MonitorSample sample)
@@ -122,6 +139,7 @@ public sealed class UsageHistory
             _nextOwners[process.Identity] = owner;
             observations[i] = new Observation(owner, cpu, io, gpu);
         }
+
         (_owners, _nextOwners) = (_nextOwners, _owners);
         _nextOwners.Clear();
 
@@ -129,9 +147,12 @@ public sealed class UsageHistory
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool SameMetadata(Owner owner, ProcessUsage process, bool isApp) => owner.Name == process.Name &&
-        owner.ImagePath == process.ImagePath && owner.AppName == process.AppName &&
-        owner.Publisher == process.Publisher && owner.IsApp == isApp;
+    private static bool SameMetadata(Owner owner, ProcessUsage process, bool isApp)
+    {
+        return owner.Name == process.Name &&
+               owner.ImagePath == process.ImagePath && owner.AppName == process.AppName &&
+               owner.Publisher == process.Publisher && owner.IsApp == isApp;
+    }
 
     /// <summary>Change retention and immediately discard older intervals.</summary>
     public void Resize(int capacity)
@@ -199,6 +220,7 @@ public sealed class UsageHistory
                 var key = entries.Count >= UsageLedger.MaxApps ? UsageLedger.OtherAppsKey : observation.Owner.Key;
                 if (!entries.TryGetValue(key, out entry)) entries.Add(key, entry = new Entry(key));
             }
+
             entry.Add(observation, frame.Key, atEnd);
         }
     }
@@ -258,17 +280,25 @@ public sealed class UsageHistory
             if (owner.Publisher.Length > 0) _publisher = owner.Publisher;
         }
 
-        public AppUsage ToUsage() => new(key, key == UsageLedger.OtherAppsKey ? "" : _name,
-            key == UsageLedger.OtherAppsKey ? "" : _imagePath,
-            key == UsageLedger.OtherAppsKey ? "" : _appName,
-            key == UsageLedger.OtherAppsKey ? "" : _publisher, (long)Math.Round(_cpu), _io, _gpu, _lifetimes,
-            _running, _isApp, _lastActive);
+        public AppUsage ToUsage()
+        {
+            return new AppUsage(key, key == UsageLedger.OtherAppsKey ? "" : _name,
+                key == UsageLedger.OtherAppsKey ? "" : _imagePath,
+                key == UsageLedger.OtherAppsKey ? "" : _appName,
+                key == UsageLedger.OtherAppsKey ? "" : _publisher, (long)Math.Round(_cpu), _io, _gpu, _lifetimes,
+                _running, _isApp, _lastActive);
+        }
     }
 }
 
 /// <summary>Usage totals over a retained Capture-mode period.</summary>
-public sealed record UsagePeriod(IReadOnlyList<AppUsage> Apps, long MachineBusyTicks, long NotAttributedTicks,
-    DateTimeOffset Since, DateTimeOffset Latest, bool Complete)
+public sealed record UsagePeriod(
+    IReadOnlyList<AppUsage> Apps,
+    long MachineBusyTicks,
+    long NotAttributedTicks,
+    DateTimeOffset Since,
+    DateTimeOffset Latest,
+    bool Complete)
 {
     public bool Archived { get; init; }
 }

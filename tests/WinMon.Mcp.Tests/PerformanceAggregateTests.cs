@@ -30,9 +30,9 @@ public sealed class PerformanceAggregateTests
     public void ExcludesNullAndGapReadingsPerMetricInsteadOfTreatingThemAsZero()
     {
         var aggregate = new PerformanceAggregate(4, 4);
-        aggregate.Add(Sample(50, 2, memory: 100), null, 2, true);
-        aggregate.Add(Sample(null, 2, memory: 200), null, 4, true);
-        aggregate.Add(Sample(99, 1, memory: 300, gap: true), null, 5, true);
+        aggregate.Add(Sample(50, 2, 100), null, 2, true);
+        aggregate.Add(Sample(null, 2, 200), null, 4, true);
+        aggregate.Add(Sample(99, 1, 300, true), null, 5, true);
 
         var metrics = aggregate.Summary();
         var cpu = metrics["cpuPercent"];
@@ -214,7 +214,8 @@ public sealed class PerformanceAggregateTests
         aggregate.Add(Sample(1, 1, gap: true), new ProcessUsage(42, 100, "example", 1)
             { GpuPercent = 100, ThreadCount = 100, HandleCount = 100 }, 5, true);
         aggregate.Add(Sample(1, 1), null, 6, true);
-        foreach (var (name, average) in new[] { ("processGpuPercent", 40d), ("processThreads", 6d), ("processHandles", 20d) })
+        foreach (var (name, average) in new[]
+                     { ("processGpuPercent", 40d), ("processThreads", 6d), ("processHandles", 20d) })
         {
             var metric = aggregate.Summary()[name];
             Assert.That(metric.Average, Is.EqualTo(average));
@@ -225,10 +226,15 @@ public sealed class PerformanceAggregateTests
         }
     }
 
-    private static MonitorSample Sample(double? cpu, double interval, ulong? memory = null, bool gap = false) =>
-        new(DateTimeOffset.UtcNow, cpu, [], 0, gap) { IntervalSeconds = interval, Resources = new ResourceSample
+    private static MonitorSample Sample(double? cpu, double interval, ulong? memory = null, bool gap = false)
+    {
+        return new MonitorSample(DateTimeOffset.UtcNow, cpu, [], 0, gap)
         {
-            UsedMemoryBytes = memory,
-            TotalMemoryBytes = memory is null ? null : 1_000
-        } };
+            IntervalSeconds = interval, Resources = new ResourceSample
+            {
+                UsedMemoryBytes = memory,
+                TotalMemoryBytes = memory is null ? null : 1_000
+            }
+        };
+    }
 }

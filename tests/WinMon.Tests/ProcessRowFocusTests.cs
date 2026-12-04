@@ -69,7 +69,8 @@ public sealed class ProcessRowFocusTests
                 Assert.That(rows.Children.OfType<ProcessRow>().First(), Is.SameAs(first));
                 Assert.That(VisualTreeHelper.GetChild(rows, 2), Is.SameAs(second));
                 Assert.That(VisualTreeHelper.GetChild(rows, 3), Is.SameAs(first));
-                Assert.That(second.TranslatePoint(new Point(), rows).Y, Is.LessThan(first.TranslatePoint(new Point(), rows).Y));
+                Assert.That(second.TranslatePoint(new Point(), rows).Y,
+                    Is.LessThan(first.TranslatePoint(new Point(), rows).Y));
                 Assert.That(Keyboard.FocusedElement, Is.SameAs(target));
             });
 
@@ -88,6 +89,8 @@ public sealed class ProcessRowFocusTests
         }
     }
 
-    private static Button Pin(ProcessRow row) =>
-        row.Children.OfType<Panel>().SelectMany(panel => panel.Children.OfType<Button>()).Single();
+    private static Button Pin(ProcessRow row)
+    {
+        return row.Children.OfType<Panel>().SelectMany(panel => panel.Children.OfType<Button>()).Single();
+    }
 }

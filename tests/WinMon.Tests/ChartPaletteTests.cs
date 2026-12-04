@@ -299,8 +299,11 @@ public sealed class ChartPaletteTests
             var finish = ThemeFinishes.For(theme);
             choice.UpdateTheme(finish.Light, finish);
             var strokes = ChartPalettes.ChartColorsForTheme(name, finish.Light, finish, custom.Colors);
-            string[] expected = [strokes[0], strokes[1], strokes[2], strokes[5], strokes[3], strokes[4],
-                ChartPalettes.TemperatureOverlayColor(name, finish.Light, finish, custom.Colors)];
+            string[] expected =
+            [
+                strokes[0], strokes[1], strokes[2], strokes[5], strokes[3], strokes[4],
+                ChartPalettes.TemperatureOverlayColor(name, finish.Light, finish, custom.Colors)
+            ];
             Assert.That(choice.Colors, Is.EqualTo(expected), $"{name} / {theme}");
         }
     }

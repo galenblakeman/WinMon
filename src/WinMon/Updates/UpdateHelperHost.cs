@@ -10,25 +10,49 @@ internal class UpdateHelperHost
     internal virtual string PublicKey => UpdateClient.ReadPublicKey();
     internal virtual string CurrentVersion => AppInfo.Version;
     internal virtual DateTime UtcNow => DateTime.UtcNow;
-    internal virtual bool IsInstalled(string target) => UpdateInstallation.IsInstalled(target);
-    internal virtual bool IsProcessRunning(int id, long ticks) => UpdateRuntime.IsProcessRunning(id, ticks);
-    internal virtual IUpdateHelperProcess OpenProcess(int id) => new HelperProcess(Process.GetProcessById(id));
+
+    internal virtual bool IsInstalled(string target)
+    {
+        return UpdateInstallation.IsInstalled(target);
+    }
+
+    internal virtual bool IsProcessRunning(int id, long ticks)
+    {
+        return UpdateRuntime.IsProcessRunning(id, ticks);
+    }
+
+    internal virtual IUpdateHelperProcess OpenProcess(int id)
+    {
+        return new HelperProcess(Process.GetProcessById(id));
+    }
+
     internal virtual IUpdateHelperProcess? Start(ProcessStartInfo start)
     {
         var process = Process.Start(start);
         return process is null ? null : new HelperProcess(process);
     }
 
-    internal virtual Mutex CreateMutex() => new(false, UpdateRuntime.UpdateMutexName);
+    internal virtual Mutex CreateMutex()
+    {
+        return new Mutex(false, UpdateRuntime.UpdateMutexName);
+    }
 
-    internal virtual EventWaitHandle Signal(string token, string name, bool create = false) => create
-        ? new EventWaitHandle(false, EventResetMode.ManualReset, UpdateLauncher.EventName(token, name))
-        : EventWaitHandle.OpenExisting(UpdateLauncher.EventName(token, name));
+    internal virtual EventWaitHandle Signal(string token, string name, bool create = false)
+    {
+        return create
+            ? new EventWaitHandle(false, EventResetMode.ManualReset, UpdateLauncher.EventName(token, name))
+            : EventWaitHandle.OpenExisting(UpdateLauncher.EventName(token, name));
+    }
 
-    internal virtual void WriteState(string directory, UpdateState state) =>
+    internal virtual void WriteState(string directory, UpdateState state)
+    {
         UpdateFiles.WriteJson(Path.Combine(directory, "state.json"), state);
+    }
 
-    internal virtual void Sleep(int milliseconds) => Thread.Sleep(milliseconds);
+    internal virtual void Sleep(int milliseconds)
+    {
+        Thread.Sleep(milliseconds);
+    }
 
     private sealed class HelperProcess(Process process) : IUpdateHelperProcess
     {
@@ -36,11 +60,31 @@ internal class UpdateHelperHost
         public int ExitCode => process.ExitCode;
         public long StartTicks => process.StartTime.ToUniversalTime().Ticks;
         public string FileName => process.MainModule!.FileName;
-        public bool WaitForExit(int milliseconds) => process.WaitForExit(milliseconds);
-        public void WaitForExit() => process.WaitForExit();
-        public void CloseMainWindow() => process.CloseMainWindow();
-        public void Kill() => process.Kill();
-        public void Dispose() => process.Dispose();
+
+        public bool WaitForExit(int milliseconds)
+        {
+            return process.WaitForExit(milliseconds);
+        }
+
+        public void WaitForExit()
+        {
+            process.WaitForExit();
+        }
+
+        public void CloseMainWindow()
+        {
+            process.CloseMainWindow();
+        }
+
+        public void Kill()
+        {
+            process.Kill();
+        }
+
+        public void Dispose()
+        {
+            process.Dispose();
+        }
     }
 }
 

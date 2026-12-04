@@ -5,7 +5,11 @@ using WinMon.Resources;
 
 namespace WinMon.Cli.Tests;
 
-[TestFixture, NonParallelizable, Category("Integration"), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Category("Integration")]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class WatchStateCharacterizationTests
 {
     private string _directory = null!;
@@ -14,7 +18,8 @@ public sealed class WatchStateCharacterizationTests
     [SetUp]
     public void SetUp()
     {
-        _directory = Path.Combine(TestContext.CurrentContext.WorkDirectory, "watch-state-" + Guid.NewGuid().ToString("N"));
+        _directory = Path.Combine(TestContext.CurrentContext.WorkDirectory,
+            "watch-state-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_directory);
         _store = new(Path.Combine(_directory, "settings.json"));
     }
@@ -24,7 +29,8 @@ public sealed class WatchStateCharacterizationTests
     {
         var root = Path.GetFullPath(TestContext.CurrentContext.WorkDirectory) + Path.DirectorySeparatorChar;
         var target = Path.GetFullPath(_directory);
-        if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Unexpected fixture path");
+        if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Unexpected fixture path");
         if (Directory.Exists(target)) Directory.Delete(target, true);
     }
 
@@ -38,6 +44,7 @@ public sealed class WatchStateCharacterizationTests
             preferences.Tabs[i].PinnedOnly = true;
             preferences.Tabs[i].TrafficSeconds = 1800;
         }
+
         preferences.Normalize();
         return preferences;
     }
@@ -77,12 +84,20 @@ public sealed class WatchStateCharacterizationTests
         InteractiveState? observed = null;
         var calls = 0;
         var observedNoSave = false;
-        var command = CliCommand.Create(output: output, error: error, settingsStore: _store, runWatch: (state, noSave) =>
-        { observed = state; observedNoSave = noSave; calls++; return 17; });
+        var command = CliCommand.Create(output: output, error: error, settingsStore: _store,
+            runWatch: (state, noSave) =>
+            {
+                observed = state;
+                observedNoSave = noSave;
+                calls++;
+                return 17;
+            });
 
-        var exit = await command.Parse(["watch", "--tab", tab.ToString().ToLowerInvariant(),
+        var exit = await command.Parse([
+            "watch", "--tab", tab.ToString().ToLowerInvariant(),
             "--grouped=" + flag, "--apps-only=" + flag, "--network=" + flag,
-            "--filter", " [literal] ", "--no-save"]).InvokeAsync();
+            "--filter", " [literal] ", "--no-save"
+        ]).InvokeAsync();
 
         saved.ActiveTab = tab;
         saved.Network = flag;
@@ -123,8 +138,13 @@ public sealed class WatchStateCharacterizationTests
         using var error = new StringWriter();
         var states = new List<InteractiveState>();
         var noSaves = new List<bool>();
-        var command = CliCommand.Create(output: output, error: error, settingsStore: _store, runWatch: (state, noSave) =>
-        { states.Add(state); noSaves.Add(noSave); return 23; });
+        var command = CliCommand.Create(output: output, error: error, settingsStore: _store,
+            runWatch: (state, noSave) =>
+            {
+                states.Add(state);
+                noSaves.Add(noSave);
+                return 23;
+            });
 
         Assert.That(await command.Parse(["watch"]).InvokeAsync(), Is.EqualTo(23));
         Assert.That(await command.Parse(["watch"]).InvokeAsync(), Is.EqualTo(23));
@@ -136,10 +156,12 @@ public sealed class WatchStateCharacterizationTests
             Assert.That(noSaves, Is.EqualTo(new[] { false, false }));
             foreach (var state in states)
             {
-                Assert.That(JsonSerializer.Serialize(state.CapturePreferences(), CliSettingsStore.JsonOptions), Is.EqualTo(original));
+                Assert.That(JsonSerializer.Serialize(state.CapturePreferences(), CliSettingsStore.JsonOptions),
+                    Is.EqualTo(original));
                 Assert.That(state.Filter, Is.Empty);
                 Assert.That(state.Draft, Is.Empty);
             }
+
             Assert.That(output.ToString(), Is.Empty);
             Assert.That(error.ToString(), Is.Empty);
             AssertUnchanged(original);
@@ -153,7 +175,8 @@ public sealed class WatchStateCharacterizationTests
     [TestCase(1, "name", 0, 1)]
     [TestCase(0, "cpu", 0, 0)]
     [TestCase(0, "gpu", 0, 1)]
-    public async Task ServiceTreeSortKeepsExplicitSortAndTopPrecedence(int top, string? sort, int expectedSort, int expectedExit)
+    public async Task ServiceTreeSortKeepsExplicitSortAndTopPrecedence(int top, string? sort, int expectedSort,
+        int expectedExit)
     {
         var saved = Saved(TerminalTab.Services);
         saved.Tabs[1].Top = 0;
@@ -163,7 +186,11 @@ public sealed class WatchStateCharacterizationTests
         using var error = new StringWriter();
         InteractiveState? observed = null;
         var command = CliCommand.Create(output: output, error: error, settingsStore: _store,
-            runWatch: (state, _) => { observed = state; return 0; });
+            runWatch: (state, _) =>
+            {
+                observed = state;
+                return 0;
+            });
         var args = new List<string> { "watch", "--top", top.ToString(CultureInfo.InvariantCulture) };
         if (sort is not null) args.AddRange(["--sort", sort]);
 
@@ -182,8 +209,10 @@ public sealed class WatchStateCharacterizationTests
             else
             {
                 Assert.That(observed, Is.Null);
-                Assert.That(error.ToString().TrimEnd('\r', '\n'), Is.EqualTo(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, Strings.CliSort)));
+                Assert.That(error.ToString().TrimEnd('\r', '\n'),
+                    Is.EqualTo(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, Strings.CliSort)));
             }
+
             Assert.That(output.ToString(), Is.Empty);
             AssertUnchanged(original);
         });
@@ -208,7 +237,8 @@ public sealed class WatchStateCharacterizationTests
         {
             Assert.That(exit, Is.EqualTo(1));
             Assert.That(calls, Is.EqualTo(1));
-            Assert.That(error.ToString().TrimEnd('\r', '\n'), Is.EqualTo(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, "runnerfailed")));
+            Assert.That(error.ToString().TrimEnd('\r', '\n'),
+                Is.EqualTo(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, "runnerfailed")));
             Assert.That(output.ToString(), Is.Empty);
             AssertUnchanged(original);
         });
@@ -224,8 +254,14 @@ public sealed class WatchStateCharacterizationTests
         InteractiveState? observed = null;
         string? warningAtRun = null;
         var command = CliCommand.Create(output: output, error: error, settingsStore: _store,
-            runWatch: (state, _) => { observed = state; warningAtRun = error.ToString(); return 29; });
-        var exit = await command.Parse(["watch", "--tab", "connections", "--top", "0", "--network=false"]).InvokeAsync();
+            runWatch: (state, _) =>
+            {
+                observed = state;
+                warningAtRun = error.ToString();
+                return 29;
+            });
+        var exit = await command.Parse(["watch", "--tab", "connections", "--top", "0", "--network=false"])
+            .InvokeAsync();
         Assert.Multiple(() =>
         {
             Assert.That(exit, Is.EqualTo(29));
@@ -233,7 +269,8 @@ public sealed class WatchStateCharacterizationTests
             Assert.That(observed!.Tab, Is.EqualTo(TerminalTab.Connections));
             Assert.That(observed.Active.Top, Is.Zero);
             Assert.That(observed.NetworkEnabled, Is.False);
-            Assert.That(observed.CapturePreferences().Tabs.Select(tab => tab.Top), Is.EqualTo(new[] { 10, 10, 0, 10, 0 }));
+            Assert.That(observed.CapturePreferences().Tabs.Select(tab => tab.Top),
+                Is.EqualTo(new[] { 10, 10, 0, 10, 0 }));
             Assert.That(error.ToString().TrimEnd('\r', '\n'), Is.EqualTo(Strings.CliSettingsLoadFailed));
             Assert.That(warningAtRun!.TrimEnd('\r', '\n'), Is.EqualTo(Strings.CliSettingsLoadFailed));
             Assert.That(output.ToString(), Is.Empty);

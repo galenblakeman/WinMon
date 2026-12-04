@@ -14,10 +14,12 @@ public sealed class ServicePolicyOriginalTests
     [Category("Integration")]
     public void LoaderRejectsTheTestHostBeforeReadingAnyAuthorizationPolicy()
     {
-        Assert.That(Path.GetDirectoryName(Environment.ProcessPath), Is.Not.EqualTo(ServicePolicy.InstallDirectory).IgnoreCase);
+        Assert.That(Path.GetDirectoryName(Environment.ProcessPath),
+            Is.Not.EqualTo(ServicePolicy.InstallDirectory).IgnoreCase);
         Assert.That(Assert.Throws<UnauthorizedAccessException>(() => ServicePolicy.Load())!.Message,
             Is.EqualTo("Network service must run from its protected installation directory."));
-        Assert.That(new DirectoryInfo(ServicePolicy.InstallDirectory).FullName, Is.EqualTo(ServicePolicy.InstallDirectory));
+        Assert.That(new DirectoryInfo(ServicePolicy.InstallDirectory).FullName,
+            Is.EqualTo(ServicePolicy.InstallDirectory));
     }
 
     [TestCase(false)]
@@ -43,14 +45,19 @@ public sealed class ServicePolicyOriginalTests
             file.SetAccessControl(security);
             item = file;
         }
+
         var check = typeof(ServicePolicy).GetMethod("CheckProtected", BindingFlags.Static | BindingFlags.NonPublic)!
             .CreateDelegate<Action<FileSystemInfo>>();
         var error = Assert.Throws<UnauthorizedAccessException>(() => check(item));
         Assert.That(error!.Message, Is.AnyOf("Service installation has an untrusted owner.",
             "Service installation is writable by an untrusted account."));
         return;
-        static FileSystemAccessRule WorldWrite() => new(new SecurityIdentifier(WellKnownSidType.WorldSid, null),
-            FileSystemRights.Write, AccessControlType.Allow);
+
+        static FileSystemAccessRule WorldWrite()
+        {
+            return new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.WorldSid, null),
+                FileSystemRights.Write, AccessControlType.Allow);
+        }
     }
 
     [TestCase(0, false)]
@@ -61,8 +68,9 @@ public sealed class ServicePolicyOriginalTests
     {
         var users = Enumerable.Repeat(Account, count).ToArray();
         if (accepted) Assert.That(ServicePolicy.ValidateUsers(users), Is.EqualTo(new[] { Account }));
-        else Assert.That(Assert.Throws<InvalidDataException>(() => ServicePolicy.ValidateUsers(users))!.Message,
-            Is.EqualTo("Invalid number of provisioned users."));
+        else
+            Assert.That(Assert.Throws<InvalidDataException>(() => ServicePolicy.ValidateUsers(users))!.Message,
+                Is.EqualTo("Invalid number of provisioned users."));
     }
 
     [Test]
@@ -96,6 +104,7 @@ internal sealed class PolicyDirectory : IDisposable
 {
     internal readonly DirectoryInfo Root = Directory.CreateTempSubdirectory("WinMon-service-policy-");
     internal string Policy => Path.Combine(Root.FullName, "allowed-users.json");
+
     public void Dispose()
     {
         var parent = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath()));

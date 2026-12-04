@@ -10,7 +10,8 @@ namespace MonCore.Windows.Tests;
 [TestFixture]
 public sealed class GpuThermalLifetimeTests
 {
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void DeviceDiscovery_ReturnsUniquePersistentIds()
     {
         var devices = WindowsGpuDevices.Discover();
@@ -27,17 +28,21 @@ public sealed class GpuThermalLifetimeTests
     {
         var calls = 0;
         var fail = false;
+
         WindowsGpuDevice[] Discover()
         {
             calls++;
             if (fail) throw new InvalidOperationException("discovery failed");
             return [new WindowsGpuDevice("device-" + calls, "GPU", "adapter")];
         }
+
         using var sampler = new WindowsGpuSampler(discoverDevices: Discover);
-        var method = typeof(WindowsGpuSampler).GetMethod("RefreshDevices", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var method =
+            typeof(WindowsGpuSampler).GetMethod("RefreshDevices", BindingFlags.Instance | BindingFlags.NonPublic)!;
         var refresh = method.CreateDelegate<Action<string?>>(sampler);
         var devices = typeof(WindowsGpuSampler).GetField("_devices", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var devicesRead = typeof(WindowsGpuSampler).GetField("_devicesRead", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var devicesRead =
+            typeof(WindowsGpuSampler).GetField("_devicesRead", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
         refresh("first");
         devicesRead.SetValue(sampler, Stopwatch.GetTimestamp() - 29 * Stopwatch.Frequency);
@@ -92,7 +97,8 @@ public sealed class GpuThermalLifetimeTests
             Assert.That(api.CapsCalls, Is.EqualTo(2), "Each linked physical GPU has its own capabilities.");
             Assert.That(api.PerformanceCalls, Is.EqualTo(4));
             Assert.That(api.Closed, Is.Empty);
-            Assert.That(first.Select(reading => reading.AdapterId), Is.EqualTo(new[] { "0x00000000_0x0000002a/0", "0x00000000_0x0000002a/1" }));
+            Assert.That(first.Select(reading => reading.AdapterId),
+                Is.EqualTo(new[] { "0x00000000_0x0000002a/0", "0x00000000_0x0000002a/1" }));
             Assert.That(first.Select(reading => reading.Name), Is.All.EqualTo("Test GPU"));
             Assert.That(second.Select(reading => reading.TemperatureCelsius), Is.EqualTo(new double?[] { 61, 62 }));
         });
@@ -101,11 +107,13 @@ public sealed class GpuThermalLifetimeTests
         Assert.Multiple(() =>
         {
             Assert.That(api.EnumerationCalls, Is.EqualTo(4));
-            Assert.That(api.Closed, Is.EqualTo(new uint[] { 7 }), "One native handle is shared by the two physical GPUs.");
+            Assert.That(api.Closed, Is.EqualTo(new uint[] { 7 }),
+                "One native handle is shared by the two physical GPUs.");
         });
         collector.Reset();
         collector.Dispose();
-        Assert.That(api.Closed, Is.EqualTo(new uint[] { 7, 7 }), "Reset closes the current handle once; Dispose is idempotent.");
+        Assert.That(api.Closed, Is.EqualTo(new uint[] { 7, 7 }),
+            "Reset closes the current handle once; Dispose is idempotent.");
     }
 
     [Test]
@@ -113,11 +121,11 @@ public sealed class GpuThermalLifetimeTests
     {
         var api = new FakeApi();
         using var sampler = new WindowsGpuSampler(new WindowsGpuThermals(api, () => 1),
-            collectEngineData: () => 5);
+            () => 5);
         var baseline = new MonitorSample(DateTimeOffset.UnixEpoch, null, [], 0, false, 1);
 
-        var first = sampler.Sample(baseline, reset: false);
-        var second = sampler.Sample(baseline, reset: false);
+        var first = sampler.Sample(baseline, false);
+        var second = sampler.Sample(baseline, false);
         Assert.Multiple(() =>
         {
             Assert.That(first.Resources.GpuThermals, Has.Count.EqualTo(2));
@@ -135,10 +143,10 @@ public sealed class GpuThermalLifetimeTests
     public void Sample_UsesSelectedDeviceAndFallsBackWhenItIsMissing()
     {
         WindowsGpuSampler.EngineCounter[] counters =
-        [new("pid_7_luid_0x00000000_0x0000002a_phys_1_eng_0_engtype_3D", 30)];
+            [new("pid_7_luid_0x00000000_0x0000002a_phys_1_eng_0_engtype_3D", 30)];
         using var sampler = new WindowsGpuSampler(new WindowsGpuThermals(new FakeApi(), () => 1),
-            collectEngineData: () => 0, readStressCounters: () => counters,
-            discoverDevices: () => [new WindowsGpuDevice("chosen", "Test GPU", "0x00000000_0x0000002a/1")]);
+            () => 0, () => counters,
+            () => [new WindowsGpuDevice("chosen", "Test GPU", "0x00000000_0x0000002a/1")]);
         var sample = new MonitorSample(DateTimeOffset.UnixEpoch, null, [], 0, false, 1);
         Assert.That(sampler.Sample(sample, false, "chosen", true).Resources.GpuPercent, Is.Null);
         var selected = sampler.Sample(sample, false, "chosen", true).Resources;
@@ -170,7 +178,11 @@ public sealed class GpuThermalLifetimeTests
             new("pid_7_luid_0x00000000_0x0000002a_phys_0_eng_0_engtype_3D", 80)
         ];
         using var sampler = new WindowsGpuSampler(new WindowsGpuThermals(api, () => 1),
-            collectEngineData: () => 0, readStressCounters: () => { reads++; return counters; });
+            () => 0, () =>
+            {
+                reads++;
+                return counters;
+            });
         const string adapter = "0x00000000_0x0000002a/1";
 
         var warmup = sampler.ReadStressMetrics(adapter, 7);
@@ -192,7 +204,11 @@ public sealed class GpuThermalLifetimeTests
         var status = 0u;
         var reads = 0;
         using var sampler = new WindowsGpuSampler(new WindowsGpuThermals(api, () => 1),
-            collectEngineData: () => status, readStressCounters: () => { reads++; return []; });
+            () => status, () =>
+            {
+                reads++;
+                return [];
+            });
         const string adapter = "0x00000000_0x0000002a/1";
         sampler.ReadStressMetrics(adapter, null);
         sampler.ReadStressMetrics(adapter, null);
@@ -220,7 +236,8 @@ public sealed class GpuThermalLifetimeTests
         {
             Assert.That(collector.Read(), Is.Empty);
             Assert.That(collector.HasTemperature, Is.True, "Session capability records an earlier valid reading.");
-            Assert.That(api.Closed, Is.Empty, "A transient read failure keeps the owned adapter until refresh or disposal.");
+            Assert.That(api.Closed, Is.Empty,
+                "A transient read failure keeps the owned adapter until refresh or disposal.");
         });
     }
 
@@ -315,19 +332,24 @@ public sealed class GpuThermalLifetimeTests
                     Marshal.WriteInt32(query.Data, checked((int)PhysicalCount));
                     return 0;
                 case 8:
-                    Assert.That(query.Size, Is.EqualTo(4 * 260 * sizeof(char)), "The full native registry structure is required.");
+                    Assert.That(query.Size, Is.EqualTo(4 * 260 * sizeof(char)),
+                        "The full native registry structure is required.");
                     var name = "Test GPU\0".ToCharArray();
                     Marshal.Copy(name, 0, query.Data, name.Length);
                     return 0;
                 case 63:
                     CapsCalls++;
                     if (ThrowOnCaps) throw new InvalidOperationException("caps failed");
-                    Marshal.StructureToPtr(new WindowsGpuThermals.Caps { Physical = physical, MaxFan = 3600, Warning = 830, Maximum = 880 }, query.Data, false);
+                    Marshal.StructureToPtr(
+                        new WindowsGpuThermals.Caps
+                            { Physical = physical, MaxFan = 3600, Warning = 830, Maximum = 880 }, query.Data, false);
                     return 0;
                 case 62:
                     PerformanceCalls++;
                     if (FailPerformance) return unchecked((int)0xC000000D);
-                    Marshal.StructureToPtr(new WindowsGpuThermals.Data { Physical = physical, Temperature = 610 + physical * 10, Power = 203 }, query.Data, false);
+                    Marshal.StructureToPtr(
+                        new WindowsGpuThermals.Data
+                            { Physical = physical, Temperature = 610 + physical * 10, Power = 203 }, query.Data, false);
                     return 0;
                 case 61:
                     Assert.That(query.Size, Is.EqualTo(56));
@@ -340,6 +362,9 @@ public sealed class GpuThermalLifetimeTests
             }
         }
 
-        public void Close(uint handle) => Closed.Add(handle);
+        public void Close(uint handle)
+        {
+            Closed.Add(handle);
+        }
     }
 }

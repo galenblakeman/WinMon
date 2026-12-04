@@ -32,7 +32,8 @@ public sealed class CollectorReconciliationTests
         {
             Assert.That(f.Clock.Reads, Is.EqualTo(new[] { "qpc", "utc", "qpc" }));
             Assert.That(f.Native.Reads, Is.EqualTo(valid ? new[] { "creation:42" } : Array.Empty<string>()));
-            Assert.That(f.Collector.Failure, Is.EqualTo(valid ? ProcessNetworkFailure.None : ProcessNetworkFailure.ClockDiscontinuity));
+            Assert.That(f.Collector.Failure,
+                Is.EqualTo(valid ? ProcessNetworkFailure.None : ProcessNetworkFailure.ClockDiscontinuity));
             Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(Birth(1), Tick(1), valid ? Tick(10) : Tick(3))));
         });
     }
@@ -115,7 +116,8 @@ public sealed class CollectorReconciliationTests
         Assert.That(f.State.Ledger.Add(42, Tick(2), Tick(10), false, 5), Is.True);
         f.Native.Reads.Clear();
         f.Native.CreationRead = _ => Birth(6);
-        f.Native.OwnerRead = pid => verdict == "missing" ? null : new(pid, Birth(6), verdict == "other" ? Other : "unprovisioned");
+        f.Native.OwnerRead = pid =>
+            verdict == "missing" ? null : new(pid, Birth(6), verdict == "other" ? Other : "unprovisioned");
         f.Reconcile();
         Assert.Multiple(() =>
         {
@@ -123,8 +125,12 @@ public sealed class CollectorReconciliationTests
             Assert.That(f.State.Ledger.HasExitedLifetime(42, Tick(2)), Is.True);
             Assert.That(f.State.Ledger.HasExitedLifetime(42, Tick(5)), Is.False);
             Assert.That(f.State.Ledger.HasExitedLifetime(42, Tick(6)), Is.False);
-            Assert.That(f.State.Cached(42), Is.EqualTo(verdict == "other" ? new CachedOwner(Birth(6), Tick(6), Tick(10)) : null));
-            Assert.That(f.State.Rejected(42), Is.EqualTo(verdict == "other" ? null : new RejectedOwner(Tick(11), verdict == "missing", verdict == "missing" ? 0 : Birth(6))));
+            Assert.That(f.State.Cached(42),
+                Is.EqualTo(verdict == "other" ? new CachedOwner(Birth(6), Tick(6), Tick(10)) : null));
+            Assert.That(f.State.Rejected(42),
+                Is.EqualTo(verdict == "other"
+                    ? null
+                    : new RejectedOwner(Tick(11), verdict == "missing", verdict == "missing" ? 0 : Birth(6))));
             Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.AmbiguousLifetime));
         });
         if (verdict == "other")
@@ -134,7 +140,8 @@ public sealed class CollectorReconciliationTests
             f.Clock.At(13);
             Assert.That(f.Collector.Snapshot(Owner).Processes.Single().ReceivedBytes, Is.EqualTo(5));
             var current = f.Collector.Snapshot(Other).Processes.Single();
-            Assert.That((current.CreationTicks, current.ReceivedBytes, current.SentBytes), Is.EqualTo((Birth(6), 0L, 7L)));
+            Assert.That((current.CreationTicks, current.ReceivedBytes, current.SentBytes),
+                Is.EqualTo((Birth(6), 0L, 7L)));
         }
     }
 

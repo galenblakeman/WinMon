@@ -16,7 +16,9 @@ internal sealed class WindowsGpuMemory : IDisposable
     private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
     private long _capacitiesRead;
 
-    public WindowsGpuMemory() : this(() => new NativeCounters(), names => ReadCapacities(names)) { }
+    public WindowsGpuMemory() : this(() => new NativeCounters(), names => ReadCapacities(names))
+    {
+    }
 
     internal WindowsGpuMemory(Func<ICounters> openCounters,
         Func<Dictionary<string, string>, IReadOnlyDictionary<string, ulong>> readCapacities)
@@ -149,10 +151,17 @@ internal sealed class WindowsGpuMemory : IDisposable
                     use(adapter);
                     return;
                 }
-                finally { Marshal.Release(adapter); }
+                finally
+                {
+                    Marshal.Release(adapter);
+                }
             }
         }
-        finally { Marshal.Release(factory); }
+        finally
+        {
+            Marshal.Release(factory);
+        }
+
         throw new InvalidOperationException("The selected hardware graphics adapter is unavailable.");
     }
 
@@ -225,11 +234,27 @@ internal sealed class WindowsGpuMemory : IDisposable
             }
         }
 
-        public void Collect() => Check(PdhCollectQueryData(_query));
-        public WindowsGpuSampler.EngineCounter[] ReadDedicated() => WindowsGpuSampler.ReadCounters(_dedicated);
-        public WindowsGpuSampler.EngineCounter[] ReadShared() => _shared == IntPtr.Zero
-            ? [] : WindowsGpuSampler.ReadCounters(_shared);
-        public void Dispose() => _query.Dispose();
+        public void Collect()
+        {
+            Check(PdhCollectQueryData(_query));
+        }
+
+        public WindowsGpuSampler.EngineCounter[] ReadDedicated()
+        {
+            return WindowsGpuSampler.ReadCounters(_dedicated);
+        }
+
+        public WindowsGpuSampler.EngineCounter[] ReadShared()
+        {
+            return _shared == IntPtr.Zero
+                ? []
+                : WindowsGpuSampler.ReadCounters(_shared);
+        }
+
+        public void Dispose()
+        {
+            _query.Dispose();
+        }
     }
 
     // Created by the P/Invoke marshaller.

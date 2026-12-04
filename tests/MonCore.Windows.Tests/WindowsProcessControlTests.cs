@@ -14,7 +14,8 @@ public sealed class WindowsProcessControlTests
         using var helper = Process.Start(new ProcessStartInfo
         {
             FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
-            Arguments = "-NoProfile -NonInteractive -Command \"[Console]::WriteLine('ready'); Start-Sleep -Seconds 60\"",
+            Arguments =
+                "-NoProfile -NonInteractive -Command \"[Console]::WriteLine('ready'); Start-Sleep -Seconds 60\"",
             UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true,
             WindowStyle = ProcessWindowStyle.Hidden
         })!;
@@ -22,7 +23,8 @@ public sealed class WindowsProcessControlTests
         IProcessControlTarget? target = null;
         try
         {
-            Assert.That(helper.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult(),
+            Assert.That(
+                helper.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult(),
                 Is.EqualTo("ready"));
             target = WindowsProcessControlTarget.Open(helper.Id,
                 WindowsProcessControlTarget.ProcessControlAccess.Suspend |
@@ -65,7 +67,8 @@ public sealed class WindowsProcessControlTests
                 target.SetPriorityClass(ProcessPriorityClass.Idle);
                 Assert.Multiple(() =>
                 {
-                    Assert.That(target.PowerThrottling.StateMask & ProcessPowerThrottlingState.ExecutionSpeed, Is.EqualTo(1));
+                    Assert.That(target.PowerThrottling.StateMask & ProcessPowerThrottlingState.ExecutionSpeed,
+                        Is.EqualTo(1));
                     Assert.That(target.PriorityClass, Is.EqualTo(ProcessPriorityClass.Idle));
                 });
                 target.SetPowerThrottling(originalPower);
@@ -79,7 +82,10 @@ public sealed class WindowsProcessControlTests
         }
         finally
         {
-            try { if (suspended && target is not null) target.Resume(); }
+            try
+            {
+                if (suspended && target is not null) target.Resume();
+            }
             finally
             {
                 target?.Dispose();

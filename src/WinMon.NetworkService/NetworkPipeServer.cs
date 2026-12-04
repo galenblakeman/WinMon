@@ -30,7 +30,8 @@ internal sealed class NetworkPipeServer(
     internal NetworkPipeServer(IReadOnlyCollection<string> allowedSids,
         Func<string, CancellationToken, Task<IAsyncDisposable>> subscribe,
         Func<string, ProcessNetworkSnapshot> snapshot, string pipeName, TimeProvider? snapshotClock = null)
-        : this(allowedSids, (sid, _, token) => subscribe(sid, token), (sid, _) => snapshot(sid), pipeName, snapshotClock)
+        : this(allowedSids, (sid, _, token) => subscribe(sid, token), (sid, _) => snapshot(sid), pipeName,
+            snapshotClock)
     {
     }
 
@@ -52,6 +53,7 @@ internal sealed class NetworkPipeServer(
                     pipe.Disconnect();
                     continue;
                 }
+
                 try
                 {
                     pending = CreatePipe(); // Create the replacement before giving up the connected instance.
@@ -119,8 +121,8 @@ internal sealed class NetworkPipeServer(
     {
         var firstInstance = Interlocked.Exchange(ref _firstInstance, 0) == 1;
         return createPipe?.Invoke(firstInstance) ??
-            ProtectedServicePipe.CreateServer(pipeName, allowedSids, _serverSid, MaximumClients,
-                NetworkServiceProtocol.MaximumMessageBytes, firstInstance);
+               ProtectedServicePipe.CreateServer(pipeName, allowedSids, _serverSid, MaximumClients,
+                   NetworkServiceProtocol.MaximumMessageBytes, firstInstance);
     }
 
     private async Task ServeAsync(NamedPipeServerStream pipe, string sid, CancellationToken stopping)
@@ -174,7 +176,8 @@ internal sealed class NetworkPipeServer(
                 {
                     case "status":
                         await NetworkServiceProtocol.WriteAsync(pipe,
-                                new NetworkServiceResponse(NetworkServiceProtocol.Version, "ok") { SupportsAllProcesses = true },
+                                new NetworkServiceResponse(NetworkServiceProtocol.Version, "ok")
+                                    { SupportsAllProcesses = true },
                                 timeout.Token)
                             .ConfigureAwait(false);
                         break;
@@ -228,20 +231,23 @@ internal sealed class NetworkPipeServer(
         }
     }
 
-    private static PipeOperation ClassifyOperation(string operation) => operation switch
+    private static PipeOperation ClassifyOperation(string operation)
     {
-        "status" => PipeOperation.Status,
-        "subscribe" or "subscribe-all" => PipeOperation.Subscribe,
-        "snapshot" => PipeOperation.Snapshot,
-        "unsubscribe" => PipeOperation.Unsubscribe,
-        _ => PipeOperation.Unknown
-    };
+        return operation switch
+        {
+            "status" => PipeOperation.Status,
+            "subscribe" or "subscribe-all" => PipeOperation.Subscribe,
+            "snapshot" => PipeOperation.Snapshot,
+            "unsubscribe" => PipeOperation.Unsubscribe,
+            _ => PipeOperation.Unknown
+        };
+    }
 
     private static void RequireAdministrator(NamedPipeServerStream pipe, string sid)
     {
         pipe.RunAsClient(() =>
         {
-            using var identity = WindowsIdentity.GetCurrent(ifImpersonating: true);
+            using var identity = WindowsIdentity.GetCurrent(true);
             if (identity is null || !string.Equals(identity.User?.Value, sid, StringComparison.Ordinal) ||
                 !new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
                 throw new UnauthorizedAccessException("All-process traffic requires an elevated administrator.");
@@ -262,13 +268,11 @@ internal sealed class NetworkPipeServer(
         lastSnapshot = now;
         var current = snapshot(sid, allProcesses);
         if (!supportsFlowCounterEpochs && current.Flows.Any(flow => flow.CounterEpoch != 0))
-        {
             current = current with
             {
                 Flows = current.Flows.Where(flow => flow.CounterEpoch == 0).ToArray(),
                 FlowQuality = current.FlowQuality | ProcessNetworkQuality.Incomplete
             };
-        }
         if (generation != current.Generation)
         {
             generation = current.Generation;

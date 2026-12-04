@@ -10,7 +10,9 @@ namespace WinMon.Tests;
 
 public sealed class PreparedGaugeDetails : IDisposable
 {
-    private static readonly string[] Cases = ["collapsed", "basic", "mismatched", "auto-fans", "board-fans", "gpu-channel"];
+    private static readonly string[] Cases =
+        ["collapsed", "basic", "mismatched", "auto-fans", "board-fans", "gpu-channel"];
+
     private readonly Application _application;
     private readonly List<object> _addedResources = [];
     private readonly MainWindow _window;
@@ -18,8 +20,11 @@ public sealed class PreparedGaugeDetails : IDisposable
     public PreparedGaugeDetails(string mode)
     {
         _application = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
             AddResource(key, new Style());
         AddResource("TitleBarButtonText", new DataTemplate());
         AddResource(typeof(Button), new Style(typeof(Button)));
@@ -37,8 +42,11 @@ public sealed class PreparedGaugeDetails : IDisposable
             GpuId = "gpu/0", GpuDeviceInstanceId = "fixture/gpu", GpuMemoryUsedBytes = 64, GpuMemoryTotalBytes = 256,
             GpuSharedMemoryUsedBytes = 20, GpuEngine = "3D",
             GpuThermals = [new("gpu/0", "Fixture GPU", 61, 900, null, null, null)],
-            HardwareFans = [new("CPU", 1240, true), new("Pump", 870, false) { SensorId = "board/pump" },
-                new("Radiator", 0, false) { SensorId = "board/radiator" }]
+            HardwareFans =
+            [
+                new("CPU", 1240, true), new("Pump", 870, false) { SensorId = "board/pump" },
+                new("Radiator", 0, false) { SensorId = "board/radiator" }
+            ]
         };
 
         if (mode is "auto-fans" or "board-fans" or "gpu-channel")
@@ -57,13 +65,19 @@ public sealed class PreparedGaugeDetails : IDisposable
                 CpuFanChannel = new(null, "board/pump", "Pump"),
                 GpuFanChannels = new Dictionary<string, FanChannelPreference> { ["fixture/gpu"] = gpu }
             };
-            _window.HardwareSensorsForFixture = [new(HardwareSensorKind.GpuFan, "gpu/0", "GPU sensor", 510, 1)
-                { SensorId = "gpu/fan" }];
+            _window.HardwareSensorsForFixture =
+            [
+                new(HardwareSensorKind.GpuFan, "gpu/0", "GPU sensor", 510, 1)
+                    { SensorId = "gpu/fan" }
+            ];
         }
 
         if (mode == "mismatched")
-            resources = resources with { DiskName = "E:", SecondaryDiskName = "F:", CommitLimitBytes = 0,
-                LinkBitsPerSecond = 0, NetworkName = "" };
+            resources = resources with
+            {
+                DiskName = "E:", SecondaryDiskName = "F:", CommitLimitBytes = 0,
+                LinkBitsPerSecond = 0, NetworkName = ""
+            };
 
         _window.Preferences = preferences;
         _window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch, 25, [], 0) { Resources = resources });
@@ -73,28 +87,41 @@ public sealed class PreparedGaugeDetails : IDisposable
     internal GaugeDetailsStrip Strip => _window.FullGaugeDetails;
     internal MainWindow Window => _window;
 
-    public void Run() => _window.RefreshVisiblePresentation();
-
-    public string Fingerprint() => JsonSerializer.Serialize(new
+    public void Run()
     {
-        Strip.DetailsHeight,
-        Secondary = Strip.SecondaryDisk.Visibility,
-        Columns = new[] { Strip.Cpu, Strip.Memory, Strip.Disk, Strip.SecondaryDisk, Strip.Network, Strip.Gpu }
-            .Select(control => control.Content as GaugeDetailsStrip.Column)
-    });
+        _window.RefreshVisiblePresentation();
+    }
 
-    public static string LoadedAppPath() => typeof(MainWindow).Assembly.Location;
-
-    public static string[] Matrix() => Cases.Select(mode =>
+    public string Fingerprint()
     {
-        using var fixture = new PreparedGaugeDetails(mode);
-        fixture.Run();
-        return fixture.Fingerprint();
-    }).ToArray();
+        return JsonSerializer.Serialize(new
+        {
+            Strip.DetailsHeight,
+            Secondary = Strip.SecondaryDisk.Visibility,
+            Columns = new[] { Strip.Cpu, Strip.Memory, Strip.Disk, Strip.SecondaryDisk, Strip.Network, Strip.Gpu }
+                .Select(control => control.Content as GaugeDetailsStrip.Column)
+        });
+    }
+
+    public static string LoadedAppPath()
+    {
+        return typeof(MainWindow).Assembly.Location;
+    }
+
+    public static string[] Matrix()
+    {
+        return Cases.Select(mode =>
+        {
+            using var fixture = new PreparedGaugeDetails(mode);
+            fixture.Run();
+            return fixture.Fingerprint();
+        }).ToArray();
+    }
 
     public void Dispose()
     {
-        foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+        foreach (var view in new FrameworkElement[]
+                     { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
             view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
         _window.CloseForFixture();
         foreach (var key in _addedResources) _application.Resources.Remove(key);

@@ -8,7 +8,8 @@ internal sealed class SetupHost
 {
     internal string InstallDirectory { get; init; } = SetupPaths.InstallDirectory;
     internal Action PrepareParent { get; init; } = ProtectedInstallation.PrepareParent;
-    internal Func<string, CancellationToken, Task<IDisposable>> AcquireLock { get; init; } = SetupService.AcquireLockAsync;
+    internal Func<string, CancellationToken, Task<IDisposable>> AcquireLock { get; init; } =
+        SetupService.AcquireLockAsync;
 #if SENSOR_SETUP
     internal Func<string, Func<Task>?, CancellationToken, Task> EnsureSensorPrerequisite { get; init; } =
         PawnIoInstaller.EnsureInstalledAsync;
@@ -18,7 +19,10 @@ internal sealed class SetupHost
     internal Action<CancellationToken> StopOwnedIfRunning { get; init; } = NativeService.StopOwnedIfRunning;
     internal Action<IReadOnlyCollection<string>> CreateOrUpdateOwned { get; init; } = NativeService.CreateOrUpdateOwned;
     internal Action<CancellationToken> StartAndVerify { get; init; } = NativeService.StartAndVerify;
-    internal Action<NativeService.ServiceState, CancellationToken> RestoreService { get; init; } = NativeService.Restore;
+
+    internal Action<NativeService.ServiceState, CancellationToken> RestoreService { get; init; } =
+        NativeService.Restore;
+
     internal Action<CancellationToken> StopAndDeleteOwned { get; init; } = NativeService.StopAndDeleteOwned;
     internal Func<Dictionary<string, object>?> CaptureRegistration { get; init; } = SetupRegistration.Capture;
     internal Action WriteRegistration { get; init; } = SetupRegistration.Write;

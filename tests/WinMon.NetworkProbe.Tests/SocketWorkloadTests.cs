@@ -46,7 +46,9 @@ public sealed class SocketWorkloadTests
             var batchBytes = result.Scenario.EndsWith("existing", StringComparison.Ordinal) ||
                              (load && result.Scenario.StartsWith("tcp", StringComparison.Ordinal))
                 ? 16 * 1024 * 1024
-                : result.Scenario.EndsWith("short", StringComparison.Ordinal) ? 32 * 4096 : 1024 * 1024;
+                : result.Scenario.EndsWith("short", StringComparison.Ordinal)
+                    ? 32 * 4096
+                    : 1024 * 1024;
             Assert.Multiple(() =>
             {
                 Assert.That(result.Skipped, Is.Null, result.Scenario);
@@ -61,7 +63,11 @@ public sealed class SocketWorkloadTests
     {
         private long _timestamp;
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-        public override long GetTimestamp() => Interlocked.Add(ref _timestamp, TimeSpan.FromMilliseconds(1500).Ticks);
+
+        public override long GetTimestamp()
+        {
+            return Interlocked.Add(ref _timestamp, TimeSpan.FromMilliseconds(1500).Ticks);
+        }
     }
 
     [Test]

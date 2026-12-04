@@ -66,7 +66,8 @@ internal static class CloudflareSpeedTestClient
             var seconds = 0d;
             for (var i = 0; i < SamplesPerSize; i++)
             {
-                var sample = await MeasureRequestAsync(http, size, upload, buffer, deadline.Token).ConfigureAwait(false);
+                var sample = await MeasureRequestAsync(http, size, upload, buffer, deadline.Token)
+                    .ConfigureAwait(false);
                 totalBytes += size;
                 seconds += sample;
                 rate = (i + 1) * size * 8d / seconds / 1_000_000;
@@ -110,6 +111,7 @@ internal static class CloudflareSpeedTestClient
             received += count;
             if (received > maximum) throw new InvalidDataException();
         }
+
         if (upload is null && received != bytes) throw new InvalidDataException();
         return Math.Max(Stopwatch.GetElapsedTime(started).TotalSeconds, 1d / Stopwatch.Frequency);
     }

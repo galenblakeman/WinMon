@@ -19,20 +19,33 @@ public sealed class PerformanceAggregationCharacterizationTests
         ("processThreads", 73, "count"), ("processHandles", 79, "count")
     ];
 
-    private static MonitorSample Sample(double interval = 1) => new(
-        new DateTimeOffset(2026, 11, 22, 0, 0, 0, TimeSpan.Zero), 11,
-        [new ProcessUsage(99, 1, "other", 97)], 1)
+    private static MonitorSample Sample(double interval = 1)
     {
-        IntervalSeconds = interval,
-        Resources = new ResourceSample { UsedMemoryBytes = 23, TotalMemoryBytes = 200, GpuPercent = 29,
-            DiskActivePercent = 31, DiskReadBytesPerSecond = 37, DiskWriteBytesPerSecond = 41,
-            ReceiveBytesPerSecond = 43, SendBytesPerSecond = 47 }
-    };
-    private static ProcessUsage Process() => new(42, 100, "fixture", 53, 59, 61)
-        { PrivateBytes = 67, GpuPercent = 71, ThreadCount = 73, HandleCount = 79 };
+        return new MonitorSample(
+            new DateTimeOffset(2026, 11, 22, 0, 0, 0, TimeSpan.Zero), 11,
+            [new ProcessUsage(99, 1, "other", 97)], 1)
+        {
+            IntervalSeconds = interval,
+            Resources = new ResourceSample
+            {
+                UsedMemoryBytes = 23, TotalMemoryBytes = 200, GpuPercent = 29,
+                DiskActivePercent = 31, DiskReadBytesPerSecond = 37, DiskWriteBytesPerSecond = 41,
+                ReceiveBytesPerSecond = 43, SendBytesPerSecond = 47
+            }
+        };
+    }
 
-    private static IEnumerable<TestCaseData> MetricCases() => Metrics.Select(metric =>
-        new TestCaseData(metric.Name, metric.Value, metric.Unit).SetName("AggregationMetric_" + metric.Name));
+    private static ProcessUsage Process()
+    {
+        return new ProcessUsage(42, 100, "fixture", 53, 59, 61)
+            { PrivateBytes = 67, GpuPercent = 71, ThreadCount = 73, HandleCount = 79 };
+    }
+
+    private static IEnumerable<TestCaseData> MetricCases()
+    {
+        return Metrics.Select(metric =>
+            new TestCaseData(metric.Name, metric.Value, metric.Unit).SetName("AggregationMetric_" + metric.Name));
+    }
 
     [TestCaseSource(nameof(MetricCases))]
     public void EveryMetricKeepsItsNameValueUnitAndIndependentBucketCoverage(string name, double value, string unit)
@@ -44,10 +57,14 @@ public sealed class PerformanceAggregationCharacterizationTests
         var metric = summary[name];
         Assert.Multiple(() =>
         {
-            Assert.That(metric.Minimum, Is.EqualTo(value)); Assert.That(metric.Average, Is.EqualTo(value));
-            Assert.That(metric.Maximum, Is.EqualTo(value)); Assert.That(metric.Unit, Is.EqualTo(unit));
-            Assert.That(metric.ValidSampleCount, Is.EqualTo(1)); Assert.That(metric.ValidSeconds, Is.EqualTo(1));
-            Assert.That(metric.Coverage, Is.EqualTo(0.5)); Assert.That(metric.Available, Is.True);
+            Assert.That(metric.Minimum, Is.EqualTo(value));
+            Assert.That(metric.Average, Is.EqualTo(value));
+            Assert.That(metric.Maximum, Is.EqualTo(value));
+            Assert.That(metric.Unit, Is.EqualTo(unit));
+            Assert.That(metric.ValidSampleCount, Is.EqualTo(1));
+            Assert.That(metric.ValidSeconds, Is.EqualTo(1));
+            Assert.That(metric.Coverage, Is.EqualTo(0.5));
+            Assert.That(metric.Available, Is.True);
         });
         var buckets = aggregate.Trend(2);
         Assert.That(buckets[0].Metrics[name].Average, Is.EqualTo(value));
@@ -58,32 +75,46 @@ public sealed class PerformanceAggregationCharacterizationTests
 
     private static IEnumerable<TestCaseData> DoubleCases()
     {
-        string[] names = ["cpuPercent", "gpuPercent", "diskActivePercent", "diskReadBytesPerSecond",
+        string[] names =
+        [
+            "cpuPercent", "gpuPercent", "diskActivePercent", "diskReadBytesPerSecond",
             "diskWriteBytesPerSecond", "receiveBytesPerSecond", "sendBytesPerSecond", "processCpuPercent",
-            "processIoBytesPerSecond", "processGpuPercent"];
+            "processIoBytesPerSecond", "processGpuPercent"
+        ];
         double?[] values = [null, 0, -1, double.MaxValue, double.NaN, double.PositiveInfinity, double.NegativeInfinity];
         foreach (var name in names)
-        for (var i = 0; i < values.Length; i++)
-            yield return new TestCaseData(name, values[i], i is 1 or 2 or 3).SetName($"AggregationDouble_{name}_{i}");
+            for (var i = 0; i < values.Length; i++)
+                yield return new TestCaseData(name, values[i], i is 1 or 2 or 3).SetName(
+                    $"AggregationDouble_{name}_{i}");
     }
+
     [TestCaseSource(nameof(DoubleCases))]
-    public void FloatingMetricsRetainMissingFiniteNegativeAndNonfiniteBehavior(string name, double? value, bool available)
+    public void FloatingMetricsRetainMissingFiniteNegativeAndNonfiniteBehavior(string name, double? value,
+        bool available)
     {
-        var sample = Sample(); var process = Process();
+        var sample = Sample();
+        var process = Process();
         switch (name)
         {
             case "cpuPercent": sample = sample with { TotalCpuPercent = value }; break;
             case "gpuPercent": sample = sample with { Resources = sample.Resources with { GpuPercent = value } }; break;
-            case "diskActivePercent": sample = sample with { Resources = sample.Resources with { DiskActivePercent = value } }; break;
-            case "diskReadBytesPerSecond": sample = sample with { Resources = sample.Resources with { DiskReadBytesPerSecond = value } }; break;
-            case "diskWriteBytesPerSecond": sample = sample with { Resources = sample.Resources with { DiskWriteBytesPerSecond = value } }; break;
-            case "receiveBytesPerSecond": sample = sample with { Resources = sample.Resources with { ReceiveBytesPerSecond = value } }; break;
-            case "sendBytesPerSecond": sample = sample with { Resources = sample.Resources with { SendBytesPerSecond = value } }; break;
-            case "processCpuPercent": process = process with { CpuPercent = value ?? 0, CpuAvailable = value.HasValue }; break;
+            case "diskActivePercent":
+                sample = sample with { Resources = sample.Resources with { DiskActivePercent = value } }; break;
+            case "diskReadBytesPerSecond":
+                sample = sample with { Resources = sample.Resources with { DiskReadBytesPerSecond = value } }; break;
+            case "diskWriteBytesPerSecond":
+                sample = sample with { Resources = sample.Resources with { DiskWriteBytesPerSecond = value } }; break;
+            case "receiveBytesPerSecond":
+                sample = sample with { Resources = sample.Resources with { ReceiveBytesPerSecond = value } }; break;
+            case "sendBytesPerSecond":
+                sample = sample with { Resources = sample.Resources with { SendBytesPerSecond = value } }; break;
+            case "processCpuPercent":
+                process = process with { CpuPercent = value ?? 0, CpuAvailable = value.HasValue }; break;
             case "processIoBytesPerSecond": process = process with { IoBytesPerSecond = value }; break;
             case "processGpuPercent": process = process with { GpuPercent = value }; break;
             default: throw new ArgumentOutOfRangeException(nameof(name));
         }
+
         var aggregate = new PerformanceAggregate(1, 1);
         aggregate.Add(sample, process, 1, true);
         var metric = aggregate.Summary()[name];
@@ -102,11 +133,13 @@ public sealed class PerformanceAggregationCharacterizationTests
         var aggregate = new PerformanceAggregate(1, 1);
         aggregate.Add(Sample(), null, 1, true);
         var metrics = aggregate.Summary();
-        foreach (var name in Metrics.Select(metric => metric.Name).Where(name => name.StartsWith("process", StringComparison.Ordinal)))
+        foreach (var name in Metrics.Select(metric => metric.Name)
+                     .Where(name => name.StartsWith("process", StringComparison.Ordinal)))
         {
             Assert.That(metrics[name].Available, Is.False);
             Assert.That(metrics[name].Average, Is.Null);
         }
+
         Assert.That(metrics["cpuPercent"].Average, Is.EqualTo(11));
     }
 
@@ -114,8 +147,16 @@ public sealed class PerformanceAggregationCharacterizationTests
     public void UnsignedAndCountExtremesKeepTheirExistingDoubleProjection()
     {
         var aggregate = new PerformanceAggregate(1, 1);
-        aggregate.Add(Sample() with { Resources = Sample().Resources with { UsedMemoryBytes = ulong.MaxValue, TotalMemoryBytes = 1 } },
-            Process() with { WorkingSetBytes = ulong.MaxValue, PrivateBytes = ulong.MaxValue, ThreadCount = long.MaxValue, HandleCount = long.MinValue }, 1, true);
+        aggregate.Add(
+            Sample() with
+            {
+                Resources = Sample().Resources with { UsedMemoryBytes = ulong.MaxValue, TotalMemoryBytes = 1 }
+            },
+            Process() with
+            {
+                WorkingSetBytes = ulong.MaxValue, PrivateBytes = ulong.MaxValue, ThreadCount = long.MaxValue,
+                HandleCount = long.MinValue
+            }, 1, true);
         var metrics = aggregate.Summary();
         foreach (var name in new[] { "memoryUsedBytes", "processWorkingSetBytes", "processPrivateBytes" })
             Assert.That(metrics[name].Average, Is.EqualTo(18446744073709551616d));
@@ -124,7 +165,9 @@ public sealed class PerformanceAggregationCharacterizationTests
         Assert.That(metrics["processHandles"].Average, Is.EqualTo(-9223372036854775808d));
     }
 
-    [TestCase("stale")] [TestCase("gap")] [TestCase("interval")]
+    [TestCase("stale")]
+    [TestCase("gap")]
+    [TestCase("interval")]
     public void InvalidFramesStillConsumeTheirObservedWindowBeforeRecovery(string kind)
     {
         var aggregate = new PerformanceAggregate(6, 2);
@@ -137,12 +180,19 @@ public sealed class PerformanceAggregationCharacterizationTests
         Assert.That(metric.ValidSeconds, Is.EqualTo(2));
         Assert.That(metric.Coverage, Is.EqualTo(1d / 3));
         var buckets = aggregate.Trend(5);
-        Assert.That(buckets.Select(bucket => bucket.Metrics["cpuPercent"].ValidSeconds), Is.EqualTo(new[] { 0d, 1d, 1d }));
+        Assert.That(buckets.Select(bucket => bucket.Metrics["cpuPercent"].ValidSeconds),
+            Is.EqualTo(new[] { 0d, 1d, 1d }));
         Assert.That(buckets.Select(bucket => bucket.DurationSeconds), Is.EqualTo(new[] { 2d, 2d, 1d }));
     }
 
-    [TestCase(-1, 0)] [TestCase(0, 0)] [TestCase(0.5, 0.5)] [TestCase(5, 5)]
-    [TestCase(6, 5)] [TestCase(7, 4)] [TestCase(10, 1)] [TestCase(11, 0)]
+    [TestCase(-1, 0)]
+    [TestCase(0, 0)]
+    [TestCase(0.5, 0.5)]
+    [TestCase(5, 5)]
+    [TestCase(6, 5)]
+    [TestCase(7, 4)]
+    [TestCase(10, 1)]
+    [TestCase(11, 0)]
     public void WindowClippingKeepsItsInclusiveFiniteBoundaries(double end, double seconds)
     {
         var aggregate = new PerformanceAggregate(6, 2);
@@ -154,11 +204,13 @@ public sealed class PerformanceAggregationCharacterizationTests
         Assert.That(aggregate.Trend(6).Sum(bucket => bucket.Metrics["cpuPercent"].ValidSeconds), Is.EqualTo(seconds));
     }
 
-    [TestCase(false, 5)] [TestCase(true, 2)]
+    [TestCase(false, 5)]
+    [TestCase(true, 2)]
     public void NullInputFailuresKeepTheirOriginalWindowState(bool resources, double expectedSeconds)
     {
         var aggregate = new PerformanceAggregate(6, 2);
-        Assert.Throws<NullReferenceException>(() => aggregate.Add(resources ? Sample() with { Resources = null! } : null!, null, 3, true));
+        Assert.Throws<NullReferenceException>(() =>
+            aggregate.Add(resources ? Sample() with { Resources = null! } : null!, null, 3, true));
         Assert.That(aggregate.Summary(), Is.Empty);
         aggregate.Add(Sample(5), Process(), 5, true);
         Assert.That(aggregate.Summary()["cpuPercent"].ValidSeconds, Is.EqualTo(expectedSeconds));
@@ -180,15 +232,19 @@ public sealed class PerformanceAggregationCharacterizationTests
     public void SummaryAndTrendRemainIndependentSnapshotsAndInputsAreUnchanged()
     {
         var aggregate = new PerformanceAggregate(2, 1);
-        var sample = Sample(); var process = Process();
-        var beforeSample = JsonSerializer.Serialize(sample); var beforeProcess = JsonSerializer.Serialize(process);
+        var sample = Sample();
+        var process = Process();
+        var beforeSample = JsonSerializer.Serialize(sample);
+        var beforeProcess = JsonSerializer.Serialize(process);
         aggregate.Add(sample, process, 1, true);
-        var summary = aggregate.Summary(); var trend = aggregate.Trend(2);
+        var summary = aggregate.Summary();
+        var trend = aggregate.Trend(2);
         aggregate.Add(sample with { TotalCpuPercent = 31 }, process, 2, true);
         Assert.That(summary["cpuPercent"].Average, Is.EqualTo(11));
         Assert.That(summary["cpuPercent"].ValidSampleCount, Is.EqualTo(1));
         Assert.That(trend[1].Metrics["cpuPercent"].Available, Is.False);
-        summary.Remove("cpuPercent"); trend[0].Metrics.Clear();
+        summary.Remove("cpuPercent");
+        trend[0].Metrics.Clear();
         Assert.That(aggregate.Summary()["cpuPercent"].Average, Is.EqualTo(21));
         Assert.That(aggregate.Trend(2)[0].Metrics["cpuPercent"].Average, Is.EqualTo(11));
         Assert.That(JsonSerializer.Serialize(sample), Is.EqualTo(beforeSample));

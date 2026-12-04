@@ -27,25 +27,32 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
 
     /// <summary>Prepare the native performance counter provider before the first capture.</summary>
     /// <remarks>Call on a background thread. Each sampler opens and owns its own query.</remarks>
-    public static void WarmUpMemoryCounters() => MemoryPressureCounter.WarmUpNativeCounters();
+    public static void WarmUpMemoryCounters()
+    {
+        MemoryPressureCounter.WarmUpNativeCounters();
+    }
 
     /// <summary>Read one volume's response time and mapped physical disk temperature without changing the frame sampler.</summary>
     public static Task<(double? LatencyMilliseconds, DateTimeOffset? LatencyUtc, double? TemperatureCelsius)>
-        ReadVolumeHealthAsync(string volume, CancellationToken token = default) =>
-        WindowsResourceSampler.ReadVolumeHealthAsync(volume, token);
+        ReadVolumeHealthAsync(string volume, CancellationToken token = default)
+    {
+        return WindowsResourceSampler.ReadVolumeHealthAsync(volume, token);
+    }
 
     public CapturedFrame Capture(SamplingOptions options)
     {
         var ignored = default(CollectorPerformanceObservation);
-        return CaptureCore(options, ref ignored, timed: false);
+        return CaptureCore(options, ref ignored, false);
     }
 
-    CapturedFrame IPerformanceFrameSource.Capture(SamplingOptions options, ref CollectorPerformanceObservation performance)
+    CapturedFrame IPerformanceFrameSource.Capture(SamplingOptions options,
+        ref CollectorPerformanceObservation performance)
     {
-        return CaptureCore(options, ref performance, timed: true);
+        return CaptureCore(options, ref performance, true);
     }
 
-    private CapturedFrame CaptureCore(SamplingOptions options, ref CollectorPerformanceObservation performance, bool timed)
+    private CapturedFrame CaptureCore(SamplingOptions options, ref CollectorPerformanceObservation performance,
+        bool timed)
     {
         var serviceEnumerationTicks = 0L;
         var serviceEnumerationOutcome = CollectorStageOutcome.NotMeasured;
@@ -66,7 +73,8 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
         {
             resourcesStartedAt = timed ? Stopwatch.GetTimestamp() : 0;
             var full = _resources.Sample(sample, options.PrimaryDrive, options.SecondaryDrive,
-                options.NetworkInterfaceId, options.CpuTemperature, options.HardwareFans, options.IncludeDiskTemperatures,
+                options.NetworkInterfaceId, options.CpuTemperature, options.HardwareFans,
+                options.IncludeDiskTemperatures,
                 options.GpuDeviceId, options.IncludeGpuDeviceIdentity);
             if (options.NetworkProbeTargets.Count > 0 || _networkProbes is not null)
             {
@@ -74,11 +82,13 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
                 if (_networkProbes.Capture(options.NetworkProbeTargets) is { } reading)
                     full = full with { Resources = full.Resources with { NetworkProbe = reading } };
             }
+
             if (timed)
             {
                 resourceTicks = Stopwatch.GetTimestamp() - resourcesStartedAt;
                 resourceOutcome = CollectorStageOutcome.Available;
             }
+
             var connections = ReadConnections(timed, ref connectionsTicks, ref connectionsOutcome);
 
             serviceTreeStartedAt = timed ? Stopwatch.GetTimestamp() : 0;
@@ -88,6 +98,7 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
                 serviceTreeTicks = Stopwatch.GetTimestamp() - serviceTreeStartedAt;
                 serviceTreeOutcome = CollectorStageOutcome.Available;
             }
+
             return new CapturedFrame(full, services, error) { Connections = connections };
         }
         finally
@@ -99,11 +110,13 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
                     resourceTicks = Stopwatch.GetTimestamp() - resourcesStartedAt;
                     resourceOutcome = CollectorStageOutcome.Unavailable;
                 }
+
                 if (serviceTreeStartedAt != 0 && serviceTreeOutcome == CollectorStageOutcome.NotMeasured)
                 {
                     serviceTreeTicks = Stopwatch.GetTimestamp() - serviceTreeStartedAt;
                     serviceTreeOutcome = CollectorStageOutcome.Unavailable;
                 }
+
                 performance = new CollectorPerformanceObservation(serviceEnumerationTicks, serviceEnumerationOutcome,
                     cpuTicks, cpuOutcome, resourceTicks, resourceOutcome, connectionsTicks, connectionsOutcome,
                     serviceTreeTicks, serviceTreeOutcome);
@@ -131,7 +144,8 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
         }
     }
 
-    private MonitorSample ReadCpu(bool timed, ref long ticks, ref CollectorStageOutcome outcome, out SamplingError? error)
+    private MonitorSample ReadCpu(bool timed, ref long ticks, ref CollectorStageOutcome outcome,
+        out SamplingError? error)
     {
         error = null;
         var started = 0L;
@@ -166,6 +180,7 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
                 ticks = Stopwatch.GetTimestamp() - started;
                 outcome = CollectorStageOutcome.Available;
             }
+
             return connections;
         }
         // Endpoint history is optional: an unexpected IP Helper failure must not discard the resource sample.
@@ -176,6 +191,7 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
                 ticks = Stopwatch.GetTimestamp() - started;
                 outcome = CollectorStageOutcome.Unavailable;
             }
+
             Trace.TraceWarning("Connection enumeration unavailable: {0}", ex.Message);
             return null;
         }

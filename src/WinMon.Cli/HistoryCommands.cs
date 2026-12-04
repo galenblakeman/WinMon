@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
+using System.Diagnostics;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 
@@ -11,8 +12,11 @@ internal static class HistoryCommands
     internal const string CliTrendsFile = "cli-resource-trends.json.gz";
     internal const string CliHistoryFile = "cli-history.bin";
 
-    internal static Command Create(TextWriter output, TextWriter error, TimeProvider clock) =>
-        new("history", Strings.History) { Investigate(output, error, clock), Export(output, error, clock), Trends(output, error, clock) };
+    internal static Command Create(TextWriter output, TextWriter error, TimeProvider clock)
+    {
+        return new Command("history", Strings.History)
+            { Investigate(output, error, clock), Export(output, error, clock), Trends(output, error, clock) };
+    }
 
     private static Command Investigate(TextWriter output, TextWriter error, TimeProvider clock)
     {
@@ -21,7 +25,8 @@ internal static class HistoryCommands
         var at = new Option<DateTimeOffset?>("--at") { Description = Strings.ExportTime };
         var metric = new Option<CaptureMetric>("--metric") { Description = Strings.FlightRecorderResource };
         var format = ReportCommand.Format();
-        var command = new Command("investigate", Strings.FlightRecorderDetailedHistory) { file, cli, at, metric, format };
+        var command = new Command("investigate", Strings.FlightRecorderDetailedHistory)
+            { file, cli, at, metric, format };
         ReportCommand.SetAction(command, error, async (result, token) =>
         {
             var selectedMetric = result.GetValue(metric);
@@ -36,7 +41,7 @@ internal static class HistoryCommands
                 ? samples.OrderBy(sample => (sample.Timestamp - timestamp.Value).Duration()).First()
                 : IncidentTimeline.Peak(samples, selectedMetric);
             if (selection is null || (timestamp.HasValue &&
-                (selection.Timestamp - timestamp.Value).Duration() > TimeSpan.FromSeconds(2)))
+                                      (selection.Timestamp - timestamp.Value).Duration() > TimeSpan.FromSeconds(2)))
                 throw new InvalidDataException(Strings.HistorySelectedUnavailable);
 
             var selected = Array.IndexOf(samples, selection);
@@ -50,10 +55,11 @@ internal static class HistoryCommands
             }).ToArray();
             var events = new WindowsHistoryEventReader().Read(samples.Min(sample => sample.Timestamp),
                 samples.Max(sample => sample.Timestamp), token);
-            var recording = new IncidentRecording(IncidentRecording.CurrentVersion, System.Diagnostics.Stopwatch.Frequency,
+            var recording = new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
                 frames, selectedMetric, selected) { WindowsEvents = events };
             token.ThrowIfCancellationRequested();
-            await IncidentCommands.WriteSummary(recording, samples, selectedMetric, selected, result.GetValue(format)!, output);
+            await IncidentCommands.WriteSummary(recording, samples, selectedMetric, selected, result.GetValue(format)!,
+                output);
             return 0;
         });
         return command;
@@ -63,7 +69,8 @@ internal static class HistoryCommands
     {
         var file = new Option<string>("--file") { Description = Strings.CliRecordingArchiveFile };
         var cli = new Option<bool>("--cli") { Description = Strings.CliWatch };
-        var days = new Option<int>("--days") { Description = Strings.FlightRecorderTrendRange, DefaultValueFactory = _ => 1 };
+        var days = new Option<int>("--days")
+            { Description = Strings.FlightRecorderTrendRange, DefaultValueFactory = _ => 1 };
         days.Validators.Add(ValidateTrendDays);
         var metric = new Option<ResourceTrendMetric>("--metric") { Description = Strings.FlightRecorderResource };
         var format = ReportCommand.Format();
@@ -78,7 +85,8 @@ internal static class HistoryCommands
             var selected = result.GetValue(metric);
             if (!Enum.IsDefined(selected)) throw new ArgumentException(Strings.FlightRecorderResource, "--metric");
             var buckets = archive.GetBuckets(end, duration).ToDictionary(bucket => bucket.StartUtc);
-            var minute = new DateTimeOffset(end.UtcTicks / TimeSpan.TicksPerMinute * TimeSpan.TicksPerMinute, TimeSpan.Zero);
+            var minute = new DateTimeOffset(end.UtcTicks / TimeSpan.TicksPerMinute * TimeSpan.TicksPerMinute,
+                TimeSpan.Zero);
             var rows = Enumerable.Range(0, (int)duration.TotalMinutes + 1)
                 .Select(offset => minute - duration + TimeSpan.FromMinutes(offset))
                 .Where(start => start < end && start.AddMinutes(1) > end - duration)
@@ -86,19 +94,28 @@ internal static class HistoryCommands
                 {
                     var value = buckets.GetValueOrDefault(start)?.Values.GetValueOrDefault(selected);
                     return new TrendRow(start, value?.Average, value?.Average is not null ? value.Maximum : null,
-                        value?.Average is not null && value.PeakUtcTicks is { } ticks ? new DateTimeOffset(ticks, TimeSpan.Zero) : null,
+                        value?.Average is not null && value.PeakUtcTicks is { } ticks
+                            ? new DateTimeOffset(ticks, TimeSpan.Zero)
+                            : null,
                         value?.ObservedSeconds, value?.Break.ToString(), value?.DeviceId, value?.DeviceLabel);
                 }).ToArray();
             token.ThrowIfCancellationRequested();
             if (result.GetValue(format) == "json")
-                await ReportCommand.Json(output, new { schemaVersion = 1, metric = selected.ToString(),
-                    startUtc = end - duration, endUtc = end, minutes = rows });
+                await ReportCommand.Json(output, new
+                {
+                    schemaVersion = 1, metric = selected.ToString(),
+                    startUtc = end - duration, endUtc = end, minutes = rows
+                });
             else
-                ActivityCommands.Render(new TerminalTable([Strings.ExportTime, selected.ToString(),
-                    Strings.FlightRecorderPeak, Strings.FlightRecorderMoment, Strings.FlightRecorderResource],
+                ActivityCommands.Render(new TerminalTable([
+                        Strings.ExportTime, selected.ToString(),
+                        Strings.FlightRecorderPeak, Strings.FlightRecorderMoment, Strings.FlightRecorderResource
+                    ],
                     rows.Where(row => row.ObservedSeconds.HasValue).Select(row => new TerminalRow("",
-                        [row.StartUtc.ToString("O"), ReportCommand.Number(row.Average), ReportCommand.Number(row.Peak),
-                            row.PeakUtc?.ToString("O") ?? "", row.DeviceLabel ?? ""], "")).ToArray(), Strings.CliResourceHistory), output, true);
+                    [
+                        row.StartUtc.ToString("O"), ReportCommand.Number(row.Average), ReportCommand.Number(row.Peak),
+                        row.PeakUtc?.ToString("O") ?? "", row.DeviceLabel ?? ""
+                    ], "")).ToArray(), Strings.CliResourceHistory), output, true);
             return 0;
         });
         return command;
@@ -110,7 +127,8 @@ internal static class HistoryCommands
         var cli = new Option<bool>("--cli") { Description = Strings.CliWatch };
         var path = new Option<string>("--output") { Description = Strings.ExportFileName, Required = true };
         var seconds = ReportCommand.Count("--seconds", Strings.ExportChartRange, 3600, 1, 3600);
-        var kind = new Option<string>("--kind") { Description = Strings.ExportData, DefaultValueFactory = _ => "resources" };
+        var kind = new Option<string>("--kind")
+            { Description = Strings.ExportData, DefaultValueFactory = _ => "resources" };
         var kinds = new Dictionary<string, CsvExportKind>(StringComparer.Ordinal)
         {
             ["resources"] = CsvExportKind.ResourceHistory, ["processes"] = CsvExportKind.ProcessSamples,
@@ -137,9 +155,11 @@ internal static class HistoryCommands
             if (exportKind == CsvExportKind.UsageTotals && usage is null)
                 throw new InvalidDataException(Strings.ExportNoData);
             var services = exportKind == CsvExportKind.Services
-                ? session.Services.Frames.Where(frame => SampleKey.Of(frame.Sample).Moment >= start).ToArray() : null;
+                ? session.Services.Frames.Where(frame => SampleKey.Of(frame.Sample).Moment >= start).ToArray()
+                : null;
             var connections = exportKind is CsvExportKind.Connections or CsvExportKind.NetworkTraffic
-                ? session.Connections.Captures.Where(frame => SampleKey.Of(frame.Sample).Moment >= start).ToArray() : null;
+                ? session.Connections.Captures.Where(frame => SampleKey.Of(frame.Sample).Moment >= start).ToArray()
+                : null;
             token.ThrowIfCancellationRequested();
             CsvExport.Write(destination, exportKind, selected, [], default, 0, 0, services, connections, usage);
             await output.WriteLineAsync(SnapshotReport.SafeText(destination));
@@ -148,8 +168,10 @@ internal static class HistoryCommands
         return command;
     }
 
-    private static FileStream OpenHistory(string path, FileShare sharing) =>
-        new(path, FileMode.Open, FileAccess.Read, sharing, 1 << 16);
+    private static FileStream OpenHistory(string path, FileShare sharing)
+    {
+        return new FileStream(path, FileMode.Open, FileAccess.Read, sharing, 1 << 16);
+    }
 
     private static MonitorSession ReadHistory(Stream input, DateTimeOffset? liveTime)
     {
@@ -159,14 +181,15 @@ internal static class HistoryCommands
         if (liveTime is { } now)
         {
             (samples, _, investigation) = RestartHistory.ReadNormal(input, RestartClock.System, now, retentionSeconds)
-                ?? throw new InvalidDataException(Strings.ExportNoData);
+                                          ?? throw new InvalidDataException(Strings.ExportNoData);
         }
         else
         {
             var archive = RestartHistory.ReadNormalArchive(input, RestartClock.System)
-                ?? throw new InvalidDataException(Strings.ExportNoData);
+                          ?? throw new InvalidDataException(Strings.ExportNoData);
             (samples, investigation) = (archive.Samples, archive.Investigation);
         }
+
         var session = new MonitorSession(() => new WindowsFrameSource(), () => new SamplingOptions(), _ => { });
         session.History.Resize(retentionSeconds);
         foreach (var sample in samples) session.Record(sample);
@@ -190,6 +213,13 @@ internal static class HistoryCommands
             result.AddError(Strings.CliArchiveDays);
     }
 
-    private sealed record TrendRow(DateTimeOffset StartUtc, double? Average, double? Peak, DateTimeOffset? PeakUtc,
-        double? ObservedSeconds, string? Break, string? DeviceId, string? DeviceLabel);
+    private sealed record TrendRow(
+        DateTimeOffset StartUtc,
+        double? Average,
+        double? Peak,
+        DateTimeOffset? PeakUtc,
+        double? ObservedSeconds,
+        string? Break,
+        string? DeviceId,
+        string? DeviceLabel);
 }

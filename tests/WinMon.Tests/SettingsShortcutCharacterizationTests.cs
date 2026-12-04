@@ -10,7 +10,11 @@ using WinMon.Shortcuts;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed partial class SettingsShortcutCharacterizationTests
 {
     private readonly List<SettingsWindow> _windows = [];
@@ -20,9 +24,16 @@ public sealed partial class SettingsShortcutCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var (key, brush) in new[] { ("Surface", Brushes.Black),
-                     ("Text", Brushes.White) })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = brush; _addedResources.Add(key); }
+        foreach (var (key, brush) in new[]
+                 {
+                     ("Surface", Brushes.Black),
+                     ("Text", Brushes.White)
+                 })
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = brush;
+                _addedResources.Add(key);
+            }
     }
 
     [TearDown]
@@ -52,14 +63,23 @@ public sealed partial class SettingsShortcutCharacterizationTests
         }
     }
 
-    private static TextBox Box(SettingsWindow window) => Descendants(window).OfType<TextBox>()
-        .Single(box => AutomationProperties.GetName(box) == Strings.ShowHideWinMon);
+    private static TextBox Box(SettingsWindow window)
+    {
+        return Descendants(window).OfType<TextBox>()
+            .Single(box => AutomationProperties.GetName(box) == Strings.ShowHideWinMon);
+    }
 
-    private static TextBlock Status(SettingsWindow window) => Descendants(window).OfType<TextBlock>()
-        .Single(text => text.Text == "owned shortcut status");
+    private static TextBlock Status(SettingsWindow window)
+    {
+        return Descendants(window).OfType<TextBlock>()
+            .Single(text => text.Text == "owned shortcut status");
+    }
 
-    private static Button Reset(SettingsWindow window) => Descendants(window).OfType<Button>()
-        .Single(button => AutomationProperties.GetName(button) == Strings.RestoreTheDefaultShortcut);
+    private static Button Reset(SettingsWindow window)
+    {
+        return Descendants(window).OfType<Button>()
+            .Single(button => AutomationProperties.GetName(button) == Strings.RestoreTheDefaultShortcut);
+    }
 
     [TestCase("Ctrl+Shift+M", true)]
     [TestCase("Ctrl+Shift+M", false)]
@@ -71,13 +91,18 @@ public sealed partial class SettingsShortcutCharacterizationTests
     {
         var preferences = new MonitorPreferences { ShowShortcut = initial };
         var probes = new List<HotkeyGesture>();
-        var window = Window(preferences, gesture => { probes.Add(gesture); return available; });
+        var window = Window(preferences, gesture =>
+        {
+            probes.Add(gesture);
+            return available;
+        });
         var box = Box(window);
         var status = Status(window);
         var oldText = box.Text;
         var changed = initial != HotkeyGesture.Default.ToString();
         var accepted = !changed || available;
-        var expectedStatus = accepted ? Strings.AppliesWhenYouSaveIfACombinationDoesnTAppear
+        var expectedStatus = accepted
+            ? Strings.AppliesWhenYouSaveIfACombinationDoesnTAppear
             : Strings.Format(Strings.AnotherAppIsUsingChooseAnother, HotkeyGesture.Default.DisplayText);
 
         Reset(window).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -133,15 +158,21 @@ public sealed partial class SettingsShortcutCharacterizationTests
         Assert.That(probes, Is.EqualTo(2));
     }
 
-    private static KeyEventArgs Input(Key key, bool handled = false) =>
-        new(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
+    private static KeyEventArgs Input(Key key, bool handled = false)
+    {
+        return new KeyEventArgs(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent, Handled = handled };
+    }
 
     private sealed class WindowlessInputSource : PresentationSource
     {
         public override Visual RootVisual { get; set; } = null!;
         public override bool IsDisposed => false;
-        protected override CompositionTarget GetCompositionTargetCore() => null!;
+
+        protected override CompositionTarget GetCompositionTargetCore()
+        {
+            return null!;
+        }
     }
 
     [TestCase(Key.Tab, ModifierKeys.None, false)]
@@ -177,7 +208,11 @@ public sealed partial class SettingsShortcutCharacterizationTests
     public void UnmodifiedBackAndDeleteDisableTheShortcutBeforeAnyAvailabilityProbe(Key key, string initial)
     {
         var probes = new List<HotkeyGesture>();
-        var window = Window(new MonitorPreferences { ShowShortcut = initial }, gesture => { probes.Add(gesture); return false; });
+        var window = Window(new MonitorPreferences { ShowShortcut = initial }, gesture =>
+        {
+            probes.Add(gesture);
+            return false;
+        });
         var box = Box(window);
         var status = Status(window);
         var input = Input(key);
@@ -212,7 +247,8 @@ public sealed partial class SettingsShortcutCharacterizationTests
         var box = Box(window);
         var status = Status(window);
         var input = Input(key);
-        window.CaptureShortcut(key, ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift | ModifierKeys.Windows, input);
+        window.CaptureShortcut(key, ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift | ModifierKeys.Windows,
+            input);
         Assert.Multiple(() =>
         {
             Assert.That(input.Handled, Is.True);
@@ -274,7 +310,11 @@ public sealed partial class SettingsShortcutCharacterizationTests
         ModifierKeys modifiers, int virtualKey, bool available)
     {
         var probes = new List<HotkeyGesture>();
-        var window = Window(new MonitorPreferences { ShowShortcut = "Ctrl+Alt+J" }, gesture => { probes.Add(gesture); return available; });
+        var window = Window(new MonitorPreferences { ShowShortcut = "Ctrl+Alt+J" }, gesture =>
+        {
+            probes.Add(gesture);
+            return available;
+        });
         var box = Box(window);
         var status = Status(window);
         var input = Input(key);
@@ -292,7 +332,8 @@ public sealed partial class SettingsShortcutCharacterizationTests
             Assert.That(input.Handled, Is.True);
             Assert.That(probes, Is.EqualTo(new[] { expected }));
             Assert.That(box.Text, Is.EqualTo(available ? expected.DisplayText : "Ctrl + Alt + J"));
-            Assert.That(status.Text, Is.EqualTo(available ? Strings.AppliesWhenYouSaveIfACombinationDoesnTAppear
+            Assert.That(status.Text, Is.EqualTo(available
+                ? Strings.AppliesWhenYouSaveIfACombinationDoesnTAppear
                 : Strings.Format(Strings.AnotherAppIsUsingChooseAnother, expected.DisplayText)));
         });
         window.CaptureShortcut(key, modifiers, Input(key));
@@ -397,8 +438,16 @@ public sealed partial class SettingsShortcutCharacterizationTests
     {
         var firstProbes = 0;
         var secondProbes = 0;
-        var first = Window(new MonitorPreferences { ShowShortcut = "None" }, _ => { firstProbes++; return true; });
-        var second = Window(new MonitorPreferences { ShowShortcut = "None" }, _ => { secondProbes++; return false; });
+        var first = Window(new MonitorPreferences { ShowShortcut = "None" }, _ =>
+        {
+            firstProbes++;
+            return true;
+        });
+        var second = Window(new MonitorPreferences { ShowShortcut = "None" }, _ =>
+        {
+            secondProbes++;
+            return false;
+        });
         var secondStatus = Status(second);
         first.CaptureShortcut(Key.A, ModifierKeys.Control | ModifierKeys.Shift, Input(Key.A));
         Assert.Multiple(() =>
@@ -413,7 +462,8 @@ public sealed partial class SettingsShortcutCharacterizationTests
         {
             Assert.That(Box(first).Text, Is.EqualTo("Ctrl + Shift + A"));
             Assert.That(Box(second).Text, Is.EqualTo(Strings.None));
-            Assert.That(secondStatus.Text, Is.EqualTo(Strings.Format(Strings.AnotherAppIsUsingChooseAnother, "Ctrl + Shift + A")));
+            Assert.That(secondStatus.Text,
+                Is.EqualTo(Strings.Format(Strings.AnotherAppIsUsingChooseAnother, "Ctrl + Shift + A")));
             Assert.That((firstProbes, secondProbes), Is.EqualTo((1, 1)));
         });
     }

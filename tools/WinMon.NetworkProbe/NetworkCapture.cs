@@ -41,7 +41,8 @@ internal sealed class NetworkCapture : IDisposable
     internal void Start()
     {
         // Accessing Source starts a session, so enable the kernel provider before opening the consumer.
-        _session.EnableKernelProvider(KernelTraceEventParser.Keywords.NetworkTCPIP | KernelTraceEventParser.Keywords.Process);
+        _session.EnableKernelProvider(KernelTraceEventParser.Keywords.NetworkTCPIP |
+                                      KernelTraceEventParser.Keywords.Process);
         var source = _session.Source;
         var kernel = source.Kernel;
         kernel.TcpIpSend += e => Add(e, e.size, true, false, true);
@@ -52,12 +53,18 @@ internal sealed class NetworkCapture : IDisposable
         kernel.UdpIpRecv += e => Add(e, e.size, false, false, false);
         kernel.UdpIpSendIPV6 += e => Add(e, e.size, false, true, true);
         kernel.UdpIpRecvIPV6 += e => Add(e, e.size, false, true, false);
-        kernel.ProcessStart += e => { if (e.ProcessID == _workerId) Interlocked.Increment(ref _processStarts); };
+        kernel.ProcessStart += e =>
+        {
+            if (e.ProcessID == _workerId) Interlocked.Increment(ref _processStarts);
+        };
         kernel.ProcessStop += e =>
         {
             if (e.ProcessID != _workerId) return;
             Interlocked.Increment(ref _processStops);
-            lock (_gate) _ledger.Stop(e.ProcessID, e.TimeStamp.ToUniversalTime());
+            lock (_gate)
+            {
+                _ledger.Stop(e.ProcessID, e.TimeStamp.ToUniversalTime());
+            }
         };
         _consumer = Task.Run(() => source.Process());
     }
@@ -73,18 +80,18 @@ internal sealed class NetworkCapture : IDisposable
                 _unsupportedWorkerEvents++;
                 return;
             }
+
             // Check the pinned parser's PID fixup against the documented payload, without retaining endpoints.
             if (_checkedPayloads.Add((tcp, ipv6, send)))
-            {
                 if (data.EventDataLength < sizeof(int) ||
                     BinaryPrimitives.ReadInt32LittleEndian(data.EventData(null!, 0, 0, sizeof(int))) != data.ProcessID)
                     _payloadPidMismatches++;
-            }
             if (size == 0)
             {
                 _zeroSizeWorkerEvents++;
                 return;
             }
+
             if (!_ledger.Add(data.ProcessID, data.TimeStamp.ToUniversalTime(), tcp, ipv6, send, size))
                 _unattributedWorkerEvents++;
         }
@@ -112,11 +119,14 @@ internal sealed class NetworkCapture : IDisposable
             snapshot = Snapshot();
             if (ReachedByteTargets(snapshot, tcp, ipv6, sentTarget, receivedTarget)) return snapshot;
         } while (Stopwatch.GetElapsedTime(started).TotalSeconds < 10);
+
         return snapshot;
     }
 
-    internal static bool ReachedByteTargets(CaptureSnapshot snapshot, bool tcp, bool ipv6, long sent, long received) =>
-        Count(snapshot, tcp, ipv6, true) >= sent && Count(snapshot, tcp, ipv6, false) >= received;
+    internal static bool ReachedByteTargets(CaptureSnapshot snapshot, bool tcp, bool ipv6, long sent, long received)
+    {
+        return Count(snapshot, tcp, ipv6, true) >= sent && Count(snapshot, tcp, ipv6, false) >= received;
+    }
 
     private async Task EnsureConsumerRunningAsync(string message)
     {
@@ -125,12 +135,20 @@ internal sealed class NetworkCapture : IDisposable
         throw new IOException(message);
     }
 
-    internal static long Count(CaptureSnapshot snapshot, bool tcp, bool ipv6, bool send) =>
-        snapshot.Rows.Where(row => row.Tcp == tcp && row.Ipv6 == ipv6 && row.Send == send).Sum(row => row.Bytes);
+    internal static long Count(CaptureSnapshot snapshot, bool tcp, bool ipv6, bool send)
+    {
+        return snapshot.Rows.Where(row => row.Tcp == tcp && row.Ipv6 == ipv6 && row.Send == send).Sum(row => row.Bytes);
+    }
 
-    internal TraceLoss ReadLoss() => TraceSessionStatistics.Read(SessionName);
+    internal TraceLoss ReadLoss()
+    {
+        return TraceSessionStatistics.Read(SessionName);
+    }
 
-    internal CaptureSnapshot Snapshot() => Snapshot(DateTime.UtcNow, ReadLoss());
+    internal CaptureSnapshot Snapshot()
+    {
+        return Snapshot(DateTime.UtcNow, ReadLoss());
+    }
 
     internal async Task<CaptureSnapshot> CompleteAsync(CancellationToken token)
     {
@@ -147,10 +165,12 @@ internal sealed class NetworkCapture : IDisposable
     private CaptureSnapshot Snapshot(DateTime timestampUtc, TraceLoss loss)
     {
         lock (_gate)
+        {
             return new CaptureSnapshot(_ledger.Snapshot(timestampUtc), loss.EventsLost,
                 Interlocked.Read(ref _networkEvents), _unattributedWorkerEvents, _payloadPidMismatches,
                 _checkedPayloads.Count, Interlocked.Read(ref _processStarts), Interlocked.Read(ref _processStops),
                 _zeroSizeWorkerEvents, _unsupportedWorkerEvents, loss.RealTimeBuffersLost);
+        }
     }
 
     public void Dispose()
@@ -164,6 +184,15 @@ internal sealed class NetworkCapture : IDisposable
     }
 }
 
-internal sealed record CaptureSnapshot(IReadOnlyList<NetworkLedgerRow> Rows, long EventsLost, long NetworkEvents,
-    long UnattributedWorkerEvents, long PayloadPidMismatches, int PayloadKindsChecked, long WorkerStarts, long WorkerStops,
-    long ZeroSizeWorkerEvents, long UnsupportedWorkerEvents, long RealTimeBuffersLost);
+internal sealed record CaptureSnapshot(
+    IReadOnlyList<NetworkLedgerRow> Rows,
+    long EventsLost,
+    long NetworkEvents,
+    long UnattributedWorkerEvents,
+    long PayloadPidMismatches,
+    int PayloadKindsChecked,
+    long WorkerStarts,
+    long WorkerStops,
+    long ZeroSizeWorkerEvents,
+    long UnsupportedWorkerEvents,
+    long RealTimeBuffersLost);

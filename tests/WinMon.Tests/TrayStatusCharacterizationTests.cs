@@ -8,7 +8,12 @@ using Forms = System.Windows.Forms;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration"), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class TrayStatusCharacterizationTests
 {
     private static readonly DateTimeOffset Start = DateTimeOffset.UnixEpoch.AddDays(1);
@@ -20,13 +25,29 @@ public sealed class TrayStatusCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = new Style(); _addedResources.Add(key); }
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = new Style();
+                _addedResources.Add(key);
+            }
+
         if (!app.Resources.Contains("TitleBarButtonText"))
-        { app.Resources["TitleBarButtonText"] = new DataTemplate(); _addedResources.Add("TitleBarButtonText"); }
+        {
+            app.Resources["TitleBarButtonText"] = new DataTemplate();
+            _addedResources.Add("TitleBarButtonText");
+        }
+
         if (!app.Resources.Contains(typeof(Button)))
-        { app.Resources[typeof(Button)] = new Style(typeof(Button)); _addedResources.Add(typeof(Button)); }
+        {
+            app.Resources[typeof(Button)] = new Style(typeof(Button));
+            _addedResources.Add(typeof(Button));
+        }
+
         _window = new MainWindow(true);
         _window.Loaded -= _window.OnLoaded;
         _tray = new Forms.NotifyIcon { Visible = false };
@@ -39,16 +60,22 @@ public sealed class TrayStatusCharacterizationTests
         if (_window is not null)
         {
             _window.Tray = null;
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         _tray?.Dispose();
         foreach (var key in _addedResources) Application.Current.Resources.Remove(key);
         _addedResources.Clear();
     }
 
-    private static MonitorSample Sample(double? cpu, int second = 0) => new(Start.AddSeconds(second), cpu, [], 0);
+    private static MonitorSample Sample(double? cpu, int second = 0)
+    {
+        return new MonitorSample(Start.AddSeconds(second), cpu, [], 0);
+    }
+
     private string Text => _tray.Text;
 
     [Test]
@@ -83,7 +110,8 @@ public sealed class TrayStatusCharacterizationTests
     {
         if (recorded) _window.Session.Record(Sample(null));
         _window.RefreshPresentation();
-        Assert.That(Text, Is.EqualTo(Strings.Format(Strings.TrayStatus, Strings.MissingReading + Strings.CpuTraySuffix)));
+        Assert.That(Text,
+            Is.EqualTo(Strings.Format(Strings.TrayStatus, Strings.MissingReading + Strings.CpuTraySuffix)));
     }
 
     [TestCase(SamplingError.CpuUnavailable)]
@@ -122,7 +150,10 @@ public sealed class TrayStatusCharacterizationTests
             _window.RefreshPresentation();
             Assert.That(Text, Is.EqualTo(Strings.Format(Strings.TrayStatus, expected)));
         }
-        finally { CultureInfo.CurrentCulture = previous; }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [TestCase(false)]

@@ -1,12 +1,13 @@
-using MonCore.Windows.Monitoring;
 using System.Diagnostics;
 using System.Reflection;
 using System.Security.Cryptography;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
 namespace WinMon.NetworkSetup.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class InstallPreparationCharacterizationTests
 {
     private const string User = "S-1-5-21-1-2-3-1001";
@@ -88,7 +89,7 @@ public sealed class InstallPreparationCharacterizationTests
         var before = fixture.Snapshot();
 
         var error = Assert.Throws<OperationCanceledException>(() => fixture.Install(User, registration,
-            preserveBackup: kind == "equal"));
+            kind == "equal"));
 
         Assert.That(error!.CancellationToken, Is.EqualTo(fixture.Cancellation.Token));
         Assert.That(fixture.Events, Is.EqualTo(new[] { "dispose-lease" }));
@@ -129,6 +130,7 @@ public sealed class InstallPreparationCharacterizationTests
         internal CancellationTokenSource Cancellation { get; } = new();
         internal List<string> Events { get; } = [];
         internal RecordingLease Lease { get; }
+
         internal Preparation(string? version = null, bool cancel = true)
         {
             Version = version ?? typeof(SetupService).Assembly.GetName().Version!.ToString(3);
@@ -163,10 +165,17 @@ public sealed class InstallPreparationCharacterizationTests
             };
         }
 
-        private static AssertionException Unexpected() => new("Unexpected setup host operation.");
+        private static AssertionException Unexpected()
+        {
+            return new AssertionException("Unexpected setup host operation.");
+        }
 
-        internal SetupTransaction Install(string sid, Dictionary<string, object>? registration, bool preserveBackup = false) =>
-            InstallCore(sid, _package, new(false, false, null), registration, Lease, Cancellation.Token, preserveBackup, _host);
+        internal SetupTransaction Install(string sid, Dictionary<string, object>? registration,
+            bool preserveBackup = false)
+        {
+            return InstallCore(sid, _package, new(false, false, null), registration, Lease, Cancellation.Token,
+                preserveBackup, _host);
+        }
 
         internal void CopyVersionedExecutable()
         {
@@ -174,11 +183,15 @@ public sealed class InstallPreparationCharacterizationTests
             Assert.That(FileVersionInfo.GetVersionInfo(Executable).FileVersion, Is.Not.Null.And.Not.Empty);
         }
 
-        internal string[] Snapshot() => new FileSystemInfo[] { _root }
-            .Concat(_root.EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
-            .OrderBy(item => item.FullName, StringComparer.Ordinal)
-            .Select(item => $"{Path.GetRelativePath(_root.FullName, item.FullName)}|{(item is DirectoryInfo ? "directory" : Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(item.FullName))))}")
-            .ToArray();
+        internal string[] Snapshot()
+        {
+            return new FileSystemInfo[] { _root }
+                .Concat(_root.EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
+                .OrderBy(item => item.FullName, StringComparer.Ordinal)
+                .Select(item =>
+                    $"{Path.GetRelativePath(_root.FullName, item.FullName)}|{(item is DirectoryInfo ? "directory" : Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(item.FullName))))}")
+                .ToArray();
+        }
 
         internal void AssertUnchanged(string[] before)
         {
@@ -197,7 +210,8 @@ public sealed class InstallPreparationCharacterizationTests
             _package.Dispose();
             Cancellation.Dispose();
             if (!string.Equals(_root.Parent?.FullName,
-                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())), StringComparison.OrdinalIgnoreCase) ||
+                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())),
+                    StringComparison.OrdinalIgnoreCase) ||
                 !_root.Name.StartsWith("WinMon-install-preparation-", StringComparison.Ordinal))
                 throw new InvalidOperationException("Refusing cleanup outside the owned fixture.");
             _root.Delete(true);
@@ -207,6 +221,7 @@ public sealed class InstallPreparationCharacterizationTests
     private sealed class RecordingLease(List<string> events) : IDisposable
     {
         internal int DisposeCalls { get; private set; }
+
         public void Dispose()
         {
             DisposeCalls++;

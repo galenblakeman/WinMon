@@ -127,7 +127,10 @@ public sealed partial class SettingsWindow : Window
     private readonly TextBox _networkProbeTargets;
     private readonly CheckBox _processNetworkMonitoringCheckBox;
     private readonly CheckBox _cpuTemperatureMonitoringCheckBox;
-    private readonly TextBlock _cpuTemperatureMonitoringStatus = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
+
+    private readonly TextBlock _cpuTemperatureMonitoringStatus =
+        new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
+
     private readonly Button _repairCpuTemperatureMonitoringButton;
     private readonly Button _removeCpuTemperatureServiceButton;
     private readonly Func<bool, CancellationToken, Task<SensorMonitoringChangeResult>>? _changeCpuTemperatureMonitoring;
@@ -189,7 +192,10 @@ public sealed partial class SettingsWindow : Window
 
 
     private static readonly Geometry Monitoring = Geometry.Parse("M 1,9 L 4,9 L 6,3 L 9,13 L 11,7 L 15,7");
-    private static readonly Geometry DevicesIcon = Geometry.Parse("M 1,2 L 15,2 L 15,11 L 1,11 Z M 6,11 L 6,14 M 10,11 L 10,14 M 4,14 L 12,14");
+
+    private static readonly Geometry DevicesIcon =
+        Geometry.Parse("M 1,2 L 15,2 L 15,11 L 1,11 Z M 6,11 L 6,14 M 10,11 L 10,14 M 4,14 L 12,14");
+
     private static readonly Geometry NetworkIcon = Geometry.Parse(
         "M 5,1 L 11,1 L 11,5 L 5,5 Z M 8,5 L 8,8 M 3,8 L 13,8 M 3,8 L 3,11 M 13,8 L 13,11 M 1,11 L 5,11 L 5,15 L 1,15 Z M 11,11 L 15,11 L 15,15 L 11,15 Z");
 
@@ -223,7 +229,8 @@ public sealed partial class SettingsWindow : Window
         : this(preferences, DiscoverDrives, isShortcutAvailable, shortcutStatus, checkForUpdates, captureFolder,
             lastUpdateCheck, currentNetworkName: currentNetworkName, changeNetworkMonitoring: changeNetworkMonitoring,
             removeNetworkService: removeNetworkService, networkMonitoringState: networkMonitoringState,
-            changeCpuTemperatureMonitoring: changeCpuTemperatureMonitoring, removeCpuTemperatureService: removeCpuTemperatureService,
+            changeCpuTemperatureMonitoring: changeCpuTemperatureMonitoring,
+            removeCpuTemperatureService: removeCpuTemperatureService,
             cpuTemperatureMonitoringState: cpuTemperatureMonitoringState)
     {
     }
@@ -330,7 +337,8 @@ public sealed partial class SettingsWindow : Window
         _paletteSelector.ItemTemplate = paletteResources["PaletteChoiceTemplate"] as DataTemplate
                                         ?? throw new InvalidOperationException(
                                             "Palette choice template was not found.");
-        _paletteSelector.GroupStyle.Add(new GroupStyle { HeaderTemplate = (DataTemplate)paletteResources["PaletteGroupHeader"] });
+        _paletteSelector.GroupStyle.Add(new GroupStyle
+            { HeaderTemplate = (DataTemplate)paletteResources["PaletteGroupHeader"] });
         var previousTheme = _themeSelector.SelectedValue as string;
         _themeSelector.SelectionChanged += (_, _) =>
         {
@@ -399,7 +407,8 @@ public sealed partial class SettingsWindow : Window
             preferences.KeepHistoryAcrossRestarts);
         _keepResourceTrendsCheckBox = CreateCheckBox(Strings.KeepResourceTrends, preferences.KeepResourceTrends);
         _networkProbesCheckBox = CreateCheckBox(Strings.NetworkProbesEnable, preferences.NetworkProbesEnabled);
-        _networkProbeTargets = new TextBox { Text = string.Join(", ", preferences.NetworkProbeTargets), MaxLength = 768 };
+        _networkProbeTargets = new TextBox
+            { Text = string.Join(", ", preferences.NetworkProbeTargets), MaxLength = 768 };
         _processNetworkMonitoringCheckBox = CreateCheckBox(Strings.NetworkProcessMonitoringEnabled,
             preferences.ProcessNetworkMonitoringEnabled);
         _cpuTemperatureMonitoringCheckBox = CreateCheckBox(Strings.SensorEnableHardware,
@@ -407,9 +416,11 @@ public sealed partial class SettingsWindow : Window
         _cpuTemperatureMonitoringCheckBox.IsEnabled = SensorSetupBroker.Supported;
         _cpuTemperatureMonitoringStatus.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         AutomationProperties.SetLiveSetting(_cpuTemperatureMonitoringStatus, AutomationLiveSetting.Polite);
-        _repairCpuTemperatureMonitoringButton = new Button { Content = Strings.CpuTemperatureMonitoringRepair, MinWidth = 180, Margin = new Thickness(0, 4, 0, 0) };
+        _repairCpuTemperatureMonitoringButton = new Button
+            { Content = Strings.CpuTemperatureMonitoringRepair, MinWidth = 180, Margin = new Thickness(0, 4, 0, 0) };
         _repairCpuTemperatureMonitoringButton.Click += async (_, _) => await ChangeCpuTemperatureMonitoringAsync(true);
-        _removeCpuTemperatureServiceButton = new Button { Content = Strings.CpuTemperatureMonitoringRemove, MinWidth = 220, Margin = new Thickness(0, 4, 0, 0) };
+        _removeCpuTemperatureServiceButton = new Button
+            { Content = Strings.CpuTemperatureMonitoringRemove, MinWidth = 220, Margin = new Thickness(0, 4, 0, 0) };
         _removeCpuTemperatureServiceButton.Click += async (_, _) => await RemoveCpuTemperatureServiceAsync();
         _processNetworkMonitoringCheckBox.IsEnabled = NetworkSetupBroker.Supported;
         _processNetworkMonitoringStatus.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
@@ -461,7 +472,11 @@ public sealed partial class SettingsWindow : Window
         ContentRendered += async (_, _) => await LoadDrivesAsync();
         ContentRendered += async (_, _) => await LoadNetworkInterfacesAsync();
         ContentRendered += async (_, _) => await LoadGpuDevicesAsync();
-        Closed += (_, _) => { _closed = true; _performanceRecordingStatusTimer?.Stop(); };
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            _performanceRecordingStatusTimer?.Stop();
+        };
         Loaded += (_, _) => _performanceRecordingStatusTimer?.Start();
         Closing += SettingsWindow_Closing;
 
@@ -471,17 +486,23 @@ public sealed partial class SettingsWindow : Window
         BuildSettingsLayout(checkForUpdates, lastUpdateCheck);
     }
 
-    private static (Func<DriveChoice[]> Drives, Func<WindowsGpuDevice[]> Gpus, Func<NetworkChoice[]> Network) HardwareDiscovery(
-        Func<DriveChoice[]>? drives, Func<WindowsGpuDevice[]>? gpus, Func<NetworkChoice[]>? network) =>
-        (drives ?? DiscoverDrives, gpus ?? WindowsGpuDevices.Discover, network ?? DiscoverNetworkInterfaces);
+    private static (Func<DriveChoice[]> Drives, Func<WindowsGpuDevice[]> Gpus, Func<NetworkChoice[]> Network)
+        HardwareDiscovery(
+            Func<DriveChoice[]>? drives, Func<WindowsGpuDevice[]>? gpus, Func<NetworkChoice[]>? network)
+    {
+        return (drives ?? DiscoverDrives, gpus ?? WindowsGpuDevices.Discover, network ?? DiscoverNetworkInterfaces);
+    }
 
     private static (SensorMonitoringState Sensors, NetworkMonitoringState Network) AvailableMonitoringStates(
-        SensorMonitoringState sensors, NetworkMonitoringState network) =>
-        (SensorSetupBroker.Supported ? sensors : SensorMonitoringState.StoreUnavailable,
-         NetworkSetupBroker.Supported ? network : NetworkMonitoringState.StoreUnavailable);
+        SensorMonitoringState sensors, NetworkMonitoringState network)
+    {
+        return (SensorSetupBroker.Supported ? sensors : SensorMonitoringState.StoreUnavailable,
+            NetworkSetupBroker.Supported ? network : NetworkMonitoringState.StoreUnavailable);
+    }
 
-    private (bool Recording, CheckBox CheckBox, Button OpenFolder, DispatcherTimer? Timer) CreatePerformanceRecordingControls(
-        Func<PerformanceRecordingStatus>? getPerformanceRecordingStatus)
+    private (bool Recording, CheckBox CheckBox, Button OpenFolder, DispatcherTimer? Timer)
+        CreatePerformanceRecordingControls(
+            Func<PerformanceRecordingStatus>? getPerformanceRecordingStatus)
     {
         var performanceStatus = getPerformanceRecordingStatus?.Invoke();
         var recording = performanceStatus?.State is PerformanceRecordingState.Starting or
@@ -500,6 +521,7 @@ public sealed partial class SettingsWindow : Window
             timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             timer.Tick += (_, _) => RefreshPerformanceRecordingStatus();
         }
+
         return (recording, checkBox, openFolder, timer);
     }
 
@@ -509,8 +531,10 @@ public sealed partial class SettingsWindow : Window
         _pages.Add((SettingsSection.Appearance, Strings.Appearance, AppearanceIcon, CreateAppearancePage()));
         _pages.Add((SettingsSection.Devices, Strings.SettingsDevices, DevicesIcon, CreateDevicesPage()));
         _pages.Add((SettingsSection.Monitoring, Strings.SettingsHistory, ButtonIcon.History, CreateHistoryPage()));
-        _pages.Add((SettingsSection.HardwareSensors, Strings.ServicesHardwareHeading, Monitoring, CreateHardwareSensorsPage()));
-        _pages.Add((SettingsSection.ProcessTraffic, Strings.SettingsProcessTraffic, NetworkIcon, CreateProcessTrafficPage()));
+        _pages.Add((SettingsSection.HardwareSensors, Strings.ServicesHardwareHeading, Monitoring,
+            CreateHardwareSensorsPage()));
+        _pages.Add((SettingsSection.ProcessTraffic, Strings.SettingsProcessTraffic, NetworkIcon,
+            CreateProcessTrafficPage()));
         _pages.Add((SettingsSection.AutomaticCaptures, Strings.AutoCaptureHeading, Capture, CreateCapturePage()));
         // Store builds update through the Store, so they have no Updates section.
         if (UpdatePolicy.GitHubUpdatesEnabled)
@@ -575,9 +599,10 @@ public sealed partial class SettingsWindow : Window
     internal event Action? OpenPerformanceLogsRequested;
 
     /// <summary>Whether Save requests a performance recording state change, or null when it leaves the live recorder alone.</summary>
-    internal bool? PerformanceRecordingRequested => _performanceRecordingCheckBox.IsChecked == _performanceRecordingEnabledAtOpen
-        ? null
-        : _performanceRecordingCheckBox.IsChecked == true;
+    internal bool? PerformanceRecordingRequested =>
+        _performanceRecordingCheckBox.IsChecked == _performanceRecordingEnabledAtOpen
+            ? null
+            : _performanceRecordingCheckBox.IsChecked == true;
 
     internal CheckBox PerformanceRecordingCheckBox => _performanceRecordingCheckBox;
 
@@ -693,7 +718,10 @@ public sealed partial class SettingsWindow : Window
 
     internal sealed record GpuChoice(string? Id, string Label, bool Available = true)
     {
-        public override string ToString() => Label;
+        public override string ToString()
+        {
+            return Label;
+        }
     }
 
     private void SetGpuChoices(WindowsGpuDevice[] devices, string? selected)
@@ -705,10 +733,13 @@ public sealed partial class SettingsWindow : Window
             var duplicate = devices.Count(other => other.Name == device.Name) > 1;
             choices.Add(new GpuChoice(device.Id, duplicate ? $"{device.Name} — {device.Id}" : device.Name));
         }
-        if (selected is not null && !choices.Any(choice => string.Equals(choice.Id, selected, StringComparison.OrdinalIgnoreCase)))
+
+        if (selected is not null &&
+            !choices.Any(choice => string.Equals(choice.Id, selected, StringComparison.OrdinalIgnoreCase)))
             choices.Add(new GpuChoice(selected, Strings.GpuDeviceUnavailable, false));
         GpuSelector.ItemsSource = choices;
-        GpuSelector.SelectedItem = choices.First(choice => string.Equals(choice.Id, selected, StringComparison.OrdinalIgnoreCase));
+        GpuSelector.SelectedItem =
+            choices.First(choice => string.Equals(choice.Id, selected, StringComparison.OrdinalIgnoreCase));
         UpdateGpuStatus();
     }
 
@@ -716,13 +747,19 @@ public sealed partial class SettingsWindow : Window
     {
         var choice = GpuSelector.SelectedItem as GpuChoice;
         GpuSelector.ToolTip = choice?.Label;
-        _gpuStatus.Text = _gpuDiscoveryFailed ? Strings.GpuDiscoveryFailed
-            : choice is { Available: false } ? Strings.GpuDeviceUnavailableNote
-            : choice?.Id is null && GetGpuSample?.Invoke()?.GpuName is { Length: > 0 } name
-                ? Strings.Format(Strings.GpuCurrentDevice, name) : "";
+        _gpuStatus.Text = _gpuDiscoveryFailed
+            ? Strings.GpuDiscoveryFailed
+            : choice is { Available: false }
+                ? Strings.GpuDeviceUnavailableNote
+                : choice?.Id is null && GetGpuSample?.Invoke()?.GpuName is { Length: > 0 } name
+                    ? Strings.Format(Strings.GpuCurrentDevice, name)
+                    : "";
     }
 
-    internal Task LoadGpuDevicesAsync() => _gpuLoadTask ??= LoadGpuDevicesCoreAsync();
+    internal Task LoadGpuDevicesAsync()
+    {
+        return _gpuLoadTask ??= LoadGpuDevicesCoreAsync();
+    }
 
     private async Task LoadGpuDevicesCoreAsync()
     {
@@ -735,7 +772,11 @@ public sealed partial class SettingsWindow : Window
         catch (Exception ex)
         {
             Trace.TraceWarning("WinMon GPU device discovery: {0}", ex);
-            if (!_closed) { _gpuDiscoveryFailed = true; UpdateGpuStatus(); }
+            if (!_closed)
+            {
+                _gpuDiscoveryFailed = true;
+                UpdateGpuStatus();
+            }
         }
     }
 
@@ -971,7 +1012,11 @@ public sealed partial class SettingsWindow : Window
     {
         _page.ScrollToTop();
     }
-    internal void ScrollSettingsPageToBottom() => _page.ScrollToBottom();
+
+    internal void ScrollSettingsPageToBottom()
+    {
+        _page.ScrollToBottom();
+    }
 
     /// <summary>Whether the work area left the dialog shorter than its designed height.</summary>
     internal bool HeightLimitedByWorkArea => Height < DesignedHeight;
@@ -1017,7 +1062,8 @@ public sealed partial class SettingsWindow : Window
         content.Children.Add(path);
         var item = new ListBoxItem { Content = content };
         path.SetBinding(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = item });
-        if (section is SettingsSection.HardwareSensors or SettingsSection.ProcessTraffic or SettingsSection.AutomaticCaptures)
+        if (section is SettingsSection.HardwareSensors or SettingsSection.ProcessTraffic
+            or SettingsSection.AutomaticCaptures)
         {
             var status = new TextBlock
             {
@@ -1046,8 +1092,11 @@ public sealed partial class SettingsWindow : Window
                 AutomationProperties.SetName(item, $"{label}, {value}");
             }
 
-            void UpdateStatusColor() => status.SetResourceReference(TextBlock.ForegroundProperty,
-                item.IsSelected ? "SelectedText" : status.Text == Strings.SettingsOn ? "Accent" : "Muted");
+            void UpdateStatusColor()
+            {
+                status.SetResourceReference(TextBlock.ForegroundProperty,
+                    item.IsSelected ? "SelectedText" : status.Text == Strings.SettingsOn ? "Accent" : "Muted");
+            }
         }
         else
         {
@@ -1127,16 +1176,20 @@ public sealed partial class SettingsWindow : Window
         }
 
         var pendingEdit = _performanceRecordingCheckBox.IsChecked != _performanceRecordingEnabledAtOpen;
-        if (!pendingEdit && status.State is not PerformanceRecordingState.Starting and not PerformanceRecordingState.Recording)
+        if (!pendingEdit &&
+            status.State is not PerformanceRecordingState.Starting and not PerformanceRecordingState.Recording)
             _performanceRecordingCheckBox.IsChecked = false;
-        _performanceRecordingEnabledAtOpen = status.State is PerformanceRecordingState.Starting or PerformanceRecordingState.Recording;
-        _performanceRecordingCheckBox.IsEnabled = status.State is not PerformanceRecordingState.Starting and not PerformanceRecordingState.Stopping;
+        _performanceRecordingEnabledAtOpen =
+            status.State is PerformanceRecordingState.Starting or PerformanceRecordingState.Recording;
+        _performanceRecordingCheckBox.IsEnabled =
+            status.State is not PerformanceRecordingState.Starting and not PerformanceRecordingState.Stopping;
         // Retained recordings can exist before this WinMon process starts a new recording.
         _openPerformanceLogsButton.IsEnabled = true;
         _performanceRecordingStatus.Text = status.State switch
         {
             PerformanceRecordingState.Starting => Strings.PerformanceLogStarting,
-            PerformanceRecordingState.Recording => Strings.Format(Strings.PerformanceLogRecording, status.Elapsed, status.DroppedRecords),
+            PerformanceRecordingState.Recording => Strings.Format(Strings.PerformanceLogRecording, status.Elapsed,
+                status.DroppedRecords),
             PerformanceRecordingState.Stopping => Strings.PerformanceLogStopping,
             PerformanceRecordingState.Complete => Strings.PerformanceLogComplete,
             PerformanceRecordingState.Incomplete => Strings.PerformanceLogIncomplete,
@@ -1201,8 +1254,11 @@ public sealed partial class SettingsWindow : Window
         disks.ColumnDefinitions.Add(new ColumnDefinition());
         disks.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         disks.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        foreach (var (label, selector, column) in new[] { (Strings.PrimaryDrive, PrimaryDriveSelector, 0),
-                     (Strings.SecondDrive, SecondaryDriveSelector, 1) })
+        foreach (var (label, selector, column) in new[]
+                 {
+                     (Strings.PrimaryDrive, PrimaryDriveSelector, 0),
+                     (Strings.SecondDrive, SecondaryDriveSelector, 1)
+                 })
         {
             var text = Note(label);
             text.Margin = new Thickness(column == 0 ? 0 : 8, 2, column == 0 ? 8 : 0, 4);
@@ -1215,6 +1271,7 @@ public sealed partial class SettingsWindow : Window
             disks.Children.Add(text);
             disks.Children.Add(selector);
         }
+
         page.Children.Add(disks);
         page.Children.Add(Note(Strings.SelectNoneToMonitorOneDriveActiveTimeAndRead));
         page.Children.Add(CreateHeading(Strings.Network));
@@ -1231,18 +1288,23 @@ public sealed partial class SettingsWindow : Window
         timer.Tick += (_, _) => UpdateGpuStatus();
         page.IsVisibleChanged += (_, _) =>
         {
-            if (page.IsVisible) { UpdateGpuStatus(); timer.Start(); }
-            else timer.Stop();
+            if (page.IsVisible)
+            {
+                UpdateGpuStatus();
+                timer.Start();
+            }
+            else
+            {
+                timer.Stop();
+            }
         };
         Closed += (_, _) => timer.Stop();
         // Keep the device targets together at the dialog's designed height.
         page.Margin = new Thickness(26, 6, 26, 6);
         foreach (var text in page.Children.OfType<TextBlock>())
-        {
             if (AutomationProperties.GetHeadingLevel(text) == AutomationHeadingLevel.Level2 && text.Margin.Top > 2)
                 text.Margin = new Thickness(0, 8, 0, 4);
             else if (text.FontSize == 12) text.Margin = new Thickness(0, 2, 0, 2);
-        }
         return page;
     }
 
@@ -1497,19 +1559,23 @@ public sealed partial class SettingsWindow : Window
             return;
         }
 
-        var probeTargets = _networkProbeTargets.Text.Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+        var probeTargets = _networkProbeTargets.Text
+            .Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if (probeTargets.Length > NetworkProbeReading.MaximumTargets || probeTargets.Any(target => !NetworkProbeReading.IsValidTarget(target)) ||
+        if (probeTargets.Length > NetworkProbeReading.MaximumTargets ||
+            probeTargets.Any(target => !NetworkProbeReading.IsValidTarget(target)) ||
             (_networkProbesCheckBox.IsChecked == true && probeTargets.Length == 0))
         {
-            Reject(SettingsSection.Devices, _networkProbeTargets, Strings.NetworkProbeTargetsInvalid, Strings.NetworkProbesEnable);
+            Reject(SettingsSection.Devices, _networkProbeTargets, Strings.NetworkProbeTargetsInvalid,
+                Strings.NetworkProbesEnable);
             return;
         }
 
         // Only a chosen folder is probed; the default is created when the first report is written.
         if (autoCapture is { Enabled: true, Folder: { } folder } && !AutoCaptureSection.CanWrite(folder))
         {
-            Reject(SettingsSection.AutomaticCaptures, AutoCapture.ShowReportOptions(), Strings.AutoCaptureFolderNotWritable,
+            Reject(SettingsSection.AutomaticCaptures, AutoCapture.ShowReportOptions(),
+                Strings.AutoCaptureFolderNotWritable,
                 Strings.AutoCaptureHeading);
             return;
         }
@@ -1520,18 +1586,20 @@ public sealed partial class SettingsWindow : Window
         if (!await ApplyServiceChangesAsync(processNetworkMonitoringEnabled, cpuTemperatureMonitoringEnabled)) return;
 
         Result = ApplySettings(_initialPreferences,
-            ReadSettings(primary, secondary, autoCapture, processNetworkMonitoringEnabled, cpuTemperatureMonitoringEnabled, probeTargets),
+            ReadSettings(primary, secondary, autoCapture, processNetworkMonitoringEnabled,
+                cpuTemperatureMonitoringEnabled, probeTargets),
             ResetChartPreferencesRequested);
         DialogResult = true;
     }
 
-    private async Task<bool> ApplyServiceChangesAsync(bool processNetworkMonitoringEnabled, bool cpuTemperatureMonitoringEnabled)
+    private async Task<bool> ApplyServiceChangesAsync(bool processNetworkMonitoringEnabled,
+        bool cpuTemperatureMonitoringEnabled)
     {
         var networkApplied = processNetworkMonitoringEnabled == _networkMonitoringEnabledAtOpen ||
-            await ChangeNetworkMonitoringAsync(processNetworkMonitoringEnabled);
+                             await ChangeNetworkMonitoringAsync(processNetworkMonitoringEnabled);
         if (_serviceSaveCancelled) return false;
         var sensorsApplied = cpuTemperatureMonitoringEnabled == _cpuTemperatureMonitoringEnabledAtOpen ||
-            await ChangeCpuTemperatureMonitoringAsync(cpuTemperatureMonitoringEnabled);
+                             await ChangeCpuTemperatureMonitoringAsync(cpuTemperatureMonitoringEnabled);
         if (_serviceSaveCancelled || !sensorsApplied) return false;
         if (networkApplied) return true;
 
@@ -1576,20 +1644,26 @@ public sealed partial class SettingsWindow : Window
         };
     }
 
-    private int SelectedGaugePeakWindow() => (_gaugePeakWindowSelector.SelectedItem as string) switch
+    private int SelectedGaugePeakWindow()
     {
-        var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 1) => 60,
-        var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 5) => 300,
-        var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 10) => 600,
-        _ => MonitorPreferences.ShortRangeSeconds
-    };
+        return (_gaugePeakWindowSelector.SelectedItem as string) switch
+        {
+            var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 1) => 60,
+            var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 5) => 300,
+            var label when label == Strings.Format(Strings.GaugePeakWindowMinutes, 10) => 600,
+            _ => MonitorPreferences.ShortRangeSeconds
+        };
+    }
 
-    private int SelectedRetention() => (_retentionSelector.SelectedItem as string) switch
+    private int SelectedRetention()
     {
-        var label when label == Strings.Value30Minutes => 1800,
-        var label when label == Strings.Value60Minutes => 3600,
-        _ => 600
-    };
+        return (_retentionSelector.SelectedItem as string) switch
+        {
+            var label when label == Strings.Value30Minutes => 1800,
+            var label when label == Strings.Value60Minutes => 3600,
+            _ => 600
+        };
+    }
 
     private async void ClearResourceTrendsButton_Click(object sender, RoutedEventArgs e)
     {
@@ -1599,7 +1673,8 @@ public sealed partial class SettingsWindow : Window
         {
             ClearResourceTrendsButton.IsEnabled = false;
             if (ClearResourceTrendsRequested is { } clear)
-                foreach (Func<Task> handler in clear.GetInvocationList()) await handler();
+                foreach (Func<Task> handler in clear.GetInvocationList())
+                    await handler();
         }
         catch (Exception)
         {
@@ -1765,7 +1840,8 @@ public sealed partial class SettingsWindow : Window
         SetNavigationStatus(SettingsSection.ProcessTraffic, state switch
         {
             NetworkMonitoringState.Disabled => Strings.SettingsOff,
-            NetworkMonitoringState.Active or NetworkMonitoringState.WarmingUp or NetworkMonitoringState.Incomplete => Strings.SettingsOn,
+            NetworkMonitoringState.Active or NetworkMonitoringState.WarmingUp or NetworkMonitoringState.Incomplete =>
+                Strings.SettingsOn,
             NetworkMonitoringState.Enabling or NetworkMonitoringState.Cancelled => null,
             _ => Strings.Unavailable
         });
@@ -1790,7 +1866,8 @@ public sealed partial class SettingsWindow : Window
         if (_changeCpuTemperatureMonitoring is null || !SensorSetupBroker.Supported)
         {
             ShowCpuTemperatureMonitoringStatus(SensorSetupBroker.Supported
-                ? SensorMonitoringState.SetupUnavailable : SensorMonitoringState.StoreUnavailable);
+                ? SensorMonitoringState.SetupUnavailable
+                : SensorMonitoringState.StoreUnavailable);
             _cpuTemperatureMonitoringCheckBox.Focus();
             return false;
         }
@@ -1862,7 +1939,10 @@ public sealed partial class SettingsWindow : Window
                 _cpuTemperatureMonitoringEnabledAtOpen = false;
                 _cpuTemperatureMonitoringCheckBox.IsChecked = false;
             }
-            else _removeCpuTemperatureServiceButton.Focus();
+            else
+            {
+                _removeCpuTemperatureServiceButton.Focus();
+            }
         }
         finally
         {
@@ -1892,7 +1972,8 @@ public sealed partial class SettingsWindow : Window
         _page.IsEnabled = true;
         _navigation.IsEnabled = true;
         _cpuTemperatureMonitoringCheckBox.IsEnabled = SensorSetupBroker.Supported;
-        _removeCpuTemperatureServiceButton.IsEnabled = SensorSetupBroker.Supported && _removeCpuTemperatureService is not null;
+        _removeCpuTemperatureServiceButton.IsEnabled =
+            SensorSetupBroker.Supported && _removeCpuTemperatureService is not null;
         UpdateCpuTemperatureMonitoringButtons();
     }
 
@@ -1929,16 +2010,26 @@ public sealed partial class SettingsWindow : Window
     private void UpdateCpuTemperatureMonitoringButtons()
     {
         // A working but older service also offers Repair, which replaces it with this app's version.
-        _repairCpuTemperatureMonitoringButton.Visibility = _cpuTemperatureMonitoringEnabledAtOpen && (_cpuTemperatureMonitoringState is
-            SensorMonitoringState.Unavailable or SensorMonitoringState.SetupUnavailable or SensorMonitoringState.UpdateRequired or
-                SensorMonitoringState.Failed or SensorMonitoringState.PawnIoSetupFailed or SensorMonitoringState.RestartRequired or
-                SensorMonitoringState.ServiceRestartRequired or SensorMonitoringState.PawnIoSetupPending ||
-            SensorSetupBroker.ServiceOutdated)
-            ? Visibility.Visible : Visibility.Collapsed;
+        _repairCpuTemperatureMonitoringButton.Visibility = _cpuTemperatureMonitoringEnabledAtOpen &&
+                                                           (_cpuTemperatureMonitoringState is
+                                                                SensorMonitoringState.Unavailable
+                                                                or SensorMonitoringState.SetupUnavailable
+                                                                or SensorMonitoringState.UpdateRequired or
+                                                                SensorMonitoringState.Failed
+                                                                or SensorMonitoringState.PawnIoSetupFailed
+                                                                or SensorMonitoringState.RestartRequired or
+                                                                SensorMonitoringState.ServiceRestartRequired
+                                                                or SensorMonitoringState.PawnIoSetupPending ||
+                                                            SensorSetupBroker.ServiceOutdated)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         _repairCpuTemperatureMonitoringButton.IsEnabled = SensorSetupBroker.Supported &&
-            _changeCpuTemperatureMonitoring is not null && !_cpuTemperatureMonitoringBusy;
-        _removeCpuTemperatureServiceButton.Visibility = _removeCpuTemperatureService is not null && SensorSetupBroker.Supported
-            ? Visibility.Visible : Visibility.Collapsed;
+                                                          _changeCpuTemperatureMonitoring is not null &&
+                                                          !_cpuTemperatureMonitoringBusy;
+        _removeCpuTemperatureServiceButton.Visibility =
+            _removeCpuTemperatureService is not null && SensorSetupBroker.Supported
+                ? Visibility.Visible
+                : Visibility.Collapsed;
     }
 
     private void UpdateRepairButton()
@@ -1992,7 +2083,8 @@ public sealed partial class SettingsWindow : Window
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void HandleSectionKeyDown(KeyEventArgs e, ModifierKeys? modifiers)
     {
-        if (_networkMonitoringBusy || e.Key != Key.Tab || !(modifiers ?? Keyboard.Modifiers).HasFlag(ModifierKeys.Control) ||
+        if (_networkMonitoringBusy || e.Key != Key.Tab ||
+            !(modifiers ?? Keyboard.Modifiers).HasFlag(ModifierKeys.Control) ||
             _shortcutBox.IsKeyboardFocusWithin) return;
         var step = (modifiers ?? Keyboard.Modifiers).HasFlag(ModifierKeys.Shift) ? -1 : 1;
         _navigation.SelectedIndex = (_navigation.SelectedIndex + step + _pages.Count) % _pages.Count;

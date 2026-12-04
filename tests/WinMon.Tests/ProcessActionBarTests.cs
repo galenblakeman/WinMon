@@ -30,7 +30,11 @@ public sealed class ProcessActionBarTests
         bar.Update(original with { Process = original.Process with { ProcessId = 999 } }, true, true);
         ProcessDetailsSnapshot? captured = null;
         string? target = null;
-        bar.ActionRequested += (action, snapshot) => { target = action; captured = snapshot; };
+        bar.ActionRequested += (action, snapshot) =>
+        {
+            target = action;
+            captured = snapshot;
+        };
         connections.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(captured, Is.SameAs(original));
         Assert.That(target, Is.EqualTo("connections"));

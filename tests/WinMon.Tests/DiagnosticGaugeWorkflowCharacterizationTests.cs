@@ -9,11 +9,13 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test, SetCulture("en-US")]
+    [Test]
+    [SetCulture("en-US")]
     public void ArcReadoutsStayCenteredInFullAndCompactColumns(
         [Values(1000d, 836d)] double width, [Values] bool compact,
         [Values] bool secondaryDrive, [Values("Dark", "Light")] string theme,
-        [Values(GaugeStyle.Bowl, GaugeStyle.Needle, GaugeStyle.SegmentedArc)] GaugeStyle style)
+        [Values(GaugeStyle.Bowl, GaugeStyle.Needle, GaugeStyle.SegmentedArc)]
+        GaugeStyle style)
     {
         using var fixture = new PinsDiagnosticScope(_directory);
         var window = new MainWindow(true)
@@ -45,6 +47,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             readout.ShowValue("50", "%");
             readout.ShowGauge(50, 80, 100);
         }
+
         var visual = (FrameworkElement)window.Content;
         visual.Measure(new Size(width, compact ? MainWindow.CompactHeight : 840));
         visual.Arrange(new Rect(0, 0, width, compact ? MainWindow.CompactHeight : 840));
@@ -67,12 +70,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(valueCenter, Is.EqualTo(center).Within(0.5 + 1e-9), readout.Label + " value");
             });
         }
+
         Assert.That(window.SamplingTask, Is.Null);
         Assert.That(window.IsVisible, Is.False);
     }
 
     // Layout checks must pass before capture observes cancellation; no image should be written.
-    [Test, SetCulture("en-US")]
+    [Test]
+    [SetCulture("en-US")]
     public void GaugeWorkflowPassesCenteringBeforeCancellationAndCapture()
     {
         using var fixture = new PinsDiagnosticScope(_directory);
@@ -110,7 +115,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var strip = (Grid)readout.Parent;
         var column = Grid.GetColumn(readout);
         var center = strip.ColumnDefinitions.Take(column).Sum(part => part.ActualWidth) +
-            strip.ColumnDefinitions[column].ActualWidth / 2;
+                     strip.ColumnDefinitions[column].ActualWidth / 2;
         var gaugeCenter = readout.Gauge.TranslatePoint(readout.Gauge.ArcBounds().Center, strip).X;
         var valueCenter = readout.ValueLabel.TranslatePoint(new Point(readout.ValueLabel.ActualWidth / 2, 0), strip).X;
         Assert.Multiple(() =>

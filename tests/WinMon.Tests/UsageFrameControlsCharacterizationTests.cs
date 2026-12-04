@@ -6,31 +6,47 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration"), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class UsageFrameControlsCharacterizationTests
 {
     private static readonly DateTimeOffset Start = new(2026, 10, 24, 0, 0, 0, TimeSpan.Zero);
     private UsageView _view = null!;
 
     [SetUp]
-    public void SetUp() => _view = new UsageView();
+    public void SetUp()
+    {
+        _view = new UsageView();
+    }
 
     [TearDown]
-    public void TearDown() => _view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+    public void TearDown()
+    {
+        _view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+    }
 
-    private static AppUsage App(string key = "sample") =>
-        new(key, key, "", "", "", 1, 0, null, 1, 0, true, null);
+    private static AppUsage App(string key = "sample")
+    {
+        return new AppUsage(key, key, "", "", "", 1, 0, null, 1, 0, true, null);
+    }
 
-    private static UsageFrame Frame(bool available = true, bool capturing = false, bool archived = false) =>
-        new([App()], TimeSpan.FromSeconds(120).Ticks, TimeSpan.FromSeconds(30).Ticks,
+    private static UsageFrame Frame(bool available = true, bool capturing = false, bool archived = false)
+    {
+        return new UsageFrame([App()], TimeSpan.FromSeconds(120).Ticks, TimeSpan.FromSeconds(30).Ticks,
             Start, Start.AddDays(1), capturing, false, available) { Archived = archived, Notice = "frame coverage" };
+    }
 
     private static string Period(bool available, bool archived)
     {
         if (!available) return Strings.UsagePeriodUnavailable + " frame coverage";
         return archived
             ? Strings.Format(Strings.UsageArchivePeriodNote, Start.Date, Start.Date) + " frame coverage"
-            : Strings.Format(Strings.UsagePeriodNote, Start.ToLocalTime().DateTime, Start.AddDays(1).ToLocalTime().DateTime) +
+            : Strings.Format(Strings.UsagePeriodNote, Start.ToLocalTime().DateTime,
+                  Start.AddDays(1).ToLocalTime().DateTime) +
               " " + Strings.UsagePeriodPartial + " frame coverage";
     }
 
@@ -59,14 +75,16 @@ public sealed class UsageFrameControlsCharacterizationTests
     [TestCase(true, false, true)]
     [TestCase(true, true, false)]
     [TestCase(true, true, true)]
-    public void FrameAvailabilityCaptureAndArchiveStateKeepTheirExistingSummaryAndActionRules(bool available, bool capturing, bool archived)
+    public void FrameAvailabilityCaptureAndArchiveStateKeepTheirExistingSummaryAndActionRules(bool available,
+        bool capturing, bool archived)
     {
         _view.Update(Frame(available, capturing, archived));
         Assert.Multiple(() =>
         {
             Assert.That(_view.Rows.Items, Has.Count.EqualTo(1));
             Assert.That(_view.NotAttributedCpu.Text, Is.EqualTo(available ? "0:00:30" : Strings.MissingReading));
-            Assert.That(_view.NotAttributedShare.Text, Is.EqualTo(available ? Strings.Format(Strings.PercentOneDecimal, 25d) : Strings.MissingReading));
+            Assert.That(_view.NotAttributedShare.Text,
+                Is.EqualTo(available ? Strings.Format(Strings.PercentOneDecimal, 25d) : Strings.MissingReading));
             Assert.That(_view.CopyUsage.IsEnabled, Is.EqualTo(available));
             Assert.That(_view.ArchiveScope.IsEnabled, Is.EqualTo(!capturing || archived));
             Assert.That(_view.ArchiveDateHost.IsEnabled, Is.EqualTo(!capturing || archived));
@@ -127,7 +145,8 @@ public sealed class UsageFrameControlsCharacterizationTests
         _view.Update(Frame() with { Apps = [App("replacement")] });
         Assert.Multiple(() =>
         {
-            Assert.That(_view.Rows.Items.Cast<UsageDisplayRow>().Select(row => row.Key), Is.EqualTo(new[] { "replacement" }));
+            Assert.That(_view.Rows.Items.Cast<UsageDisplayRow>().Select(row => row.Key),
+                Is.EqualTo(new[] { "replacement" }));
             Assert.That(_view.Rows.SelectedItem, Is.Null);
             Assert.That(_view.CopyDetails.IsEnabled, Is.False);
             Assert.That(_view.NotAttributedCpu.Text, Is.EqualTo("0:00:30"));
@@ -150,7 +169,10 @@ public sealed class UsageFrameControlsCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(_view.NotAttributedCpu.Text, Is.EqualTo(cpu));
-            Assert.That(_view.NotAttributedShare.Text, Is.EqualTo(share.HasValue ? Strings.Format(Strings.PercentOneDecimal, share.Value) : Strings.MissingReading));
+            Assert.That(_view.NotAttributedShare.Text,
+                Is.EqualTo(share.HasValue
+                    ? Strings.Format(Strings.PercentOneDecimal, share.Value)
+                    : Strings.MissingReading));
             Assert.That(_view.CopyUsage.IsEnabled, Is.True);
         });
     }
@@ -168,8 +190,15 @@ public sealed class UsageFrameControlsCharacterizationTests
             _view.Update(Frame(false, true) with { Apps = [] });
         };
         _view.CopyUsage.IsEnabledChanged += observe;
-        try { _view.Update(Frame()); }
-        finally { _view.CopyUsage.IsEnabledChanged -= observe; }
+        try
+        {
+            _view.Update(Frame());
+        }
+        finally
+        {
+            _view.CopyUsage.IsEnabledChanged -= observe;
+        }
+
         Assert.Multiple(() =>
         {
             Assert.That(changes, Is.EqualTo(new[] { true, false }));

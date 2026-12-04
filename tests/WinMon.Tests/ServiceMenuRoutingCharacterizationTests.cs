@@ -9,8 +9,12 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, Category("Integration"), NonParallelizable, Apartment(ApartmentState.STA),
- SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[Category("Integration")]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ServiceMenuRoutingCharacterizationTests
 {
     private ServicesView _view = null!;
@@ -27,6 +31,7 @@ public sealed class ServiceMenuRoutingCharacterizationTests
             app.Resources["CaptionButton"] = new Style(typeof(Button));
             _addedCaptionStyle = true;
         }
+
         _view = new ServicesView();
         _view.ActionRequested += (_, _, _) => Assert.Fail("Menu routing must not execute a native service action.");
     }
@@ -42,17 +47,25 @@ public sealed class ServiceMenuRoutingCharacterizationTests
         _addedCaptionStyle = false;
     }
 
-    private static ServiceGroup Group(string name) =>
-        new("service:" + name, [new(name, "Fixture " + name, 1, 0, 1)], null, []);
+    private static ServiceGroup Group(string name)
+    {
+        return new ServiceGroup("service:" + name, [new(name, "Fixture " + name, 1, 0, 1)], null, []);
+    }
 
-    private static ServiceFrame Frame(params string[] names) =>
-        new(new MonitorSample(DateTimeOffset.UnixEpoch.AddDays(1), 0, [], 0), names.Select(Group).ToArray());
+    private static ServiceFrame Frame(params string[] names)
+    {
+        return new ServiceFrame(new MonitorSample(DateTimeOffset.UnixEpoch.AddDays(1), 0, [], 0),
+            names.Select(Group).ToArray());
+    }
 
     private void Show(ServiceFrame frame, bool historical = false)
     {
         _view.Update(frame, [frame], historical);
-        _window = new Window { Content = _view, Width = 960, Height = 620, ShowInTaskbar = false,
-            Title = "Service menu routing fixture" };
+        _window = new Window
+        {
+            Content = _view, Width = 960, Height = 620, ShowInTaskbar = false,
+            Title = "Service menu routing fixture"
+        };
         _window.Show();
         _window.Activate();
         _view.UpdateLayout();
@@ -77,12 +90,16 @@ public sealed class ServiceMenuRoutingCharacterizationTests
         }
     }
 
-    private ListBoxItem Container(int index) =>
-        (ListBoxItem)Rows.ItemContainerGenerator.ContainerFromIndex(index);
+    private ListBoxItem Container(int index)
+    {
+        return (ListBoxItem)Rows.ItemContainerGenerator.ContainerFromIndex(index);
+    }
 
-    private static void Copy(ContextMenu menu) =>
+    private static void Copy(ContextMenu menu)
+    {
         menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.CopyDetails))
             .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+    }
 
     [Test]
     public void KeyboardMenuReplacesItsPlaceholderOnTheFirstInvocation()
@@ -208,6 +225,7 @@ public sealed class ServiceMenuRoutingCharacterizationTests
         var placeholder = Rows.ContextMenu;
         var failure = new InvalidOperationException("menu observer fixture");
         var notifications = 0;
+
         void Observer(object sender, ContextMenuEventArgs args)
         {
             notifications++;
@@ -215,6 +233,7 @@ public sealed class ServiceMenuRoutingCharacterizationTests
             Assert.That(Rows.ContextMenu.IsOpen, Is.False);
             throw failure;
         }
+
         Rows.ContextMenuOpening += Observer;
         Assert.That(Assert.Throws<InvalidOperationException>(() => OpenViaApps(Rows)), Is.SameAs(failure));
         Assert.That(notifications, Is.EqualTo(1));

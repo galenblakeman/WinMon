@@ -24,7 +24,7 @@ internal sealed class WatchRecording : IDisposable
                 if (File.Exists(_historyPath))
                 {
                     var restored = RestartHistory.ReadNormal(_historyPath, RestartClock.System, DateTimeOffset.UtcNow,
-                        session.History.Capacity, consume: false);
+                        session.History.Capacity, false);
                     if (restored is { } saved)
                     {
                         session.SetHistoryClockOffset(saved.LiveOffset);
@@ -33,6 +33,7 @@ internal sealed class WatchRecording : IDisposable
                     }
                 }
             }
+
             if (trends)
             {
                 _trendsPath = Path.Combine(directory, HistoryCommands.CliTrendsFile);
@@ -51,8 +52,10 @@ internal sealed class WatchRecording : IDisposable
         }
     }
 
-    private static FileStream Lock(string path) =>
-        new(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+    private static FileStream Lock(string path)
+    {
+        return new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+    }
 
     private void RecordTrend(MonitorSample sample)
     {
@@ -69,6 +72,7 @@ internal sealed class WatchRecording : IDisposable
             Trace.TraceError("CLI resource trend checkpoint failed: {0}", failure);
             _dirty = true;
         }
+
         if (!_dirty) return;
         _lastCheckpoint = Stopwatch.GetTimestamp();
         _dirty = false;
@@ -87,8 +91,15 @@ internal sealed class WatchRecording : IDisposable
         }
         finally
         {
-            try { _trendWrite.GetAwaiter().GetResult(); }
-            catch (Exception) { _dirty = true; }
+            try
+            {
+                _trendWrite.GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                _dirty = true;
+            }
+
             Checkpoint();
             _trendWrite.GetAwaiter().GetResult();
         }

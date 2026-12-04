@@ -1,4 +1,5 @@
 // Secure, bounded local pipe server. Authentication is from the connected token, never the request.
+
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Pipes;
@@ -74,8 +75,12 @@ internal sealed class SensorPipeServer(
             var sid = ProtectedServicePipe.AuthenticateClient(pipe, allowedSids);
             await ServeAsync(pipe, sid, stopping).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (stopping.IsCancellationRequested) { }
-        catch (EndOfStreamException) { }
+        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+        {
+        }
+        catch (EndOfStreamException)
+        {
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Trace.TraceWarning("Sensor pipe connection rejected: {0}", ex);
@@ -111,6 +116,7 @@ internal sealed class SensorPipeServer(
                     requestWindow = now;
                     requests = 0;
                 }
+
                 if (++requests > 16) throw new InvalidDataException("Control request rate exceeded.");
                 if (request.Version != SensorServiceProtocol.Version)
                 {
@@ -122,31 +128,39 @@ internal sealed class SensorPipeServer(
                 switch (request.Operation)
                 {
                     case "status":
-                        await WriteAsync(pipe, new(SensorServiceProtocol.Version, "ok"), timeout.Token).ConfigureAwait(false);
+                        await WriteAsync(pipe, new(SensorServiceProtocol.Version, "ok"), timeout.Token)
+                            .ConfigureAwait(false);
                         break;
                     case "subscribe" when lease is null:
                         lease = await subscribe(sid, timeout.Token).ConfigureAwait(false);
-                        await WriteAsync(pipe, new(SensorServiceProtocol.Version, "ok"), timeout.Token).ConfigureAwait(false);
+                        await WriteAsync(pipe, new(SensorServiceProtocol.Version, "ok"), timeout.Token)
+                            .ConfigureAwait(false);
                         break;
                     case "snapshot" when lease is not null:
                         if (lastSnapshot != 0 && Stopwatch.GetElapsedTime(lastSnapshot, now) < TimeSpan.FromSeconds(1))
                             throw new InvalidDataException("Snapshot request rate exceeded.");
                         lastSnapshot = now;
-                        await WriteAsync(pipe, new(SensorServiceProtocol.Version, "ok", ToWire(snapshot(sid))), timeout.Token)
+                        await WriteAsync(pipe, new(SensorServiceProtocol.Version, "ok", ToWire(snapshot(sid))),
+                                timeout.Token)
                             .ConfigureAwait(false);
                         break;
                     case "unsubscribe" when lease is not null:
                         await lease.DisposeAsync().ConfigureAwait(false);
                         lease = null;
-                        await WriteAsync(pipe, new(SensorServiceProtocol.Version, "ok"), timeout.Token).ConfigureAwait(false);
+                        await WriteAsync(pipe, new(SensorServiceProtocol.Version, "ok"), timeout.Token)
+                            .ConfigureAwait(false);
                         return;
                     default:
                         throw new InvalidDataException("Unsupported sensor service operation.");
                 }
             }
         }
-        catch (OperationCanceledException) when (stopping.IsCancellationRequested) { }
-        catch (EndOfStreamException) { }
+        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+        {
+        }
+        catch (EndOfStreamException)
+        {
+        }
         catch (Exception ex)
         {
             Trace.TraceWarning("Sensor pipe request rejected: {0}", ex);
@@ -157,31 +171,40 @@ internal sealed class SensorPipeServer(
         }
     }
 
-    private static Task WriteAsync(NamedPipeServerStream pipe, SensorServiceResponse response, CancellationToken token) =>
-        SensorServiceProtocol.WriteAsync(pipe, response, token);
+    private static Task WriteAsync(NamedPipeServerStream pipe, SensorServiceResponse response, CancellationToken token)
+    {
+        return SensorServiceProtocol.WriteAsync(pipe, response, token);
+    }
 
-    private static SensorSnapshot ToWire(SensorCollectorSnapshot value) => new(value.Generation, value.Sequence,
-        value.UpdatedAt, value.Frequency, value.Quality switch
+    private static SensorSnapshot ToWire(SensorCollectorSnapshot value)
+    {
+        return new SensorSnapshot(value.Generation, value.Sequence,
+            value.UpdatedAt, value.Frequency, value.Quality switch
+            {
+                SensorCollectorQuality.Idle => SensorServiceQuality.Idle,
+                SensorCollectorQuality.Starting => SensorServiceQuality.Starting,
+                SensorCollectorQuality.Complete => SensorServiceQuality.Complete,
+                SensorCollectorQuality.Partial => SensorServiceQuality.Partial,
+                SensorCollectorQuality.Failed => SensorServiceQuality.Failed,
+                SensorCollectorQuality.Suspended => SensorServiceQuality.Suspended,
+                _ => throw new InvalidDataException("Unknown collector quality.")
+            }, value.CpuTemperature is { } reading
+                ? new CpuSensorReading(reading.HardwareId, reading.HardwareName,
+                    reading.SensorId, reading.SensorName, reading.Celsius, reading.Source, reading.LastReadAt,
+                    reading.AvailabilityReason)
+                : null, value.FailureReason)
         {
-            SensorCollectorQuality.Idle => SensorServiceQuality.Idle,
-            SensorCollectorQuality.Starting => SensorServiceQuality.Starting,
-            SensorCollectorQuality.Complete => SensorServiceQuality.Complete,
-            SensorCollectorQuality.Partial => SensorServiceQuality.Partial,
-            SensorCollectorQuality.Failed => SensorServiceQuality.Failed,
-            SensorCollectorQuality.Suspended => SensorServiceQuality.Suspended,
-            _ => throw new InvalidDataException("Unknown collector quality.")
-        }, value.CpuTemperature is { } reading ? new CpuSensorReading(reading.HardwareId, reading.HardwareName,
-            reading.SensorId, reading.SensorName, reading.Celsius, reading.Source, reading.LastReadAt,
-            reading.AvailabilityReason) : null, value.FailureReason)
-        {
-            Revision = value.Revision, Fans = value.Fans, CpuPackagePower = value.CpuPackagePower, Sensors = value.Sensors,
+            Revision = value.Revision, Fans = value.Fans, CpuPackagePower = value.CpuPackagePower,
+            Sensors = value.Sensors,
             RestartRequired = value.RestartRequired
         };
+    }
 
     private NamedPipeServerStream CreatePipe()
     {
         var firstInstance = Interlocked.Exchange(ref _firstInstance, 0) == 1;
-        return createServer?.Invoke(firstInstance) ?? ProtectedServicePipe.CreateServer(pipeName, allowedSids, _serverSid,
+        return createServer?.Invoke(firstInstance) ?? ProtectedServicePipe.CreateServer(pipeName, allowedSids,
+            _serverSid,
             MaximumClients, InputBufferBytes, OutputBufferBytes, firstInstance);
     }
 }

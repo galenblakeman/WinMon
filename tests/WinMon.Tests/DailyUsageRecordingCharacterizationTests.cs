@@ -8,18 +8,29 @@ namespace WinMon.Tests;
 public sealed partial class SessionEndCharacterizationTests
 {
     private static readonly DateTimeOffset DailyStart = new(2026, 1, 2, 12, 0, 0, TimeSpan.Zero);
+
     private sealed class UsageClock : TimeProvider
     {
         internal TimeSpan Elapsed { get; set; }
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-        public override long GetTimestamp() => Elapsed.Ticks;
+
+        public override long GetTimestamp()
+        {
+            return Elapsed.Ticks;
+        }
     }
+
     // Invoke the existing sampling callback without adding a production-only fixture API.
     private static readonly MethodInfo DailyRecordMethod = typeof(MainWindow).GetMethod("RecordDailyUsage",
-        BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidOperationException("Missing daily recording callback");
+                                                               BindingFlags.Instance | BindingFlags.NonPublic) ??
+                                                           throw new InvalidOperationException(
+                                                               "Missing daily recording callback");
+
     // Control only the tracked write; assertions observe archive data, persisted files and logging.
     private static readonly FieldInfo DailyWriteField = typeof(MainWindow).GetField("_usageArchiveWrite",
-        BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidOperationException("Missing tracked archive write");
+                                                            BindingFlags.Instance | BindingFlags.NonPublic) ??
+                                                        throw new InvalidOperationException(
+                                                            "Missing tracked archive write");
 
     private Action<MonitorSample?> DailyRecorder(MainWindow? window = null)
     {
@@ -45,12 +56,22 @@ public sealed partial class SessionEndCharacterizationTests
         _window.DailyUsageArchive = new UsageArchive(TimeZoneInfo.Utc);
     }
 
-    private static MonitorSample DailySample(DateTimeOffset timestamp) => new(timestamp, 42, [], 0)
-        { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
+    private static MonitorSample DailySample(DateTimeOffset timestamp)
+    {
+        return new MonitorSample(timestamp, 42, [], 0)
+            { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
+    }
 
-    private double RecordedDailySeconds() => _window.DailyUsageArchive!.Export().Days.Sum(day => day.ObservedSeconds);
-    private double PersistedDailySeconds() => Complete(UsageArchive.LoadAsync(_store.UsageArchivePath))
-        .Export().Days.Sum(day => day.ObservedSeconds);
+    private double RecordedDailySeconds()
+    {
+        return _window.DailyUsageArchive!.Export().Days.Sum(day => day.ObservedSeconds);
+    }
+
+    private double PersistedDailySeconds()
+    {
+        return Complete(UsageArchive.LoadAsync(_store.UsageArchivePath))
+            .Export().Days.Sum(day => day.ObservedSeconds);
+    }
 
     [TestCase("diagnostic")]
     [TestCase("missing")]
@@ -67,9 +88,16 @@ public sealed partial class SessionEndCharacterizationTests
                 Assert.DoesNotThrow(() => DailyRecorder(diagnostic)(null));
                 Assert.That(diagnostic.DailyUsageArchive.Export().Days, Is.Empty);
             }
-            finally { CloseOwnedWindow(diagnostic); }
+            finally
+            {
+                CloseOwnedWindow(diagnostic);
+            }
         }
-        else Assert.DoesNotThrow(() => DailyRecorder()(null));
+        else
+        {
+            Assert.DoesNotThrow(() => DailyRecorder()(null));
+        }
+
         Assert.That(File.ReadAllText(_store.UsageArchivePath), Is.EqualTo("owned archive sentinel"));
         Assert.That(File.Exists(_store.UsageArchivePath + ".lock"), Is.False);
     }
@@ -118,7 +146,10 @@ public sealed partial class SessionEndCharacterizationTests
             Assert.That(File.ReadAllBytes(_store.UsageArchivePath), Is.EqualTo(before));
             Assert.That(PersistedDailySeconds(), Is.EqualTo(1));
         }
-        else Assert.That(PersistedDailySeconds(), Is.EqualTo(2));
+        else
+        {
+            Assert.That(PersistedDailySeconds(), Is.EqualTo(2));
+        }
     }
 
     [Test]
@@ -172,7 +203,10 @@ public sealed partial class SessionEndCharacterizationTests
             Assert.That(RecordedDailySeconds(), Is.EqualTo(1));
             Assert.That(PersistedDailySeconds(), Is.EqualTo(1));
         }
-        finally { Trace.Listeners.Remove(listener); }
+        finally
+        {
+            Trace.Listeners.Remove(listener);
+        }
     }
 
     [TestCase(true)]

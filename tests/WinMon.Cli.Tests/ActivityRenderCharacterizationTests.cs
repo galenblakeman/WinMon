@@ -26,9 +26,10 @@ public sealed class ActivityRenderCharacterizationTests
                 ("unicode", "Café 中文 😀", "Café 中文 😀")
             ];
             foreach (var (name, raw, expected) in cases)
-                foreach (var noColor in new[] { false, true })
-                    yield return new TestCaseData(raw, expected, noColor)
-                        .SetName(nameof(UntrustedColumnsCellsAndNotesRemainLiteralAndSafe) + "(" + name + "," + noColor + ")");
+            foreach (var noColor in new[] { false, true })
+                yield return new TestCaseData(raw, expected, noColor)
+                    .SetName(nameof(UntrustedColumnsCellsAndNotesRemainLiteralAndSafe) + "(" + name + "," + noColor +
+                             ")");
         }
     }
 
@@ -59,21 +60,35 @@ public sealed class ActivityRenderCharacterizationTests
         {
             Environment.SetEnvironmentVariable("NO_COLOR", environment);
             using var output = Writer();
-            ActivityCommands.Render(new TerminalTable(["Column"], [new TerminalRow("row", ["[green]literal[/]"], "unused")], "note"), output, noColor);
+            ActivityCommands.Render(
+                new TerminalTable(["Column"], [new TerminalRow("row", ["[green]literal[/]"], "unused")], "note"),
+                output, noColor);
             Assert.That(output.ToString(), Does.Contain("[green]literal[/]").And.Contain("note"));
             Assert.That(output.ToString().Contains('\u001b'), Is.False);
         }
-        finally { Environment.SetEnvironmentVariable("NO_COLOR", previous); }
+        finally
+        {
+            Environment.SetEnvironmentVariable("NO_COLOR", previous);
+        }
     }
 
     [Test]
     public void HeaderRowsAndNoteKeepOrderWhileCellsStayCachedAndDetailsUnread()
     {
         using var output = Writer();
-        var firstReads = 0; var secondReads = 0;
-        var first = new TerminalRow("first", () => { firstReads++; return ["ROW-FIRST", "one"]; },
+        var firstReads = 0;
+        var secondReads = 0;
+        var first = new TerminalRow("first", () =>
+            {
+                firstReads++;
+                return ["ROW-FIRST", "one"];
+            },
             () => throw new AssertionException("First details must remain lazy."));
-        var second = new TerminalRow("second", () => { secondReads++; return ["ROW-SECOND", "two"]; },
+        var second = new TerminalRow("second", () =>
+            {
+                secondReads++;
+                return ["ROW-SECOND", "two"];
+            },
             () => throw new AssertionException("Second details must remain lazy."));
         var report = new TerminalTable(["HEADER", "Value"], [first, second], "FINAL-NOTE");
         ActivityCommands.Render(report, output, false);
@@ -83,11 +98,14 @@ public sealed class ActivityRenderCharacterizationTests
         var secondRow = text.IndexOf("ROW-SECOND", StringComparison.Ordinal);
         var note = text.IndexOf("FINAL-NOTE", StringComparison.Ordinal);
         Assert.That(header, Is.GreaterThanOrEqualTo(0));
-        Assert.That(firstRow, Is.GreaterThan(header)); Assert.That(secondRow, Is.GreaterThan(firstRow)); Assert.That(note, Is.GreaterThan(secondRow));
+        Assert.That(firstRow, Is.GreaterThan(header));
+        Assert.That(secondRow, Is.GreaterThan(firstRow));
+        Assert.That(note, Is.GreaterThan(secondRow));
         Assert.That(text.Split("FINAL-NOTE", StringSplitOptions.None), Has.Length.EqualTo(2));
         Assert.That(text.EndsWith("FINAL-NOTE" + Environment.NewLine, StringComparison.Ordinal), Is.True);
         ActivityCommands.Render(report, output, true);
-        Assert.That(firstReads, Is.EqualTo(1)); Assert.That(secondReads, Is.EqualTo(1));
+        Assert.That(firstReads, Is.EqualTo(1));
+        Assert.That(secondReads, Is.EqualTo(1));
         Assert.That(report.Rows.Select(row => row.Key), Is.EqualTo(new[] { "first", "second" }));
         output.Write("CALLER-AFTER");
         Assert.That(output.ToString(), Does.EndWith("CALLER-AFTER"));
@@ -111,7 +129,8 @@ public sealed class ActivityRenderCharacterizationTests
     {
         using var output = Writer();
         ActivityCommands.Render(new TerminalTable([], [], "EMPTY-TABLE-NOTE"), output, false);
-        Assert.That(output.ToString().EndsWith("EMPTY-TABLE-NOTE" + Environment.NewLine, StringComparison.Ordinal), Is.True);
+        Assert.That(output.ToString().EndsWith("EMPTY-TABLE-NOTE" + Environment.NewLine, StringComparison.Ordinal),
+            Is.True);
     }
 
     [Test]
@@ -120,7 +139,8 @@ public sealed class ActivityRenderCharacterizationTests
         using var output = Writer();
         var expected = new InvalidDataException("owned cell failure");
         var report = new TerminalTable(["Header"],
-            [new TerminalRow("row", () => throw expected, () => throw new AssertionException("No details"))], "NOTE-MUST-NOT-BE-WRITTEN");
+            [new TerminalRow("row", () => throw expected, () => throw new AssertionException("No details"))],
+            "NOTE-MUST-NOT-BE-WRITTEN");
         Assert.That(Assert.Catch(() => ActivityCommands.Render(report, output, false)), Is.SameAs(expected));
         Assert.That(output.ToString(), Is.Empty);
         output.Write("still-owned");
@@ -132,7 +152,9 @@ public sealed class ActivityRenderCharacterizationTests
     {
         var expected = new IOException("owned writer failure");
         using var output = new FailingWriter(expected);
-        Assert.That(Assert.Catch(() => ActivityCommands.Render(new TerminalTable(["Header"], [], "note"), output, false)), Is.SameAs(expected));
+        Assert.That(
+            Assert.Catch(() => ActivityCommands.Render(new TerminalTable(["Header"], [], "note"), output, false)),
+            Is.SameAs(expected));
         Assert.That(output.Disposed, Is.False);
     }
 
@@ -142,13 +164,15 @@ public sealed class ActivityRenderCharacterizationTests
     public async Task TableCommandsReachTheRendererAndDisposeTheirOwnedSource(string name)
     {
         var source = new Source();
-        using var output = Writer(); using var error = Writer();
+        using var output = Writer();
+        using var error = Writer();
         var clock = new SamplingClock();
         var command = CliCommand.Create(clock, () => source, output, error)
             .Parse([name, "--top", "1", "--no-color"]).InvokeAsync();
         var exit = await clock.CompleteSampleAsync(command, () => source.Count);
         Assert.That(exit, Is.Zero, error.ToString());
-        Assert.That(source.Count, Is.EqualTo(2)); Assert.That(source.Disposed, Is.True);
+        Assert.That(source.Count, Is.EqualTo(2));
+        Assert.That(source.Disposed, Is.True);
         Assert.That(output.ToString(), Does.Contain("Owned"));
         Assert.That(output.ToString().Contains('\u001b'), Is.False);
         Assert.That(error.ToString(), Is.Empty);
@@ -157,42 +181,76 @@ public sealed class ActivityRenderCharacterizationTests
     [Test]
     public async Task TableCommandReportsSanitizedWriterFailureAfterDisposingItsSource()
     {
-        var source = new Source(); var expected = new IOException("owned\u001b[31m\r\nwrite failure");
-        using var output = new FailingWriter(expected); using var error = Writer();
+        var source = new Source();
+        var expected = new IOException("owned\u001b[31m\r\nwrite failure");
+        using var output = new FailingWriter(expected);
+        using var error = Writer();
         var clock = new SamplingClock();
         var command = CliCommand.Create(clock, () => source, output, error)
             .Parse(["services", "--no-color"]).InvokeAsync();
         var exit = await clock.CompleteSampleAsync(command, () => source.Count);
-        Assert.That(exit, Is.EqualTo(1)); Assert.That(source.Count, Is.EqualTo(2)); Assert.That(source.Disposed, Is.True);
-        Assert.That(error.ToString(), Is.EqualTo(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, "owned[31mwrite failure") + "\n"));
+        Assert.That(exit, Is.EqualTo(1));
+        Assert.That(source.Count, Is.EqualTo(2));
+        Assert.That(source.Disposed, Is.True);
+        Assert.That(error.ToString(),
+            Is.EqualTo(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, "owned[31mwrite failure") + "\n"));
         Assert.That(output.Disposed, Is.False);
     }
 
-    private static StringWriter Writer() => new(CultureInfo.InvariantCulture) { NewLine = "\n" };
+    private static StringWriter Writer()
+    {
+        return new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\n" };
+    }
 
     private sealed class FailingWriter(Exception error) : TextWriter
     {
         public override Encoding Encoding => Encoding.UTF8;
         public bool Disposed { get; private set; }
-        public override void Write(char value) => throw error;
-        protected override void Dispose(bool disposing) { Disposed = true; base.Dispose(disposing); }
+
+        public override void Write(char value)
+        {
+            throw error;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            Disposed = true;
+            base.Dispose(disposing);
+        }
     }
 
     private sealed class Source : IFrameSource
     {
         public int Count { get; private set; }
         public bool Disposed { get; private set; }
+
         public CapturedFrame Capture(SamplingOptions options)
         {
-            var process = new ProcessUsage(42, 1, "Owned worker", 25, 1024) { ImagePath = @"C:\owned\worker.exe", PrivateBytes = 2048 };
+            var process = new ProcessUsage(42, 1, "Owned worker", 25, 1024)
+                { ImagePath = @"C:\owned\worker.exe", PrivateBytes = 2048 };
             var sample = new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(Count++), 25, [process], 0)
                 { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
             return new CapturedFrame(sample, new ServiceFrame(sample,
-                [new ServiceGroup("owned", [new ServiceObservation("Owned.Service", "Owned service", 4, 42, 1)], process, [process])]))
-                { Connections = new NetworkConnectionsFrame([new NetworkConnection(42, 1, TransportProtocol.Tcp,
-                    new IPEndPoint(IPAddress.Loopback, 5000))], NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success) };
+            [
+                new ServiceGroup("owned", [new ServiceObservation("Owned.Service", "Owned service", 4, 42, 1)], process,
+                    [process])
+            ]))
+            {
+                Connections = new NetworkConnectionsFrame([
+                    new NetworkConnection(42, 1, TransportProtocol.Tcp,
+                        new IPEndPoint(IPAddress.Loopback, 5000))
+                ], NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success)
+            };
         }
-        public void Reset() => throw new AssertionException("Command collection must not reset a healthy source.");
-        public void Dispose() => Disposed = true;
+
+        public void Reset()
+        {
+            throw new AssertionException("Command collection must not reset a healthy source.");
+        }
+
+        public void Dispose()
+        {
+            Disposed = true;
+        }
     }
 }

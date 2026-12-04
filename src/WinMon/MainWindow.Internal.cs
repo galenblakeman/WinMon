@@ -18,27 +18,70 @@ namespace WinMon;
 public partial class MainWindow
 {
     /// <summary>Dispatch a diagnostic key with observed modifiers; the event binding retains native reads.</summary>
-    internal void DispatchWindowKeyForFixture(KeyEventArgs e, ModifierKeys modifiers) => HandleWindowKeyDown(e, modifiers);
+    internal void DispatchWindowKeyForFixture(KeyEventArgs e, ModifierKeys modifiers)
+    {
+        HandleWindowKeyDown(e, modifiers);
+    }
 
     /// <summary>Optional synthetic Windows event source for diagnostics; null uses the Windows reader.</summary>
-    internal Func<DateTimeOffset, DateTimeOffset, CancellationToken, Task<IncidentEventResult>>? FlightRecorderEventReader { get; set; }
+    internal Func<DateTimeOffset, DateTimeOffset, CancellationToken, Task<IncidentEventResult>>?
+        FlightRecorderEventReader { get; set; }
 
-    internal UsageArchive? DailyUsageArchive { get => _usageArchive; set => _usageArchive = value; }
+    internal UsageArchive? DailyUsageArchive
+    {
+        get => _usageArchive;
+        set => _usageArchive = value;
+    }
+
     internal TimeProvider UsageArchiveClock { get; set; } = TimeProvider.System;
     internal CpuTemperatureReading? HeldCpuTemperatureForFixture { get; set; }
     internal double? CpuPackageWattsForFixture { get; set; }
     internal IReadOnlyList<HardwareSensorReading> HardwareSensorsForFixture { get; set; } = [];
-    internal Task LoadUsageArchiveForFixtureAsync() => LoadUsageArchiveAsync();
-    internal Task SaveUsageArchiveForFixtureAsync() => SaveUsageArchiveAsync();
-    internal void SetUsageArchiveWriteForFixture(Task write) => _usageArchiveWrite = write;
+
+    internal Task LoadUsageArchiveForFixtureAsync()
+    {
+        return LoadUsageArchiveAsync();
+    }
+
+    internal Task SaveUsageArchiveForFixtureAsync()
+    {
+        return SaveUsageArchiveAsync();
+    }
+
+    internal void SetUsageArchiveWriteForFixture(Task write)
+    {
+        _usageArchiveWrite = write;
+    }
+
     internal ResourceTrendArchive ResourceTrendsForFixture => _resourceTrends;
     internal Func<string, CancellationToken, Task<ResourceTrendArchive>>? ResourceTrendLoaderForFixture { get; set; }
     internal string? ResourceTrendNoticeForFixture => ResourceTrendNotice;
-    internal Task LoadResourceTrendsForFixtureAsync() => LoadResourceTrendsAsync();
-    internal Task SaveResourceTrendsForFixtureAsync() => SaveResourceTrendsAsync();
-    internal Task ClearResourceTrendsForFixtureAsync() => ClearResourceTrendsAsync();
-    internal void RecordResourceTrendForFixture(MonitorSample sample) => RecordResourceTrend(sample);
-    internal void SetResourceTrendWriteForFixture(Task write) => _resourceTrendWrite = write;
+
+    internal Task LoadResourceTrendsForFixtureAsync()
+    {
+        return LoadResourceTrendsAsync();
+    }
+
+    internal Task SaveResourceTrendsForFixtureAsync()
+    {
+        return SaveResourceTrendsAsync();
+    }
+
+    internal Task ClearResourceTrendsForFixtureAsync()
+    {
+        return ClearResourceTrendsAsync();
+    }
+
+    internal void RecordResourceTrendForFixture(MonitorSample sample)
+    {
+        RecordResourceTrend(sample);
+    }
+
+    internal void SetResourceTrendWriteForFixture(Task write)
+    {
+        _resourceTrendWrite = write;
+    }
+
     internal void SetConnectionsForFixture(NetworkConnectionsFrame frame)
     {
         _connections = frame;
@@ -76,7 +119,10 @@ public partial class MainWindow
                 _pausedAt = null;
             }
             else if (_heldChartEnd is null || CpuGraph.Moment(value) > CpuGraph.Moment(_heldChartEnd))
+            {
                 _heldChartEnd = Session.History.Latest ?? value;
+            }
+
             UpdateActivityTopAvailability();
         }
     }
@@ -113,10 +159,16 @@ public partial class MainWindow
         return WriteCaptureAsync(marker, "", write);
     }
 
-    internal Task FinishCaptureWritesForFixtureAsync() => WhenCapturesFinishAsync();
+    internal Task FinishCaptureWritesForFixtureAsync()
+    {
+        return WhenCapturesFinishAsync();
+    }
 
     /// <summary>Seed a diagnostic capture without starting a report write or notification.</summary>
-    internal void AddCaptureMarkerForFixture(CaptureMarker marker) => _captureMarkers.Add(marker);
+    internal void AddCaptureMarkerForFixture(CaptureMarker marker)
+    {
+        _captureMarkers.Add(marker);
+    }
 
     internal bool CompactMode { get; set; }
 

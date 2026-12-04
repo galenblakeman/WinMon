@@ -20,7 +20,8 @@ public sealed class ProcessOwnerProbeTests
             Assert.That(owner.ProcessId, Is.EqualTo(process.Id));
             Assert.That(owner.CreationTicks, Is.EqualTo(process.StartTime.ToUniversalTime().ToFileTimeUtc()));
             Assert.That(owner.Sid, Is.Not.Empty);
-            Assert.That(ProcessOwnerProbe.ReadCreation(process.Id, out var created), Is.EqualTo(ProcessCreationStatus.Running));
+            Assert.That(ProcessOwnerProbe.ReadCreation(process.Id, out var created),
+                Is.EqualTo(ProcessCreationStatus.Running));
             Assert.That(created, Is.EqualTo(owner.CreationTicks));
         });
     }

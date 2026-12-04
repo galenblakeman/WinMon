@@ -2,10 +2,10 @@ using System.Diagnostics;
 using MonCore.Monitoring;
 #if !WINMON_STORE
 using MonCore.Windows.Monitoring;
-using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Parsers;
 using Microsoft.Diagnostics.Tracing.Parsers.Kernel;
 using Microsoft.Diagnostics.Tracing.Session;
+using Microsoft.Diagnostics.Tracing;
 #endif
 
 namespace WinMon.Monitoring;
@@ -33,7 +33,10 @@ internal static class WindowsIncidentDiskTrace
         {
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
             budget.CancelAfter(TimeSpan.FromSeconds(10));
-            try { return await CaptureCoreAsync(volume, budget.Token).ConfigureAwait(false); }
+            try
+            {
+                return await CaptureCoreAsync(volume, budget.Token).ConfigureAwait(false);
+            }
             catch (UnauthorizedAccessException)
             {
                 return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.RequiresAdministrator);
@@ -43,9 +46,15 @@ internal static class WindowsIncidentDiskTrace
                 Trace.TraceWarning("WinMon disk trace is unavailable: {0}", ex.GetType().Name);
                 return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.Unavailable);
             }
-            finally { Volatile.Write(ref _active, 0); }
+            finally
+            {
+                Volatile.Write(ref _active, 0);
+            }
         });
-        try { return await work.WaitAsync(TimeSpan.FromSeconds(12)).ConfigureAwait(false); }
+        try
+        {
+            return await work.WaitAsync(TimeSpan.FromSeconds(12)).ConfigureAwait(false);
+        }
         catch (TimeoutException)
         {
             return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.Unavailable);
@@ -74,7 +83,8 @@ internal static class WindowsIncidentDiskTrace
             StopOnDispose = true,
             BufferSizeMB = 8
         };
-        session.EnableKernelProvider(KernelTraceEventParser.Keywords.DiskIO | KernelTraceEventParser.Keywords.DiskIOInit |
+        session.EnableKernelProvider(KernelTraceEventParser.Keywords.DiskIO |
+                                     KernelTraceEventParser.Keywords.DiskIOInit |
                                      KernelTraceEventParser.Keywords.Process | KernelTraceEventParser.Keywords.Thread);
         var source = session.Source;
         var started = DateTimeOffset.UtcNow;
@@ -84,14 +94,17 @@ internal static class WindowsIncidentDiskTrace
 
         // Kernel events use the same QPC clock as Stopwatch, including across wall-clock adjustments.
 #pragma warning disable CS0618
-        source.Kernel.ProcessStart += data => ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey, data.ImageFileName, data.TimeStampQPC, false);
-        source.Kernel.ProcessDCStart += data => ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey, data.ImageFileName, data.TimeStampQPC, true);
-        source.Kernel.ProcessStop += data => ledger.ProcessStopped(data.ProcessID, data.UniqueProcessKey, data.TimeStampQPC);
-        source.Kernel.DiskIOReadInit += data => Issued(data, write: false);
-        source.Kernel.DiskIOWriteInit += data => Issued(data, write: true);
-        source.Kernel.DiskIOFlushBuffers += data => ledger.Issued(data.Irp, 0, 0, data.TimeStampQPC, write: false);
-        source.Kernel.DiskIORead += data => Completed(data, write: false);
-        source.Kernel.DiskIOWrite += data => Completed(data, write: true);
+        source.Kernel.ProcessStart += data =>
+            ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey, data.ImageFileName, data.TimeStampQPC, false);
+        source.Kernel.ProcessDCStart += data =>
+            ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey, data.ImageFileName, data.TimeStampQPC, true);
+        source.Kernel.ProcessStop +=
+            data => ledger.ProcessStopped(data.ProcessID, data.UniqueProcessKey, data.TimeStampQPC);
+        source.Kernel.DiskIOReadInit += data => Issued(data, false);
+        source.Kernel.DiskIOWriteInit += data => Issued(data, true);
+        source.Kernel.DiskIOFlushBuffers += data => ledger.Issued(data.Irp, 0, 0, data.TimeStampQPC, false);
+        source.Kernel.DiskIORead += data => Completed(data, false);
+        source.Kernel.DiskIOWrite += data => Completed(data, true);
         source.AllEvents += _ => ledger.CountEvent();
 
         void Issued(DiskIOInitTraceData data, bool write)
@@ -115,12 +128,13 @@ internal static class WindowsIncidentDiskTrace
         var ended = Math.Min(deadline, Stopwatch.GetTimestamp());
         Volatile.Write(ref end, ended);
         var lost = unchecked((uint)session.EventsLost);
-        if (!session.Stop(noThrow: true))
+        if (!session.Stop(true))
         {
             session.Dispose();
             await ((Task)reader).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.Unavailable);
         }
+
         await reader.ConfigureAwait(false);
         lost = Math.Max(lost, unchecked((uint)source.EventsLost));
         if (WindowsDiskTemperature.ReadExtent(path) != extent)

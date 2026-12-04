@@ -39,7 +39,8 @@ public sealed class SensorSetupBrokerTests
     [TestCase(NetworkSetupWire.Version, "failed", null, 5)]
     [TestCase(NetworkSetupWire.Version, "failed", "Service", 5)]
     [TestCase(NetworkSetupWire.Version, "failed", "service", 0)]
-    public async Task InvalidRepliesAreNotTreatedAsProtocolFailures(int version, string phase, string? failure, int code)
+    public async Task InvalidRepliesAreNotTreatedAsProtocolFailures(int version, string phase, string? failure,
+        int code)
     {
         await using var pipe = await Reply(new(version, phase, failure, code));
         Assert.ThrowsAsync<InvalidDataException>(async () =>
@@ -93,8 +94,11 @@ public sealed class SensorSetupBrokerTests
     [TestCase("pawnio-pending", true)]
     [TestCase("pawnio", false)]
     [TestCase("service", false)]
-    public void CleanupIsDeferredOnlyWhileTheDriverInstallerIsPending(string phase, bool expected) =>
-        Assert.That(SensorSetupBroker.DriverInstallerPending(new SensorSetupFailedException(phase, 5)), Is.EqualTo(expected));
+    public void CleanupIsDeferredOnlyWhileTheDriverInstallerIsPending(string phase, bool expected)
+    {
+        Assert.That(SensorSetupBroker.DriverInstallerPending(new SensorSetupFailedException(phase, 5)),
+            Is.EqualTo(expected));
+    }
 
     [TestCase(false)]
     [TestCase(true)]
@@ -105,20 +109,25 @@ public sealed class SensorSetupBrokerTests
         {
             var path = temporary.CreateSubdirectory("staging").FullName;
             File.WriteAllText(Path.Combine(path, "fixture.txt"), "owned by the test");
-            var cleanup = typeof(SensorSetupBroker).GetMethod("CompleteCleanup", BindingFlags.Static | BindingFlags.NonPublic)!
-                .CreateDelegate<Action<Process?, string, bool>>();
+            var cleanup =
+                typeof(SensorSetupBroker).GetMethod("CompleteCleanup", BindingFlags.Static | BindingFlags.NonPublic)!
+                    .CreateDelegate<Action<Process?, string, bool>>();
             cleanup(null, path, pending);
             Assert.That(Directory.Exists(path), Is.False);
             Assert.That(temporary.Exists, Is.True);
         }
-        finally { temporary.Delete(recursive: true); }
+        finally
+        {
+            temporary.Delete(true);
+        }
     }
 
     [Test]
     public void InvalidSetupRequestStopsBeforeLaunchingAnyHelper()
     {
         var broker = new SensorSetupBroker();
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await broker.RunAsync("install", null!, CancellationToken.None));
+        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await broker.RunAsync("install", null!, CancellationToken.None));
         var task = () => broker.RunAsync("unsupported", _ =>
             throw new AssertionException("An invalid request reached verification."), CancellationToken.None);
         if (SensorSetupBroker.IsAvailable)
@@ -140,13 +149,17 @@ public sealed class SensorSetupBrokerTests
             Assert.That(Directory.Exists(staging), Is.True);
             Assert.That(Directory.EnumerateFileSystemEntries(staging), Is.Empty);
         }
-        finally { temporary.Delete(recursive: true); }
+        finally
+        {
+            temporary.Delete(true);
+        }
     }
 
     private static async Task<MemoryStream> Reply(NetworkSetupReply reply)
     {
         var stream = new MemoryStream();
-        await NetworkSetupWire.WriteAsync(stream, reply, NetworkSetupWireJsonContext.Default.NetworkSetupReply, CancellationToken.None);
+        await NetworkSetupWire.WriteAsync(stream, reply, NetworkSetupWireJsonContext.Default.NetworkSetupReply,
+            CancellationToken.None);
         stream.Position = 0;
         return stream;
     }
@@ -157,15 +170,36 @@ public sealed class SensorSetupBrokerTests
         public override bool CanSeek => false;
         public override bool CanWrite => true;
         public override long Length => throw new NotSupportedException();
+
         public override long Position
         {
             get => throw new NotSupportedException();
             set => throw new NotSupportedException();
         }
-        public override void Flush() => outgoing.Flush();
-        public override int Read(byte[] buffer, int offset, int count) => incoming.Read(buffer, offset, count);
-        public override void Write(byte[] buffer, int offset, int count) => outgoing.Write(buffer, offset, count);
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Flush()
+        {
+            outgoing.Flush();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            return incoming.Read(buffer, offset, count);
+        }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            outgoing.Write(buffer, offset, count);
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override void SetLength(long value)
+        {
+            throw new NotSupportedException();
+        }
     }
 }

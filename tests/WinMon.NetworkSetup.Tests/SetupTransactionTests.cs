@@ -1,9 +1,9 @@
-using Microsoft.Win32;
 using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using Microsoft.Win32;
 using NUnit.Framework;
 
 namespace WinMon.NetworkSetup.Tests;
@@ -213,7 +213,9 @@ public sealed class SetupTransactionTests
         {
             await using (var transaction = SetupTransaction.Start(() => { }, () => rolledBack = true,
                              () => SetupService.FinishSwap(pending, retired, false, _ => throw new IOException())))
+            {
                 await transaction.CommitAsync(default);
+            }
 
             Assert.That(rolledBack, Is.False);
             Assert.That(Directory.Exists(retired), Is.True);

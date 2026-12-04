@@ -9,12 +9,15 @@ namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
-    private Task CaptureDiagnosticWindowAsync(Window target, string path, CancellationToken cancellationToken) =>
-        CaptureNativeGalleryImages
+    private Task CaptureDiagnosticWindowAsync(Window target, string path, CancellationToken cancellationToken)
+    {
+        return CaptureNativeGalleryImages
             ? CaptureServiceWindowAsync(target, path, cancellationToken)
             : CaptureWindowContentAsync(target, ContentCapturePath(path), cancellationToken);
+    }
 
-    internal static async Task CaptureServiceWindowAsync(Window window, string path, CancellationToken cancellationToken,
+    internal static async Task CaptureServiceWindowAsync(Window window, string path,
+        CancellationToken cancellationToken,
         Func<Window, string, CancellationToken, Task>? captureNative = null)
     {
         try
@@ -33,12 +36,16 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private static string ContentCapturePath(string path) =>
-        Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path) + "-content.png");
+    private static string ContentCapturePath(string path)
+    {
+        return Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path) + "-content.png");
+    }
 
     // Rendering the client visual directly avoids the composition clip of an occluded Window root.
-    private static Task CaptureWindowContentAsync(Window window, string path, CancellationToken cancellationToken) =>
-        CaptureVisualAsync(window.Content as FrameworkElement ?? window, path, 1, cancellationToken);
+    private static Task CaptureWindowContentAsync(Window window, string path, CancellationToken cancellationToken)
+    {
+        return CaptureVisualAsync(window.Content as FrameworkElement ?? window, path, 1, cancellationToken);
+    }
 
     internal async Task CaptureServicesDiagnosticsAsync(string output, CancellationToken cancellationToken)
     {
@@ -100,5 +107,4 @@ internal sealed partial class WindowDiagnostics
 
         return;
     }
-
 }

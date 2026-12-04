@@ -7,7 +7,8 @@ using WinMon.Controls;
 
 namespace WinMon.Tests;
 
-[TestFixture, Apartment(ApartmentState.STA)]
+[TestFixture]
+[Apartment(ApartmentState.STA)]
 public sealed class ResourceTrendGraphTests
 {
     [TestCase(1000, ResourceTrendMetric.Cpu)]
@@ -63,13 +64,14 @@ public sealed class ResourceTrendGraphTests
     {
         var count = 0;
         for (var x = start; x < end; x++)
-            for (var y = 6; y <= 10; y++)
-            {
-                var offset = (y * width + x) * 4;
-                if (pixels[offset + 2] <= 150 || pixels[offset] >= 80 || pixels[offset + 1] >= 80) continue;
-                count++;
-                break;
-            }
+        for (var y = 6; y <= 10; y++)
+        {
+            var offset = (y * width + x) * 4;
+            if (pixels[offset + 2] <= 150 || pixels[offset] >= 80 || pixels[offset + 1] >= 80) continue;
+            count++;
+            break;
+        }
+
         return count;
     }
 }

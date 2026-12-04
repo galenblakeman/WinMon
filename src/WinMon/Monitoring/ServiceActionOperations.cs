@@ -5,7 +5,9 @@ namespace WinMon.Monitoring;
 
 internal interface IServiceActionOperations
 {
-    Task ExecuteAsync(string name, string action, int processId, long creationTicks, CancellationToken cancellationToken);
+    Task ExecuteAsync(string name, string action, int processId, long creationTicks,
+        CancellationToken cancellationToken);
+
     Process? Start(ProcessStartInfo start);
 }
 
@@ -39,7 +41,8 @@ internal static class ServiceActionOperations
         return new RestoreScope(slot, previous);
     }
 
-    private sealed class RestoreScope(AsyncLocal<IServiceActionOperations?> slot, IServiceActionOperations? previous) : IDisposable
+    private sealed class RestoreScope(AsyncLocal<IServiceActionOperations?> slot, IServiceActionOperations? previous)
+        : IDisposable
     {
         private bool _disposed;
 

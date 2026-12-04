@@ -22,9 +22,9 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     public void ForeignProcessEventsCountOnlyTowardTheGlobalTotal(int pid)
     {
         using var capture = new PassiveCapture();
-        using var packet = new Packet(pid: pid, version: 0, clock: false, payload: []);
+        using var packet = new Packet(pid, 0, clock: false, payload: []);
         capture.Add(packet.Data, 0, true, false, true);
-        Check(capture.ReadAccounting(), events: 1, kinds: 0);
+        Check(capture.ReadAccounting(), 1, 0);
     }
 
     [Test]
@@ -33,7 +33,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         using var capture = new PassiveCapture();
         using var packet = new Packet(version: 0, clock: false, payload: []);
         capture.Add(packet.Data, 0, true, false, true);
-        Check(capture.ReadAccounting(), events: 1, kinds: 0, unsupported: 1);
+        Check(capture.ReadAccounting(), 1, 0, unsupported: 1);
     }
 
     [TestCase(1)]
@@ -78,7 +78,8 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
             capture.Add(shortRepeat.Data, 7, tcp, ipv6, send);
             expected.Add(new(Worker, Creation, tcp, ipv6, send, 12));
         }
-        Check(capture.ReadAccounting(), 16, 8, mismatches: 8, rows: expected);
+
+        Check(capture.ReadAccounting(), 16, 8, 8, rows: expected);
     }
 
     [TestCase(0)]
@@ -89,7 +90,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         using var capture = new PassiveCapture();
         using var packet = new Packet(payload: PidBytes(Worker)[..length]);
         capture.Add(packet.Data, 9, false, true, false);
-        Check(capture.ReadAccounting(), 1, 1, mismatches: 1, rows: [new(Worker, Creation, false, true, false, 9)]);
+        Check(capture.ReadAccounting(), 1, 1, 1, rows: [new(Worker, Creation, false, true, false, 9)]);
     }
 
     [TestCase(false)]
@@ -99,7 +100,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         using var capture = new PassiveCapture();
         using var packet = new Packet(payload: PidBytes(mismatch ? Worker + 1 : Worker), clock: false);
         capture.Add(packet.Data, 0, true, true, false);
-        Check(capture.ReadAccounting(), 1, 1, mismatches: mismatch ? 1 : 0, zero: 1);
+        Check(capture.ReadAccounting(), 1, 1, mismatch ? 1 : 0, 1);
     }
 
     [TestCase(-1)]
@@ -154,7 +155,8 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         capture.AssertInactive();
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void SnapshotBeforeActivationReportsTheMissingNativeSessionWithoutStartingIt()
     {
         using var capture = new PassiveCapture();
@@ -187,9 +189,16 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         });
     }
 
-    private sealed record AccountingState(IReadOnlyList<NetworkLedgerRow> Rows, long NetworkEvents,
-        long UnattributedWorkerEvents, long PayloadPidMismatches, int PayloadKindsChecked,
-        long WorkerStarts, long WorkerStops, long ZeroSizeWorkerEvents, long UnsupportedWorkerEvents);
+    private sealed record AccountingState(
+        IReadOnlyList<NetworkLedgerRow> Rows,
+        long NetworkEvents,
+        long UnattributedWorkerEvents,
+        long PayloadPidMismatches,
+        int PayloadKindsChecked,
+        long WorkerStarts,
+        long WorkerStops,
+        long ZeroSizeWorkerEvents,
+        long UnsupportedWorkerEvents);
 
     private sealed class PassiveCapture : IDisposable
     {
@@ -220,11 +229,15 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
                     Read<long>("_processStarts"), Read<long>("_processStops"),
                     Read<long>("_zeroSizeWorkerEvents"), Read<long>("_unsupportedWorkerEvents"));
             }
+
             AssertInactive();
             return state;
         }
 
-        private T Read<T>(string name) => (T)typeof(NetworkCapture).GetField(name, Fields)!.GetValue(Capture)!;
+        private T Read<T>(string name)
+        {
+            return (T)typeof(NetworkCapture).GetField(name, Fields)!.GetValue(Capture)!;
+        }
 
         internal void AssertInactive()
         {
@@ -234,8 +247,14 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
 
         public void Dispose()
         {
-            try { AssertInactive(); }
-            finally { Capture.Dispose(); }
+            try
+            {
+                AssertInactive();
+            }
+            finally
+            {
+                Capture.Dispose();
+            }
         }
     }
 
@@ -248,7 +267,8 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         private nint _record, _payload;
         internal TraceEvent Data { get; }
 
-        internal Packet(int pid = Worker, byte version = 1, long timestamp = 2000, bool clock = true, byte[]? payload = null)
+        internal Packet(int pid = Worker, byte version = 1, long timestamp = 2000, bool clock = true,
+            byte[]? payload = null)
         {
             if (pid == -1) throw new ArgumentOutOfRangeException(nameof(pid));
             payload ??= PidBytes(Worker);
@@ -271,6 +291,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
                 typeof(TraceEventSource).GetField("sessionStartTimeQPC", Fields)!.SetValue(source, 1000L);
                 typeof(TraceEvent).GetField("traceEventSource", Fields)!.SetValue(Data, source);
             }
+
             _payload = Marshal.AllocHGlobal(Math.Max(1, payload.Length));
             try
             {
@@ -284,7 +305,9 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
                 Assert.That(Data.ProcessID, Is.EqualTo(pid));
                 Assert.That(Data.Version, Is.EqualTo(version));
                 Assert.That(Data.EventDataLength, Is.EqualTo(payload.Length));
-                if (clock) Assert.That(Data.TimeStamp.ToUniversalTime(), Is.EqualTo(Started.AddMilliseconds(timestamp - 1000)));
+                if (clock)
+                    Assert.That(Data.TimeStamp.ToUniversalTime(),
+                        Is.EqualTo(Started.AddMilliseconds(timestamp - 1000)));
             }
             catch
             {
@@ -297,8 +320,17 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         {
             RecordField.SetValue(Data, nint.Zero);
             typeof(TraceEvent).GetField("userData", Fields)!.SetValue(Data, nint.Zero);
-            if (_record != 0) { Marshal.FreeHGlobal(_record); _record = 0; }
-            if (_payload != 0) { Marshal.FreeHGlobal(_payload); _payload = 0; }
+            if (_record != 0)
+            {
+                Marshal.FreeHGlobal(_record);
+                _record = 0;
+            }
+
+            if (_payload != 0)
+            {
+                Marshal.FreeHGlobal(_payload);
+                _payload = 0;
+            }
         }
     }
 }

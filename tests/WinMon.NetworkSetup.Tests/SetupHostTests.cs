@@ -1,14 +1,16 @@
-using MonCore.Windows.Monitoring;
 using System.IO.Compression;
 using System.IO.Pipes;
 using System.Reflection;
 using System.Security.Principal;
 using System.Text;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
 namespace WinMon.NetworkSetup.Tests;
 
-[TestFixture, Category("Integration"), Category("Elevated")]
+[TestFixture]
+[Category("Integration")]
+[Category("Elevated")]
 [Explicit("Runs isolated protected-folder setup transactions with simulated OS service boundaries.")]
 public sealed class SetupHostTests
 {
@@ -18,7 +20,8 @@ public sealed class SetupHostTests
     [Test]
     public async Task Handshake_AuthenticatesRequestsCommitsOrRollsBackAndPreservesFailures()
     {
-        foreach (var mode in new[] { "commit", "reject", "invalid-version", "invalid-request", "deploy-failure", "disconnect" })
+        foreach (var mode in new[]
+                     { "commit", "reject", "invalid-version", "invalid-request", "deploy-failure", "disconnect" })
         {
             using var context = new Context(true, mode == "deploy-failure" ? "start" : null);
             var name = "WinMon.NetworkSetup." + Guid.NewGuid().ToString("N");
@@ -32,7 +35,7 @@ public sealed class SetupHostTests
             {
                 await server.WaitForConnectionAsync(limit.Token);
                 await NetworkSetupWire.WriteAsync(server, new NetworkSetupRequest(NetworkSetupWire.Version,
-                    mode == "invalid-request" ? new string('b', 64) : token, "install"),
+                        mode == "invalid-request" ? new string('b', 64) : token, "install"),
                     NetworkSetupWireJsonContext.Default.NetworkSetupRequest, limit.Token);
                 if (mode == "invalid-request")
                 {
@@ -40,7 +43,8 @@ public sealed class SetupHostTests
                 }
                 else
                 {
-                    var ready = await NetworkSetupWire.ReadAsync(server, NetworkSetupWireJsonContext.Default.NetworkSetupReply, limit.Token);
+                    var ready = await NetworkSetupWire.ReadAsync(server,
+                        NetworkSetupWireJsonContext.Default.NetworkSetupReply, limit.Token);
                     if (mode == "deploy-failure")
                     {
                         Assert.That(ready.Phase, Is.EqualTo("failed"));
@@ -58,18 +62,24 @@ public sealed class SetupHostTests
                         else
                         {
                             await NetworkSetupWire.WriteAsync(server,
-                                new NetworkSetupCommit(NetworkSetupWire.Version + (mode == "invalid-version" ? 1 : 0), mode != "reject"),
+                                new NetworkSetupCommit(NetworkSetupWire.Version + (mode == "invalid-version" ? 1 : 0),
+                                    mode != "reject"),
                                 NetworkSetupWireJsonContext.Default.NetworkSetupCommit, limit.Token);
                             if (mode == "commit")
                             {
-                                var completed = await NetworkSetupWire.ReadAsync(server, NetworkSetupWireJsonContext.Default.NetworkSetupReply, limit.Token);
+                                var completed = await NetworkSetupWire.ReadAsync(server,
+                                    NetworkSetupWireJsonContext.Default.NetworkSetupReply, limit.Token);
                                 Assert.That(completed.Phase, Is.EqualTo("complete"));
                                 await handshake;
                             }
-                            else Assert.ThrowsAsync<OperationCanceledException>(async () => await handshake);
+                            else
+                            {
+                                Assert.ThrowsAsync<OperationCanceledException>(async () => await handshake);
+                            }
                         }
                     }
                 }
+
                 if (mode == "commit") Assert.That(File.ReadAllText(context.HelperPath), Is.EqualTo("new helper"));
                 else context.AssertOriginal(true);
                 if (mode != "invalid-request") context.AssertLeaseReleased();
@@ -77,8 +87,13 @@ public sealed class SetupHostTests
             finally
             {
                 server.Dispose();
-                try { await handshake; }
-                catch (Exception) { }
+                try
+                {
+                    await handshake;
+                }
+                catch (Exception)
+                {
+                }
             }
         }
     }
@@ -101,6 +116,7 @@ public sealed class SetupHostTests
                 Assert.That(InstalledFiles.Validate(context.Install).OfType<FileInfo>().Count(), Is.EqualTo(5));
                 await transaction.CommitAsync(CancellationToken.None);
             }
+
             context.AssertLeaseReleased();
             Assert.That(context.Registration!["DisplayVersion"], Is.EqualTo("new"));
             Assert.That(Directory.GetDirectories(context.Root, ".NetworkMonitor-*").Length, Is.Zero);
@@ -144,7 +160,10 @@ public sealed class SetupHostTests
         using var context = new Context(false, "logging");
         await using (var transaction = await SetupService.BeginAsync("install", User, context.Package,
                          CancellationToken.None, context.Host))
+        {
             await transaction.CommitAsync(CancellationToken.None);
+        }
+
         Assert.That(context.ServiceExists && context.Running, Is.True);
         Assert.That(File.ReadAllText(context.HelperPath), Is.EqualTo("new helper"));
         context.AssertLeaseReleased();
@@ -154,8 +173,12 @@ public sealed class SetupHostTests
     public async Task Removal_LeavesStateUntilAcknowledgedThenRetiresTheOwnedTree()
     {
         using var context = new Context(true);
-        await using (await SetupService.BeginAsync("remove", User, context.Package, CancellationToken.None, context.Host))
+        await using (await SetupService.BeginAsync("remove", User, context.Package, CancellationToken.None,
+                         context.Host))
+        {
             context.AssertOriginal(true);
+        }
+
         context.AssertOriginal(true);
         await SetupService.RemoveAsync(CancellationToken.None, context.Host);
         Assert.That(Directory.Exists(context.Install), Is.False);
@@ -251,7 +274,9 @@ public sealed class SetupHostTests
 
         await using (var transaction = await SetupService.BeginAsync("remove", User, context.Package, default,
                          context.Host))
+        {
             await transaction.CommitAsync(default);
+        }
 
         Assert.Multiple(() =>
         {
@@ -298,7 +323,9 @@ public sealed class SetupHostTests
 
     private sealed class Context : IDisposable
     {
-        internal readonly string Root = Path.Combine(Path.GetTempPath(), "WinMon-setup-host-" + Guid.NewGuid().ToString("N"));
+        internal readonly string Root = Path.Combine(Path.GetTempPath(),
+            "WinMon-setup-host-" + Guid.NewGuid().ToString("N"));
+
         internal string Install => Path.Combine(Root, "NetworkMonitor");
         internal string HelperPath => Path.Combine(Install, SetupPaths.SetupExecutableName);
         internal string PolicyPath => Path.Combine(Install, SetupPaths.PolicyFileName);
@@ -328,19 +355,30 @@ public sealed class SetupHostTests
                 ServiceExists = Running = true;
                 Registration = new Dictionary<string, object> { ["DisplayVersion"] = "old" };
             }
+
             var helper = Path.Combine(Root, "package-helper");
             var archive = Path.Combine(Root, "package-archive");
             File.WriteAllText(helper, "new helper");
             using (var zip = ZipFile.Open(archive, ZipArchiveMode.Create))
             {
-                using (var stream = zip.CreateEntry(SetupPaths.ServiceExecutableName).Open()) stream.Write(service);
-                using (var stream = zip.CreateEntry("runtime/dep.dll").Open()) stream.Write([2]);
+                using (var stream = zip.CreateEntry(SetupPaths.ServiceExecutableName).Open())
+                {
+                    stream.Write(service);
+                }
+
+                using (var stream = zip.CreateEntry("runtime/dep.dll").Open())
+                {
+                    stream.Write([2]);
+                }
             }
+
             if (fail == "archive") File.WriteAllText(archive, "invalid archive");
             var manifest = new NetworkSetupManifest(1, typeof(SetupService).Assembly.GetName().Version!.ToString(3),
-                "win-x64", NetworkSetupWire.Version, new(SetupPaths.SetupExecutableName, "", 1), new("network-service.zip", "", 1));
+                "win-x64", NetworkSetupWire.Version, new(SetupPaths.SetupExecutableName, "", 1),
+                new("network-service.zip", "", 1));
             // The production entry point supplies an already verified package; this fixture never invokes a publisher bypass there.
-            Package = (NetworkSetupPackage)typeof(NetworkSetupPackage).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)
+            Package = (NetworkSetupPackage)typeof(NetworkSetupPackage)
+                .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)
                 .Single().Invoke([manifest, File.OpenRead(helper), File.OpenRead(archive)]);
             Host = new SetupHost
             {
@@ -348,17 +386,43 @@ public sealed class SetupHostTests
                 PrepareParent = () => ProtectedInstallation.Check(new DirectoryInfo(Root)),
                 EnsureOwnedOrAbsent = () => Fail("ensure"),
                 CaptureState = () => new(ServiceExists, Running, null),
-                StopOwnedIfRunning = _ => { Running = false; Fail("stop"); },
-                CreateOrUpdateOwned = users => { AuthorizedUsers = users.ToArray(); ServiceExists = true; Fail("service"); },
-                StartAndVerify = _ => { Running = true; Fail("start"); },
-                RestoreService = (state, _) => { ServiceExists = state.Exists; Running = state.WasRunning; },
+                StopOwnedIfRunning = _ =>
+                {
+                    Running = false;
+                    Fail("stop");
+                },
+                CreateOrUpdateOwned = users =>
+                {
+                    AuthorizedUsers = users.ToArray();
+                    ServiceExists = true;
+                    Fail("service");
+                },
+                StartAndVerify = _ =>
+                {
+                    Running = true;
+                    Fail("start");
+                },
+                RestoreService = (state, _) =>
+                {
+                    ServiceExists = state.Exists;
+                    Running = state.WasRunning;
+                },
                 StopAndDeleteOwned = _ => ServiceExists = Running = false,
                 CaptureRegistration = () => Registration,
-                WriteRegistration = () => { Registration = new() { ["DisplayVersion"] = "new" }; Fail("registration"); },
+                WriteRegistration = () =>
+                {
+                    Registration = new() { ["DisplayVersion"] = "new" };
+                    Fail("registration");
+                },
                 RestoreRegistration = value => Registration = value,
-                VerifyPublisher = path => { Assert.That(File.Exists(path), Is.True); Fail("publisher"); },
+                VerifyPublisher = path =>
+                {
+                    Assert.That(File.Exists(path), Is.True);
+                    Fail("publisher");
+                },
                 ProvisionLogs = _ => Fail("logging")
             };
+
             void Fail(string phase)
             {
                 if (phase == fail) throw new IOException("Injected " + phase + " failure");
@@ -377,7 +441,11 @@ public sealed class SetupHostTests
                 Assert.That(Registration!["DisplayVersion"], Is.EqualTo("old"));
                 Assert.DoesNotThrow(() => InstalledFiles.Validate(Install));
             }
-            else Assert.That(Registration, Is.Null);
+            else
+            {
+                Assert.That(Registration, Is.Null);
+            }
+
             Assert.That(Directory.GetDirectories(Root, ".NetworkMonitor-*").Length, Is.Zero);
         }
 
@@ -388,7 +456,8 @@ public sealed class SetupHostTests
 
         private static void Write(string path, byte[] bytes)
         {
-            using var stream = ProtectedInstallation.CreateFile(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            using var stream =
+                ProtectedInstallation.CreateFile(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             stream.Write(bytes);
         }
 

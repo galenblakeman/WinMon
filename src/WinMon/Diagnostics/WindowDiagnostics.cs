@@ -34,7 +34,10 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
     private readonly TimeProvider _timeProvider = timeProvider;
     internal Func<string, CancellationToken, Task>? MainFeatureDiagnostics { get; init; }
 
-    internal WindowDiagnostics(MainWindow window) : this(window, TimeProvider.System) { }
+    internal WindowDiagnostics(MainWindow window) : this(window, TimeProvider.System)
+    {
+    }
+
     internal async Task CaptureSearchDiagnosticsAsync(string outputDirectory, CancellationToken cancellationToken)
     {
         if (window.Session.History.Latest?.TotalCpuPercent is null)
@@ -156,11 +159,13 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
     internal async Task CaptureChartDiagnosticsAsync(string outputDirectory, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(outputDirectory);
-        if (window.ChartResourcesPopup.IsOpen || window.ChartResourcesToggle.ToolTip as string != Strings.ShowChartResources)
+        if (window.ChartResourcesPopup.IsOpen ||
+            window.ChartResourcesToggle.ToolTip as string != Strings.ShowChartResources)
             throw new InvalidOperationException("Resource controls must start collapsed with a show-controls tooltip.");
         if (window.Session.History.Samples.Count < 3)
             throw new InvalidOperationException("Native chart samples did not arrive.");
-        if (window.ChartTypeSelector.Items.OfType<ComboBoxItem>().Count() != (window.Preferences.TemperatureChartsEnabled ? 10 : 9) ||
+        if (window.ChartTypeSelector.Items.OfType<ComboBoxItem>().Count() !=
+            (window.Preferences.TemperatureChartsEnabled ? 10 : 9) ||
             window.ChartTypeSelector.Items.OfType<Separator>().Count() != 1)
             throw new InvalidOperationException("The combined chart menu has the wrong choices.");
         await CaptureChartHelpAsync(outputDirectory, cancellationToken);
@@ -192,7 +197,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             window.RefreshPresentation();
             window.UpdateLayout();
             window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            await window.Dispatcher.InvokeAsync(window.ChartLegend.UpdateLayout, DispatcherPriority.Render, cancellationToken);
+            await window.Dispatcher.InvokeAsync(window.ChartLegend.UpdateLayout, DispatcherPriority.Render,
+                cancellationToken);
             foreach (var host in window.ChartLegend.Children.OfType<ContentControl>())
             {
                 var toggle = (CheckBox)host.Content;
@@ -209,7 +215,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             window.CpuMetric.Toggle.Focus();
             window.SetChartPanelCollapsed(true);
             if (window.ChartResourcesPopup.IsOpen || !window.ChartPanelToggle.IsKeyboardFocused)
-                throw new InvalidOperationException("Collapsing the chart did not close its resource controls and recover focus.");
+                throw new InvalidOperationException(
+                    "Collapsing the chart did not close its resource controls and recover focus.");
             window.SetChartPanelCollapsed(false);
             if (window.ChartResourcesPopup.IsOpen || !window.ChartResourcesToggle.IsEnabled)
                 throw new InvalidOperationException("Expanding the chart must make the resource controls available.");
@@ -334,23 +341,26 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         await CaptureActivityPanelAsync(output, cancellationToken);
 
         var performanceStatus = new PerformanceRecordingStatus(PerformanceRecordingState.Recording,
-            TimeSpan.FromMinutes(2), DroppedRecords: 3, Reason: null, Folder: null);
-        var settings = new SettingsWindow(window.Preferences, loadDrives: null,
-            checkForUpdates: () => Task.FromResult(Strings.UpToDate),
-            getPerformanceRecordingStatus: () => performanceStatus)
+            TimeSpan.FromMinutes(2), 3, null, null);
+        var settings = new SettingsWindow(window.Preferences, null,
+                checkForUpdates: () => Task.FromResult(Strings.UpToDate),
+                getPerformanceRecordingStatus: () => performanceStatus)
             { Owner = window };
         try
         {
             settings.Show();
             settings.UpdateLayout();
-            await CaptureGalleryVisualAsync((FrameworkElement)settings.Content, Path.Combine(output, "feature-settings.png"),
+            await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "feature-settings.png"),
                 1, cancellationToken);
-            performanceStatus = new PerformanceRecordingStatus(PerformanceRecordingState.Complete, TimeSpan.FromMinutes(30),
-                DroppedRecords: 3, Reason: PerformanceStopReason.Deadline, Folder: null);
+            performanceStatus = new PerformanceRecordingStatus(PerformanceRecordingState.Complete,
+                TimeSpan.FromMinutes(30),
+                3, PerformanceStopReason.Deadline, null);
             settings.RefreshPerformanceRecordingStatusForDiagnostics();
             if (settings.PerformanceRecordingCheckBox.IsChecked != false ||
                 settings.PerformanceRecordingStatus.Text != Strings.PerformanceLogComplete)
-                throw new InvalidOperationException("Settings did not show an automatically stopped performance recording.");
+                throw new InvalidOperationException(
+                    "Settings did not show an automatically stopped performance recording.");
             settings.Height = settings.MinHeight;
             settings.UpdateLayout();
             await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
@@ -388,10 +398,15 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             window.Processes.SelectProcess(process, false);
             window.UpdateLayout();
             // The process toolbar shows the machine's counts alongside the list controls.
-            if (new[] { window.Processes.ProcessCountValue, window.Processes.ThreadCountValue, window.Processes.HandleCountValue }.Any(v =>
+            if (new[]
+                {
+                    window.Processes.ProcessCountValue, window.Processes.ThreadCountValue,
+                    window.Processes.HandleCountValue
+                }.Any(v =>
                     v.Text.Length == 0 || v.Text == Strings.MissingReading) ||
                 window.Processes.SystemCounts.ToolTip is not string counts || !counts.Contains(Strings.Handles))
-                throw new InvalidOperationException("The activity toolbar did not show process, thread and handle counts.");
+                throw new InvalidOperationException(
+                    "The activity toolbar did not show process, thread and handle counts.");
             // A failed live pass must clear live counts, but not the retained moment being inspected.
             var selected = window.SelectedSample;
             var error = window.ShownSamplingError;
@@ -668,10 +683,12 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 !ReferenceEquals(metric.Toggle.ToolTip, details))
                 throw new InvalidOperationException("Full resource tooltip does not share its detail model.");
             if (metric == window.MemoryMetric && (details.Rows.Count != 11 ||
-                details.Rows[3].Label != Strings.DetailSystemCache || details.Rows[4].Label != Strings.DetailPagingReads ||
-                details.Rows[5].Label != Strings.DetailStandby || details.Rows[6].Label != Strings.DetailModified ||
-                details.Rows[7].Label != Strings.DetailFree ||
-                details.Rows[8].Label != Strings.DetailCompressionStore))
+                                                  details.Rows[3].Label != Strings.DetailSystemCache ||
+                                                  details.Rows[4].Label != Strings.DetailPagingReads ||
+                                                  details.Rows[5].Label != Strings.DetailStandby ||
+                                                  details.Rows[6].Label != Strings.DetailModified ||
+                                                  details.Rows[7].Label != Strings.DetailFree ||
+                                                  details.Rows[8].Label != Strings.DetailCompressionStore))
                 throw new InvalidOperationException("Memory details did not expose all nullable pressure readings.");
             await CaptureMetric(false, metric);
         }
@@ -748,7 +765,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                         GaugeReadoutText.Temperature(68, window.Preferences.TemperatureUnit), DateTimeOffset.Now);
                     rows[8].Value = Strings.DetailNoPerformanceLimit;
                     rows[9].Value = "\\_TZ.THRM: " + rows[2].Value + "\n\\_TZ.LONG_THERMAL_ZONE_IDENTIFIER: " +
-                        rows[1].Value + "\n" + Strings.DetailAcpiThermalZoneNotCpuDie;
+                                    rows[1].Value + "\n" + Strings.DetailAcpiThermalZoneNotCpuDie;
                     foreach (var index in new[] { 1, 2, 8, 9 }) rows[index].Visibility = Visibility.Visible;
                     tooltip.Content = thermalDetails;
                     tooltip.UpdateLayout();
@@ -897,7 +914,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             .FirstOrDefault(n => drives.All(d => d.Name.TrimEnd('\\') != n));
         if (missing is null)
             throw new InvalidOperationException("No unused drive letter for the unavailable-drive check.");
-        var unavailable = await CaptureUnavailableDiskTargetAsync(original, missing, outputDirectory, cancellationToken);
+        var unavailable =
+            await CaptureUnavailableDiskTargetAsync(original, missing, outputDirectory, cancellationToken);
         var dualNative = await CaptureAvailableDiskTargetAsync(second, outputDirectory, cancellationToken);
         VerifyIndependentDiskSeriesToggle();
         await File.WriteAllTextAsync(Path.Combine(outputDirectory, "disks.json"),
@@ -963,7 +981,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                     DiskReadBytesPerSecond = 20_000_000 + 300_000_000 * pulse,
                     DiskWriteBytesPerSecond = 8_000_000 + 60_000_000 * pulse,
                     DiskResponseSeconds = 0.0006 + 0.012 * pulse,
-                    GpuMemoryUsedBytes = (ulong)((3.5 + 2 * pulse) * 1_073_741_824), GpuMemoryTotalBytes = 8UL * 1_073_741_824,
+                    GpuMemoryUsedBytes = (ulong)((3.5 + 2 * pulse) * 1_073_741_824),
+                    GpuMemoryTotalBytes = 8UL * 1_073_741_824,
                     CpuTemperature = new CpuTemperatureReading(cpuSensorGeneration, "fixture-cpu", "CPU",
                         "fixture-package", "CPU Package", 46 + 28 * pulse, "Illustrative"),
                     DiskTemperatureCelsius = 37 + 5 * pulse,

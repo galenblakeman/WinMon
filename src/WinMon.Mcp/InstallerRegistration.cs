@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -21,6 +21,7 @@ internal sealed record InstallerRegistrationRecord(string Client, string Executa
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Pending { get; init; }
 }
+
 internal sealed record CurrentRegistration(string ExecutablePath, string Fingerprint, bool IsExactDefault);
 
 internal sealed class InstallerRegistration
@@ -32,18 +33,22 @@ internal sealed class InstallerRegistration
     private readonly string? _claudeConfigurationPath;
     private readonly bool _usesDefaultConfiguration;
 
-    internal InstallerRegistration(Func<string, IReadOnlyList<string>, ProcessResult>? run = null, string? recordPath = null,
+    internal InstallerRegistration(Func<string, IReadOnlyList<string>, ProcessResult>? run = null,
+        string? recordPath = null,
         string? claudeConfigurationPath = null)
     {
         _usesDefaultConfiguration = run is null;
         _run = run ?? ((command, arguments) => ProcessRunner.Run(command, arguments));
-        _recordPath = recordPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        _recordPath = recordPath ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "WinMon", "McpInstaller", "registrations.json");
         _claudeConfigurationPath = claudeConfigurationPath;
     }
 
-    internal InstallerRegistrationExitCode Register(string client, string executablePath, TextWriter error) =>
-        WithLock(() => RegisterCore(client, executablePath, error));
+    internal InstallerRegistrationExitCode Register(string client, string executablePath, TextWriter error)
+    {
+        return WithLock(() => RegisterCore(client, executablePath, error));
+    }
 
     private InstallerRegistrationExitCode RegisterCore(string client, string executablePath, TextWriter error)
     {
@@ -58,6 +63,7 @@ internal sealed class InstallerRegistration
             error.WriteLine("The installed WinMon MCP executable path is invalid.");
             return InstallerRegistrationExitCode.InvalidArguments;
         }
+
         var target = Path.GetFullPath(executablePath);
         if (!File.Exists(target))
         {
@@ -71,18 +77,22 @@ internal sealed class InstallerRegistration
             if (existing.Value!.IsExactDefault && SamePath(existing.Value.ExecutablePath, target))
             {
                 if (ReadRecords().Any(record => record.Client == client && record.Pending &&
-                    string.Equals(record.ExecutablePath, target, StringComparison.OrdinalIgnoreCase)))
+                                                string.Equals(record.ExecutablePath, target,
+                                                    StringComparison.OrdinalIgnoreCase)))
                     return PreserveUnverifiedEntry(error);
                 return InstallerRegistrationExitCode.Success;
             }
+
             error.WriteLine("The WinMon MCP entry already exists and was preserved.");
             return InstallerRegistrationExitCode.Conflict;
         }
+
         if (existing.Status == RegistrationState.Unavailable)
         {
             error.WriteLine("The selected MCP client is not installed.");
             return InstallerRegistrationExitCode.ClientUnavailable;
         }
+
         if (existing.Status != RegistrationState.Absent)
         {
             error.WriteLine("The existing WinMon MCP entry could not be inspected and was preserved.");
@@ -101,11 +111,17 @@ internal sealed class InstallerRegistration
         if (added.ExitCode != 0)
         {
             if (added.Unavailable) DeleteRecord(client);
-            error.WriteLine(added.Unavailable ? "The selected MCP client is not installed." : "The WinMon MCP entry could not be registered.");
-            return added.Unavailable ? InstallerRegistrationExitCode.ClientUnavailable : InstallerRegistrationExitCode.Failed;
+            error.WriteLine(added.Unavailable
+                ? "The selected MCP client is not installed."
+                : "The WinMon MCP entry could not be registered.");
+            return added.Unavailable
+                ? InstallerRegistrationExitCode.ClientUnavailable
+                : InstallerRegistrationExitCode.Failed;
         }
+
         var verified = ReadCurrent(client, command);
-        if (verified.Status != RegistrationState.Found || !verified.Value!.IsExactDefault || !SamePath(verified.Value.ExecutablePath, target))
+        if (verified.Status != RegistrationState.Found || !verified.Value!.IsExactDefault ||
+            !SamePath(verified.Value.ExecutablePath, target))
         {
             if (verified.Status is RegistrationState.Absent or RegistrationState.Found) DeleteRecord(client);
             error.WriteLine("The WinMon MCP entry could not be verified.");
@@ -116,8 +132,10 @@ internal sealed class InstallerRegistration
         return InstallerRegistrationExitCode.Success;
     }
 
-    internal InstallerRegistrationExitCode Unregister(string client, string executablePath, TextWriter error) =>
-        WithLock(() => UnregisterCore(client, executablePath, error));
+    internal InstallerRegistrationExitCode Unregister(string client, string executablePath, TextWriter error)
+    {
+        return WithLock(() => UnregisterCore(client, executablePath, error));
+    }
 
     private InstallerRegistrationExitCode UnregisterCore(string client, string executablePath, TextWriter error)
     {
@@ -130,6 +148,7 @@ internal sealed class InstallerRegistration
             error.WriteLine("The recorded WinMon MCP entry does not match this installation.");
             return InstallerRegistrationExitCode.Conflict;
         }
+
         if (!TryGetCommand(client, out var command, out _)) return InstallerRegistrationExitCode.ClientUnavailable;
 
         var current = ReadCurrent(client, command);
@@ -138,6 +157,7 @@ internal sealed class InstallerRegistration
             DeleteRecord(client);
             return InstallerRegistrationExitCode.Success;
         }
+
         if (record.Pending && current.Status == RegistrationState.Found)
             return PreserveUnverifiedEntry(error);
         if (!MatchesOwnedEntry(current, target, record.Fingerprint))
@@ -149,16 +169,23 @@ internal sealed class InstallerRegistration
         var removed = _run(command, RemoveArguments(client));
         if (removed.ExitCode != 0)
         {
-            error.WriteLine(removed.Unavailable ? "The selected MCP client is not installed." : "The WinMon MCP entry could not be removed.");
-            return removed.Unavailable ? InstallerRegistrationExitCode.ClientUnavailable : InstallerRegistrationExitCode.Failed;
+            error.WriteLine(removed.Unavailable
+                ? "The selected MCP client is not installed."
+                : "The WinMon MCP entry could not be removed.");
+            return removed.Unavailable
+                ? InstallerRegistrationExitCode.ClientUnavailable
+                : InstallerRegistrationExitCode.Failed;
         }
+
         DeleteRecord(client);
         return InstallerRegistrationExitCode.Success;
     }
 
-    private static bool MatchesOwnedEntry(CurrentResult current, string target, string fingerprint) =>
-        current.Status == RegistrationState.Found && current.Value!.IsExactDefault &&
-        SamePath(current.Value.ExecutablePath, target) && current.Value.Fingerprint == fingerprint;
+    private static bool MatchesOwnedEntry(CurrentResult current, string target, string fingerprint)
+    {
+        return current.Status == RegistrationState.Found && current.Value!.IsExactDefault &&
+               SamePath(current.Value.ExecutablePath, target) && current.Value.Fingerprint == fingerprint;
+    }
 
     private static InstallerRegistrationExitCode PreserveUnverifiedEntry(TextWriter error)
     {
@@ -171,17 +198,30 @@ internal sealed class InstallerRegistration
         try
         {
             if (!RegistrationMutex.WaitOne(TimeSpan.FromSeconds(15))) return InstallerRegistrationExitCode.Failed;
-            try { return operation(); }
-            finally { RegistrationMutex.ReleaseMutex(); }
+            try
+            {
+                return operation();
+            }
+            finally
+            {
+                RegistrationMutex.ReleaseMutex();
+            }
         }
         catch (AbandonedMutexException)
         {
-            try { return operation(); }
-            finally { RegistrationMutex.ReleaseMutex(); }
+            try
+            {
+                return operation();
+            }
+            finally
+            {
+                RegistrationMutex.ReleaseMutex();
+            }
         }
     }
 
-    private static bool TryGetCommand(string client, out string command, out Func<string, IReadOnlyList<string>> addArguments)
+    private static bool TryGetCommand(string client, out string command,
+        out Func<string, IReadOnlyList<string>> addArguments)
     {
         command = client;
         addArguments = client switch
@@ -193,26 +233,44 @@ internal sealed class InstallerRegistration
         return addArguments is not null;
     }
 
-    private static IReadOnlyList<string> GetArguments(string client) => client == "codex"
-        ? ["mcp", "get", Name, "--json"] : ["mcp", "get", Name];
+    private static IReadOnlyList<string> GetArguments(string client)
+    {
+        return client == "codex"
+            ? ["mcp", "get", Name, "--json"]
+            : ["mcp", "get", Name];
+    }
 
-    private static IReadOnlyList<string> RemoveArguments(string client) => client == "codex"
-        ? ["mcp", "remove", Name] : ["mcp", "remove", "--scope", "user", Name];
+    private static IReadOnlyList<string> RemoveArguments(string client)
+    {
+        return client == "codex"
+            ? ["mcp", "remove", Name]
+            : ["mcp", "remove", "--scope", "user", Name];
+    }
 
-    private enum RegistrationState { Absent, Found, Unavailable, Failed }
+    private enum RegistrationState
+    {
+        Absent,
+        Found,
+        Unavailable,
+        Failed
+    }
+
     private sealed record CurrentResult(RegistrationState Status, CurrentRegistration? Value = null);
 
     private CurrentResult ReadCurrent(string client, string command)
     {
-        if (_usesDefaultConfiguration && ((client == "codex" && UsesCustomCodexHome(Environment.GetEnvironmentVariable("CODEX_HOME"))) ||
-            (client == "claude" && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR")))))
+        if (_usesDefaultConfiguration &&
+            ((client == "codex" && UsesCustomCodexHome(Environment.GetEnvironmentVariable("CODEX_HOME"))) ||
+             (client == "claude" && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR")))))
             return new CurrentResult(RegistrationState.Failed);
         if (client == "claude") return ReadClaudeConfiguration();
         var result = _run(command, GetArguments(client));
         if (result.Unavailable) return new CurrentResult(RegistrationState.Unavailable);
         if (result.ExitCode != 0)
-            return new CurrentResult(result.Output.Contains("No MCP server named 'winmon' found.", StringComparison.Ordinal)
-                ? RegistrationState.Absent : RegistrationState.Failed);
+            return new CurrentResult(
+                result.Output.Contains("No MCP server named 'winmon' found.", StringComparison.Ordinal)
+                    ? RegistrationState.Absent
+                    : RegistrationState.Failed);
         try
         {
             using var json = JsonDocument.Parse(result.Output);
@@ -221,21 +279,33 @@ internal sealed class InstallerRegistration
                 !transport.TryGetProperty("command", out var executable) || executable.GetString() is not { } path)
                 return new CurrentResult(RegistrationState.Failed);
             var exact = IsEmptyArray(transport, "args") && IsNull(transport, "env") && IsNull(transport, "cwd");
-            return new CurrentResult(RegistrationState.Found, new CurrentRegistration(path, Fingerprint(json.RootElement), exact));
+            return new CurrentResult(RegistrationState.Found,
+                new CurrentRegistration(path, Fingerprint(json.RootElement), exact));
         }
-        catch (JsonException) { return new CurrentResult(RegistrationState.Failed); }
-        catch (KeyNotFoundException) { return new CurrentResult(RegistrationState.Failed); }
-        catch (InvalidOperationException) { return new CurrentResult(RegistrationState.Failed); }
+        catch (JsonException)
+        {
+            return new CurrentResult(RegistrationState.Failed);
+        }
+        catch (KeyNotFoundException)
+        {
+            return new CurrentResult(RegistrationState.Failed);
+        }
+        catch (InvalidOperationException)
+        {
+            return new CurrentResult(RegistrationState.Failed);
+        }
     }
 
     private CurrentResult ReadClaudeConfiguration()
     {
-        var path = _claudeConfigurationPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude.json");
+        var path = _claudeConfigurationPath ??
+                   Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude.json");
         if (!File.Exists(path)) return new CurrentResult(RegistrationState.Absent);
         try
         {
             using var json = JsonDocument.Parse(File.ReadAllText(path));
-            if (!json.RootElement.TryGetProperty("mcpServers", out var servers)) return new CurrentResult(RegistrationState.Absent);
+            if (!json.RootElement.TryGetProperty("mcpServers", out var servers))
+                return new CurrentResult(RegistrationState.Absent);
             if (servers.ValueKind != JsonValueKind.Object) return new CurrentResult(RegistrationState.Failed);
             if (!servers.TryGetProperty(Name, out var entry)) return new CurrentResult(RegistrationState.Absent);
             if (entry.TryGetProperty("type", out var type) && type.GetString() != "stdio")
@@ -243,21 +313,51 @@ internal sealed class InstallerRegistration
             if (!entry.TryGetProperty("command", out var executable) || executable.GetString() is not { } target)
                 return new CurrentResult(RegistrationState.Failed);
             var exact = IsEmptyArray(entry, "args") && IsEmptyEnvironment(entry) && !entry.TryGetProperty("cwd", out _);
-            return new CurrentResult(RegistrationState.Found, new CurrentRegistration(target, Fingerprint(entry), exact));
+            return new CurrentResult(RegistrationState.Found,
+                new CurrentRegistration(target, Fingerprint(entry), exact));
         }
-        catch (JsonException) { return new CurrentResult(RegistrationState.Failed); }
-        catch (IOException) { return new CurrentResult(RegistrationState.Failed); }
-        catch (InvalidOperationException) { return new CurrentResult(RegistrationState.Failed); }
+        catch (JsonException)
+        {
+            return new CurrentResult(RegistrationState.Failed);
+        }
+        catch (IOException)
+        {
+            return new CurrentResult(RegistrationState.Failed);
+        }
+        catch (InvalidOperationException)
+        {
+            return new CurrentResult(RegistrationState.Failed);
+        }
     }
 
-    private static bool IsEmptyArray(JsonElement value, string property) =>
-        !value.TryGetProperty(property, out var array) || (array.ValueKind == JsonValueKind.Array && array.GetArrayLength() == 0);
-    private static bool IsNull(JsonElement value, string property) =>
-        !value.TryGetProperty(property, out var item) || item.ValueKind == JsonValueKind.Null;
-    private static bool IsEmptyEnvironment(JsonElement value) => !value.TryGetProperty("env", out var environment) ||
-        environment.ValueKind == JsonValueKind.Null || (environment.ValueKind == JsonValueKind.Object && !environment.EnumerateObject().Any());
-    private static string Fingerprint(JsonElement element) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(element.GetRawText())));
-    private static bool SamePath(string first, string second) => string.Equals(Path.GetFullPath(first), Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase);
+    private static bool IsEmptyArray(JsonElement value, string property)
+    {
+        return !value.TryGetProperty(property, out var array) ||
+               (array.ValueKind == JsonValueKind.Array && array.GetArrayLength() == 0);
+    }
+
+    private static bool IsNull(JsonElement value, string property)
+    {
+        return !value.TryGetProperty(property, out var item) || item.ValueKind == JsonValueKind.Null;
+    }
+
+    private static bool IsEmptyEnvironment(JsonElement value)
+    {
+        return !value.TryGetProperty("env", out var environment) ||
+               environment.ValueKind == JsonValueKind.Null || (environment.ValueKind == JsonValueKind.Object &&
+                                                               !environment.EnumerateObject().Any());
+    }
+
+    private static string Fingerprint(JsonElement element)
+    {
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(element.GetRawText())));
+    }
+
+    private static bool SamePath(string first, string second)
+    {
+        return string.Equals(Path.GetFullPath(first), Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase);
+    }
+
     internal static bool UsesCustomCodexHome(string? codexHome)
     {
         if (string.IsNullOrWhiteSpace(codexHome)) return false;
@@ -311,6 +411,7 @@ internal sealed class InstallerRegistration
             if (File.Exists(_recordPath)) File.Delete(_recordPath);
             return;
         }
+
         WriteRecords(records);
     }
 }
@@ -336,7 +437,14 @@ internal static class ProcessRunner
         }
         catch (OperationCanceledException)
         {
-            try { process.Kill(true); } catch (InvalidOperationException) { }
+            try
+            {
+                process.Kill(true);
+            }
+            catch (InvalidOperationException)
+            {
+            }
+
             process.WaitForExit(2000);
             return new ProcessResult(-1, "");
         }
@@ -356,7 +464,8 @@ internal static class ProcessRunner
         var info = new ProcessStartInfo
         {
             FileName = isPowerShellScript
-                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe")
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0",
+                    "powershell.exe")
                 : executable,
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -369,6 +478,7 @@ internal static class ProcessRunner
             info.ArgumentList.Add("-File");
             info.ArgumentList.Add(executable);
         }
+
         foreach (var argument in arguments) info.ArgumentList.Add(argument);
         return info;
     }
@@ -384,6 +494,7 @@ internal static class ProcessRunner
             var candidate = Path.Combine(root, command + extension);
             if (File.Exists(candidate)) return candidate;
         }
+
         return null;
     }
 }

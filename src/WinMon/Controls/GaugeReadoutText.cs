@@ -30,5 +30,4 @@ internal static partial class GaugeReadoutText
             ? Strings.Format(Strings.GaugeGpuMemoryPair, used / 1_073_741_824d, total / 1_073_741_824d)
             : Strings.GaugeGpuEngine3D;
     }
-
 }

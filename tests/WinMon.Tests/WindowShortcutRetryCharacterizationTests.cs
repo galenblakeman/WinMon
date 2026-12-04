@@ -9,7 +9,8 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void ShortcutConflictRetriesNineTimesAndStopsOnTheTenthTick()
     {
         using var ui = new UpdateUi(_directory, true);
@@ -22,7 +23,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [TestCase(0), TestCase(9), Category("Integration")]
+    [TestCase(0)]
+    [TestCase(9)]
+    [Category("Integration")]
     public void ShortcutRecoveryRegistersBeforeTheRetryLimitAndStopsFurtherTicks(int priorTicks)
     {
         using var ui = new UpdateUi(_directory, true);
@@ -39,7 +42,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(retry.StatusText, Is.EqualTo(Strings.WorksFromAnyAppWhileWinMonIsRunning));
     }
 
-    [TestCase(0), TestCase(9), Category("Integration")]
+    [TestCase(0)]
+    [TestCase(9)]
+    [Category("Integration")]
     public void ClosingStopsShortcutRetriesWithoutTakingANowAvailableGesture(int priorTicks)
     {
         using var ui = new UpdateUi(_directory, true);
@@ -57,7 +62,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(retry.StatusText, Is.EqualTo(Strings.AnotherAppIsUsingThisShortcutChooseAnother));
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void MissingRetryReferencePreservesTheNullableStopGuardDuringClosing()
     {
         using var ui = new UpdateUi(_directory, true);
@@ -81,13 +87,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly MainWindow _window;
         private readonly Window _ownerWindow = new() { ShowInTaskbar = false };
         private readonly Window _contenderWindow = new() { ShowInTaskbar = false };
-        private EventHandler _tick = null!;
+        private readonly EventHandler _tick = null!;
         internal GlobalHotkey Owner { get; private set; } = null!;
         internal GlobalHotkey Contender { get; private set; } = null!;
         internal HotkeyGesture Gesture { get; private set; } = null!;
         internal DispatcherTimer Timer { get; private set; } = null!;
         internal HotkeyStatus Status => (HotkeyStatus)Field("_hotkeyStatus").GetValue(_window)!;
-        internal string StatusText => (string)typeof(MainWindow).GetProperty("ShortcutStatus", Members)!.GetValue(_window)!;
+
+        internal string StatusText =>
+            (string)typeof(MainWindow).GetProperty("ShortcutStatus", Members)!.GetValue(_window)!;
 
         internal ShortcutRetry(MainWindow window)
         {
@@ -97,7 +105,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(Field("_hotkey").GetValue(window), Is.Null);
                 Assert.That(Field("_hotkeyRetry").GetValue(window), Is.Null);
                 Owner = new GlobalHotkey(_ownerWindow, () => Assert.Fail("No physical hotkey input is expected."));
-                Contender = new GlobalHotkey(_contenderWindow, () => Assert.Fail("No physical hotkey input is expected."));
+                Contender = new GlobalHotkey(_contenderWindow,
+                    () => Assert.Fail("No physical hotkey input is expected."));
                 Gesture = HoldUnused(Owner);
                 Field("_hotkey").SetValue(window, Contender);
                 typeof(MainWindow).GetMethod("RegisterShortcut", Members)!
@@ -117,7 +126,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             }
         }
 
-        internal static FieldInfo Field(string name) => typeof(MainWindow).GetField(name, Members)!;
+        internal static FieldInfo Field(string name)
+        {
+            return typeof(MainWindow).GetField(name, Members)!;
+        }
+
         internal void Tick()
         {
             Assert.That(_window.Dispatcher.CheckAccess(), Is.True);
@@ -147,11 +160,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             for (var key = 0x87; key >= 0x7C; key--)
             {
-                var gesture = new HotkeyGesture(HotkeyModifiers.Control | HotkeyModifiers.Alt | HotkeyModifiers.Shift, key);
+                var gesture = new HotkeyGesture(HotkeyModifiers.Control | HotkeyModifiers.Alt | HotkeyModifiers.Shift,
+                    key);
                 var status = owner.Register(gesture);
                 if (status == HotkeyStatus.Registered) return gesture;
                 Assert.That(status, Is.EqualTo(HotkeyStatus.InUse));
             }
+
             throw new AssertionException("No unused Ctrl+Alt+Shift+F13 through F24 test combination is available.");
         }
 
@@ -159,12 +174,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             Timer?.Stop();
             Field("_hotkeyRetry").SetValue(_window, null);
-            if (ReferenceEquals(Field("_hotkey").GetValue(_window), Contender)) Field("_hotkey").SetValue(_window, null);
+            if (ReferenceEquals(Field("_hotkey").GetValue(_window), Contender))
+                Field("_hotkey").SetValue(_window, null);
             Contender?.Dispose();
             Owner?.Dispose();
             _contenderWindow.Close();
             _ownerWindow.Close();
-            if (Gesture is not null) Assert.That(GlobalHotkey.IsAvailable(Gesture), Is.True, "Fixture hotkey must be released.");
+            if (Gesture is not null)
+                Assert.That(GlobalHotkey.IsAvailable(Gesture), Is.True, "Fixture hotkey must be released.");
         }
     }
 }

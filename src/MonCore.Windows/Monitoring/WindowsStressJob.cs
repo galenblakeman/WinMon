@@ -35,7 +35,10 @@ public sealed unsafe partial class WindowsStressJob : IDisposable
             throw new Win32Exception(Marshal.GetLastPInvokeError());
     }
 
-    public void Dispose() => _handle.Dispose();
+    public void Dispose()
+    {
+        _handle.Dispose();
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct BasicLimits

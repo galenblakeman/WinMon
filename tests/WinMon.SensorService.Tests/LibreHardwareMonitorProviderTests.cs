@@ -50,8 +50,10 @@ public sealed class LibreHardwareMonitorProviderTests
     {
         await using var provider = new LibreHardwareMonitorProvider();
         var cpu = new Hardware(HardwareType.Cpu,
-            [new Sensor(SensorType.Power, "CPU Package", 44), new Sensor(SensorType.Power, "Package", 45),
-                new Sensor(SensorType.Temperature, "CPU Package", 46)], []);
+        [
+            new Sensor(SensorType.Power, "CPU Package", 44), new Sensor(SensorType.Power, "Package", 45),
+            new Sensor(SensorType.Temperature, "CPU Package", 46)
+        ], []);
 
         var reading = provider.ReadCpu([cpu]);
 
@@ -63,13 +65,15 @@ public sealed class LibreHardwareMonitorProviderTests
     public void BoardRefreshesVisibleTemperaturesVoltagesAndHiddenFansAndRejectsStaleReadings()
     {
         var board = new Hardware(HardwareType.Motherboard,
-            [new Sensor(SensorType.Temperature, "Board", 45),
-                new Sensor(SensorType.Temperature, "Hidden", 96) { IsDefaultHidden = true },
-                new Sensor(SensorType.Temperature, "Stale", 95) { Refreshes = false },
-                new Sensor(SensorType.Fan, "cpu fan", 1520) { IsDefaultHidden = true },
-                new Sensor(SensorType.Fan, "Overspeed", 30001),
-                new Sensor(SensorType.Fan, " ", 1000),
-                new Sensor(SensorType.Voltage, "Rail", 1.5f)], []);
+        [
+            new Sensor(SensorType.Temperature, "Board", 45),
+            new Sensor(SensorType.Temperature, "Hidden", 96) { IsDefaultHidden = true },
+            new Sensor(SensorType.Temperature, "Stale", 95) { Refreshes = false },
+            new Sensor(SensorType.Fan, "cpu fan", 1520) { IsDefaultHidden = true },
+            new Sensor(SensorType.Fan, "Overspeed", 30001),
+            new Sensor(SensorType.Fan, " ", 1000),
+            new Sensor(SensorType.Voltage, "Rail", 1.5f)
+        ], []);
         List<HardwareFanReading> fans = [];
         List<HardwareSensorReading> readings = [];
 
@@ -90,13 +94,15 @@ public sealed class LibreHardwareMonitorProviderTests
     {
         const string deviceId = "PCI\\VEN_10DE&DEV_1234";
         var device = new Hardware(HardwareType.Cpu,
-            [new Sensor(SensorType.Temperature, "GPU Hot Spot", 70),
-                new Sensor(SensorType.Temperature, "GPU Memory Junction", 65),
-                new Sensor(SensorType.Temperature, "GPU Memory", 60) { Refreshes = false },
-                new Sensor(SensorType.Temperature, "GPU Core", 40),
-                new Sensor(SensorType.Power, "GPU Power", 80),
-                new Sensor(SensorType.Power, "GPU Chip", 55),
-                new Sensor(SensorType.Fan, "GPU Fan", 1750)], []);
+        [
+            new Sensor(SensorType.Temperature, "GPU Hot Spot", 70),
+            new Sensor(SensorType.Temperature, "GPU Memory Junction", 65),
+            new Sensor(SensorType.Temperature, "GPU Memory", 60) { Refreshes = false },
+            new Sensor(SensorType.Temperature, "GPU Core", 40),
+            new Sensor(SensorType.Power, "GPU Power", 80),
+            new Sensor(SensorType.Power, "GPU Chip", 55),
+            new Sensor(SensorType.Fan, "GPU Fan", 1750)
+        ], []);
         List<HardwareSensorReading> readings = [];
 
         LibreHardwareMonitorProvider.ReadGpus([device], readings, CancellationToken.None);
@@ -106,7 +112,8 @@ public sealed class LibreHardwareMonitorProviderTests
         Assert.That(readings.Select(item => item.Name), Is.EqualTo(new[]
             { "GPU Hot Spot", "GPU Memory Junction", "GPU Power", "GPU Fan" }));
         Assert.That(readings.Select(item => item.Target), Is.All.EqualTo(deviceId));
-        Assert.That(readings.Single(item => item.Kind == HardwareSensorKind.GpuFan).SensorId, Is.Not.Null.And.Not.Empty);
+        Assert.That(readings.Single(item => item.Kind == HardwareSensorKind.GpuFan).SensorId,
+            Is.Not.Null.And.Not.Empty);
     }
 
     [Test]
@@ -146,10 +153,23 @@ public sealed class LibreHardwareMonitorProviderTests
 
     private sealed class TestSettings : ISettings
     {
-        public bool Contains(string name) => false;
-        public string GetValue(string name, string defaultValue) => defaultValue;
-        public void SetValue(string name, string value) { }
-        public void Remove(string name) { }
+        public bool Contains(string name)
+        {
+            return false;
+        }
+
+        public string GetValue(string name, string defaultValue)
+        {
+            return defaultValue;
+        }
+
+        public void SetValue(string name, string value)
+        {
+        }
+
+        public void Remove(string name)
+        {
+        }
     }
 
     private sealed class Hardware(HardwareType kind, Sensor[] sensors, IHardware[] children) : IHardware
@@ -161,11 +181,34 @@ public sealed class LibreHardwareMonitorProviderTests
         public ISensor[] Sensors => sensors;
         public IHardware[] SubHardware => children;
         public IDictionary<string, string> Properties => throw new NotSupportedException();
-        public event SensorEventHandler SensorAdded { add { } remove { } }
-        public event SensorEventHandler SensorRemoved { add { } remove { } }
-        public string GetReport() => throw new NotSupportedException();
-        public void Accept(IVisitor visitor) => throw new NotSupportedException();
-        public void Traverse(IVisitor visitor) => throw new NotSupportedException();
+
+        public event SensorEventHandler SensorAdded
+        {
+            add { }
+            remove { }
+        }
+
+        public event SensorEventHandler SensorRemoved
+        {
+            add { }
+            remove { }
+        }
+
+        public string GetReport()
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Accept(IVisitor visitor)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Traverse(IVisitor visitor)
+        {
+            throw new NotSupportedException();
+        }
+
         internal int Updates { get; private set; }
 
         public void Update()
@@ -190,12 +233,34 @@ public sealed class LibreHardwareMonitorProviderTests
         public float? Value => value;
         public IEnumerable<SensorValue> Values => [];
         public TimeSpan ValuesTimeWindow { get; set; }
-        public void ResetMin() => Min = null;
-        public void ResetMax() => Max = null;
-        public void ClearValues() => throw new NotSupportedException();
-        public void Accept(IVisitor visitor) => throw new NotSupportedException();
-        public void Traverse(IVisitor visitor) => throw new NotSupportedException();
+
+        public void ResetMin()
+        {
+            Min = null;
+        }
+
+        public void ResetMax()
+        {
+            Max = null;
+        }
+
+        public void ClearValues()
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Accept(IVisitor visitor)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Traverse(IVisitor visitor)
+        {
+            throw new NotSupportedException();
+        }
+
         internal bool Refreshes { get; set; } = true;
+
         internal void Refresh()
         {
             if (Refreshes) Min = Max = Value;

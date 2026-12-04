@@ -9,7 +9,6 @@ namespace WinMon.MemorySpeedTest;
 
 internal partial class MemorySpeedTestView : PerformanceTestPage
 {
-
     private readonly List<MemoryBandwidth> _points = [];
     private CancellationTokenSource? _run;
     private bool _closed;
@@ -19,13 +18,17 @@ internal partial class MemorySpeedTestView : PerformanceTestPage
         InitializeComponent();
         EnableCopy(OnCopy);
         Chart.Points = _points;
-        RunDetails.Text = Strings.Format(Strings.MemoryTestDetails, MemoryBenchmark.BufferMiB, MemoryBenchmark.PassCount);
+        RunDetails.Text =
+            Strings.Format(Strings.MemoryTestDetails, MemoryBenchmark.BufferMiB, MemoryBenchmark.PassCount);
         Status.Text = Strings.SpeedTestReady;
         ResetReadings();
         SetRunning(false);
     }
 
-    internal override void RefreshChart() => Chart.InvalidateVisual();
+    internal override void RefreshChart()
+    {
+        Chart.InvalidateVisual();
+    }
 
     internal override void ClosePage()
     {
@@ -74,7 +77,8 @@ internal partial class MemorySpeedTestView : PerformanceTestPage
             ReadValue.Text = FormatRate(Median(passes.Select(pass => pass.Bandwidth.Read)));
             WriteValue.Text = FormatRate(Median(passes.Select(pass => pass.Bandwidth.Write)));
             CopyValue.Text = FormatRate(Median(passes.Select(pass => pass.Bandwidth.Copy)));
-            LatencyValue.Text = Strings.Format(Strings.MemoryTestNanoseconds, Median(passes.Select(pass => pass.Latency)));
+            LatencyValue.Text =
+                Strings.Format(Strings.MemoryTestNanoseconds, Median(passes.Select(pass => pass.Latency)));
             Status.Text = Strings.StressCompleted;
             CopyButton.IsEnabled = true;
         }
@@ -100,8 +104,8 @@ internal partial class MemorySpeedTestView : PerformanceTestPage
     private void SetRunning(bool active)
     {
         RunLabel.Text = active ? Strings.StressStop : Strings.StressStart;
-        RunButton.SetResourceReference(Control.BackgroundProperty, active ? "Raised" : "Accent");
-        RunButton.SetResourceReference(Control.ForegroundProperty, active ? "Text" : "AccentButtonText");
+        RunButton.SetResourceReference(BackgroundProperty, active ? "Raised" : "Accent");
+        RunButton.SetResourceReference(ForegroundProperty, active ? "Text" : "AccentButtonText");
         RunButton.IsEnabled = true;
     }
 
@@ -122,15 +126,22 @@ internal partial class MemorySpeedTestView : PerformanceTestPage
         catch (ExternalException ex)
         {
             Trace.TraceWarning("MemorySpeedTest.ClipboardFailed: {0}", ex.ErrorCode);
-            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
+            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain,
+                Strings.CopyResult);
         }
     }
 
-    private string ResultText() => string.Join(Environment.NewLine, AppInfo.ToolResultTitle(Strings.MemoryTestTitle), RunDetails.Text,
-        $"{ReadLabel.Text}\t{ReadValue.Text}", $"{WriteLabel.Text}\t{WriteValue.Text}",
-        $"{CopyLabel.Text}\t{CopyValue.Text}", $"{LatencyLabel.Text}\t{LatencyValue.Text}");
+    private string ResultText()
+    {
+        return string.Join(Environment.NewLine, AppInfo.ToolResultTitle(Strings.MemoryTestTitle), RunDetails.Text,
+            $"{ReadLabel.Text}\t{ReadValue.Text}", $"{WriteLabel.Text}\t{WriteValue.Text}",
+            $"{CopyLabel.Text}\t{CopyValue.Text}", $"{LatencyLabel.Text}\t{LatencyValue.Text}");
+    }
 
-    private static string FormatRate(double value) => Strings.Format(Strings.MemoryTestRate, value, Strings.GigabytesPerSecond);
+    private static string FormatRate(double value)
+    {
+        return Strings.Format(Strings.MemoryTestRate, value, Strings.GigabytesPerSecond);
+    }
 
     private static double Median(IEnumerable<double> values)
     {

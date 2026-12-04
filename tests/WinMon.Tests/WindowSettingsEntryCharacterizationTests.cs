@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -35,7 +35,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             yield return root;
             foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-                foreach (var nested in Children(child)) yield return nested;
+            foreach (var nested in Children(child))
+                yield return nested;
         }
 
         private static void SupplyOwnedDiscovery(SettingsWindow dialog)
@@ -43,10 +44,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             foreach (var name in new[] { "_driveLoadTask", "_networkLoadTask" })
             {
                 var field = typeof(SettingsWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
-                    ?? throw new AssertionException("Missing discovery boundary: " + name);
+                            ?? throw new AssertionException("Missing discovery boundary: " + name);
                 Assert.That(field.GetValue(dialog), Is.Null, "Intercept before native discovery starts");
                 field.SetValue(dialog, Task.CompletedTask);
             }
+
             var primary = new SettingsWindow.DriveChoice("C:", "Owned fixture volume");
             dialog.PrimaryDriveSelector.ItemsSource = new[] { primary };
             dialog.PrimaryDriveSelector.SelectedItem = primary;
@@ -67,11 +69,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Notices = 0;
             var timer = new DispatcherTimer(DispatcherPriority.Send, _ui.Window.Dispatcher)
                 { Interval = TimeSpan.FromSeconds(10) };
-            Window[] OwnedWindows() => Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray();
+
+            Window[] OwnedWindows()
+            {
+                return Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray();
+            }
+
             void Watch()
             {
                 foreach (var window in OwnedWindows())
-                {
                     if (window is SettingsWindow dialog)
                     {
                         if (!prepared.Add(dialog)) continue;
@@ -81,37 +87,65 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                             SupplyOwnedDiscovery(dialog);
                             dialog.ContentRendered += (_, _) =>
                             {
-                                try { exercise(dialog); }
-                                catch (Exception error) { failure ??= error; if (dialog.IsVisible) dialog.Close(); }
+                                try
+                                {
+                                    exercise(dialog);
+                                }
+                                catch (Exception error)
+                                {
+                                    failure ??= error;
+                                    if (dialog.IsVisible) dialog.Close();
+                                }
                             };
                         }
-                        catch (Exception error) { failure ??= error; if (dialog.IsVisible) dialog.Close(); }
+                        catch (Exception error)
+                        {
+                            failure ??= error;
+                            if (dialog.IsVisible) dialog.Close();
+                        }
                     }
                     else if (window is MessageDialog notice)
                     {
                         Notices++;
                         try
                         {
-                            var text = Children((DependencyObject)notice.Content).OfType<TextBlock>().Select(block => block.Text).ToArray();
-                            Assert.That(expectFailureNotice, Is.True, "Unexpected Settings notice: " + notice.Title + ": " + string.Join(" | ", text));
+                            var text = Children((DependencyObject)notice.Content).OfType<TextBlock>()
+                                .Select(block => block.Text).ToArray();
+                            Assert.That(expectFailureNotice, Is.True,
+                                "Unexpected Settings notice: " + notice.Title + ": " + string.Join(" | ", text));
                             Assert.That(notice.Owner, Is.SameAs(_ui.Window));
                             Assert.That(notice.Title, Is.EqualTo(Strings.WinMonSettings));
-                            Assert.That(Children((DependencyObject)notice.Content).OfType<TextBlock>().Select(text => text.Text),
+                            Assert.That(
+                                Children((DependencyObject)notice.Content).OfType<TextBlock>()
+                                    .Select(text => text.Text),
                                 Is.EqualTo(new[] { Strings.SettingsCouldNotBeSavedCheckAccessToYourLocal }));
                             Children((DependencyObject)notice.Content).OfType<Button>().Single()
                                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         }
-                        catch (Exception error) { failure ??= error; }
-                        finally { if (notice.IsVisible) notice.Close(); }
+                        catch (Exception error)
+                        {
+                            failure ??= error;
+                        }
+                        finally
+                        {
+                            if (notice.IsVisible) notice.Close();
+                        }
                     }
-                    else { failure ??= new AssertionException("Unexpected owned window: " + window.Title); window.Close(); }
-                }
+                    else
+                    {
+                        failure ??= new AssertionException("Unexpected owned window: " + window.Title);
+                        window.Close();
+                    }
+
                 watch = _ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Watch));
             }
+
             timer.Tick += (_, _) =>
             {
                 failure ??= new AssertionException("Settings entry exceeded its owned modal bound");
-                foreach (var window in OwnedWindows()) if (window.IsVisible) window.Close();
+                foreach (var window in OwnedWindows())
+                    if (window.IsVisible)
+                        window.Close();
             };
             try
             {
@@ -131,7 +165,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 timer.Stop();
                 Trace.Listeners.Remove(trace);
                 watch?.Abort();
-                foreach (var window in OwnedWindows()) if (window.IsVisible) window.Close();
+                foreach (var window in OwnedWindows())
+                    if (window.IsVisible)
+                        window.Close();
             }
         }
 
@@ -143,14 +179,24 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    private static string SettingsEntryPath(string root) => Path.Combine(root, "settings.json");
-    private static (bool, bool, bool) SettingsEntryControls(UpdateUi ui) => (ui.Window.SettingsMenuItem.IsEnabled,
-        ui.Window.ActivityTopSelector.IsEnabled, ui.Window.Processes.ProcessSortSelector.IsEnabled);
+    private static string SettingsEntryPath(string root)
+    {
+        return Path.Combine(root, "settings.json");
+    }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    private static (bool, bool, bool) SettingsEntryControls(UpdateUi ui)
+    {
+        return (ui.Window.SettingsMenuItem.IsEnabled,
+            ui.Window.ActivityTopSelector.IsEnabled, ui.Window.Processes.ProcessSortSelector.IsEnabled);
+    }
+
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowSettingsEntryClosingGuardDoesNotOpenADialogOrChangeDisabledControls()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         ui.Window.IsClosing = true;
         ui.Window.SettingsMenuItem.IsEnabled = false;
         ui.Window.ActivityTopSelector.IsEnabled = false;
@@ -162,10 +208,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.Exists(_directory), Is.False);
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowSettingsEntryCancellationKeepsTheOwnedStoreAndRemembersItsLastSection()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         using var flow = new SettingsEntryFlow(ui);
         Directory.CreateDirectory(_directory);
         var path = SettingsEntryPath(_directory);
@@ -185,18 +234,29 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 dialog.Close();
             });
         }
-        finally { retry.Stop(); }
-        flow.Open(dialog => { Assert.That(dialog.Section, Is.EqualTo(SettingsSection.Monitoring)); dialog.Close(); });
+        finally
+        {
+            retry.Stop();
+        }
+
+        flow.Open(dialog =>
+        {
+            Assert.That(dialog.Section, Is.EqualTo(SettingsSection.Monitoring));
+            dialog.Close();
+        });
         Assert.That(File.ReadAllText(path), Is.EqualTo("owned settings sentinel"));
         Assert.That(ui.Window.Preferences, Is.SameAs(preferences));
         Assert.That(flow.Write, Is.SameAs(previousWrite));
         Assert.That(SettingsEntryControls(ui), Is.EqualTo((true, true, true)));
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowSettingsEntryAcceptedDialogWithoutAResultDoesNotApplyPreferences()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         using var flow = new SettingsEntryFlow(ui);
         var preferences = ui.Window.Preferences;
         var previousWrite = flow.Write;
@@ -206,10 +266,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.Exists(_directory), Is.False);
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowSettingsEntryDiagnosticModeDoesNotReadStartupRegistration()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         using var flow = new SettingsEntryFlow(ui);
         flow.Open(dialog => dialog.Close());
         Assert.Multiple(() =>
@@ -219,14 +282,21 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         });
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowSettingsEntrySavedResultIsIgnoredWhenTheParentStartsClosing()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         using var flow = new SettingsEntryFlow(ui);
         var preferences = ui.Window.Preferences;
         var previousWrite = flow.Write;
-        flow.Open(dialog => { ui.Window.IsClosing = true; FinishWindowCheck(dialog.SaveAsync()); });
+        flow.Open(dialog =>
+        {
+            ui.Window.IsClosing = true;
+            FinishWindowCheck(dialog.SaveAsync());
+        });
         Assert.That(ui.Window.Preferences, Is.SameAs(preferences));
         Assert.That(flow.Write, Is.SameAs(previousWrite));
         Assert.That(Directory.Exists(_directory), Is.False);
@@ -234,10 +304,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     [TestCase(false)]
     [TestCase(true)]
-    [Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowSettingsEntrySavesTheOwnedPreferenceResultAndRestoresSettingsAndRanking(bool light)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         using var flow = new SettingsEntryFlow(ui);
         var theme = light ? "Light" : "Dark";
         flow.Open(dialog =>
@@ -256,25 +328,35 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(ui.Window.SamplingTask, Is.Null);
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowSettingsEntryWriteFailureShowsOnlyTheGenericNoticeAndRestoresControls()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         using var flow = new SettingsEntryFlow(ui);
         Directory.CreateDirectory(SettingsEntryPath(_directory));
-        flow.Open(dialog => FinishWindowCheck(dialog.SaveAsync()), expectFailureNotice: true);
+        flow.Open(dialog => FinishWindowCheck(dialog.SaveAsync()), true);
         Assert.That(flow.Write?.IsFaulted, Is.True);
         Assert.That(flow.Write!.Exception!.InnerException, Is.InstanceOf<UnauthorizedAccessException>());
         Assert.That(Directory.Exists(SettingsEntryPath(_directory)), Is.True);
         Assert.That(SettingsEntryControls(ui), Is.EqualTo((true, true, true)));
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowSettingsEntryOwnedCancellationSkipsTheFailureNoticeAndRestoresControls()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         using var flow = new SettingsEntryFlow(ui);
-        flow.Open(dialog => { ui.Window.Lifetime.Cancel(); FinishWindowCheck(dialog.SaveAsync()); });
+        flow.Open(dialog =>
+        {
+            ui.Window.Lifetime.Cancel();
+            FinishWindowCheck(dialog.SaveAsync());
+        });
         Assert.That(flow.Write?.IsCanceled, Is.True);
         Assert.That(flow.Notices, Is.Zero);
         Assert.That(File.Exists(SettingsEntryPath(_directory)), Is.False);

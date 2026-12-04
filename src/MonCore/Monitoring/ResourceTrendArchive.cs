@@ -21,9 +21,16 @@ public enum ResourceTrendMetric
     Receive,
     Send,
     Gpu,
-    CpuTemperature, GpuTemperature, PrimaryDiskTemperature, SecondaryDiskTemperature, CpuPerformanceLimited, GpuThermalLimited,
-    PrimaryDiskLatency, SecondaryDiskLatency,
-    CommitUtilizationPercent, PagingReadsPerSecond
+    CpuTemperature,
+    GpuTemperature,
+    PrimaryDiskTemperature,
+    SecondaryDiskTemperature,
+    CpuPerformanceLimited,
+    GpuThermalLimited,
+    PrimaryDiskLatency,
+    SecondaryDiskLatency,
+    CommitUtilizationPercent,
+    PagingReadsPerSecond
 }
 
 /// <summary>Why a minute cannot be connected to the preceding resource trend point.</summary>
@@ -36,20 +43,32 @@ public enum ResourceTrendBreak
 }
 
 /// <summary>One weighted value in a UTC minute bucket. An ambiguous value must not be plotted.</summary>
-public sealed record ResourceTrendValue(double WeightedSum, double ObservedSeconds, double Minimum, double Maximum,
-    string Device, ResourceTrendBreak Break)
+public sealed record ResourceTrendValue(
+    double WeightedSum,
+    double ObservedSeconds,
+    double Minimum,
+    double Maximum,
+    string Device,
+    ResourceTrendBreak Break)
 {
     public string DeviceId { get; init; } = "";
     public string DeviceLabel { get; init; } = "";
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public long? PeakUtcTicks { get; init; }
-    [JsonIgnore] public double? Average => Break is not (ResourceTrendBreak.ResourceChanged or ResourceTrendBreak.ClockChanged) && ObservedSeconds > 0
-        ? WeightedSum / ObservedSeconds : null;
+
+    [JsonIgnore]
+    public double? Average => Break is not (ResourceTrendBreak.ResourceChanged or ResourceTrendBreak.ClockChanged) &&
+                              ObservedSeconds > 0
+        ? WeightedSum / ObservedSeconds
+        : null;
+
     [JsonIgnore] public bool IsBreak => Break != ResourceTrendBreak.None;
 }
 
 /// <summary>One UTC-aligned minute of independently available resource measurements.</summary>
-public sealed record ResourceTrendBucket(DateTimeOffset StartUtc,
+public sealed record ResourceTrendBucket(
+    DateTimeOffset StartUtc,
     IReadOnlyDictionary<ResourceTrendMetric, ResourceTrendValue> Values)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -102,8 +121,16 @@ public sealed class ResourceTrendArchive
         if (sample.IsGap || !double.IsFinite(sample.IntervalSeconds) || sample.IntervalSeconds is <= 0 or > 5) return;
         DateTimeOffset end;
         DateTimeOffset start;
-        try { end = sample.Timestamp.ToUniversalTime(); start = end.AddSeconds(-sample.IntervalSeconds); }
-        catch (ArgumentOutOfRangeException) { return; }
+        try
+        {
+            end = sample.Timestamp.ToUniversalTime();
+            start = end.AddSeconds(-sample.IntervalSeconds);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return;
+        }
+
         if (!TryAdvanceClock(sample, start, end, out var clockChanged)) return;
         AccumulateInterval(sample, start, end, clockChanged);
         if (!clockChanged && sample.Resources.NetworkProbe is { } probe && probe.IsValid())
@@ -115,6 +142,7 @@ public sealed class ResourceTrendArchive
                 _buckets.Add(key, bucket = new MutableBucket(new DateTimeOffset(key, TimeSpan.Zero)));
             bucket.AddProbe(probe);
         }
+
         _breakNext = false;
         Prune(end);
     }
@@ -164,7 +192,8 @@ public sealed class ResourceTrendArchive
     {
         hasMonotonicInterval = _lastMonotonicTimestamp > 0 && sample.MonotonicTimestamp > 0;
         elapsed = hasMonotonicInterval
-            ? (sample.MonotonicTimestamp - _lastMonotonicTimestamp) / (double)Stopwatch.Frequency : 0;
+            ? (sample.MonotonicTimestamp - _lastMonotonicTimestamp) / (double)Stopwatch.Frequency
+            : 0;
         return !hasMonotonicInterval || (elapsed > 0 && sample.IntervalSeconds <= elapsed + 1d / Stopwatch.Frequency);
     }
 
@@ -191,10 +220,18 @@ public sealed class ResourceTrendArchive
         var values = Values(sample, resources);
         while (start < end)
         {
-            var minute = new DateTimeOffset(start.UtcDateTime.AddTicks(-(start.UtcDateTime.Ticks % TimeSpan.TicksPerMinute)));
+            var minute =
+                new DateTimeOffset(start.UtcDateTime.AddTicks(-(start.UtcDateTime.Ticks % TimeSpan.TicksPerMinute)));
             DateTimeOffset nextMinute;
-            try { nextMinute = minute.AddMinutes(1); }
-            catch (ArgumentOutOfRangeException) { nextMinute = end; }
+            try
+            {
+                nextMinute = minute.AddMinutes(1);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                nextMinute = end;
+            }
+
             var until = nextMinute < end ? nextMinute : end;
             var seconds = (until - start).TotalSeconds;
             if (seconds <= 0) break;
@@ -214,7 +251,7 @@ public sealed class ResourceTrendArchive
         {
             var trackDevice = TracksDevice(value.Metric, value.Value, value.DeviceId);
             var changed = trackDevice && _lastDevices.TryGetValue(value.Metric, out var priorDevice) &&
-                !StringComparer.Ordinal.Equals(priorDevice, value.DeviceId);
+                          !StringComparer.Ordinal.Equals(priorDevice, value.DeviceId);
             bucket.Add(value.Metric, value.Value, InternDevice(value.DeviceId, value.DeviceLabel), seconds, observedAt);
             if (changed) bucket.MarkMetricBreak(value.Metric, ResourceTrendBreak.ResourceChanged);
             if (trackDevice) _lastDevices[value.Metric] = value.DeviceId;
@@ -228,19 +265,30 @@ public sealed class ResourceTrendArchive
     }
 
     // Device continuity deliberately remembers finite positive out-of-range readings that buckets reject.
-    private static bool TracksDevice(ResourceTrendMetric metric, double? value, string deviceId) =>
-        NeedsDevice(metric) && value is { } reading && double.IsFinite(reading) && reading >= 0 && !string.IsNullOrWhiteSpace(deviceId);
+    private static bool TracksDevice(ResourceTrendMetric metric, double? value, string deviceId)
+    {
+        return NeedsDevice(metric) && value is { } reading && double.IsFinite(reading) && reading >= 0 &&
+               !string.IsNullOrWhiteSpace(deviceId);
+    }
 
-    private static bool ValidLiveReading(ResourceTrendMetric metric, double reading) =>
-        double.IsFinite(reading) && reading >= 0 && reading <= MaximumForMetric(metric) &&
-        (!IsTemperature(metric) || ThermalHistory.IsTemperature(reading));
+    private static bool ValidLiveReading(ResourceTrendMetric metric, double reading)
+    {
+        return double.IsFinite(reading) && reading >= 0 && reading <= MaximumForMetric(metric) &&
+               (!IsTemperature(metric) || ThermalHistory.IsTemperature(reading));
+    }
 
-    private static double MaximumForMetric(ResourceTrendMetric metric) =>
-        metric is ResourceTrendMetric.CpuPerformanceLimited or ResourceTrendMetric.GpuThermalLimited ? 1 :
-        IsPercentage(metric) ? 100 : MaximumReading;
+    private static double MaximumForMetric(ResourceTrendMetric metric)
+    {
+        return metric is ResourceTrendMetric.CpuPerformanceLimited or ResourceTrendMetric.GpuThermalLimited ? 1 :
+            IsPercentage(metric) ? 100 : MaximumReading;
+    }
 
-    private static bool IsPercentage(ResourceTrendMetric metric) => metric is ResourceTrendMetric.Cpu or
-        ResourceTrendMetric.MemoryPercent or ResourceTrendMetric.PrimaryDiskActive or ResourceTrendMetric.SecondaryDiskActive or ResourceTrendMetric.Gpu;
+    private static bool IsPercentage(ResourceTrendMetric metric)
+    {
+        return metric is ResourceTrendMetric.Cpu or
+            ResourceTrendMetric.MemoryPercent or ResourceTrendMetric.PrimaryDiskActive
+            or ResourceTrendMetric.SecondaryDiskActive or ResourceTrendMetric.Gpu;
+    }
 
     /// <summary>Returns an immutable, ordered snapshot safe to serialize or render off the sampling path.</summary>
     public ResourceTrendArchiveState Snapshot(DateTimeOffset? endUtc = null)
@@ -261,7 +309,7 @@ public sealed class ResourceTrendArchive
     private ResourceTrendBucket[] FindBuckets(long startTicks, DateTimeOffset end)
     {
         return _buckets.Values.Where(bucket => bucket.StartUtc < end &&
-                bucket.StartUtc.UtcTicks > startTicks - TimeSpan.TicksPerMinute)
+                                               bucket.StartUtc.UtcTicks > startTicks - TimeSpan.TicksPerMinute)
             .Select(bucket => bucket.Freeze(_devices)).ToArray();
     }
 
@@ -273,10 +321,13 @@ public sealed class ResourceTrendArchive
         foreach (var item in state.Buckets)
         {
             var bucket = new MutableBucket(item.StartUtc);
-            foreach (var value in item.Values) bucket.Restore(value.Key, value.Value, archive.InternDevice(value.Value.DeviceId, value.Value.DeviceLabel));
+            foreach (var value in item.Values)
+                bucket.Restore(value.Key, value.Value,
+                    archive.InternDevice(value.Value.DeviceId, value.Value.DeviceLabel));
             bucket.RestoreProbes(item.NetworkProbes);
             archive._buckets.Add(item.StartUtc.UtcTicks, bucket);
         }
+
         archive.BreakContinuity();
         return archive;
     }
@@ -294,60 +345,92 @@ public sealed class ResourceTrendArchive
         {
             var count = await compressed.ReadAsync(buffer, token);
             if (count == 0) break;
-            if (decoded.Length > MaximumDecodedBytes - count) throw new InvalidDataException("Resource trend archive expands too large.");
+            if (decoded.Length > MaximumDecodedBytes - count)
+                throw new InvalidDataException("Resource trend archive expands too large.");
             await decoded.WriteAsync(buffer.AsMemory(0, count), token);
         }
+
         decoded.Position = 0;
         try
         {
-            return Restore(await JsonSerializer.DeserializeAsync<ResourceTrendArchiveState>(decoded, cancellationToken: token)
+            return Restore(
+                await JsonSerializer.DeserializeAsync<ResourceTrendArchiveState>(decoded, cancellationToken: token)
                 ?? throw new InvalidDataException("Empty resource trend archive."));
         }
-        catch (JsonException ex) { throw new InvalidDataException("Invalid resource trend archive.", ex); }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException("Invalid resource trend archive.", ex);
+        }
     }
 
     public static async Task SaveAsync(string path, ResourceTrendArchiveState state, CancellationToken token = default)
     {
         Validate(state);
         var json = JsonSerializer.SerializeToUtf8Bytes(state);
-        if (json.LongLength > MaximumDecodedBytes) throw new InvalidDataException("Resource trend archive expands too large.");
+        if (json.LongLength > MaximumDecodedBytes)
+            throw new InvalidDataException("Resource trend archive expands too large.");
         using var output = new MemoryStream();
-        await using (var compressed = new GZipStream(output, CompressionLevel.SmallestSize, true)) await compressed.WriteAsync(json, token);
+        await using (var compressed = new GZipStream(output, CompressionLevel.SmallestSize, true))
+        {
+            await compressed.WriteAsync(json, token);
+        }
+
         var bytes = output.ToArray();
         if (bytes.LongLength > MaximumFileBytes) throw new InvalidDataException("Resource trend archive is too large.");
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try { await File.WriteAllBytesAsync(temporary, bytes, token); token.ThrowIfCancellationRequested(); File.Move(temporary, path, true); }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        try
+        {
+            await File.WriteAllBytesAsync(temporary, bytes, token);
+            token.ThrowIfCancellationRequested();
+            File.Move(temporary, path, true);
+        }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
     }
 
     private void Prune(DateTimeOffset now)
     {
         var oldest = now.UtcDateTime.AddDays(-7).Ticks;
-        while (_buckets.Count > 0 && _buckets.First().Key <= oldest - TimeSpan.TicksPerMinute) _buckets.Remove(_buckets.First().Key);
-        while (_buckets.Count > 0 && _buckets.Last().Key >= now.UtcTicks + TimeSpan.TicksPerMinute) _buckets.Remove(_buckets.Last().Key);
+        while (_buckets.Count > 0 && _buckets.First().Key <= oldest - TimeSpan.TicksPerMinute)
+            _buckets.Remove(_buckets.First().Key);
+        while (_buckets.Count > 0 && _buckets.Last().Key >= now.UtcTicks + TimeSpan.TicksPerMinute)
+            _buckets.Remove(_buckets.Last().Key);
         while (_buckets.Count > RetainedMinutes) _buckets.Remove(_buckets.First().Key);
     }
 
-    private static IEnumerable<(ResourceTrendMetric Metric, double? Value, string DeviceId, string DeviceLabel)> Values(MonitorSample sample, ResourceSample resources)
+    private static IEnumerable<(ResourceTrendMetric Metric, double? Value, string DeviceId, string DeviceLabel)> Values(
+        MonitorSample sample, ResourceSample resources)
     {
         yield return (ResourceTrendMetric.Cpu, sample.TotalCpuPercent, "", "");
         yield return (ResourceTrendMetric.MemoryBytes, resources.UsedMemoryBytes, "", "");
         yield return (ResourceTrendMetric.MemoryPercent, resources.MemoryPercent, "", "");
         yield return (ResourceTrendMetric.CommitUtilizationPercent, resources.GetCommitUtilizationPercent(), "", "");
         yield return (ResourceTrendMetric.PagingReadsPerSecond, resources.PagingReadsPerSecond, "", "");
-        yield return (ResourceTrendMetric.PrimaryDiskActive, resources.DiskActivePercent, resources.DiskName, resources.DiskName);
-        yield return (ResourceTrendMetric.PrimaryDiskRead, resources.DiskReadBytesPerSecond, resources.DiskName, resources.DiskName);
-        yield return (ResourceTrendMetric.PrimaryDiskWrite, resources.DiskWriteBytesPerSecond, resources.DiskName, resources.DiskName);
-        yield return (ResourceTrendMetric.SecondaryDiskActive, resources.SecondaryDiskActivePercent, resources.SecondaryDiskName, resources.SecondaryDiskName);
-        yield return (ResourceTrendMetric.SecondaryDiskRead, resources.SecondaryDiskReadBytesPerSecond, resources.SecondaryDiskName, resources.SecondaryDiskName);
-        yield return (ResourceTrendMetric.SecondaryDiskWrite, resources.SecondaryDiskWriteBytesPerSecond, resources.SecondaryDiskName, resources.SecondaryDiskName);
+        yield return (ResourceTrendMetric.PrimaryDiskActive, resources.DiskActivePercent, resources.DiskName,
+            resources.DiskName);
+        yield return (ResourceTrendMetric.PrimaryDiskRead, resources.DiskReadBytesPerSecond, resources.DiskName,
+            resources.DiskName);
+        yield return (ResourceTrendMetric.PrimaryDiskWrite, resources.DiskWriteBytesPerSecond, resources.DiskName,
+            resources.DiskName);
+        yield return (ResourceTrendMetric.SecondaryDiskActive, resources.SecondaryDiskActivePercent,
+            resources.SecondaryDiskName, resources.SecondaryDiskName);
+        yield return (ResourceTrendMetric.SecondaryDiskRead, resources.SecondaryDiskReadBytesPerSecond,
+            resources.SecondaryDiskName, resources.SecondaryDiskName);
+        yield return (ResourceTrendMetric.SecondaryDiskWrite, resources.SecondaryDiskWriteBytesPerSecond,
+            resources.SecondaryDiskName, resources.SecondaryDiskName);
         if (CaptureRules.Value(CaptureMetric.PrimaryDiskLatency, sample) is { } primaryLatency)
-            yield return (ResourceTrendMetric.PrimaryDiskLatency, primaryLatency, resources.DiskName, resources.DiskName);
+            yield return (ResourceTrendMetric.PrimaryDiskLatency, primaryLatency, resources.DiskName,
+                resources.DiskName);
         if (CaptureRules.Value(CaptureMetric.SecondaryDiskLatency, sample) is { } secondaryLatency)
-            yield return (ResourceTrendMetric.SecondaryDiskLatency, secondaryLatency, resources.SecondaryDiskName, resources.SecondaryDiskName);
-        yield return (ResourceTrendMetric.Receive, resources.ReceiveBytesPerSecond, resources.NetworkId, resources.NetworkName);
-        yield return (ResourceTrendMetric.Send, resources.SendBytesPerSecond, resources.NetworkId, resources.NetworkName);
+            yield return (ResourceTrendMetric.SecondaryDiskLatency, secondaryLatency, resources.SecondaryDiskName,
+                resources.SecondaryDiskName);
+        yield return (ResourceTrendMetric.Receive, resources.ReceiveBytesPerSecond, resources.NetworkId,
+            resources.NetworkName);
+        yield return (ResourceTrendMetric.Send, resources.SendBytesPerSecond, resources.NetworkId,
+            resources.NetworkName);
         yield return (ResourceTrendMetric.Gpu, resources.GpuPercent, resources.GpuId, resources.GpuName);
         foreach (var metric in ThermalCaptureMetrics)
         {
@@ -358,28 +441,61 @@ public sealed class ResourceTrendArchive
         }
     }
 
-    private static string ThermalLabel(CaptureMetric metric, ResourceSample resources, string identity) => metric switch
+    private static string ThermalLabel(CaptureMetric metric, ResourceSample resources, string identity)
     {
-        CaptureMetric.CpuTemperature => resources.CpuTemperature?.SensorName ?? "",
-        CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => resources.GpuName,
-        _ => identity
-    };
+        return metric switch
+        {
+            CaptureMetric.CpuTemperature => resources.CpuTemperature?.SensorName ?? "",
+            CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => resources.GpuName,
+            _ => identity
+        };
+    }
 
-    private static readonly CaptureMetric[] ThermalCaptureMetrics = [CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature,
-        CaptureMetric.PrimaryDiskTemperature, CaptureMetric.SecondaryDiskTemperature, CaptureMetric.CpuPerformanceLimited, CaptureMetric.GpuThermalLimited];
-    public static ResourceTrendMetric TrendMetric(CaptureMetric metric) => metric switch
+    private static readonly CaptureMetric[] ThermalCaptureMetrics =
+    [
+        CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature,
+        CaptureMetric.PrimaryDiskTemperature, CaptureMetric.SecondaryDiskTemperature,
+        CaptureMetric.CpuPerformanceLimited, CaptureMetric.GpuThermalLimited
+    ];
+
+    public static ResourceTrendMetric TrendMetric(CaptureMetric metric)
     {
-        CaptureMetric.CpuTemperature => ResourceTrendMetric.CpuTemperature, CaptureMetric.GpuTemperature => ResourceTrendMetric.GpuTemperature,
-        CaptureMetric.PrimaryDiskTemperature => ResourceTrendMetric.PrimaryDiskTemperature, CaptureMetric.SecondaryDiskTemperature => ResourceTrendMetric.SecondaryDiskTemperature,
-        CaptureMetric.CpuPerformanceLimited => ResourceTrendMetric.CpuPerformanceLimited, CaptureMetric.GpuThermalLimited => ResourceTrendMetric.GpuThermalLimited,
-        _ => throw new ArgumentOutOfRangeException(nameof(metric))
-    };
-    public static bool IsThermal(ResourceTrendMetric metric) => metric >= ResourceTrendMetric.CpuTemperature && metric <= ResourceTrendMetric.GpuThermalLimited;
-    public static bool IsTemperature(ResourceTrendMetric metric) => metric >= ResourceTrendMetric.CpuTemperature && metric <= ResourceTrendMetric.SecondaryDiskTemperature;
-    public static bool IsDiskLatency(ResourceTrendMetric metric) => metric is ResourceTrendMetric.PrimaryDiskLatency or ResourceTrendMetric.SecondaryDiskLatency;
+        return metric switch
+        {
+            CaptureMetric.CpuTemperature => ResourceTrendMetric.CpuTemperature,
+            CaptureMetric.GpuTemperature => ResourceTrendMetric.GpuTemperature,
+            CaptureMetric.PrimaryDiskTemperature => ResourceTrendMetric.PrimaryDiskTemperature,
+            CaptureMetric.SecondaryDiskTemperature => ResourceTrendMetric.SecondaryDiskTemperature,
+            CaptureMetric.CpuPerformanceLimited => ResourceTrendMetric.CpuPerformanceLimited,
+            CaptureMetric.GpuThermalLimited => ResourceTrendMetric.GpuThermalLimited,
+            _ => throw new ArgumentOutOfRangeException(nameof(metric))
+        };
+    }
 
-    private static bool NeedsDevice(ResourceTrendMetric metric) => IsTemperature(metric) || IsDiskLatency(metric) || metric == ResourceTrendMetric.GpuThermalLimited || metric is ResourceTrendMetric.PrimaryDiskActive or ResourceTrendMetric.PrimaryDiskRead or ResourceTrendMetric.PrimaryDiskWrite or
-        ResourceTrendMetric.SecondaryDiskActive or ResourceTrendMetric.SecondaryDiskRead or ResourceTrendMetric.SecondaryDiskWrite or ResourceTrendMetric.Receive or ResourceTrendMetric.Send or ResourceTrendMetric.Gpu;
+    public static bool IsThermal(ResourceTrendMetric metric)
+    {
+        return metric >= ResourceTrendMetric.CpuTemperature && metric <= ResourceTrendMetric.GpuThermalLimited;
+    }
+
+    public static bool IsTemperature(ResourceTrendMetric metric)
+    {
+        return metric >= ResourceTrendMetric.CpuTemperature && metric <= ResourceTrendMetric.SecondaryDiskTemperature;
+    }
+
+    public static bool IsDiskLatency(ResourceTrendMetric metric)
+    {
+        return metric is ResourceTrendMetric.PrimaryDiskLatency or ResourceTrendMetric.SecondaryDiskLatency;
+    }
+
+    private static bool NeedsDevice(ResourceTrendMetric metric)
+    {
+        return IsTemperature(metric) || IsDiskLatency(metric) || metric == ResourceTrendMetric.GpuThermalLimited ||
+               metric is ResourceTrendMetric.PrimaryDiskActive or ResourceTrendMetric.PrimaryDiskRead
+                   or ResourceTrendMetric.PrimaryDiskWrite or
+                   ResourceTrendMetric.SecondaryDiskActive or ResourceTrendMetric.SecondaryDiskRead
+                   or ResourceTrendMetric.SecondaryDiskWrite or ResourceTrendMetric.Receive or ResourceTrendMetric.Send
+                   or ResourceTrendMetric.Gpu;
+    }
 
     private int InternDevice(string id, string label)
     {
@@ -407,19 +523,26 @@ public sealed class ResourceTrendArchive
         }
     }
 
-    private static bool ValidArchiveHeader(ResourceTrendArchiveState state) => state.SchemaVersion is >= 1 and <= 3 &&
-        state.EndUtc.Offset == TimeSpan.Zero && state.Buckets is { Length: <= RetainedMinutes } && !state.Buckets.Any(b => b is null);
+    private static bool ValidArchiveHeader(ResourceTrendArchiveState state)
+    {
+        return state.SchemaVersion is >= 1 and <= 3 &&
+               state.EndUtc.Offset == TimeSpan.Zero && state.Buckets is { Length: <= RetainedMinutes } &&
+               !state.Buckets.Any(b => b is null);
+    }
 
     private static void ValidateBucket(ResourceTrendBucket bucket, long prior)
     {
-        if (bucket.StartUtc.Offset != TimeSpan.Zero || bucket.StartUtc.UtcTicks % TimeSpan.TicksPerMinute != 0 || bucket.StartUtc.UtcTicks <= prior ||
+        if (bucket.StartUtc.Offset != TimeSpan.Zero || bucket.StartUtc.UtcTicks % TimeSpan.TicksPerMinute != 0 ||
+            bucket.StartUtc.UtcTicks <= prior ||
             bucket.Values is null || bucket.Values.Count > MetricCount)
             throw new InvalidDataException("Invalid resource trend bucket.");
         foreach (var pair in bucket.Values)
             ValidateValue(pair.Key, pair.Value, bucket.StartUtc.UtcTicks);
         if (bucket.NetworkProbes is { } probes && (probes.Length > NetworkProbeMinute.MaximumTargetsPerMinute ||
-            probes.Any(probe => probe is null || !probe.IsValid()) ||
-            probes.Select(probe => probe.Target).Distinct(StringComparer.OrdinalIgnoreCase).Count() != probes.Length))
+                                                   probes.Any(probe => probe is null || !probe.IsValid()) ||
+                                                   probes.Select(probe => probe.Target)
+                                                       .Distinct(StringComparer.OrdinalIgnoreCase).Count() !=
+                                                   probes.Length))
             throw new InvalidDataException("Invalid network probe trends.");
     }
 
@@ -430,33 +553,56 @@ public sealed class ResourceTrendArchive
             throw new InvalidDataException("Invalid resource trend value.");
     }
 
-    private static bool ValidPeakMetadata(ResourceTrendValue value, long minute) => Enum.IsDefined(value.Break) &&
-        (value.PeakUtcTicks is not { } ticks || (ticks >= minute && ticks - minute < 65 * TimeSpan.TicksPerSecond && ticks <= DateTime.MaxValue.Ticks));
+    private static bool ValidPeakMetadata(ResourceTrendValue value, long minute)
+    {
+        return Enum.IsDefined(value.Break) &&
+               (value.PeakUtcTicks is not { } ticks || (ticks >= minute &&
+                                                        ticks - minute < 65 * TimeSpan.TicksPerSecond &&
+                                                        ticks <= DateTime.MaxValue.Ticks));
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool ValidDeviceNames(ResourceTrendValue value) =>
-        value.Device is not null && value.DeviceId is not null && value.DeviceLabel is not null &&
-        value.Device.Length <= MaximumDeviceLength && value.DeviceId.Length <= MaximumDeviceLength && value.DeviceLabel.Length <= MaximumDeviceLength;
+    private static bool ValidDeviceNames(ResourceTrendValue value)
+    {
+        return value.Device is not null && value.DeviceId is not null && value.DeviceLabel is not null &&
+               value.Device.Length <= MaximumDeviceLength && value.DeviceId.Length <= MaximumDeviceLength &&
+               value.DeviceLabel.Length <= MaximumDeviceLength;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool ValidMeasurements(ResourceTrendValue value) =>
-        FiniteMeasurements(value) &&
-        value.ObservedSeconds is > 0 and <= 60 && value.WeightedSum >= 0 && value.Minimum >= 0 && value.Maximum >= value.Minimum;
+    private static bool ValidMeasurements(ResourceTrendValue value)
+    {
+        return FiniteMeasurements(value) &&
+               value.ObservedSeconds is > 0 and <= 60 && value.WeightedSum >= 0 && value.Minimum >= 0 &&
+               value.Maximum >= value.Minimum;
+    }
 
-    private static bool FiniteMeasurements(ResourceTrendValue value) => double.IsFinite(value.WeightedSum) &&
-        double.IsFinite(value.ObservedSeconds) && double.IsFinite(value.Minimum) && double.IsFinite(value.Maximum);
+    private static bool FiniteMeasurements(ResourceTrendValue value)
+    {
+        return double.IsFinite(value.WeightedSum) &&
+               double.IsFinite(value.ObservedSeconds) && double.IsFinite(value.Minimum) &&
+               double.IsFinite(value.Maximum);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool ValidRange(ResourceTrendMetric metric, ResourceTrendValue value) =>
-        (!IsTemperature(metric) || ValidTemperatureExtrema(value)) && value.Maximum <= MaximumForMetric(metric) &&
-        ValidWeightedSum(value);
+    private static bool ValidRange(ResourceTrendMetric metric, ResourceTrendValue value)
+    {
+        return (!IsTemperature(metric) || ValidTemperatureExtrema(value)) &&
+               value.Maximum <= MaximumForMetric(metric) &&
+               ValidWeightedSum(value);
+    }
 
-    private static bool ValidTemperatureExtrema(ResourceTrendValue value) =>
-        ThermalHistory.IsTemperature(value.Minimum) && ThermalHistory.IsTemperature(value.Maximum);
+    private static bool ValidTemperatureExtrema(ResourceTrendValue value)
+    {
+        return ThermalHistory.IsTemperature(value.Minimum) && ThermalHistory.IsTemperature(value.Maximum);
+    }
 
-    private static bool ValidWeightedSum(ResourceTrendValue value) => value.WeightedSum <= MaximumReading * 60 &&
-        value.WeightedSum >= value.Minimum * value.ObservedSeconds - 0.001 &&
-        value.WeightedSum <= value.Maximum * value.ObservedSeconds + 0.001;
+    private static bool ValidWeightedSum(ResourceTrendValue value)
+    {
+        return value.WeightedSum <= MaximumReading * 60 &&
+               value.WeightedSum >= value.Minimum * value.ObservedSeconds - 0.001 &&
+               value.WeightedSum <= value.Maximum * value.ObservedSeconds + 0.001;
+    }
 
     private sealed class MutableBucket(DateTimeOffset startUtc)
     {
@@ -480,8 +626,10 @@ public sealed class ResourceTrendArchive
             _present |= (uint)(1 << (int)metric);
         }
 
-        private static bool CanAccumulate(ResourceTrendMetric metric, double reading, int device, double seconds) =>
-            ValidLiveReading(metric, reading) && seconds > 0 && (!NeedsDevice(metric) || device != 0);
+        private static bool CanAccumulate(ResourceTrendMetric metric, double reading, int device, double seconds)
+        {
+            return ValidLiveReading(metric, reading) && seconds > 0 && (!NeedsDevice(metric) || device != 0);
+        }
 
         private static void AddExtrema(ref MetricValue total, double reading, long observedAt)
         {
@@ -504,7 +652,12 @@ public sealed class ResourceTrendArchive
 
         public void Restore(ResourceTrendMetric metric, ResourceTrendValue value, int device)
         {
-            _values[(int)metric] = new MetricValue { WeightedSum = value.WeightedSum, Seconds = value.ObservedSeconds, Minimum = value.Minimum, Maximum = value.Maximum, Device = device, Break = value.Break, PeakUtcTicks = value.PeakUtcTicks.GetValueOrDefault() };
+            _values[(int)metric] = new MetricValue
+            {
+                WeightedSum = value.WeightedSum, Seconds = value.ObservedSeconds, Minimum = value.Minimum,
+                Maximum = value.Maximum, Device = device, Break = value.Break,
+                PeakUtcTicks = value.PeakUtcTicks.GetValueOrDefault()
+            };
             _present |= (uint)(1 << (int)metric);
         }
 
@@ -516,10 +669,16 @@ public sealed class ResourceTrendArchive
                 if ((_present & (1 << index)) == 0) continue;
                 var value = _values[index];
                 var device = devices[value.Device];
-                values.Add((ResourceTrendMetric)index, new ResourceTrendValue(IsThermal((ResourceTrendMetric)index) ? value.Maximum * value.Seconds : value.WeightedSum, value.Seconds,
+                values.Add((ResourceTrendMetric)index, new ResourceTrendValue(
+                    IsThermal((ResourceTrendMetric)index) ? value.Maximum * value.Seconds : value.WeightedSum,
+                    value.Seconds,
                     value.Minimum, value.Maximum, device.Label, value.Break)
-                { DeviceId = device.Id, DeviceLabel = device.Label, PeakUtcTicks = value.PeakUtcTicks == 0 ? null : value.PeakUtcTicks });
+                {
+                    DeviceId = device.Id, DeviceLabel = device.Label,
+                    PeakUtcTicks = value.PeakUtcTicks == 0 ? null : value.PeakUtcTicks
+                });
             }
+
             return new ResourceTrendBucket(StartUtc, values) { NetworkProbes = _probes?.Values.ToArray() };
         }
 
@@ -537,14 +696,18 @@ public sealed class ResourceTrendArchive
                 if (_probes.Count >= NetworkProbeMinute.MaximumTargetsPerMinute) return;
                 minute = new NetworkProbeMinute(reading.Target, 0, 0, 0, 0, null);
             }
+
             if (minute.Attempts < NetworkProbeMinute.MaximumAttemptsPerTarget)
                 _probes[reading.Target] = minute.Add(reading);
         }
 
         public void MarkBreak(ResourceTrendBreak reason)
         {
-            for (var index = 0; index < _values.Length; index++) if ((_present & (1 << index)) != 0) SetBreak(ref _values[index], reason);
+            for (var index = 0; index < _values.Length; index++)
+                if ((_present & (1 << index)) != 0)
+                    SetBreak(ref _values[index], reason);
         }
+
         public void MarkMetricBreak(ResourceTrendMetric metric, ResourceTrendBreak reason)
         {
             if ((_present & (1 << (int)metric)) != 0) SetBreak(ref _values[(int)metric], reason);
@@ -554,7 +717,9 @@ public sealed class ResourceTrendArchive
         {
             // A restart must not turn mixed-device or ambiguous-clock totals into a usable average.
             if (reason == ResourceTrendBreak.ClockChanged || (value.Break != ResourceTrendBreak.ClockChanged &&
-                                                              (reason == ResourceTrendBreak.ResourceChanged || value.Break == ResourceTrendBreak.None))) value.Break = reason;
+                                                              (reason == ResourceTrendBreak.ResourceChanged ||
+                                                               value.Break == ResourceTrendBreak.None)))
+                value.Break = reason;
         }
     }
 

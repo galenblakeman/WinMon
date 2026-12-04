@@ -31,7 +31,10 @@ internal sealed partial class ChartPaletteDialog : Window
             NameField.SelectAll();
         };
 
-        void UpdateEffectiveColors() => Editor.ShowEffectiveColors(light, finish, SystemParameters.HighContrast);
+        void UpdateEffectiveColors()
+        {
+            Editor.ShowEffectiveColors(light, finish, SystemParameters.HighContrast);
+        }
     }
 
     internal NamedChartPalette? Result { get; private set; }

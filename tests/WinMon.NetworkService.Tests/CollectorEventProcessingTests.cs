@@ -23,7 +23,10 @@ public sealed class CollectorEventProcessingTests
             Assert.That(f.Native.Reads, Is.EqualTo(new[] { "owner:42" }));
             Assert.That(f.State.OwnerCount, Is.Zero);
             Assert.That(f.State.Rejected(42), Is.EqualTo(new RejectedOwner(Tick(11), true, 0)));
-            Assert.That(f.Collector.CoverageReasons, Is.EqualTo(start ? ProcessNetworkIncompleteReason.None : ProcessNetworkIncompleteReason.OwnershipUnavailable));
+            Assert.That(f.Collector.CoverageReasons,
+                Is.EqualTo(start
+                    ? ProcessNetworkIncompleteReason.None
+                    : ProcessNetworkIncompleteReason.OwnershipUnavailable));
             Assert.That(f.State.RateGap, Is.Zero);
             Assert.That(f.Collector.Snapshot(Owner).Processes, Is.Empty);
         });
@@ -70,7 +73,8 @@ public sealed class CollectorEventProcessingTests
     {
         await using var f = new CollectorRuntimeFixture();
         using var header = new EtwHeader(timestamp: 9000);
-        f.Queue.Packet(header.Data, 100, send, protocol, IPAddress.Parse(source), 123, IPAddress.Parse(destination), 456);
+        f.Queue.Packet(header.Data, 100, send, protocol, IPAddress.Parse(source), 123, IPAddress.Parse(destination),
+            456);
         Assert.That(f.Queue.Batch(), Is.False);
         f.Clock.At(13);
         var snapshot = f.Collector.Snapshot(Owner);
@@ -80,8 +84,10 @@ public sealed class CollectorEventProcessingTests
         {
             Assert.That((row.ProcessId, row.CreationTicks, row.ReceivedBytes, row.SentBytes),
                 Is.EqualTo((42, Birth(1), send ? 0L : 100L, send ? 100L : 0L)));
-            Assert.That((row.ReceiveBytesPerSecond, row.SendBytesPerSecond), Is.EqualTo((send ? 0d : 20d, send ? 20d : 0d)));
-            Assert.That((flow.LocalEndpoint, flow.RemoteEndpoint, flow.Protocol), Is.EqualTo((local, remote, protocol)));
+            Assert.That((row.ReceiveBytesPerSecond, row.SendBytesPerSecond),
+                Is.EqualTo((send ? 0d : 20d, send ? 20d : 0d)));
+            Assert.That((flow.LocalEndpoint, flow.RemoteEndpoint, flow.Protocol),
+                Is.EqualTo((local, remote, protocol)));
             Assert.That((flow.ReceivedBytes, flow.SentBytes), Is.EqualTo((send ? 0L : 100L, send ? 100L : 0L)));
             Assert.That(snapshot.Quality, Is.EqualTo(ProcessNetworkQuality.Provisional));
             Assert.That(snapshot.FlowQuality, Is.EqualTo(ProcessNetworkQuality.Provisional));
@@ -111,7 +117,7 @@ public sealed class CollectorEventProcessingTests
     public async Task ProcessingDrainsPendingQualityBeforeAddingTheNextPacket()
     {
         await using var f = new CollectorRuntimeFixture();
-        using var invalid = new EtwHeader(version: 0, clock: false);
+        using var invalid = new EtwHeader(0, clock: false);
         f.Queue.Packet(invalid.Data, 1, false, TransportProtocol.Tcp, null!, 1, null!, 2);
         Assert.That(f.State.RateGap, Is.EqualTo(1));
         f.Queue.Network(42, Tick(8), 9, false);
@@ -123,7 +129,8 @@ public sealed class CollectorEventProcessingTests
             Assert.That(f.State.RateGap, Is.Zero);
             Assert.That(snapshot.Processes.Single().ReceivedBytes, Is.EqualTo(9));
             Assert.That(snapshot.IncompleteReasons, Is.EqualTo(ProcessNetworkIncompleteReason.InvalidEvent));
-            Assert.That(snapshot.Quality & ProcessNetworkQuality.Incomplete, Is.EqualTo(ProcessNetworkQuality.Incomplete));
+            Assert.That(snapshot.Quality & ProcessNetworkQuality.Incomplete,
+                Is.EqualTo(ProcessNetworkQuality.Incomplete));
         });
     }
 
@@ -142,11 +149,17 @@ public sealed class CollectorEventProcessingTests
     public void NewClockOverloadRejectsNullOrAnotherTimestampDomain()
     {
         var probe = new Probe();
-        Assert.That(Assert.Throws<ArgumentNullException>(() => _ = new EtwNetworkCollector([Owner], probe, null!))!.ParamName,
+        Assert.That(
+            Assert.Throws<ArgumentNullException>(() => _ = new EtwNetworkCollector([Owner], probe, null!))!.ParamName,
             Is.EqualTo("timeProvider"));
-        Assert.That(Assert.Throws<ArgumentException>(() => _ = new EtwNetworkCollector([Owner], probe, new OtherDomain()))!.ParamName,
+        Assert.That(
+            Assert.Throws<ArgumentException>(() => _ = new EtwNetworkCollector([Owner], probe, new OtherDomain()))!
+                .ParamName,
             Is.EqualTo("timeProvider"));
     }
 
-    private sealed class OtherDomain : TimeProvider { public override long TimestampFrequency => Stopwatch.Frequency + 1; }
+    private sealed class OtherDomain : TimeProvider
+    {
+        public override long TimestampFrequency => Stopwatch.Frequency + 1;
+    }
 }

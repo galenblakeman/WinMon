@@ -313,7 +313,8 @@ public sealed partial class NetworkPipeTests
         }
     }
 
-    [Test, NUnit.Framework.Category("Integration")]
+    [Test]
+    [NUnit.Framework.Category("Integration")]
     public async Task ClientPolling_SystemClockAllowsConsecutiveSnapshotsOnOnePipe()
     {
         await using var server = new ServerScope([CurrentSid()]);

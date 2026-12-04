@@ -1,10 +1,10 @@
-using WinMon.Updates;
 using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using Spectre.Console;
+using WinMon.Updates;
 
 namespace WinMon.Cli;
 
@@ -17,8 +17,10 @@ public static class CliCommand
         Func<string, CancellationToken, Task<int>>? runUpdate = null,
         Func<bool, CancellationToken, HardwareInventorySnapshot>? readHardware = null,
         Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null)
-        => Create(TimeProvider.System, createSource, output, error, runNetwork, settingsStore, runWatch, runUpdate,
+    {
+        return Create(TimeProvider.System, createSource, output, error, runNetwork, settingsStore, runWatch, runUpdate,
             readHardware, readCrashes);
+    }
 
     internal static RootCommand Create(TimeProvider samplingClock, Func<IFrameSource>? createSource = null,
         TextWriter? output = null, TextWriter? error = null,
@@ -35,7 +37,8 @@ public static class CliCommand
         var sort = new Option<string>("--sort") { Description = Strings.CliSort, DefaultValueFactory = _ => "cpu" };
         sort.AcceptOnlyFromAmong("cpu", "memory", "gpu", "io", "threads", "handles");
         var filter = new Option<string>("--filter") { Description = Strings.CliFilter };
-        var format = new Option<string>("--format") { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
+        var format = new Option<string>("--format")
+            { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
         format.AcceptOnlyFromAmong("table", "json");
         var noColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
         var snapshot = new Command("snapshot", Strings.CliSnapshot) { top, sort, filter, format, noColor };
@@ -49,7 +52,9 @@ public static class CliCommand
             var report = SnapshotReport.Create(frame, Environment.MachineName, result.GetValue(top),
                 Enum.Parse<ProcessSort>(result.GetValue(sort)!, true), result.GetValue(filter) ?? "");
             if (result.GetValue(format) == "json")
+            {
                 await output.WriteLineAsync(JsonSerializer.Serialize(report, SnapshotReport.JsonOptions));
+            }
             else
             {
                 var redirected = Console.IsOutputRedirected || !ReferenceEquals(output, Console.Out);
@@ -65,9 +70,11 @@ public static class CliCommand
                 });
                 report.Render(console);
             }
+
             return 0;
         });
-        var hardwareFormat = new Option<string>("--format") { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
+        var hardwareFormat = new Option<string>("--format")
+            { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
         hardwareFormat.AcceptOnlyFromAmong("table", "json");
         var hardwareNoColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
         var identifiers = new Option<bool>("--include-identifiers") { Description = Strings.CliHardwareIdentifiers };
@@ -78,7 +85,9 @@ public static class CliCommand
             var inventory = await Task.Run(() => reader(result.GetValue(identifiers), token), token);
             token.ThrowIfCancellationRequested();
             if (result.GetValue(hardwareFormat) == "json")
+            {
                 await output.WriteLineAsync(JsonSerializer.Serialize(inventory, SnapshotReport.JsonOptions));
+            }
             else
             {
                 var console = AnsiConsole.Create(new AnsiConsoleSettings
@@ -91,10 +100,12 @@ public static class CliCommand
                 HardwareReport.Render(console, inventory);
                 if (!inventory.IdentifiersIncluded) await output.WriteLineAsync(Strings.CliHardwareIdentifiersOmitted);
             }
+
             return inventory.Status == "unavailable" ? 1 : 0;
         });
         var watchTop = CreateTopOption(0);
-        var watchSort = new Option<string>("--sort") { Description = Strings.CliSort, DefaultValueFactory = _ => "auto" };
+        var watchSort = new Option<string>("--sort")
+            { Description = Strings.CliSort, DefaultValueFactory = _ => "auto" };
         watchSort.AcceptOnlyFromAmong("auto", "cpu", "memory", "gpu", "io", "threads", "handles", "name", "cpu-time",
             "gpu-time", "processes", "last-active", "receive", "send", "tcp", "udp", "received", "sent");
         var watchFilter = new Option<string>("--filter") { Description = Strings.CliFilter };
@@ -108,7 +119,10 @@ public static class CliCommand
         var tab = new Option<string>("--tab") { Description = Strings.CliTabs, DefaultValueFactory = _ => "processes" };
         tab.AcceptOnlyFromAmong("processes", "services", "usage", "connections", "hardware");
         var watch = new Command("watch", Strings.CliWatch)
-            { watchTop, watchSort, watchFilter, watchNoColor, grouped, appsOnly, network, tab, noSave, keepHistory, recordTrends };
+        {
+            watchTop, watchSort, watchFilter, watchNoColor, grouped, appsOnly, network, tab, noSave, keepHistory,
+            recordTrends
+        };
         watch.Validators.Add(result =>
         {
             string? tabName, sortName;
@@ -119,9 +133,14 @@ public static class CliCommand
                 sortName = result.GetValue(watchSort);
                 selectedTop = result.GetValue(watchTop);
             }
-            catch (InvalidOperationException) { return; } // The parser reports invalid individual option values.
+            catch (InvalidOperationException)
+            {
+                return;
+            } // The parser reports invalid individual option values.
+
             if (result.GetResult(tab) is { Implicit: false } && tabName is not null && sortName is not null &&
-                (ResolveSort(tabName, sortName) < 0 || (tabName == "services" && sortName == "name" && selectedTop != 0)))
+                (ResolveSort(tabName, sortName) < 0 ||
+                 (tabName == "services" && sortName == "name" && selectedTop != 0)))
                 result.AddError(Strings.CliSort);
         });
         watch.SetAction(async (result, token) =>
@@ -134,6 +153,7 @@ public static class CliCommand
                 error.WriteLine(Strings.CliTerminalRequired);
                 return 1;
             }
+
             try
             {
                 var saved = settingsStore.Load(() => error.WriteLine(Strings.CliSettingsLoadFailed));
@@ -152,13 +172,15 @@ public static class CliCommand
             }
             catch (Exception ex)
             {
-                error.WriteLine(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed, SnapshotReport.SafeText(ex.Message)));
+                error.WriteLine(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed,
+                    SnapshotReport.SafeText(ex.Message)));
                 return 1;
             }
         });
         return new RootCommand(Strings.CliDescription)
         {
-            snapshot, hardware, watch, NetworkCommands.Create(output, error, runNetwork), SettingsCommands.Create(settingsStore, output, error),
+            snapshot, hardware, watch, NetworkCommands.Create(output, error, runNetwork),
+            SettingsCommands.Create(settingsStore, output, error),
             CreateUpdateCommand(output, error, runUpdate),
             ActivityCommands.Create("services", createSource, output, error, samplingClock),
             ActivityCommands.Create("connections", createSource, output, error, samplingClock),
@@ -182,9 +204,11 @@ public static class CliCommand
         });
     }
 
-    private static bool SupportsWatchTerminal(IAnsiConsole console, TextWriter output) =>
-        !Console.IsInputRedirected && !Console.IsOutputRedirected && ReferenceEquals(output, Console.Out) &&
-        console.Profile.Capabilities.Ansi;
+    private static bool SupportsWatchTerminal(IAnsiConsole console, TextWriter output)
+    {
+        return !Console.IsInputRedirected && !Console.IsOutputRedirected && ReferenceEquals(output, Console.Out) &&
+               console.Profile.Capabilities.Ansi;
+    }
 
     private static void ApplyWatchTabOptions(ParseResult result, CliPreferences saved, Option<string> tab,
         Option<int> top, Option<string> sort)
@@ -198,6 +222,7 @@ public static class CliCommand
             active.Sort = ResolveSort(saved.ActiveTab.ToString().ToLowerInvariant(), result.GetValue(sort)!);
             if (active.Sort < 0) throw new ArgumentException(Strings.CliSort);
         }
+
         if (saved.ActiveTab == TerminalTab.Services && active.Sort == 3 && active.Top != 0)
         {
             if (explicitSort) throw new ArgumentException(Strings.CliSort);
@@ -220,15 +245,22 @@ public static class CliCommand
         var check = new Command("check", Strings.ToolUpdateCheckHelp);
         check.SetAction((_, token) => RunUpdateAsync("check", ToolUpdateAction.Check, output, error, token, runUpdate));
         var install = new Command("install", Strings.ToolUpdateInstallHelp);
-        install.SetAction((_, token) => RunUpdateAsync("install", ToolUpdateAction.Install, output, error, token, runUpdate));
+        install.SetAction((_, token) =>
+            RunUpdateAsync("install", ToolUpdateAction.Install, output, error, token, runUpdate));
         return new Command("update", Strings.ToolUpdateHelp) { check, install };
     }
 
     private static Task<int> RunUpdateAsync(string name, ToolUpdateAction action, TextWriter output, TextWriter error,
-        CancellationToken token, Func<string, CancellationToken, Task<int>>? runUpdate) =>
-        runUpdate?.Invoke(name, token) ?? ToolUpdateCommand.RunAsync(ToolUpdateProduct.Cli, action, output, error, token);
+        CancellationToken token, Func<string, CancellationToken, Task<int>>? runUpdate)
+    {
+        return runUpdate?.Invoke(name, token) ??
+               ToolUpdateCommand.RunAsync(ToolUpdateProduct.Cli, action, output, error, token);
+    }
 
-    private static bool IsExplicit(ParseResult result, Option option) => result.GetResult(option) is { Implicit: false };
+    private static bool IsExplicit(ParseResult result, Option option)
+    {
+        return result.GetResult(option) is { Implicit: false };
+    }
 
     private static Option<int> CreateTopOption(int defaultValue)
     {

@@ -7,6 +7,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using MonCore.Monitoring;
 using WinMon.Monitoring;
 using Path = System.Windows.Shapes.Path;
@@ -138,6 +139,7 @@ public sealed class ProcessRow : Grid
         _readPriority = read;
         _setPriority = set;
     }
+
     internal void EnableControlActions(Func<ProcessUsage, bool> canControl, Func<ProcessUsage, bool> canSuspend,
         Func<ProcessUsage, bool> suspendedByWinMon,
         Func<ProcessUsage, bool?> isSuspended, Func<ProcessUsage, EfficiencyModeState> readEfficiency,
@@ -184,7 +186,10 @@ public sealed class ProcessRow : Grid
         return item;
     }
 
-    internal void EnableCaptureRuleAction(Action<string> add) => _addCaptureRule = add;
+    internal void EnableCaptureRuleAction(Action<string> add)
+    {
+        _addCaptureRule = add;
+    }
 
     internal bool PrepareProcessMenu()
     {
@@ -257,15 +262,17 @@ public sealed class ProcessRow : Grid
                     history.Click += (_, _) => copyHistory(RowHistoryText.Process(name, snapshot, samples, seconds));
                     ContextMenu.Items.Add(history);
                 }
+
                 if (_navigate is not null)
                     foreach (var (label, action) in new[]
-                             { (Strings.ShowInConnections, "connections"), (Strings.ShowInUsage, "usage") })
+                                 { (Strings.ShowInConnections, "connections"), (Strings.ShowInUsage, "usage") })
                     {
                         var navigate = ActionItem(label, ButtonIcon.Process);
                         navigate.IsEnabled = _canNavigate?.Invoke(action, snapshot) == true;
                         navigate.Click += (_, _) => _navigate(action, snapshot);
                         ContextMenu.Items.Add(navigate);
                     }
+
                 ContextMenu.Items.Add(new Separator());
             }
         }
@@ -313,8 +320,11 @@ public sealed class ProcessRow : Grid
             void AddSuspensionItem(ProcessUsage process, bool eligible, bool? status)
             {
                 var suspend = ActionItem(owned ? Strings.ResumeProcess : Strings.SuspendProcess, ButtonIcon.Cancel);
-                suspend.IsEnabled = eligible && (owned || status != true) && (owned || _canSuspend?.Invoke(process) == true);
-                suspend.ToolTip = status == true && !owned ? Strings.ProcessStillSuspended : Strings.SuspendProcessUnavailable;
+                suspend.IsEnabled = eligible && (owned || status != true) &&
+                                    (owned || _canSuspend?.Invoke(process) == true);
+                suspend.ToolTip = status == true && !owned
+                    ? Strings.ProcessStillSuspended
+                    : Strings.SuspendProcessUnavailable;
                 suspend.Click += (_, _) => _control(owned ? "resume" : "suspend", snapshot);
                 ContextMenu.Items.Add(suspend);
             }
@@ -324,11 +334,13 @@ public sealed class ProcessRow : Grid
                 var efficiency = ActionItem(Strings.EfficiencyMode, ButtonIcon.Peak);
                 efficiency.IsCheckable = true;
                 efficiency.IsEnabled = eligible;
-                var efficiencyState = eligible ? _readEfficiency?.Invoke(process) ?? EfficiencyModeState.Unavailable :
-                    EfficiencyModeState.Unavailable;
+                var efficiencyState = eligible
+                    ? _readEfficiency?.Invoke(process) ?? EfficiencyModeState.Unavailable
+                    : EfficiencyModeState.Unavailable;
                 efficiency.IsChecked = efficiencyState == EfficiencyModeState.On;
                 efficiency.ToolTip = efficiencyState is EfficiencyModeState.Mixed or EfficiencyModeState.Unavailable
-                    ? Strings.EfficiencyModeMixed : Strings.EfficiencyModeWindows10Note;
+                    ? Strings.EfficiencyModeMixed
+                    : Strings.EfficiencyModeWindows10Note;
                 efficiency.Click += (_, _) => _control("efficiency", snapshot);
                 ContextMenu.Items.Add(efficiency);
             }
@@ -537,7 +549,8 @@ public sealed class ProcessRow : Grid
         _gpu.ToolTip = status;
     }
 
-    private void UpdateAccessibleName(ProcessUsage usage, string name, bool members, string kind, PinnedProcessState state)
+    private void UpdateAccessibleName(ProcessUsage usage, string name, bool members, string kind,
+        PinnedProcessState state)
     {
         AutomationProperties.SetName(this,
             Strings.Format(Strings.OfTotalCPUAveragedOver5SecondsGPUAveragedOver, name,
@@ -565,8 +578,10 @@ public sealed class ProcessRow : Grid
         {
             _pid.Text = _pid.Text[..^suffix.Length];
             var name = AutomationProperties.GetName(this);
-            if (name.EndsWith(suffix, StringComparison.Ordinal)) AutomationProperties.SetName(this, name[..^suffix.Length]);
+            if (name.EndsWith(suffix, StringComparison.Ordinal))
+                AutomationProperties.SetName(this, name[..^suffix.Length]);
         }
+
         _suspensionStatusShown = suspended;
     }
 
@@ -644,7 +659,7 @@ public sealed class ProcessRow : Grid
         var identity = _identity;
         await ProcessIconProvider.GetAsync(usage);
         var icon = await ProcessIconProvider.GetForPathAsync(path);
-        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
         if (_identity == identity) _icon.Source = icon;
     }
 

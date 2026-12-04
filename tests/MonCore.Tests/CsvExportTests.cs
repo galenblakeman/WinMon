@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -7,7 +8,8 @@ using NUnit.Framework;
 
 namespace MonCore.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class CsvExportTests
 {
     private static readonly DateTimeOffset Start = new(2026, 10, 25, 15, 30, 0, TimeSpan.FromHours(-5));
@@ -59,7 +61,9 @@ public sealed class CsvExportTests
         {
             Assert.That(rows, Has.Length.EqualTo(3));
             Assert.That(rows[0], Does.Contain("memory_used_bytes"));
-            Assert.That(rows[0], Does.Contain("paging_reads_per_second,standby_bytes,modified_bytes,free_bytes,compression_store_bytes"));
+            Assert.That(rows[0],
+                Does.Contain(
+                    "paging_reads_per_second,standby_bytes,modified_bytes,free_bytes,compression_store_bytes"));
             Assert.That(rows[1], Does.Contain("2026-10-25T20:30:00.0000000Z,false,1,31.5"));
             Assert.That(rows[1], Does.Contain(",1048576,2097152,"));
             Assert.That(rows[1], Does.Contain(",12.5,3000,4000,5000,6000,"));
@@ -116,11 +120,11 @@ public sealed class CsvExportTests
     {
         var samples = new[]
         {
-            new MonitorSample(Start, 1, [], 0, MonotonicTimestamp: System.Diagnostics.Stopwatch.Frequency),
-            new MonitorSample(Start.AddSeconds(60), 1, [], 0, MonotonicTimestamp: 61 * System.Diagnostics.Stopwatch.Frequency),
-            new MonitorSample(Start.AddSeconds(61), 1, [], 0, MonotonicTimestamp: 62 * System.Diagnostics.Stopwatch.Frequency),
+            new MonitorSample(Start, 1, [], 0, MonotonicTimestamp: Stopwatch.Frequency),
+            new MonitorSample(Start.AddSeconds(60), 1, [], 0, MonotonicTimestamp: 61 * Stopwatch.Frequency),
+            new MonitorSample(Start.AddSeconds(61), 1, [], 0, MonotonicTimestamp: 62 * Stopwatch.Frequency),
             new MonitorSample(Start.AddSeconds(120 + clockChangeSeconds), 1, [], 0,
-                MonotonicTimestamp: 121 * System.Diagnostics.Stopwatch.Frequency)
+                MonotonicTimestamp: 121 * Stopwatch.Frequency)
         };
 
         Assert.That(CsvExport.SelectSamples(samples, 60), Is.EqualTo(samples[1..]));

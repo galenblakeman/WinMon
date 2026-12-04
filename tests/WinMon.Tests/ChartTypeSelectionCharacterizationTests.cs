@@ -1,14 +1,22 @@
+using System.Collections;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using MonCore.Monitoring;
 using NUnit.Framework;
-using WinMon.Controls;
 using WinMon.Preferences;
 using WinMon.Resources;
+using WinMon.Updates;
+using WinMon.Controls;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ChartTypeSelectionCharacterizationTests
 {
     private readonly Dictionary<object, object?> _resources = [];
@@ -18,10 +26,14 @@ public sealed class ChartTypeSelectionCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (System.Collections.DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
         _window = new MainWindow(true);
@@ -31,11 +43,13 @@ public sealed class ChartTypeSelectionCharacterizationTests
     [TearDown]
     public void TearDown()
     {
-        foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+        foreach (var view in new FrameworkElement[]
+                     { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
             view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
         _window.CloseForFixture();
         var resources = Application.Current.Resources;
-        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray()) resources.Remove(key);
+        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
+            resources.Remove(key);
         foreach (var (key, value) in _resources) resources[key] = value;
         _resources.Clear();
     }
@@ -111,7 +125,7 @@ public sealed class ChartTypeSelectionCharacterizationTests
     {
         Prepare();
         _window.ChartTypeSelector.RaiseEvent(new SelectionChangedEventArgs(
-            System.Windows.Controls.Primitives.Selector.SelectionChangedEvent, Array.Empty<object>(), Array.Empty<object>()));
+            Selector.SelectionChangedEvent, Array.Empty<object>(), Array.Empty<object>()));
 
         AssertChart(ResourceChartType.Overlay, 3, 120, 0, true);
     }
@@ -185,7 +199,8 @@ public sealed class ChartTypeSelectionCharacterizationTests
 
     [TestCase(ResourceChartType.Heatmap, null)]
     [TestCase(ResourceChartType.Focus, 3)]
-    public void AVisibleChartChoiceRefreshesTheReadingAndGraphWithoutStartingSampling(ResourceChartType type, int? metric)
+    public void AVisibleChartChoiceRefreshesTheReadingAndGraphWithoutStartingSampling(ResourceChartType type,
+        int? metric)
     {
         Prepare();
         _window.ShowInTaskbar = false;
@@ -195,7 +210,7 @@ public sealed class ChartTypeSelectionCharacterizationTests
         _window.Show();
         var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 31, [], 0)
         {
-            MonotonicTimestamp = 1000L * System.Diagnostics.Stopwatch.Frequency, IntervalSeconds = 1
+            MonotonicTimestamp = 1000L * Stopwatch.Frequency, IntervalSeconds = 1
         };
         _window.Session.Record(sample);
         _window.SelectedSample = sample;
@@ -236,7 +251,7 @@ public sealed class ChartTypeSelectionCharacterizationTests
 
     private void Prepare()
     {
-        Assert.That(Updates.UpdateRuntime.RestartHistory, Is.Null);
+        Assert.That(UpdateRuntime.RestartHistory, Is.Null);
         _window.StopForFixtureAsync().GetAwaiter().GetResult();
         _window.OnLoaded(_window, new RoutedEventArgs(FrameworkElement.LoadedEvent));
         Assert.That(_window.SamplingTask, Is.Null);
@@ -261,14 +276,20 @@ public sealed class ChartTypeSelectionCharacterizationTests
         _window.SelectedSample = new MonitorSample(DateTimeOffset.UnixEpoch, 20, [], 0);
     }
 
-    private void Choose(ResourceChartType type, int? metric = null) => _window.ChartTypeSelector.SelectedItem =
-        _window.ChartTypeSelector.Items.OfType<ComboBoxItem>().Single(item =>
-            Equals(item.Tag, new ResourceChartChoice(type, metric)));
+    private void Choose(ResourceChartType type, int? metric = null)
+    {
+        _window.ChartTypeSelector.SelectedItem =
+            _window.ChartTypeSelector.Items.OfType<ComboBoxItem>().Single(item =>
+                Equals(item.Tag, new ResourceChartChoice(type, metric)));
+    }
 
     private void AssertChart(ResourceChartType type, int mask, int range, int focus, bool controlsCollapsed)
     {
-        var toggles = new MetricReadout[] { _window.CpuMetric, _window.MemoryMetric, _window.DiskMetric,
-            _window.NetworkMetric, _window.GpuMetric, _window.SecondaryDiskMetric };
+        var toggles = new[]
+        {
+            _window.CpuMetric, _window.MemoryMetric, _window.DiskMetric,
+            _window.NetworkMetric, _window.GpuMetric, _window.SecondaryDiskMetric
+        };
         Assert.Multiple(() =>
         {
             Assert.That(_window.Preferences.ResourceChartType, Is.EqualTo(type));

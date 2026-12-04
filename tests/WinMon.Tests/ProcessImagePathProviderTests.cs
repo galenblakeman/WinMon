@@ -153,7 +153,11 @@ public sealed class ProcessImagePathProviderTests
     {
         var clock = new PathClock();
         var reads = 0;
-        var provider = new ProcessImagePathProvider((_, _) => { reads++; return ""; }, _ => "", clock);
+        var provider = new ProcessImagePathProvider((_, _) =>
+        {
+            reads++;
+            return "";
+        }, _ => "", clock);
         List<ProcessCpuTimes> processes = [Process()];
         provider.Capture(processes);
         clock.Advance(TimeSpan.FromSeconds(30));
@@ -188,8 +192,16 @@ public sealed class ProcessImagePathProviderTests
     {
         private long _timestamp;
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-        public override long GetTimestamp() => _timestamp;
-        internal void Advance(TimeSpan elapsed) => _timestamp += elapsed.Ticks;
+
+        public override long GetTimestamp()
+        {
+            return _timestamp;
+        }
+
+        internal void Advance(TimeSpan elapsed)
+        {
+            _timestamp += elapsed.Ticks;
+        }
     }
 
     [TestCase(@"\Device\HarddiskVolume3\Apps\updater.exe", @"C:\Apps\updater.exe")]

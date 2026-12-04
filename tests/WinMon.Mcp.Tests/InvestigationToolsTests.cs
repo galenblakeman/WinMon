@@ -14,10 +14,16 @@ public sealed class InvestigationToolsTests
     private string _folder = "";
 
     [SetUp]
-    public void SetUp() => _folder = Directory.CreateTempSubdirectory("WinMonMcpInvestigation-").FullName;
+    public void SetUp()
+    {
+        _folder = Directory.CreateTempSubdirectory("WinMonMcpInvestigation-").FullName;
+    }
 
     [TearDown]
-    public void TearDown() => Directory.Delete(_folder, recursive: true);
+    public void TearDown()
+    {
+        Directory.Delete(_folder, true);
+    }
 
     [Test]
     public async Task ReadsIncidentPagesWithSavedTrafficLifecycleAndRedactedEvents()
@@ -29,23 +35,31 @@ public sealed class InvestigationToolsTests
             IntervalSeconds = 1,
             Resources = new ResourceSample { ReceiveBytesPerSecond = 10, SendBytesPerSecond = 20 }
         };
-        var network = new ProcessNetworkFrame(Stopwatch.Frequency, Stopwatch.Frequency, ProcessNetworkQuality.Provisional,
+        var network = new ProcessNetworkFrame(Stopwatch.Frequency, Stopwatch.Frequency,
+            ProcessNetworkQuality.Provisional,
             [new(42, 123, 100, 200, 10, 20)]);
         var later = sample with { Timestamp = Start.AddSeconds(1), MonotonicTimestamp = 2 * Stopwatch.Frequency };
         var recording = new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
-            [new(sample, network, [process], [process], []), new(later, null, [], null, null)], CaptureMetric.Network, 0)
+            [new(sample, network, [process], [process], []), new(later, null, [], null, null)], CaptureMetric.Network,
+            0)
         {
             WindowsEvents = new IncidentEventResult(
-                [new(Start, "Example", 42, IncidentEventLevel.Warning, "secret event message", 42, 123),
-                    new(later.Timestamp, "Example", 43, IncidentEventLevel.Information, "another secret")],
-                [new("Application", IncidentEventCoverageStatus.Complete), new("System", IncidentEventCoverageStatus.TimedOut)], true)
+                [
+                    new(Start, "Example", 42, IncidentEventLevel.Warning, "secret event message", 42, 123),
+                    new(later.Timestamp, "Example", 43, IncidentEventLevel.Information, "another secret")
+                ],
+                [
+                    new("Application", IncidentEventCoverageStatus.Complete),
+                    new("System", IncidentEventCoverageStatus.TimedOut)
+                ], true)
         };
         recording.Save(file);
         File.WriteAllText(Path.Combine(_folder, "other.txt"), "unrelated");
         await using var owner = OfflineOwner();
         var tools = new DiagnosticTools(owner);
         var listing = Json(await tools.ListIncidentBundles(_folder)).GetProperty("data");
-        Assert.That(listing.EnumerateArray().Select(row => row.GetProperty("fileName").GetString()), Is.EqualTo(new[] { "capture.wmincident" }));
+        Assert.That(listing.EnumerateArray().Select(row => row.GetProperty("fileName").GetString()),
+            Is.EqualTo(new[] { "capture.wmincident" }));
 
         var first = Json(await tools.ReadIncidentBundle(file, limit: 1, eventLimit: 1));
         var data = first.GetProperty("data");
@@ -53,27 +67,31 @@ public sealed class InvestigationToolsTests
         Assert.Multiple(() =>
         {
             Assert.That(first.GetProperty("freshness").GetString(), Is.EqualTo("historical"));
-            Assert.That(first.GetRawText(), Does.Not.Contain("secret").And.Not.Contain("imagePath").And.Not.Contain("message"));
+            Assert.That(first.GetRawText(),
+                Does.Not.Contain("secret").And.Not.Contain("imagePath").And.Not.Contain("message"));
             Assert.That(data.GetProperty("selectedUtc").GetDateTimeOffset(), Is.EqualTo(Start));
             Assert.That(data.GetProperty("nextStartIndex").GetInt32(), Is.EqualTo(1));
             Assert.That(data.GetProperty("nextEventOffset").GetInt32(), Is.EqualTo(1));
             Assert.That(point.GetProperty("traffic")[0].GetProperty("receivedBytes").GetInt64(), Is.EqualTo(100));
-            Assert.That(point.GetProperty("started")[0].GetProperty("identity").GetProperty("startToken").GetString(), Is.EqualTo("123"));
+            Assert.That(point.GetProperty("started")[0].GetProperty("identity").GetProperty("startToken").GetString(),
+                Is.EqualTo("123"));
             Assert.That(point.GetProperty("processes")[0].GetProperty("metricValue").GetDouble(), Is.EqualTo(30));
             Assert.That(data.GetProperty("events")[0].GetProperty("observationIndex").GetInt32(), Is.Zero);
             Assert.That(data.GetProperty("eventSourceLimitReached").GetBoolean(), Is.True);
             Assert.That(data.GetProperty("eventCoverage")[1].GetProperty("status").GetString(), Is.EqualTo("TimedOut"));
         });
-        var second = Json(await tools.ReadIncidentBundle(file, startIndex: 1, eventOffset: 1)).GetProperty("data");
+        var second = Json(await tools.ReadIncidentBundle(file, 1, eventOffset: 1)).GetProperty("data");
         Assert.Multiple(() =>
         {
-            Assert.That(second.GetProperty("points")[0].GetProperty("started").ValueKind, Is.EqualTo(JsonValueKind.Null));
-            Assert.That(second.GetProperty("points")[0].GetProperty("traffic").ValueKind, Is.EqualTo(JsonValueKind.Null));
+            Assert.That(second.GetProperty("points")[0].GetProperty("started").ValueKind,
+                Is.EqualTo(JsonValueKind.Null));
+            Assert.That(second.GetProperty("points")[0].GetProperty("traffic").ValueKind,
+                Is.EqualTo(JsonValueKind.Null));
             Assert.That(second.GetProperty("events")[0].GetProperty("eventId").GetInt32(), Is.EqualTo(43));
             Assert.That(second.GetProperty("nextStartIndex").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(second.GetProperty("nextEventOffset").ValueKind, Is.EqualTo(JsonValueKind.Null));
         });
-        Assert.That((await tools.ReadIncidentBundle(file, startIndex: 3)).IsError, Is.True);
+        Assert.That((await tools.ReadIncidentBundle(file, 3)).IsError, Is.True);
     }
 
     [Test]
@@ -97,9 +115,11 @@ public sealed class InvestigationToolsTests
         var processes = Enumerable.Range(1, 10)
             .Select(pid => new ProcessUsage(pid, pid + 100, new string('界', 512), pid)).ToArray();
         var observations = Enumerable.Range(0, 31).Select(index => new IncidentObservation(
-            new MonitorSample(Start.AddSeconds(index), 20, processes, 0, MonotonicTimestamp: (index + 1) * Stopwatch.Frequency),
+            new MonitorSample(Start.AddSeconds(index), 20, processes, 0,
+                MonotonicTimestamp: (index + 1) * Stopwatch.Frequency),
             null, [], processes, [])).ToArray();
-        new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, CaptureMetric.Cpu, 15).Save(file);
+        new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, CaptureMetric.Cpu,
+            15).Save(file);
         await using var owner = OfflineOwner();
         var tools = new DiagnosticTools(owner);
         var reply = await tools.ReadIncidentBundle(file, top: 10);
@@ -108,13 +128,14 @@ public sealed class InvestigationToolsTests
         var count = data.GetProperty("points").GetArrayLength();
         Assert.Multiple(() =>
         {
-            Assert.That(JsonSerializer.SerializeToUtf8Bytes(reply, Responses.Json).Length, Is.LessThanOrEqualTo(Responses.MaximumBytes));
+            Assert.That(JsonSerializer.SerializeToUtf8Bytes(reply, Responses.Json).Length,
+                Is.LessThanOrEqualTo(Responses.MaximumBytes));
             Assert.That(json.GetProperty("truncated").GetBoolean(), Is.True);
             Assert.That(count, Is.InRange(1, 30));
             Assert.That(data.GetProperty("selectedIndex").GetInt32(), Is.EqualTo(15));
             Assert.That(data.GetProperty("nextStartIndex").GetInt32(), Is.EqualTo(count));
         });
-        var next = Json(await tools.ReadIncidentBundle(file, startIndex: count, limit: 1)).GetProperty("data");
+        var next = Json(await tools.ReadIncidentBundle(file, count, 1)).GetProperty("data");
         Assert.That(next.GetProperty("points")[0].GetProperty("index").GetInt32(), Is.EqualTo(count));
     }
 
@@ -137,7 +158,7 @@ public sealed class InvestigationToolsTests
         await using var owner = OfflineOwner();
         var tools = new DiagnosticTools(owner);
         var end = Start.AddMinutes(4);
-        var first = Json(await tools.GetResourceTrends("cpu", hours: 168, endUtc: end, filePath: file, limit: 2));
+        var first = Json(await tools.GetResourceTrends("cpu", 168, end, filePath: file, limit: 2));
         var data = first.GetProperty("data");
         var cursor = data.GetProperty("nextBeforeUtc").GetDateTimeOffset();
         Assert.Multiple(() =>
@@ -145,17 +166,20 @@ public sealed class InvestigationToolsTests
             Assert.That(data.GetProperty("sinceUtc").GetDateTimeOffset(), Is.EqualTo(end.AddDays(-7)));
             Assert.That(data.GetProperty("observedSeconds").GetDouble(), Is.EqualTo(15));
             Assert.That(data.GetProperty("weightedAverage").GetDouble(), Is.EqualTo(100d / 3).Within(0.001));
-            Assert.That(data.GetProperty("peak").GetProperty("peakUtc").GetDateTimeOffset(), Is.EqualTo(Start.AddSeconds(5)));
-            Assert.That(data.GetProperty("points")[0].GetProperty("minuteUtc").GetDateTimeOffset(), Is.EqualTo(Start.AddMinutes(2)));
+            Assert.That(data.GetProperty("peak").GetProperty("peakUtc").GetDateTimeOffset(),
+                Is.EqualTo(Start.AddSeconds(5)));
+            Assert.That(data.GetProperty("points")[0].GetProperty("minuteUtc").GetDateTimeOffset(),
+                Is.EqualTo(Start.AddMinutes(2)));
             Assert.That(first.GetProperty("truncated").GetBoolean(), Is.True);
         });
-        var second = Json(await tools.GetResourceTrends("Cpu", hours: 168, endUtc: end, beforeUtc: cursor, filePath: file))
+        var second = Json(await tools.GetResourceTrends("Cpu", 168, end, cursor, filePath: file))
             .GetProperty("data");
         Assert.That(second.GetProperty("points").GetArrayLength(), Is.EqualTo(1));
         Assert.That(second.GetProperty("observedSeconds").GetDouble(), Is.EqualTo(15));
         Assert.That(second.GetProperty("nextBeforeUtc").ValueKind, Is.EqualTo(JsonValueKind.Null));
 
-        var thermal = Json(await tools.GetResourceTrends("CpuTemperature", endUtc: end, filePath: file)).GetProperty("data");
+        var thermal = Json(await tools.GetResourceTrends("CpuTemperature", endUtc: end, filePath: file))
+            .GetProperty("data");
         Assert.Multiple(() =>
         {
             Assert.That(thermal.GetProperty("aggregation").GetString(), Is.EqualTo("minutePeak"));
@@ -172,11 +196,14 @@ public sealed class InvestigationToolsTests
         await using var owner = OfflineOwner();
         var tools = new DiagnosticTools(owner);
         Assert.That((await tools.GetResourceTrends("0", filePath: file)).IsError, Is.True);
-        Assert.That((await tools.GetResourceTrends("Cpu", hours: 169, filePath: file)).IsError, Is.True);
-        Assert.That((await tools.GetResourceTrends("Cpu", endUtc: DateTimeOffset.MaxValue, filePath: file)).IsError, Is.True);
-        Assert.That(Json(await tools.GetResourceTrends("Cpu", filePath: file)).GetProperty("status").GetString(), Is.EqualTo("notObserved"));
+        Assert.That((await tools.GetResourceTrends("Cpu", 169, filePath: file)).IsError, Is.True);
+        Assert.That((await tools.GetResourceTrends("Cpu", endUtc: DateTimeOffset.MaxValue, filePath: file)).IsError,
+            Is.True);
+        Assert.That(Json(await tools.GetResourceTrends("Cpu", filePath: file)).GetProperty("status").GetString(),
+            Is.EqualTo("notObserved"));
         await File.WriteAllTextAsync(file, "corrupt");
-        Assert.That(Json(await tools.GetResourceTrends("Cpu", filePath: file)).GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(Json(await tools.GetResourceTrends("Cpu", filePath: file)).GetProperty("status").GetString(),
+            Is.EqualTo("unavailable"));
     }
 
     [TestCase("MemoryBytes", "bytes")]
@@ -223,14 +250,15 @@ public sealed class InvestigationToolsTests
         await ResourceTrendArchive.SaveAsync(file, new ResourceTrendArchiveState(3, end, buckets));
         await using var owner = OfflineOwner();
         var tools = new DiagnosticTools(owner);
-        var reply = await tools.GetResourceTrends("PrimaryDiskLatency", hours: 4, endUtc: end, limit: 240, filePath: file);
+        var reply = await tools.GetResourceTrends("PrimaryDiskLatency", 4, end, limit: 240, filePath: file);
         var json = Json(reply);
         var data = json.GetProperty("data");
         var points = data.GetProperty("points");
         var cursor = data.GetProperty("nextBeforeUtc").GetDateTimeOffset();
         Assert.Multiple(() =>
         {
-            Assert.That(JsonSerializer.SerializeToUtf8Bytes(reply, Responses.Json).Length, Is.LessThanOrEqualTo(Responses.MaximumBytes));
+            Assert.That(JsonSerializer.SerializeToUtf8Bytes(reply, Responses.Json).Length,
+                Is.LessThanOrEqualTo(Responses.MaximumBytes));
             Assert.That(json.GetProperty("truncated").GetBoolean(), Is.True);
             Assert.That(points.GetArrayLength(), Is.InRange(1, 239));
             Assert.That(cursor, Is.EqualTo(points[0].GetProperty("minuteUtc").GetDateTimeOffset()));
@@ -240,9 +268,10 @@ public sealed class InvestigationToolsTests
             Assert.That(data.GetProperty("peak").GetProperty("peak").GetDouble(), Is.EqualTo(150));
             Assert.That(data.GetRawText(), Does.Not.Contain("private"));
         });
-        var next = Json(await tools.GetResourceTrends("PrimaryDiskLatency", hours: 4, endUtc: end, beforeUtc: cursor,
-            limit: 1, filePath: file)).GetProperty("data");
-        Assert.That(next.GetProperty("points")[0].GetProperty("minuteUtc").GetDateTimeOffset(), Is.EqualTo(cursor.AddMinutes(-1)));
+        var next = Json(await tools.GetResourceTrends("PrimaryDiskLatency", 4, end, cursor,
+            1, file)).GetProperty("data");
+        Assert.That(next.GetProperty("points")[0].GetProperty("minuteUtc").GetDateTimeOffset(),
+            Is.EqualTo(cursor.AddMinutes(-1)));
     }
 
     [Test]
@@ -250,12 +279,13 @@ public sealed class InvestigationToolsTests
     {
         string? requested = null;
         var connection = new SensorConnection();
-        await using var owner = new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
+        await using var owner =
+            new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
         var tools = new DiagnosticTools(owner, readVolumeLatency: (volume, _) =>
-        {
-            requested = volume;
-            return Task.FromResult<(double?, DateTimeOffset?)>((2.5, DateTimeOffset.UtcNow));
-        }, readVolumeTemperature: (_, _) => Task.FromResult<double?>(40),
+            {
+                requested = volume;
+                return Task.FromResult<(double?, DateTimeOffset?)>((2.5, DateTimeOffset.UtcNow));
+            }, readVolumeTemperature: (_, _) => Task.FromResult<double?>(40),
             connectSensors: _ => Task.FromResult<ISensorTemperatureConnection>(connection));
         Assert.That((await tools.GetLiveResourceHealth(@"C:\Windows")).IsError, Is.True);
         var result = Json(await tools.GetLiveResourceHealth("d:"));
@@ -277,9 +307,11 @@ public sealed class InvestigationToolsTests
     [Test]
     public async Task LiveResourceHealthKeepsNativeReadingsWhenSensorsAreUnavailable()
     {
-        await using var owner = new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
+        await using var owner =
+            new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
         var tools = new DiagnosticTools(owner,
-            readVolumeLatency: (_, _) => Task.FromResult<(double?, DateTimeOffset?)>((9, DateTimeOffset.UtcNow.AddMinutes(-1))),
+            readVolumeLatency: (_, _) =>
+                Task.FromResult<(double?, DateTimeOffset?)>((9, DateTimeOffset.UtcNow.AddMinutes(-1))),
             readVolumeTemperature: (_, _) => Task.FromResult<double?>(null),
             connectSensors: _ => throw new UnauthorizedAccessException("private service details"));
         var result = Json(await tools.GetLiveResourceHealth("C:"));
@@ -301,7 +333,8 @@ public sealed class InvestigationToolsTests
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var pending = new TaskCompletionSource<double?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var requests = 0;
-        await using var owner = new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
+        await using var owner =
+            new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
         var tools = new DiagnosticTools(owner,
             readVolumeLatency: (volume, _) => Task.FromResult<(double?, DateTimeOffset?)>(
                 (volume == "C:" ? 2.5 : 4.5, DateTimeOffset.UtcNow)),
@@ -327,30 +360,49 @@ public sealed class InvestigationToolsTests
                     Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("partial"));
                     Assert.That(data.GetProperty("diskTemperatureCelsius").ValueKind, Is.EqualTo(JsonValueKind.Null));
                     Assert.That(data.GetProperty("cpuPerformanceLimitPercent").GetDouble(), Is.EqualTo(80));
-                    Assert.That(data.GetProperty("gpus")[0].GetProperty("temperatureCelsius").GetDouble(), Is.EqualTo(92));
+                    Assert.That(data.GetProperty("gpus")[0].GetProperty("temperatureCelsius").GetDouble(),
+                        Is.EqualTo(92));
                 }
             });
         }
-        finally { pending.TrySetResult(default); }
+        finally
+        {
+            pending.TrySetResult(default);
+        }
     }
 
-    private static SamplingOwner OfflineOwner() =>
-        new(() => throw new AssertionException("Saved evidence must not start live sampling"), TimeProvider.System);
+    private static SamplingOwner OfflineOwner()
+    {
+        return new SamplingOwner(() => throw new AssertionException("Saved evidence must not start live sampling"),
+            TimeProvider.System);
+    }
 
-    private static JsonElement Json(CallToolResult result) => result.StructuredContent!.Value;
+    private static JsonElement Json(CallToolResult result)
+    {
+        return result.StructuredContent!.Value;
+    }
 
     private sealed class HealthFrames : IFrameSource
     {
-        public CapturedFrame Capture(SamplingOptions options) => new(new MonitorSample(DateTimeOffset.UtcNow, 20, [], 0)
+        public CapturedFrame Capture(SamplingOptions options)
         {
-            Resources = new ResourceSample
+            return new CapturedFrame(new MonitorSample(DateTimeOffset.UtcNow, 20, [], 0)
             {
-                CpuPerformanceLimitPercent = 80, GpuId = "private-adapter-id",
-                GpuThermals = [new GpuThermalReading("private-adapter-id", "GPU", 92, null, null, 90, null)]
-            }
-        });
-        public void Reset() { }
-        public void Dispose() { }
+                Resources = new ResourceSample
+                {
+                    CpuPerformanceLimitPercent = 80, GpuId = "private-adapter-id",
+                    GpuThermals = [new GpuThermalReading("private-adapter-id", "GPU", 92, null, null, 90, null)]
+                }
+            });
+        }
+
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
     }
 
     private sealed class SensorConnection : ISensorTemperatureConnection
@@ -367,7 +419,8 @@ public sealed class InvestigationToolsTests
         public Task<SensorSnapshot> SnapshotAsync(CancellationToken token)
         {
             var now = Stopwatch.GetTimestamp();
-            return Task.FromResult(new SensorSnapshot(Guid.NewGuid(), 1, now, Stopwatch.Frequency, SensorServiceQuality.Complete,
+            return Task.FromResult(new SensorSnapshot(Guid.NewGuid(), 1, now, Stopwatch.Frequency,
+                SensorServiceQuality.Complete,
                 new CpuSensorReading("private-cpu-id", "cpu", "package", "CPU Package", 61, "fixture", now)));
         }
 

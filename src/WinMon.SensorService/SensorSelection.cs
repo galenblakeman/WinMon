@@ -2,7 +2,10 @@ namespace WinMon.SensorService;
 
 internal static class SensorSelection
 {
-    internal static double? Normalize(float? value) => value is >= 1 and <= 150 ? value : null;
+    internal static double? Normalize(float? value)
+    {
+        return value is >= 1 and <= 150 ? value : null;
+    }
 
     internal static double? FreshCelsius(float? value, float? minimum, float? maximum)
     {
@@ -28,6 +31,9 @@ internal static class SensorSelection
     }
 
     internal static SensorReading? SelectFixedCandidate(IEnumerable<SensorReading> readings, string hardwareId,
-        string sensorId, string sensorName) => readings.SingleOrDefault(reading =>
-        reading.HardwareId == hardwareId && reading.SensorId == sensorId && reading.SensorName == sensorName);
+        string sensorId, string sensorName)
+    {
+        return readings.SingleOrDefault(reading =>
+            reading.HardwareId == hardwareId && reading.SensorId == sensorId && reading.SensorName == sensorName);
+    }
 }

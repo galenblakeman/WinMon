@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using MonCore.Monitoring;
 
 namespace WinMon;
@@ -21,9 +22,13 @@ public partial class MainWindow
                 FileAccess.ReadWrite, FileShare.None);
             _usageArchive = await UsageArchive.LoadAsync(_preferenceStore.UsageArchivePath, Lifetime.Token);
         }
-        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested) { throw; }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or
-            ArgumentException or TimeZoneNotFoundException or InvalidTimeZoneException)
+        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
+                                       or JsonException or
+                                       ArgumentException or TimeZoneNotFoundException or InvalidTimeZoneException)
         {
             _usageArchiveError = true;
             _usageArchiveLock?.Dispose();
@@ -37,7 +42,8 @@ public partial class MainWindow
         if (_diagnosticMode || _usageArchive is null || sample is null) return;
         _usageArchive.Add(sample);
         var now = UsageArchiveClock.GetTimestamp();
-        if ((_lastUsageArchiveWrite is { } last && UsageArchiveClock.GetElapsedTime(last, now) < TimeSpan.FromMinutes(1)) ||
+        if ((_lastUsageArchiveWrite is { } last &&
+             UsageArchiveClock.GetElapsedTime(last, now) < TimeSpan.FromMinutes(1)) ||
             !_usageArchiveWrite.IsCompleted) return;
         CheckpointUsageArchive();
         _lastUsageArchiveWrite = now;
@@ -51,6 +57,7 @@ public partial class MainWindow
             _usageArchiveError = true;
             Trace.TraceError("Usage archive checkpoint failed: {0}", _usageArchiveWrite.Exception);
         }
+
         var state = _usageArchive.Export();
         _usageArchiveWrite = Task.Run(() => UsageArchive.SaveAsync(_preferenceStore.UsageArchivePath, state));
     }
@@ -75,11 +82,15 @@ public partial class MainWindow
         var state = _usageArchive.Export();
         _usageArchiveWrite = Task.Run(async () =>
         {
-            try { await previous.ConfigureAwait(false); }
+            try
+            {
+                await previous.ConfigureAwait(false);
+            }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {
                 Trace.TraceError("Usage archive checkpoint failed: {0}", ex);
             }
+
             await UsageArchive.SaveAsync(_preferenceStore.UsageArchivePath, state).ConfigureAwait(false);
         });
         return _usageArchiveWrite;

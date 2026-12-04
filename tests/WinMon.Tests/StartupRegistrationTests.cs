@@ -1,3 +1,8 @@
+#if WINMON_STORE
+using Windows.ApplicationModel;
+#else
+using Microsoft.Win32;
+#endif
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -5,11 +10,6 @@ using System.Xml.Linq;
 using NUnit.Framework;
 using WinMon.Preferences;
 using WinMon.Resources;
-#if WINMON_STORE
-using Windows.ApplicationModel;
-#else
-using Microsoft.Win32;
-#endif
 
 namespace WinMon.Tests;
 
@@ -58,14 +58,15 @@ public sealed class StartupRegistrationTests
         Assert.That(() => StartupRegistration.StartupCommand(null), Throws.InvalidOperationException);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void RegistrationWritesQuotedPathAndRemovesOnlyItsValueInAnOwnedKey()
     {
         var subkey = @"Software\WinMon.Tests-" + Guid.NewGuid().ToString("N");
         const string executable = @"C:\Fixture Folder\WinMon.exe";
         try
         {
-            using var key = Registry.CurrentUser.CreateSubKey(subkey, writable: true);
+            using var key = Registry.CurrentUser.CreateSubKey(subkey, true);
             key.SetValue("Other", "preserved");
             StartupRegistration.WriteRegistration(key, StartupRegistration.StartupCommand(executable));
             Assert.That(key.GetValue("WinMon"), Is.EqualTo($"\"{executable}\""));
@@ -74,7 +75,10 @@ public sealed class StartupRegistrationTests
             Assert.That(key.GetValue("WinMon"), Is.Null);
             Assert.That(key.GetValue("Other"), Is.EqualTo("preserved"));
         }
-        finally { Registry.CurrentUser.DeleteSubKey(subkey, throwOnMissingSubKey: false); }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKey(subkey, false);
+        }
     }
 #endif
 

@@ -1,6 +1,6 @@
-using NUnit.Framework;
 using System.Globalization;
 using MonCore.Monitoring;
+using NUnit.Framework;
 using WinMon.Resources;
 
 namespace WinMon.Cli.Tests;
@@ -34,7 +34,7 @@ public sealed class ServicesTabTests
     [Test]
     public void MirrorsDesktopFilteringStatusAndNameSortRestriction()
     {
-        var frame = Frame(1, 90, 0, 10, 0, includeStopped: true);
+        var frame = Frame(1, 90, 0, 10, 0, true);
 
         var running = ServicesTab.Build([frame], 0, "alpha", 1, false, 0);
         var stopped = ServicesTab.Build([frame], 0, "", 2, false, 0);
@@ -74,12 +74,12 @@ public sealed class ServicesTabTests
             Assert.That(table.Rows[0].Details, Does.Contain(Strings.ServicePaused));
             Assert.That(table.Rows[0].Details, Does.Contain(Strings.ServiceHostWorker));
             Assert.That(table.Rows[0].Details, Does.Contain($"{Strings.ServiceHostOnly}: svchost.exe · " +
-                $"{string.Format(CultureInfo.CurrentCulture, Strings.ServiceProcessPid, 42)} · {Strings.CPU}: 5.0%"));
+                                                            $"{string.Format(CultureInfo.CurrentCulture, Strings.ServiceProcessPid, 42)} · {Strings.CPU}: 5.0%"));
             Assert.That(table.Rows[0].Details, Does.Contain($"{Strings.ServiceWorkers}: worker.exe · " +
-                $"{string.Format(CultureInfo.CurrentCulture, Strings.ServiceProcessPid, 43)} · {Strings.CPU}: 7.0%"));
+                                                            $"{string.Format(CultureInfo.CurrentCulture, Strings.ServiceProcessPid, 43)} · {Strings.CPU}: 7.0%"));
             Assert.That(table.Rows[0].Details, Does.Contain("\n" + Strings.ServiceWorkers + ": worker.exe"));
             Assert.That(table.Rows[0].Details, Does.Contain($"{Strings.ProcessPrivateMemoryLabel}: " +
-                $"{SnapshotReport.Memory(3_000)} · {Strings.ReadWriteIO}: {SnapshotReport.Rate(200)}"));
+                                                            $"{SnapshotReport.Memory(3_000)} · {Strings.ReadWriteIO}: {SnapshotReport.Rate(200)}"));
             Assert.That(table.Note, Does.Contain(Strings.ServiceWorkersIncluded));
         });
     }
@@ -119,6 +119,8 @@ public sealed class ServicesTabTests
         return new ServiceFrame(Sample(second, [alpha, gamma]), groups);
     }
 
-    private static MonitorSample Sample(int second, IReadOnlyList<ProcessUsage> processes) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), 0, processes, 0) { IntervalSeconds = 1 };
+    private static MonitorSample Sample(int second, IReadOnlyList<ProcessUsage> processes)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 0, processes, 0) { IntervalSeconds = 1 };
+    }
 }

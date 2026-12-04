@@ -35,17 +35,20 @@ internal sealed partial class LibreHardwareMonitorProvider : ISensorProvider
             _openFailed = true;
             throw;
         }
+
         return Task.CompletedTask;
     }
 
-    public Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(CancellationToken token)
+    public Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(
+        CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         if (!_opened) throw new InvalidOperationException("CPU sensor provider is not open.");
         return Task.FromResult(ReadCpu(_computer.Hardware));
     }
 
-    internal (SensorReading? Temperature, CpuPackagePowerReading? PackagePower) ReadCpu(IEnumerable<IHardware> available)
+    internal (SensorReading? Temperature, CpuPackagePowerReading? PackagePower) ReadCpu(
+        IEnumerable<IHardware> available)
     {
         var cpuHardware = available.Where(item => item.HardwareType == HardwareType.Cpu).ToArray();
         if (cpuHardware.Length != 1) return default;
@@ -65,8 +68,10 @@ internal sealed partial class LibreHardwareMonitorProvider : ISensorProvider
         return (SelectTemperature(readings), packagePower);
     }
 
-    private static bool IsPackagePower(ISensor sensor) =>
-        sensor.SensorType == SensorType.Power && sensor.Name is "CPU Package" or "Package";
+    private static bool IsPackagePower(ISensor sensor)
+    {
+        return sensor.SensorType == SensorType.Power && sensor.Name is "CPU Package" or "Package";
+    }
 
     private static void RefreshCpuSensors(IHardware[] devices, ISensor[] temperatures, ISensor? package)
     {
@@ -76,6 +81,7 @@ internal sealed partial class LibreHardwareMonitorProvider : ISensorProvider
             sensor.ResetMin();
             sensor.ResetMax();
         }
+
         package?.ResetMin();
         package?.ResetMax();
         foreach (var device in devices) device.Update();
@@ -84,9 +90,10 @@ internal sealed partial class LibreHardwareMonitorProvider : ISensorProvider
     private static CpuPackagePowerReading? ReadPackagePower(ISensor? packageSensor)
     {
         return packageSensor is { Value: { } watts } &&
-            watts is > 0 and <= SensorSnapshotValidation.MaximumCpuPackageWatts &&
-            packageSensor.Min == watts && packageSensor.Max == watts
-            ? new(watts, Stopwatch.GetTimestamp()) : null;
+               watts is > 0 and <= SensorSnapshotValidation.MaximumCpuPackageWatts &&
+               packageSensor.Min == watts && packageSensor.Max == watts
+            ? new(watts, Stopwatch.GetTimestamp())
+            : null;
     }
 
     private SensorReading? SelectTemperature(List<SensorReading> readings)
@@ -101,6 +108,7 @@ internal sealed partial class LibreHardwareMonitorProvider : ISensorProvider
             _sensorId = selected.SensorId;
             _sensorName = selected.SensorName;
         }
+
         return selected;
     }
 
@@ -108,7 +116,8 @@ internal sealed partial class LibreHardwareMonitorProvider : ISensorProvider
     {
         yield return root;
         foreach (var child in root.SubHardware)
-            foreach (var descendant in Descendants(child)) yield return descendant;
+        foreach (var descendant in Descendants(child))
+            yield return descendant;
     }
 
     private static void AddReadings(IEnumerable<ISensor> sensors, string hardwareId, string hardwareName,
@@ -130,6 +139,7 @@ internal sealed partial class LibreHardwareMonitorProvider : ISensorProvider
             _computer.Close();
             _opened = false;
         }
+
         _hardwareId = null;
         _sensorId = null;
         _sensorName = null;

@@ -49,7 +49,10 @@ public sealed class NetworkServiceClient : INetworkTrafficConnection
         }
     }
 
-    public Task SubscribeAsync(CancellationToken token) => SubscribeAsync(false, token);
+    public Task SubscribeAsync(CancellationToken token)
+    {
+        return SubscribeAsync(false, token);
+    }
 
     /// <summary>Requests a scoped subscription or administrator-authorized traffic for all processes.</summary>
     public async Task SubscribeAsync(bool allProcesses, CancellationToken token)
@@ -84,7 +87,8 @@ public sealed class NetworkServiceClient : INetworkTrafficConnection
                 {
                     var wait = TimeSpan.FromSeconds(1) - _snapshotClock.GetElapsedTime(_lastRequest);
                     if (wait <= TimeSpan.Zero) break;
-                    await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(wait.TotalMilliseconds)), _snapshotClock, token)
+                    await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(wait.TotalMilliseconds)), _snapshotClock,
+                            token)
                         .ConfigureAwait(false);
                 }
 
@@ -124,47 +128,51 @@ public sealed class NetworkServiceClient : INetworkTrafficConnection
                                                             ProcessNetworkIncompleteReason.CapacityExceeded |
                                                             ProcessNetworkIncompleteReason.EventTimestamp |
                                                             ProcessNetworkIncompleteReason.ClockDiscontinuity;
-        const ProcessNetworkQuality knownFlowQuality = ProcessNetworkQuality.WarmingUp | ProcessNetworkQuality.Provisional |
-                                                       ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded |
-                                                       ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Discontinuity;
+        const ProcessNetworkQuality knownFlowQuality =
+            ProcessNetworkQuality.WarmingUp | ProcessNetworkQuality.Provisional |
+            ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded |
+            ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Discontinuity;
         return snapshot.SubscriptionId == Guid.Empty || snapshot.Frequency <= 0 || snapshot.TimestampQpc < 0 ||
-            snapshot.WindowStartQpc < 0 ||
-            (snapshot.IncompleteReasons & ~knownReasons) != 0 ||
-            (snapshot.IncompleteReasons != ProcessNetworkIncompleteReason.None &&
-             !snapshot.Quality.HasFlag(ProcessNetworkQuality.Incomplete)) ||
-            !Enum.IsDefined(snapshot.Failure) || (snapshot.FlowQuality & ~knownFlowQuality) != 0 ||
-            (snapshot.Failure != ProcessNetworkFailure.None &&
-             !snapshot.Quality.HasFlag(ProcessNetworkQuality.Unavailable));
+               snapshot.WindowStartQpc < 0 ||
+               (snapshot.IncompleteReasons & ~knownReasons) != 0 ||
+               (snapshot.IncompleteReasons != ProcessNetworkIncompleteReason.None &&
+                !snapshot.Quality.HasFlag(ProcessNetworkQuality.Incomplete)) ||
+               !Enum.IsDefined(snapshot.Failure) || (snapshot.FlowQuality & ~knownFlowQuality) != 0 ||
+               (snapshot.Failure != ProcessNetworkFailure.None &&
+                !snapshot.Quality.HasFlag(ProcessNetworkQuality.Unavailable));
     }
 
     private static bool HasInvalidWindow(ProcessNetworkSnapshot snapshot)
     {
         return snapshot.WindowStartQpc > snapshot.WindowEndQpc || snapshot.WindowEndQpc > snapshot.TimestampQpc ||
-            snapshot.Sequence < 0 || snapshot.EventsLost < 0 || snapshot.LateEvents < 0 || snapshot.DroppedEvents < 0 ||
-            (!snapshot.Quality.HasFlag(ProcessNetworkQuality.Unavailable) &&
-             (snapshot.Generation == Guid.Empty || snapshot.Sequence == 0));
+               snapshot.Sequence < 0 || snapshot.EventsLost < 0 || snapshot.LateEvents < 0 ||
+               snapshot.DroppedEvents < 0 ||
+               (!snapshot.Quality.HasFlag(ProcessNetworkQuality.Unavailable) &&
+                (snapshot.Generation == Guid.Empty || snapshot.Sequence == 0));
     }
 
     private static bool HasInvalidReadings(ProcessNetworkSnapshot snapshot)
     {
         return snapshot.Processes is null || snapshot.Flows is null || snapshot.Processes.Count > 8192 ||
-            snapshot.Flows.Count > 65536 || (!snapshot.FlowTrafficSupported && snapshot.Flows.Count != 0) ||
-            snapshot.Processes.Any(reading => reading is null || reading.ProcessId <= 0 || reading.CreationTicks <= 0 ||
-                                              reading.ReceivedBytes < 0 || reading.SentBytes < 0 ||
-                                              (reading.ReceiveBytesPerSecond is { } receive &&
-                                               (!double.IsFinite(receive) || receive < 0)) ||
-                                              (reading.SendBytesPerSecond is { } send &&
-                                               (!double.IsFinite(send) || send < 0))) ||
-            snapshot.Flows.Any(flow => flow is null || flow.ProcessId <= 0 || flow.CreationTicks <= 0 ||
-                                       !Enum.IsDefined(flow.Protocol) || !ValidFlowEndpoints(flow) ||
-                                       flow.ReceivedBytes < 0 || flow.SentBytes < 0 || flow.CounterEpoch < 0 ||
-                                       (flow.ReceiveBytesPerSecond is { } receive &&
-                                        (!double.IsFinite(receive) || receive < 0)) ||
-                                       (flow.SendBytesPerSecond is { } send &&
-                                        (!double.IsFinite(send) || send < 0))) ||
-            snapshot.Flows.Where(flow => flow is not null)
-                .Select(flow => (flow.ProcessId, flow.CreationTicks, flow.Protocol, flow.LocalEndpoint, flow.RemoteEndpoint))
-                .Distinct().Count() != snapshot.Flows.Count;
+               snapshot.Flows.Count > 65536 || (!snapshot.FlowTrafficSupported && snapshot.Flows.Count != 0) ||
+               snapshot.Processes.Any(reading =>
+                   reading is null || reading.ProcessId <= 0 || reading.CreationTicks <= 0 ||
+                   reading.ReceivedBytes < 0 || reading.SentBytes < 0 ||
+                   (reading.ReceiveBytesPerSecond is { } receive &&
+                    (!double.IsFinite(receive) || receive < 0)) ||
+                   (reading.SendBytesPerSecond is { } send &&
+                    (!double.IsFinite(send) || send < 0))) ||
+               snapshot.Flows.Any(flow => flow is null || flow.ProcessId <= 0 || flow.CreationTicks <= 0 ||
+                                          !Enum.IsDefined(flow.Protocol) || !ValidFlowEndpoints(flow) ||
+                                          flow.ReceivedBytes < 0 || flow.SentBytes < 0 || flow.CounterEpoch < 0 ||
+                                          (flow.ReceiveBytesPerSecond is { } receive &&
+                                           (!double.IsFinite(receive) || receive < 0)) ||
+                                          (flow.SendBytesPerSecond is { } send &&
+                                           (!double.IsFinite(send) || send < 0))) ||
+               snapshot.Flows.Where(flow => flow is not null)
+                   .Select(flow => (flow.ProcessId, flow.CreationTicks, flow.Protocol, flow.LocalEndpoint,
+                       flow.RemoteEndpoint))
+                   .Distinct().Count() != snapshot.Flows.Count;
     }
 
     private static bool ValidFlowEndpoints(ProcessNetworkFlowReading flow)
@@ -183,7 +191,7 @@ public sealed class NetworkServiceClient : INetworkTrafficConnection
             timeout.CancelAfter(TimeSpan.FromSeconds(10));
             await NetworkServiceProtocol.WriteAsync(_pipe,
                     new NetworkServiceRequest(NetworkServiceProtocol.Version, operation)
-                    { SupportsFlowCounterEpochs = operation == "snapshot" }, timeout.Token)
+                        { SupportsFlowCounterEpochs = operation == "snapshot" }, timeout.Token)
                 .ConfigureAwait(false);
             var response = await NetworkServiceProtocol.ReadAsync<NetworkServiceResponse>(_pipe, timeout.Token)
                 .ConfigureAwait(false);
@@ -198,7 +206,8 @@ public sealed class NetworkServiceClient : INetworkTrafficConnection
                 Trace.TraceWarning("Network.RequestFailed operation={0} elapsedMs={1}: {2}",
                     operation switch
                     {
-                        "subscribe" or "subscribe-all" => RequestOperation.Subscribe, "snapshot" => RequestOperation.Snapshot,
+                        "subscribe" or "subscribe-all" => RequestOperation.Subscribe,
+                        "snapshot" => RequestOperation.Snapshot,
                         "unsubscribe" => RequestOperation.Unsubscribe, _ => RequestOperation.Unknown
                     },
                     Stopwatch.GetElapsedTime(started).TotalMilliseconds, exception);

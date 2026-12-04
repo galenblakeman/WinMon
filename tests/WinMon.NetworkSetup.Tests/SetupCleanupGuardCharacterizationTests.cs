@@ -6,7 +6,8 @@ using NUnit.Framework;
 
 namespace WinMon.NetworkSetup.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class SetupCleanupGuardCharacterizationTests
 {
     [TestCase("null")]
@@ -87,8 +88,11 @@ public sealed class SetupCleanupGuardCharacterizationTests
     private static readonly Action<string> DeleteTree = Bind("DeleteTree");
     private static readonly Action<string> DeleteInstallation = Bind("DeleteInstallation");
 
-    private static Action<string> Bind(string name) => typeof(SetupService)
-        .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<Action<string>>();
+    private static Action<string> Bind(string name)
+    {
+        return typeof(SetupService)
+            .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<Action<string>>();
+    }
 
     private sealed class OwnedTree : IDisposable
     {
@@ -107,23 +111,31 @@ public sealed class SetupCleanupGuardCharacterizationTests
             Root.SetAccessControl(security);
         }
 
-        internal string[] Snapshot() => new FileSystemInfo[] { Root }
-            .Concat(Root.EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
-            .OrderBy(item => item.FullName, StringComparer.Ordinal)
-            .Select(item =>
-            {
-                item.Refresh();
-                var directory = item is DirectoryInfo;
-                var security = directory ? ((DirectoryInfo)item).GetAccessControl().GetSecurityDescriptorBinaryForm()
-                    : ((FileInfo)item).GetAccessControl().GetSecurityDescriptorBinaryForm();
-                var bytes = directory ? "directory" : Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(item.FullName)));
-                return $"{Path.GetRelativePath(Root.FullName, item.FullName)}|{item.Attributes}|{item.LastWriteTimeUtc.Ticks}|{Convert.ToHexString(security)}|{bytes}";
-            }).ToArray();
+        internal string[] Snapshot()
+        {
+            return new FileSystemInfo[] { Root }
+                .Concat(Root.EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
+                .OrderBy(item => item.FullName, StringComparer.Ordinal)
+                .Select(item =>
+                {
+                    item.Refresh();
+                    var directory = item is DirectoryInfo;
+                    var security = directory
+                        ? ((DirectoryInfo)item).GetAccessControl().GetSecurityDescriptorBinaryForm()
+                        : ((FileInfo)item).GetAccessControl().GetSecurityDescriptorBinaryForm();
+                    var bytes = directory
+                        ? "directory"
+                        : Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(item.FullName)));
+                    return
+                        $"{Path.GetRelativePath(Root.FullName, item.FullName)}|{item.Attributes}|{item.LastWriteTimeUtc.Ticks}|{Convert.ToHexString(security)}|{bytes}";
+                }).ToArray();
+        }
 
         public void Dispose()
         {
             if (!string.Equals(Root.Parent?.FullName,
-                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())), StringComparison.OrdinalIgnoreCase) ||
+                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())),
+                    StringComparison.OrdinalIgnoreCase) ||
                 !Root.Name.StartsWith("WinMon-cleanup-guard-", StringComparison.Ordinal))
                 throw new InvalidOperationException("Refusing cleanup outside the owned fixture.");
             Root.Delete(true);

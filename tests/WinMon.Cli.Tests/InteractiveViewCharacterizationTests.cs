@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using MonCore.Windows.Monitoring;
@@ -15,16 +16,22 @@ public sealed class InteractiveViewCharacterizationTests
     private Dictionary<string, string> _fingerprints = null!;
     private Dictionary<string, ViewSnapshot> _representatives = null!;
     private static IEnumerable<string> Names => PreparedInteractiveView.Cases.Select(item => item.Name);
+
     private static IEnumerable<string> SmallNames => PreparedInteractiveView.Cases
         .Where(item => item.Width < 80 || item.Height < 20).Select(item => item.Name);
+
     private static IEnumerable<string> NormalNames => PreparedInteractiveView.Cases.Take(20).Select(item => item.Name);
 
     [OneTimeSetUp]
     public void LoadOriginalRenderingContracts()
     {
         var root = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "InteractiveView");
-        _fingerprints = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(root, "Fingerprints.json")))!;
-        _representatives = JsonSerializer.Deserialize<Dictionary<string, ViewSnapshot>>(File.ReadAllText(Path.Combine(root, "Representatives.json")))!;
+        _fingerprints =
+            JsonSerializer.Deserialize<Dictionary<string, string>>(
+                File.ReadAllText(Path.Combine(root, "Fingerprints.json")))!;
+        _representatives =
+            JsonSerializer.Deserialize<Dictionary<string, ViewSnapshot>>(
+                File.ReadAllText(Path.Combine(root, "Representatives.json")))!;
         Assert.That(_fingerprints.Keys.Order(), Is.EqualTo(Names.Order()));
         Assert.That(_representatives.Keys.Order(), Is.EqualTo(PreparedInteractiveView.RepresentativeNames.Order()));
     }
@@ -39,6 +46,7 @@ public sealed class InteractiveViewCharacterizationTests
             Assert.That(actual.Lines, Is.EqualTo(expected.Lines));
             Assert.That(actual.State, Is.EqualTo(expected.State));
         }
+
         Assert.That(actual.Fingerprint(), Is.EqualTo(_fingerprints[name]),
             JsonSerializer.Serialize(actual, new JsonSerializerOptions { WriteIndented = true }));
     }
@@ -136,9 +144,9 @@ public sealed class InteractiveViewCharacterizationTests
                 (NetworkTrafficState.UpdateRequired, "255;123;114", "CliNetworkUpdateRequired")
             ];
             foreach (var (state, color, key) in cases)
-                foreach (var failed in new[] { false, true })
-                    yield return new TestCaseData(state, failed, failed ? "255;123;114" : color,
-                        failed ? "CliSettingsSaveFailed" : key);
+            foreach (var failed in new[] { false, true })
+                yield return new TestCaseData(state, failed, failed ? "255;123;114" : color,
+                    failed ? "CliSettingsSaveFailed" : key);
         }
     }
 
@@ -148,7 +156,7 @@ public sealed class InteractiveViewCharacterizationTests
     {
         using var view = Create("connections-" + traffic + (failed ? "-save" : ""));
         var rendered = view.Render();
-        var prefix = Strings.ResourceManager.GetString(resource, System.Globalization.CultureInfo.CurrentUICulture)!;
+        var prefix = Strings.ResourceManager.GetString(resource, CultureInfo.CurrentUICulture)!;
         Assert.That(rendered, Does.Match("\u001b\\[[0-9;]*38;2;" + Regex.Escape(color) + "m" + Regex.Escape(prefix)));
     }
 
@@ -160,7 +168,7 @@ public sealed class InteractiveViewCharacterizationTests
     {
         using var view = Create(name);
         var rendered = view.Render();
-        var prefix = Strings.ResourceManager.GetString(resource, System.Globalization.CultureInfo.CurrentUICulture)!;
+        var prefix = Strings.ResourceManager.GetString(resource, CultureInfo.CurrentUICulture)!;
         Assert.That(rendered, Does.Match("\u001b\\[[0-9;]*38;2;" + Regex.Escape(color) + "m" + Regex.Escape(prefix)));
     }
 
@@ -168,7 +176,10 @@ public sealed class InteractiveViewCharacterizationTests
     [TestCase(true, "[✓]", " · ")]
     public void ControlsKeepAsciiAndUnicodeCheckedMarkers(bool unicode, string mark, string separator)
     {
-        var item = PreparedInteractiveView.Cases.Single(candidate => candidate.Name == "pins") with { Unicode = unicode };
+        var item = PreparedInteractiveView.Cases.Single(candidate => candidate.Name == "pins") with
+        {
+            Unicode = unicode
+        };
         using var view = new PreparedInteractiveView(item);
         var text = PreparedInteractiveView.Plain(view.Render());
         Assert.That(text, Does.Contain(mark).And.Contain(separator));
@@ -176,6 +187,8 @@ public sealed class InteractiveViewCharacterizationTests
         Assert.That(view.State.Active.Grouped, Is.True);
     }
 
-    private static PreparedInteractiveView Create(string name) =>
-        new(PreparedInteractiveView.Cases.Single(candidate => candidate.Name == name));
+    private static PreparedInteractiveView Create(string name)
+    {
+        return new PreparedInteractiveView(PreparedInteractiveView.Cases.Single(candidate => candidate.Name == name));
+    }
 }

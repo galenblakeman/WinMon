@@ -5,7 +5,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class RecorderEventFailureCharacterizationTests
 {
     private static readonly DateTimeOffset Start = DateTimeOffset.UnixEpoch.AddDays(1);
@@ -33,7 +37,8 @@ public sealed class RecorderEventFailureCharacterizationTests
                 "sync-failure" => throw new InvalidOperationException("owned reader failure"),
                 "faulted-task" => Task.FromException<IncidentEventResult>(new IOException("owned task failure")),
                 "sync-timeout" => throw new TimeoutException("owned reader timeout"),
-                "faulted-timeout" => Task.FromException<IncidentEventResult>(new TimeoutException("owned task timeout")),
+                "faulted-timeout" =>
+                    Task.FromException<IncidentEventResult>(new TimeoutException("owned task timeout")),
                 "foreign-cancellation" => Task.FromCanceled<IncidentEventResult>(new CancellationToken(true)),
                 "null-task" => null!,
                 _ => throw new ArgumentOutOfRangeException(nameof(mode))
@@ -47,19 +52,25 @@ public sealed class RecorderEventFailureCharacterizationTests
             Assert.That(window.EventReadPending, Is.False);
             var recording = window.Recording();
             Assert.That(recording.WindowsEvents.Events, Is.Empty);
-            Assert.That(recording.WindowsEvents.Coverage.Select(item => item.Log), Is.EqualTo(new[] { "Application", "System" }));
-            Assert.That(recording.WindowsEvents.Coverage.Select(item => item.Status), Is.EqualTo(new[] { expected, expected }));
+            Assert.That(recording.WindowsEvents.Coverage.Select(item => item.Log),
+                Is.EqualTo(new[] { "Application", "System" }));
+            Assert.That(recording.WindowsEvents.Coverage.Select(item => item.Status),
+                Is.EqualTo(new[] { expected, expected }));
             Assert.That(recording.WindowsEvents.LimitReached, Is.False);
             Assert.That(window.EventMappings, Is.Empty);
             Assert.That(window.Selection, Is.SameAs(samples[^1]));
             var status = expected == IncidentEventCoverageStatus.TimedOut
-                ? Strings.FlightRecorderEventTimedOut : Strings.FlightRecorderEventUnreadable;
+                ? Strings.FlightRecorderEventTimedOut
+                : Strings.FlightRecorderEventUnreadable;
             Assert.That(window.EventCoverageTextValue, Is.EqualTo(string.Join(Environment.NewLine,
                 Strings.Format(Strings.FlightRecorderEventLogCoverage, "Application", status),
                 Strings.Format(Strings.FlightRecorderEventLogCoverage, "System", status))));
             Assert.That(window.IsVisible, Is.False);
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [TestCase("timeout-cancellation-refresh")]
@@ -69,8 +80,14 @@ public sealed class RecorderEventFailureCharacterizationTests
         var calls = 0;
         var currentSamples = Samples(20, 30);
         var fresh = new IncidentEventResult(
-            [new IncidentEvent(Start.AddSeconds(20), "fresh generation", 7, IncidentEventLevel.Information, "fresh message")],
-            [new("Application", IncidentEventCoverageStatus.Complete), new("System", IncidentEventCoverageStatus.Complete)], false);
+            [
+                new IncidentEvent(Start.AddSeconds(20), "fresh generation", 7, IncidentEventLevel.Information,
+                    "fresh message")
+            ],
+            [
+                new("Application", IncidentEventCoverageStatus.Complete),
+                new("System", IncidentEventCoverageStatus.Complete)
+            ], false);
         var registrations = new List<CancellationTokenRegistration>();
         var tokens = new List<CancellationToken>();
         FlightRecorderWindow? window = null;
@@ -84,6 +101,7 @@ public sealed class RecorderEventFailureCharacterizationTests
                 registrations.Add(token.Register(() => window!.Update(currentSamples)));
                 return Task.FromException<IncidentEventResult>(new TimeoutException("old timeout"));
             }
+
             window!.Update(currentSamples);
             throw new IOException("old failure after new result");
         });
@@ -109,6 +127,9 @@ public sealed class RecorderEventFailureCharacterizationTests
         }
     }
 
-    private static MonitorSample[] Samples(params int[] seconds) => seconds.Select(second =>
-        new MonitorSample(Start.AddSeconds(second), second + 10, [], 0)).ToArray();
+    private static MonitorSample[] Samples(params int[] seconds)
+    {
+        return seconds.Select(second =>
+            new MonitorSample(Start.AddSeconds(second), second + 10, [], 0)).ToArray();
+    }
 }

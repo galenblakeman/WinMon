@@ -17,13 +17,15 @@ public static class PawnIoPrerequisite
     internal static bool IsInstalled()
     {
         using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-        using var key = machine.OpenSubKey(UninstallKey, writable: false);
+        using var key = machine.OpenSubKey(UninstallKey, false);
         return IsValidRegistration(key?.GetValue("DisplayName"), key?.GetValue("DisplayVersion"));
     }
 
-    internal static bool IsValidRegistration(object? displayName, object? displayVersion) =>
-        displayName is string { Length: > 0 } name &&
-        string.Equals(name, "PawnIO", StringComparison.Ordinal) &&
-        displayVersion is string { Length: > 0 } version &&
-        Version.TryParse(version, out _);
+    internal static bool IsValidRegistration(object? displayName, object? displayVersion)
+    {
+        return displayName is string { Length: > 0 } name &&
+               string.Equals(name, "PawnIO", StringComparison.Ordinal) &&
+               displayVersion is string { Length: > 0 } version &&
+               Version.TryParse(version, out _);
+    }
 }

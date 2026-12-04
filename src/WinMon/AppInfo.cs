@@ -12,7 +12,10 @@ internal static class AppInfo
         Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? Assembly.GetName().Version?.ToString(3) ?? "";
 
-    internal static string ToolResultTitle(string title) => $"{Strings.Format(Strings.ProductVersion, Version)} - {title}";
+    internal static string ToolResultTitle(string title)
+    {
+        return $"{Strings.Format(Strings.ProductVersion, Version)} - {title}";
+    }
 
     /// <summary>Gets the one-line product description.</summary>
     public static string Description => Strings.ApplicationDescription;

@@ -8,7 +8,9 @@ namespace MonCore.Windows.Tests;
 public sealed class NetworkTableAcquisitionCharacterizationTests
 {
     private const int Maximum = 32 * 1024 * 1024;
+
     private delegate uint Reader(IntPtr buffer, ref int size);
+
     private sealed record Result(byte[]? Buffer, int? ErrorCode, bool Success);
 
     [TestCase(0u)]
@@ -42,7 +44,10 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
         var calls = 0;
         var result = Read((IntPtr pointer, ref int size) =>
         {
-            calls++; Assert.That(pointer, Is.EqualTo(IntPtr.Zero)); size = proposed; return 122;
+            calls++;
+            Assert.That(pointer, Is.EqualTo(IntPtr.Zero));
+            size = proposed;
+            return 122;
         });
         AssertFailure(result, 122);
         Assert.That(calls, Is.EqualTo(1));
@@ -62,16 +67,25 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
         {
             if (++calls == 1)
             {
-                Assert.That(pointer, Is.EqualTo(IntPtr.Zero)); Assert.That(size, Is.Zero); size = capacity; return 122;
+                Assert.That(pointer, Is.EqualTo(IntPtr.Zero));
+                Assert.That(size, Is.Zero);
+                size = capacity;
+                return 122;
             }
-            Assert.That(pointer, Is.Not.EqualTo(IntPtr.Zero)); Assert.That(size, Is.EqualTo(capacity));
-            Marshal.Copy(payload, 0, pointer, payload.Length); size = used; return 0;
+
+            Assert.That(pointer, Is.Not.EqualTo(IntPtr.Zero));
+            Assert.That(size, Is.EqualTo(capacity));
+            Marshal.Copy(payload, 0, pointer, payload.Length);
+            size = used;
+            return 0;
         });
         Array.Fill(payload, (byte)0);
         Assert.Multiple(() =>
         {
-            Assert.That(calls, Is.EqualTo(2)); Assert.That(result.Success, Is.True);
-            Assert.That(result.ErrorCode, Is.Null); Assert.That(result.Buffer, Is.EqualTo(expected));
+            Assert.That(calls, Is.EqualTo(2));
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.ErrorCode, Is.Null);
+            Assert.That(result.Buffer, Is.EqualTo(expected));
         });
     }
 
@@ -87,9 +101,16 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
         var calls = 0;
         var result = Read((IntPtr pointer, ref int size) =>
         {
-            if (++calls == 1) { size = 16; return 122; }
-            Assert.That(pointer, Is.Not.EqualTo(IntPtr.Zero)); Assert.That(size, Is.EqualTo(16));
-            size = supplied; return 0;
+            if (++calls == 1)
+            {
+                size = 16;
+                return 122;
+            }
+
+            Assert.That(pointer, Is.Not.EqualTo(IntPtr.Zero));
+            Assert.That(size, Is.EqualTo(16));
+            size = supplied;
+            return 0;
         });
         AssertFailure(result, 13);
         Assert.That(calls, Is.EqualTo(2));
@@ -105,16 +126,31 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
         var capacities = new List<int>();
         var result = Read((IntPtr pointer, ref int size) =>
         {
-            if (++calls == 1) { Assert.That(pointer, Is.EqualTo(IntPtr.Zero)); size = firstSize; return 122; }
-            Assert.That(pointer, Is.Not.EqualTo(IntPtr.Zero)); capacities.Add(size);
-            if (calls == 2) { size = retrySize; return 122; }
-            Marshal.Copy(payload, 0, pointer, payload.Length); return 0;
+            if (++calls == 1)
+            {
+                Assert.That(pointer, Is.EqualTo(IntPtr.Zero));
+                size = firstSize;
+                return 122;
+            }
+
+            Assert.That(pointer, Is.Not.EqualTo(IntPtr.Zero));
+            capacities.Add(size);
+            if (calls == 2)
+            {
+                size = retrySize;
+                return 122;
+            }
+
+            Marshal.Copy(payload, 0, pointer, payload.Length);
+            return 0;
         });
         Assert.Multiple(() =>
         {
             Assert.That(capacities, Is.EqualTo(new[] { firstSize, retrySize }));
-            Assert.That(calls, Is.EqualTo(3)); Assert.That(result.Success, Is.True);
-            Assert.That(result.ErrorCode, Is.Null); Assert.That(result.Buffer, Is.EqualTo(payload));
+            Assert.That(calls, Is.EqualTo(3));
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.ErrorCode, Is.Null);
+            Assert.That(result.Buffer, Is.EqualTo(payload));
         });
     }
 
@@ -122,19 +158,30 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
     public void MaximumReportedPayloadIsAcceptedAndCopiedCompletely()
     {
         var payload = new byte[Maximum];
-        payload.AsSpan().Fill(73); payload[0] = 1; payload[^1] = 255;
+        payload.AsSpan().Fill(73);
+        payload[0] = 1;
+        payload[^1] = 255;
         var calls = 0;
         var result = Read((IntPtr pointer, ref int size) =>
         {
-            if (++calls == 1) { size = Maximum; return 122; }
+            if (++calls == 1)
+            {
+                size = Maximum;
+                return 122;
+            }
+
             Assert.That(size, Is.EqualTo(Maximum));
-            Marshal.Copy(payload, 0, pointer, payload.Length); return 0;
+            Marshal.Copy(payload, 0, pointer, payload.Length);
+            return 0;
         });
         Assert.Multiple(() =>
         {
-            Assert.That(result.Success, Is.True); Assert.That(result.ErrorCode, Is.Null);
-            Assert.That(calls, Is.EqualTo(2)); Assert.That(result.Buffer, Has.Length.EqualTo(Maximum));
-            Assert.That(result.Buffer.AsSpan().SequenceEqual(payload), Is.True, "The complete bounded payload must be copied.");
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.ErrorCode, Is.Null);
+            Assert.That(calls, Is.EqualTo(2));
+            Assert.That(result.Buffer, Has.Length.EqualTo(Maximum));
+            Assert.That(result.Buffer.AsSpan().SequenceEqual(payload), Is.True,
+                "The complete bounded payload must be copied.");
         });
         payload[^1] = 0;
         Assert.That(result.Buffer![^1], Is.EqualTo(255));
@@ -150,7 +197,8 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
         {
             calls++;
             Assert.That(pointer == IntPtr.Zero, Is.EqualTo(calls == 1));
-            size = calls < 3 ? 4 : lastSize; return 122;
+            size = calls < 3 ? 4 : lastSize;
+            return 122;
         });
         AssertFailure(result, 122);
         Assert.That(calls, Is.EqualTo(3));
@@ -163,7 +211,11 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
     public void InvalidResizeStopsImmediatelyWithoutAnotherAllocation(int proposed)
     {
         var calls = 0;
-        var result = Read((IntPtr pointer, ref int size) => { size = ++calls == 1 ? 4 : proposed; return 122; });
+        var result = Read((IntPtr pointer, ref int size) =>
+        {
+            size = ++calls == 1 ? 4 : proposed;
+            return 122;
+        });
         AssertFailure(result, 122);
         Assert.That(calls, Is.EqualTo(2));
     }
@@ -177,8 +229,14 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
         var calls = 0;
         var result = Read((IntPtr pointer, ref int size) =>
         {
-            if (++calls == 1) { size = 4; return 122; }
-            size = supplied; return code;
+            if (++calls == 1)
+            {
+                size = 4;
+                return 122;
+            }
+
+            size = supplied;
+            return code;
         });
         AssertFailure(result, unchecked((int)code));
         Assert.That(calls, Is.EqualTo(2));
@@ -195,7 +253,8 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
         var actual = Assert.Catch(() => Read((IntPtr pointer, ref int size) =>
         {
             if (++calls == failingCall) throw expected;
-            size = 4; return 122;
+            size = 4;
+            return 122;
         }));
         Assert.That(actual, Is.SameAs(expected));
         Assert.That(calls, Is.EqualTo(failingCall));
@@ -204,11 +263,17 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
     [Test]
     public void CallbackCancellationRetainsItsExactExceptionAndToken()
     {
-        using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
         var expected = new OperationCanceledException("owned cancellation", cancellation.Token);
         var actual = Assert.Catch(() => Read((IntPtr pointer, ref int size) =>
         {
-            if (pointer == IntPtr.Zero) { size = 4; return 122; }
+            if (pointer == IntPtr.Zero)
+            {
+                size = 4;
+                return 122;
+            }
+
             throw expected;
         }));
         Assert.That(actual, Is.SameAs(expected));
@@ -216,8 +281,10 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
     }
 
     [Test]
-    public void NullCallbackRetainsTheOriginalNullReferenceException() =>
+    public void NullCallbackRetainsTheOriginalNullReferenceException()
+    {
         Assert.Throws<NullReferenceException>(() => Read(null));
+    }
 
     [Test]
     public void ConsecutiveCallsReturnIndependentOwnedSnapshots()
@@ -225,10 +292,18 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
         var generation = 0;
         Reader reader = (IntPtr pointer, ref int size) =>
         {
-            if (pointer == IntPtr.Zero) { generation++; size = 4; return 122; }
-            Marshal.Copy(Enumerable.Repeat((byte)generation, 4).ToArray(), 0, pointer, 4); return 0;
+            if (pointer == IntPtr.Zero)
+            {
+                generation++;
+                size = 4;
+                return 122;
+            }
+
+            Marshal.Copy(Enumerable.Repeat((byte)generation, 4).ToArray(), 0, pointer, 4);
+            return 0;
         };
-        var first = Read(reader); var second = Read(reader);
+        var first = Read(reader);
+        var second = Read(reader);
         Assert.Multiple(() =>
         {
             Assert.That(first.Buffer, Is.EqualTo(new byte[] { 1, 1, 1, 1 }));
@@ -244,13 +319,16 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(result.Success, Is.False); Assert.That(result.Buffer, Is.Null); Assert.That(result.ErrorCode, Is.EqualTo(code));
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.Buffer, Is.Null);
+            Assert.That(result.ErrorCode, Is.EqualTo(code));
         });
     }
 
     private static Result Read(Reader? reader)
     {
-        var result = WindowsConnections.ReadTable(reader is null ? null! : new WindowsConnections.TableReader(reader.Invoke));
+        var result =
+            WindowsConnections.ReadTable(reader is null ? null! : new WindowsConnections.TableReader(reader.Invoke));
         return new(result.Buffer, result.ErrorCode, result.Success);
     }
 }

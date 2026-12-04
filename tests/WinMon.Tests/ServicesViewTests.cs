@@ -322,7 +322,8 @@ public sealed class ServicesViewTests
         Assert.That(items.Select(i => i.Header), Is.EqualTo(new[]
         {
             Strings.ViewServiceProcess,
-            Strings.CopyDetails, Strings.CopyHistory, Strings.CaptureAddRuleMenu, Strings.StartService, Strings.StopService, Strings.RestartService
+            Strings.CopyDetails, Strings.CopyHistory, Strings.CaptureAddRuleMenu, Strings.StartService,
+            Strings.StopService, Strings.RestartService
         }));
         Assert.That(items.All(i => i.Icon is Path), Is.True);
         Assert.That(items.Select(i => i.IsEnabled), Is.EqualTo(new[] { true, true, true, true, false, true, true }));
@@ -348,11 +349,13 @@ public sealed class ServicesViewTests
     {
         var view = new ServicesView();
         var running = SelectionFrame(1, 10);
-        var stopped = SelectionFrame(2, 0, state: 1, pid: 0);
+        var stopped = SelectionFrame(2, 0, 1, 0);
         var restarted = SelectionFrame(3, 30, pid: 70, created: 200);
         view.Update(restarted, [running, stopped, restarted], true);
-        var row = ((ListBox)view.FindName("Rows")).Items.Cast<ServiceDisplayRow>().Single(r => r.Service?.Name == "agent");
-        var copy = view.CreateServiceMenu(row)!.Items.OfType<MenuItem>().Single(i => Equals(i.Header, Strings.CopyHistory));
+        var row = ((ListBox)view.FindName("Rows")).Items.Cast<ServiceDisplayRow>()
+            .Single(r => r.Service?.Name == "agent");
+        var copy = view.CreateServiceMenu(row)!.Items.OfType<MenuItem>()
+            .Single(i => Equals(i.Header, Strings.CopyHistory));
         var later = SelectionFrame(4, 90, pid: 99, created: 300);
         view.Update(later, [running, stopped, restarted, later], true);
         string? text = null;
@@ -371,7 +374,7 @@ public sealed class ServicesViewTests
         var unavailable = SelectionFrame(9, 10, pid: 109) with { Available = false };
         var returned = SelectionFrame(10, 10, pid: 108);
         var text = RowHistoryText.Service("Build Agent", "AGENT", returned.Groups[0].Key, null,
-            [..frames, unavailable, returned]);
+            [.. frames, unavailable, returned]);
 
         Assert.That(text, Does.Contain("9/10 samples available").And.Contain("PID 101").And.Contain("PID 105")
             .And.Contain(Strings.Format(Strings.RowHistoryOmitted, 3)).And.Contain("PID 108")

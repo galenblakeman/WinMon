@@ -1,6 +1,6 @@
-using NUnit.Framework;
 using System.Text.Json;
 using MonCore.Monitoring;
+using NUnit.Framework;
 
 namespace WinMon.Cli.Tests;
 
@@ -28,7 +28,8 @@ public sealed class TimelineTests
     [Test]
     public async Task HistoryCommandDefaultsToTheArchivesCalendarDate()
     {
-        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, "daily-" + Guid.NewGuid().ToString("N") + ".json");
+        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory,
+            "daily-" + Guid.NewGuid().ToString("N") + ".json");
         try
         {
             var now = new DateTimeOffset(2026, 11, 11, 12, 0, 0, TimeSpan.Zero);
@@ -39,23 +40,31 @@ public sealed class TimelineTests
             using var error = new StringWriter();
             var command = UsageArchiveCommand.Create(output, error, new ArchiveClock(now));
 
-            Assert.That(await command.Parse(["--file", path, "--format", "json"]).InvokeAsync(), Is.Zero, error.ToString());
+            Assert.That(await command.Parse(["--file", path, "--format", "json"]).InvokeAsync(), Is.Zero,
+                error.ToString());
 
             using var json = JsonDocument.Parse(output.ToString());
             Assert.That(json.RootElement.GetProperty("observedSeconds").GetDouble(), Is.EqualTo(2));
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     private sealed class ArchiveClock(DateTimeOffset now) : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => now;
+        public override DateTimeOffset GetUtcNow()
+        {
+            return now;
+        }
     }
 
     [Test]
     public async Task HistoryCommandReadsSavedDaysWithoutSampling()
     {
-        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, "daily-" + Guid.NewGuid().ToString("N") + ".json");
+        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory,
+            "daily-" + Guid.NewGuid().ToString("N") + ".json");
         try
         {
             var archive = new UsageArchive(TimeZoneInfo.Utc);
@@ -65,19 +74,28 @@ public sealed class TimelineTests
             using var output = new StringWriter();
             using var error = new StringWriter();
             var command = CliCommand.Create(() => throw new AssertionException("Must not sample"), output, error);
-            Assert.That(await command.Parse(["usage-history", "--file", path, "--ending", "2026-11-11", "--days", "7", "--format", "json"]).InvokeAsync(), Is.Zero, error.ToString());
+            Assert.That(
+                await command.Parse([
+                    "usage-history", "--file", path, "--ending", "2026-11-11", "--days", "7", "--format", "json"
+                ]).InvokeAsync(), Is.Zero, error.ToString());
             using var json = JsonDocument.Parse(output.ToString());
             Assert.That(json.RootElement.GetProperty("observedSeconds").GetDouble(), Is.EqualTo(2));
-            Assert.That(json.RootElement.GetProperty("apps")[0].GetProperty("running").ValueKind, Is.EqualTo(JsonValueKind.Null));
+            Assert.That(json.RootElement.GetProperty("apps")[0].GetProperty("running").ValueKind,
+                Is.EqualTo(JsonValueKind.Null));
             Assert.That(command.Parse(["usage-history", "--days", "14"]).Errors, Is.Not.Empty);
             Assert.That(command.Parse(["usage-history", "--ending", "invalid"]).Errors, Is.Not.Empty);
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
+
     [Test]
     public void CursorSelectsPastUsageAndLiveSamplingContinuesUntilResume()
     {
-        var session = new MonitorSession(() => throw new AssertionException("No collection"), () => new(), a => a(), retainUsageHistory: true);
+        var session = new MonitorSession(() => throw new AssertionException("No collection"), () => new(), a => a(),
+            retainUsageHistory: true);
         var state = new InteractiveState(ProcessSort.Cpu, "");
         state.Configure(0, false, false, TerminalTab.Usage);
         var anchor = DateTimeOffset.UnixEpoch.AddHours(1);
@@ -87,6 +105,7 @@ public sealed class TimelineTests
                 { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
             session.Record(sample, sample);
         }
+
         state.ObserveSession(session);
         state.NavigateHistory(-1);
         Assert.That(state.DisplayedFrame!.Full.Timestamp, Is.EqualTo(anchor.AddSeconds(3)));

@@ -8,37 +8,68 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class UsageArchiveTests
 {
-    [Test, Explicit("Measures daily archive and scoped capture overhead")]
+    [Test]
+    [Explicit("Measures daily archive and scoped capture overhead")]
     public void MeasureArchiveOverhead()
     {
         var processes = Enumerable.Range(1, 850).Select(i => new ProcessUsage(i, i, "worker" + i, 0.01)
             { ImagePath = "C:\\apps\\worker" + i + ".exe", PrivateBytes = 1000 }).ToArray();
-        var sample = new MonitorSample(DateTimeOffset.UtcNow, 10, processes, 0) { IntervalSeconds = 1, IntervalCpuTicks = 100_000_000 };
+        var sample = new MonitorSample(DateTimeOffset.UtcNow, 10, processes, 0)
+            { IntervalSeconds = 1, IntervalCpuTicks = 100_000_000 };
         foreach (var enabled in new[] { false, true })
         {
             var ledger = new UsageLedger(sample.Timestamp);
             var archive = new UsageArchive();
-            var rules = new CaptureRules([new CaptureRuleSetting(CaptureMetric.ApplicationCpu, true, 90, 10) { Target = "worker400.exe" },
+            var rules = new CaptureRules([
+                new CaptureRuleSetting(CaptureMetric.ApplicationCpu, true, 90, 10) { Target = "worker400.exe" },
                 new CaptureRuleSetting(CaptureMetric.ApplicationMemory, true, 1024, 10) { Target = "worker400.exe" },
-                new CaptureRuleSetting(CaptureMetric.ApplicationNetwork, true, 50, 10) { Target = "worker400.exe" }], TimeSpan.Zero, 12);
-            for (var i = 0; i < 400; i++) { ledger.Add(sample); if (enabled) { archive.Add(sample); rules.Observe(sample); } }
+                new CaptureRuleSetting(CaptureMetric.ApplicationNetwork, true, 50, 10) { Target = "worker400.exe" }
+            ], TimeSpan.Zero, 12);
+            for (var i = 0; i < 400; i++)
+            {
+                ledger.Add(sample);
+                if (enabled)
+                {
+                    archive.Add(sample);
+                    rules.Observe(sample);
+                }
+            }
+
             var times = new List<double>();
             var allocations = new List<long>();
             for (var batch = 0; batch < 7; batch++)
             {
                 var before = GC.GetAllocatedBytesForCurrentThread();
                 var watch = Stopwatch.StartNew();
-                for (var i = 0; i < 100; i++) { ledger.Add(sample); if (enabled) { archive.Add(sample); rules.Observe(sample); } }
+                for (var i = 0; i < 100; i++)
+                {
+                    ledger.Add(sample);
+                    if (enabled)
+                    {
+                        archive.Add(sample);
+                        rules.Observe(sample);
+                    }
+                }
+
                 watch.Stop();
                 times.Add(watch.Elapsed.TotalMilliseconds / 100);
                 allocations.Add((GC.GetAllocatedBytesForCurrentThread() - before) / 100);
             }
-            TestContext.Out.WriteLine($"{(enabled ? "After: ledger, daily archive, three app rules" : "Before: ledger")}: {times.Order().ElementAt(3):F4} ms/tick, {allocations.Order().ElementAt(3)} bytes/tick (850 apps, median 7 batches)");
+
+            TestContext.Out.WriteLine(
+                $"{(enabled ? "After: ledger, daily archive, three app rules" : "Before: ledger")}: {times.Order().ElementAt(3):F4} ms/tick, {allocations.Order().ElementAt(3)} bytes/tick (850 apps, median 7 batches)");
         }
     }
-    private static MonitorSample Sample(DateTimeOffset end, double seconds = 2) => new(end, 10,
-        [new ProcessUsage(42, 123, "worker", 10) { ImagePath = "C:\\worker.exe", IoBytesPerSecond = 4, GpuPercent = 50 }], 0)
-        { IntervalSeconds = seconds, IntervalCpuTicks = (long)(seconds * 10_000_000) };
+
+    private static MonitorSample Sample(DateTimeOffset end, double seconds = 2)
+    {
+        return new MonitorSample(end, 10,
+            [
+                new ProcessUsage(42, 123, "worker", 10)
+                    { ImagePath = "C:\\worker.exe", IoBytesPerSecond = 4, GpuPercent = 50 }
+            ], 0)
+            { IntervalSeconds = seconds, IntervalCpuTicks = (long)(seconds * 10_000_000) };
+    }
 
     [Test]
     public void SplitsMidnightAndWeeklyQueriesDoNotInventUnobservedTime()
@@ -102,8 +133,10 @@ public sealed class UsageArchiveTests
     {
         var start = TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 0, 0, 0), 3, 1);
         var end = TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 1, 0, 0), 11, 1);
-        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), TimeSpan.FromHours(1), start, end);
-        var zone = TimeZoneInfo.CreateCustomTimeZone("midnight-test", TimeSpan.Zero, "Test", "Standard", "Daylight", [rule]);
+        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(new DateTime(2026, 1, 1),
+            new DateTime(2026, 12, 31), TimeSpan.FromHours(1), start, end);
+        var zone = TimeZoneInfo.CreateCustomTimeZone("midnight-test", TimeSpan.Zero, "Test", "Standard", "Daylight",
+            [rule]);
         var archive = new UsageArchive(zone);
         var date = new DateOnly(2026, 11, 1);
         var period = archive.Query(date, date).Period;
@@ -123,12 +156,16 @@ public sealed class UsageArchiveTests
             await UsageArchive.SaveAsync(file, archive.Export());
             Assert.That((await UsageArchive.LoadAsync(file)).Export().Days.Length, Is.EqualTo(1));
             await File.WriteAllTextAsync(file, "broken");
-            Assert.ThrowsAsync<System.Text.Json.JsonException>(async () => await UsageArchive.LoadAsync(file));
+            Assert.ThrowsAsync<JsonException>(async () => await UsageArchive.LoadAsync(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo("broken"));
             Assert.That(Directory.GetFiles(folder, "*.tmp"), Is.Empty);
-            Assert.Throws<InvalidDataException>(() => UsageArchive.Restore(archive.Export() with { SchemaVersion = 2 }));
+            Assert.Throws<InvalidDataException>(() =>
+                UsageArchive.Restore(archive.Export() with { SchemaVersion = 2 }));
         }
-        finally { Directory.Delete(folder, true); }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
     }
 
     [Test]
@@ -138,10 +175,22 @@ public sealed class UsageArchiveTests
         archive.Add(Sample(DateTimeOffset.Parse("2026-11-12T12:00:00Z")));
         var state = archive.Export();
         var day = state.Days.Single();
-        var invalid = state with { Days = [day with { Totals = day.Totals with
-            { Apps = [day.Totals.Apps.Single() with { GpuSeconds = 1e100 }] } }] };
+        var invalid = state with
+        {
+            Days =
+            [
+                day with
+                {
+                    Totals = day.Totals with
+                    {
+                        Apps = [day.Totals.Apps.Single() with { GpuSeconds = 1e100 }]
+                    }
+                }
+            ]
+        };
         Assert.Throws<InvalidDataException>(() => UsageArchive.Restore(invalid));
-        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, "invalid-" + Guid.NewGuid().ToString("N") + ".json");
+        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory,
+            "invalid-" + Guid.NewGuid().ToString("N") + ".json");
         try
         {
             await UsageArchive.SaveAsync(path, state);
@@ -149,7 +198,10 @@ public sealed class UsageArchiveTests
             Assert.ThrowsAsync<InvalidDataException>(async () => await UsageArchive.SaveAsync(path, invalid));
             Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo(original));
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Test]
@@ -186,7 +238,10 @@ public sealed class UsageArchiveTests
                 Assert.That(saved.Days[^1].Totals.AttributedTicks, Is.EqualTo(expected[^1].Totals.AttributedTicks));
             });
         }
-        finally { File.Delete(file); }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     [TestCase(0)]
@@ -199,11 +254,11 @@ public sealed class UsageArchiveTests
         var archive = new UsageArchive(TimeZoneInfo.Utc);
         var end = DateTimeOffset.Parse("2026-11-12T12:00:00Z");
         archive.Add(Sample(end));
-        var original = System.Text.Json.JsonSerializer.Serialize(archive.Export());
+        var original = JsonSerializer.Serialize(archive.Export());
 
         archive.Add(Sample(end.AddSeconds(1)) with { IntervalSeconds = seconds });
 
-        Assert.That(System.Text.Json.JsonSerializer.Serialize(archive.Export()), Is.EqualTo(original));
+        Assert.That(JsonSerializer.Serialize(archive.Export()), Is.EqualTo(original));
     }
 
     [TestCase("duplicate days")]
@@ -239,34 +294,116 @@ public sealed class UsageArchiveTests
         var invalid = corruption switch
         {
             "duplicate days" => state with { Days = [day, day] },
-            "too many days" => state with { Days = Enumerable.Range(0, UsageArchive.RetainedDays + 1)
-                .Select(i => day with { Day = day.Day.AddDays(-i) }).ToArray() },
+            "too many days" => state with
+            {
+                Days = Enumerable.Range(0, UsageArchive.RetainedDays + 1)
+                    .Select(i => day with { Day = day.Day.AddDays(-i) }).ToArray()
+            },
             "negative observed time" => state with { Days = [day with { ObservedSeconds = -1 }] },
             "infinite observed time" => state with { Days = [day with { ObservedSeconds = double.PositiveInfinity }] },
-            "negative machine ticks" => state with { Days = [day with { Totals = totals with { MachineBusyTicks = -1 } }] },
-            "nonfinite attributed ticks" => state with { Days = [day with { Totals = totals with { AttributedTicks = double.NaN } }] },
-            "duplicate app keys" => state with { Days = [day with { Totals = totals with
-                { Apps = [app, app with { Key = app.Key.ToUpperInvariant() }] } }] },
-            "foreign identity policy" => state with { Days = [day with { Totals = totals with { IdentityPolicyId = "foreign" } }] },
-            "invalid lifetime app" => state with { Days = [day with { Totals = totals with
-                { Lifetimes = [totals.Lifetimes.Single() with { App = totals.Apps.Count }] } }] },
-            "negative lifetime absences" => state with { Days = [day with { Totals = totals with
-                { Lifetimes = [totals.Lifetimes.Single() with { Absences = -1 }] } }] },
-            "negative io" => state with { Days = [day with { Totals = totals with { Apps = [app with { IoBytes = -1 }] } }] },
-            "overlong app key" => state with { Days = [day with { Totals = totals with { Apps = [app with { Key = new string('x', 4097) }] } }] },
+            "negative machine ticks" => state with
+            {
+                Days = [day with { Totals = totals with { MachineBusyTicks = -1 } }]
+            },
+            "nonfinite attributed ticks" => state with
+            {
+                Days = [day with { Totals = totals with { AttributedTicks = double.NaN } }]
+            },
+            "duplicate app keys" => state with
+            {
+                Days =
+                [
+                    day with
+                    {
+                        Totals = totals with
+                        {
+                            Apps = [app, app with { Key = app.Key.ToUpperInvariant() }]
+                        }
+                    }
+                ]
+            },
+            "foreign identity policy" => state with
+            {
+                Days = [day with { Totals = totals with { IdentityPolicyId = "foreign" } }]
+            },
+            "invalid lifetime app" => state with
+            {
+                Days =
+                [
+                    day with
+                    {
+                        Totals = totals with
+                        {
+                            Lifetimes = [totals.Lifetimes.Single() with { App = totals.Apps.Count }]
+                        }
+                    }
+                ]
+            },
+            "negative lifetime absences" => state with
+            {
+                Days =
+                [
+                    day with
+                    {
+                        Totals = totals with
+                        {
+                            Lifetimes = [totals.Lifetimes.Single() with { Absences = -1 }]
+                        }
+                    }
+                ]
+            },
+            "negative io" => state with
+            {
+                Days = [day with { Totals = totals with { Apps = [app with { IoBytes = -1 }] } }]
+            },
+            "overlong app key" => state with
+            {
+                Days = [day with { Totals = totals with { Apps = [app with { Key = new string('x', 4097) }] } }]
+            },
             "null app" => state with { Days = [day with { Totals = totals with { Apps = [null!] } }] },
-            "null app name" => state with { Days = [day with { Totals = totals with { Apps = [app with { Name = null! }] } }] },
-            "null app path" => state with { Days = [day with { Totals = totals with { Apps = [app with { ImagePath = null! }] } }] },
-            "null app display" => state with { Days = [day with { Totals = totals with { Apps = [app with { AppName = null! }] } }] },
-            "null app publisher" => state with { Days = [day with { Totals = totals with { Apps = [app with { Publisher = null! }] } }] },
-            "overlong app name" => state with { Days = [day with { Totals = totals with { Apps = [app with { Name = new string('x', 4097) }] } }] },
-            "nan cpu" => state with { Days = [day with { Totals = totals with { Apps = [app with { CpuTicks = double.NaN }] } }] },
-            "infinite io" => state with { Days = [day with { Totals = totals with { Apps = [app with { IoBytes = double.PositiveInfinity }] } }] },
-            "negative gpu" => state with { Days = [day with { Totals = totals with { Apps = [app with { GpuSeconds = -1 }] } }] },
-            "excessive lifetimes" => state with { Days = [day with { Totals = totals with { Apps = [app with { Lifetimes = 60_000_001 }] } }] },
+            "null app name" => state with
+            {
+                Days = [day with { Totals = totals with { Apps = [app with { Name = null! }] } }]
+            },
+            "null app path" => state with
+            {
+                Days = [day with { Totals = totals with { Apps = [app with { ImagePath = null! }] } }]
+            },
+            "null app display" => state with
+            {
+                Days = [day with { Totals = totals with { Apps = [app with { AppName = null! }] } }]
+            },
+            "null app publisher" => state with
+            {
+                Days = [day with { Totals = totals with { Apps = [app with { Publisher = null! }] } }]
+            },
+            "overlong app name" => state with
+            {
+                Days = [day with { Totals = totals with { Apps = [app with { Name = new string('x', 4097) }] } }]
+            },
+            "nan cpu" => state with
+            {
+                Days = [day with { Totals = totals with { Apps = [app with { CpuTicks = double.NaN }] } }]
+            },
+            "infinite io" => state with
+            {
+                Days =
+                [
+                    day with { Totals = totals with { Apps = [app with { IoBytes = double.PositiveInfinity }] } }
+                ]
+            },
+            "negative gpu" => state with
+            {
+                Days = [day with { Totals = totals with { Apps = [app with { GpuSeconds = -1 }] } }]
+            },
+            "excessive lifetimes" => state with
+            {
+                Days = [day with { Totals = totals with { Apps = [app with { Lifetimes = 60_000_001 }] } }]
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(corruption))
         };
-        var folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "usage-invalid-" + Guid.NewGuid().ToString("N"));
+        var folder = Path.Combine(TestContext.CurrentContext.WorkDirectory,
+            "usage-invalid-" + Guid.NewGuid().ToString("N"));
         var path = Path.Combine(folder, "usage.json");
         try
         {
@@ -278,7 +415,10 @@ public sealed class UsageArchiveTests
             Assert.That(await File.ReadAllBytesAsync(path), Is.EqualTo(original));
             Assert.That(Directory.GetFiles(folder, "*.tmp"), Is.Empty);
         }
-        finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
     }
 
     [TestCase("observed", 1e9)]
@@ -295,20 +435,31 @@ public sealed class UsageArchiveTests
         var day = state.Days.Single();
         var totals = day.Totals;
         var app = totals.Apps.Single();
-        UsageArchiveState WithValue(double value) => state with { Days = [field switch
+
+        UsageArchiveState WithValue(double value)
         {
-            "observed" => day with { ObservedSeconds = value },
-            "machine" => day with { Totals = totals with { MachineBusyTicks = value } },
-            "attributed" => day with { Totals = totals with { AttributedTicks = value } },
-            "cpu" => day with { Totals = totals with { Apps = [app with { CpuTicks = value }] } },
-            "io" => day with { Totals = totals with { Apps = [app with { IoBytes = value }] } },
-            "gpu" => day with { Totals = totals with { Apps = [app with { GpuSeconds = value }] } },
-            _ => throw new ArgumentOutOfRangeException(nameof(field))
-        }] };
+            return state with
+            {
+                Days =
+                [
+                    field switch
+                    {
+                        "observed" => day with { ObservedSeconds = value },
+                        "machine" => day with { Totals = totals with { MachineBusyTicks = value } },
+                        "attributed" => day with { Totals = totals with { AttributedTicks = value } },
+                        "cpu" => day with { Totals = totals with { Apps = [app with { CpuTicks = value }] } },
+                        "io" => day with { Totals = totals with { Apps = [app with { IoBytes = value }] } },
+                        "gpu" => day with { Totals = totals with { Apps = [app with { GpuSeconds = value }] } },
+                        _ => throw new ArgumentOutOfRangeException(nameof(field))
+                    }
+                ]
+            };
+        }
 
         foreach (var value in new[] { 0, maximum })
             Assert.That(UsageArchive.Restore(WithValue(value)).Export().Days, Has.Length.EqualTo(1));
-        foreach (var value in new[] { -1, double.BitIncrement(maximum), double.NaN, double.PositiveInfinity, double.NegativeInfinity })
+        foreach (var value in new[]
+                     { -1, double.BitIncrement(maximum), double.NaN, double.PositiveInfinity, double.NegativeInfinity })
             Assert.That(() => UsageArchive.Restore(WithValue(value)),
                 Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("Invalid usage totals."));
     }
@@ -316,7 +467,8 @@ public sealed class UsageArchiveTests
     [Test]
     public async Task CancelledSavePreservesExistingArchiveAndRemovesTemporaryFiles()
     {
-        var folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "usage-cancel-" + Guid.NewGuid().ToString("N"));
+        var folder = Path.Combine(TestContext.CurrentContext.WorkDirectory,
+            "usage-cancel-" + Guid.NewGuid().ToString("N"));
         var path = Path.Combine(folder, "usage.json");
         var archive = new UsageArchive(TimeZoneInfo.Utc);
         var end = DateTimeOffset.Parse("2026-11-12T12:00:00Z");
@@ -329,26 +481,40 @@ public sealed class UsageArchiveTests
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await UsageArchive.SaveAsync(path, archive.Export(), cancellation.Token));
+            Assert.CatchAsync<OperationCanceledException>(async () =>
+                await UsageArchive.SaveAsync(path, archive.Export(), cancellation.Token));
 
             Assert.That(await File.ReadAllBytesAsync(path), Is.EqualTo(original));
             Assert.That(Directory.GetFiles(folder, "*.tmp"), Is.Empty);
-            Assert.That((await UsageArchive.LoadAsync(path)).Query(new DateOnly(2026, 11, 12), new DateOnly(2026, 11, 12)).ObservedSeconds,
+            Assert.That(
+                (await UsageArchive.LoadAsync(path)).Query(new DateOnly(2026, 11, 12), new DateOnly(2026, 11, 12))
+                .ObservedSeconds,
                 Is.EqualTo(2));
         }
-        finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
     }
 
     [Test]
     public async Task LoadRejectsOversizedFilesBeforeDeserialization()
     {
-        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, "usage-large-" + Guid.NewGuid().ToString("N") + ".json");
+        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory,
+            "usage-large-" + Guid.NewGuid().ToString("N") + ".json");
         try
         {
-            await using (var stream = File.Create(path)) stream.SetLength(UsageArchive.MaximumFileBytes + 1);
+            await using (var stream = File.Create(path))
+            {
+                stream.SetLength(UsageArchive.MaximumFileBytes + 1);
+            }
+
             Assert.ThrowsAsync<InvalidDataException>(async () => await UsageArchive.LoadAsync(path));
             Assert.That(new FileInfo(path).Length, Is.EqualTo(UsageArchive.MaximumFileBytes + 1));
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 }

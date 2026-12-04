@@ -2,11 +2,17 @@ using System.Windows;
 
 namespace WinMon.Controls;
 
-internal enum SuspendedCloseChoice { Cancel, Resume, Leave }
+internal enum SuspendedCloseChoice
+{
+    Cancel,
+    Resume,
+    Leave
+}
 
 internal sealed partial class SuspendedProcessCloseDialog : Window
 {
     internal SuspendedCloseChoice Choice { get; private set; }
+
     internal SuspendedProcessCloseDialog()
     {
         InitializeComponent();

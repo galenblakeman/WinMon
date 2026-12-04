@@ -22,6 +22,7 @@ public sealed class CollectorOwnershipCharacterizationTests
         internal readonly List<string> Calls = [];
         internal Exception? CreationError, OwnerError;
         internal long FailedCreationValue;
+
         public ProcessCreationStatus ReadCreation(int pid, out long creation)
         {
             Calls.Add("creation:" + pid);
@@ -30,6 +31,7 @@ public sealed class CollectorOwnershipCharacterizationTests
             creation = result ?? FailedCreationValue;
             return result.HasValue ? ProcessCreationStatus.Running : ProcessCreationStatus.Gone;
         }
+
         public bool TryRead(int pid, out ProcessOwner owner)
         {
             Calls.Add("owner:" + pid);
@@ -45,15 +47,25 @@ public sealed class CollectorOwnershipCharacterizationTests
         internal readonly EtwNetworkCollector Collector;
         internal readonly CollectorOwnershipState State;
         internal readonly Func<int, long, long, bool> Ensure;
+
         internal Fixture(bool ledger = true, int lifetimeLimit = 8192, params string[] allowed)
         {
             Collector = new(allowed.Length == 0 ? [Allowed] : allowed, Probe);
             State = new(Collector, Epoch, lifetimeLimit: lifetimeLimit, attachLedger: ledger);
-            Ensure = typeof(EtwNetworkCollector).GetMethod("EnsureKnown", BindingFlags.NonPublic | BindingFlags.Instance)!
+            Ensure = typeof(EtwNetworkCollector).GetMethod("EnsureKnown",
+                    BindingFlags.NonPublic | BindingFlags.Instance)!
                 .CreateDelegate<Func<int, long, long, bool>>(Collector);
         }
-        internal bool Register(int pid = 42) => Collector.ResolveAndRegister(pid, Created + 1, Created + 2, false);
-        public ValueTask DisposeAsync() => Collector.DisposeAsync();
+
+        internal bool Register(int pid = 42)
+        {
+            return Collector.ResolveAndRegister(pid, Created + 1, Created + 2, false);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            return Collector.DisposeAsync();
+        }
     }
 
     [TestCase("null")]
@@ -101,14 +113,17 @@ public sealed class CollectorOwnershipCharacterizationTests
     [TestCase(true)]
     public async Task MissingLedgerRejectsWithoutCallingTheProbe(bool observed)
     {
-        await using var f = new Fixture(ledger: false);
+        await using var f = new Fixture(false);
         Assert.That(f.Collector.ResolveAndRegister(42, 10, 20, observed), Is.False);
         Assert.Multiple(() =>
         {
             Assert.That(f.Probe.Calls, Is.Empty);
             Assert.That(f.State.OwnerCount, Is.Zero);
             Assert.That(f.State.Rejected(42), Is.EqualTo(new RejectedOwner(20 + Stopwatch.Frequency, true, 0)));
-            Assert.That(f.Collector.CoverageReasons, Is.EqualTo(observed ? ProcessNetworkIncompleteReason.OwnershipUnavailable : ProcessNetworkIncompleteReason.None));
+            Assert.That(f.Collector.CoverageReasons,
+                Is.EqualTo(observed
+                    ? ProcessNetworkIncompleteReason.OwnershipUnavailable
+                    : ProcessNetworkIncompleteReason.None));
             Assert.That(f.State.RateGap, Is.Zero);
         });
     }
@@ -124,8 +139,12 @@ public sealed class CollectorOwnershipCharacterizationTests
         {
             Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "owner:42" }));
             Assert.That(f.State.Cached(42), Is.Null);
-            Assert.That(f.State.Rejected(42), Is.EqualTo(new RejectedOwner(Created + 2 + Stopwatch.Frequency, true, 0)));
-            Assert.That(f.Collector.CoverageReasons, Is.EqualTo(observed ? ProcessNetworkIncompleteReason.OwnershipUnavailable : ProcessNetworkIncompleteReason.None));
+            Assert.That(f.State.Rejected(42),
+                Is.EqualTo(new RejectedOwner(Created + 2 + Stopwatch.Frequency, true, 0)));
+            Assert.That(f.Collector.CoverageReasons,
+                Is.EqualTo(observed
+                    ? ProcessNetworkIncompleteReason.OwnershipUnavailable
+                    : ProcessNetworkIncompleteReason.None));
             Assert.That(f.State.RateGap, Is.Zero);
         });
     }
@@ -143,7 +162,8 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "owner:42" }));
-            Assert.That(f.State.Rejected(42), Is.EqualTo(new RejectedOwner(Created + 20 + Stopwatch.Frequency, true, 0)));
+            Assert.That(f.State.Rejected(42),
+                Is.EqualTo(new RejectedOwner(Created + 20 + Stopwatch.Frequency, true, 0)));
             Assert.That(f.State.Cached(42), Is.Null);
             Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
             Assert.That(f.State.Ledger.Add(42, Created + 5, Created + 20, false, 9), Is.True);
@@ -161,10 +181,12 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "owner:42" }));
-            Assert.That(f.State.Cached(42), Is.EqualTo(expected ? new CachedOwner(Birth, Created, Created + 10) : null));
+            Assert.That(f.State.Cached(42),
+                Is.EqualTo(expected ? new CachedOwner(Birth, Created, Created + 10) : null));
             Assert.That(f.State.Rejected(42), Is.Null);
             Assert.That(f.Collector.CoverageReasons, Is.EqualTo(expected
-                ? ProcessNetworkIncompleteReason.None : ProcessNetworkIncompleteReason.AmbiguousLifetime));
+                ? ProcessNetworkIncompleteReason.None
+                : ProcessNetworkIncompleteReason.AmbiguousLifetime));
         });
     }
 
@@ -178,7 +200,8 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(f.State.OwnerCount, Is.Zero);
-            Assert.That(f.State.Rejected(42), Is.EqualTo(new RejectedOwner(Created + 2 + Stopwatch.Frequency, false, Birth)));
+            Assert.That(f.State.Rejected(42),
+                Is.EqualTo(new RejectedOwner(Created + 2 + Stopwatch.Frequency, false, Birth)));
             Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
             Assert.That(f.State.RateGap, Is.Zero);
             Assert.That(f.State.Ledger.Add(42, Created + 1, Created + 2, false, 9), Is.False);
@@ -196,7 +219,8 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.That(f.State.Ledger.Add(42, Created + 5, Created + 20, false, 9), Is.True);
         Assert.Multiple(() =>
         {
-            Assert.That(f.State.Ledger.Snapshot(Allowed, Created + 20).Processes.Single().CreationTicks, Is.EqualTo(Birth));
+            Assert.That(f.State.Ledger.Snapshot(Allowed, Created + 20).Processes.Single().CreationTicks,
+                Is.EqualTo(Birth));
             Assert.That(f.State.Ledger.Snapshot(Other, Created + 20).Processes, Is.Empty);
             Assert.That(f.State.OwnerCount, Is.Zero);
             Assert.That(f.State.Rejected(42)!.OtherOwnerCreationTicks, Is.EqualTo(Epoch.AddSeconds(2).ToFileTimeUtc()));
@@ -233,7 +257,8 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.That(f.Collector.ResolveAndRegister(42, Created + 3, Created + 4, false), Is.True);
         Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "creation:42", "owner:42" }));
         Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(Birth, Created, Created + 4)));
-        Assert.That(f.State.Ledger.Snapshot(Allowed, Created + 4).IncompleteReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
+        Assert.That(f.State.Ledger.Snapshot(Allowed, Created + 4).IncompleteReasons,
+            Is.EqualTo(ProcessNetworkIncompleteReason.None));
     }
 
     [Test]
@@ -272,7 +297,8 @@ public sealed class CollectorOwnershipCharacterizationTests
         {
             Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "creation:42", "owner:42" }));
             Assert.That(f.State.Cached(42), Is.EqualTo(old));
-            Assert.That(f.State.Rejected(42), Is.EqualTo(new RejectedOwner(now + Stopwatch.Frequency, false, newBirth)));
+            Assert.That(f.State.Rejected(42),
+                Is.EqualTo(new RejectedOwner(now + Stopwatch.Frequency, false, newBirth)));
             Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
         });
     }
@@ -302,7 +328,8 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That((old.CreationTicks, old.ReceivedBytes, old.SentBytes), Is.EqualTo((Birth, 5L, 0L)));
-            Assert.That((current.CreationTicks, current.ReceivedBytes, current.SentBytes), Is.EqualTo((nextBirth, 0L, 7L)));
+            Assert.That((current.CreationTicks, current.ReceivedBytes, current.SentBytes),
+                Is.EqualTo((nextBirth, 0L, 7L)));
         });
     }
 
@@ -318,8 +345,12 @@ public sealed class CollectorOwnershipCharacterizationTests
         {
             Assert.That(f.State.OwnerCount, Is.EqualTo(count + (expected ? 1 : 0)));
             Assert.That(f.State.Cached(1), Is.EqualTo(first));
-            Assert.That(f.State.Cached(10000), Is.EqualTo(expected ? new CachedOwner(Birth, Created, Created + 2) : null));
-            Assert.That(f.Collector.CoverageReasons, Is.EqualTo(expected ? ProcessNetworkIncompleteReason.None : ProcessNetworkIncompleteReason.CapacityExceeded));
+            Assert.That(f.State.Cached(10000),
+                Is.EqualTo(expected ? new CachedOwner(Birth, Created, Created + 2) : null));
+            Assert.That(f.Collector.CoverageReasons,
+                Is.EqualTo(expected
+                    ? ProcessNetworkIncompleteReason.None
+                    : ProcessNetworkIncompleteReason.CapacityExceeded));
             Assert.That(f.State.RateGap, Is.Zero);
             Assert.That(f.State.RejectedCount, Is.Zero);
         });
@@ -341,7 +372,9 @@ public sealed class CollectorOwnershipCharacterizationTests
             Assert.That(f.State.Rejected(42), Is.Null);
             Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
             Assert.That(f.State.Ledger.Snapshot(Allowed, eventQpc + 1).IncompleteReasons,
-                Is.EqualTo(retained ? ProcessNetworkIncompleteReason.AmbiguousLifetime : ProcessNetworkIncompleteReason.CapacityExceeded));
+                Is.EqualTo(retained
+                    ? ProcessNetworkIncompleteReason.AmbiguousLifetime
+                    : ProcessNetworkIncompleteReason.CapacityExceeded));
         });
     }
 
@@ -353,8 +386,11 @@ public sealed class CollectorOwnershipCharacterizationTests
         if (creation) Assert.That(f.Register(), Is.True);
         var cached = f.State.Cached(42);
         var error = new Win32Exception(5);
-        if (creation) f.Probe.CreationError = error; else f.Probe.OwnerError = error;
-        Assert.That(Assert.Throws<Win32Exception>(() => f.Collector.ResolveAndRegister(42, Created + 3, Created + 4, true)), Is.SameAs(error));
+        if (creation) f.Probe.CreationError = error;
+        else f.Probe.OwnerError = error;
+        Assert.That(
+            Assert.Throws<Win32Exception>(() => f.Collector.ResolveAndRegister(42, Created + 3, Created + 4, true)),
+            Is.SameAs(error));
         Assert.Multiple(() =>
         {
             Assert.That(f.State.Cached(42), Is.EqualTo(cached));
@@ -387,10 +423,14 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(f.State.RejectedCount, Is.EqualTo(Math.Min(8192, count + (replacing ? 0 : 1))));
-            Assert.That(f.State.Rejected(candidate), Is.EqualTo(new RejectedOwner(20000 + Stopwatch.Frequency, true, 0)));
+            Assert.That(f.State.Rejected(candidate),
+                Is.EqualTo(new RejectedOwner(20000 + Stopwatch.Frequency, true, 0)));
             Assert.That(f.State.Rejected(2), Is.EqualTo(new RejectedOwner(2 + Stopwatch.Frequency, true, 0)));
-            Assert.That(f.State.Rejected(1), Is.EqualTo(replacing ? new RejectedOwner(20000 + Stopwatch.Frequency, true, 0)
-                : count == 8192 ? null : new RejectedOwner(1 + Stopwatch.Frequency, true, 0)));
+            Assert.That(f.State.Rejected(1), Is.EqualTo(replacing
+                ? new RejectedOwner(20000 + Stopwatch.Frequency, true, 0)
+                : count == 8192
+                    ? null
+                    : new RejectedOwner(1 + Stopwatch.Frequency, true, 0)));
             Assert.That(f.State.OwnerCount, Is.Zero);
             Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
         });
@@ -411,8 +451,12 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(f.Probe.Calls, Is.EqualTo(expected ? new[] { "owner:42" } : Array.Empty<string>()));
-            Assert.That(f.State.Cached(42), Is.EqualTo(expected ? new CachedOwner(Birth, Created, until + delta) : null));
-            Assert.That(f.Collector.CoverageReasons, Is.EqualTo(expected ? ProcessNetworkIncompleteReason.None : ProcessNetworkIncompleteReason.OwnershipUnavailable));
+            Assert.That(f.State.Cached(42),
+                Is.EqualTo(expected ? new CachedOwner(Birth, Created, until + delta) : null));
+            Assert.That(f.Collector.CoverageReasons,
+                Is.EqualTo(expected
+                    ? ProcessNetworkIncompleteReason.None
+                    : ProcessNetworkIncompleteReason.OwnershipUnavailable));
             Assert.That(f.State.RateGap, Is.Zero);
         });
     }
@@ -444,7 +488,8 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.That(f.Probe.Calls, Is.EqualTo(expected ? Array.Empty<string>() : new[] { "owner:42" }));
         Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(Birth, Created, Created + 2)));
         Assert.That(f.Collector.CoverageReasons, Is.EqualTo(expected
-            ? ProcessNetworkIncompleteReason.None : ProcessNetworkIncompleteReason.AmbiguousLifetime));
+            ? ProcessNetworkIncompleteReason.None
+            : ProcessNetworkIncompleteReason.AmbiguousLifetime));
     }
 
     [TestCase(false)]
@@ -476,8 +521,10 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.That(f.Ensure(42, Created + 3, verified), Is.EqualTo(verdict != "same"));
         Assert.Multiple(() =>
         {
-            Assert.That(f.Probe.Calls, Is.EqualTo(verdict == "same" ? new[] { "creation:42" } : new[] { "creation:42", "owner:42" }));
-            Assert.That(f.State.Rejected(42), Is.EqualTo(verdict == "same" ? new RejectedOwner(verified + Stopwatch.Frequency, false, Birth) : null));
+            Assert.That(f.Probe.Calls,
+                Is.EqualTo(verdict == "same" ? new[] { "creation:42" } : new[] { "creation:42", "owner:42" }));
+            Assert.That(f.State.Rejected(42),
+                Is.EqualTo(verdict == "same" ? new RejectedOwner(verified + Stopwatch.Frequency, false, Birth) : null));
             Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
         });
     }
@@ -529,7 +576,8 @@ public sealed class CollectorOwnershipCharacterizationTests
             Assert.That(first.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
             Assert.That(second.State.OwnerCount, Is.Zero);
             Assert.That(second.State.RejectedCount, Is.EqualTo(1));
-            Assert.That(second.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.OwnershipUnavailable));
+            Assert.That(second.Collector.CoverageReasons,
+                Is.EqualTo(ProcessNetworkIncompleteReason.OwnershipUnavailable));
         });
     }
 }

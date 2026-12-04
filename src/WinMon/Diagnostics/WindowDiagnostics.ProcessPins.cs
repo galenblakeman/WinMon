@@ -30,7 +30,8 @@ internal sealed partial class WindowDiagnostics
             var bounds = control.TransformToAncestor(toolbar).TransformBounds(new Rect(control.RenderSize));
             if (bounds.Left < -tolerance || bounds.Right > toolbar.ActualWidth + tolerance ||
                 bounds.Top < -tolerance || bounds.Bottom > toolbar.ActualHeight + tolerance ||
-                previous.Any(other => Rect.Intersect(bounds, other) is { IsEmpty: false, Width: > tolerance, Height: > tolerance }))
+                previous.Any(other => Rect.Intersect(bounds, other) is
+                    { IsEmpty: false, Width: > tolerance, Height: > tolerance }))
                 throw new InvalidOperationException(
                     $"Process toolbar control {control.Name} overlaps or clips at width {toolbar.ActualWidth}.");
             previous.Add(bounds);

@@ -13,7 +13,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class WindowKeyboardCharacterizationTests
 {
     private const string SetupMode = "KeyboardSetup";
@@ -27,9 +31,13 @@ public sealed class WindowKeyboardCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
         _window = new MainWindow(true) { ShowInTaskbar = false, Width = 1000, Height = 840 };
@@ -43,10 +51,12 @@ public sealed class WindowKeyboardCharacterizationTests
     {
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         var resources = Application.Current.Resources;
         foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
             resources.Remove(key);
@@ -54,9 +64,11 @@ public sealed class WindowKeyboardCharacterizationTests
         _resources.Clear();
     }
 
-    private static KeyEventArgs Input(Key key, bool handled = false) =>
-        new(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
+    private static KeyEventArgs Input(Key key, bool handled = false)
+    {
+        return new KeyEventArgs(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent, Handled = handled };
+    }
 
     private TextBox Search => _window.ActivitySearchBox;
 
@@ -74,16 +86,23 @@ public sealed class WindowKeyboardCharacterizationTests
 
     private const string SharedQuery = "owned shared query";
 
-    private void FillSearch() => Search.Text = SharedQuery;
+    private void FillSearch()
+    {
+        Search.Text = SharedQuery;
+    }
 
-    private void AssertSearch(bool cleared = false) => Assert.That(Search.Text, Is.EqualTo(cleared ? "" : SharedQuery));
+    private void AssertSearch(bool cleared = false)
+    {
+        Assert.That(Search.Text, Is.EqualTo(cleared ? "" : SharedQuery));
+    }
 
     private void ShowAndFocus(TextBox search)
     {
         _window.Show();
         _window.Activate();
         _window.UpdateLayout();
-        Assert.That(Keyboard.Focus(search), Is.SameAs(search), "The characterization requires actual owned search focus");
+        Assert.That(Keyboard.Focus(search), Is.SameAs(search),
+            "The characterization requires actual owned search focus");
         Assert.That(search.IsKeyboardFocusWithin, Is.True);
     }
 
@@ -118,7 +137,7 @@ public sealed class WindowKeyboardCharacterizationTests
             _ => _window.HardwareInfoMenuItem
         };
         Assert.That(menu.InputGestureText, Is.EqualTo(accelerator));
-        Assert.That(System.Windows.Automation.AutomationProperties.GetAcceleratorKey(menu), Is.EqualTo(accelerator));
+        Assert.That(AutomationProperties.GetAcceleratorKey(menu), Is.EqualTo(accelerator));
 
         var extraModifier = Input(key);
         _window.DispatchWindowKeyForFixture(extraModifier, modifiers | ModifierKeys.Alt);
@@ -150,6 +169,7 @@ public sealed class WindowKeyboardCharacterizationTests
         {
             visit.Abort();
         }
+
         Assert.That(_window.CompactMode, Is.EqualTo(compact));
     }
 
@@ -231,9 +251,11 @@ public sealed class WindowKeyboardCharacterizationTests
             Assert.Multiple(() =>
             {
                 Assert.That(ApplicationCommands.Open.InputGestures.OfType<KeyGesture>(),
-                    Has.Some.Matches<KeyGesture>(gesture => gesture.Key == Key.O && gesture.Modifiers == ModifierKeys.Control));
+                    Has.Some.Matches<KeyGesture>(gesture =>
+                        gesture.Key == Key.O && gesture.Modifiers == ModifierKeys.Control));
                 Assert.That(ApplicationCommands.Save.InputGestures.OfType<KeyGesture>(),
-                    Has.Some.Matches<KeyGesture>(gesture => gesture.Key == Key.S && gesture.Modifiers == ModifierKeys.Control));
+                    Has.Some.Matches<KeyGesture>(gesture =>
+                        gesture.Key == Key.S && gesture.Modifiers == ModifierKeys.Control));
                 Assert.That(ApplicationCommands.Open.CanExecute(null, _window), Is.True);
                 Assert.That(ApplicationCommands.Save.CanExecute(null, _window), Is.False);
                 Assert.That(ApplicationCommands.Open.CanExecute(null, history), Is.True);
@@ -313,7 +335,9 @@ public sealed class WindowKeyboardCharacterizationTests
         Assert.That(_window.ActivityTopSelector.SelectedValue, Is.EqualTo(20));
     }
 
-    [TestCase(836), TestCase(1200), Category("Integration")]
+    [TestCase(836)]
+    [TestCase(1200)]
+    [Category("Integration")]
     public void ActivityTabsKeepTopAndSearchAboveRightAlignedStats(double width)
     {
         _window.Width = width;
@@ -351,8 +375,10 @@ public sealed class WindowKeyboardCharacterizationTests
             });
         }
 
-        Rect Bounds(FrameworkElement control) =>
-            control.TransformToAncestor(_window).TransformBounds(new Rect(control.RenderSize));
+        Rect Bounds(FrameworkElement control)
+        {
+            return control.TransformToAncestor(_window).TransformBounds(new Rect(control.RenderSize));
+        }
     }
 
     [Test]
@@ -408,7 +434,8 @@ public sealed class WindowKeyboardCharacterizationTests
         });
     }
 
-    [Test, Property(SetupMode, RoutingOnly)]
+    [Test]
+    [Property(SetupMode, RoutingOnly)]
     public void ChartViewButtonUsesThePauseAutomationNameWhenContentIsNull()
     {
         _window.ChartViewButton.Content = null;
@@ -470,9 +497,11 @@ public sealed class WindowKeyboardCharacterizationTests
         });
     }
 
-    [Test, Property(SetupMode, RoutingOnly)]
+    [Test]
+    [Property(SetupMode, RoutingOnly)]
     public void UnrelatedKeysPreserveSearchSelectionCollapsedPanelsAndHandledState(
-        [Values(Key.None, Key.A, Key.Enter, Key.Tab, Key.Space, Key.Left)] Key key,
+        [Values(Key.None, Key.A, Key.Enter, Key.Tab, Key.Space, Key.Left)]
+        Key key,
         [Values(false, true)] bool selected, [Values(false, true)] bool handled)
     {
         FillSearch();
@@ -495,9 +524,11 @@ public sealed class WindowKeyboardCharacterizationTests
         });
     }
 
-    [Test, Property(SetupMode, RoutingOnly)]
+    [Test]
+    [Property(SetupMode, RoutingOnly)]
     public void EscapeWithoutSearchFocusReturnsOnlyHistoricalSelectionsToLive(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab,
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab,
         [Values(false, true)] bool selected)
     {
         SelectTab(tab);
@@ -517,7 +548,8 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test]
     public void EscapeClearsTheFocusedSharedSearchBeforeReturningToLive(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab,
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab,
         [Values(false, true)] bool selected, [Values(false, true)] bool nonempty)
     {
         SelectTab(tab);
@@ -534,13 +566,14 @@ public sealed class WindowKeyboardCharacterizationTests
         {
             Assert.That(input.Handled, Is.EqualTo(nonempty || selected));
             Assert.That(_window.SelectedSample, Is.SameAs(nonempty && selected ? Historical : null));
-            AssertSearch(cleared: true);
+            AssertSearch(true);
         });
     }
 
     [Test]
     public void EscapeTreatsWhitespaceAsNonemptySearchAndRetainsHistory(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab)
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab)
     {
         SelectTab(tab);
         FillSearch();
@@ -556,13 +589,14 @@ public sealed class WindowKeyboardCharacterizationTests
         {
             Assert.That(input.Handled, Is.True);
             Assert.That(_window.SelectedSample, Is.SameAs(Historical));
-            AssertSearch(cleared: true);
+            AssertSearch(true);
         });
     }
 
     [Test]
     public void AlreadyHandledPreviewEscapeDoesNotRunTheWindowBinding(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab,
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab,
         [Values(false, true)] bool selected)
     {
         SelectTab(tab);
@@ -583,7 +617,8 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test]
     public void ProcessSortDropdownPreventsEscapeFromLeavingHistoryOnEveryTab(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab)
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab)
     {
         _window.Show();
         _window.UpdateLayout();
@@ -604,10 +639,14 @@ public sealed class WindowKeyboardCharacterizationTests
                 Assert.That(dropdown.IsDropDownOpen, Is.True);
             });
         }
-        finally { dropdown.IsDropDownOpen = false; }
+        finally
+        {
+            dropdown.IsDropDownOpen = false;
+        }
     }
 
-    [TestCase("Services"), TestCase("Usage")]
+    [TestCase("Services")]
+    [TestCase("Usage")]
     public void SharedTopDropdownHandlesEscapeBeforeLeavingCapture(string tab)
     {
         SelectTab(tab);
@@ -624,7 +663,10 @@ public sealed class WindowKeyboardCharacterizationTests
             Assert.That(input.Handled, Is.False);
             Assert.That(_window.SelectedSample, Is.SameAs(Historical));
         }
-        finally { dropdown.IsDropDownOpen = false; }
+        finally
+        {
+            dropdown.IsDropDownOpen = false;
+        }
     }
 
     [Test]
@@ -649,10 +691,14 @@ public sealed class WindowKeyboardCharacterizationTests
                 Assert.That(dropdown.IsDropDownOpen, Is.True);
             });
         }
-        finally { dropdown.IsDropDownOpen = false; }
+        finally
+        {
+            dropdown.IsDropDownOpen = false;
+        }
     }
 
-    [Test, Property(SetupMode, RoutingOnly)]
+    [Test]
+    [Property(SetupMode, RoutingOnly)]
     public void ReturningToLiveWithEscapeDoesNotExpandCompactOrCollapsedActivity()
     {
         _window.SetActivityPanelCollapsed(true);
@@ -673,7 +719,8 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test]
     public void ClearingSearchNotifiesBeforeHandlingAndRetainsReentrantHistoryChanges(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab)
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab)
     {
         SelectTab(tab);
         var search = Search;
@@ -703,7 +750,8 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test]
     public void SearchNotificationExceptionsPropagateBeforeTheKeyIsMarkedHandled(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab)
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab)
     {
         SelectTab(tab);
         var search = Search;
@@ -726,7 +774,8 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test]
     public void ReturningToLiveImmediatelyRefreshesTheVisibleHistoryStatus(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab)
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab)
     {
         _window.Session.Record(Historical, Historical);
         var latest = new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(1), 30, [], 0);
@@ -751,7 +800,8 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test]
     public void ControlFFocusesAndSelectsTheActiveSearchAfterExpandingPanelsWithoutChangingHistory(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab,
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab,
         [Values(false, true)] bool compact, [Values(false, true)] bool collapsed,
         [Values(false, true)] bool selected)
     {
@@ -819,9 +869,11 @@ public sealed class WindowKeyboardCharacterizationTests
         });
     }
 
-    [Test, Property(SetupMode, RoutingOnly)]
+    [Test]
+    [Property(SetupMode, RoutingOnly)]
     public void ControlDoesNotTurnOtherKeysIntoFind(
-        [Values(Key.None, Key.A, Key.Enter, Key.Insert, Key.System)] Key key)
+        [Values(Key.None, Key.A, Key.Enter, Key.Insert, Key.System)]
+        Key key)
     {
         FillSearch();
         _window.SetActivityPanelCollapsed(true);
@@ -862,7 +914,8 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test]
     public void ControlFFocusesAnEmptySearchAndStillRetainsTheHistoricalSelection(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab)
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab)
     {
         SelectTab(tab);
         FillSearch();
@@ -880,13 +933,14 @@ public sealed class WindowKeyboardCharacterizationTests
             Assert.That(Search.IsFocused, Is.True);
             Assert.That(Search.SelectionLength, Is.Zero);
             Assert.That(_window.SelectedSample, Is.SameAs(Historical));
-            AssertSearch(cleared: true);
+            AssertSearch(true);
         });
     }
 
     [Test]
     public void FocusNotificationsSeeExpandedPanelsBeforeHandlingAndMayChangeLaterState(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab)
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab)
     {
         SelectTab(tab);
         FillSearch();
@@ -926,7 +980,8 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test]
     public void FocusNotificationExceptionsPropagateAfterExpansionBeforeHandling(
-        [Values("Processes", "Services", "Usage", "Connections")] string tab)
+        [Values("Processes", "Services", "Usage", "Connections")]
+        string tab)
     {
         SelectTab(tab);
         _window.Show();
@@ -972,7 +1027,9 @@ public sealed class WindowKeyboardCharacterizationTests
         });
     }
 
-    [TestCase(false), TestCase(true), Category("Integration")]
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("Integration")]
     public void ControlFGivesSearchKeyboardFocusOnTheActiveDesktop(bool compactConnections)
     {
         FillSearch();
@@ -995,6 +1052,10 @@ public sealed class WindowKeyboardCharacterizationTests
     {
         public override Visual RootVisual { get; set; } = null!;
         public override bool IsDisposed => false;
-        protected override CompositionTarget GetCompositionTargetCore() => null!;
+
+        protected override CompositionTarget GetCompositionTargetCore()
+        {
+            return null!;
+        }
     }
 }

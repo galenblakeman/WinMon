@@ -12,14 +12,19 @@ public sealed class TemperatureCollectorTests
     [Test]
     public void TemperatureCapability_AcceptsEachExistingResourceSignal()
     {
-        var method = typeof(WindowsResourceSampler).GetMethod("HasTemperatureReading", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var method =
+            typeof(WindowsResourceSampler).GetMethod("HasTemperatureReading",
+                BindingFlags.Static | BindingFlags.NonPublic)!;
         var hasReading = method.CreateDelegate<Func<ResourceSample, ResourceSample, bool>>();
         var empty = new ResourceSample();
         Assert.That(hasReading(empty, empty), Is.False);
-        Assert.That(hasReading(empty with { CpuTemperature = new(Guid.Empty, "cpu", "CPU", "sensor", "Sensor", 40, "test") }, empty), Is.True);
+        Assert.That(
+            hasReading(empty with { CpuTemperature = new(Guid.Empty, "cpu", "CPU", "sensor", "Sensor", 40, "test") },
+                empty), Is.True);
         Assert.That(hasReading(empty with { CpuPerformanceLimitPercent = 0 }, empty), Is.True);
         Assert.That(hasReading(empty with { ThermalZones = [new("zone", 30, false)] }, empty), Is.True);
-        Assert.That(hasReading(empty, empty with { GpuThermals = [new("gpu", "GPU", null, null, null, null, null)] }), Is.True);
+        Assert.That(hasReading(empty, empty with { GpuThermals = [new("gpu", "GPU", null, null, null, null, null)] }),
+            Is.True);
         Assert.That(hasReading(empty with { DiskTemperatureCelsius = 0 }, empty), Is.True);
         Assert.That(hasReading(empty with { SecondaryDiskTemperatureCelsius = 0 }, empty), Is.True);
         Assert.That(hasReading(empty, empty with { DiskTemperatureCelsius = 30 }), Is.False);
@@ -109,12 +114,15 @@ public sealed class TemperatureCollectorTests
         long ticks = 0;
         var zones = new WindowsThermalZones(() => ticks);
         var high = new[] { new ThermalZoneRaw("zone", 3000, true) };
-        zones.Read(high, 10, false); ticks += 10 * 60 * Stopwatch.Frequency;
+        zones.Read(high, 10, false);
+        ticks += 10 * 60 * Stopwatch.Frequency;
         Assert.That(zones.Read(high, 40, false)[0].Unchanging, Is.True);
-        zones.Read([], 40, false); ticks += 10 * 60 * Stopwatch.Frequency;
+        zones.Read([], 40, false);
+        ticks += 10 * 60 * Stopwatch.Frequency;
         Assert.That(zones.Read(high, 40, false)[0].Unchanging, Is.False);
         Assert.That(zones.Read([new ThermalZoneRaw("coarse", 300, false)], 40, false)[0].Unchanging, Is.False);
-        zones.Read(high, 40, true); ticks += 10 * 60 * Stopwatch.Frequency;
+        zones.Read(high, 40, true);
+        ticks += 10 * 60 * Stopwatch.Frequency;
         Assert.That(zones.Read(high, 40, false)[0].Unchanging, Is.False);
     }
 
@@ -150,15 +158,18 @@ public sealed class TemperatureCollectorTests
     {
         long ticks = 0;
         using var counter = new MemoryPressureCounter(new FakePdh(
-            new MemoryPressureRaw(1, 1, 1, 1, 1, 1, 100, 100, 2),
-            new MemoryPressureRaw(1, 1, 1, 1, 1, 1, 100, 62, 2),
-            new MemoryPressureRaw(1, 1, 1, 1, 1, 1, 100, 101, 2),
-            new MemoryPressureRaw(1, 1, 1, 1, 1, 1, 100, double.NaN, 2.5),
-            new MemoryPressureRaw(1, 1, 1, 1, 1, 1, 100, 80, uint.MaxValue)),
+                new MemoryPressureRaw(1, 1, 1, 1, 1, 1, 100, 100, 2),
+                new MemoryPressureRaw(1, 1, 1, 1, 1, 1, 100, 62, 2),
+                new MemoryPressureRaw(1, 1, 1, 1, 1, 1, 100, 101, 2),
+                new MemoryPressureRaw(1, 1, 1, 1, 1, 1, 100, double.NaN, 2.5),
+                new MemoryPressureRaw(1, 1, 1, 1, 1, 1, 100, 80, uint.MaxValue)),
             () => ticks += Stopwatch.Frequency);
 
-        var cold = counter.Read(); var limited = counter.Read(); var aboveRange = counter.Read();
-        var invalid = counter.Read(); var flags = counter.Read();
+        var cold = counter.Read();
+        var limited = counter.Read();
+        var aboveRange = counter.Read();
+        var invalid = counter.Read();
+        var flags = counter.Read();
         Assert.Multiple(() =>
         {
             Assert.That(cold.ProcessorPerformanceLimitPercent, Is.Null);
@@ -218,8 +229,18 @@ public sealed class TemperatureCollectorTests
     private sealed class FakePdh(params MemoryPressureRaw[] readings) : IMemoryPressurePdh
     {
         private int _index;
-        public MemoryPressureRaw Collect() => readings[Math.Min(_index++, readings.Length - 1)];
-        public void Reset() { }
-        public void Dispose() { }
+
+        public MemoryPressureRaw Collect()
+        {
+            return readings[Math.Min(_index++, readings.Length - 1)];
+        }
+
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
     }
 }

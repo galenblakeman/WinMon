@@ -10,9 +10,12 @@ namespace MonCore.Windows.Tests;
 [TestFixture]
 public sealed class SensorServiceProtocolTests
 {
-    private static SensorSnapshot Valid(long now) => new(Guid.NewGuid(), 1, now, Stopwatch.Frequency,
-        SensorServiceQuality.Complete,
-        new("/cpu/0", "CPU", "/cpu/0/temperature/0", "CPU Package", 52.5, "LibreHardwareMonitor", now));
+    private static SensorSnapshot Valid(long now)
+    {
+        return new SensorSnapshot(Guid.NewGuid(), 1, now, Stopwatch.Frequency,
+            SensorServiceQuality.Complete,
+            new("/cpu/0", "CPU", "/cpu/0/temperature/0", "CPU Package", 52.5, "LibreHardwareMonitor", now));
+    }
 
     [Test]
     public async Task FanOnlySnapshot_RoundTripsZeroRpmAndDropsStaleOrInvalidReadings()
@@ -22,10 +25,16 @@ public sealed class SensorServiceProtocolTests
         {
             Quality = SensorServiceQuality.Partial,
             CpuTemperature = null,
-            Fans = [new HardwareFanReading("CPU Fan", 0, true),
-                new HardwareFanReading("Chassis Fan", 1240, false) { SensorId = "/board/fan/2" }],
-            Sensors = [new HardwareSensorReading(HardwareSensorKind.GpuFan, "pci/gpu-a", "Fan 1", 0, now)
-                { SensorId = "/gpu/fan/1" }]
+            Fans =
+            [
+                new HardwareFanReading("CPU Fan", 0, true),
+                new HardwareFanReading("Chassis Fan", 1240, false) { SensorId = "/board/fan/2" }
+            ],
+            Sensors =
+            [
+                new HardwareSensorReading(HardwareSensorKind.GpuFan, "pci/gpu-a", "Fan 1", 0, now)
+                    { SensorId = "/gpu/fan/1" }
+            ]
         };
         using var stream = new MemoryStream();
         await SensorServiceProtocol.WriteAsync(stream, snapshot, CancellationToken.None);
@@ -65,7 +74,9 @@ public sealed class SensorServiceProtocolTests
                 Is.Null);
             Assert.That(SensorSnapshotValidation.GetFreshCpuPackageWatts(snapshot with { UpdatedAt = now + 1 }, now),
                 Is.Null);
-            Assert.That(SensorSnapshotValidation.GetFreshCpuPackageWatts(snapshot with { Quality = SensorServiceQuality.Failed }, now),
+            Assert.That(
+                SensorSnapshotValidation.GetFreshCpuPackageWatts(
+                    snapshot with { Quality = SensorServiceQuality.Failed }, now),
                 Is.Null);
         });
     }
@@ -90,7 +101,8 @@ public sealed class SensorServiceProtocolTests
         var lastRead = now - 5 * Stopwatch.Frequency;
         var board = new HardwareSensorReading(HardwareSensorKind.BoardTemperature, null, "VRM", 43, lastRead);
         var gpu = new HardwareSensorReading(HardwareSensorKind.GpuFan, "pci/gpu-a", "Fan 1", 0, lastRead);
-        var disk = new HardwareSensorReading(HardwareSensorKind.NvmeEnduranceUsed, "C:", null, 106, now - 35 * Stopwatch.Frequency);
+        var disk = new HardwareSensorReading(HardwareSensorKind.NvmeEnduranceUsed, "C:", null, 106,
+            now - 35 * Stopwatch.Frequency);
         var snapshot = Valid(now) with { Quality = SensorServiceQuality.Partial, Sensors = [board, gpu, disk] };
         var refreshed = snapshot with { Sensors = [board, gpu, disk with { LastReadAt = now }] };
         Assert.Multiple(() =>
@@ -98,10 +110,13 @@ public sealed class SensorServiceProtocolTests
             Assert.That(() => SensorSnapshotValidation.Validate(snapshot), Throws.Nothing);
             Assert.That(SensorSnapshotValidation.GetFreshHardwareSensors(snapshot, now), Is.EqualTo(snapshot.Sensors));
             Assert.That(SensorSnapshotValidation.GetFreshHardwareSensors(snapshot, now + 1), Is.Empty);
-            Assert.That(SensorSnapshotValidation.GetFreshHardwareSensors(refreshed, now + 5 * Stopwatch.Frequency + 1), Is.Empty);
-            Assert.That(() => SensorSnapshotValidation.Validate(snapshot with { Sensors = [disk with { Target = "bad" }] }),
+            Assert.That(SensorSnapshotValidation.GetFreshHardwareSensors(refreshed, now + 5 * Stopwatch.Frequency + 1),
+                Is.Empty);
+            Assert.That(
+                () => SensorSnapshotValidation.Validate(snapshot with { Sensors = [disk with { Target = "bad" }] }),
                 Throws.TypeOf<InvalidDataException>());
-            Assert.That(() => SensorSnapshotValidation.Validate(snapshot with { Sensors = [gpu with { Target = "C:" }] }),
+            Assert.That(
+                () => SensorSnapshotValidation.Validate(snapshot with { Sensors = [gpu with { Target = "C:" }] }),
                 Throws.TypeOf<InvalidDataException>());
         });
     }
@@ -176,17 +191,24 @@ public sealed class SensorServiceProtocolTests
         var now = Stopwatch.GetTimestamp();
         var snapshot = Valid(now);
         var fiveSeconds = 5 * Stopwatch.Frequency;
-        var boundary = snapshot with { UpdatedAt = now - fiveSeconds,
-            CpuTemperature = snapshot.CpuTemperature! with { LastReadAt = now - fiveSeconds } };
+        var boundary = snapshot with
+        {
+            UpdatedAt = now - fiveSeconds,
+            CpuTemperature = snapshot.CpuTemperature! with { LastReadAt = now - fiveSeconds }
+        };
         Assert.Multiple(() =>
         {
             Assert.That(SensorSnapshotValidation.TryGetReading(boundary, now), Is.Not.Null);
             Assert.That(SensorSnapshotValidation.TryGetReading(boundary, now + 1), Is.Null);
             Assert.That(SensorSnapshotValidation.TryGetReading(snapshot with
-                { CpuTemperature = snapshot.CpuTemperature! with { LastReadAt = now - fiveSeconds - 1 } }, now), Is.Null);
+            {
+                CpuTemperature = snapshot.CpuTemperature! with { LastReadAt = now - fiveSeconds - 1 }
+            }, now), Is.Null);
             Assert.That(SensorSnapshotValidation.TryGetReading(snapshot with { UpdatedAt = now + 1 }, now), Is.Null);
             Assert.That(SensorSnapshotValidation.TryGetReading(snapshot with
-                { CpuTemperature = snapshot.CpuTemperature! with { LastReadAt = now + 1 } }, now), Is.Null);
+            {
+                CpuTemperature = snapshot.CpuTemperature! with { LastReadAt = now + 1 }
+            }, now), Is.Null);
         });
     }
 
@@ -229,11 +251,17 @@ public sealed class SensorServiceProtocolTests
         Assert.Multiple(() =>
         {
             Assert.That(SensorSnapshotValidation.TryGetReading(valid with
-                { CpuTemperature = valid.CpuTemperature! with { Celsius = null } }, now), Is.Null);
+            {
+                CpuTemperature = valid.CpuTemperature! with { Celsius = null }
+            }, now), Is.Null);
             Assert.That(SensorSnapshotValidation.TryGetReading(valid with
-                { CpuTemperature = valid.CpuTemperature! with { LastReadAt = 0 } }, now), Is.Null);
+            {
+                CpuTemperature = valid.CpuTemperature! with { LastReadAt = 0 }
+            }, now), Is.Null);
             Assert.That(SensorSnapshotValidation.TryGetReading(valid with
-                { CpuTemperature = valid.CpuTemperature! with { AvailabilityReason = "read-failed" } }, now), Is.Null);
+            {
+                CpuTemperature = valid.CpuTemperature! with { AvailabilityReason = "read-failed" }
+            }, now), Is.Null);
         });
     }
 
@@ -257,7 +285,7 @@ public sealed class SensorServiceProtocolTests
         BinaryPrimitives.WriteInt32LittleEndian(bytes, length);
         using var stream = new MemoryStream(bytes);
         Assert.That(async () => await SensorServiceProtocol.ReadAsync<SensorServiceRequest>(stream,
-                CancellationToken.None, SensorServiceProtocol.MaximumRequestBytes), Throws.TypeOf<InvalidDataException>());
+            CancellationToken.None, SensorServiceProtocol.MaximumRequestBytes), Throws.TypeOf<InvalidDataException>());
     }
 
     [TestCase("null", typeof(InvalidDataException))]
@@ -268,7 +296,9 @@ public sealed class SensorServiceProtocolTests
         using var stream = new MemoryStream();
         var bytes = new byte[4];
         BinaryPrimitives.WriteInt32LittleEndian(bytes, payload.Length);
-        stream.Write(bytes); stream.Write(payload); stream.Position = 0;
+        stream.Write(bytes);
+        stream.Write(payload);
+        stream.Position = 0;
         Assert.That(async () => await SensorServiceProtocol.ReadAsync<SensorServiceRequest>(stream,
             CancellationToken.None), Throws.TypeOf(error));
     }

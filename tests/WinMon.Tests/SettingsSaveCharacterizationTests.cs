@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -16,8 +17,12 @@ using WinMon.Updates;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration")]
-[SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed partial class SettingsSaveCharacterizationTests
 {
     private readonly List<SettingsWindow> _windows = [];
@@ -28,7 +33,8 @@ public sealed partial class SettingsSaveCharacterizationTests
     {
         if (!SensorSetupBroker.Supported) Assert.Ignore("Optional sensors require the desktop build.");
         var initial = Preferences();
-        var window = Window(initial, loadGpus: () => [new("gpu-a", "GPU A", "adapter-a"), new("gpu-b", "GPU B", "adapter-b")]);
+        var window = Window(initial,
+            loadGpus: () => [new("gpu-a", "GPU A", "adapter-a"), new("gpu-b", "GPU B", "adapter-b")]);
         var pump = new HardwareFanReading("Pump", 1200, false) { SensorId = "/board/fan/2" };
         var gpuB = new HardwareSensorReading(HardwareSensorKind.GpuFan, "gpu-b", "Fan 1", 650, 1)
             { SensorId = "/gpu/fan/1" };
@@ -56,6 +62,7 @@ public sealed partial class SettingsSaveCharacterizationTests
             Assert.That(window.Result, Is.Null);
             return;
         }
+
         Assert.That(result, Is.True);
         Assert.Multiple(() =>
         {
@@ -88,7 +95,10 @@ public sealed partial class SettingsSaveCharacterizationTests
             Assert.That(result, Is.True);
             Assert.That(window.Result!.GpuDeviceId, Is.Null);
         }
-        else Assert.That(window.Result, Is.Null);
+        else
+        {
+            Assert.That(window.Result, Is.Null);
+        }
     }
 
     private readonly List<object> _addedResources = [];
@@ -100,7 +110,12 @@ public sealed partial class SettingsSaveCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (var (key, brush) in new[] { ("Surface", Brushes.Black), ("Text", Brushes.White) })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = brush; _addedResources.Add(key); }
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = brush;
+                _addedResources.Add(key);
+            }
+
         _folder = Path.Combine(Path.GetTempPath(), "WinMon.SettingsSave." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_folder);
     }
@@ -113,19 +128,22 @@ public sealed partial class SettingsSaveCharacterizationTests
         foreach (var key in _addedResources) Application.Current.Resources.Remove(key);
         _addedResources.Clear();
         // Only fixture-created, one-level folders are expected; retain unexpected nested data on failure.
-        foreach (var directory in Directory.GetDirectories(_folder)) Directory.Delete(directory, recursive: false);
+        foreach (var directory in Directory.GetDirectories(_folder)) Directory.Delete(directory, false);
         foreach (var file in Directory.GetFiles(_folder)) File.Delete(file);
-        Directory.Delete(_folder, recursive: false);
+        Directory.Delete(_folder, false);
     }
 
-    private static MonitorPreferences Preferences() => PreferenceStore.Validate(new MonitorPreferences
+    private static MonitorPreferences Preferences()
     {
-        PrimaryDrive = "C:", SecondaryDrive = "D:", NetworkInterfaceId = "old",
-        TopProcessCount = 20, GroupProcesses = true, CompactMode = true, SelectedActivityTab = 3,
-        PinnedServices = ["owned-service"], ResourceChartType = ResourceChartType.Focus,
-        FocusMetric = 2, VisibleMetrics = 5, ChartRangeSeconds = 1800, ChartResourcesCollapsed = false,
-        Theme = "Dark", ChartPalette = "Classic", Language = "en", StartupView = StartupViewMode.LastUsed
-    });
+        return PreferenceStore.Validate(new MonitorPreferences
+        {
+            PrimaryDrive = "C:", SecondaryDrive = "D:", NetworkInterfaceId = "old",
+            TopProcessCount = 20, GroupProcesses = true, CompactMode = true, SelectedActivityTab = 3,
+            PinnedServices = ["owned-service"], ResourceChartType = ResourceChartType.Focus,
+            FocusMetric = 2, VisibleMetrics = 5, ChartRangeSeconds = 1800, ChartResourcesCollapsed = false,
+            Theme = "Dark", ChartPalette = "Classic", Language = "en", StartupView = StartupViewMode.LastUsed
+        });
+    }
 
     private SettingsWindow Window(MonitorPreferences? preferences = null,
         Func<bool, CancellationToken, Task<NetworkMonitoringChangeResult>>? change = null,
@@ -154,15 +172,20 @@ public sealed partial class SettingsSaveCharacterizationTests
         var started = false;
         var existing = Application.Current.Windows.Cast<Window>().ToHashSet();
         DispatcherOperation? noticeWatch = null;
+
         void WatchUnexpectedNotices()
         {
-            foreach (var notice in Application.Current.Windows.Cast<Window>().Where(candidate => !existing.Contains(candidate)).ToArray())
+            foreach (var notice in Application.Current.Windows.Cast<Window>()
+                         .Where(candidate => !existing.Contains(candidate)).ToArray())
             {
                 failure ??= new AssertionException($"Unexpected dialog: {notice.Title}");
                 notice.Close();
             }
-            noticeWatch = window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(WatchUnexpectedNotices));
+
+            noticeWatch =
+                window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(WatchUnexpectedNotices));
         }
+
         window.ContentRendered += async (_, _) =>
         {
             if (started) return;
@@ -173,15 +196,29 @@ public sealed partial class SettingsSaveCharacterizationTests
                 await window.LoadNetworkInterfacesAsync();
                 await exercise();
             }
-            catch (Exception ex) { failure ??= ex; }
-            finally { if (window.IsVisible) window.Close(); }
+            catch (Exception ex)
+            {
+                failure ??= ex;
+            }
+            finally
+            {
+                if (window.IsVisible) window.Close();
+            }
         };
         // Expected notices are handled at Loaded priority; fail and dismiss any unexpected modal instead of hanging.
-        noticeWatch = window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(WatchUnexpectedNotices));
+        noticeWatch =
+            window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(WatchUnexpectedNotices));
         bool? result;
-        try { result = window.ShowDialog(); }
-        finally { noticeWatch?.Abort(); }
-        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        try
+        {
+            result = window.ShowDialog();
+        }
+        finally
+        {
+            noticeWatch?.Abort();
+        }
+
+        if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
         Assert.That(started, Is.True);
         return result;
     }
@@ -194,8 +231,15 @@ public sealed partial class SettingsSaveCharacterizationTests
         {
             var notice = new MessageDialog("owned unexpected notice", "owned message") { Owner = window };
             var fallback = window.Dispatcher.BeginInvoke(DispatcherPriority.SystemIdle, new Action(notice.Close));
-            try { notice.ShowDialog(); }
-            finally { fallback.Abort(); }
+            try
+            {
+                notice.ShowDialog();
+            }
+            finally
+            {
+                fallback.Abort();
+            }
+
             return Task.CompletedTask;
         }));
         Assert.Multiple(() =>
@@ -206,7 +250,10 @@ public sealed partial class SettingsSaveCharacterizationTests
         });
     }
 
-    [TestCase(60, 600), TestCase(120, 1800), TestCase(300, 3600), TestCase(600, 600)]
+    [TestCase(60, 600)]
+    [TestCase(120, 1800)]
+    [TestCase(300, 3600)]
+    [TestCase(600, 600)]
     [TestCase(null, null)]
     public void AcceptedSaveMapsCurrentSelectionsAndKeepsMainWindowPreferences(int? peakSeconds, int? retention)
     {
@@ -214,16 +261,20 @@ public sealed partial class SettingsSaveCharacterizationTests
         var window = Window(initial);
         var accepted = RunDialog(window, async () =>
         {
-            window.PrimaryDriveSelector.SelectedItem = window.PrimaryDriveSelector.Items.Cast<SettingsWindow.DriveChoice>().Single(choice => choice.Name == "D:");
-            window.SecondaryDriveSelector.SelectedItem = window.SecondaryDriveSelector.Items.Cast<SettingsWindow.DriveChoice>().Single(choice => choice.Name == "C:");
-            window.NetworkInterfaceSelector.SelectedItem = window.NetworkInterfaceSelector.Items.Cast<SettingsWindow.NetworkChoice>().Single(choice => choice.Id == "new");
+            window.PrimaryDriveSelector.SelectedItem = window.PrimaryDriveSelector.Items
+                .Cast<SettingsWindow.DriveChoice>().Single(choice => choice.Name == "D:");
+            window.SecondaryDriveSelector.SelectedItem = window.SecondaryDriveSelector.Items
+                .Cast<SettingsWindow.DriveChoice>().Single(choice => choice.Name == "C:");
+            window.NetworkInterfaceSelector.SelectedItem = window.NetworkInterfaceSelector.Items
+                .Cast<SettingsWindow.NetworkChoice>().Single(choice => choice.Id == "new");
             window.StartupViewSelector.SelectedValue = StartupViewMode.Full;
             window.ThemeSelector.SelectedValue = "Light";
             window.PaletteSelector.SelectedValue = "Ocean";
             window.LanguageSelector.SelectedValue = "de";
             window.GaugeSelector.SelectedValue = GaugeStyle.Needle;
             window.GaugePeakWindowSelector.SelectedItem = peakSeconds is { } seconds
-                ? Strings.Format(Strings.GaugePeakWindowMinutes, seconds / 60) : null;
+                ? Strings.Format(Strings.GaugePeakWindowMinutes, seconds / 60)
+                : null;
             var retentionSelector = Selector(window, SettingsSection.Monitoring, Strings.HistoricalRetention);
             retentionSelector.SelectedItem = retention switch
             {
@@ -294,7 +345,8 @@ public sealed partial class SettingsSaveCharacterizationTests
         });
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void SavedFlagsAndShortcutReflectTheDialogWithoutMutatingItsInput(bool value)
     {
         var initial = Preferences() with
@@ -332,12 +384,14 @@ public sealed partial class SettingsSaveCharacterizationTests
             Assert.That(result.ShowShortcut, Is.EqualTo(initial.ShowShortcut));
             Assert.That(initial.StartWithWindows, Is.EqualTo(!value));
             Assert.That(initial.KeepHistoryAcrossRestarts, Is.EqualTo(!value));
-            Assert.That(result.AutoCapture.Rules.Select(rule => rule.Metric), Is.EqualTo(CaptureRuleSetting.Defaults.Select(rule => rule.Metric)));
+            Assert.That(result.AutoCapture.Rules.Select(rule => rule.Metric),
+                Is.EqualTo(CaptureRuleSetting.Defaults.Select(rule => rule.Metric)));
             Assert.That(Directory.Exists(DefaultFolder), Is.False);
         });
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void NetworkLatencySettingsApplyOnlyWhenSaved(bool enabled)
     {
         var initial = Preferences();
@@ -359,7 +413,8 @@ public sealed partial class SettingsSaveCharacterizationTests
         });
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void ChartResetIsAppliedOnlyWhenRequestedAndAccepted(bool reset)
     {
         var initial = Preferences();
@@ -374,7 +429,8 @@ public sealed partial class SettingsSaveCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(window.ResetChartPreferencesRequested, Is.EqualTo(reset));
-            Assert.That(result.ResourceChartType, Is.EqualTo(reset ? ResourceChartType.Overlay : initial.ResourceChartType));
+            Assert.That(result.ResourceChartType,
+                Is.EqualTo(reset ? ResourceChartType.Overlay : initial.ResourceChartType));
             Assert.That(result.ChartRangeSeconds, Is.EqualTo(reset ? 120 : initial.ChartRangeSeconds));
             Assert.That(result.FocusMetric, Is.EqualTo(reset ? 0 : initial.FocusMetric));
             Assert.That(result.TopProcessCount, Is.EqualTo(initial.TopProcessCount));
@@ -411,35 +467,50 @@ public sealed partial class SettingsSaveCharacterizationTests
         Assert.That((await store.LoadAsync()).AutoCapture.Rules, Is.EqualTo(captures.Rules));
     }
 
-    [TestCase("primary"), TestCase("duplicate"), TestCase("threshold"), TestCase("seconds")]
-    [TestCase("folder-file"), TestCase("folder-empty")]
+    [TestCase("primary")]
+    [TestCase("duplicate")]
+    [TestCase("threshold")]
+    [TestCase("seconds")]
+    [TestCase("folder-file")]
+    [TestCase("folder-empty")]
     public void ValidationRejectsBeforeNetworkSetupAndLeavesTheDialogOpenOnTheRightSection(string kind)
     {
         var blocked = Path.Combine(_folder, "owned-file.txt");
         File.WriteAllText(blocked, "owned content");
-        var initial = Preferences() with { AutoCapture = new AutoCapturePreferences
+        var initial = Preferences() with
         {
-            Enabled = kind.StartsWith("folder", StringComparison.Ordinal),
-            Folder = kind == "folder-file" ? blocked : kind == "folder-empty" ? "" : null
-        } };
+            AutoCapture = new AutoCapturePreferences
+            {
+                Enabled = kind.StartsWith("folder", StringComparison.Ordinal),
+                Folder = kind == "folder-file" ? blocked : kind == "folder-empty" ? "" : null
+            }
+        };
         var calls = 0;
-        var window = Window(initial, (_, _) => { calls++; return Task.FromResult(new NetworkMonitoringChangeResult(true, NetworkMonitoringState.Active)); });
+        var window = Window(initial, (_, _) =>
+        {
+            calls++;
+            return Task.FromResult(new NetworkMonitoringChangeResult(true, NetworkMonitoringState.Active));
+        });
         Assert.That(RunDialog(window, async () =>
         {
             window.ProcessNetworkMonitoringCheckBox.IsChecked = true;
             var threshold = CaptureField(window, Strings.AutoCaptureThresholdFor);
             if (kind is "primary" or "duplicate" or "threshold") threshold.Text = "invalid";
             if (kind == "primary") window.PrimaryDriveSelector.SelectedIndex = -1;
-            if (kind == "duplicate") window.SecondaryDriveSelector.SelectedItem = window.SecondaryDriveSelector.Items.Cast<SettingsWindow.DriveChoice>().Single(choice => choice.Name == "C:");
+            if (kind == "duplicate")
+                window.SecondaryDriveSelector.SelectedItem = window.SecondaryDriveSelector.Items
+                    .Cast<SettingsWindow.DriveChoice>().Single(choice => choice.Name == "C:");
             if (kind == "seconds") CaptureField(window, Strings.AutoCaptureSecondsFor).Text = "0";
             var driveError = kind is "primary" or "duplicate";
             var expected = driveError ? Strings.ChooseAPrimaryVolumeAndADifferentSecondVolumeOr :
                 kind == "threshold" ? Strings.Format(Strings.AutoCaptureInvalidThreshold, 1, 100) :
                 kind == "seconds" ? Strings.AutoCaptureInvalidSeconds : Strings.AutoCaptureFolderNotWritable;
-            await WithNotice(window, window.SaveAsync, driveError ? Strings.DiskMonitoring : Strings.AutoCaptureHeading, expected);
+            await WithNotice(window, window.SaveAsync, driveError ? Strings.DiskMonitoring : Strings.AutoCaptureHeading,
+                expected);
             Assert.Multiple(() =>
             {
-                Assert.That(window.Section, Is.EqualTo(driveError ? SettingsSection.Devices : SettingsSection.AutomaticCaptures));
+                Assert.That(window.Section,
+                    Is.EqualTo(driveError ? SettingsSection.Devices : SettingsSection.AutomaticCaptures));
                 Assert.That(window.Result, Is.Null);
                 Assert.That(window.IsVisible, Is.True);
                 Assert.That(calls, Is.Zero);
@@ -450,29 +521,39 @@ public sealed partial class SettingsSaveCharacterizationTests
         Assert.That(window.Result, Is.Null);
     }
 
-    [TestCase("default"), TestCase("chosen"), TestCase("disabled-file")]
+    [TestCase("default")]
+    [TestCase("chosen")]
+    [TestCase("disabled-file")]
     public void OnlyAnEnabledChosenCaptureFolderIsProbed(string kind)
     {
         var chosen = Path.Combine(_folder, "chosen-reports");
         var file = Path.Combine(_folder, "owned-file.txt");
         File.WriteAllText(file, "owned content");
-        var window = Window(Preferences() with { AutoCapture = new AutoCapturePreferences
+        var window = Window(Preferences() with
         {
-            Enabled = kind != "disabled-file", Folder = kind == "default" ? null : kind == "chosen" ? chosen : file
-        } });
+            AutoCapture = new AutoCapturePreferences
+            {
+                Enabled = kind != "disabled-file", Folder = kind == "default" ? null : kind == "chosen" ? chosen : file
+            }
+        });
         Assert.That(RunDialog(window, window.SaveAsync), Is.True);
         Assert.Multiple(() =>
         {
-            Assert.That(window.Result!.AutoCapture.Folder, Is.EqualTo(kind == "default" ? null : kind == "chosen" ? chosen : file));
+            Assert.That(window.Result!.AutoCapture.Folder,
+                Is.EqualTo(kind == "default" ? null : kind == "chosen" ? chosen : file));
             Assert.That(Directory.Exists(DefaultFolder), Is.False);
             Assert.That(Directory.Exists(chosen), Is.EqualTo(kind == "chosen"));
             Assert.That(File.ReadAllText(file), Is.EqualTo("owned content"));
-            if (kind == "chosen") Assert.That(Directory.GetFileSystemEntries(chosen), Is.Empty, "The writability probe is removed.");
+            if (kind == "chosen")
+                Assert.That(Directory.GetFileSystemEntries(chosen), Is.Empty, "The writability probe is removed.");
         });
     }
 
 #if !WINMON_STORE
-    [TestCase("active"), TestCase("warming"), TestCase("incomplete"), TestCase("disable")]
+    [TestCase("active")]
+    [TestCase("warming")]
+    [TestCase("incomplete")]
+    [TestCase("disable")]
     public void HealthyNetworkChangesFinishBeforeSettingsAreAccepted(string outcome)
     {
         var disabling = outcome == "disable";
@@ -506,7 +587,11 @@ public sealed partial class SettingsSaveCharacterizationTests
         });
     }
 
-    [TestCase("failed"), TestCase("unhealthy"), TestCase("throw"), TestCase("cancel"), TestCase("missing")]
+    [TestCase("failed")]
+    [TestCase("unhealthy")]
+    [TestCase("throw")]
+    [TestCase("cancel")]
+    [TestCase("missing")]
     public void RejectedNetworkChangesDoNotPublishSettingsAndRestoreControls(string outcome)
     {
         var calls = 0;
@@ -536,7 +621,8 @@ public sealed partial class SettingsSaveCharacterizationTests
                 Assert.That(window.ProcessNetworkMonitoringStatus.Text, Is.EqualTo(outcome switch
                 {
                     "missing" => Strings.NetworkProcessMonitoringSetupUnavailable,
-                    "unhealthy" => Strings.NetworkProcessMonitoringUnavailable, _ => Strings.NetworkProcessMonitoringFailed
+                    "unhealthy" => Strings.NetworkProcessMonitoringUnavailable,
+                    _ => Strings.NetworkProcessMonitoringFailed
                 }));
             });
         }), Is.False);
@@ -546,7 +632,8 @@ public sealed partial class SettingsSaveCharacterizationTests
     public void SaveAppliesSensorsEvenWhenNetworkSetupFails()
     {
         var sensorCalls = 0;
-        var window = Window(change: (_, _) => Task.FromResult(new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Failed)),
+        var window = Window(
+            change: (_, _) => Task.FromResult(new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Failed)),
             changeCpu: (enabled, _) =>
             {
                 Assert.That(enabled, Is.True);
@@ -569,10 +656,12 @@ public sealed partial class SettingsSaveCharacterizationTests
         Assert.That(sensorCalls, Is.EqualTo(1));
     }
 
-    [TestCase("success"), TestCase("cancelled")]
+    [TestCase("success")]
+    [TestCase("cancelled")]
     public void BusySaveRejectsConcurrentCallsAndCloseCancelsTheChangeBeforeARetry(string completion)
     {
-        var pending = new TaskCompletionSource<NetworkMonitoringChangeResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending =
+            new TaskCompletionSource<NetworkMonitoringChangeResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var token = CancellationToken.None;
         var calls = 0;
         var sensorCalls = 0;
@@ -580,7 +669,9 @@ public sealed partial class SettingsSaveCharacterizationTests
         {
             calls++;
             token = cancellation;
-            return calls == 1 ? pending.Task : Task.FromResult(new NetworkMonitoringChangeResult(true, NetworkMonitoringState.Active));
+            return calls == 1
+                ? pending.Task
+                : Task.FromResult(new NetworkMonitoringChangeResult(true, NetworkMonitoringState.Active));
         }, changeCpu: (_, _) =>
         {
             sensorCalls++;
@@ -613,7 +704,8 @@ public sealed partial class SettingsSaveCharacterizationTests
                     Assert.That(window.Result, Is.Null);
                     Assert.That(sensorCalls, Is.Zero);
                     Assert.That(window.ProcessNetworkMonitoringCheckBox.IsChecked, Is.False);
-                    Assert.That(window.ProcessNetworkMonitoringStatus.Text, Is.EqualTo(Strings.NetworkProcessMonitoringCancelled));
+                    Assert.That(window.ProcessNetworkMonitoringStatus.Text,
+                        Is.EqualTo(Strings.NetworkProcessMonitoringCancelled));
                     Assert.That(window.SaveButton.IsEnabled, Is.True);
                     Assert.That(window.Navigation.IsEnabled, Is.True);
                 });
@@ -623,6 +715,7 @@ public sealed partial class SettingsSaveCharacterizationTests
                 pending.TrySetResult(new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Failed));
                 await firstSave;
             }
+
             window.ProcessNetworkMonitoringCheckBox.IsChecked = true;
             await window.SaveAsync();
         }), Is.True);
@@ -669,14 +762,19 @@ public sealed partial class SettingsSaveCharacterizationTests
         return Descendants(window).OfType<CheckBox>().Single(control => control.Content as string == caption);
     }
 
-    private static TextBox CaptureField(SettingsWindow window, string format) => Descendants(window.AutoCapture)
-        .OfType<TextBox>().Single(control => AutomationProperties.GetName(control) == Strings.Format(format, Strings.CPU));
+    private static TextBox CaptureField(SettingsWindow window, string format)
+    {
+        return Descendants(window.AutoCapture)
+            .OfType<TextBox>().Single(control =>
+                AutomationProperties.GetName(control) == Strings.Format(format, Strings.CPU));
+    }
 
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
         yield return root;
         foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-            foreach (var nested in Descendants(child)) yield return nested;
+        foreach (var nested in Descendants(child))
+            yield return nested;
     }
 
     private static async Task WithNotice(SettingsWindow owner, Func<Task> command, string title, string message,
@@ -687,27 +785,40 @@ public sealed partial class SettingsSaveCharacterizationTests
         var seen = 0;
         var operation = owner.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
-            var windows = Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray();
+            var windows = Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window))
+                .ToArray();
             try
             {
                 Assert.That(windows, Has.Length.EqualTo(1));
                 Assert.That(windows[0], Is.TypeOf<MessageDialog>());
                 Assert.That(windows[0].Owner, Is.SameAs(owner));
                 Assert.That(windows[0].Title, Is.EqualTo(title));
-                Assert.That(Descendants(windows[0]).OfType<TextBlock>().Select(block => block.Text), Does.Contain(message));
+                Assert.That(Descendants(windows[0]).OfType<TextBlock>().Select(block => block.Text),
+                    Does.Contain(message));
                 seen++;
                 respond?.Invoke((MessageDialog)windows[0]);
             }
-            catch (Exception ex) { failure = ex; }
-            finally { foreach (var window in windows) window.Close(); }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+            finally
+            {
+                foreach (var window in windows) window.Close();
+            }
         }));
-        try { await command(); }
+        try
+        {
+            await command();
+        }
         finally
         {
             operation.Abort();
-            foreach (var window in Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray()) window.Close();
+            foreach (var window in Application.Current.Windows.Cast<Window>()
+                         .Where(window => !existing.Contains(window)).ToArray()) window.Close();
         }
-        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+
+        if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
         Assert.That(seen, Is.EqualTo(1));
     }
 }

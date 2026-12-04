@@ -1,5 +1,5 @@
-using WinMon.Updates;
 using NUnit.Framework;
+using WinMon.Updates;
 
 namespace WinMon.Mcp.Tests;
 
@@ -14,7 +14,8 @@ public sealed class McpCommandLineTests
         using var error = new StringWriter();
         var actions = new List<ToolUpdateAction>();
 
-        var exit = await McpCommandLine.RunAsync(["update", argument], _ => throw new AssertionException("Must not register"),
+        var exit = await McpCommandLine.RunAsync(["update", argument],
+            _ => throw new AssertionException("Must not register"),
             output, error, (action, _) =>
             {
                 actions.Add(action);
@@ -38,7 +39,8 @@ public sealed class McpCommandLineTests
         using var output = new StringWriter();
         using var error = new StringWriter();
 
-        var exit = await McpCommandLine.RunAsync(arguments.Split(' '), _ => throw new AssertionException("Must not register"), output,
+        var exit = await McpCommandLine.RunAsync(arguments.Split(' '),
+            _ => throw new AssertionException("Must not register"), output,
             error, (_, _) => throw new AssertionException("Must not update"));
 
         Assert.Multiple(() =>
@@ -56,7 +58,8 @@ public sealed class McpCommandLineTests
         using var output = new StringWriter();
         using var error = new StringWriter();
 
-        var exit = await McpCommandLine.RunAsync(arguments.Split(' '), _ => throw new AssertionException("Must not register"), output,
+        var exit = await McpCommandLine.RunAsync(arguments.Split(' '),
+            _ => throw new AssertionException("Must not register"), output,
             error, (_, _) => throw new AssertionException("Must not update"));
 
         Assert.Multiple(() =>

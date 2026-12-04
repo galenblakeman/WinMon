@@ -56,7 +56,8 @@ public sealed class StressLimitsTests
     [TestCase("151")]
     public void InvalidTemperatureLimitIsRejected(string text)
     {
-        Assert.That(StressLimits.TryParse(text, TemperatureUnit.Celsius, CultureInfo.InvariantCulture, out _), Is.False);
+        Assert.That(StressLimits.TryParse(text, TemperatureUnit.Celsius, CultureInfo.InvariantCulture, out _),
+            Is.False);
     }
 
     [TestCase(80d, null, 80d, null, "TemperatureLimit")]

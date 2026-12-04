@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -9,7 +10,10 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [TestCase(600), TestCase(836), TestCase(1400), TestCase(1600)]
+    [TestCase(600)]
+    [TestCase(836)]
+    [TestCase(1400)]
+    [TestCase(1600)]
     public void ProcessToolbarDiagnosticAcceptsRealInlineLayoutsWithoutChangingThem(double width)
     {
         using var fixture = new ProcessToolbarDiagnostic(_directory, width);
@@ -29,8 +33,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var counts = fixture.Window.Processes.SystemCounts;
         counts.Text = "Processes 659 · Threads 9,398 · Handles 337K";
         fixture.Window.Processes.UpdateLayout();
-        var fullTextWidth = new FormattedText(counts.Text, System.Globalization.CultureInfo.CurrentUICulture,
-            counts.FlowDirection, new Typeface(counts.FontFamily, counts.FontStyle, counts.FontWeight, counts.FontStretch),
+        var fullTextWidth = new FormattedText(counts.Text, CultureInfo.CurrentUICulture,
+            counts.FlowDirection,
+            new Typeface(counts.FontFamily, counts.FontStyle, counts.FontWeight, counts.FontStretch),
             counts.FontSize, counts.Foreground, VisualTreeHelper.GetDpi(counts).PixelsPerDip).Width;
 
         Assert.Multiple(() =>
@@ -42,15 +47,27 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         });
     }
 
-    [TestCase("left", -0.5001, true), TestCase("left", -0.5, false), TestCase("left", -0.4999, false)]
-    [TestCase("overlap", -0.5001, true), TestCase("overlap", -0.5, false), TestCase("overlap", -0.4999, false)]
-    [TestCase("right", 0.4999, false), TestCase("right", 0.5, false), TestCase("right", 0.5001, true)]
-    [TestCase("top", -0.5001, true), TestCase("top", -0.5, false), TestCase("top", -0.4999, false)]
-    [TestCase("bottom", 0.4999, false), TestCase("bottom", 0.5, false), TestCase("bottom", 0.5001, true)]
-    public void ProcessToolbarDiagnosticKeepsItsInclusiveHalfPixelLayoutTolerance(string edge, double offset, bool rejected)
+    [TestCase("left", -0.5001, true)]
+    [TestCase("left", -0.5, false)]
+    [TestCase("left", -0.4999, false)]
+    [TestCase("overlap", -0.5001, true)]
+    [TestCase("overlap", -0.5, false)]
+    [TestCase("overlap", -0.4999, false)]
+    [TestCase("right", 0.4999, false)]
+    [TestCase("right", 0.5, false)]
+    [TestCase("right", 0.5001, true)]
+    [TestCase("top", -0.5001, true)]
+    [TestCase("top", -0.5, false)]
+    [TestCase("top", -0.4999, false)]
+    [TestCase("bottom", 0.4999, false)]
+    [TestCase("bottom", 0.5, false)]
+    [TestCase("bottom", 0.5001, true)]
+    public void ProcessToolbarDiagnosticKeepsItsInclusiveHalfPixelLayoutTolerance(string edge, double offset,
+        bool rejected)
     {
         using var fixture = new ProcessToolbarDiagnostic(_directory);
-        var control = edge == "overlap" ? fixture.Controls[1] : edge == "right" ? fixture.Controls[^1] : fixture.Controls[0];
+        var control = edge == "overlap" ? fixture.Controls[1] :
+            edge == "right" ? fixture.Controls[^1] : fixture.Controls[0];
         var bounds = fixture.Bounds(control);
         var dx = edge switch
         {
@@ -68,12 +85,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         control.RenderTransform = new TranslateTransform(dx, dy);
         fixture.Window.Processes.UpdateLayout();
         var moved = fixture.Bounds(control);
-        Assert.That(moved.Left, Is.EqualTo(bounds.Left + dx).Within(1e-8), "Apply the fixture transform before testing diagnostic bounds.");
+        Assert.That(moved.Left, Is.EqualTo(bounds.Left + dx).Within(1e-8),
+            "Apply the fixture transform before testing diagnostic bounds.");
         Assert.That(moved.Top, Is.EqualTo(bounds.Top + dy).Within(1e-8));
         var before = fixture.Snapshot();
 
         if (rejected)
-            Assert.That(Assert.Throws<InvalidOperationException>(fixture.Check)!.Message, Is.EqualTo(fixture.LayoutFailure(control)));
+            Assert.That(Assert.Throws<InvalidOperationException>(fixture.Check)!.Message,
+                Is.EqualTo(fixture.LayoutFailure(control)));
         else Assert.DoesNotThrow(fixture.Check);
 
         Assert.That(fixture.Snapshot(), Is.EqualTo(before));
@@ -105,23 +124,39 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             _ui = new UpdateUi(directory, true);
             Window.ApplyTheme(false, false);
-            Controls = [Window.Processes.ProcessRankingControls,
-                Window.Processes.AppsOnlyCheckBox, Window.Processes.PinnedOnlyCheckBox, Window.Processes.ProcessGroupingControls];
+            Controls =
+            [
+                Window.Processes.ProcessRankingControls,
+                Window.Processes.AppsOnlyCheckBox, Window.Processes.PinnedOnlyCheckBox,
+                Window.Processes.ProcessGroupingControls
+            ];
             Window.Processes.Measure(new Size(width, 300));
             Window.Processes.Arrange(new Rect(0, 0, width, 300));
             Window.Processes.UpdateLayout();
-            Check = typeof(WindowDiagnostics).GetMethod("ValidateProcessToolbar", BindingFlags.Instance | BindingFlags.NonPublic)!
+            Check = typeof(WindowDiagnostics).GetMethod("ValidateProcessToolbar",
+                    BindingFlags.Instance | BindingFlags.NonPublic)!
                 .CreateDelegate<Action>(new WindowDiagnostics(Window));
             Assert.That(Grid.ActualWidth, Is.GreaterThan(0));
             Assert.That(Grid.ActualHeight, Is.GreaterThan(0));
             Assert.That(Controls.All(control => control.ActualWidth > 0), Is.True);
         }
 
-        internal Rect Bounds(FrameworkElement control) => control.TransformToAncestor(Grid).TransformBounds(new Rect(control.RenderSize));
-        internal (string Name, Rect Bounds, double MinimumWidth)[] Snapshot() => Controls.Select(control =>
-            (control.Name, Bounds(control), control.MinWidth)).ToArray();
-        internal string LayoutFailure(FrameworkElement control) =>
-            $"Process toolbar control {control.Name} overlaps or clips at width {Grid.ActualWidth}.";
+        internal Rect Bounds(FrameworkElement control)
+        {
+            return control.TransformToAncestor(Grid).TransformBounds(new Rect(control.RenderSize));
+        }
+
+        internal (string Name, Rect Bounds, double MinimumWidth)[] Snapshot()
+        {
+            return Controls.Select(control =>
+                (control.Name, Bounds(control), control.MinWidth)).ToArray();
+        }
+
+        internal string LayoutFailure(FrameworkElement control)
+        {
+            return $"Process toolbar control {control.Name} overlaps or clips at width {Grid.ActualWidth}.";
+        }
+
         public void Dispose()
         {
             Assert.That(Window.Session.HasLiveSample, Is.False);

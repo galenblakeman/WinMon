@@ -16,11 +16,14 @@ public sealed class ResourceTrendKeyboardCharacterizationTests
 {
     private static readonly DateTimeOffset Start = DateTimeOffset.UnixEpoch;
 
-    private static ResourceTrendBucket[] Buckets(int count) => Enumerable.Range(0, count)
-        .Select(index => new ResourceTrendBucket(Start.AddMinutes(index),
-            new Dictionary<ResourceTrendMetric, ResourceTrendValue>
-                { [ResourceTrendMetric.Cpu] = new(index * 60, 60, index, index, "", ResourceTrendBreak.None) }))
-        .ToArray();
+    private static ResourceTrendBucket[] Buckets(int count)
+    {
+        return Enumerable.Range(0, count)
+            .Select(index => new ResourceTrendBucket(Start.AddMinutes(index),
+                new Dictionary<ResourceTrendMetric, ResourceTrendValue>
+                    { [ResourceTrendMetric.Cpu] = new(index * 60, 60, index, index, "", ResourceTrendBreak.None) }))
+            .ToArray();
+    }
 
     private static ResourceTrendGraph Graph(ResourceTrendBucket[] buckets, int selected = -1)
     {
@@ -30,8 +33,11 @@ public sealed class ResourceTrendKeyboardCharacterizationTests
         return graph;
     }
 
-    private static KeyEventArgs Input(Key key) =>
-        new(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key) { RoutedEvent = Keyboard.KeyDownEvent };
+    private static KeyEventArgs Input(Key key)
+    {
+        return new KeyEventArgs(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
+            { RoutedEvent = Keyboard.KeyDownEvent };
+    }
 
     [TestCase(1, -1, Key.Left, 0)]
     [TestCase(1, -1, Key.Right, 0)]
@@ -150,6 +156,7 @@ public sealed class ResourceTrendKeyboardCharacterizationTests
             graph.RaiseEvent(input);
             Assert.That(input.Handled, Is.True);
         }
+
         Assert.That(selected, Has.Count.EqualTo(3));
         Assert.That(selected.All(bucket => ReferenceEquals(bucket, buckets[boundary])), Is.True);
     }
@@ -245,6 +252,10 @@ public sealed class ResourceTrendKeyboardCharacterizationTests
     {
         public override Visual RootVisual { get; set; } = null!;
         public override bool IsDisposed => false;
-        protected override CompositionTarget GetCompositionTargetCore() => null!;
+
+        protected override CompositionTarget GetCompositionTargetCore()
+        {
+            return null!;
+        }
     }
 }

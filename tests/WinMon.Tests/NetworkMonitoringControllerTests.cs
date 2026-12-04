@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Threading.Channels;
 using MonCore.Monitoring;
 using MonCore.Windows.Diagnostics;
 using MonCore.Windows.Monitoring;
@@ -23,7 +25,9 @@ public sealed class NetworkMonitoringControllerTests
             (_, _, _) => throw new AssertionException("A current service should connect without setup."),
             () => false, delay: (_, token) => Task.Delay(Timeout.Infinite, token), allProcessesByDefault: allProcesses);
 
-        var result = restoring ? await controller.RestoreAsync(true, default) : await controller.ChangeAsync(true, default);
+        var result = restoring
+            ? await controller.RestoreAsync(true, default)
+            : await controller.ChangeAsync(true, default);
 
         Assert.That(result.Success, Is.True);
         Assert.That(connection.Subscribed, Is.True);
@@ -57,7 +61,7 @@ public sealed class NetworkMonitoringControllerTests
 
     [TestCase(false)]
     [TestCase(true)]
-    [Category("Integration")]
+    [NUnit.Framework.Category("Integration")]
     public async Task InstallerEnablesPreferenceOnlyAfterSuccessfulSetup(bool cancel)
     {
         var folder = Path.Combine(Path.GetTempPath(), "WinMon.InstallerTests." + Guid.NewGuid().ToString("N"));
@@ -72,10 +76,10 @@ public sealed class NetworkMonitoringControllerTests
                 async (operation, verify, token) =>
                 {
                     Assert.That(operation, Is.EqualTo("install"));
-                    if (cancel) throw new System.ComponentModel.Win32Exception(1223);
+                    if (cancel) throw new Win32Exception(1223);
                     installed = true;
                     await verify(token);
-                }, () => true, supported: true);
+                }, () => true, true);
 
             var result = await App.InstallNetworkServiceAsync(controller, store);
             var saved = await store.LoadAsync();
@@ -123,7 +127,7 @@ public sealed class NetworkMonitoringControllerTests
 
     [Test]
     [NonParallelizable]
-    [Category("Integration")]
+    [NUnit.Framework.Category("Integration")]
     public async Task ConnectionRecovery_LogsFailureStateAndOutageSummary()
     {
         var folder = Path.Combine(Path.GetTempPath(), "WinMon.NetworkLogTests." + Guid.NewGuid().ToString("N"));
@@ -156,7 +160,7 @@ public sealed class NetworkMonitoringControllerTests
 
     [Test]
     [NonParallelizable]
-    [Category("Integration")]
+    [NUnit.Framework.Category("Integration")]
     public async Task SnapshotDiagnostics_RecordCoverageAndCollectorFailureWithoutProcessMetadata()
     {
         var folder = Path.Combine(Path.GetTempPath(), "WinMon.NetworkQualityTests." + Guid.NewGuid().ToString("N"));
@@ -631,7 +635,8 @@ public sealed class NetworkMonitoringControllerTests
         var delay = new PollDelay();
         var reconnecting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var late = new TaskCompletionSource<INetworkMonitoringConnection>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var late = new TaskCompletionSource<INetworkMonitoringConnection>(TaskCreationOptions
+            .RunContinuationsAsynchronously);
         var connection = new FakeConnection();
         var attempts = 0;
         var controller = new NetworkMonitoringController(async token =>
@@ -673,8 +678,8 @@ public sealed class NetworkMonitoringControllerTests
 
     private sealed class PollDelay
     {
-        private readonly System.Threading.Channels.Channel<Step> _steps =
-            System.Threading.Channels.Channel.CreateUnbounded<Step>();
+        private readonly Channel<Step> _steps =
+            Channel.CreateUnbounded<Step>();
 
         internal Task Wait(TimeSpan interval, CancellationToken token)
         {
@@ -683,12 +688,19 @@ public sealed class NetworkMonitoringControllerTests
             return step.Completion.Task.WaitAsync(token);
         }
 
-        internal Task<Step> Next() => _steps.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+        internal Task<Step> Next()
+        {
+            return _steps.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+        }
 
         internal sealed record Step(TimeSpan Interval, CancellationToken Token)
         {
             internal TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            internal void Complete() => Completion.SetResult();
+
+            internal void Complete()
+            {
+                Completion.SetResult();
+            }
         }
     }
 

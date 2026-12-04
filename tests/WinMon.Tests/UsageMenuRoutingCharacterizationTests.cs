@@ -9,8 +9,12 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, Category("Integration"), NonParallelizable, Apartment(ApartmentState.STA),
- SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[Category("Integration")]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class UsageMenuRoutingCharacterizationTests
 {
     private UsageView _view = null!;
@@ -28,6 +32,7 @@ public sealed class UsageMenuRoutingCharacterizationTests
             app.Resources["CaptionButton"] = new Style(typeof(Button));
             _addedCaptionStyle = true;
         }
+
         _view = new UsageView();
         _view.CanShowInProcesses = _ => true;
         _view.PropertiesRequested += (_, _) => Assert.Fail("Menu routing must not open a properties window.");
@@ -45,19 +50,26 @@ public sealed class UsageMenuRoutingCharacterizationTests
         _addedCaptionStyle = false;
     }
 
-    private static AppUsage App(string name, int seconds = 60) =>
-        new(name, "fixture-" + name, "", "Fixture " + name, "Fixture publisher",
+    private static AppUsage App(string name, int seconds = 60)
+    {
+        return new AppUsage(name, "fixture-" + name, "", "Fixture " + name, "Fixture publisher",
             TimeSpan.FromSeconds(seconds).Ticks, 0, 12, 3, 2, true, null);
+    }
 
-    private static UsageFrame Frame(params AppUsage[] apps) =>
-        new(apps, TimeSpan.FromSeconds(300).Ticks, 0, Start, Start.AddMinutes(5), true)
+    private static UsageFrame Frame(params AppUsage[] apps)
+    {
+        return new UsageFrame(apps, TimeSpan.FromSeconds(300).Ticks, 0, Start, Start.AddMinutes(5), true)
             { Notice = "original frame" };
+    }
 
     private void Show(UsageFrame? frame)
     {
         if (frame is not null) _view.Update(frame);
-        _window = new Window { Content = _view, Width = 960, Height = 620, ShowInTaskbar = false,
-            Title = "Usage menu routing fixture" };
+        _window = new Window
+        {
+            Content = _view, Width = 960, Height = 620, ShowInTaskbar = false,
+            Title = "Usage menu routing fixture"
+        };
         _window.Show();
         _window.Activate();
         _view.UpdateLayout();
@@ -72,7 +84,10 @@ public sealed class UsageMenuRoutingCharacterizationTests
         return input;
     }
 
-    private ListBoxItem Container(int index) => (ListBoxItem)Rows.ItemContainerGenerator.ContainerFromIndex(index);
+    private ListBoxItem Container(int index)
+    {
+        return (ListBoxItem)Rows.ItemContainerGenerator.ContainerFromIndex(index);
+    }
 
     private static IEnumerable<T> Children<T>(DependencyObject root) where T : DependencyObject
     {
@@ -84,11 +99,15 @@ public sealed class UsageMenuRoutingCharacterizationTests
         }
     }
 
-    private static MenuItem Entry(ContextMenu menu, string header) =>
-        menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, header));
+    private static MenuItem Entry(ContextMenu menu, string header)
+    {
+        return menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, header));
+    }
 
-    private static void Click(ContextMenu menu, string header) =>
+    private static void Click(ContextMenu menu, string header)
+    {
         Entry(menu, header).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+    }
 
     [Test]
     public void FirstKeyboardMenuReplacesAndOpensTheOriginalUsagePlaceholder()
@@ -210,7 +229,8 @@ public sealed class UsageMenuRoutingCharacterizationTests
         Assert.That(OpenViaApps(Rows).Handled, Is.True);
 
         var menu = Rows.ContextMenu;
-        Assert.That(menu.Items.OfType<MenuItem>().Select(item => item.IsEnabled), Is.EqualTo(new[] { true, true, false }));
+        Assert.That(menu.Items.OfType<MenuItem>().Select(item => item.IsEnabled),
+            Is.EqualTo(new[] { true, true, false }));
         menu.IsOpen = false;
         Click(menu, Strings.CopyDetails);
         Assert.That(copied, Does.Contain($"{Strings.ProcessesTab}: 3 ({(archived ? Strings.MissingReading : "2")})"));
@@ -222,7 +242,8 @@ public sealed class UsageMenuRoutingCharacterizationTests
     {
         Show(Frame(App("aggregate") with { Key = UsageLedger.OtherAppsKey }));
         Rows.SelectedIndex = 0;
-        _view.CanShowInProcesses = _ => throw new AssertionException("An aggregate has no process-navigation decision.");
+        _view.CanShowInProcesses =
+            _ => throw new AssertionException("An aggregate has no process-navigation decision.");
 
         Assert.That(OpenViaApps(Rows).Handled, Is.True);
 
@@ -241,7 +262,9 @@ public sealed class UsageMenuRoutingCharacterizationTests
         var first = Rows.ContextMenu;
         first.IsOpen = false;
         _view.Update(Frame(alpha with { CpuTicks = TimeSpan.FromMinutes(2).Ticks }, beta) with
-            { Since = Start.AddDays(1), Latest = Start.AddDays(1).AddMinutes(5), Notice = "replacement frame" });
+        {
+            Since = Start.AddDays(1), Latest = Start.AddDays(1).AddMinutes(5), Notice = "replacement frame"
+        });
         Rows.SelectedIndex = 1;
 
         Assert.That(OpenViaApps(Rows).Handled, Is.True);
@@ -286,6 +309,7 @@ public sealed class UsageMenuRoutingCharacterizationTests
         var placeholder = Rows.ContextMenu;
         var failure = new InvalidOperationException("usage menu observer fixture");
         var notifications = 0;
+
         void Observe(object sender, ContextMenuEventArgs args)
         {
             notifications++;
@@ -293,9 +317,17 @@ public sealed class UsageMenuRoutingCharacterizationTests
             Assert.That(Rows.ContextMenu.IsOpen, Is.False);
             throw failure;
         }
+
         Rows.ContextMenuOpening += Observe;
-        try { Assert.That(Assert.Throws<InvalidOperationException>(() => OpenViaApps(Rows)), Is.SameAs(failure)); }
-        finally { Rows.ContextMenuOpening -= Observe; }
+        try
+        {
+            Assert.That(Assert.Throws<InvalidOperationException>(() => OpenViaApps(Rows)), Is.SameAs(failure));
+        }
+        finally
+        {
+            Rows.ContextMenuOpening -= Observe;
+        }
+
         Assert.That(notifications, Is.EqualTo(1));
         Assert.That(OpenViaApps(Rows).Handled, Is.True);
         Assert.That(Rows.ContextMenu.IsOpen, Is.True);

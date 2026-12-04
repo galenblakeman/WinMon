@@ -12,19 +12,31 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ProcessPropertiesReadCharacterizationTests
 {
     private static readonly ProcessDetailsSnapshot Snapshot = new(
-        new ProcessUsage(0, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc).ToFileTimeUtc(), "owned-properties.exe", 10),
+        new ProcessUsage(0, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc).ToFileTimeUtc(), "owned-properties.exe",
+            10),
         false, new DateTimeOffset(2026, 1, 2, 12, 0, 0, TimeSpan.Zero), false, true, "owned state");
+
     private static readonly ProcessInspection Available = new(false, "owned-properties.exe --inspected",
-        new ProcessOwner("fixture-account", 7, true), new ProcessSignature(ProcessSignatureStatus.Verified, "Owned signer"));
+        new ProcessOwner("fixture-account", 7, true),
+        new ProcessSignature(ProcessSignatureStatus.Verified, "Owned signer"));
+
     private static readonly ProcessInspection Unavailable = new(false, null, null,
         new ProcessSignature(ProcessSignatureStatus.Unavailable, null));
 
-    [TestCase("grouped"), TestCase("historical"), TestCase("unavailable"), TestCase("inspected")]
-    [TestCase("zero-start"), TestCase("negative-start")]
+    [TestCase("grouped")]
+    [TestCase("historical")]
+    [TestCase("unavailable")]
+    [TestCase("inspected")]
+    [TestCase("zero-start")]
+    [TestCase("negative-start")]
     public void ViewsWithoutFreshInspectionNeverInvokeReaderAndCopyTheirCapturedReport(string view)
     {
         var snapshot = view switch
@@ -38,7 +50,11 @@ public sealed class ProcessPropertiesReadCharacterizationTests
             _ => throw new AssertionException("Unknown view")
         };
         var reads = 0;
-        using var probe = new PropertiesProbe(snapshot, _ => { reads++; return Task.FromResult(Available); });
+        using var probe = new PropertiesProbe(snapshot, _ =>
+        {
+            reads++;
+            return Task.FromResult(Available);
+        });
         Assert.That(probe.Copy.IsEnabled, Is.True);
         Assert.That(probe.Details.Text, Is.EqualTo(snapshot.Format()));
 
@@ -54,8 +70,10 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         Assert.That(probe.Window.IsVisible, Is.False);
     }
 
-    [TestCase(null, "owned-properties.exe"), TestCase("", "owned-properties.exe")]
-    [TestCase("   ", "owned-properties.exe"), TestCase("Owned application", "Owned application")]
+    [TestCase(null, "owned-properties.exe")]
+    [TestCase("", "owned-properties.exe")]
+    [TestCase("   ", "owned-properties.exe")]
+    [TestCase("Owned application", "Owned application")]
     public void HeadingUsesApplicationNameOnlyWhenItContainsText(string? application, string expected)
     {
         var snapshot = Snapshot with { Process = Snapshot.Process with { AppName = application! } };
@@ -68,8 +86,10 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         Assert.That(probe.Copies.Single(), Does.Contain(snapshot.Process.Name));
     }
 
-    [TestCase(true, "available"), TestCase(false, "available")]
-    [TestCase(false, "unavailable"), TestCase(false, "exited")]
+    [TestCase(true, "available")]
+    [TestCase(false, "available")]
+    [TestCase(false, "unavailable")]
+    [TestCase(false, "exited")]
     public void CompletedInspectionUpdatesDetailsAndCopyFromTheCapturedSnapshot(bool immediate, string state)
     {
         var inspection = state switch
@@ -102,23 +122,28 @@ public sealed class ProcessPropertiesReadCharacterizationTests
             if (state == "available") probe.Capture("pending");
             Pump(Task.Run(() => controlled.Result.TrySetResult(inspection)));
         }
+
         Pump(probe.Ready.Task);
         var expected = (Snapshot with { Inspection = inspection }).Format();
         Assert.That(probe.Details.Text, Is.EqualTo(expected));
         Assert.That(probe.Details.Text, Does.Not.Contain(Strings.ProcessReadingDetails));
         if (state == "available")
         {
-            Assert.That(probe.Details.Text, Does.Contain("--inspected").And.Contain("fixture-account").And.Contain("Owned signer"));
+            Assert.That(probe.Details.Text,
+                Does.Contain("--inspected").And.Contain("fixture-account").And.Contain("Owned signer"));
             if (!immediate) probe.Capture("ready");
         }
-        if (state == "exited") Assert.That(probe.Details.Text, Does.Contain(Strings.ProcessExited).And.Not.Contain("must not appear"));
+
+        if (state == "exited")
+            Assert.That(probe.Details.Text, Does.Contain(Strings.ProcessExited).And.Not.Contain("must not appear"));
         probe.ClickCopy();
         probe.ClickCopy();
         Assert.That(probe.Copies, Is.EqualTo(new[] { expected, expected }));
         Assert.That(reads, Is.EqualTo(1));
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void ClosingDuringInspectionDiscardsLateDetailsAndNeverEnablesCopy(bool completeInClosedEvent)
     {
         using var controlled = new ControlledReader();
@@ -186,11 +211,19 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         Assert.That(probe.Copies, Is.EqualTo(new[] { report }));
     }
 
-    [TestCase(false), TestCase(true), Category("Integration")]
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("Integration")]
     public void DefaultAndNullTaskReadersFinishWithUnavailableInspectionForPidZero(bool nullTask)
     {
         var calls = 0;
-        Func<ProcessDetailsSnapshot, Task<ProcessInspection>>? read = nullTask ? _ => { calls++; return null!; } : null;
+        Func<ProcessDetailsSnapshot, Task<ProcessInspection>>? read = nullTask
+            ? _ =>
+            {
+                calls++;
+                return null!;
+            }
+            : null;
         using var probe = new PropertiesProbe(Snapshot, read);
         Assert.That(Snapshot.Process.ProcessId, Is.Zero);
         probe.Show();
@@ -205,11 +238,14 @@ public sealed class ProcessPropertiesReadCharacterizationTests
 
     private sealed class ControlledReader : IDisposable
     {
-        internal TaskCompletionSource<ProcessInspection> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<ProcessInspection> Result { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource Delivered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal int Calls { get; private set; }
         internal ProcessDetailsSnapshot? Request { get; private set; }
+
         internal async Task<ProcessInspection> Read(ProcessDetailsSnapshot snapshot)
         {
             Calls++;
@@ -223,6 +259,7 @@ public sealed class ProcessPropertiesReadCharacterizationTests
             _ = dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => Delivered.TrySetResult()));
             return result;
         }
+
         public void Dispose()
         {
             Result.TrySetResult(Unavailable);
@@ -242,11 +279,17 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         internal TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private TaskCompletionSource Loaded { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private TaskCompletionSource Rendered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        internal PropertiesProbe(ProcessDetailsSnapshot snapshot, Func<ProcessDetailsSnapshot, Task<ProcessInspection>>? read,
+
+        internal PropertiesProbe(ProcessDetailsSnapshot snapshot,
+            Func<ProcessDetailsSnapshot, Task<ProcessInspection>>? read,
             Action<string>? copy = null)
         {
             _ = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            Window = new ProcessPropertiesWindow(snapshot, text => { Copies.Add(text); copy?.Invoke(text); }, read)
+            Window = new ProcessPropertiesWindow(snapshot, text =>
+                {
+                    Copies.Add(text);
+                    copy?.Invoke(text);
+                }, read)
                 { ShowActivated = false };
             Window.Resources["Surface"] = Brushes.Black;
             Window.Resources["Text"] = Brushes.White;
@@ -257,14 +300,27 @@ public sealed class ProcessPropertiesReadCharacterizationTests
             var buttons = layout.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
             Copy = buttons.Single(button => Equals(button.Content, Strings.CopyDetails));
             Close = buttons.Single(button => Equals(button.Content, Strings.Close));
-            Copy.IsEnabledChanged += (_, _) => { if (Copy.IsEnabled) Ready.TrySetResult(); };
+            Copy.IsEnabledChanged += (_, _) =>
+            {
+                if (Copy.IsEnabled) Ready.TrySetResult();
+            };
             if (Copy.IsEnabled) Ready.TrySetResult();
             Window.Loaded += (_, _) => Loaded.TrySetResult();
             Window.ContentRendered += (_, _) => Rendered.TrySetResult();
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Window.Dispatcher));
         }
-        internal void Show() { Window.Show(); Pump(Loaded.Task); }
-        internal void ClickCopy() => Copy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        internal void Show()
+        {
+            Window.Show();
+            Pump(Loaded.Task);
+        }
+
+        internal void ClickCopy()
+        {
+            Copy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+
         internal void Capture(string state)
         {
             var directory = TestContext.Parameters.Get("PropertiesReadArtifactDirectory", "");
@@ -272,7 +328,8 @@ public sealed class ProcessPropertiesReadCharacterizationTests
             Pump(Rendered.Task);
             Window.UpdateLayout();
             Directory.CreateDirectory(directory);
-            var image = new RenderTargetBitmap((int)Math.Ceiling(Window.ActualWidth), (int)Math.Ceiling(Window.ActualHeight),
+            var image = new RenderTargetBitmap((int)Math.Ceiling(Window.ActualWidth),
+                (int)Math.Ceiling(Window.ActualHeight),
                 96, 96, PixelFormats.Pbgra32);
             image.Render(Window);
             var encoder = new PngBitmapEncoder();
@@ -280,7 +337,12 @@ public sealed class ProcessPropertiesReadCharacterizationTests
             using var output = File.Create(Path.Combine(directory, state + ".png"));
             encoder.Save(output);
         }
-        public void Dispose() { Window.Close(); SynchronizationContext.SetSynchronizationContext(_previous); }
+
+        public void Dispose()
+        {
+            Window.Close();
+            SynchronizationContext.SetSynchronizationContext(_previous);
+        }
     }
 
     private static void Pump(Task task)
@@ -294,6 +356,7 @@ public sealed class ProcessPropertiesReadCharacterizationTests
                 CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
             Dispatcher.PushFrame(frame);
         }
+
         bounded.GetAwaiter().GetResult();
     }
 }

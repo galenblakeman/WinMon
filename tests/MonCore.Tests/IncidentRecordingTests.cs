@@ -13,26 +13,43 @@ public sealed class IncidentRecordingTests
     private string FilePath => Path.Combine(_directory, "incident.wmincident");
 
     [SetUp]
-    public void SetUp() => _directory = Directory.CreateTempSubdirectory("WinMonIncidentTests-").FullName;
+    public void SetUp()
+    {
+        _directory = Directory.CreateTempSubdirectory("WinMonIncidentTests-").FullName;
+    }
 
     [TearDown]
-    public void TearDown() => Directory.Delete(_directory, true);
+    public void TearDown()
+    {
+        Directory.Delete(_directory, true);
+    }
 
     private static IncidentRecording Recording()
     {
         var owner = new ProcessUsage(1, 123, "download", 2, 1234, 5678) { ImagePath = @"C:\apps\download.exe" };
         var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 50, [owner], 0,
-            MonotonicTimestamp: 20 * Stopwatch.Frequency) { Resources = new()
+            MonotonicTimestamp: 20 * Stopwatch.Frequency)
+        {
+            Resources = new()
             {
                 ReceiveBytesPerSecond = 10, PagingReadsPerSecond = 12.5, StandbyBytes = 20,
                 ModifiedBytes = 30, FreeBytes = 40, CompressionStoreBytes = 50
-            } };
-        var frame = new ProcessNetworkFrame(sample.MonotonicTimestamp, Stopwatch.Frequency, ProcessNetworkQuality.Provisional,
-            [new(1, 123, 100, 200, 10, 20)]) { Owners = [owner], CurrentLifetimes = new HashSet<ProcessLifetimeIdentity> { owner.Identity } };
+            }
+        };
+        var frame = new ProcessNetworkFrame(sample.MonotonicTimestamp, Stopwatch.Frequency,
+                ProcessNetworkQuality.Provisional,
+                [new(1, 123, 100, 200, 10, 20)])
+            { Owners = [owner], CurrentLifetimes = new HashSet<ProcessLifetimeIdentity> { owner.Identity } };
         return new(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
-            [new(sample, frame, [owner], null, null),
-                new(sample with { Timestamp = sample.Timestamp.AddSeconds(1), MonotonicTimestamp = sample.MonotonicTimestamp + Stopwatch.Frequency,
-                    IsGap = true }, null, [], [owner], [])], CaptureMetric.Network, 1);
+        [
+            new(sample, frame, [owner], null, null),
+            new(sample with
+            {
+                Timestamp = sample.Timestamp.AddSeconds(1),
+                MonotonicTimestamp = sample.MonotonicTimestamp + Stopwatch.Frequency,
+                IsGap = true
+            }, null, [], [owner], [])
+        ], CaptureMetric.Network, 1);
     }
 
     [TestCase(NetworkProbeOutcome.Reply, 12L)]
@@ -43,7 +60,10 @@ public sealed class IncidentRecordingTests
         var source = Recording();
         var frame = source.Observations[0];
         var probe = new NetworkProbeReading("router.example", outcome, latency);
-        source.Observations[0] = frame with { Sample = frame.Sample with { Resources = frame.Sample.Resources with { NetworkProbe = probe } } };
+        source.Observations[0] = frame with
+        {
+            Sample = frame.Sample with { Resources = frame.Sample.Resources with { NetworkProbe = probe } }
+        };
         source.Save(FilePath);
         var sample = IncidentRecording.Load(FilePath).Observations[0].Sample;
         Assert.Multiple(() =>
@@ -117,7 +137,10 @@ public sealed class IncidentRecordingTests
             "oversized-process-name" => trigger with { ProcessName = new string('p', 1025) },
             "negative-pid" => trigger with { Process = new(-1, process.Identity.StartToken, process.Identity.Domain) },
             "negative-start-token" => trigger with { Process = new(process.ProcessId, -1, process.Identity.Domain) },
-            "unknown-lifetime-domain" => trigger with { Process = new(process.ProcessId, 123, (ProcessLifetimeDomain)int.MaxValue) },
+            "unknown-lifetime-domain" => trigger with
+            {
+                Process = new(process.ProcessId, 123, (ProcessLifetimeDomain)int.MaxValue)
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         source = kind == "no-selection"
@@ -126,7 +149,8 @@ public sealed class IncidentRecordingTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(() => source.Save(FilePath), Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("Invalid incident trigger."));
+            Assert.That(() => source.Save(FilePath),
+                Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("Invalid incident trigger."));
             Assert.That(Directory.GetFiles(_directory), Is.Empty);
         });
     }
@@ -149,16 +173,26 @@ public sealed class IncidentRecordingTests
     {
         var source = Recording();
         var first = source.Observations[0];
-        source.Observations[0] = first with { Sample = first.Sample with { Resources = first.Sample.Resources with
-            { SecondaryDiskName = "D:", SecondaryDiskResponseSeconds = .035 } } };
+        source.Observations[0] = first with
+        {
+            Sample = first.Sample with
+            {
+                Resources = first.Sample.Resources with
+                {
+                    SecondaryDiskName = "D:", SecondaryDiskResponseSeconds = .035
+                }
+            }
+        };
         source = source with { Metric = CaptureMetric.SecondaryDiskLatency, SelectedIndex = 0 };
         source.Save(FilePath);
         var loaded = IncidentRecording.Load(FilePath);
         Assert.Multiple(() =>
         {
             Assert.That(loaded.Metric, Is.EqualTo(CaptureMetric.SecondaryDiskLatency));
-            Assert.That(CaptureRules.Value(loaded.Metric, loaded.Observations[loaded.SelectedIndex].Sample), Is.EqualTo(35));
-            Assert.That(IncidentTimeline.ProcessReadings(loaded.Observations[0].Sample, loaded.Metric).Single().Value, Is.EqualTo(5678));
+            Assert.That(CaptureRules.Value(loaded.Metric, loaded.Observations[loaded.SelectedIndex].Sample),
+                Is.EqualTo(35));
+            Assert.That(IncidentTimeline.ProcessReadings(loaded.Observations[0].Sample, loaded.Metric).Single().Value,
+                Is.EqualTo(5678));
         });
     }
 
@@ -166,15 +200,21 @@ public sealed class IncidentRecordingTests
     public void SaveLoad_PreservesCpuSensorIdentityAndValue()
     {
         var source = Recording();
-        source = source with { Observations = source.Observations.Select(frame => frame with
+        source = source with
         {
-            Sample = frame.Sample with { Resources = frame.Sample.Resources with
+            Observations = source.Observations.Select(frame => frame with
             {
-                CpuClockMhz = 4300,
-                CpuTemperature = new(Guid.NewGuid(), "cpu-service-only", "CPU", "package", "CPU Package",
-                    55, "LibreHardwareMonitorLib 0.9.6")
-            } }
-        }).ToArray() };
+                Sample = frame.Sample with
+                {
+                    Resources = frame.Sample.Resources with
+                    {
+                        CpuClockMhz = 4300,
+                        CpuTemperature = new(Guid.NewGuid(), "cpu-service-only", "CPU", "package", "CPU Package",
+                            55, "LibreHardwareMonitorLib 0.9.6")
+                    }
+                }
+            }).ToArray()
+        };
         source.Save(FilePath);
         var loaded = IncidentRecording.Load(FilePath);
         using var file = File.OpenRead(FilePath);
@@ -184,7 +224,8 @@ public sealed class IncidentRecordingTests
         Assert.Multiple(() =>
         {
             Assert.That(loaded.Version, Is.EqualTo(IncidentRecording.CurrentVersion));
-            Assert.That(loaded.Observations.All(frame => frame.Sample.Resources.CpuTemperature?.Celsius == 55), Is.True);
+            Assert.That(loaded.Observations.All(frame => frame.Sample.Resources.CpuTemperature?.Celsius == 55),
+                Is.True);
             Assert.That(loaded.Observations.All(frame => frame.Sample.Resources.CpuClockMhz == 4300), Is.True);
             Assert.That(json, Does.Contain("cpu-service-only"));
         });
@@ -200,7 +241,8 @@ public sealed class IncidentRecordingTests
         Assert.That(loaded.SelectedIndex, Is.EqualTo(1));
         Assert.That(loaded.Observations, Has.Length.EqualTo(2));
         var first = loaded.Observations[0];
-        Assert.That(first.Sample.Processes[0].ImagePath, Is.EqualTo(source.Observations[0].Sample.Processes[0].ImagePath));
+        Assert.That(first.Sample.Processes[0].ImagePath,
+            Is.EqualTo(source.Observations[0].Sample.Processes[0].ImagePath));
         Assert.That(first.Sample.Resources.ReceiveBytesPerSecond, Is.EqualTo(10));
         Assert.That(first.Sample.Resources.PagingReadsPerSecond, Is.EqualTo(12.5));
         Assert.That(first.Sample.Resources.StandbyBytes, Is.EqualTo(20));
@@ -213,17 +255,24 @@ public sealed class IncidentRecordingTests
         Assert.That(loaded.Observations[1].Sample.IsGap, Is.True);
         Assert.That(loaded.Observations[1].Started!.Single().Identity, Is.EqualTo(first.Sample.Processes[0].Identity));
         Assert.That(loaded.Observations[1].Stopped, Is.Empty);
-        Assert.That(loaded.Observations[1].Sample.MonotonicTimestamp - first.Sample.MonotonicTimestamp, Is.EqualTo(Stopwatch.Frequency));
+        Assert.That(loaded.Observations[1].Sample.MonotonicTimestamp - first.Sample.MonotonicTimestamp,
+            Is.EqualTo(Stopwatch.Frequency));
         var capture = new ConnectionCapture(first.Sample, null, first.Owners, first.Network);
-        Assert.That(IncidentTimeline.ProcessReadings(first.Sample, CaptureMetric.Network, capture).Single().Value, Is.EqualTo(30));
+        Assert.That(IncidentTimeline.ProcessReadings(first.Sample, CaptureMetric.Network, capture).Single().Value,
+            Is.EqualTo(30));
     }
 
     [Test]
     public void Load_RebasesForeignClockFrequencyWithoutChangingWallTime()
     {
         var source = Recording();
-        source = source with { Frequency = 1000, Observations = source.Observations.Select((frame, index) => frame with
-            { Sample = frame.Sample with { MonotonicTimestamp = 100_000 + index * 1000 } }).ToArray() };
+        source = source with
+        {
+            Frequency = 1000, Observations = source.Observations.Select((frame, index) => frame with
+            {
+                Sample = frame.Sample with { MonotonicTimestamp = 100_000 + index * 1000 }
+            }).ToArray()
+        };
         source.Save(FilePath);
         var loaded = IncidentRecording.Load(FilePath);
         Assert.That(loaded.Frequency, Is.EqualTo(Stopwatch.Frequency));
@@ -246,23 +295,65 @@ public sealed class IncidentRecordingTests
     public void Load_RejectsInvalidRecording(string kind)
     {
         var source = Recording();
-        source = source with { Observations = source.Observations.Select(frame => frame with { Network = null }).ToArray() };
+        source = source with
+        {
+            Observations = source.Observations.Select(frame => frame with { Network = null }).ToArray()
+        };
         source = kind switch
         {
             "unsupported-version" => source with { Version = 999 },
             "invalid-frequency" => source with { Frequency = 0 },
             "missing-observations" => source with { Observations = null! },
             "null-frame" => source with { Observations = [null!], SelectedIndex = 0 },
-            "missing-processes" => source with { Observations = [source.Observations[0] with
-                { Sample = source.Observations[0].Sample with { Processes = null! } }], SelectedIndex = 0 },
+            "missing-processes" => source with
+            {
+                Observations =
+                [
+                    source.Observations[0] with
+                    {
+                        Sample = source.Observations[0].Sample with { Processes = null! }
+                    }
+                ],
+                SelectedIndex = 0
+            },
             "unordered" => source with { Observations = source.Observations.Reverse().ToArray() },
             "invalid-selection" => source with { SelectedIndex = 2 },
-            "missing-resource-name" => source with { SelectedIndex = 0, Observations = [source.Observations[0] with
-                { Sample = source.Observations[0].Sample with { Resources = new() { DiskName = null! } } }] },
-            "oversized-process-name" => source with { SelectedIndex = 0, Observations = [source.Observations[0] with
-                { Sample = source.Observations[0].Sample with { Processes = [new(1, 1, new string('x', 1025), 0)] } }] },
-            "negative-paging-read" => source with { SelectedIndex = 0, Observations = [source.Observations[0] with
-                { Sample = source.Observations[0].Sample with { Resources = new() { PagingReadsPerSecond = -1 } } }] },
+            "missing-resource-name" => source with
+            {
+                SelectedIndex = 0, Observations =
+                [
+                    source.Observations[0] with
+                    {
+                        Sample = source.Observations[0].Sample with { Resources = new() { DiskName = null! } }
+                    }
+                ]
+            },
+            "oversized-process-name" => source with
+            {
+                SelectedIndex = 0, Observations =
+                [
+                    source.Observations[0] with
+                    {
+                        Sample = source.Observations[0].Sample with
+                        {
+                            Processes = [new(1, 1, new string('x', 1025), 0)]
+                        }
+                    }
+                ]
+            },
+            "negative-paging-read" => source with
+            {
+                SelectedIndex = 0, Observations =
+                [
+                    source.Observations[0] with
+                    {
+                        Sample = source.Observations[0].Sample with
+                        {
+                            Resources = new() { PagingReadsPerSecond = -1 }
+                        }
+                    }
+                ]
+            },
             _ => source with { Metric = CaptureMetric.ApplicationCpu }
         };
         // Keep the malformed fixture independent of the writer's validation.
@@ -273,7 +364,11 @@ public sealed class IncidentRecordingTests
     [Test]
     public void Load_RejectsOversizedTruncatedAndUnrelatedFiles()
     {
-        using (var file = File.Create(FilePath)) file.SetLength(IncidentRecording.MaximumBytes + 1);
+        using (var file = File.Create(FilePath))
+        {
+            file.SetLength(IncidentRecording.MaximumBytes + 1);
+        }
+
         Assert.Throws<InvalidDataException>(() => IncidentRecording.Load(FilePath));
         WriteJson("{\"Version\":1,");
         Assert.Throws<JsonException>(() => IncidentRecording.Load(FilePath));
@@ -314,7 +409,8 @@ public sealed class IncidentRecordingTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(() => source.Save(FilePath), Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("Invalid incident display name."));
+            Assert.That(() => source.Save(FilePath),
+                Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("Invalid incident display name."));
             Assert.That(Directory.GetFiles(_directory), Is.Empty);
         });
     }
@@ -329,6 +425,7 @@ public sealed class IncidentRecordingTests
             for (var written = 0L; written <= IncidentRecording.MaximumDecodedBytes; written += spaces.Length)
                 compressed.Write(spaces);
         }
+
         Assert.That(new FileInfo(FilePath).Length, Is.LessThan(IncidentRecording.MaximumBytes));
         Assert.Throws<InvalidDataException>(() => IncidentRecording.Load(FilePath));
     }
@@ -341,8 +438,16 @@ public sealed class IncidentRecordingTests
         var original = File.ReadAllBytes(FilePath);
         var frame = source.Observations[0];
         var large = frame.Sample.Processes[0] with { ImagePath = new string('x', 65536) };
-        var oversized = source with { SelectedIndex = 0, Observations = [frame with
-            { Sample = frame.Sample with { Processes = Enumerable.Repeat(large, 4097).ToArray() } }] };
+        var oversized = source with
+        {
+            SelectedIndex = 0, Observations =
+            [
+                frame with
+                {
+                    Sample = frame.Sample with { Processes = Enumerable.Repeat(large, 4097).ToArray() }
+                }
+            ]
+        };
         Assert.Throws<InvalidDataException>(() => oversized.Save(FilePath));
         Assert.That(File.ReadAllBytes(FilePath), Is.EqualTo(original));
         Assert.That(Directory.GetFiles(_directory), Has.Length.EqualTo(1));
@@ -401,8 +506,14 @@ public sealed class IncidentRecordingTests
             "level" => events with { Events = [item with { Level = (IncidentEventLevel)999 }] },
             "partial-identity" => events with { Events = [item with { CreationTicks = null }] },
             "invalid-identity" => events with { Events = [item with { ProcessId = -1 }] },
-            "coverage" => events with { Coverage = [new("Security", IncidentEventCoverageStatus.Complete), events.Coverage[1]] },
-            "coverage-status" => events with { Coverage = [new("Application", (IncidentEventCoverageStatus)999), events.Coverage[1]] },
+            "coverage" => events with
+            {
+                Coverage = [new("Security", IncidentEventCoverageStatus.Complete), events.Coverage[1]]
+            },
+            "coverage-status" => events with
+            {
+                Coverage = [new("Application", (IncidentEventCoverageStatus)999), events.Coverage[1]]
+            },
             "missing-coverage" => events with { Coverage = null! },
             "duplicate-log" => events with { Coverage = [events.Coverage[0], events.Coverage[0]] },
             _ => null!
@@ -415,8 +526,13 @@ public sealed class IncidentRecordingTests
     public void SaveLoad_AcceptsTheFullEventBudget()
     {
         var events = Events();
-        (Recording() with { WindowsEvents = events with
-            { Events = Enumerable.Repeat(events.Events[0], 500).ToArray() } }).Save(FilePath);
+        (Recording() with
+        {
+            WindowsEvents = events with
+            {
+                Events = Enumerable.Repeat(events.Events[0], 500).ToArray()
+            }
+        }).Save(FilePath);
         Assert.That(IncidentRecording.Load(FilePath).WindowsEvents.Events, Has.Count.EqualTo(500));
     }
 
@@ -424,12 +540,18 @@ public sealed class IncidentRecordingTests
     public void SaveLoad_PreservesCrashSignatureInVersionTwoRecording()
     {
         var signature = new CrashSignature(CrashKind.Crash, "player.exe", "2.0", "app.dll", "1.0", 0xC0000005, 42);
-        var source = Recording() with { WindowsEvents = Events() with
-            { Events = [Events().Events[0] with { CrashSignature = signature }] } };
+        var source = Recording() with
+        {
+            WindowsEvents = Events() with
+            {
+                Events = [Events().Events[0] with { CrashSignature = signature }]
+            }
+        };
 
         source.Save(FilePath);
 
-        Assert.That(IncidentRecording.Load(FilePath).WindowsEvents.Events.Single().CrashSignature, Is.EqualTo(signature));
+        Assert.That(IncidentRecording.Load(FilePath).WindowsEvents.Events.Single().CrashSignature,
+            Is.EqualTo(signature));
     }
 
     [TestCase("application")]
@@ -496,16 +618,32 @@ public sealed class IncidentRecordingTests
             "negative-compacted" => first with { Sample = sample with { CompactedProcesses = -1 } },
             "negative-interval" => first with { Sample = sample with { IntervalSeconds = -1 } },
             "nan-interval" => first with { Sample = sample with { IntervalSeconds = double.NaN } },
-            "nan-paging" => first with { Sample = sample with { Resources = sample.Resources with { PagingReadsPerSecond = double.NaN } } },
+            "nan-paging" => first with
+            {
+                Sample = sample with { Resources = sample.Resources with { PagingReadsPerSecond = double.NaN } }
+            },
             "missing-resources" => first with { Sample = sample with { Resources = null! } },
             "missing-owners" => first with { Owners = null! },
             "partial-lifecycle" => first with { Started = [], Stopped = null },
             "processor-limit" => first with { Sample = sample with { LogicalProcessorPercents = new double?[4097] } },
-            "duplicate-traffic" => first with { Network = first.Network! with
-                { Processes = [first.Network!.Processes[0], first.Network.Processes[0]] } },
-            "span-limit" => first with { Sample = sample with
-                { MonotonicTimestamp = sample.MonotonicTimestamp - Stopwatch.Frequency } },
-            "invalid-process" => first with { Sample = sample with { Processes = [sample.Processes[0] with { Name = null! }] } },
+            "duplicate-traffic" => first with
+            {
+                Network = first.Network! with
+                {
+                    Processes = [first.Network!.Processes[0], first.Network.Processes[0]]
+                }
+            },
+            "span-limit" => first with
+            {
+                Sample = sample with
+                {
+                    MonotonicTimestamp = sample.MonotonicTimestamp - Stopwatch.Frequency
+                }
+            },
+            "invalid-process" => first with
+            {
+                Sample = sample with { Processes = [sample.Processes[0] with { Name = null! }] }
+            },
             "invalid-owners" => first with { Owners = [sample.Processes[0] with { Name = null! }] },
             "invalid-started" => first with { Started = [sample.Processes[0] with { Name = null! }], Stopped = [] },
             "invalid-stopped" => first with { Started = [], Stopped = [sample.Processes[0] with { Name = null! }] },
@@ -513,8 +651,13 @@ public sealed class IncidentRecordingTests
         };
         var second = source.Observations[1];
         if (kind == "span-limit")
-            second = second with { Sample = second.Sample with
-                { MonotonicTimestamp = sample.MonotonicTimestamp + 86400L * Stopwatch.Frequency } };
+            second = second with
+            {
+                Sample = second.Sample with
+                {
+                    MonotonicTimestamp = sample.MonotonicTimestamp + 86400L * Stopwatch.Frequency
+                }
+            };
         var invalid = source with { Observations = [changed, second] };
         var message = kind switch
         {
@@ -534,14 +677,17 @@ public sealed class IncidentRecordingTests
     public void SaveLoad_AcceptsOneDaySpanWithWallOrMonotonicClock(bool monotonic)
     {
         var source = WithoutTraffic();
-        source = source with { Observations = source.Observations.Select((frame, index) => frame with
+        source = source with
         {
-            Sample = frame.Sample with
+            Observations = source.Observations.Select((frame, index) => frame with
             {
-                Timestamp = DateTimeOffset.UnixEpoch.AddDays(index),
-                MonotonicTimestamp = monotonic ? (1 + index * 86400L) * Stopwatch.Frequency : 0
-            }
-        }).ToArray() };
+                Sample = frame.Sample with
+                {
+                    Timestamp = DateTimeOffset.UnixEpoch.AddDays(index),
+                    MonotonicTimestamp = monotonic ? (1 + index * 86400L) * Stopwatch.Frequency : 0
+                }
+            }).ToArray()
+        };
         source.Save(FilePath);
         var loaded = IncidentRecording.Load(FilePath);
         Assert.That(loaded.Observations[1].Sample.Timestamp - loaded.Observations[0].Sample.Timestamp,
@@ -559,14 +705,23 @@ public sealed class IncidentRecordingTests
         Assert.That(loaded.SelectedIndex, Is.EqualTo(-1));
     }
 
-    private static IncidentEventResult Events() => new(
-        [new(DateTimeOffset.UnixEpoch, "Application Error", 1000, IncidentEventLevel.Error, "Crash", 1, 123)],
-        [new("Application", IncidentEventCoverageStatus.Complete), new("System", IncidentEventCoverageStatus.TimedOut)], true);
+    private static IncidentEventResult Events()
+    {
+        return new IncidentEventResult(
+            [new(DateTimeOffset.UnixEpoch, "Application Error", 1000, IncidentEventLevel.Error, "Crash", 1, 123)],
+            [
+                new("Application", IncidentEventCoverageStatus.Complete),
+                new("System", IncidentEventCoverageStatus.TimedOut)
+            ], true);
+    }
 
     private static IncidentRecording WithoutTraffic()
     {
         var source = Recording();
-        return source with { Observations = source.Observations.Select(frame => frame with { Network = null }).ToArray() };
+        return source with
+        {
+            Observations = source.Observations.Select(frame => frame with { Network = null }).ToArray()
+        };
     }
 
     private void WriteJson(string json)

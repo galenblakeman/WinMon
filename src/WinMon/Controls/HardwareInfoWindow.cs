@@ -26,7 +26,10 @@ internal sealed partial class HardwareInfoWindow : Window
         Closed += (_, _) => _closed = true;
     }
 
-    private void OnClose(object sender, RoutedEventArgs e) => Close();
+    private void OnClose(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
 
     private async void OnRefresh(object sender, RoutedEventArgs e)
     {

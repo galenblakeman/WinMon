@@ -49,9 +49,13 @@ public sealed class ProcessNetworkSessionTests
     {
         var session = new ProcessNetworkSession();
         session.Add(Snapshot(1, 100, 10, 10, windowStart: 40, windowEnd: 90) with
-        { FlowTrafficSupported = true, Flows = [Flow(100, 200)] }, 100);
+        {
+            FlowTrafficSupported = true, Flows = [Flow(100, 200)]
+        }, 100);
         session.Add(Snapshot(2, 110, 20, 20, windowStart: 100, windowEnd: 105) with
-        { FlowTrafficSupported = true, Flows = [Flow(125, 235)] }, 110);
+        {
+            FlowTrafficSupported = true, Flows = [Flow(125, 235)]
+        }, 110);
         var frame = session.Add(Snapshot(3, 120, 30, 30, windowStart: 110, windowEnd: 115) with
         {
             FlowTrafficSupported = true,
@@ -62,28 +66,43 @@ public sealed class ProcessNetworkSessionTests
         {
             // Make both flows established, then reset only one counter.
             session.Add(Snapshot(4, 130, 40, 40, windowStart: 120, windowEnd: 125) with
-            { FlowTrafficSupported = true, Flows = [Flow(10, 20), Flow(60, 70, port: 444)] }, 130);
+            {
+                FlowTrafficSupported = true, Flows = [Flow(10, 20), Flow(60, 70, port: 444)]
+            }, 130);
             frame = session.Add(Snapshot(5, 140, 50, 50, windowStart: 130, windowEnd: 135) with
-            { FlowTrafficSupported = true, Flows = [Flow(1, 2), Flow(70, 80, port: 444)] }, 140);
+            {
+                FlowTrafficSupported = true, Flows = [Flow(1, 2), Flow(70, 80, port: 444)]
+            }, 140);
         }
+
         Assert.Multiple(() =>
         {
-            Assert.That(frame.Flows.Single(f => f.RemoteEndpoint.EndsWith(":" + establishedPort, StringComparison.Ordinal)).ReceiveBytesPerSecond, Is.EqualTo(11));
-            Assert.That(frame.Flows.Single(f => !f.RemoteEndpoint.EndsWith(":" + establishedPort, StringComparison.Ordinal)).ReceiveBytesPerSecond, Is.Null);
+            Assert.That(
+                frame.Flows.Single(f => f.RemoteEndpoint.EndsWith(":" + establishedPort, StringComparison.Ordinal))
+                    .ReceiveBytesPerSecond, Is.EqualTo(11));
+            Assert.That(
+                frame.Flows.Single(f => !f.RemoteEndpoint.EndsWith(":" + establishedPort, StringComparison.Ordinal))
+                    .ReceiveBytesPerSecond, Is.Null);
             Assert.That(frame.Processes.Single().ReceiveBytesPerSecond, Is.EqualTo(11));
             Assert.That(frame.FlowQuality.HasFlag(ProcessNetworkQuality.Incomplete), Is.True);
         });
         var replaySequence = resetCounter ? 5 : 3;
         var replayTimestamp = resetCounter ? 140 : 120;
         var replay = session.Add(Snapshot(replaySequence, replayTimestamp, 50, 50,
-            windowStart: replayTimestamp - 10, windowEnd: replayTimestamp - 5) with
-        { FlowTrafficSupported = true, Flows = [Flow(1, 2), Flow(70, 80, port: 444)] }, replayTimestamp);
+                windowStart: replayTimestamp - 10, windowEnd: replayTimestamp - 5) with
+            {
+                FlowTrafficSupported = true, Flows = [Flow(1, 2), Flow(70, 80, port: 444)]
+            }, replayTimestamp);
         Assert.That(replay.FlowQuality.HasFlag(ProcessNetworkQuality.Incomplete), Is.True);
-        Assert.That(replay.Flows.Single(f => f.RemoteEndpoint.EndsWith(":" + establishedPort, StringComparison.Ordinal)).ReceiveBytesPerSecond, Is.EqualTo(11));
+        Assert.That(
+            replay.Flows.Single(f => f.RemoteEndpoint.EndsWith(":" + establishedPort, StringComparison.Ordinal))
+                .ReceiveBytesPerSecond, Is.EqualTo(11));
         var timestamp = resetCounter ? 150 : 130;
         var resumed = session.Add(Snapshot(resetCounter ? 6 : 4, timestamp, 60, 60,
-            windowStart: timestamp - 10, windowEnd: timestamp - 5) with
-        { FlowTrafficSupported = true, Flows = [Flow(300, 500), Flow(300, 500, port: 444)] }, timestamp);
+                windowStart: timestamp - 10, windowEnd: timestamp - 5) with
+            {
+                FlowTrafficSupported = true, Flows = [Flow(300, 500), Flow(300, 500, port: 444)]
+            }, timestamp);
         Assert.That(resumed.Flows.Select(f => f.ReceiveBytesPerSecond), Is.All.EqualTo(11));
     }
 
@@ -484,6 +503,7 @@ public sealed class ProcessNetworkSessionTests
             session.Add(Snapshot(1, 100, 10, 20), 100);
             session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105), 110);
         }
+
         var incoming = Snapshot(3, 120, 999, 999, windowStart: 110, windowEnd: 115);
         incoming = field switch
         {
@@ -500,9 +520,11 @@ public sealed class ProcessNetworkSessionTests
         Assert.Multiple(() =>
         {
             Assert.That(invalid.Frequency, Is.EqualTo(field == "frequency" && !seeded ? 1 : 10));
-            Assert.That(invalid.Quality, Is.EqualTo(ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete));
+            Assert.That(invalid.Quality,
+                Is.EqualTo(ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete));
             Assert.That(invalid.Processes.Select(p => p.ReceivedBytes), Is.EqualTo(seeded ? new long[] { 20 } : []));
-            Assert.That(invalid.Processes.All(p => p.ReceiveBytesPerSecond is null && p.SendBytesPerSecond is null), Is.True);
+            Assert.That(invalid.Processes.All(p => p.ReceiveBytesPerSecond is null && p.SendBytesPerSecond is null),
+                Is.True);
             Assert.That(recovered.Processes.Single().ReceivedBytes, Is.EqualTo(seeded ? 30 : 0));
             Assert.That(recovered.Processes.Single().ReceiveBytesPerSecond, Is.EqualTo(seeded ? 11 : (double?)null));
         });
@@ -537,7 +559,8 @@ public sealed class ProcessNetworkSessionTests
         {
             Assert.That(result.Processes.Single(), Is.EqualTo(new ProcessNetworkReading(42, 100, 20, 30, 11, 12)));
             Assert.That(result.CurrentLifetimes, Has.Count.EqualTo(1));
-            Assert.That(result.Quality, Is.EqualTo(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete));
+            Assert.That(result.Quality,
+                Is.EqualTo(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete));
         });
     }
 
@@ -548,9 +571,16 @@ public sealed class ProcessNetworkSessionTests
     {
         var session = new ProcessNetworkSession();
         var subscription = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
-        ProcessNetworkSnapshot WithFlow(long sequence, long timestamp, long received) =>
-            Snapshot(sequence, timestamp, received, received, windowStart: timestamp - 10, windowEnd: timestamp - 5) with
-            { SubscriptionId = subscription, FlowTrafficSupported = true, Flows = [Flow(received, received)] };
+
+        ProcessNetworkSnapshot WithFlow(long sequence, long timestamp, long received)
+        {
+            return Snapshot(sequence, timestamp, received, received, windowStart: timestamp - 10,
+                    windowEnd: timestamp - 5) with
+                {
+                    SubscriptionId = subscription, FlowTrafficSupported = true, Flows = [Flow(received, received)]
+                };
+        }
+
         session.Add(WithFlow(1, 100, 10), 100);
         session.Add(WithFlow(2, 110, 30), 110);
         var replay = kind == "older-timestamp"
@@ -562,7 +592,8 @@ public sealed class ProcessNetworkSessionTests
         {
             Assert.That(ignored.Processes.Single().ReceivedBytes, Is.EqualTo(20));
             Assert.That(ignored.Flows.Single().ReceivedBytes, Is.EqualTo(20));
-            Assert.That(ignored.Processes.Single().ReceiveBytesPerSecond, Is.EqualTo(kind == "duplicate" ? 11 : (double?)null));
+            Assert.That(ignored.Processes.Single().ReceiveBytesPerSecond,
+                Is.EqualTo(kind == "duplicate" ? 11 : (double?)null));
             Assert.That(ignored.CurrentLifetimes, Has.Count.EqualTo(kind == "duplicate" ? 1 : 0));
             Assert.That(next.Processes.Single().ReceivedBytes, Is.EqualTo(30));
             Assert.That(next.Flows.Single().ReceivedBytes, Is.EqualTo(30));
@@ -585,14 +616,20 @@ public sealed class ProcessNetworkSessionTests
         transition = kind switch
         {
             "clock" => transition with { Frequency = 20 },
-            "discontinuity" => transition with { Quality = ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Discontinuity },
+            "discontinuity" => transition with
+            {
+                Quality = ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Discontinuity
+            },
             "dropped" => transition with { DroppedEvents = 1 },
             "loss-decreased" => transition,
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         var interrupted = session.Add(transition, 120);
-        var resumed = session.Add(transition with { Sequence = 4, TimestampQpc = 130, WindowStartQpc = 120,
-            WindowEndQpc = 125, Processes = [new(42, 100, 50, 70, 11, 12)] }, 130);
+        var resumed = session.Add(transition with
+        {
+            Sequence = 4, TimestampQpc = 130, WindowStartQpc = 120,
+            WindowEndQpc = 125, Processes = [new(42, 100, 50, 70, 11, 12)]
+        }, 130);
         Assert.Multiple(() =>
         {
             Assert.That(interrupted.Processes.Single().ReceivedBytes, Is.EqualTo(30));
@@ -608,7 +645,8 @@ public sealed class ProcessNetworkSessionTests
     {
         var session = new ProcessNetworkSession();
         session.Add(Snapshot(1, 100, 10, 20), 100);
-        session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105) with { SubscriptionId = Generation }, 110);
+        session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105) with { SubscriptionId = Generation },
+            110);
         var frame = session.Add(Snapshot(3, 120, 40, 60, windowStart: 110, windowEnd: 115), 120);
         Assert.That(frame.Processes.Single(), Is.EqualTo(new ProcessNetworkReading(42, 100, 30, 40, 11, 12)));
         Assert.That(frame.Quality, Is.EqualTo(ProcessNetworkQuality.Provisional));
@@ -619,7 +657,8 @@ public sealed class ProcessNetworkSessionTests
     {
         var session = new ProcessNetworkSession();
         session.Add(Snapshot(1, 100, 10, 20), 100);
-        Assert.That(() => session.Add(null!, 100), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("snapshot"));
+        Assert.That(() => session.Add(null!, 100),
+            Throws.ArgumentNullException.With.Property("ParamName").EqualTo("snapshot"));
         Assert.That(() => session.Add(Snapshot(2, 110, 999, 999), -1),
             Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("nowQpc"));
         var result = session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105), 110);
@@ -652,9 +691,13 @@ public sealed class ProcessNetworkSessionTests
             _ => throw new ArgumentOutOfRangeException(nameof(field))
         };
         var frame = session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105) with
-            { FlowTrafficSupported = true, Flows = [bad, Flow(125, 235)] }, 110);
+        {
+            FlowTrafficSupported = true, Flows = [bad, Flow(125, 235)]
+        }, 110);
         var next = session.Add(Snapshot(3, 120, 40, 60, windowStart: 110, windowEnd: 115) with
-            { FlowTrafficSupported = true, Flows = [Flow(135, 255)] }, 120);
+        {
+            FlowTrafficSupported = true, Flows = [Flow(135, 255)]
+        }, 120);
         Assert.Multiple(() =>
         {
             Assert.That(frame.Flows.Single(), Is.EqualTo(Flow(25, 35)));
@@ -674,9 +717,13 @@ public sealed class ProcessNetworkSessionTests
     {
         var session = new ProcessNetworkSession();
         session.Add(Snapshot(1, 100, 10, 20) with { FlowTrafficSupported = true, Flows = [Flow(100, 200)] }, 100);
-        var bad = local ? Flow(125, 235) with { LocalEndpoint = null! } : Flow(125, 235) with { RemoteEndpoint = null! };
+        var bad = local
+            ? Flow(125, 235) with { LocalEndpoint = null! }
+            : Flow(125, 235) with { RemoteEndpoint = null! };
         var snapshot = Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105) with
-            { FlowTrafficSupported = true, Flows = [bad] };
+        {
+            FlowTrafficSupported = true, Flows = [bad]
+        };
         Assert.That(() => session.Add(snapshot, 110), Throws.TypeOf<NullReferenceException>());
         var recovered = session.Add(snapshot with { Flows = [Flow(125, 235)] }, 110);
         Assert.That(recovered.Flows.Single(), Is.EqualTo(Flow(25, 35)));
@@ -690,13 +737,24 @@ public sealed class ProcessNetworkSessionTests
         var session = new ProcessNetworkSession();
         session.Add(Snapshot(1, 100, 10, 20) with { FlowTrafficSupported = true, Flows = [Flow(100, 200)] }, 100);
         session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105) with
-            { FlowTrafficSupported = true, Flows = [Flow(125, 235)] }, 110);
+        {
+            FlowTrafficSupported = true, Flows = [Flow(125, 235)]
+        }, 110);
         var baseline = received ? Flow(1, 250) : Flow(140, 1);
         var regressed = session.Add(Snapshot(3, 120, 40, 60, windowStart: 110, windowEnd: 115) with
-            { FlowTrafficSupported = true, Flows = [baseline] }, 120);
+        {
+            FlowTrafficSupported = true, Flows = [baseline]
+        }, 120);
         var resumed = session.Add(Snapshot(4, 130, 50, 70, windowStart: 120, windowEnd: 125) with
-            { FlowTrafficSupported = true, Flows = [baseline with
-                { ReceivedBytes = baseline.ReceivedBytes + 10, SentBytes = baseline.SentBytes + 20 }] }, 130);
+        {
+            FlowTrafficSupported = true, Flows =
+            [
+                baseline with
+                {
+                    ReceivedBytes = baseline.ReceivedBytes + 10, SentBytes = baseline.SentBytes + 20
+                }
+            ]
+        }, 130);
         Assert.Multiple(() =>
         {
             Assert.That(regressed.Flows.Single(), Is.EqualTo(Flow(25, 35, null, null)));
@@ -716,13 +774,20 @@ public sealed class ProcessNetworkSessionTests
         var maximum = received ? Flow(long.MaxValue, 0) : Flow(0, long.MaxValue);
         session.Add(Snapshot(1, 100, 10, 20) with { FlowTrafficSupported = true, Flows = [Flow(0, 0)] }, 100);
         session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105) with
-            { FlowTrafficSupported = true, Flows = [maximum] }, 110);
+        {
+            FlowTrafficSupported = true, Flows = [maximum]
+        }, 110);
         session.Add(Snapshot(1, 120, 40, 60, Guid.Empty, windowStart: 110, windowEnd: 115) with
-            { FlowTrafficSupported = true, Flows = [Flow(0, 0)] }, 120);
+        {
+            FlowTrafficSupported = true, Flows = [Flow(0, 0)]
+        }, 120);
         var clipped = session.Add(Snapshot(2, 130, 50, 70, Guid.Empty, windowStart: 120, windowEnd: 125) with
-            { FlowTrafficSupported = true, Flows = [received ? Flow(1, 0) : Flow(0, 1)] }, 130);
+        {
+            FlowTrafficSupported = true, Flows = [received ? Flow(1, 0) : Flow(0, 1)]
+        }, 130);
         Assert.That(clipped.Flows.Single(), Is.EqualTo(maximum));
-        Assert.That(clipped.FlowQuality, Is.EqualTo(ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded));
+        Assert.That(clipped.FlowQuality,
+            Is.EqualTo(ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded));
     }
 
     [TestCase(410, 400)]
@@ -732,11 +797,17 @@ public sealed class ProcessNetworkSessionTests
         var session = new ProcessNetworkSession();
         session.Add(Snapshot(1, 100, 10, 20) with { FlowTrafficSupported = true, Flows = [Flow(100, 200)] }, 100);
         session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105) with
-            { FlowTrafficSupported = true, Flows = [Flow(125, 235)] }, 110);
+        {
+            FlowTrafficSupported = true, Flows = [Flow(125, 235)]
+        }, 110);
         var absent = session.Add(Snapshot(3, absentAt, 40, 60, windowStart: absentAt - 10, windowEnd: absentAt - 5) with
-            { FlowTrafficSupported = true }, absentAt);
+        {
+            FlowTrafficSupported = true
+        }, absentAt);
         var resumed = session.Add(Snapshot(4, 420, 50, 70, windowStart: 410, windowEnd: 415) with
-            { FlowTrafficSupported = true, Flows = [Flow(500, 600)] }, 420);
+        {
+            FlowTrafficSupported = true, Flows = [Flow(500, 600)]
+        }, 420);
         Assert.That(absent.Flows, Has.Count.EqualTo(absentAt == 410 ? 1 : 0));
         Assert.That(resumed.Flows.Single().ReceivedBytes, Is.EqualTo(expectedTotal));
         Assert.That(resumed.Flows.Single().ReceiveBytesPerSecond, Is.EqualTo(absentAt == 410 ? 11 : (double?)null));
@@ -749,9 +820,13 @@ public sealed class ProcessNetworkSessionTests
         var session = new ProcessNetworkSession();
         session.Add(Snapshot(1, 100, 10, 20) with { FlowTrafficSupported = true, Flows = [Flow(100, 200)] }, 100);
         var missing = session.Add(Snapshot(2, 411, 30, 50, windowStart: 400, windowEnd: 405) with
-            { FlowTrafficSupported = supported, Flows = null! }, 411);
+        {
+            FlowTrafficSupported = supported, Flows = null!
+        }, 411);
         var resumed = session.Add(Snapshot(3, 420, 40, 60, windowStart: 410, windowEnd: 415) with
-            { FlowTrafficSupported = true, Flows = [Flow(500, 600)] }, 420);
+        {
+            FlowTrafficSupported = true, Flows = [Flow(500, 600)]
+        }, 420);
         Assert.That(missing.Flows, Is.Empty);
         Assert.That(missing.CurrentFlows, Is.Empty);
         Assert.That(resumed.Flows.Single(), Is.EqualTo(Flow(400, 400)));
@@ -772,16 +847,22 @@ public sealed class ProcessNetworkSessionTests
     {
         var session = new ProcessNetworkSession();
         var source = Snapshot(1, 100, 10, 20, quality: ProcessNetworkQuality.Provisional | processFlag) with
-            { FlowTrafficSupported = true, FlowQuality = flowFlag, Flows = [Flow(100, 200)] };
+        {
+            FlowTrafficSupported = true, FlowQuality = flowFlag, Flows = [Flow(100, 200)]
+        };
         session.Add(source, 100);
-        var frame = session.Add(source with { Sequence = 2, TimestampQpc = 110, WindowStartQpc = 100, WindowEndQpc = 105,
-            Processes = [new(42, 100, 30, 50, 11, 12)], Flows = [Flow(125, 235)] }, 110);
+        var frame = session.Add(source with
+        {
+            Sequence = 2, TimestampQpc = 110, WindowStartQpc = 100, WindowEndQpc = 105,
+            Processes = [new(42, 100, 30, 50, 11, 12)], Flows = [Flow(125, 235)]
+        }, 110);
         Assert.Multiple(() =>
         {
             Assert.That(frame.Processes.Single(), Is.EqualTo(new ProcessNetworkReading(42, 100, 20, 30,
                 processRates ? 11 : null, processRates ? 12 : null)));
             Assert.That(frame.Flows.Single(), Is.EqualTo(Flow(25, 35, flowRates ? 11 : null, flowRates ? 12 : null)));
-            Assert.That(frame.FlowQuality, Is.EqualTo(flowFlag | (flowRates ? ProcessNetworkQuality.None : ProcessNetworkQuality.Incomplete)));
+            Assert.That(frame.FlowQuality,
+                Is.EqualTo(flowFlag | (flowRates ? ProcessNetworkQuality.None : ProcessNetworkQuality.Incomplete)));
             Assert.That(frame.CurrentLifetimes, Has.Count.EqualTo(1));
             Assert.That(frame.CurrentFlows, Has.Count.EqualTo(1));
         });
@@ -795,17 +876,26 @@ public sealed class ProcessNetworkSessionTests
         var session = new ProcessNetworkSession();
         session.Add(Snapshot(1, 100, 10, 20) with { FlowTrafficSupported = true, Flows = [Flow(100, 200)] }, 100);
         var frame = session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105) with
-            { FlowTrafficSupported = true, Flows = [Flow(125, 235)] }, now);
+        {
+            FlowTrafficSupported = true, Flows = [Flow(125, 235)]
+        }, now);
         var next = session.Add(Snapshot(3, 150, 40, 60, windowStart: 140, windowEnd: 145) with
-            { FlowTrafficSupported = true, Flows = [Flow(135, 255)] }, 150);
+        {
+            FlowTrafficSupported = true, Flows = [Flow(135, 255)]
+        }, 150);
         Assert.Multiple(() =>
         {
             Assert.That(frame.Processes.Single().ReceiveBytesPerSecond, Is.EqualTo(live ? 11 : (double?)null));
             Assert.That(frame.Flows.Single(), Is.EqualTo(Flow(25, 35, live ? 11 : null, live ? 12 : null)));
-            Assert.That(frame.Quality, Is.EqualTo(live ? ProcessNetworkQuality.Provisional :
-                ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete));
-            Assert.That(frame.FlowQuality, Is.EqualTo(live ? ProcessNetworkQuality.None :
-                ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete));
+            Assert.That(frame.Quality,
+                Is.EqualTo(live
+                    ? ProcessNetworkQuality.Provisional
+                    : ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Unavailable |
+                      ProcessNetworkQuality.Incomplete));
+            Assert.That(frame.FlowQuality,
+                Is.EqualTo(live
+                    ? ProcessNetworkQuality.None
+                    : ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete));
             Assert.That(next.FlowQuality, Is.EqualTo(ProcessNetworkQuality.None));
             Assert.That(next.Quality, Is.EqualTo(ProcessNetworkQuality.Provisional));
             Assert.That(next.Flows.Single(), Is.EqualTo(Flow(35, 55)));
@@ -818,7 +908,9 @@ public sealed class ProcessNetworkSessionTests
         var session = new ProcessNetworkSession();
         session.Add(Snapshot(1, 100, 10, 20), 100);
         var frame = session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105) with
-            { FlowQuality = ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp }, 110);
+        {
+            FlowQuality = ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp
+        }, 110);
         Assert.That(frame.Processes.Single().ReceiveBytesPerSecond, Is.EqualTo(11));
         Assert.That(frame.FlowQuality, Is.EqualTo(ProcessNetworkQuality.None));
         Assert.That(frame.FlowTrafficSupported, Is.False);

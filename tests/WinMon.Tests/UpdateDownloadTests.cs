@@ -8,7 +8,8 @@ using WinMon.Updates;
 
 namespace WinMon.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class UpdateDownloadTests
 {
 #if !WINMON_STORE
@@ -156,7 +157,7 @@ public sealed class UpdateDownloadTests
         using var key = TestUpdateSigningKey.Create();
         var offer = Offer(key, "installer"u8.ToArray(), archive, AppInfo.Version);
         var progress = new List<int>();
-        using var client = Client(key, _ => Bytes(archive), installed: false);
+        using var client = Client(key, _ => Bytes(archive), false);
 
         var prepared = await client.DownloadAsync(offer, new CollectingProgress(progress), CancellationToken.None);
         var job = UpdateFiles.ReadJson<UpdateJob>(Path.Combine(prepared.TransactionDirectory, "job.json"));
@@ -165,7 +166,8 @@ public sealed class UpdateDownloadTests
         {
             Assert.That(File.ReadAllBytes(Path.Combine(prepared.TransactionDirectory, offer.Manifest.Portable.Name)),
                 Is.EqualTo(archive));
-            Assert.That(File.ReadAllBytes(Path.Combine(prepared.TransactionDirectory, "WinMon.exe")), Is.EqualTo(executable));
+            Assert.That(File.ReadAllBytes(Path.Combine(prepared.TransactionDirectory, "WinMon.exe")),
+                Is.EqualTo(executable));
             Assert.That(File.Exists(Path.Combine(prepared.TransactionDirectory, "WinMon.Cli.exe")), Is.False);
             Assert.That(File.Exists(Path.Combine(prepared.TransactionDirectory, "WinMon.Mcp.exe")), Is.False);
             Assert.That(job.Installed, Is.False);
@@ -342,7 +344,8 @@ public sealed class UpdateDownloadTests
         Func<string, long>? availableFreeSpace = null, TimeSpan? downloadStallTimeout = null)
     {
         return new UpdateClient(new HttpClient(new DelegateHandler(response)), key.ExportSubjectPublicKeyInfoPem(),
-            Path.Combine(_root, "updates"), processPath ?? (() => _target), applicationBaseDirectory ?? (() => _application),
+            Path.Combine(_root, "updates"), processPath ?? (() => _target),
+            applicationBaseDirectory ?? (() => _application),
             _ => installed, availableFreeSpace, downloadStallTimeout);
     }
 
@@ -353,7 +356,8 @@ public sealed class UpdateDownloadTests
             Asset($"WinMon-{version}-win-x64.zip", portable ?? "portable"u8.ToArray()),
             Asset($"WinMon-{version}-Setup-x64.exe", installer));
         var bytes = JsonSerializer.SerializeToUtf8Bytes(manifest, UpdateManifest.JsonOptions);
-        var signature = Convert.ToBase64String(key.SignData(bytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+        var signature =
+            Convert.ToBase64String(key.SignData(bytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
         return new UpdateOffer(version, new Uri($"https://github.com/galenblakeman/WinMon/releases/tag/v{version}"),
             manifest, bytes, signature);
     }
@@ -380,14 +384,21 @@ public sealed class UpdateDownloadTests
         using var output = new MemoryStream();
         using (var archive = new ZipArchive(output, ZipArchiveMode.Create, true))
         {
-            using (var entry = archive.CreateEntry("WinMon.exe").Open()) entry.Write(executable);
+            using (var entry = archive.CreateEntry("WinMon.exe").Open())
+            {
+                entry.Write(executable);
+            }
         }
+
         return output.ToArray();
     }
 
     private sealed class CollectingProgress(List<int> values) : IProgress<int>
     {
-        public void Report(int value) => values.Add(value);
+        public void Report(int value)
+        {
+            values.Add(value);
+        }
     }
 
     private sealed class NonSeekableReadStream(byte[] bytes) : MemoryStream(bytes, false)
@@ -401,22 +412,53 @@ public sealed class UpdateDownloadTests
         public override bool CanSeek => false;
         public override bool CanWrite => false;
         public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-        public override void Flush() { }
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken token) =>
-            Task.Delay(Timeout.InfiniteTimeSpan, token).ContinueWith<int>(_ => 0, token);
-        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken token = default) =>
-            new(Task.Delay(Timeout.InfiniteTimeSpan, token).ContinueWith<int>(_ => 0, token));
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush()
+        {
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override void SetLength(long value)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken token)
+        {
+            return Task.Delay(Timeout.InfiniteTimeSpan, token).ContinueWith(_ => 0, token);
+        }
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken token = default)
+        {
+            return new ValueTask<int>(Task.Delay(Timeout.InfiniteTimeSpan, token).ContinueWith(_ => 0, token));
+        }
     }
 
     private sealed class DelegateHandler(
         Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> response) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
         {
             return response(request, cancellationToken);
         }

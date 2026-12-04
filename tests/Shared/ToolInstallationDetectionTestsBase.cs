@@ -1,4 +1,3 @@
-using WinMon.Updates;
 using System.Diagnostics;
 using System.Net;
 using System.Security.Cryptography;
@@ -6,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Win32;
 using NUnit.Framework;
+using WinMon.Updates;
 
 namespace WinMon.Tests;
 
@@ -35,19 +35,37 @@ public abstract class ToolInstallationDetectionTestsBase
         if (await AssertStoreBoundaryIfDisabled()) return;
         using var probe = new Probe(Template);
         var directory = Path.Combine(probe.Root, "install");
-        object? location = kind == "missing-value" ? null : kind == "number" ? 42 : kind == "empty-location" ? "" : kind == "space-location" ? " \t " : directory;
+        object? location = kind == "missing-value" ? null :
+            kind == "number" ? 42 :
+            kind == "empty-location" ? "" :
+            kind == "space-location" ? " \t " : directory;
         probe.Executable = Path.Combine(directory, Template.ExecutableName);
         if (kind == "case") probe.Executable = probe.Executable.ToUpperInvariant();
         if (kind == "normalized") location = Path.Combine(probe.Root, "unused", "..", "install");
-        if (kind == "relative") { location = "."; probe.Executable = Path.GetFullPath(Template.ExecutableName); }
-        if (kind == "expanded") { location = @"%TEMP%\WinMon.InstallationDetection"; probe.Executable = Path.Combine(Environment.ExpandEnvironmentVariables((string)location), Template.ExecutableName); }
-        if (kind == "different-directory") probe.Executable = Path.Combine(probe.Root, "elsewhere", Template.ExecutableName);
+        if (kind == "relative")
+        {
+            location = ".";
+            probe.Executable = Path.GetFullPath(Template.ExecutableName);
+        }
+
+        if (kind == "expanded")
+        {
+            location = @"%TEMP%\WinMon.InstallationDetection";
+            probe.Executable = Path.Combine(Environment.ExpandEnvironmentVariables((string)location),
+                Template.ExecutableName);
+        }
+
+        if (kind == "different-directory")
+            probe.Executable = Path.Combine(probe.Root, "elsewhere", Template.ExecutableName);
         if (kind == "different-executable") probe.Executable = Path.Combine(directory, "other.exe");
         if (kind == "null-executable") probe.Executable = null;
         if (kind == "empty-executable") probe.Executable = "";
         if (kind == "space-executable") probe.Executable = " \t ";
         if (kind == "invalid-executable") probe.Executable += "\0";
-        if (kind != "missing-key") probe.Configure(location, kind == "number" ? RegistryValueKind.DWord : kind == "expanded" ? RegistryValueKind.ExpandString : RegistryValueKind.String);
+        if (kind != "missing-key")
+            probe.Configure(location,
+                kind == "number" ? RegistryValueKind.DWord :
+                kind == "expanded" ? RegistryValueKind.ExpandString : RegistryValueKind.String);
         await probe.AssertSelection(installed);
         Assert.That(probe.ProcessPathCalls, Is.EqualTo(1));
         Assert.That(probe.OverrideCalls, Is.Zero);
@@ -94,7 +112,8 @@ public abstract class ToolInstallationDetectionTestsBase
     [TestCase("redirect-apex", 1, 2)]
     [TestCase("redirect-loop", 1, 7)]
     [TestCase("redirect-no-location", 1, 2)]
-    public async Task OfferAndRedirectPoliciesPrecedeDetectionOrRespectStorePolicy(string mode, int expected, int requests)
+    public async Task OfferAndRedirectPoliciesPrecedeDetectionOrRespectStorePolicy(string mode, int expected,
+        int requests)
     {
         if (await AssertStoreBoundaryIfDisabled()) return;
         using var probe = new Probe(Template) { Mode = mode };
@@ -105,7 +124,9 @@ public abstract class ToolInstallationDetectionTestsBase
         Assert.That(probe.OverrideCalls, Is.Zero);
         Assert.That(probe.Launches, Is.Zero);
         Assert.That(probe.Requests.Select(value => new Uri(value).Scheme), Is.All.EqualTo("https"));
-        Assert.That(probe.Requests.Select(value => new Uri(value).Host), Is.All.Matches<string>(host => host is "api.github.com" or "github.com" or "objects.githubusercontent.com"));
+        Assert.That(probe.Requests.Select(value => new Uri(value).Host),
+            Is.All.Matches<string>(host =>
+                host is "api.github.com" or "github.com" or "objects.githubusercontent.com"));
         Assert.That(Directory.Exists(probe.Root), Is.False);
     }
 
@@ -113,7 +134,8 @@ public abstract class ToolInstallationDetectionTestsBase
     [TestCase("started", true, 0, 1, true)]
     [TestCase("not-started", true, 1, 1, false)]
     [TestCase("launch-throws", true, 1, 1, false)]
-    public async Task VerifiedInertPayloadsPreserveRetentionAndFakeLauncherCleanup(string mode, bool installed, int expected, int launches, bool retained)
+    public async Task VerifiedInertPayloadsPreserveRetentionAndFakeLauncherCleanup(string mode, bool installed,
+        int expected, int launches, bool retained)
     {
         if (await AssertStoreBoundaryIfDisabled()) return;
         using var probe = new Probe(Template) { Mode = "payload-" + mode };
@@ -139,7 +161,9 @@ public abstract class ToolInstallationDetectionTestsBase
     public async Task PreCancelledInstallReturns130WithoutHttpDetectionOrStagingOrRespectsStorePolicy()
     {
         if (await AssertStoreBoundaryIfDisabled()) return;
-        using var probe = new Probe(Template); using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
+        using var probe = new Probe(Template);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
         Assert.That(await probe.Run(ToolUpdateAction.Install, cancellationToken: cancellation.Token), Is.EqualTo(130));
         Assert.That(probe.Requests, Is.Empty);
         Assert.That(probe.ProcessPathCalls, Is.Zero);
@@ -199,18 +223,21 @@ public abstract class ToolInstallationDetectionTestsBase
         internal int ProcessPathCalls { get; private set; }
         internal int OverrideCalls { get; private set; }
         internal int Launches { get; private set; }
+
         internal Probe(ToolUpdateProduct template)
         {
             _product = template with { UninstallKey = IdentityPrefix + _identity };
             _registryPath = RegistryPrefix + _product.UninstallKey + "_is1";
             Root = Path.Combine(Path.GetTempPath(), "WinMon.InstallationDetectionTests", _identity);
         }
+
         internal void Configure(object? location, RegistryValueKind kind)
         {
             _createdKey = true;
-            using var key = Registry.CurrentUser.CreateSubKey(_registryPath, writable: true);
+            using var key = Registry.CurrentUser.CreateSubKey(_registryPath, true);
             if (location is not null) key.SetValue("InstallLocation", location, kind);
         }
+
         internal async Task AssertSelection(bool installed, bool? detectionOverride = null)
         {
             Assert.That(await Run(ToolUpdateAction.Install, detectionOverride), Is.EqualTo(1));
@@ -222,14 +249,26 @@ public abstract class ToolInstallationDetectionTestsBase
             Assert.That(Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories), Is.Empty);
             Assert.That(Directory.GetDirectories(Root), Is.Empty);
         }
-        internal string AssetName(bool installed) => _product.AssetStem + "-" + Version + (installed ? "-Setup-x64.exe" : "-win-x64.zip");
-        internal async Task<int> Run(ToolUpdateAction action, bool? detectionOverride = null, CancellationToken cancellationToken = default)
+
+        internal string AssetName(bool installed)
+        {
+            return _product.AssetStem + "-" + Version + (installed ? "-Setup-x64.exe" : "-win-x64.zip");
+        }
+
+        internal async Task<int> Run(ToolUpdateAction action, bool? detectionOverride = null,
+            CancellationToken cancellationToken = default)
         {
             using var key = TestUpdateSigningKey.Create();
             var portable = _product.AssetStem + "-" + Version + "-win-x64.zip";
             var installer = _product.AssetStem + "-" + Version + "-Setup-x64.exe";
-            var manifest = JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, version = Version, runtime = "win-x64", portable = Asset(portable), installer = Asset(installer) });
-            var signature = Encoding.UTF8.GetBytes(Convert.ToBase64String(key.SignData(manifest, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)));
+            var manifest = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                schemaVersion = 1, version = Version, runtime = "win-x64", portable = Asset(portable),
+                installer = Asset(installer)
+            });
+            var signature =
+                Encoding.UTF8.GetBytes(Convert.ToBase64String(key.SignData(manifest, HashAlgorithmName.SHA256,
+                    RSASignaturePadding.Pkcs1)));
             using var handler = new Handler((request, _) =>
             {
                 var path = request.RequestUri!.AbsolutePath;
@@ -237,78 +276,130 @@ public abstract class ToolInstallationDetectionTestsBase
                 if (path.EndsWith("/latest", StringComparison.Ordinal))
                 {
                     if (Mode == "not-found") return new HttpResponseMessage(HttpStatusCode.NotFound);
-                    var names = new[] { _product.ManifestName, _product.SignatureName, portable, installer }.Where(name => Mode switch
+                    var names =
+                        new[] { _product.ManifestName, _product.SignatureName, portable, installer }.Where(name =>
+                            Mode switch
+                            {
+                                "missing-metadata" => name != _product.ManifestName,
+                                "missing-signature" => name != _product.SignatureName,
+                                "missing-portable" => name != portable,
+                                "missing-installer" => name != installer,
+                                _ => true
+                            });
+                    return Bytes(JsonSerializer.SerializeToUtf8Bytes(new
                     {
-                        "missing-metadata" => name != _product.ManifestName,
-                        "missing-signature" => name != _product.SignatureName,
-                        "missing-portable" => name != portable,
-                        "missing-installer" => name != installer,
-                        _ => true
-                    });
-                    return Bytes(JsonSerializer.SerializeToUtf8Bytes(new { draft = Mode == "draft", prerelease = Mode == "prerelease", tag_name = Mode == "invalid-version" ? "invalid" : Mode == "stale" ? "v0.0.0" : "v" + Version, assets = names.Select(name => new { name }) }));
+                        draft = Mode == "draft", prerelease = Mode == "prerelease",
+                        tag_name = Mode == "invalid-version" ? "invalid" : Mode == "stale" ? "v0.0.0" : "v" + Version,
+                        assets = names.Select(name => new { name })
+                    }));
                 }
+
                 if (path.EndsWith("/fixture/manifest", StringComparison.Ordinal)) return Bytes(manifest);
                 if (path.EndsWith("/" + _product.ManifestName, StringComparison.Ordinal))
                 {
                     if (!Mode.StartsWith("redirect", StringComparison.Ordinal)) return Bytes(manifest);
                     var redirect = new HttpResponseMessage(HttpStatusCode.Found);
-                    if (Mode != "redirect-no-location") redirect.Headers.Location = Mode switch
-                    {
-                        "redirect-relative" => new Uri("/fixture/manifest", UriKind.Relative),
-                        "redirect-cdn" => new Uri("https://objects.GitHubUserContent.com/fixture/manifest"),
-                        "redirect-http" => new Uri("http://github.com/fixture/manifest"),
-                        "redirect-foreign" => new Uri("https://example.invalid/fixture/manifest"),
-                        "redirect-apex" => new Uri("https://githubusercontent.com/fixture/manifest"),
-                        _ => request.RequestUri
-                    };
+                    if (Mode != "redirect-no-location")
+                        redirect.Headers.Location = Mode switch
+                        {
+                            "redirect-relative" => new Uri("/fixture/manifest", UriKind.Relative),
+                            "redirect-cdn" => new Uri("https://objects.GitHubUserContent.com/fixture/manifest"),
+                            "redirect-http" => new Uri("http://github.com/fixture/manifest"),
+                            "redirect-foreign" => new Uri("https://example.invalid/fixture/manifest"),
+                            "redirect-apex" => new Uri("https://githubusercontent.com/fixture/manifest"),
+                            _ => request.RequestUri
+                        };
                     return redirect;
                 }
+
                 if (path.EndsWith("/" + _product.SignatureName, StringComparison.Ordinal)) return Bytes(signature);
                 AssetRequests.Add(Path.GetFileName(path));
                 if (Mode == "payload-header-length") return Bytes(Payload.Append((byte)1).ToArray());
-                if (Mode == "payload-chunk-oversize") return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new NonSeekableMemoryStream(Payload.Append((byte)1).ToArray())) };
-                if (Mode == "payload-checksum") { var changed = Payload.ToArray(); changed[0] ^= 1; return Bytes(changed); }
+                if (Mode == "payload-chunk-oversize")
+                    return new HttpResponseMessage(HttpStatusCode.OK)
+                        { Content = new StreamContent(new NonSeekableMemoryStream(Payload.Append((byte)1).ToArray())) };
+                if (Mode == "payload-checksum")
+                {
+                    var changed = Payload.ToArray();
+                    changed[0] ^= 1;
+                    return Bytes(changed);
+                }
+
                 if (Mode.StartsWith("payload-", StringComparison.Ordinal)) return Bytes(Payload);
                 return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new ByteArrayContent([]) };
             });
             var dependencies = new ToolUpdateDependencies
             {
                 Handler = handler, PublicKey = key.ExportSubjectPublicKeyInfoPem(), StagingRoot = Root,
-                ProcessPath = () => { ProcessPathCalls++; return Executable; },
-                IsInstalled = detectionOverride is null ? null : (product, executable) =>
+                ProcessPath = () =>
                 {
-                    OverrideCalls++; Assert.That(product.UninstallKey, Is.EqualTo(_product.UninstallKey));
-                    Assert.That(executable, Is.EqualTo(Executable)); return detectionOverride.Value;
+                    ProcessPathCalls++;
+                    return Executable;
                 },
+                IsInstalled = detectionOverride is null
+                    ? null
+                    : (product, executable) =>
+                    {
+                        OverrideCalls++;
+                        Assert.That(product.UninstallKey, Is.EqualTo(_product.UninstallKey));
+                        Assert.That(executable, Is.EqualTo(Executable));
+                        return detectionOverride.Value;
+                    },
                 StartInstaller = (ProcessStartInfo start) =>
                 {
-                    Launches++; LaunchPath = start.FileName; UseShellExecute = start.UseShellExecute;
-                    if (Mode == "payload-launch-throws") throw new InvalidOperationException("Controlled fake launcher failure.");
+                    Launches++;
+                    LaunchPath = start.FileName;
+                    UseShellExecute = start.UseShellExecute;
+                    if (Mode == "payload-launch-throws")
+                        throw new InvalidOperationException("Controlled fake launcher failure.");
                     return Mode == "payload-started";
                 }
             };
             using var output = new StringWriter();
             return await ToolUpdateCommand.RunAsync(_product, action, output, Error, cancellationToken, dependencies);
         }
+
         public void Dispose()
         {
-            if (_registryPath != RegistryPrefix + IdentityPrefix + _identity + "_is1") throw new InvalidOperationException("Refusing registry cleanup outside the owned test identity.");
-            if (_createdKey) Registry.CurrentUser.DeleteSubKeyTree(_registryPath, throwOnMissingSubKey: false);
-            var expected = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "WinMon.InstallationDetectionTests", _identity));
-            if (!Path.GetFullPath(Root).Equals(expected, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Refusing cleanup outside the owned test directory.");
-            if (Directory.Exists(Root)) Directory.Delete(Root, recursive: true);
+            if (_registryPath != RegistryPrefix + IdentityPrefix + _identity + "_is1")
+                throw new InvalidOperationException("Refusing registry cleanup outside the owned test identity.");
+            if (_createdKey) Registry.CurrentUser.DeleteSubKeyTree(_registryPath, false);
+            var expected =
+                Path.GetFullPath(Path.Combine(Path.GetTempPath(), "WinMon.InstallationDetectionTests", _identity));
+            if (!Path.GetFullPath(Root).Equals(expected, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Refusing cleanup outside the owned test directory.");
+            if (Directory.Exists(Root)) Directory.Delete(Root, true);
             Error.Dispose();
         }
-        private static object Asset(string name) => new { name, sha256 = Convert.ToHexString(SHA256.HashData(Payload)), size = Payload.Length };
-        private static HttpResponseMessage Bytes(byte[] bytes) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
+
+        private static object Asset(string name)
+        {
+            return new { name, sha256 = Convert.ToHexString(SHA256.HashData(Payload)), size = Payload.Length };
+        }
+
+        private static HttpResponseMessage Bytes(byte[] bytes)
+        {
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
+        }
     }
-    private sealed class Handler(Func<HttpRequestMessage, CancellationToken, HttpResponseMessage> respond) : HttpMessageHandler
+
+    private sealed class Handler(Func<HttpRequestMessage, CancellationToken, HttpResponseMessage> respond)
+        : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(respond(request, cancellationToken));
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            return Task.FromResult(respond(request, cancellationToken));
+        }
     }
-    private sealed class NonSeekableMemoryStream(byte[] bytes) : MemoryStream(bytes, writable: false)
+
+    private sealed class NonSeekableMemoryStream(byte[] bytes) : MemoryStream(bytes, false)
     {
         public override bool CanSeek => false;
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            throw new NotSupportedException();
+        }
     }
 }

@@ -52,19 +52,23 @@ internal sealed class MemoryBandwidthChart : FrameworkElement
         var pen = new Pen(brush, 2) { DashStyle = dash };
         var path = new StreamGeometry();
         using (var geometry = path.Open())
+        {
             for (var pass = 0; pass < Points.Count; pass++)
             {
                 var position = Position(pass);
                 if (pass == 0) geometry.BeginFigure(position, false, false);
                 else geometry.LineTo(position, true, false);
             }
+        }
 
         drawing.DrawGeometry(null, pen, path);
         for (var pass = 0; pass < Points.Count; pass++)
             drawing.DrawEllipse(brush, null, Position(pass), 3, 3);
 
-        Point Position(int pass) =>
-            new(PassX(plot, pass), plot.Bottom - plot.Height * value(Points[pass]) / maximum);
+        Point Position(int pass)
+        {
+            return new Point(PassX(plot, pass), plot.Bottom - plot.Height * value(Points[pass]) / maximum);
+        }
     }
 
     private static double RateStep(double peak)
@@ -75,12 +79,20 @@ internal sealed class MemoryBandwidthChart : FrameworkElement
         return magnitude * (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10);
     }
 
-    private static double PassX(Rect plot, int pass) =>
-        plot.Left + plot.Width * (pass + 0.5) / MemoryBenchmark.PassCount;
+    private static double PassX(Rect plot, int pass)
+    {
+        return plot.Left + plot.Width * (pass + 0.5) / MemoryBenchmark.PassCount;
+    }
 
-    private FormattedText Number(double value) => Text(value.ToString("0.#", CultureInfo.CurrentCulture));
+    private FormattedText Number(double value)
+    {
+        return Text(value.ToString("0.#", CultureInfo.CurrentCulture));
+    }
 
-    private FormattedText Text(string text) => new(text, CultureInfo.CurrentUICulture,
-        FlowDirection, new Typeface("Segoe UI"), 11, (Brush)FindResource("Muted"),
-        VisualTreeHelper.GetDpi(this).PixelsPerDip);
+    private FormattedText Text(string text)
+    {
+        return new FormattedText(text, CultureInfo.CurrentUICulture,
+            FlowDirection, new Typeface("Segoe UI"), 11, (Brush)FindResource("Muted"),
+            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+    }
 }

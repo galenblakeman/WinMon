@@ -2,6 +2,7 @@
 // ReSharper disable MethodSupportsCancellation
 
 using System.Diagnostics;
+using System.Security;
 
 // ReSharper disable GrammarMistakeInComment
 
@@ -42,10 +43,13 @@ public sealed record SamplingOptions(
 
     /// <summary>Latest validated CPU temperature from the optional local sensor service.</summary>
     public CpuTemperatureReading? CpuTemperature { get; init; }
+
     public IReadOnlyList<HardwareFanReading> HardwareFans { get; init; } = [];
     public bool IncludeDiskTemperatures { get; init; }
+
     /// <summary>Persistent GPU device identity, or null to follow the busiest engine across all GPUs.</summary>
     public string? GpuDeviceId { get; init; }
+
     /// <summary>Resolve the sampled adapter's persistent identity for per-device display preferences.</summary>
     public bool IncludeGpuDeviceIdentity { get; init; }
 }
@@ -104,7 +108,9 @@ public sealed class MonitorSession(
     private volatile bool _closed;
     private long _historyClockOffset;
     private readonly ProcessNetworkSession _network = new();
+
     private readonly Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, long SeenAt)> _networkOwners = [];
+
     // Per-tick scratch for the drain thread, plus last tick's connection owners to reuse when unchanged.
     private readonly HashSet<ProcessLifetimeIdentity> _retainedNetworkLifetimes = [];
     private readonly HashSet<ProcessLifetimeIdentity> _connectionOwnerLifetimes = [];
@@ -141,9 +147,15 @@ public sealed class MonitorSession(
 
     public UsageHistory UsageHistory { get; } = new(identityPolicy: identityPolicy);
 
-    public InvestigationHistory CaptureInvestigation() => InvestigationHistory.Capture(this);
+    public InvestigationHistory CaptureInvestigation()
+    {
+        return InvestigationHistory.Capture(this);
+    }
 
-    public void RestoreInvestigation(InvestigationHistory? history) => history?.Restore(this);
+    public void RestoreInvestigation(InvestigationHistory? history)
+    {
+        history?.Restore(this);
+    }
 
     /// <summary>The newest compacted sample, the same instance history ends with.</summary>
     public MonitorSample? Latest { get; private set; }
@@ -223,6 +235,7 @@ public sealed class MonitorSession(
             Usage.Add(full);
             if (retainUsageHistory) UsageHistory.Add(full);
         }
+
         if (full is not null || connections is not null || network is not null)
         {
             Connections.Resize(History.Capacity);
@@ -258,7 +271,7 @@ public sealed class MonitorSession(
             Thread.CurrentThread.Priority = ThreadPriority.AboveNormal;
         }
         catch (Exception ex) when (ex is ThreadStateException or PlatformNotSupportedException or
-                                      System.Security.SecurityException)
+                                       SecurityException)
         {
             Trace.TraceWarning("WinMon could not raise sampling priority: {0}", ex);
         }
@@ -290,6 +303,7 @@ public sealed class MonitorSession(
             timing.PreviousStartedAt = 0;
             timing.PreviousGeneration = generation;
         }
+
         if (generation == 0) return default;
         var id = ++_nextPerformanceAttemptId;
         var startedAt = _getTimestamp();
@@ -345,6 +359,7 @@ public sealed class MonitorSession(
             attempt.ProcessCount = frame.Full.Processes.Count;
             attempt.EndpointCount = frame.Connections?.Connections.Count ?? 0;
         }
+
         Deliver(new Pending(observedAt, compacted, frame.Error, frame.Full, frame.Services, current.ProcessNetwork,
             current.ProcessNetworkSessionId, frame.Connections), attempt.Generation, attempt.Id);
     }
@@ -437,16 +452,20 @@ public sealed class MonitorSession(
                         _performanceEvictionGeneration = generation;
                         _performanceEvictedFrames = 0;
                     }
+
                     _performanceEvictedFrames++;
                 }
+
                 _pendingGap = dropped.Sample is { } sample
                     ? (sample.Timestamp, sample.MonotonicTimestamp)
                     : (dropped.FailedAt, dropped.ObservedAt);
             }
+
             _pending.Enqueue(pending);
             if (_drainScheduled) return;
             _drainScheduled = true;
         }
+
         PostDrain();
     }
 
@@ -466,10 +485,18 @@ public sealed class MonitorSession(
             _performanceDrainId = 0;
             _performanceDrainPostedAt = 0;
         }
-        try { post(Drain); }
+
+        try
+        {
+            post(Drain);
+        }
         catch
         {
-            lock (_pendingLock) _drainScheduled = false;
+            lock (_pendingLock)
+            {
+                _drainScheduled = false;
+            }
+
             throw;
         }
     }
@@ -506,15 +533,23 @@ public sealed class MonitorSession(
         }
     }
 
-    private void RecordGap((DateTimeOffset Timestamp, long MonotonicTimestamp) dropped, ref DrainTiming timing, ref bool changed)
+    private void RecordGap((DateTimeOffset Timestamp, long MonotonicTimestamp) dropped, ref DrainTiming timing,
+        ref bool changed)
     {
         timing.SyntheticGaps++;
         var startedAt = timing.Timestamp(_getTimestamp);
         try
         {
             var sample = Shift(new MonitorSample(dropped.Timestamp, null, [], 0, true, dropped.MonotonicTimestamp));
-            try { Record(sample, sample, new ServiceFrame(sample, [], Available: false)); }
-            finally { timing.AddHistoryTime(startedAt, _getTimestamp); }
+            try
+            {
+                Record(sample, sample, new ServiceFrame(sample, [], false));
+            }
+            finally
+            {
+                timing.AddHistoryTime(startedAt, _getTimestamp);
+            }
+
             changed = true;
             NotifyLiveSample(sample, ref timing);
         }
@@ -530,8 +565,15 @@ public sealed class MonitorSession(
         try
         {
             MonitorSample? full;
-            try { full = RecordPending(pending); }
-            finally { timing.AddHistoryTime(startedAt, _getTimestamp); }
+            try
+            {
+                full = RecordPending(pending);
+            }
+            finally
+            {
+                timing.AddHistoryTime(startedAt, _getTimestamp);
+            }
+
             if (full is not null) NotifyLiveSample(full, ref timing);
             return true;
         }
@@ -545,15 +587,24 @@ public sealed class MonitorSession(
     private void NotifyLiveSample(MonitorSample sample, ref DrainTiming timing)
     {
         var startedAt = timing.Timestamp(_getTimestamp);
-        try { LiveSampleRecorded?.Invoke(sample); }
-        finally { timing.AddSubscriberTime(startedAt, _getTimestamp); }
+        try
+        {
+            LiveSampleRecorded?.Invoke(sample);
+        }
+        finally
+        {
+            timing.AddSubscriberTime(startedAt, _getTimestamp);
+        }
     }
 
     private void NotifyDrainRecorded(long drainId, long generation)
     {
         CurrentPerformanceDrainId = drainId;
         CurrentPerformanceGeneration = generation;
-        try { Recorded?.Invoke(); }
+        try
+        {
+            Recorded?.Invoke();
+        }
         finally
         {
             CurrentPerformanceDrainId = 0;
@@ -561,7 +612,8 @@ public sealed class MonitorSession(
         }
     }
 
-    private void FinishDrain(IMonitorPerformanceLog? log, long drainId, long postedAt, long startedAt, in DrainTiming timing)
+    private void FinishDrain(IMonitorPerformanceLog? log, long drainId, long postedAt, long startedAt,
+        in DrainTiming timing)
     {
         bool schedule;
         int pendingCount;
@@ -573,6 +625,7 @@ public sealed class MonitorSession(
             pendingCount = _pending.Count;
             if (_performanceEvictionGeneration == timing.Generation) evictedFrames = _performanceEvictedFrames;
         }
+
         if (schedule) PostDrain();
         var completedAt = timing.Timestamp(_getTimestamp);
         if (timing.Generation != 0 && log?.ActiveGeneration == timing.Generation)
@@ -595,7 +648,10 @@ public sealed class MonitorSession(
         internal long HistoryTicks;
         internal long SubscriberTicks;
 
-        internal readonly long Timestamp(Func<long> getTimestamp) => Generation == 0 ? 0 : getTimestamp();
+        internal readonly long Timestamp(Func<long> getTimestamp)
+        {
+            return Generation == 0 ? 0 : getTimestamp();
+        }
 
         internal void AddHistoryTime(long startedAt, Func<long> getTimestamp)
         {
@@ -678,7 +734,10 @@ public sealed class MonitorSession(
         catch (Exception networkError)
         {
             Trace.TraceError("WinMon network accounting unavailable: {0}", networkError);
-            ProcessNetwork = _network.Unavailable(pending.ObservedAt, Stopwatch.Frequency) with { CounterSessionId = _networkSessionId };
+            ProcessNetwork = _network.Unavailable(pending.ObservedAt, Stopwatch.Frequency) with
+            {
+                CounterSessionId = _networkSessionId
+            };
         }
     }
 
@@ -763,7 +822,8 @@ public sealed class MonitorSession(
         var known = _networkOwners.TryGetValue(process.Identity, out var previous);
         if (!known && _networkOwners.Count >= 8192) return false;
         var metadata = process.ImagePath.Length == 0 && known && previous.Process.ImagePath.Length > 0
-            ? previous.Process : process;
+            ? previous.Process
+            : process;
         _networkOwners[process.Identity] = (metadata, now);
         return true;
     }
@@ -790,7 +850,8 @@ public sealed class MonitorSession(
         return owners;
     }
 
-    private static void CollectConnectionLifetimes(NetworkConnectionsFrame? connections, IReadOnlyList<ProcessUsage> networkOwners,
+    private static void CollectConnectionLifetimes(NetworkConnectionsFrame? connections,
+        IReadOnlyList<ProcessUsage> networkOwners,
         HashSet<ProcessLifetimeIdentity> identities)
     {
         identities.Clear();
@@ -817,6 +878,7 @@ public sealed class MonitorSession(
             _nextConnectionOwners[owner.Identity] = owner;
             owners[count++] = owner;
         }
+
         return count;
     }
 

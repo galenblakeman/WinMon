@@ -11,22 +11,40 @@ public enum IncidentDiskTraceStatus
 }
 
 /// <summary>Totals for one process lifetime observed by the trace.</summary>
-public sealed record IncidentDiskProcess(int ProcessId, long Lifetime, string Name, int Operations, long ReadBytes, long WriteBytes);
+public sealed record IncidentDiskProcess(
+    int ProcessId,
+    long Lifetime,
+    string Name,
+    int Operations,
+    long ReadBytes,
+    long WriteBytes);
 
 /// <summary>Bounded read/write attribution from a single volume's post-trigger ETW window.</summary>
-public sealed record IncidentDiskTrace(string Volume, IncidentDiskTraceStatus Status, DateTimeOffset? StartUtc,
-    DateTimeOffset? EndUtc, int ObservedOperations, long ObservedBytes, int BoundaryOperations,
-    long EventsLost, bool LimitsReached, IncidentDiskProcess[] Processes)
+public sealed record IncidentDiskTrace(
+    string Volume,
+    IncidentDiskTraceStatus Status,
+    DateTimeOffset? StartUtc,
+    DateTimeOffset? EndUtc,
+    int ObservedOperations,
+    long ObservedBytes,
+    int BoundaryOperations,
+    long EventsLost,
+    bool LimitsReached,
+    IncidentDiskProcess[] Processes)
 {
     public const int MaximumEvents = 250_000;
     public const int MaximumRows = 128;
     public const int Seconds = 8;
 
-    public static IncidentDiskTrace Missing(string volume, IncidentDiskTraceStatus status) =>
-        new(volume, status, null, null, 0, 0, 0, 0, false, []);
+    public static IncidentDiskTrace Missing(string volume, IncidentDiskTraceStatus status)
+    {
+        return new IncidentDiskTrace(volume, status, null, null, 0, 0, 0, 0, false, []);
+    }
 
-    public static bool IsDriveLetter(string? volume) =>
-        volume is { Length: 2 } && char.IsAsciiLetter(volume[0]) && volume[1] == ':';
+    public static bool IsDriveLetter(string? volume)
+    {
+        return volume is { Length: 2 } && char.IsAsciiLetter(volume[0]) && volume[1] == ':';
+    }
 
     internal bool Valid()
     {
@@ -56,6 +74,7 @@ public sealed record IncidentDiskTrace(string Volume, IncidentDiskTraceStatus St
             operations += process.Operations;
             bytes += process.ReadBytes + process.WriteBytes;
         }
+
         return operations <= ObservedOperations && bytes <= ObservedBytes;
     }
 }

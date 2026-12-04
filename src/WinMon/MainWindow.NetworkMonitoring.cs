@@ -28,7 +28,8 @@ public partial class MainWindow
             await controller.RestoreAsync(true, Lifetime.Token);
     }
 
-    private async Task<NetworkMonitoringChangeResult> ChangeNetworkMonitoringAsync(bool enabled, CancellationToken token)
+    private async Task<NetworkMonitoringChangeResult> ChangeNetworkMonitoringAsync(bool enabled,
+        CancellationToken token)
     {
         if (_networkMonitoring is not { } controller)
             return new NetworkMonitoringChangeResult(false,
@@ -40,14 +41,19 @@ public partial class MainWindow
         if (result.Success && _preferences.ProcessNetworkMonitoringEnabled != enabled)
         {
             var preferences = _preferences with { ProcessNetworkMonitoringEnabled = enabled };
-            try { await _preferenceStore.SaveAsync(preferences, operation.Token); }
+            try
+            {
+                await _preferenceStore.SaveAsync(preferences, operation.Token);
+            }
             catch
             {
                 await RestoreNetworkMonitoringPreferenceAsync();
                 throw;
             }
+
             _preferences = _preferences with { ProcessNetworkMonitoringEnabled = enabled };
         }
+
         return result;
     }
 

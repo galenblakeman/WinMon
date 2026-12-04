@@ -17,11 +17,13 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
 {
     private const int Width = 800;
     private const int Height = 360;
+
     private static readonly Color[] ColorsByMetric =
         [Colors.Red, Colors.Lime, Colors.Blue, Colors.Yellow, Colors.Magenta, Colors.Cyan];
 
-    private static MonitorSample Sample(int second = 15) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), 25, [], 0)
+    private static MonitorSample Sample(int second = 15)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 25, [], 0)
         {
             Resources = new ResourceSample
             {
@@ -30,18 +32,23 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
                 SendBytesPerSecond = 25_000, GpuPercent = 80
             }
         };
+    }
 
     private static CpuGraph Graph(ResourceChartType type, int visible = 63, int focus = 0)
     {
         var graph = new CpuGraph { ShowGrid = true, ChartType = type, VisibleMetrics = visible, FocusMetric = focus };
-        string[] keys = ["CpuChartAccent", "MemoryChartAccent", "DiskChartAccent", "NetworkChartAccent",
-            "GpuChartAccent", "SecondaryDiskChartAccent"];
+        string[] keys =
+        [
+            "CpuChartAccent", "MemoryChartAccent", "DiskChartAccent", "NetworkChartAccent",
+            "GpuChartAccent", "SecondaryDiskChartAccent"
+        ];
         foreach (var index in Enumerable.Range(0, keys.Length))
         {
             var brush = new SolidColorBrush(ColorsByMetric[index]);
             brush.Freeze();
             graph.Resources[keys[index]] = brush;
         }
+
         graph.Resources["PlotSurface"] = Brushes.White;
         graph.Resources["Raised"] = Brushes.Black;
         graph.Measure(new Size(Width, Height));
@@ -49,8 +56,10 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
         return graph;
     }
 
-    private static void SetSelected(CpuGraph graph, MonitorSample selected) =>
+    private static void SetSelected(CpuGraph graph, MonitorSample selected)
+    {
         graph.SetData([Sample(10), selected, Sample(20)], 10, selected);
+    }
 
     private static (Rect Plot, (Color Color, Point Center)[] Markers, byte[] Pixels) Render(CpuGraph graph)
     {
@@ -71,7 +80,8 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
     {
         if (drawing is DrawingGroup group)
             foreach (var child in group.Children)
-                foreach (var leaf in Drawings(child)) yield return leaf;
+            foreach (var leaf in Drawings(child))
+                yield return leaf;
         else yield return drawing;
     }
 
@@ -86,17 +96,19 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
             var item = expected[index];
             var center = rendered.Markers[index].Center;
             Assert.That(center.X, Is.EqualTo(rendered.Plot.Left + rendered.Plot.Width / 2).Within(0.001));
-            Assert.That(center.Y, Is.EqualTo(rendered.Plot.Top + rendered.Plot.Height * item.HeightFraction + item.Offset)
-                .Within(0.001));
+            Assert.That(center.Y,
+                Is.EqualTo(rendered.Plot.Top + rendered.Plot.Height * item.HeightFraction + item.Offset)
+                    .Within(0.001));
             var color = ColorsByMetric[item.Metric];
             var colored = 0;
             for (var y = Math.Max(0, (int)center.Y - 5); y <= Math.Min(Height - 1, (int)center.Y + 5); y++)
-                for (var x = Math.Max(0, (int)center.X - 5); x <= Math.Min(Width - 1, (int)center.X + 5); x++)
-                {
-                    var offset = (y * Width + x) * 4;
-                    if (rendered.Pixels[offset] == color.B && rendered.Pixels[offset + 1] == color.G &&
-                        rendered.Pixels[offset + 2] == color.R && rendered.Pixels[offset + 3] == 255) colored++;
-                }
+            for (var x = Math.Max(0, (int)center.X - 5); x <= Math.Min(Width - 1, (int)center.X + 5); x++)
+            {
+                var offset = (y * Width + x) * 4;
+                if (rendered.Pixels[offset] == color.B && rendered.Pixels[offset + 1] == color.G &&
+                    rendered.Pixels[offset + 2] == color.R && rendered.Pixels[offset + 3] == 255) colored++;
+            }
+
             Assert.That(colored, Is.GreaterThan(0), "The expected metric marker must also reach the raster output.");
         }
     }
@@ -108,7 +120,8 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
         var cpuPixels = 0;
         for (var offset = 0; offset < rendered.Pixels.Length; offset += 4)
             if (rendered.Pixels[offset + 2] > rendered.Pixels[offset + 1] + 40 &&
-                rendered.Pixels[offset + 2] > rendered.Pixels[offset] + 40) cpuPixels++;
+                rendered.Pixels[offset + 2] > rendered.Pixels[offset] + 40)
+                cpuPixels++;
         Assert.That(cpuPixels, Is.GreaterThan(0), "A missing chart must not satisfy a missing-marker assertion.");
     }
 
@@ -135,7 +148,7 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
     [TestCase(99)]
     public void HiddenOrUnknownFocusFallsBackToTheFirstVisibleMetric(int focus)
     {
-        var graph = Graph(ResourceChartType.Focus, visible: 12, focus: focus);
+        var graph = Graph(ResourceChartType.Focus, 12, focus);
         SetSelected(graph, Sample());
         // Disk Focus adds two double-height lanes (throughput, response) above the network lane: 5 units in all.
         AssertMarkers(Render(graph), (2, 0.1375, 0), (3, 0.59 + 0.41 * 9 / 10, 0));
@@ -147,7 +160,7 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
     [TestCase(150, 0)]
     public void SingleMetricFocusClampsPercentagesWithoutRequiringOtherLanes(double cpu, double expectedFraction)
     {
-        var graph = Graph(ResourceChartType.Focus, visible: 1);
+        var graph = Graph(ResourceChartType.Focus, 1);
         SetSelected(graph, Sample() with { TotalCpuPercent = cpu });
         AssertMarkers(Render(graph), (0, expectedFraction, 0));
     }
@@ -156,7 +169,8 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
     public void MissingReadingsOmitTheirMarkersWithoutMovingTheAvailableGpuLane()
     {
         var graph = Graph(ResourceChartType.SmallMultiples);
-        SetSelected(graph, Sample() with { TotalCpuPercent = null, Resources = new ResourceSample { GpuPercent = 80 } });
+        SetSelected(graph,
+            Sample() with { TotalCpuPercent = null, Resources = new ResourceSample { GpuPercent = 80 } });
         AssertMarkers(Render(graph), (4, 13d / 15, 1.8));
     }
 
@@ -180,12 +194,17 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
     [Test]
     public void NetworkFocusMarksReceiveAndSendOnTheVisibleNonGapPeakRatherThanLinkUtilization()
     {
-        var graph = Graph(ResourceChartType.Focus, visible: 8, focus: 3);
+        var graph = Graph(ResourceChartType.Focus, 8, 3);
         var selected = Sample();
         var huge = new ResourceSample { ReceiveBytesPerSecond = 1_000_000_000, SendBytesPerSecond = 1_000_000_000 };
-        var peak = Sample(20) with { Resources = new ResourceSample { ReceiveBytesPerSecond = 250_000, SendBytesPerSecond = 0 } };
-        graph.SetData([Sample(0) with { Resources = huge }, selected,
-            Sample(17) with { IsGap = true, Resources = huge }, peak], 10, selected);
+        var peak = Sample(20) with
+        {
+            Resources = new ResourceSample { ReceiveBytesPerSecond = 250_000, SendBytesPerSecond = 0 }
+        };
+        graph.SetData([
+            Sample(0) with { Resources = huge }, selected,
+            Sample(17) with { IsGap = true, Resources = huge }, peak
+        ], 10, selected);
         // A 250 KB/s peak rounds to a 500 KB/s scale: receive 50 KB/s is 10% and send 25 KB/s is 5%.
         AssertMarkers(Render(graph), (3, 0.9, 0), (3, 0.95, 0));
     }
@@ -234,7 +253,8 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
         var graph = Graph(ResourceChartType.SmallMultiples);
         SetSelected(graph, Sample());
         Assert.That(Render(graph).Markers, Has.Length.EqualTo(6));
-        SetSelected(graph, Sample() with { TotalCpuPercent = null, Resources = new ResourceSample { GpuPercent = 20 } });
+        SetSelected(graph,
+            Sample() with { TotalCpuPercent = null, Resources = new ResourceSample { GpuPercent = 20 } });
         AssertMarkers(Render(graph), (4, 29d / 30, -1.8));
     }
 }

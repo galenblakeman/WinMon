@@ -7,7 +7,9 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [TestCase("no-source"), TestCase("minimized"), TestCase("maximized")]
+    [TestCase("no-source")]
+    [TestCase("minimized")]
+    [TestCase("maximized")]
     public void PositionDiagnosticRememberGuardsPreserveTheExistingTarget(string state)
     {
         using var flow = new PositionFlow(_directory);
@@ -22,10 +24,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(flow.Window.Session.HasLiveSample, Is.False);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void PositionDiagnosticRememberRecordsTheCurrentNativePositionWithoutMovingOrResizing()
     {
-        using var flow = new PositionFlow(_directory, show: true);
+        using var flow = new PositionFlow(_directory, true);
         flow.Window.Left += 15;
         flow.Flush();
         var before = flow.Bounds();
@@ -34,7 +37,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var screen = Forms.Screen.FromHandle(flow.Handle);
         Assert.That(flow.Saved, Is.EqualTo(WindowPosition.Capture(screen.DeviceName, screen.WorkingArea,
             new DrawingPoint(before.Left, before.Top))));
-        Assert.That((after.Left, after.Top, after.Right, after.Bottom), Is.EqualTo((before.Left, before.Top, before.Right, before.Bottom)));
+        Assert.That((after.Left, after.Top, after.Right, after.Bottom),
+            Is.EqualTo((before.Left, before.Top, before.Right, before.Bottom)));
         Assert.That(flow.Window.Session.HasLiveSample, Is.False);
     }
 }

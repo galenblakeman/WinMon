@@ -1,11 +1,13 @@
-using WinMon.Resources;
 using System.Globalization;
 using MonCore.Monitoring;
 using NUnit.Framework;
+using WinMon.Resources;
 
 namespace WinMon.Cli.Tests;
 
-[TestFixture, SetCulture("en-US"), SetUICulture("en")]
+[TestFixture]
+[SetCulture("en-US")]
+[SetUICulture("en")]
 public sealed class AdaptiveUnitTests
 {
     [TestCase(0L, "0 B")]
@@ -14,21 +16,27 @@ public sealed class AdaptiveUnitTests
     [TestCase(1048576L, "1.0 MiB")]
     [TestCase(1073741824L, "1.0 GiB")]
     [TestCase(1099511627776L, "1.0 TiB")]
-    public void MemoryUsesDesktopBinaryUnits(long bytes, string expected) =>
+    public void MemoryUsesDesktopBinaryUnits(long bytes, string expected)
+    {
         Assert.That(SnapshotReport.Memory((ulong)bytes), Is.EqualTo(expected));
+    }
 
     [TestCase(0d, "0 B/s")]
     [TestCase(999d, "999 B/s")]
     [TestCase(1000d, "1.0 KB/s")]
     [TestCase(1000000d, "1.0 MB/s")]
     [TestCase(1000000000d, "1.0 GB/s")]
-    public void TableRatesUseDesktopDecimalByteUnits(double bytes, string expected) =>
+    public void TableRatesUseDesktopDecimalByteUnits(double bytes, string expected)
+    {
         Assert.That(SnapshotReport.Rate(bytes), Is.EqualTo(expected));
+    }
 
     [TestCase(125000d, "125 KB/s")]
     [TestCase(1500000d, "1.5 MB/s")]
-    public void NetworkSummaryMatchesDesktopByteRatesWithoutAnEightfoldError(double bytes, string expected) =>
+    public void NetworkSummaryMatchesDesktopByteRatesWithoutAnEightfoldError(double bytes, string expected)
+    {
         Assert.That(SnapshotReport.NetworkRate(bytes), Is.EqualTo(expected));
+    }
 
     [Test]
     public void ProcessCellsAndDetailsCarryTheirUnitsAndJsonKeepsRawBytes()
@@ -62,6 +70,9 @@ public sealed class AdaptiveUnitTests
             Assert.That(SnapshotReport.Memory(1073741824), Is.EqualTo("1,0 GiB"));
             Assert.That(SnapshotReport.Rate(1500), Is.EqualTo("1,5 KB/s"));
         }
-        finally { CultureInfo.CurrentCulture = before; }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
     }
 }

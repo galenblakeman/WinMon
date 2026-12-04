@@ -21,7 +21,10 @@ public sealed class SetupLeaseTests
         }
 
         var expected = commit
-            ? new[] { "prepare", "lock", "verify", "state", "registry", "stop-and-delete", "remove-registration", "release" }
+            ? new[]
+            {
+                "prepare", "lock", "verify", "state", "registry", "stop-and-delete", "remove-registration", "release"
+            }
             : new[] { "prepare", "lock", "verify", "state", "registry", "release" };
         Assert.That(events, Is.EqualTo(expected));
     }
@@ -51,36 +54,42 @@ public sealed class SetupLeaseTests
         Assert.That(events, Is.EqualTo(new[] { "prepare", "lock", "verify", "state", "release" }));
     }
 
-    private static SetupHost CreateHost(List<string> events) => new()
+    private static SetupHost CreateHost(List<string> events)
     {
-        InstallDirectory = Path.Combine(Path.GetTempPath(), $"WinMon-SetupLease-{Guid.NewGuid():N}", "install"),
-        PrepareParent = () => events.Add("prepare"),
-        AcquireLock = (_, _) =>
+        return new SetupHost
         {
-            events.Add("lock");
-            return Task.FromResult<IDisposable>(new RecordingLease(events));
-        },
-        EnsureOwnedOrAbsent = () => events.Add("verify"),
-        CaptureState = () =>
-        {
-            events.Add("state");
-            return new(false, false, null);
-        },
-        CaptureRegistration = () =>
-        {
-            events.Add("registry");
-            return null;
-        },
-        RestoreRegistration = value =>
-        {
-            Assert.That(value, Is.Null);
-            events.Add("remove-registration");
-        },
-        StopAndDeleteOwned = _ => events.Add("stop-and-delete")
-    };
+            InstallDirectory = Path.Combine(Path.GetTempPath(), $"WinMon-SetupLease-{Guid.NewGuid():N}", "install"),
+            PrepareParent = () => events.Add("prepare"),
+            AcquireLock = (_, _) =>
+            {
+                events.Add("lock");
+                return Task.FromResult<IDisposable>(new RecordingLease(events));
+            },
+            EnsureOwnedOrAbsent = () => events.Add("verify"),
+            CaptureState = () =>
+            {
+                events.Add("state");
+                return new(false, false, null);
+            },
+            CaptureRegistration = () =>
+            {
+                events.Add("registry");
+                return null;
+            },
+            RestoreRegistration = value =>
+            {
+                Assert.That(value, Is.Null);
+                events.Add("remove-registration");
+            },
+            StopAndDeleteOwned = _ => events.Add("stop-and-delete")
+        };
+    }
 
     private sealed class RecordingLease(List<string> events) : IDisposable
     {
-        public void Dispose() => events.Add("release");
+        public void Dispose()
+        {
+            events.Add("release");
+        }
     }
 }

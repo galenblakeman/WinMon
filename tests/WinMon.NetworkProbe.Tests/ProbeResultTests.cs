@@ -88,7 +88,10 @@ public sealed class ProbeResultTests
         Assert.That(Program.CapturePassed(true, CompleteCapture, phases), Is.False);
     }
 
-    private static PhaseResult[] CompletePhases() => SocketWorkload.Scenarios.Select(scenario =>
-        new PhaseResult(scenario, new WorkloadResult(scenario, 10, 20, null), 10, 20, 0, 0,
-            new PerformanceReading(0, 0, 0, 0))).ToArray();
+    private static PhaseResult[] CompletePhases()
+    {
+        return SocketWorkload.Scenarios.Select(scenario =>
+            new PhaseResult(scenario, new WorkloadResult(scenario, 10, 20, null), 10, 20, 0, 0,
+                new PerformanceReading(0, 0, 0, 0))).ToArray();
+    }
 }

@@ -1,9 +1,12 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using NUnit.Framework;
 
 namespace WinMon.Mcp.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 [NonParallelizable]
 public sealed class InstallerRegistrationTests
 {
@@ -34,9 +37,11 @@ public sealed class InstallerRegistrationTests
         var registration = new InstallerRegistration((_, arguments) =>
         {
             calls.Add(arguments);
-            return arguments[1] != "get" ? new ProcessResult(0, "added") : calls.Count == 1
-                ? new ProcessResult(1, "Error: No MCP server named 'winmon' found.")
-                : new ProcessResult(0, CodexEntry(_target));
+            return arguments[1] != "get"
+                ? new ProcessResult(0, "added")
+                : calls.Count == 1
+                    ? new ProcessResult(1, "Error: No MCP server named 'winmon' found.")
+                    : new ProcessResult(0, CodexEntry(_target));
         }, _recordPath);
 
         var result = registration.Register("codex", _target, TextWriter.Null);
@@ -107,7 +112,9 @@ public sealed class InstallerRegistrationTests
     [Test]
     public void UnregisterRemovesOnlyAnOwnedUnchangedEntry()
     {
-        File.WriteAllText(_recordPath, "[{\"Client\":\"codex\",\"ExecutablePath\":\"" + _target.Replace("\\", "\\\\") + "\",\"Fingerprint\":\"" + Fingerprint(_target) + "\"}]");
+        File.WriteAllText(_recordPath,
+            "[{\"Client\":\"codex\",\"ExecutablePath\":\"" + _target.Replace("\\", "\\\\") + "\",\"Fingerprint\":\"" +
+            Fingerprint(_target) + "\"}]");
         var calls = new List<IReadOnlyList<string>>();
         var registration = new InstallerRegistration((_, arguments) =>
         {
@@ -128,7 +135,9 @@ public sealed class InstallerRegistrationTests
     [Test]
     public void UnregisterPreservesAnOwnedEntryChangedAfterInstallation()
     {
-        File.WriteAllText(_recordPath, "[{\"Client\":\"codex\",\"ExecutablePath\":\"" + _target.Replace("\\", "\\\\") + "\",\"Fingerprint\":\"old\"}]");
+        File.WriteAllText(_recordPath,
+            "[{\"Client\":\"codex\",\"ExecutablePath\":\"" + _target.Replace("\\", "\\\\") +
+            "\",\"Fingerprint\":\"old\"}]");
         var calls = 0;
         var registration = new InstallerRegistration((_, _) =>
         {
@@ -164,7 +173,8 @@ public sealed class InstallerRegistrationTests
         Assert.Multiple(() =>
         {
             Assert.That(result, Is.EqualTo(InstallerRegistrationExitCode.Success));
-            Assert.That(calls[0], Is.EqualTo(new[] { "mcp", "add", "--scope", "user", "--transport", "stdio", "winmon", "--", _target }));
+            Assert.That(calls[0],
+                Is.EqualTo(new[] { "mcp", "add", "--scope", "user", "--transport", "stdio", "winmon", "--", _target }));
             Assert.That(File.Exists(_recordPath), Is.True);
         });
     }
@@ -174,7 +184,9 @@ public sealed class InstallerRegistrationTests
     {
         var config = Path.Combine(_directory, ".claude.json");
         File.WriteAllText(config, ClaudeConfiguration(_target, "{\"EXTRA\":\"changed\"}"));
-        File.WriteAllText(_recordPath, "[{\"Client\":\"claude\",\"ExecutablePath\":\"" + _target.Replace("\\", "\\\\") + "\",\"Fingerprint\":\"old\"}]");
+        File.WriteAllText(_recordPath,
+            "[{\"Client\":\"claude\",\"ExecutablePath\":\"" + _target.Replace("\\", "\\\\") +
+            "\",\"Fingerprint\":\"old\"}]");
         var calls = 0;
         var registration = new InstallerRegistration((_, _) =>
         {
@@ -201,7 +213,8 @@ public sealed class InstallerRegistrationTests
         File.WriteAllText(config, contents);
         var registration = new InstallerRegistration((_, _) => new ProcessResult(0, "ok"), _recordPath, config);
 
-        Assert.That(registration.Register("claude", _target, TextWriter.Null), Is.EqualTo(InstallerRegistrationExitCode.Failed));
+        Assert.That(registration.Register("claude", _target, TextWriter.Null),
+            Is.EqualTo(InstallerRegistrationExitCode.Failed));
     }
 
     [TestCase(null, false)]
@@ -244,12 +257,21 @@ public sealed class InstallerRegistrationTests
         }
     }
 
-    private static string CodexEntry(string path) => "{\"transport\":{\"type\":\"stdio\",\"command\":\"" + path.Replace("\\", "\\\\") + "\",\"args\":[],\"env\":null,\"cwd\":null}}";
+    private static string CodexEntry(string path)
+    {
+        return "{\"transport\":{\"type\":\"stdio\",\"command\":\"" + path.Replace("\\", "\\\\") +
+               "\",\"args\":[],\"env\":null,\"cwd\":null}}";
+    }
+
     private static string Fingerprint(string path)
     {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        return Convert.ToHexString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(CodexEntry(path))));
+        using var sha = SHA256.Create();
+        return Convert.ToHexString(sha.ComputeHash(Encoding.UTF8.GetBytes(CodexEntry(path))));
     }
-    private static string ClaudeConfiguration(string path, string environment) =>
-        "{\"mcpServers\":{\"winmon\":{\"command\":\"" + path.Replace("\\", "\\\\") + "\",\"args\":[],\"env\":" + environment + "}}}";
+
+    private static string ClaudeConfiguration(string path, string environment)
+    {
+        return "{\"mcpServers\":{\"winmon\":{\"command\":\"" + path.Replace("\\", "\\\\") + "\",\"args\":[],\"env\":" +
+               environment + "}}}";
+    }
 }

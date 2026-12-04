@@ -58,7 +58,15 @@ public sealed class UpdateRestartIdentityTests
         var lookups = 0;
         var opens = 0;
 
-        runtime.Accept(args!, _staging, () => { lookups++; return _target; }, _ => { opens++; return null; });
+        runtime.Accept(args!, _staging, () =>
+        {
+            lookups++;
+            return _target;
+        }, _ =>
+        {
+            opens++;
+            return null;
+        });
 
         Assert.Multiple(() =>
         {
@@ -87,8 +95,14 @@ public sealed class UpdateRestartIdentityTests
         var token = Token;
         switch (kind)
         {
-            case "outside-root": directory = Path.Combine(_root, Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory); break;
-            case "nonguid-directory": directory = Path.Combine(_staging, "not-a-guid"); Directory.CreateDirectory(directory); break;
+            case "outside-root":
+                directory = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(directory);
+                break;
+            case "nonguid-directory":
+                directory = Path.Combine(_staging, "not-a-guid");
+                Directory.CreateDirectory(directory);
+                break;
             case "missing-directory": Directory.Delete(directory, true); break;
             case "null-directory": directory = null!; break;
             case "missing-job": File.Delete(Path.Combine(directory, "job.json")); break;
@@ -99,11 +113,20 @@ public sealed class UpdateRestartIdentityTests
             case "target-mismatch": SaveJob(directory, Token, Path.Combine(_root, "other.exe")); break;
             case "null-target": SaveJob(directory, Token, null!); break;
         }
+
         var opens = 0;
         var lookups = 0;
 
         runtime.Accept(["--update-result", directory, token], _staging,
-            () => { lookups++; return _target; }, _ => { opens++; return new EventWaitHandle(false, EventResetMode.ManualReset); });
+            () =>
+            {
+                lookups++;
+                return _target;
+            }, _ =>
+            {
+                opens++;
+                return new EventWaitHandle(false, EventResetMode.ManualReset);
+            });
 
         Assert.Multiple(() =>
         {
@@ -123,6 +146,7 @@ public sealed class UpdateRestartIdentityTests
         var runtime = new RuntimeProbe();
         var directory = Job();
         var names = new List<string>();
+
         EventWaitHandle? Open(string name)
         {
             names.Add(name);
@@ -161,12 +185,19 @@ public sealed class UpdateRestartIdentityTests
         var names = new List<string>();
 
         runtime.Accept(["--update-result", argument, Token], _staging, () => _target,
-            name => { names.Add(name); return healthy; });
+            name =>
+            {
+                names.Add(name);
+                return healthy;
+            });
 
         Assert.Multiple(() =>
         {
             Assert.That(runtime.Expected, Is.EqualTo(Enabled));
-            Assert.That(runtime.History, Is.EqualTo(Enabled ? (Path.Combine(Path.GetFullPath(directory), RestartHistory.FileName), Token) : ((string, string)?)null));
+            Assert.That(runtime.History,
+                Is.EqualTo(Enabled
+                    ? (Path.Combine(Path.GetFullPath(directory), RestartHistory.FileName), Token)
+                    : ((string, string)?)null));
             Assert.That(handle.IsClosed, Is.EqualTo(Enabled));
             Assert.That(expectedAtDispose, Is.EqualTo(Enabled ? false : (bool?)null));
             Assert.That(names, Is.EqualTo(Enabled ? new[] { @"Local\WinMon.Update." + Token + ".Healthy" } : []));
@@ -186,10 +217,13 @@ public sealed class UpdateRestartIdentityTests
         runtime.Accept(["--update-result", first, Token], _staging, () => _target, _ => firstSignal);
         var accepted = runtime.History;
         var next = Job("next-token");
-        var args = rejection == "bad-arguments" ? Array.Empty<string>() : new[] { "--update-result", next, rejection == "token-mismatch" ? "wrong-token" : "next-token" };
+        var args = rejection == "bad-arguments"
+            ? Array.Empty<string>()
+            : new[] { "--update-result", next, rejection == "token-mismatch" ? "wrong-token" : "next-token" };
 
         runtime.Accept(args, _staging,
-            () => rejection == "lookup-failure" ? throw new IOException("controlled lookup failure") : _target, _ => null);
+            () => rejection == "lookup-failure" ? throw new IOException("controlled lookup failure") : _target,
+            _ => null);
 
         Assert.Multiple(() =>
         {
@@ -198,7 +232,10 @@ public sealed class UpdateRestartIdentityTests
         });
         using var nextSignal = new EventWaitHandle(false, EventResetMode.ManualReset);
         runtime.Accept(["--update-result", next, "next-token"], _staging, () => _target, _ => nextSignal);
-        Assert.That(runtime.History, Is.EqualTo(Enabled ? (Path.Combine(next, RestartHistory.FileName), "next-token") : ((string, string)?)null));
+        Assert.That(runtime.History,
+            Is.EqualTo(Enabled
+                ? (Path.Combine(next, RestartHistory.FileName), "next-token")
+                : ((string, string)?)null));
     }
 
     [TestCase("not-a-guid")]
@@ -213,12 +250,19 @@ public sealed class UpdateRestartIdentityTests
         var names = new List<string>();
 
         runtime.Accept(["--update-result", directory, token!], _staging, () => _target,
-            name => { names.Add(name); return healthy; });
+            name =>
+            {
+                names.Add(name);
+                return healthy;
+            });
 
         Assert.Multiple(() =>
         {
             Assert.That(runtime.Expected, Is.EqualTo(Enabled && token is not null));
-            Assert.That(runtime.History, Is.EqualTo(Enabled && token is not null ? (Path.Combine(directory, RestartHistory.FileName), token) : ((string, string)?)null));
+            Assert.That(runtime.History,
+                Is.EqualTo(Enabled && token is not null
+                    ? (Path.Combine(directory, RestartHistory.FileName), token)
+                    : ((string, string)?)null));
             Assert.That(handle.IsClosed, Is.EqualTo(Enabled));
             Assert.That(names, Is.EqualTo(Enabled ? new[] { @"Local\WinMon.Update." + token + ".Healthy" } : []));
         });
@@ -238,7 +282,11 @@ public sealed class UpdateRestartIdentityTests
         var names = new List<string>();
 
         runtime.Accept(["--update-result", next, null!], _staging, () => _target,
-            name => { names.Add(name); return nextSignal; });
+            name =>
+            {
+                names.Add(name);
+                return nextSignal;
+            });
 
         Assert.Multiple(() =>
         {
@@ -256,7 +304,15 @@ public sealed class UpdateRestartIdentityTests
         var lookups = 0;
         var opens = 0;
         runtime.Accept(["--update-result", "invalid-directory", Token], _staging,
-            () => { lookups++; throw new IOException("unexpected lookup"); }, _ => { opens++; throw new IOException("unexpected event"); });
+            () =>
+            {
+                lookups++;
+                throw new IOException("unexpected lookup");
+            }, _ =>
+            {
+                opens++;
+                throw new IOException("unexpected event");
+            });
         Assert.Multiple(() =>
         {
             Assert.That(runtime.Expected, Is.False);
@@ -274,16 +330,25 @@ public sealed class UpdateRestartIdentityTests
         return directory;
     }
 
-    private static void SaveJob(string directory, string token, string target) =>
+    private static void SaveJob(string directory, string token, string target)
+    {
         UpdateFiles.WriteJson(Path.Combine(directory, "job.json"), new UpdateJob(target, 1, 1, "4.2.0", false, token));
+    }
+
     private static bool Enabled => UpdatePolicy.GitHubUpdatesEnabled;
 
     private sealed class TrackingSignal(Action beforeDispose) : EventWaitHandle(false, EventResetMode.ManualReset)
     {
         private bool _observed;
+
         protected override void Dispose(bool explicitDisposing)
         {
-            if (explicitDisposing && !_observed) { _observed = true; beforeDispose(); }
+            if (explicitDisposing && !_observed)
+            {
+                _observed = true;
+                beforeDispose();
+            }
+
             base.Dispose(explicitDisposing);
         }
     }
@@ -294,7 +359,11 @@ public sealed class UpdateRestartIdentityTests
         private string? _directory;
         internal bool Expected => UpdateRestartIdentity.IsExpectedRestart(_token);
         internal (string Path, string Token)? History => UpdateRestartIdentity.RestartHistory(_token, _directory);
-        internal void Accept(string[] args, string root, Func<string> processPath, Func<string, EventWaitHandle?> openHealthy) =>
+
+        internal void Accept(string[] args, string root, Func<string> processPath,
+            Func<string, EventWaitHandle?> openHealthy)
+        {
             UpdateRuntime.AcceptResultArguments(args, ref _token, ref _directory, root, processPath, openHealthy);
+        }
     }
 }

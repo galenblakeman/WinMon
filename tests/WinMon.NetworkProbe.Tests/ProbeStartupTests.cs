@@ -17,7 +17,8 @@ public sealed class ProbeStartupTests
         using var identity = WindowsIdentity.GetCurrent();
         Assert.That(new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator), Is.False,
             "This explicit test exercises rejection of non-elevated ETW startup.");
-        var reportPath = Path.Combine(Path.GetTempPath(), "WinMon-probe-test-" + Guid.NewGuid().ToString("N") + ".json");
+        var reportPath =
+            Path.Combine(Path.GetTempPath(), "WinMon-probe-test-" + Guid.NewGuid().ToString("N") + ".json");
         var start = new ProcessStartInfo("dotnet")
         {
             UseShellExecute = false,
@@ -55,9 +56,10 @@ public sealed class ProbeStartupTests
         {
             if (!process.HasExited)
             {
-                process.Kill(entireProcessTree: true);
+                process.Kill(true);
                 await process.WaitForExitAsync();
             }
+
             File.Delete(reportPath);
         }
     }

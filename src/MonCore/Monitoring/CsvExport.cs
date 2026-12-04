@@ -71,9 +71,11 @@ public static class CsvExport
     }
 
     private static void WriteSelectedUsage(TextWriter writer, IReadOnlyList<AppUsage> apps, DateTimeOffset since,
-        long machineBusyTicks, long notAttributedTicks, UsagePeriod? period) =>
+        long machineBusyTicks, long notAttributedTicks, UsagePeriod? period)
+    {
         WriteUsage(writer, period?.Apps ?? apps, period?.Since ?? since, period?.MachineBusyTicks ?? machineBusyTicks,
             period?.NotAttributedTicks ?? notAttributedTicks, period);
+    }
 
     private static void WriteResources(TextWriter writer, IReadOnlyList<MonitorSample> samples)
     {
@@ -138,9 +140,12 @@ public static class CsvExport
     private static void WriteUsage(TextWriter writer, IReadOnlyList<AppUsage> apps, DateTimeOffset since,
         long machineBusyTicks, long notAttributedTicks, UsagePeriod? period)
     {
-        string[] columns = ["since_utc", "key", "name", "app_name", "image_path", "publisher", "cpu_seconds",
+        string[] columns =
+        [
+            "since_utc", "key", "name", "app_name", "image_path", "publisher", "cpu_seconds",
             "share_percent", "io_bytes", "gpu_seconds", "process_lifetimes", "running_processes", "is_app",
-            "last_active_utc", "is_not_attributed"];
+            "last_active_utc", "is_not_attributed"
+        ];
         if (period?.Archived == true) columns[10] = "daily_lifetime_observations";
         Row(writer, period is null ? columns : [.. columns, "until_utc", "coverage_complete"]);
         foreach (var app in apps.OrderByDescending(app => app.CpuTicks))
@@ -150,18 +155,23 @@ public static class CsvExport
             Share(notAttributedTicks, machineBusyTicks), null, null, null, null, null, null, "true");
     }
 
-    private static void WriteUsageApp(TextWriter writer, AppUsage app, DateTimeOffset since, long machineBusyTicks, UsagePeriod? period)
+    private static void WriteUsageApp(TextWriter writer, AppUsage app, DateTimeOffset since, long machineBusyTicks,
+        UsagePeriod? period)
     {
         var other = app.Key == UsageLedger.OtherAppsKey;
-        UsageRow(writer, period, Utc(since), other ? "other_apps" : Safe(app.Key), other ? "Other apps" : Safe(app.Name),
+        UsageRow(writer, period, Utc(since), other ? "other_apps" : Safe(app.Key),
+            other ? "Other apps" : Safe(app.Name),
             Safe(app.AppName), Safe(app.ImagePath), Safe(app.Publisher),
             Number(app.CpuTicks / (double)TimeSpan.TicksPerSecond), Share(app.CpuTicks, machineBusyTicks),
-            Number(app.IoBytes), Number(app.GpuSeconds), Number(app.Lifetimes), period?.Archived == true ? null : Number(app.Running),
+            Number(app.IoBytes), Number(app.GpuSeconds), Number(app.Lifetimes),
+            period?.Archived == true ? null : Number(app.Running),
             Bool(app.IsApp), app.LastActive is { } active ? Utc(active.Timestamp) : null, "false");
     }
 
-    private static void UsageRow(TextWriter writer, UsagePeriod? period, params string?[] values) =>
+    private static void UsageRow(TextWriter writer, UsagePeriod? period, params string?[] values)
+    {
         Row(writer, period is null ? values : [.. values, Utc(period.Latest), Bool(period.Complete)]);
+    }
 
     private static void WriteServices(TextWriter writer, IReadOnlyList<ServiceFrame> frames)
     {
@@ -185,7 +195,8 @@ public static class CsvExport
             WriteServiceRow(writer, frame, group, service);
     }
 
-    private static void WriteServiceRow(TextWriter writer, ServiceFrame frame, ServiceGroup group, ServiceObservation service)
+    private static void WriteServiceRow(TextWriter writer, ServiceFrame frame, ServiceGroup group,
+        ServiceObservation service)
     {
         var host = group.Host;
         var (name, path) = OwnerText(host);
@@ -222,16 +233,20 @@ public static class CsvExport
         }
     }
 
-    private static void WriteEmptyConnectionRow(TextWriter writer, DateTimeOffset timestamp, NetworkConnectionsFrame? frame) =>
+    private static void WriteEmptyConnectionRow(TextWriter writer, DateTimeOffset timestamp,
+        NetworkConnectionsFrame? frame)
+    {
         Row(writer, Utc(timestamp), Bool(frame?.Ipv4.Available ?? false),
             Bool(frame?.Ipv6.Available ?? false), null, null, null, null, null, null, null, null, null, null);
+    }
 
     private static void WriteConnectionRow(TextWriter writer, DateTimeOffset timestamp,
         NetworkConnectionsFrame frame, NetworkConnection connection, ProcessUsage? owner)
     {
         var (name, path) = OwnerText(owner);
         Row(writer, Utc(timestamp), Bool(frame.Ipv4.Available), Bool(frame.Ipv6.Available),
-            Number(connection.ProcessId), Number(connection.ProcessCreationTicks), name, path, connection.Protocol.ToString(),
+            Number(connection.ProcessId), Number(connection.ProcessCreationTicks), name, path,
+            connection.Protocol.ToString(),
             Safe(connection.LocalEndpoint.Address.ToString()), Number(connection.LocalEndpoint.Port),
             Safe(connection.RemoteEndpoint?.Address.ToString() ?? ""),
             Number(connection.RemoteEndpoint?.Port), connection.State?.ToString());
@@ -275,8 +290,10 @@ public static class CsvExport
             Number(unavailable ? null : reading.SendBytesPerSecond));
     }
 
-    private static (string Name, string Path) OwnerText(ProcessUsage? owner) =>
-        (Safe(owner?.Name ?? ""), Safe(owner?.ImagePath ?? ""));
+    private static (string Name, string Path) OwnerText(ProcessUsage? owner)
+    {
+        return (Safe(owner?.Name ?? ""), Safe(owner?.ImagePath ?? ""));
+    }
 
     private static string? Share(long part, long whole)
     {

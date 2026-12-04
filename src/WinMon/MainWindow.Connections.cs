@@ -114,7 +114,8 @@ public partial class MainWindow
 
     private void UpdateConnectionEndpointCounts(NetworkConnectionsFrame? frame)
     {
-        UpdateActivityPair(ConnectionView.ConnectionCounts, ConnectionView.ConnectionTcpValue, ConnectionView.ConnectionUdpValue,
+        UpdateActivityPair(ConnectionView.ConnectionCounts, ConnectionView.ConnectionTcpValue,
+            ConnectionView.ConnectionUdpValue,
             frame?.Available == true ? (uint)frame.Connections.Count(c => c.Protocol == TransportProtocol.Tcp) : null,
             frame?.Available == true ? (uint)frame.Connections.Count(c => c.Protocol == TransportProtocol.Udp) : null,
             "TCP", "UDP", ref _connectionCounts);

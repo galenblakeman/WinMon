@@ -15,5 +15,8 @@ internal abstract class PerformanceTestPage : UserControl
     internal abstract void ClosePage();
     internal abstract void RefreshChart();
 
-    protected void EnableCopy(RoutedEventHandler onCopy) => CopyButton.Click += onCopy;
+    protected void EnableCopy(RoutedEventHandler onCopy)
+    {
+        CopyButton.Click += onCopy;
+    }
 }

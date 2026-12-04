@@ -12,10 +12,14 @@ public sealed class CaptureRulesTests
     {
         var process = new ProcessUsage(42, 100, "worker", 0);
         var rules = Rules(Rule(CaptureMetric.ApplicationNetwork, 50, 1) with { Target = "worker" });
-        IReadOnlyList<CaptureFired> Observe(int second, double bytesPerSecond) => rules.Observe(
-            new MonitorSample(Anchor.AddSeconds(second), 10, [process], 0), network:
-            new ProcessNetworkFrame(second, 1, ProcessNetworkQuality.Provisional,
-                [new(process.ProcessId, process.CreationTicks, 0, 0, bytesPerSecond, 0)]));
+
+        IReadOnlyList<CaptureFired> Observe(int second, double bytesPerSecond)
+        {
+            return rules.Observe(
+                new MonitorSample(Anchor.AddSeconds(second), 10, [process], 0), network:
+                new ProcessNetworkFrame(second, 1, ProcessNetworkQuality.Provisional,
+                    [new(process.ProcessId, process.CreationTicks, 0, 0, bytesPerSecond, 0)]));
+        }
 
         Assert.That(Observe(0, 6_000_000), Is.Empty);
         Assert.That(Observe(1, 6_250_000), Is.Empty);
@@ -27,13 +31,18 @@ public sealed class CaptureRulesTests
     public void DiskLatencyRuleRequiresConsecutiveReadingsFromTheSameVolume(CaptureMetric metric, bool secondary)
     {
         var rules = new CaptureRules([new(metric, true, 25, 2)], TimeSpan.FromMinutes(5), 4);
-        MonitorSample Sample(int second, string volume, double? milliseconds) => new(DateTimeOffset.UnixEpoch.AddSeconds(second),
-            null, [], 0, MonotonicTimestamp: second * System.Diagnostics.Stopwatch.Frequency)
+
+        MonitorSample Sample(int second, string volume, double? milliseconds)
         {
-            Resources = secondary
-                ? new ResourceSample { SecondaryDiskName = volume, SecondaryDiskResponseSeconds = milliseconds / 1000 }
-                : new ResourceSample { DiskName = volume, DiskResponseSeconds = milliseconds / 1000 }
-        };
+            return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second),
+                null, [], 0, MonotonicTimestamp: second * Stopwatch.Frequency)
+            {
+                Resources = secondary
+                    ? new ResourceSample
+                        { SecondaryDiskName = volume, SecondaryDiskResponseSeconds = milliseconds / 1000 }
+                    : new ResourceSample { DiskName = volume, DiskResponseSeconds = milliseconds / 1000 }
+            };
+        }
 
         Assert.That(rules.Observe(Sample(1, "C:", 40)), Is.Empty);
         Assert.That(rules.Observe(Sample(2, "D:", 40)), Is.Empty);

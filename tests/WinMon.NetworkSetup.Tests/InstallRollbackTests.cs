@@ -11,16 +11,16 @@ public sealed class InstallRollbackTests
         using var paths = new InstallPaths();
         var pending = SetupService.PendingSwapPath(paths.Current);
         Directory.Move(paths.Backup, pending);
-        Assert.That(SetupService.FindRemovalRoot(paths.Current, pending, serviceExists: true), Is.EqualTo(paths.Current));
+        Assert.That(SetupService.FindRemovalRoot(paths.Current, pending, true), Is.EqualTo(paths.Current));
 
         Directory.Move(paths.Current, paths.Retired);
-        Assert.That(SetupService.FindRemovalRoot(paths.Current, pending, serviceExists: true), Is.EqualTo(pending));
+        Assert.That(SetupService.FindRemovalRoot(paths.Current, pending, true), Is.EqualTo(pending));
         Assert.That(File.ReadAllText(Path.Combine(pending, "payload")), Is.EqualTo("previous"));
         Assert.That(Directory.Exists(paths.Current), Is.False);
 
         Directory.Move(pending, paths.Backup);
         Assert.Throws<UnauthorizedAccessException>(() =>
-            SetupService.FindRemovalRoot(paths.Current, pending, serviceExists: true));
+            SetupService.FindRemovalRoot(paths.Current, pending, true));
     }
 
     [Test]
@@ -76,6 +76,9 @@ public sealed class InstallRollbackTests
         internal string Backup => Path.Combine(_parent, "backup");
         internal string Retired => Path.Combine(_parent, "retired");
 
-        public void Dispose() => Directory.Delete(_parent, recursive: true);
+        public void Dispose()
+        {
+            Directory.Delete(_parent, true);
+        }
     }
 }

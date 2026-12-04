@@ -8,11 +8,16 @@ namespace WinMon.Cli.Tests;
 [TestFixture]
 public sealed class InteractiveTests
 {
-    private static MonitorSample Sample(int pid = 42) => new(DateTimeOffset.UtcNow, 25,
-        [new ProcessUsage(pid, 1, "[red]alpha[/]\u001b", 2, 1024)], 0) { IntervalSeconds = 1 };
+    private static MonitorSample Sample(int pid = 42)
+    {
+        return new MonitorSample(DateTimeOffset.UtcNow, 25,
+            [new ProcessUsage(pid, 1, "[red]alpha[/]\u001b", 2, 1024)], 0) { IntervalSeconds = 1 };
+    }
 
-    private static void Key(InteractiveState state, ConsoleKey key, char character = '\0') =>
+    private static void Key(InteractiveState state, ConsoleKey key, char character = '\0')
+    {
         state.Handle(new ConsoleKeyInfo(character, key, false, false, false), 5);
+    }
 
     [Test]
     public void PauseKeepsDisplayedFrameWhileNewSamplesArriveAndResumeCatchesUp()
@@ -106,7 +111,8 @@ public sealed class InteractiveTests
         var state = new InteractiveState(ProcessSort.Cpu, "");
         using var output = new StringWriter(CultureInfo.InvariantCulture);
         var console = AnsiConsole.Create(new AnsiConsoleSettings
-        { Enrichment = new() { UseDefaultEnrichers = false },
+        {
+            Enrichment = new() { UseDefaultEnrichers = false },
             Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No,
             ColorSystem = ColorSystemSupport.NoColors
         });
@@ -144,6 +150,8 @@ public sealed class InteractiveTests
     [TestCase("--top", "-1")]
     [TestCase("--sort", "bad")]
     [TestCase("--format", "json")]
-    public void InvalidWatchOptionsAreRejected(string option, string value) =>
+    public void InvalidWatchOptionsAreRejected(string option, string value)
+    {
         Assert.That(CliCommand.Create().Parse(["watch", option, value]).Errors, Is.Not.Empty);
+    }
 }

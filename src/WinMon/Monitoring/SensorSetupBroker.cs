@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Pipes;
 using System.Security;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
@@ -12,6 +13,7 @@ namespace WinMon.Monitoring;
 internal sealed class SensorSetupBroker
 {
     private static readonly Version MinimumInstalledVersion = new(5, 8, 2);
+
     private static readonly HashSet<string> FailurePhases = new(StringComparer.Ordinal)
     {
         "prepare", "archive", "helper", "policy", "protect", "inventory", "verify", "stop", "swap", "service",
@@ -31,10 +33,12 @@ internal sealed class SensorSetupBroker
 
     /// <summary>The installed service predates this app, so setup would replace it with the bundled version.</summary>
     internal static bool ServiceOutdated => IsAvailable &&
-        ProtectedServiceEndpoints.Sensor.IsInstalledOlderThan(typeof(SensorSetupBroker).Assembly.GetName().Version!);
+                                            ProtectedServiceEndpoints.Sensor.IsInstalledOlderThan(
+                                                typeof(SensorSetupBroker).Assembly.GetName().Version!);
 
     internal static bool ServiceBelowUpdateMinimum => IsAvailable &&
-        ProtectedServiceEndpoints.Sensor.IsInstalledOlderThan(MinimumInstalledVersion);
+                                                      ProtectedServiceEndpoints.Sensor.IsInstalledOlderThan(
+                                                          MinimumInstalledVersion);
 
     internal static bool Supported
     {
@@ -58,10 +62,12 @@ internal sealed class SensorSetupBroker
     private static void ValidateRequest(string operation)
     {
         if (!IsAvailable) throw new InvalidOperationException("Signed sensor setup is unavailable.");
-        if (operation is not ("install" or "remove")) throw new ArgumentException("Invalid setup operation.", nameof(operation));
+        if (operation is not ("install" or "remove"))
+            throw new ArgumentException("Invalid setup operation.", nameof(operation));
     }
 
-    private static async Task RunSetupSessionAsync(string operation, Func<CancellationToken, Task> verify, CancellationToken token)
+    private static async Task RunSetupSessionAsync(string operation, Func<CancellationToken, Task> verify,
+        CancellationToken token)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(operation == "install" ? TimeSpan.FromMinutes(4) : TimeSpan.FromSeconds(90));
@@ -101,8 +107,10 @@ internal sealed class SensorSetupBroker
         }
     }
 
-    internal static bool DriverInstallerPending(Exception error) =>
-        error is SensorSetupFailedException { Phase: "pawnio-pending" };
+    internal static bool DriverInstallerPending(Exception error)
+    {
+        return error is SensorSetupFailedException { Phase: "pawnio-pending" };
+    }
 
     private static async Task<NetworkSetupPackage> OpenPackageAsync(string root, CancellationToken token)
     {
@@ -112,7 +120,7 @@ internal sealed class SensorSetupBroker
             token).ConfigureAwait(false);
     }
 
-    private static async Task ConnectAsync(System.IO.Pipes.NamedPipeServerStream pipe, Process process, CancellationToken token)
+    private static async Task ConnectAsync(NamedPipeServerStream pipe, Process process, CancellationToken token)
     {
         _ = process.Handle;
         await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
@@ -126,7 +134,8 @@ internal sealed class SensorSetupBroker
         if (operation == "install") timeout.CancelAfter(TimeSpan.FromMinutes(4));
     }
 
-    internal static async Task ExchangeAsync(Stream pipe, string nonce, string operation, Func<CancellationToken, Task> verify,
+    internal static async Task ExchangeAsync(Stream pipe, string nonce, string operation,
+        Func<CancellationToken, Task> verify,
         CancellationToken token)
     {
         await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupRequest(NetworkSetupWire.Version, nonce, operation),
@@ -143,9 +152,15 @@ internal sealed class SensorSetupBroker
     {
         if (exitCode != 0) throw new InvalidOperationException("Sensor setup failed.");
         if (operation != "install") return;
-        try { LogDirectories.ValidateAppPath(); LogDirectories.ValidateServicePath(); }
+        try
+        {
+            LogDirectories.ValidateAppPath();
+            LogDirectories.ValidateServicePath();
+        }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or SecurityException)
-        { Trace.TraceWarning("Sensor.SharedLogProvisionUnavailable: {0}", error); }
+        {
+            Trace.TraceWarning("Sensor.SharedLogProvisionUnavailable: {0}", error);
+        }
     }
 
     private static async Task FinishCleanupAsync(Process? process, string root, bool waitForHelper, bool pawnIoPending)
@@ -158,13 +173,21 @@ internal sealed class SensorSetupBroker
     {
         if (process is not { HasExited: false }) return;
         using var exitTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        try { await process.WaitForExitAsync(exitTimeout.Token).ConfigureAwait(false); }
-        catch (OperationCanceledException) { }
+        try
+        {
+            await process.WaitForExitAsync(exitTimeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private static void CompleteCleanup(Process? process, string root, bool pawnIoPending)
     {
-        if (pawnIoPending && process is not null) _ = CleanupAfterExitAsync(process, root);
+        if (pawnIoPending && process is not null)
+        {
+            _ = CleanupAfterExitAsync(process, root);
+        }
         else
         {
             process?.Dispose();
@@ -176,29 +199,45 @@ internal sealed class SensorSetupBroker
     {
         var reply = await NetworkSetupWire.ReadAsync(pipe, NetworkSetupWireJsonContext.Default.NetworkSetupReply, token)
             .ConfigureAwait(false);
-        if (reply.Version != NetworkSetupWire.Version) throw new InvalidDataException("Unexpected sensor setup response.");
+        if (reply.Version != NetworkSetupWire.Version)
+            throw new InvalidDataException("Unexpected sensor setup response.");
         if (reply.Phase == "failed" && IsFailurePhase(reply.FailurePhase) && reply.ErrorCode != 0)
             throw new SensorSetupFailedException(reply.FailurePhase!, reply.ErrorCode);
         if (reply.Phase != phase || reply.FailurePhase is not null || reply.ErrorCode != 0)
             throw new InvalidDataException("Unexpected sensor setup response.");
     }
 
-    private static bool IsFailurePhase(string? phase) => phase is not null && FailurePhases.Contains(phase);
+    private static bool IsFailurePhase(string? phase)
+    {
+        return phase is not null && FailurePhases.Contains(phase);
+    }
 
     private static async Task CleanupAfterExitAsync(Process process, string root)
     {
         using (process)
         {
-            try { await process.WaitForExitAsync().ConfigureAwait(false); }
-            catch (Exception error) { Trace.TraceWarning("WinMon could not wait for sensor setup cleanup: {0}", error); }
+            try
+            {
+                await process.WaitForExitAsync().ConfigureAwait(false);
+            }
+            catch (Exception error)
+            {
+                Trace.TraceWarning("WinMon could not wait for sensor setup cleanup: {0}", error);
+            }
         }
+
         Cleanup(root);
     }
 
     private static void Cleanup(string root)
     {
-        try { if (Directory.Exists(root)) Directory.Delete(root, true); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        try
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     private static void Extract(string root, CancellationToken token)
@@ -207,8 +246,11 @@ internal sealed class SensorSetupBroker
         var sid = identity.User ?? throw new UnauthorizedAccessException("Missing requester identity.");
         var security = new DirectorySecurity();
         security.SetAccessRuleProtection(true, false);
-        foreach (var allowed in new[] { sid, new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
-                     new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) })
+        foreach (var allowed in new[]
+                 {
+                     sid, new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+                     new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null)
+                 })
             security.AddAccessRule(new FileSystemAccessRule(allowed, FileSystemRights.FullControl,
                 InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None,
                 AccessControlType.Allow));
@@ -217,7 +259,7 @@ internal sealed class SensorSetupBroker
         {
             token.ThrowIfCancellationRequested();
             using var source = typeof(SensorSetupBroker).Assembly.GetManifestResourceStream(asset.Resource)
-                ?? throw new InvalidDataException("Missing signed sensor setup asset.");
+                               ?? throw new InvalidDataException("Missing signed sensor setup asset.");
             using var destination = new FileStream(Path.Combine(root, asset.File), FileMode.CreateNew,
                 FileAccess.Write, FileShare.None);
             source.CopyTo(destination);

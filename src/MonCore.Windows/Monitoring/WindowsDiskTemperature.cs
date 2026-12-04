@@ -52,8 +52,10 @@ internal sealed class WindowsDiskTemperature
         return now - _last.ReadAt <= MaximumAge ? _last.Celsius : null;
     }
 
-    private static Task<(double? Celsius, long ReadAt)> StartRead(string volume) =>
-        Task.Run(() => (Query(volume), Stopwatch.GetTimestamp()));
+    private static Task<(double? Celsius, long ReadAt)> StartRead(string volume)
+    {
+        return Task.Run(() => (Query(volume), Stopwatch.GetTimestamp()));
+    }
 
     internal void Reset()
     {
@@ -72,12 +74,20 @@ internal sealed class WindowsDiskTemperature
         BinaryPrimitives.WriteInt32LittleEndian(request, storageDeviceTemperatureProperty);
         var data = new byte[24 + 16 * 64];
         return QueryStorageProperty(disk, request, data, out var count) &&
-            count <= data.Length ? CompositeTemperature(data.AsSpan(0, count)) : null;
+               count <= data.Length
+            ? CompositeTemperature(data.AsSpan(0, count))
+            : null;
     }
 
-    internal static uint? DiskNumber(string volume) => DiskNumberFromPath(@"\\.\" + volume);
+    internal static uint? DiskNumber(string volume)
+    {
+        return DiskNumberFromPath(@"\\.\" + volume);
+    }
 
-    internal static uint? DiskNumberFromPath(string path) => ReadExtent(path)?.Disk;
+    internal static uint? DiskNumberFromPath(string path)
+    {
+        return ReadExtent(path)?.Disk;
+    }
 
     internal static (uint Disk, long Offset, long Length)? ReadExtent(string path)
     {
@@ -86,7 +96,8 @@ internal sealed class WindowsDiskTemperature
         // One DISK_EXTENT is sufficient. ERROR_MORE_DATA or multiple extents leaves the mapping unavailable.
         var extents = new byte[32];
         if (volumeHandle.IsInvalid ||
-            !DeviceIoControl(volumeHandle, getDiskExtents, null, 0, extents, extents.Length, out var count, IntPtr.Zero) ||
+            !DeviceIoControl(volumeHandle, getDiskExtents, null, 0, extents, extents.Length, out var count,
+                IntPtr.Zero) ||
             count < extents.Length || BinaryPrimitives.ReadUInt32LittleEndian(extents) != 1)
             return null;
 
@@ -109,14 +120,19 @@ internal sealed class WindowsDiskTemperature
             var celsius = BinaryPrimitives.ReadInt16LittleEndian(entry[2..]);
             return celsius is >= -40 and <= 150 ? celsius : null;
         }
+
         return null;
     }
 
-    internal static SafeFileHandle Open(string device, uint access = 0) =>
-        CreateFileW(@"\\.\" + device, access, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+    internal static SafeFileHandle Open(string device, uint access = 0)
+    {
+        return CreateFileW(@"\\.\" + device, access, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+    }
 
-    internal static bool QueryStorageProperty(SafeFileHandle disk, byte[] request, byte[] data, out int count) =>
-        DeviceIoControl(disk, 0x002D1400, request, request.Length, data, data.Length, out count, IntPtr.Zero);
+    internal static bool QueryStorageProperty(SafeFileHandle disk, byte[] request, byte[] data, out int count)
+    {
+        return DeviceIoControl(disk, 0x002D1400, request, request.Length, data, data.Length, out count, IntPtr.Zero);
+    }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern SafeFileHandle CreateFileW(string path, uint access, uint share,

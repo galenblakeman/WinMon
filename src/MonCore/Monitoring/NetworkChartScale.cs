@@ -20,7 +20,10 @@ public static class NetworkChartScale
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool ValidRate(double rate) => double.IsFinite(rate) && rate >= 0;
+    private static bool ValidRate(double rate)
+    {
+        return double.IsFinite(rate) && rate >= 0;
+    }
 
     /// <summary>
     ///     Rounds the visible network peak, in bits per second, up to a 1-2-5 step of bytes per second with a 100 KB/s
@@ -32,10 +35,8 @@ public static class NetworkChartScale
 
         var peak = 0d;
         foreach (var sample in visible)
-        {
             if (!sample.IsGap && BitsPerSecond(sample.Resources) is { } rate)
                 peak = Math.Max(peak, rate);
-        }
 
         var rounded = RoundUp(Math.Max(peak / 8, 100_000)) * 8;
         return double.IsFinite(rounded) ? rounded : double.MaxValue;

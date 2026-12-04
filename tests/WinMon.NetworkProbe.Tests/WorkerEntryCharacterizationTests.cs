@@ -4,10 +4,14 @@ using NUnit.Framework;
 
 namespace WinMon.NetworkProbe.Tests;
 
-[TestFixture, NonParallelizable, Category("Integration")]
+[TestFixture]
+[NonParallelizable]
+[Category("Integration")]
 public sealed class WorkerEntryCharacterizationTests
 {
-    [TestCase("stop"), TestCase("eof"), TestCase("stop-with-trailing")]
+    [TestCase("stop")]
+    [TestCase("eof")]
+    [TestCase("stop-with-trailing")]
     public async Task WorkerEntryAnnouncesReadinessAndStopsOnTheExactTerminalCommand(string terminal)
     {
         var commands = terminal switch
@@ -26,7 +30,10 @@ public sealed class WorkerEntryCharacterizationTests
         Assert.That(result.RemainingInput, Is.EqualTo(terminal == "stop-with-trailing" ? "unknown\n" : ""));
     }
 
-    [TestCase("unknown"), TestCase("uppercase-stop"), TestCase("blank"), TestCase("trailing-space")]
+    [TestCase("unknown")]
+    [TestCase("uppercase-stop")]
+    [TestCase("blank")]
+    [TestCase("trailing-space")]
     public async Task WorkerEntryConvertsInvalidProtocolCommandsToTheExistingErrorAndExitCode(string command)
     {
         var commands = command switch
@@ -42,7 +49,8 @@ public sealed class WorkerEntryCharacterizationTests
 
         Assert.That(result.ExitCode, Is.EqualTo(1));
         Assert.That(result.Output, Is.EqualTo("ready" + Environment.NewLine));
-        Assert.That(result.Error, Is.EqualTo("Socket workload failed: ArgumentException: Unknown workload scenario." + Environment.NewLine));
+        Assert.That(result.Error,
+            Is.EqualTo("Socket workload failed: ArgumentException: Unknown workload scenario." + Environment.NewLine));
         Assert.That(result.RemainingInput, Is.Empty);
     }
 
@@ -88,6 +96,7 @@ public sealed class WorkerEntryCharacterizationTests
             Console.SetOut(originalOutput);
             Console.SetError(originalError);
         }
+
         Assert.That(Console.In, Is.SameAs(originalInput));
         Assert.That(Console.Out, Is.SameAs(originalOutput));
         Assert.That(Console.Error, Is.SameAs(originalError));

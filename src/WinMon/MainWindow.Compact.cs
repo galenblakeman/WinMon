@@ -75,13 +75,17 @@ public partial class MainWindow
         MainMenu.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         CompactViewButton.Visibility = PinButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
         VersionRun.Text = compact ? "" : $" {AppInfo.Version}";
-        if (compact) SizeCompactWindow();
+        if (compact)
+        {
+            SizeCompactWindow();
+        }
         else
         {
             MaxHeight = double.PositiveInfinity;
             MinHeight = FullMinimumHeight + FullGaugeDetails.DetailsHeight;
             Height = Math.Max(MinHeight, _fullViewSize.Height);
         }
+
         if (!compact) Width = Math.Max(MinWidth, _fullViewSize.Width);
         UpdateCompactButton();
         RefreshPresentation();

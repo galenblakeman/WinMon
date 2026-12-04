@@ -1,12 +1,14 @@
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Threading;
 using MonCore.Monitoring;
-using WinMon.Diagnostics;
 using NUnit.Framework;
+using WinMon.Diagnostics;
 using WinMon.Monitoring;
 using WinMon.Preferences;
 using WinMon.Resources;
@@ -22,7 +24,7 @@ public sealed class SettingsLayoutTests
     public void General_PerformanceRecordingStagesToggleAndShowsLiveStatus()
     {
         var status = new PerformanceRecordingStatus(PerformanceRecordingState.Recording, TimeSpan.FromSeconds(12),
-            DroppedRecords: 3, Reason: null, Folder: "C:\\logs");
+            3, null, "C:\\logs");
         var window = new SettingsWindow(new MonitorPreferences(), () => [],
             getPerformanceRecordingStatus: () => status);
         try
@@ -60,7 +62,8 @@ public sealed class SettingsLayoutTests
             Assert.That(((SettingsWindow.GpuChoice)window.GpuSelector.SelectedItem).Id, Is.Null);
             Assert.That(window.GpuStatus.Text, Does.Contain("Current GPU"));
             var choices = window.GpuSelector.Items.Cast<SettingsWindow.GpuChoice>().ToArray();
-            Assert.That(choices[1].Label, Is.Not.EqualTo(choices[2].Label), "Identical model names must be distinguishable.");
+            Assert.That(choices[1].Label, Is.Not.EqualTo(choices[2].Label),
+                "Identical model names must be distinguishable.");
             window.GpuSelector.SelectedIndex = 2;
             var original = new MonitorPreferences { GpuDeviceId = "device-a" };
             var applied = SettingsWindow.ApplySettings(original, new MonitorPreferences
@@ -71,7 +74,10 @@ public sealed class SettingsLayoutTests
             window.GpuSelector.SelectedIndex = 0;
             Assert.That(((SettingsWindow.GpuChoice)window.GpuSelector.SelectedItem).Id, Is.Null);
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -89,7 +95,10 @@ public sealed class SettingsLayoutTests
                 Assert.That(window.GpuSelector.Items.Count, Is.EqualTo(3));
             });
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -126,7 +135,7 @@ public sealed class SettingsLayoutTests
                                                                    chart.RangeSeconds == 120 &&
                                                                    chart.ControlsCollapsed), Is.True);
                 Assert.That(reset.FocusChartConfigurations.Select(chart =>
-                    (chart.FocusMetric, chart.VisibleMetrics, chart.RangeSeconds)),
+                        (chart.FocusMetric, chart.VisibleMetrics, chart.RangeSeconds)),
                     Is.EqualTo(Enumerable.Range(0, 6).Select(metric => (metric, 0, 120))));
             });
         }
@@ -234,8 +243,9 @@ public sealed class SettingsLayoutTests
                 Assert.That(monitoring, Does.Not.Contain(window.TemperatureUnitSelector));
                 Assert.That(monitoring, Does.Not.Contain(window.ResetChartPreferencesButton));
                 Assert.That(monitoring.OfType<TextBlock>()
-                    .Where(text => AutomationProperties.GetHeadingLevel(text) == AutomationHeadingLevel.Level2)
-                    .Select(text => text.Text), Is.EqualTo(new[] { Strings.SettingsRecentHistory, Strings.FlightRecorderLongerTrends }));
+                        .Where(text => AutomationProperties.GetHeadingLevel(text) == AutomationHeadingLevel.Level2)
+                        .Select(text => text.Text),
+                    Is.EqualTo(new[] { Strings.SettingsRecentHistory, Strings.FlightRecorderLongerTrends }));
                 Assert.That(monitoring, Does.Not.Contain(window.PrimaryDriveSelector));
                 Assert.That(devices, Does.Contain(window.PrimaryDriveSelector));
                 Assert.That(devices, Does.Contain(window.SecondaryDriveSelector));
@@ -348,6 +358,7 @@ public sealed class SettingsLayoutTests
                             "Device names use the full field width.");
                         continue;
                     }
+
                     Assert.That(selector.ActualWidth, Is.LessThanOrEqualTo(field.ActualWidth / 2 + 0.5),
                         section.ToString());
                 }
@@ -555,7 +566,7 @@ public sealed class SettingsLayoutTests
             var saved = SettingsWindow.ApplySettings(new MonitorPreferences(), new MonitorPreferences
             {
                 ChartPalette = "Classic", CustomPalettes = [palette]
-            }, resetChartPreferences: true);
+            }, true);
             Assert.That(saved.ChartPalette, Is.EqualTo("Classic"));
             Assert.That(saved.CustomPalettes!.Single().Colors, Is.EqualTo(edited));
             Assert.That(window.Result, Is.Null);
@@ -1006,7 +1017,8 @@ public sealed class SettingsLayoutTests
             Assert.Multiple(() =>
             {
                 Assert.That(window.ProcessNetworkMonitoringStatus.Text,
-                    Is.EqualTo(supported ? Strings.NetworkProcessMonitoringUpdateRequired
+                    Is.EqualTo(supported
+                        ? Strings.NetworkProcessMonitoringUpdateRequired
                         : Strings.NetworkProcessMonitoringStoreUnavailable));
                 Assert.That(window.RepairNetworkMonitoringButton.Visibility,
                     Is.EqualTo(supported ? Visibility.Visible : Visibility.Collapsed));
@@ -1067,7 +1079,12 @@ public sealed class SettingsLayoutTests
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var addedResources = new List<string>();
         foreach (var (key, brush) in new[] { ("Surface", Brushes.Black), ("Text", Brushes.White) })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = brush; addedResources.Add(key); }
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = brush;
+                addedResources.Add(key);
+            }
+
         try
         {
             if (!SensorSetupBroker.Supported)
@@ -1084,50 +1101,62 @@ public sealed class SettingsLayoutTests
             Exception? failure = null;
             window.ContentRendered += async (_, _) =>
             {
-                try { await ExerciseAsync(); }
-                catch (Exception exception) { failure = exception; }
-                finally { window.Close(); }
+                try
+                {
+                    await ExerciseAsync();
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+                finally
+                {
+                    window.Close();
+                }
             };
             window.ShowDialog();
-            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
 
             async Task ExerciseAsync()
             {
-            window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.UpdateRequired);
-            Assert.Multiple(() =>
-            {
-                Assert.That(window.CpuTemperatureMonitoringStatus.Text,
-                    Is.EqualTo(Strings.CpuTemperatureMonitoringUpdateRequired));
-                Assert.That(window.RepairCpuTemperatureMonitoringButton.Visibility, Is.EqualTo(Visibility.Collapsed));
-            });
+                window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.UpdateRequired);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(window.CpuTemperatureMonitoringStatus.Text,
+                        Is.EqualTo(Strings.CpuTemperatureMonitoringUpdateRequired));
+                    Assert.That(window.RepairCpuTemperatureMonitoringButton.Visibility,
+                        Is.EqualTo(Visibility.Collapsed));
+                });
 
-            window.CpuTemperatureMonitoringCheckBox.IsChecked = true;
-            await window.SaveAsync();
-            Assert.That(window.Section, Is.EqualTo(SettingsSection.HardwareSensors));
-            Assert.Multiple(() =>
-            {
-                Assert.That(changes, Is.EqualTo([true]));
-                Assert.That(window.Result!.CpuTemperatureMonitoringEnabled, Is.True);
-                Assert.That(window.CpuTemperatureMonitoringStatus.Text, Is.EqualTo(Strings.CpuTemperatureMonitoringActive));
-            });
+                window.CpuTemperatureMonitoringCheckBox.IsChecked = true;
+                await window.SaveAsync();
+                Assert.That(window.Section, Is.EqualTo(SettingsSection.HardwareSensors));
+                Assert.Multiple(() =>
+                {
+                    Assert.That(changes, Is.EqualTo([true]));
+                    Assert.That(window.Result!.CpuTemperatureMonitoringEnabled, Is.True);
+                    Assert.That(window.CpuTemperatureMonitoringStatus.Text,
+                        Is.EqualTo(Strings.CpuTemperatureMonitoringActive));
+                });
 
-            window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.PawnIoSetupPending);
-            Assert.Multiple(() =>
-            {
-                Assert.That(window.CpuTemperatureMonitoringStatus.Text, Is.EqualTo(Strings.SensorPawnIoSetupPending));
-                Assert.That(window.RepairCpuTemperatureMonitoringButton.Visibility, Is.EqualTo(Visibility.Visible));
-            });
+                window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.PawnIoSetupPending);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(window.CpuTemperatureMonitoringStatus.Text,
+                        Is.EqualTo(Strings.SensorPawnIoSetupPending));
+                    Assert.That(window.RepairCpuTemperatureMonitoringButton.Visibility, Is.EqualTo(Visibility.Visible));
+                });
 
-            window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.ServiceRestartRequired);
-            Assert.Multiple(() =>
-            {
-                Assert.That(window.CpuTemperatureMonitoringStatus.Text, Is.EqualTo(Strings.SensorServiceRestartRequired));
-                Assert.That(window.RepairCpuTemperatureMonitoringButton.Visibility, Is.EqualTo(Visibility.Visible));
-            });
-            window.RepairCpuTemperatureMonitoringButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-            Assert.That(changes, Is.EqualTo([true, true]));
-
+                window.RefreshCpuTemperatureMonitoringState(SensorMonitoringState.ServiceRestartRequired);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(window.CpuTemperatureMonitoringStatus.Text,
+                        Is.EqualTo(Strings.SensorServiceRestartRequired));
+                    Assert.That(window.RepairCpuTemperatureMonitoringButton.Visibility, Is.EqualTo(Visibility.Visible));
+                });
+                window.RepairCpuTemperatureMonitoringButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.That(changes, Is.EqualTo([true, true]));
             }
         }
         finally
@@ -1151,19 +1180,22 @@ public sealed class SettingsLayoutTests
             }
 
             foreach (var (state, message) in new[]
-            {
-                (SensorMonitoringState.Starting, Strings.CpuTemperatureMonitoringStarting),
-                (SensorMonitoringState.Unavailable, Strings.CpuTemperatureMonitoringUnavailable),
-                (SensorMonitoringState.SetupUnavailable, Strings.CpuTemperatureMonitoringSetupUnavailable),
-                (SensorMonitoringState.PawnIoSetupFailed, Strings.SensorPawnIoSetupFailed),
-                (SensorMonitoringState.Failed, Strings.CpuTemperatureMonitoringFailed)
-            })
+                     {
+                         (SensorMonitoringState.Starting, Strings.CpuTemperatureMonitoringStarting),
+                         (SensorMonitoringState.Unavailable, Strings.CpuTemperatureMonitoringUnavailable),
+                         (SensorMonitoringState.SetupUnavailable, Strings.CpuTemperatureMonitoringSetupUnavailable),
+                         (SensorMonitoringState.PawnIoSetupFailed, Strings.SensorPawnIoSetupFailed),
+                         (SensorMonitoringState.Failed, Strings.CpuTemperatureMonitoringFailed)
+                     })
             {
                 window.RefreshCpuTemperatureMonitoringState(state);
                 Assert.That(window.CpuTemperatureMonitoringStatus.Text, Is.EqualTo(message), state.ToString());
             }
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static SettingsWindow Settings(MonitorPreferences preferences)

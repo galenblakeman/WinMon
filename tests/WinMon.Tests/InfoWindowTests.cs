@@ -106,12 +106,15 @@ public sealed class InfoWindowTests
                 var steps = article.Children.OfType<HeaderedContentControl>().ToArray();
                 Assert.That(steps.Select(step => step.Header), Is.EqualTo(new[] { "1", "2" }));
                 Assert.That(steps.Select(step => (string)step.Content), Has.All.Not.Empty.And.All.Not.Contains("\n"));
-                Assert.That(Descendants(article).OfType<Button>().Select(button => (string)button.Content), Has.All.Not.Empty);
+                Assert.That(Descendants(article).OfType<Button>().Select(button => (string)button.Content),
+                    Has.All.Not.Empty);
             }
+
             Assert.That(Descendants((StackPanel)topics[5].Tag), Does.Contain(window.ChartsDiagram));
             Assert.That(Descendants((StackPanel)topics[10].Tag).OfType<Button>()
-                .Select(button => (button.Tag, button.Content)),
-                Is.EqualTo(new[] { ((object)"Capture", (object)Strings.GuideShowCapture), ("Export", Strings.GuideShowExport) }));
+                    .Select(button => (button.Tag, button.Content)),
+                Is.EqualTo(new[]
+                    { ((object)"Capture", (object)Strings.GuideShowCapture), ("Export", Strings.GuideShowExport) }));
         }
         finally
         {

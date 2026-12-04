@@ -28,13 +28,17 @@ internal sealed partial class LibreHardwareMonitorProvider
             _gpuInitializationAttempted = true;
             TryRead(() => _computer.IsGpuEnabled = true, "GPU initialization");
         }
+
         ReadGpus(_computer.Hardware, sensors, token);
         return new(null, sensors);
     }
 
     private static void TryRead(Action read, string category)
     {
-        try { read(); }
+        try
+        {
+            read();
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Trace.TraceWarning("WinMon {0} sensor acquisition failed: {1}", category, ex.Message);
@@ -47,7 +51,8 @@ internal sealed partial class LibreHardwareMonitorProvider
         const int maximumPerKind = 8;
         var temperatures = 0;
         var voltages = 0;
-        foreach (var device in hardware.Where(device => device.HardwareType == HardwareType.Motherboard).SelectMany(Descendants))
+        foreach (var device in hardware.Where(device => device.HardwareType == HardwareType.Motherboard)
+                     .SelectMany(Descendants))
         {
             token.ThrowIfCancellationRequested();
             var sensors = device.Sensors.Where(IsBoardSensor).ToArray();
@@ -73,8 +78,11 @@ internal sealed partial class LibreHardwareMonitorProvider
         }
     }
 
-    private static bool IsBoardSensor(ISensor sensor) => sensor.SensorType == SensorType.Fan ||
-        !sensor.IsDefaultHidden && sensor.SensorType is SensorType.Temperature or SensorType.Voltage;
+    private static bool IsBoardSensor(ISensor sensor)
+    {
+        return sensor.SensorType == SensorType.Fan ||
+               (!sensor.IsDefaultHidden && sensor.SensorType is SensorType.Temperature or SensorType.Voltage);
+    }
 
     private static void AddBoardFan(List<HardwareFanReading> fans, ISensor sensor, string name, float value)
     {
@@ -86,7 +94,8 @@ internal sealed partial class LibreHardwareMonitorProvider
         });
     }
 
-    internal static void ReadGpus(IEnumerable<IHardware> hardware, List<HardwareSensorReading> readings, CancellationToken token)
+    internal static void ReadGpus(IEnumerable<IHardware> hardware, List<HardwareSensorReading> readings,
+        CancellationToken token)
     {
         var devices = hardware.OfType<GenericGpu>()
             .Where(gpu => !string.IsNullOrWhiteSpace(gpu.DeviceId))
@@ -96,7 +105,10 @@ internal sealed partial class LibreHardwareMonitorProvider
             token.ThrowIfCancellationRequested();
             if (group.Count() != 1) continue;
             var device = group.Single();
-            try { ReadGpu(device, group.Key, readings); }
+            try
+            {
+                ReadGpu(device, group.Key, readings);
+            }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Trace.TraceWarning("WinMon GPU sensor acquisition failed for {0}: {1}", group.Key, ex.Message);
@@ -124,14 +136,17 @@ internal sealed partial class LibreHardwareMonitorProvider
         return id.Length is > 0 and <= 256 && !id.Any(char.IsControl) ? id : null;
     }
 
-    private static HardwareSensorKind? GpuKind(ISensor sensor) => sensor.SensorType switch
+    private static HardwareSensorKind? GpuKind(ISensor sensor)
     {
-        SensorType.Temperature when sensor.Name is "GPU Hot Spot" or "GPU Memory Junction" or "GPU Memory" =>
-            HardwareSensorKind.GpuTemperature,
-        SensorType.Power when sensor.Name is "GPU Package" or "GPU Power" => HardwareSensorKind.GpuPower,
-        SensorType.Fan => HardwareSensorKind.GpuFan,
-        _ => null
-    };
+        return sensor.SensorType switch
+        {
+            SensorType.Temperature when sensor.Name is "GPU Hot Spot" or "GPU Memory Junction" or "GPU Memory" =>
+                HardwareSensorKind.GpuTemperature,
+            SensorType.Power when sensor.Name is "GPU Package" or "GPU Power" => HardwareSensorKind.GpuPower,
+            SensorType.Fan => HardwareSensorKind.GpuFan,
+            _ => null
+        };
+    }
 
     private static void Update(IHardware device, IEnumerable<ISensor> sensors)
     {
@@ -140,11 +155,17 @@ internal sealed partial class LibreHardwareMonitorProvider
             sensor.ResetMin();
             sensor.ResetMax();
         }
+
         device.Update();
     }
 
-    private static float? FreshValue(ISensor sensor) => sensor.Value is { } value &&
-        sensor.Min == value && sensor.Max == value ? value : null;
+    private static float? FreshValue(ISensor sensor)
+    {
+        return sensor.Value is { } value &&
+               sensor.Min == value && sensor.Max == value
+            ? value
+            : null;
+    }
 
     private static bool Add(List<HardwareSensorReading> readings, HardwareSensorReading sensor)
     {

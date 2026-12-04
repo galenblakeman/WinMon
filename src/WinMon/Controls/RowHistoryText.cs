@@ -12,7 +12,8 @@ internal static class RowHistoryText
         int seconds)
     {
         var cpu = ProcessGraphData.Build(history, seconds, [target.Process], target.Grouped)[0];
-        var memory = ProcessGraphData.Build(cpu.Samples, seconds, [target.Process], target.Grouped, ProcessSort.Memory)[0];
+        var memory =
+            ProcessGraphData.Build(cpu.Samples, seconds, [target.Process], target.Grouped, ProcessSort.Memory)[0];
         var io = ProcessGraphData.Build(cpu.Samples, seconds, [target.Process], target.Grouped, ProcessSort.Io)[0];
         var title = target.Grouped ? name : $"{name} · {Strings.Format(Strings.PID, target.Process.ProcessId)}";
         var text = Header(Strings.History, title, cpu.Samples.Select(sample => sample.Timestamp).ToArray());
@@ -28,7 +29,8 @@ internal static class RowHistoryText
     {
         var moments = history.Select(frame => frame.Sample.Timestamp).ToArray();
         var title = serviceName is not null && !name.Equals(serviceName, StringComparison.OrdinalIgnoreCase)
-            ? $"{name} ({serviceName})" : name;
+            ? $"{name} ({serviceName})"
+            : name;
         var text = Header(Strings.History, title, moments);
         var changes = new List<string>();
         var cpu = new double?[history.Count];
@@ -82,6 +84,7 @@ internal static class RowHistoryText
                     return (group, service);
             }
         }
+
         return default;
     }
 
@@ -95,6 +98,7 @@ internal static class RowHistoryText
             if (service.ProcessId > 0) label += $" · {Strings.Format(Strings.PID, service.ProcessId)}";
             changes.Add($"{Clock(moment)} · {label}");
         }
+
         return current;
     }
 
@@ -131,7 +135,8 @@ internal static class RowHistoryText
             if (capture.Sample.IsGap || capture.Network is not { } network ||
                 (network.Quality & (ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp)) != 0)
                 continue;
-            incomplete |= (network.Quality & (ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded |
+            incomplete |= (network.Quality & (ProcessNetworkQuality.Incomplete |
+                                              ProcessNetworkQuality.CapacityExceeded |
                                               ProcessNetworkQuality.Discontinuity)) != 0;
             owners.Clear();
             readings.Clear();
@@ -171,7 +176,8 @@ internal static class RowHistoryText
         return text;
     }
 
-    private static void AppendMetric(StringBuilder text, string label, ProcessGraphData graph, Func<double, string> format)
+    private static void AppendMetric(StringBuilder text, string label, ProcessGraphData graph,
+        Func<double, string> format)
     {
         AppendPeak(text, label, graph.Values, graph.Samples.Select(sample => sample.Timestamp).ToArray(), format);
     }
@@ -193,7 +199,9 @@ internal static class RowHistoryText
         var activity = first >= 0
             ? Strings.Format(Strings.RowHistoryTrafficActivity, Clock(times[first]), Clock(times[last]),
                 TableMetricText.IoRate(values[peak]!.Value), Clock(times[peak]))
-            : count > 0 ? Strings.RowHistoryNoTraffic : Strings.Unavailable;
+            : count > 0
+                ? Strings.RowHistoryNoTraffic
+                : Strings.Unavailable;
         text.AppendLine($"{label} · {activity} · {Coverage(count, values.Count)}");
     }
 
@@ -209,13 +217,32 @@ internal static class RowHistoryText
             if (first < 0) first = i;
             last = i;
         }
+
         return (count, first, last, peak);
     }
 
-    private static double? Valid(double? value) => value is >= 0 && double.IsFinite(value.Value) ? value : null;
-    private static string Coverage(int count, int total) => Strings.Format(Strings.RowHistoryCoverage, count, total);
-    private static string Clock(DateTimeOffset time) =>
-        time.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
-    private static string Percent(double value) => Strings.Format(Strings.PercentOneDecimal, value);
-    private static string Memory(double value) => TableMetricText.Memory((ulong)Math.Min(value, (double)long.MaxValue));
+    private static double? Valid(double? value)
+    {
+        return value is >= 0 && double.IsFinite(value.Value) ? value : null;
+    }
+
+    private static string Coverage(int count, int total)
+    {
+        return Strings.Format(Strings.RowHistoryCoverage, count, total);
+    }
+
+    private static string Clock(DateTimeOffset time)
+    {
+        return time.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
+    }
+
+    private static string Percent(double value)
+    {
+        return Strings.Format(Strings.PercentOneDecimal, value);
+    }
+
+    private static string Memory(double value)
+    {
+        return TableMetricText.Memory((ulong)Math.Min(value, (double)long.MaxValue));
+    }
 }

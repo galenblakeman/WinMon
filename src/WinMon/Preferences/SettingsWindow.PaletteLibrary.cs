@@ -9,12 +9,19 @@ namespace WinMon.Preferences;
 public sealed partial class SettingsWindow
 {
     private string SelectedChartPalette => _paletteSelector.SelectedValue as string ?? "Classic";
-    private static string PaletteFileFilter => $"{Strings.PaletteFileFilterLabel} (*{ChartPaletteFile.Extension})|*{ChartPaletteFile.Extension}";
+
+    private static string PaletteFileFilter =>
+        $"{Strings.PaletteFileFilterLabel} (*{ChartPaletteFile.Extension})|*{ChartPaletteFile.Extension}";
+
     internal Func<OpenFileDialog, bool?>? ShowPaletteImportPicker { get; set; }
     internal Func<string, string, bool>? ConfirmPaletteChange { get; set; }
 
-    private bool ConfirmPalette(string message, string title) =>
-        ConfirmPaletteChange is { } confirm ? confirm(message, title) : MessageDialog.Confirm(this, message, title, title);
+    private bool ConfirmPalette(string message, string title)
+    {
+        return ConfirmPaletteChange is { } confirm
+            ? confirm(message, title)
+            : MessageDialog.Confirm(this, message, title, title);
+    }
 
     private void RefreshPaletteLibrary(string selection)
     {
@@ -37,10 +44,15 @@ public sealed partial class SettingsWindow
         UpdatePaletteRows();
     }
 
-    private NamedChartPalette[] OrderedPalettes() =>
-        _paletteDraft.OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+    private NamedChartPalette[] OrderedPalettes()
+    {
+        return _paletteDraft.OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+    }
 
-    private void UpdatePaletteRows() => _paletteLibrary.Update(OrderedPalettes(), _appliedPalette, SelectedChartPalette);
+    private void UpdatePaletteRows()
+    {
+        _paletteLibrary.Update(OrderedPalettes(), _appliedPalette, SelectedChartPalette);
+    }
 
     internal ChartPaletteDialog CreatePaletteDialog(NamedChartPalette? source, bool duplicate = false)
     {
@@ -86,7 +98,7 @@ public sealed partial class SettingsWindow
             _paletteSelector.SelectedValue = entry.Selection;
             _paletteLibrary.FocusPalette(entry.Id);
         }, entry.Selection != SelectedChartPalette);
-        Add(Strings.PaletteDuplicate, () => EditPalette(entry, duplicate: true));
+        Add(Strings.PaletteDuplicate, () => EditPalette(entry, true));
         Add(Strings.PaletteExportOne, () => ExportPalettes([entry], Strings.PaletteExportOne));
         menu.Items.Add(new Separator());
         Add(Strings.PaletteDelete, () => DeletePalette(entry));
@@ -111,7 +123,9 @@ public sealed partial class SettingsWindow
         RefreshPaletteLibrary(selected ? "Classic" : SelectedChartPalette);
         UpdateAppearancePreview();
         var rows = _paletteLibrary.Entries;
-        _paletteLibrary.FocusPalette(rows.Count == 0 ? Guid.Empty : rows[Math.Clamp(index, 0, rows.Count - 1)].Entry.Id);
+        _paletteLibrary.FocusPalette(rows.Count == 0
+            ? Guid.Empty
+            : rows[Math.Clamp(index, 0, rows.Count - 1)].Entry.Id);
     }
 
     private void ImportPalettes()
@@ -155,7 +169,8 @@ public sealed partial class SettingsWindow
         try
         {
             ChartPaletteFile.Write(picker.FileName, palettes);
-            _paletteLibrary.ShowStatus(Strings.Format(Strings.PaletteExportComplete, Path.GetFileName(picker.FileName)));
+            _paletteLibrary.ShowStatus(Strings.Format(Strings.PaletteExportComplete,
+                Path.GetFileName(picker.FileName)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -163,7 +178,9 @@ public sealed partial class SettingsWindow
         }
     }
 
-    private void ShowPaletteFileError(string path, string title, Exception error) =>
+    private void ShowPaletteFileError(string path, string title, Exception error)
+    {
         MessageDialog.ShowNotice(this, Strings.Format(Strings.PaletteFileError, Path.GetFileName(path),
             error is InvalidDataException ? error.Message : Strings.PaletteFileAccess), title);
+    }
 }

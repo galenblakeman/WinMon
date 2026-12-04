@@ -21,10 +21,14 @@ internal sealed class PaletteChoice(string name, NamedChartPalette? custom = nul
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Colors)));
     }
 
-    private static string[] Swatches(string name, bool light, ThemeFinishes.Finish? finish, CustomChartPalette? custom) =>
-        ChartPalettes.InDisplayOrder<string>(
-            [.. ChartPalettes.ChartColorsForTheme(name, light, finish, custom),
-                ChartPalettes.TemperatureOverlayColor(name, light, finish, custom)]);
+    private static string[] Swatches(string name, bool light, ThemeFinishes.Finish? finish, CustomChartPalette? custom)
+    {
+        return ChartPalettes.InDisplayOrder<string>(
+        [
+            .. ChartPalettes.ChartColorsForTheme(name, light, finish, custom),
+            ChartPalettes.TemperatureOverlayColor(name, light, finish, custom)
+        ]);
+    }
 
     public override string ToString()
     {

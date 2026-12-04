@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MonCore.Windows.Monitoring;
@@ -10,20 +11,26 @@ namespace WinMon.Mcp.Tests;
 public sealed class HardwareProjectionCharacterizationTests
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private static readonly string[] Sections = ["cpu", "motherboard", "memory", "graphics", "disks", "volumes", "network"];
+
+    private static readonly string[] Sections =
+        ["cpu", "motherboard", "memory", "graphics", "disks", "volumes", "network"];
+
     private static readonly string[] TextPaths =
     [
         "cpu.data.names.0", "cpu.data.processors.0.name", "cpu.data.processors.0.manufacturer",
         "cpu.data.processors.0.socketDesignation", "cpu.data.processors.0.deviceId",
         "motherboard.data.items.0.manufacturer", "motherboard.data.items.0.product", "motherboard.data.items.0.version",
-        "motherboard.data.items.0.serialNumber", "memory.data.modules.0.deviceLocator", "memory.data.modules.0.bankLabel",
+        "motherboard.data.items.0.serialNumber", "memory.data.modules.0.deviceLocator",
+        "memory.data.modules.0.bankLabel",
         "memory.data.modules.0.manufacturer", "memory.data.modules.0.partNumber", "graphics.data.adapters.0.name",
         "disks.data.items.0.model", "disks.data.items.0.manufacturer", "disks.data.items.0.driveLetters.0",
         "volumes.data.items.0.name", "volumes.data.items.0.label", "volumes.data.items.0.fileSystem",
         "network.data.adapters.0.name", "network.data.adapters.0.description"
     ];
+
     private static readonly string[] PrivatePaths =
         ["motherboard.data.items.0.serialNumber", "volumes.data.items.0.label", "network.data.adapters.0.name"];
+
     // This order is the caller-visible tie order used when shrinking a response.
     private static readonly (string Path, string? Marker)[] Collections =
     [
@@ -34,35 +41,50 @@ public sealed class HardwareProjectionCharacterizationTests
         ("disks.data.items.0.driveLetters", null)
     ];
 
-    private static HardwareInventorySnapshot Fixture() => new(7,
-        new DateTimeOffset(2026, 11, 22, 0, 0, 0, TimeSpan.Zero),
-        new DateTimeOffset(2026, 11, 22, 0, 0, 1, TimeSpan.Zero), "ok", true, false,
-        new("ok", false, [], new(["CPU"], 4, 8,
-            [new("Processor", "Vendor", "Socket", "CPU0", 12, 4, 8, 3700, 1024, 2048, true, false)])),
-        new("ok", false, [], new([new("Vendor", "Board", "Version", "serial-secret")])),
-        new("ok", false, [], new(4096, 4000, 1, 2, [new("Slot", "Bank", 4096, 34, 3200, 3000, "Vendor", "Part")])),
-        new("ok", false, [], new([new("Graphics", 1024, 2048)])),
-        new("ok", false, [], new([new(3, "Disk", "Vendor", 8000, 4, 17, 0, ["C:"])])),
-        new("ok", false, [], new([new("C:\\", "label-secret", "NTFS", 8000, 6000, true, false)])),
-        new("ok", false, [], new([new("adapter-secret", "Network", 1, 2, 3, 4, false, 1000000)])));
+    private static HardwareInventorySnapshot Fixture()
+    {
+        return new HardwareInventorySnapshot(7,
+            new DateTimeOffset(2026, 11, 22, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 11, 22, 0, 0, 1, TimeSpan.Zero), "ok", true, false,
+            new("ok", false, [], new(["CPU"], 4, 8,
+                [new("Processor", "Vendor", "Socket", "CPU0", 12, 4, 8, 3700, 1024, 2048, true, false)])),
+            new("ok", false, [], new([new("Vendor", "Board", "Version", "serial-secret")])),
+            new("ok", false, [], new(4096, 4000, 1, 2, [new("Slot", "Bank", 4096, 34, 3200, 3000, "Vendor", "Part")])),
+            new("ok", false, [], new([new("Graphics", 1024, 2048)])),
+            new("ok", false, [], new([new(3, "Disk", "Vendor", 8000, 4, 17, 0, ["C:"])])),
+            new("ok", false, [], new([new("C:\\", "label-secret", "NTFS", 8000, 6000, true, false)])),
+            new("ok", false, [], new([new("adapter-secret", "Network", 1, 2, 3, 4, false, 1000000)])));
+    }
 
-    private static JsonNode Node(HardwareInventorySnapshot snapshot) => JsonSerializer.SerializeToNode(snapshot, Json)!;
-    private static HardwareInventorySnapshot Model(JsonNode node) => node.Deserialize<HardwareInventorySnapshot>(Json)!;
+    private static JsonNode Node(HardwareInventorySnapshot snapshot)
+    {
+        return JsonSerializer.SerializeToNode(snapshot, Json)!;
+    }
+
+    private static HardwareInventorySnapshot Model(JsonNode node)
+    {
+        return node.Deserialize<HardwareInventorySnapshot>(Json)!;
+    }
+
     private static JsonNode? At(JsonNode node, string path)
     {
-        JsonNode? current = node;
+        var current = node;
         foreach (var part in path.Split('.'))
-            current = current is JsonArray array ? array[int.Parse(part, System.Globalization.CultureInfo.InvariantCulture)] : current![part];
+            current = current is JsonArray array
+                ? array[int.Parse(part, CultureInfo.InvariantCulture)]
+                : current![part];
         return current;
     }
+
     private static void Put(JsonNode node, string path, JsonNode? value)
     {
         var separator = path.LastIndexOf('.');
         var parent = separator < 0 ? node : At(node, path[..separator])!;
         var leaf = path[(separator + 1)..];
-        if (parent is JsonArray array) array[int.Parse(leaf, System.Globalization.CultureInfo.InvariantCulture)] = value;
+        if (parent is JsonArray array) array[int.Parse(leaf, CultureInfo.InvariantCulture)] = value;
         else parent[leaf] = value;
     }
+
     private static void SetCollection(JsonNode node, int index, int count)
     {
         var (path, marker) = Collections[index];
@@ -75,8 +97,10 @@ public sealed class HardwareProjectionCharacterizationTests
             else row[marker] = "row-" + i;
             rows.Add(row);
         }
+
         Put(node, path, rows);
     }
+
     private static HardwareInventorySnapshot Counts(params int[] counts)
     {
         var node = Node(Fixture());
@@ -97,12 +121,14 @@ public sealed class HardwareProjectionCharacterizationTests
         ];
         for (var field = 0; field < TextPaths.Length; field++)
         for (var value = 0; value < values.Length; value++)
-            yield return new TestCaseData(TextPaths[field], values[value].Input, values[value].Expected, values[value].Clipped)
+            yield return new TestCaseData(TextPaths[field], values[value].Input, values[value].Expected,
+                    values[value].Clipped)
                 .SetName($"ProjectionText_{field}_{value}");
     }
 
     [TestCaseSource(nameof(TextCases))]
-    public void EveryProjectedTextFieldRetainsItsBoundaryAndSanitizationContract(string path, string? input, string? expected, bool clipped)
+    public void EveryProjectedTextFieldRetainsItsBoundaryAndSanitizationContract(string path, string? input,
+        string? expected, bool clipped)
     {
         var node = Node(Fixture());
         Put(node, path, JsonValue.Create(input));
@@ -123,9 +149,10 @@ public sealed class HardwareProjectionCharacterizationTests
     private static IEnumerable<TestCaseData> PrivacyCases()
     {
         for (var i = 0; i < PrivatePaths.Length; i++)
-        foreach (var include in new[] { false, true })
-            yield return new TestCaseData(PrivatePaths[i], include).SetName($"ProjectionPrivacy_{i}_{include}");
+            foreach (var include in new[] { false, true })
+                yield return new TestCaseData(PrivatePaths[i], include).SetName($"ProjectionPrivacy_{i}_{include}");
     }
+
     [TestCaseSource(nameof(PrivacyCases))]
     public void HiddenIdentifierTextDoesNotTriggerClipping(string path, bool include)
     {
@@ -137,7 +164,8 @@ public sealed class HardwareProjectionCharacterizationTests
         Assert.That(result.IdentifiersIncluded, Is.EqualTo(include));
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void ResponseUsesTheRequestedIdentifierPolicyWithoutMutatingTheInput(bool include)
     {
         var source = Fixture() with { IdentifiersIncluded = !include };
@@ -154,9 +182,10 @@ public sealed class HardwareProjectionCharacterizationTests
     private static IEnumerable<TestCaseData> CapacityCases()
     {
         for (var i = 0; i < Collections.Length; i++)
-        foreach (var count in new[] { 255, 256, 257 })
-            yield return new TestCaseData(i, count).SetName($"ProjectionCapacity_{i}_{count}");
+            foreach (var count in new[] { 255, 256, 257 })
+                yield return new TestCaseData(i, count).SetName($"ProjectionCapacity_{i}_{count}");
     }
+
     [TestCaseSource(nameof(CapacityCases))]
     public void EveryProjectedCollectionKeepsItsInclusiveCapacityAndOrder(int index, int count)
     {
@@ -178,18 +207,23 @@ public sealed class HardwareProjectionCharacterizationTests
         string?[] statuses = ["ok", "partial", "unavailable", "unknown", "", null];
         for (var section = 0; section < Sections.Length; section++)
         for (var status = 0; status < statuses.Length; status++)
-            yield return new TestCaseData(Sections[section], statuses[status]).SetName($"ProjectionMetadata_{section}_{status}");
+            yield return new TestCaseData(Sections[section], statuses[status]).SetName(
+                $"ProjectionMetadata_{section}_{status}");
     }
+
     [TestCaseSource(nameof(MetadataCases))]
     public void EverySectionNormalizesStatusAndWhitelistsIssuesWithoutClaimingTruncation(string section, string? status)
     {
         var node = Node(Fixture());
         Put(node, section + ".status", JsonValue.Create(status));
-        Put(node, section + ".issues", new JsonArray("readFailed", "private\nissue", null, "providerUnavailable", "readFailed", "truncated"));
+        Put(node, section + ".issues",
+            new JsonArray("readFailed", "private\nissue", null, "providerUnavailable", "readFailed", "truncated"));
         var result = HardwareProjection.Safe(Model(node), out var changed);
         var output = Node(result)[section]!;
-        Assert.That(output["status"]!.GetValue<string>(), Is.EqualTo(status is "ok" or "partial" or "unavailable" ? status : "unavailable"));
-        Assert.That(output["issues"]!.AsArray().Select(x => x!.GetValue<string>()), Is.EqualTo(new[] { "readFailed", "providerUnavailable", "truncated" }));
+        Assert.That(output["status"]!.GetValue<string>(),
+            Is.EqualTo(status is "ok" or "partial" or "unavailable" ? status : "unavailable"));
+        Assert.That(output["issues"]!.AsArray().Select(x => x!.GetValue<string>()),
+            Is.EqualTo(new[] { "readFailed", "providerUnavailable", "truncated" }));
         Assert.That(changed, Is.False);
         Assert.That(result.Truncated, Is.False);
         Assert.That(result.Status, Is.EqualTo("ok"));
@@ -199,7 +233,9 @@ public sealed class HardwareProjectionCharacterizationTests
     public void IssueCapacityIsAppliedBeforeFilteringAndDeduplication(string section)
     {
         var node = Node(Fixture());
-        Put(node, section + ".issues", new JsonArray(Enumerable.Repeat("private", 16).Append("readFailed").Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()));
+        Put(node, section + ".issues",
+            new JsonArray(Enumerable.Repeat("private", 16).Append("readFailed")
+                .Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()));
         var result = HardwareProjection.Safe(Model(node), out var changed);
         Assert.That(Node(result)[section]!["issues"]!.AsArray(), Is.Empty);
         Assert.That(changed, Is.False);
@@ -215,7 +251,10 @@ public sealed class HardwareProjectionCharacterizationTests
         Assert.That(changed, Is.False);
     }
 
-    [TestCase(false, false)] [TestCase(false, true)] [TestCase(true, false)] [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
     public void ChangedReflectsSectionFlagsWhilePreservingAggregateTruncation(bool aggregate, bool section)
     {
         var source = Fixture() with { Truncated = aggregate };
@@ -253,6 +292,7 @@ public sealed class HardwareProjectionCharacterizationTests
         for (var i = 0; i < 8; i++)
             yield return new TestCaseData(Collections[i].Path).SetName($"ProjectionNullCollection_{i}");
     }
+
     [TestCaseSource(nameof(NullCollections))]
     public void NullRequiredCollectionsRetainTheirOriginalArgumentException(string path)
     {
@@ -267,6 +307,7 @@ public sealed class HardwareProjectionCharacterizationTests
         for (var i = 0; i < 7; i++)
             yield return new TestCaseData(Collections[i].Path + ".0").SetName($"ProjectionNullRow_{i}");
     }
+
     [TestCaseSource(nameof(NullRows))]
     public void NullRequiredRowsRetainTheirOriginalNullReferenceException(string path)
     {
@@ -293,8 +334,10 @@ public sealed class HardwareProjectionCharacterizationTests
         Assert.That(changed, Is.False);
     }
 
-    [TestCase("ok", "partial")] [TestCase("partial", "partial")]
-    [TestCase("unavailable", "unavailable")] [TestCase("custom", "custom")]
+    [TestCase("ok", "partial")]
+    [TestCase("partial", "partial")]
+    [TestCase("unavailable", "unavailable")]
+    [TestCase("custom", "custom")]
     [TestCase(null, null)]
     public void ClippingOnlyChangesAnOrdinaryAggregateStatus(string? status, string? expected)
     {
@@ -309,13 +352,15 @@ public sealed class HardwareProjectionCharacterizationTests
     private static IEnumerable<TestCaseData> TrimCases()
     {
         for (var i = 0; i < 8; i++)
-        foreach (var count in new[] { 1, 2, 3, 4 })
-            yield return new TestCaseData(i, count).SetName($"TrimCapacity_{i}_{count}");
+            foreach (var count in new[] { 1, 2, 3, 4 })
+                yield return new TestCaseData(i, count).SetName($"TrimCapacity_{i}_{count}");
     }
+
     [TestCaseSource(nameof(TrimCases))]
     public void TrimHalvesTheLargestCollectionUsingItsOrderedPrefix(int index, int count)
     {
-        var counts = new int[8]; counts[index] = count;
+        var counts = new int[8];
+        counts[index] = count;
         var source = Counts(counts);
         var before = JsonSerializer.Serialize(source, Json);
         var result = HardwareProjection.Trim(source)!;
@@ -323,13 +368,16 @@ public sealed class HardwareProjectionCharacterizationTests
         for (var i = 0; i < 8; i++)
         {
             var path = Collections[i].Path;
-            var expected = At(Node(source), path)!.AsArray().Take(i == index ? count / 2 : counts[i]).Select(x => x!.ToJsonString()).ToArray();
+            var expected = At(Node(source), path)!.AsArray().Take(i == index ? count / 2 : counts[i])
+                .Select(x => x!.ToJsonString()).ToArray();
             Assert.That(At(output, path)!.AsArray().Select(x => x!.ToJsonString()), Is.EqualTo(expected));
         }
+
         var section = Collections[index].Path.Split('.')[0];
         Assert.That(output[section]!["truncated"]!.GetValue<bool>(), Is.True);
         Assert.That(output[section]!["status"]!.GetValue<string>(), Is.EqualTo("partial"));
-        Assert.That(output[section]!["issues"]!.AsArray().Select(x => x!.GetValue<string>()), Is.EqualTo(new[] { "truncated" }));
+        Assert.That(output[section]!["issues"]!.AsArray().Select(x => x!.GetValue<string>()),
+            Is.EqualTo(new[] { "truncated" }));
         Assert.That(result.Truncated, Is.EqualTo(source.Truncated));
         Assert.That(result.Status, Is.EqualTo(source.Status));
         Assert.That(result.SchemaVersion, Is.EqualTo(source.SchemaVersion));
@@ -344,10 +392,12 @@ public sealed class HardwareProjectionCharacterizationTests
         for (var second = first + 1; second < 8; second++)
             yield return new TestCaseData(first, second).SetName($"TrimTie_{first}_{second}");
     }
+
     [TestCaseSource(nameof(Ties))]
     public void TrimRetainsTheFirstMaximumTieOrder(int first, int second)
     {
-        var counts = new int[8]; counts[first] = counts[second] = 3;
+        var counts = new int[8];
+        counts[first] = counts[second] = 3;
         var result = HardwareProjection.Trim(Counts(counts))!;
         Assert.That(At(Node(result), Collections[first].Path)!.AsArray().Count, Is.EqualTo(1));
         Assert.That(At(Node(result), Collections[second].Path)!.AsArray().Count, Is.EqualTo(3));
@@ -362,13 +412,18 @@ public sealed class HardwareProjectionCharacterizationTests
         Assert.That(HardwareProjection.Trim(Model(node)), Is.Null);
     }
 
-    [TestCase("ok", "partial")] [TestCase("partial", "partial")]
-    [TestCase("unavailable", "unavailable")] [TestCase("custom", "custom")]
+    [TestCase("ok", "partial")]
+    [TestCase("partial", "partial")]
+    [TestCase("unavailable", "unavailable")]
+    [TestCase("custom", "custom")]
     public void TrimPreservesItsExistingSelectedSectionMetadataRules(string status, string expected)
     {
         var source = Counts(3, 0, 0, 0, 0, 0, 0, 0);
-        source = source with { Status = "outer", Truncated = true,
-            Cpu = source.Cpu with { Status = status, Issues = ["readFailed", "truncated", "readFailed", "custom"] } };
+        source = source with
+        {
+            Status = "outer", Truncated = true,
+            Cpu = source.Cpu with { Status = status, Issues = ["readFailed", "truncated", "readFailed", "custom"] }
+        };
         var result = HardwareProjection.Trim(source)!;
         Assert.That(result.Cpu.Status, Is.EqualTo(expected));
         Assert.That(result.Cpu.Issues, Is.EqualTo(new[] { "readFailed", "truncated", "custom" }));
@@ -388,8 +443,10 @@ public sealed class HardwareProjectionCharacterizationTests
             var node = Node(next);
             var count = Collections.Take(8).Sum(x => At(node, x.Path)!.AsArray().Count);
             Assert.That(count, Is.LessThan(remaining));
-            remaining = count; source = next;
+            remaining = count;
+            source = next;
         }
+
         Assert.That(remaining, Is.Zero);
     }
 
@@ -404,17 +461,29 @@ public sealed class HardwareProjectionCharacterizationTests
     public void AllSectionProjectionPrecedesOriginalCollectionClipping()
     {
         var failure = new InvalidOperationException("Original collection clipping reached.");
-        var source = Fixture() with { Disks = new("ok", false, [], new(new CountFailureDisks(failure))), Network = null! };
+        var source = Fixture() with
+        {
+            Disks = new("ok", false, [], new(new CountFailureDisks(failure))), Network = null!
+        };
         Assert.Throws<NullReferenceException>(() => HardwareProjection.Safe(source, out _));
         source = source with { Network = Fixture().Network };
-        Assert.That(Assert.Throws<InvalidOperationException>(() => HardwareProjection.Safe(source, out _)), Is.SameAs(failure));
+        Assert.That(Assert.Throws<InvalidOperationException>(() => HardwareProjection.Safe(source, out _)),
+            Is.SameAs(failure));
     }
 
     private sealed class CountFailureDisks(Exception failure) : IReadOnlyList<HardwareDisk>
     {
         public int Count => throw failure;
         public HardwareDisk this[int index] => Fixture().Disks.Data!.Items[index];
-        public IEnumerator<HardwareDisk> GetEnumerator() => Fixture().Disks.Data!.Items.GetEnumerator();
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public IEnumerator<HardwareDisk> GetEnumerator()
+        {
+            return Fixture().Disks.Data!.Items.GetEnumerator();
+        }
+
+        IEnumerator IEnumerable.GetEnumerator()
+        {
+            return GetEnumerator();
+        }
     }
 }

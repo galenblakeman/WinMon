@@ -11,13 +11,15 @@ internal static class SettingsCommands
         var show = new Command("show", Strings.CliSettingsShow);
         show.SetAction(_ =>
         {
-            output.WriteLine(CliPreferences.Serialize(store.Load(() => error.WriteLine(Strings.CliSettingsLoadFailed))));
+            output.WriteLine(
+                CliPreferences.Serialize(store.Load(() => error.WriteLine(Strings.CliSettingsLoadFailed))));
         });
         settings.Add(show);
         var reset = new Command("reset", Strings.CliSettingsReset);
-        reset.SetAction(_ => Save(store, output, error, _ => { }, reset: true));
+        reset.SetAction(_ => Save(store, output, error, _ => { }, true));
         settings.Add(reset);
-        var network = new Option<bool>("--network") { Description = Strings.NetworkProcessMonitoringHeading, Required = true };
+        var network = new Option<bool>("--network")
+            { Description = Strings.NetworkProcessMonitoringHeading, Required = true };
         var set = new Command("set", Strings.CliSettingsSet) { network };
         set.Validators.Add(result =>
         {

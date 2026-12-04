@@ -72,7 +72,8 @@ public sealed class NetworkTrafficClient : IAsyncDisposable
         lock (_lifecycle)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_activeRun is not null) throw new InvalidOperationException("Network traffic polling is already running.");
+            if (_activeRun is not null)
+                throw new InvalidOperationException("Network traffic polling is already running.");
             completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _activeRun = completion;
         }

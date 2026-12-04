@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using MonCore.Monitoring;
@@ -7,7 +9,9 @@ using NUnit.Framework;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA)]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
 public sealed class GuideNavigationCharacterizationTests
 {
     private readonly Dictionary<object, object?> _resources = [];
@@ -17,10 +21,14 @@ public sealed class GuideNavigationCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (System.Collections.DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText"))
             app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button)))
@@ -36,10 +44,12 @@ public sealed class GuideNavigationCharacterizationTests
         {
             foreach (var topic in Topics)
                 _window.GuideTarget(topic)!.BeginAnimation(UIElement.OpacityProperty, null);
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         var resources = Application.Current.Resources;
         foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
             resources.Remove(key);
@@ -48,7 +58,10 @@ public sealed class GuideNavigationCharacterizationTests
     }
 
     private static readonly string[] Topics =
-        ["Charts", "Processes", "Services", "Usage", "Connections", "Capture", "Export", "Automatic", "Compact", "Walkthrough"];
+    [
+        "Charts", "Processes", "Services", "Usage", "Connections", "Capture", "Export", "Automatic", "Compact",
+        "Walkthrough"
+    ];
 
     private static IEnumerable<TestCaseData> NavigationStates()
     {
@@ -59,13 +72,18 @@ public sealed class GuideNavigationCharacterizationTests
                 .SetName($"GuideNavigation_{topic}_Compact{compact}_Collapsed{collapsed}");
     }
 
-    private RadioButton[] Tabs() =>
-        [_window.ProcessesTab, _window.ServicesTab, _window.UsageTab, _window.ConnectionsTab];
-
-    private int ActivityIndex(string topic) => topic switch
+    private RadioButton[] Tabs()
     {
-        "Processes" => 0, "Services" => 1, "Usage" => 2, "Connections" => 3, _ => -1
-    };
+        return [_window.ProcessesTab, _window.ServicesTab, _window.UsageTab, _window.ConnectionsTab];
+    }
+
+    private int ActivityIndex(string topic)
+    {
+        return topic switch
+        {
+            "Processes" => 0, "Services" => 1, "Usage" => 2, "Connections" => 3, _ => -1
+        };
+    }
 
     [TestCaseSource(nameof(NavigationStates))]
     public void KnownTopicsRevealOnlyTheirPanelAndPreserveHistoryAndOpacityBase(
@@ -135,10 +153,12 @@ public sealed class GuideNavigationCharacterizationTests
             {
                 Assert.That(_window.CompactMode, Is.EqualTo(topic == "Compact"));
                 Assert.That(_window.Preferences.ActivityPanelCollapsed, Is.EqualTo(ActivityIndex(topic) < 0));
-                Assert.That(_window.Preferences.ChartPanelCollapsed, Is.EqualTo(topic is not ("Charts" or "Walkthrough" or "Capture")));
+                Assert.That(_window.Preferences.ChartPanelCollapsed,
+                    Is.EqualTo(topic is not ("Charts" or "Walkthrough" or "Capture")));
                 if (topic == "Compact") Assert.That(Keyboard.FocusedElement, Is.SameAs(beforeFocus));
                 else Assert.That(Keyboard.FocusedElement, Is.Not.SameAs(target));
-                Assert.That(DependencyPropertyHelper.GetValueSource(target, UIElement.OpacityProperty).IsAnimated, Is.False);
+                Assert.That(DependencyPropertyHelper.GetValueSource(target, UIElement.OpacityProperty).IsAnimated,
+                    Is.False);
             });
         };
 
@@ -170,11 +190,13 @@ public sealed class GuideNavigationCharacterizationTests
             throw failure;
         };
 
-        Assert.That(Assert.Throws<InvalidOperationException>(() => _window.ShowGuideTarget("Charts")), Is.SameAs(failure));
+        Assert.That(Assert.Throws<InvalidOperationException>(() => _window.ShowGuideTarget("Charts")),
+            Is.SameAs(failure));
         Assert.Multiple(() =>
         {
             Assert.That(Keyboard.FocusedElement, Is.SameAs(focus));
-            Assert.That(DependencyPropertyHelper.GetValueSource(target, UIElement.OpacityProperty).IsAnimated, Is.False);
+            Assert.That(DependencyPropertyHelper.GetValueSource(target, UIElement.OpacityProperty).IsAnimated,
+                Is.False);
         });
     }
 
@@ -192,7 +214,7 @@ public sealed class GuideNavigationCharacterizationTests
         var selected = new MonitorSample(DateTimeOffset.UnixEpoch, 20, [], 0);
         _window.SelectedSample = selected;
         var clicked = false;
-        target.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent,
+        target.AddHandler(ButtonBase.ClickEvent,
             new RoutedEventHandler((_, _) => clicked = true));
 
         _window.ShowGuideTarget(topic);

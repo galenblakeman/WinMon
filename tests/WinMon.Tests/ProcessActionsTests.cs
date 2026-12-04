@@ -45,7 +45,12 @@ public sealed class ProcessActionsTests
     {
         var owner = Example with { CpuPercent = 10 };
         var now = DateTimeOffset.Now;
-        MonitorSample At(int seconds, ProcessUsage process) => new(now.AddSeconds(seconds), 100, [process], 0);
+
+        MonitorSample At(int seconds, ProcessUsage process)
+        {
+            return new MonitorSample(now.AddSeconds(seconds), 100, [process], 0);
+        }
+
         var history = new[]
         {
             At(-121, owner with { CpuPercent = 80 }),
@@ -81,11 +86,16 @@ public sealed class ProcessActionsTests
         string? target = null;
         ProcessDetailsSnapshot? captured = null;
         row.EnableInspectionActions(_ => { }, _ => { }, _ => { }, _ => { }, _ => false, () => false,
-            (action, snapshot) => { target = action; captured = snapshot; }, (action, _) => action == "usage");
+            (action, snapshot) =>
+            {
+                target = action;
+                captured = snapshot;
+            }, (action, _) => action == "usage");
         row.Update(process, [new MonitorSample(time, 1, [process], 0)], 120, false, null);
         row.PrepareProcessMenu();
         var usage = row.ContextMenu!.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.ShowInUsage));
-        var connections = row.ContextMenu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.ShowInConnections));
+        var connections = row.ContextMenu.Items.OfType<MenuItem>()
+            .Single(item => Equals(item.Header, Strings.ShowInConnections));
         Assert.That(connections.IsEnabled, Is.False);
         row.Update(process with { ProcessId = 999 }, [], 120, false, null);
         usage.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -225,22 +235,26 @@ public sealed class ProcessActionsTests
     [Test]
     public void Details_FormatsOnDemandInspectionAndNeverAddsItToHistoricalOrGroupedViews()
     {
-        var inspection = new ProcessInspection(false, "example.exe --token secret", new ProcessOwner("DOMAIN\\user", 1, true),
+        var inspection = new ProcessInspection(false, "example.exe --token secret",
+            new ProcessOwner("DOMAIN\\user", 1, true),
             new ProcessSignature(ProcessSignatureStatus.Verified, "Example Corp"));
         var live = new ProcessDetailsSnapshot(Example, false, DateTimeOffset.Now, false, true, "")
             { Inspection = inspection }.Format();
         Assert.Multiple(() =>
         {
             Assert.That(live, Does.Contain(Strings.ProcessCommandLineLabel + ": " + inspection.CommandLine));
-            Assert.That(live, Does.Contain(Strings.Format(Strings.ProcessSignatureVerified, inspection.Signature.Signer)));
+            Assert.That(live,
+                Does.Contain(Strings.Format(Strings.ProcessSignatureVerified, inspection.Signature.Signer)));
             Assert.That(live, Does.Contain("DOMAIN\\user · " + Strings.Format(Strings.ProcessSession, 1) + " · " +
-                Strings.ProcessElevated));
+                                           Strings.ProcessElevated));
         });
 
         foreach (var unavailable in new[]
                  {
-                     new ProcessDetailsSnapshot(Example, true, DateTimeOffset.Now, false, true, "") { Inspection = inspection },
-                     new ProcessDetailsSnapshot(Example, false, DateTimeOffset.Now, true, true, "") { Inspection = inspection }
+                     new ProcessDetailsSnapshot(Example, true, DateTimeOffset.Now, false, true, "")
+                         { Inspection = inspection },
+                     new ProcessDetailsSnapshot(Example, false, DateTimeOffset.Now, true, true, "")
+                         { Inspection = inspection }
                  })
             Assert.That(unavailable.Format(), Does.Not.Contain(inspection.CommandLine));
     }
@@ -278,7 +292,8 @@ public sealed class ProcessActionsTests
         Assert.Multiple(() =>
         {
             Assert.That(stale, Does.Contain(Strings.ProcessExited).And.Not.Contain("must not appear"));
-            Assert.That(stale, Does.Contain(Strings.ProcessCommandLineLabel + ": " + Strings.ProcessDetailsUnavailableForView));
+            Assert.That(stale,
+                Does.Contain(Strings.ProcessCommandLineLabel + ": " + Strings.ProcessDetailsUnavailableForView));
             Assert.That(pending, Does.Contain(Strings.ProcessCommandLineLabel + ": " + Strings.MissingReading));
         });
     }
@@ -301,7 +316,9 @@ public sealed class ProcessActionsTests
         Assert.That(reads, Is.Zero);
         window.Show();
         Assert.That(reads, Is.EqualTo(1));
-        Assert.That(Descendants(window).OfType<Button>().Single(button => Equals(button.Content, Strings.CopyDetails)).IsEnabled,
+        Assert.That(
+            Descendants(window).OfType<Button>().Single(button => Equals(button.Content, Strings.CopyDetails))
+                .IsEnabled,
             Is.False);
         window.Close();
         completion.SetResult(new ProcessInspection(false, "must not appear", null,

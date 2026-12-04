@@ -107,7 +107,7 @@ internal static class ThemeFinishes
             BackdropKind.Mica, 238, 216, 224, true),
         ["Wildberry"] = new("#211629", "#38203F", "#492447", "#4A2549", "#1D1424",
             "#25162C", "#753259", "#FFF3F9", "#5C2B4F", "#FFF1FA", "#D0AFC8",
-            "#69405F", "#796878", "#BA5A8A", false, false, "#E36B9D"),
+            "#69405F", "#796878", "#BA5A8A", false, false, "#E36B9D")
     };
 
     internal static Finish For(string name)

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -19,17 +20,22 @@ public static partial class WindowsGpuDevices
             if (match is not null) return null;
             match = device;
         }
+
         return match;
     }
 
     public static WindowsGpuDevice[] Discover()
     {
         var devices = new List<WindowsGpuDevice>();
-        try { WindowsGpuMemory.ReadCapacities(devices: devices); }
-        catch (Exception ex) when (ex is COMException or System.ComponentModel.Win32Exception)
+        try
+        {
+            WindowsGpuMemory.ReadCapacities(devices: devices);
+        }
+        catch (Exception ex) when (ex is COMException or Win32Exception)
         {
             Trace.TraceWarning("GPU device discovery unavailable: {0}", ex.Message);
         }
+
         // Some virtual/software drivers expose the same hardware key for several adapters.
         // Such a key cannot identify one GPU safely; leave those adapters to Automatic.
         return devices.GroupBy(device => device.Id, StringComparer.OrdinalIgnoreCase)
@@ -58,7 +64,10 @@ public static partial class WindowsGpuDevices
                         devices.Add(new WindowsGpuDevice(id, name, $"0x{high:x8}_0x{low:x8}/{index}"));
                 }
             }
-            finally { Marshal.FreeHGlobal(data); }
+            finally
+            {
+                Marshal.FreeHGlobal(data);
+            }
         }
         finally
         {
@@ -81,7 +90,8 @@ public static partial class WindowsGpuDevices
             length = Marshal.AllocHGlobal(4);
             data = Marshal.AllocHGlobal(Marshal.SizeOf<PnpKey>());
             Marshal.WriteInt32(length, characters);
-            Marshal.StructureToPtr(new PnpKey { Index = index, Type = 1, Buffer = buffer, Length = length }, data, false);
+            Marshal.StructureToPtr(new PnpKey { Index = index, Type = 1, Buffer = buffer, Length = length }, data,
+                false);
             var query = new Query { Handle = handle, Type = 41, Data = data, Size = (uint)Marshal.SizeOf<PnpKey>() };
             if (D3DKMTQueryAdapterInfo(ref query) != 0) return null;
             var written = Marshal.ReadInt32(length);
@@ -112,18 +122,32 @@ public static partial class WindowsGpuDevices
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct OpenAdapter { public uint Low, High, Handle; }
+    private struct OpenAdapter
+    {
+        public uint Low, High, Handle;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Query { public uint Handle, Type; public IntPtr Data; public uint Size; }
+    private struct Query
+    {
+        public uint Handle, Type;
+        public IntPtr Data;
+        public uint Size;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct PnpKey { public uint Index, Type; public IntPtr Buffer, Length; }
+    private struct PnpKey
+    {
+        public uint Index, Type;
+        public IntPtr Buffer, Length;
+    }
 
     [LibraryImport("gdi32.dll")]
     private static partial int D3DKMTOpenAdapterFromLuid(ref OpenAdapter adapter);
+
     [LibraryImport("gdi32.dll")]
     private static partial int D3DKMTQueryAdapterInfo(ref Query query);
+
     [LibraryImport("gdi32.dll")]
     private static partial int D3DKMTCloseAdapter(ref uint handle);
 }

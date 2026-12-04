@@ -14,12 +14,19 @@ using WinMon.PerformanceTests;
 
 namespace WinMon.SpeedTest;
 
-internal enum SpeedTestProvider { MLab, Cloudflare }
+internal enum SpeedTestProvider
+{
+    MLab,
+    Cloudflare
+}
 
 internal partial class SpeedTestView : PerformanceTestPage
 {
     private const string Missing = "—";
-    private readonly Func<SpeedTestProvider, IProgress<SpeedTestUpdate>, CancellationToken, Task<SpeedTestResult>> _measure;
+
+    private readonly Func<SpeedTestProvider, IProgress<SpeedTestUpdate>, CancellationToken, Task<SpeedTestResult>>
+        _measure;
+
     private readonly List<SpeedTestPoint> _points = [];
     private CancellationTokenSource? _run;
     private string? _resultText;
@@ -38,7 +45,10 @@ internal partial class SpeedTestView : PerformanceTestPage
         Provider.SelectedIndex = 0;
     }
 
-    internal override void RefreshChart() => Chart.InvalidateVisual();
+    internal override void RefreshChart()
+    {
+        Chart.InvalidateVisual();
+    }
 
     internal override void ClosePage()
     {
@@ -70,7 +80,7 @@ internal partial class SpeedTestView : PerformanceTestPage
             : "https://www.measurementlab.net/aup/");
         LatencyLabel.Text = cloudflare ? Strings.SpeedTestHttpLatency : Strings.SpeedTestLatency;
         LatencyReading.ToolTip = cloudflare ? Strings.SpeedTestHttpLatencyHelp : Strings.SpeedTestLatencyHelp;
-        SetRunButton(Strings.StressStart, active: false);
+        SetRunButton(Strings.StressStart, false);
         Status.Text = Strings.SpeedTestReady;
         ResetReadings();
     }
@@ -96,6 +106,7 @@ internal partial class SpeedTestView : PerformanceTestPage
             Stop(running);
             return;
         }
+
         if (Consent.IsChecked == true) await RunAsync();
     }
 
@@ -116,9 +127,10 @@ internal partial class SpeedTestView : PerformanceTestPage
         ResetReadings();
         Provider.IsEnabled = false;
         Consent.IsEnabled = false;
-        SetRunButton(Strings.StressStop, active: true);
+        SetRunButton(Strings.StressStop, true);
         Status.Text = provider == SpeedTestProvider.Cloudflare
-            ? Strings.SpeedTestMeasuringLatency : Strings.SpeedTestFinding;
+            ? Strings.SpeedTestMeasuringLatency
+            : Strings.SpeedTestFinding;
         SpeedTestPhase? phase = null;
         var progress = new Progress<SpeedTestUpdate>(update =>
         {
@@ -158,8 +170,9 @@ internal partial class SpeedTestView : PerformanceTestPage
             DownloadValue.Text = result.DownloadMbps is { } download ? FormatRate(download) : Missing;
             UploadValue.Text = result.UploadMbps is { } upload ? FormatRate(upload) : Missing;
             var milliseconds = result.LatencyMs?.ToString("0.#", CultureInfo.CurrentCulture);
-            LatencyValue.Text = milliseconds is null ? Strings.Unavailable :
-                Strings.Format(Strings.SpeedTestLatencyReading, milliseconds);
+            LatencyValue.Text = milliseconds is null
+                ? Strings.Unavailable
+                : Strings.Format(Strings.SpeedTestLatencyReading, milliseconds);
             Status.Text = Strings.Format(result.Interrupted ? Strings.SpeedTestInterrupted : Strings.SpeedTestComplete,
                 result.Bytes / 1_000_000d);
             _resultText = string.Join(Environment.NewLine, AppInfo.ToolResultTitle(Strings.SpeedTestTitle),
@@ -171,8 +184,9 @@ internal partial class SpeedTestView : PerformanceTestPage
                 Status.Text);
             CopyButton.IsEnabled = true;
         }
-        catch (Exception ex) when (ex is HttpRequestException or WebSocketException or IOException or InvalidDataException or
-                                   JsonException or OperationCanceledException or SpeedTestUnavailableException)
+        catch (Exception ex) when (ex is HttpRequestException or WebSocketException or IOException
+                                       or InvalidDataException or
+                                       JsonException or OperationCanceledException or SpeedTestUnavailableException)
         {
             if (_closed) return;
             if (run.IsCancellationRequested)
@@ -187,7 +201,8 @@ internal partial class SpeedTestView : PerformanceTestPage
             else
             {
                 // Exception messages and endpoint URLs can include the provider token.
-                Trace.TraceWarning($"SpeedTest.RunFailed: {provider} {phase ?? SpeedTestPhase.FindingServer} {ex.GetType().Name}");
+                Trace.TraceWarning(
+                    $"SpeedTest.RunFailed: {provider} {phase ?? SpeedTestPhase.FindingServer} {ex.GetType().Name}");
                 Status.Text = Strings.SpeedTestFailed;
             }
         }
@@ -199,7 +214,7 @@ internal partial class SpeedTestView : PerformanceTestPage
                 Chart.InvalidateVisual();
                 Provider.IsEnabled = true;
                 Consent.IsEnabled = true;
-                SetRunButton(Strings.SpeedTestRunAgain, active: false);
+                SetRunButton(Strings.SpeedTestRunAgain, false);
                 RunButton.IsEnabled = Consent.IsChecked == true;
             }
         }
@@ -218,8 +233,8 @@ internal partial class SpeedTestView : PerformanceTestPage
     private void SetRunButton(string label, bool active)
     {
         RunLabel.Text = label;
-        RunButton.SetResourceReference(Control.BackgroundProperty, active ? "Raised" : "Accent");
-        RunButton.SetResourceReference(Control.ForegroundProperty, active ? "Text" : "AccentButtonText");
+        RunButton.SetResourceReference(BackgroundProperty, active ? "Raised" : "Accent");
+        RunButton.SetResourceReference(ForegroundProperty, active ? "Text" : "AccentButtonText");
     }
 
     private void OnCopy(object sender, RoutedEventArgs e)
@@ -232,10 +247,14 @@ internal partial class SpeedTestView : PerformanceTestPage
         catch (ExternalException ex)
         {
             Trace.TraceWarning("SpeedTest.ClipboardFailed: {0}", ex.ErrorCode);
-            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain, Strings.CopyResult);
+            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain,
+                Strings.CopyResult);
         }
     }
 
-    private static string FormatRate(double mbps) => Strings.Format(Strings.SpeedTestRate,
-        mbps.ToString(mbps < 10 ? "0.#" : "N0", CultureInfo.CurrentCulture));
+    private static string FormatRate(double mbps)
+    {
+        return Strings.Format(Strings.SpeedTestRate,
+            mbps.ToString(mbps < 10 ? "0.#" : "N0", CultureInfo.CurrentCulture));
+    }
 }

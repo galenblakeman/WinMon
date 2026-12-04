@@ -7,21 +7,27 @@ using WinMon.Resources;
 
 namespace WinMon.Cli.Tests;
 
-[TestFixture, NonParallelizable, SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class TerminalSummaryCharacterizationTests
 {
-    private static MonitorSample Sample(int second = 60) => new(DateTimeOffset.UnixEpoch.AddSeconds(second), 25, [], 0)
+    private static MonitorSample Sample(int second = 60)
     {
-        Resources = new ResourceSample
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 25, [], 0)
         {
-            CpuClockMhz = 3200, UsedMemoryBytes = 4UL << 30, TotalMemoryBytes = 8UL << 30,
-            DiskName = "C:", DiskActivePercent = 40, DiskBytesPerSecond = 3000,
-            DiskReadBytesPerSecond = 1000, DiskWriteBytesPerSecond = 2000,
-            NetworkId = "adapter", NetworkName = "Ethernet", ReceiveBytesPerSecond = 125_000,
-            SendBytesPerSecond = 250_000, GpuPercent = 75,
-            GpuMemoryUsedBytes = 1UL << 30, GpuMemoryTotalBytes = 4UL << 30
-        }
-    };
+            Resources = new ResourceSample
+            {
+                CpuClockMhz = 3200, UsedMemoryBytes = 4UL << 30, TotalMemoryBytes = 8UL << 30,
+                DiskName = "C:", DiskActivePercent = 40, DiskBytesPerSecond = 3000,
+                DiskReadBytesPerSecond = 1000, DiskWriteBytesPerSecond = 2000,
+                NetworkId = "adapter", NetworkName = "Ethernet", ReceiveBytesPerSecond = 125_000,
+                SendBytesPerSecond = 250_000, GpuPercent = 75,
+                GpuMemoryUsedBytes = 1UL << 30, GpuMemoryTotalBytes = 4UL << 30
+            }
+        };
+    }
 
     private static string Render(MonitorSample sample, IReadOnlyList<MonitorSample> history,
         int width, int height, bool unicode)
@@ -37,7 +43,10 @@ public sealed class TerminalSummaryCharacterizationTests
         return output.ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
     }
 
-    private static string[] Lines(string text) => text.TrimEnd('\n').Split('\n');
+    private static string[] Lines(string text)
+    {
+        return text.TrimEnd('\n').Split('\n');
+    }
 
     [TestCase(119, 23, false, 3)]
     [TestCase(120, 23, true, 3)]
@@ -71,11 +80,17 @@ public sealed class TerminalSummaryCharacterizationTests
         var sample = Sample();
         var lines = Lines(Render(sample, [sample], 120, 24, unicode));
         var border = unicode ? '│' : '|';
-        string[] Cells(int row) => lines[row].Split(border)
-            .Where((_, index) => index % 2 == 1).Select(cell => cell.Trim()).ToArray();
+
+        string[] Cells(int row)
+        {
+            return lines[row].Split(border)
+                .Where((_, index) => index % 2 == 1).Select(cell => cell.Trim()).ToArray();
+        }
+
         Assert.Multiple(() =>
         {
-            Assert.That(Cells(1), Is.EqualTo(new[] { "25.0%", "50.0%", "40.0%", unicode ? "↓125 KB/s" : "RX 125 KB/s", "75.0%" }));
+            Assert.That(Cells(1),
+                Is.EqualTo(new[] { "25.0%", "50.0%", "40.0%", unicode ? "↓125 KB/s" : "RX 125 KB/s", "75.0%" }));
             Assert.That(Cells(2).Select(cell => cell.Length), Is.All.EqualTo(19));
             Assert.That(Cells(2).All(cell => cell.All(c => unicode ? c is '█' or '░' : c is '#' or '-')), Is.True);
             Assert.That(Cells(3)[0], Is.EqualTo("3.20 GHz"));
@@ -92,8 +107,13 @@ public sealed class TerminalSummaryCharacterizationTests
     [TestCase(24)]
     public void ShortLayoutsRetainDownloadUploadAndLiteralUntrustedNames(int height)
     {
-        var sample = Sample() with { Resources = Sample().Resources with
-        { DiskName = "[red]C:\u001b\n", NetworkName = "[bold]Ethernet\u001b\r\n" } };
+        var sample = Sample() with
+        {
+            Resources = Sample().Resources with
+            {
+                DiskName = "[red]C:\u001b\n", NetworkName = "[bold]Ethernet\u001b\r\n"
+            }
+        };
         var text = Render(sample, [sample], 119, height, false);
         Assert.Multiple(() =>
         {
@@ -122,10 +142,16 @@ public sealed class TerminalSummaryCharacterizationTests
         var ordinary = Render(sample, [sample], 120, 24, true);
         Assert.Multiple(() =>
         {
-            Assert.That(Render(sample, [peak with { Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(-1) }, sample], 120, 24, true), Is.EqualTo(ordinary));
+            Assert.That(
+                Render(sample, [peak with { Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(-1) }, sample], 120, 24,
+                    true), Is.EqualTo(ordinary));
             Assert.That(Render(sample, [peak, sample], 120, 24, true), Is.Not.EqualTo(ordinary));
-            Assert.That(Render(sample, [sample, peak with { Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(61) }], 120, 24, true), Is.Not.EqualTo(ordinary));
-            Assert.That(Render(sample, [peak with { Resources = peak.Resources with { NetworkId = "other" } }, sample], 120, 24, true), Does.Contain("500KB/s"));
+            Assert.That(
+                Render(sample, [sample, peak with { Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(61) }], 120, 24,
+                    true), Is.Not.EqualTo(ordinary));
+            Assert.That(
+                Render(sample, [peak with { Resources = peak.Resources with { NetworkId = "other" } }, sample], 120, 24,
+                    true), Does.Contain("500KB/s"));
         });
     }
 

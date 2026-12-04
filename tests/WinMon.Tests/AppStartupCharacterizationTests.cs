@@ -1,14 +1,17 @@
 using System.Diagnostics;
-using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using NUnit.Framework;
 using WinMon.Preferences;
 using Win32Exception = System.ComponentModel.Win32Exception;
+using System.IO;
 
 namespace WinMon.Tests;
 
 // The window test shares Application.Current with the other STA fixtures.
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA)]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
 public sealed class AppStartupCharacterizationTests
 {
     private static IEnumerable<TestCaseData> CommandLines()
@@ -25,11 +28,16 @@ public sealed class AppStartupCharacterizationTests
                  {
                      (new[] { "--service-action" }, 5, "ServiceAction"),
                      (new[] { "--apply-update" }, 3, "ApplyUpdate"),
-                     (new[] { "--services-smoke-output", "--usage-smoke-output", "--capture-smoke-output", "--connections-smoke-output" }, 2, "ServicesDiagnostic"),
-                     (new[] { "--smoke-output", "--feature-smoke-output", "--snapshot-smoke-output", "--search-smoke-output",
-                         "--compact-smoke-output", "--examples-output", "--chart-smoke-output", "--gauges-smoke-output" }, 2, "DashboardDiagnostic"),
+                     (new[] { "--services-smoke-output", "--usage-smoke-output", "--capture-smoke-output", "--connections-smoke-output" },
+                         2, "ServicesDiagnostic"),
+                     (new[]
+                     {
+                         "--smoke-output", "--feature-smoke-output", "--snapshot-smoke-output", "--search-smoke-output",
+                         "--compact-smoke-output", "--examples-output", "--chart-smoke-output", "--gauges-smoke-output"
+                     }, 2, "DashboardDiagnostic"),
                      (new[] { "--stress-smoke-output" }, 2, "StressDiagnostic"),
-                     (new[] { "--network-speed-smoke-output", "--memory-speed-smoke-output", "--disk-speed-smoke-output" }, 2, "BenchmarkDiagnostic"),
+                     (new[] { "--network-speed-smoke-output", "--memory-speed-smoke-output", "--disk-speed-smoke-output" },
+                         2, "BenchmarkDiagnostic"),
                      (new[] { "--performance-tests" }, 1, "PerformanceTests"),
                      (new[] { "--stress-test" }, 1, "Stress"),
                      (new[] { "--network-speed-test" }, 1, "NetworkSpeed"),
@@ -38,24 +46,29 @@ public sealed class AppStartupCharacterizationTests
                      (new[] { "--install-network-service" }, 1, "InstallNetwork"),
                      (new[] { "--install-sensor-service" }, 1, "InstallSensors")
                  })
-            foreach (var command in commands)
-            {
-                string[] args = [command, .. Enumerable.Repeat("fixture", count - 1)];
-                yield return new TestCaseData(args, mode).SetName($"Recognizes_{command[2..]}");
-                yield return new TestCaseData(args[..^1], "Monitor").SetName($"Rejects_short_{command[2..]}");
-                yield return new TestCaseData((string[])[.. args, "extra"], "Monitor").SetName($"Rejects_long_{command[2..]}");
-            }
+        foreach (var command in commands)
+        {
+            string[] args = [command, .. Enumerable.Repeat("fixture", count - 1)];
+            yield return new TestCaseData(args, mode).SetName($"Recognizes_{command[2..]}");
+            yield return new TestCaseData(args[..^1], "Monitor").SetName($"Rejects_short_{command[2..]}");
+            yield return new TestCaseData((string[])[.. args, "extra"], "Monitor").SetName(
+                $"Rejects_long_{command[2..]}");
+        }
     }
 
     [TestCaseSource(nameof(CommandLines))]
-    public void StartupRecognizesOnlyTheSupportedCommandShapes(string[] args, string expected) =>
+    public void StartupRecognizesOnlyTheSupportedCommandShapes(string[] args, string expected)
+    {
         Assert.That(App.GetStartupMode(args).ToString(), Is.EqualTo(expected));
+    }
 
     [TestCase("InstallNetwork", 1618)]
     [TestCase("InstallSensors", 1618)]
     [TestCase("Monitor", 0)]
-    public void UpdateInProgressReturnsTheOriginalExitCode(string kind, int expected) =>
+    public void UpdateInProgressReturnsTheOriginalExitCode(string kind, int expected)
+    {
         Assert.That(App.BusyMonitorExitCode(Enum.Parse<StartupMode>(kind)), Is.EqualTo(expected));
+    }
 
     [TestCase("Monitor", false)]
     [TestCase("ServicesDiagnostic", true)]
@@ -75,7 +88,8 @@ public sealed class AppStartupCharacterizationTests
     [TestCase("NetworkSpeed", ".Network", "SpeedTestView")]
     [TestCase("MemorySpeed", ".Memory", "MemorySpeedTestView")]
     [TestCase("DiskSpeed", ".Disk", "DiskSpeedTestView")]
-    public void PerformanceToolsShareAWindowAndActivateTheRequestedPage(string kind, string activationSuffix, string pageName)
+    public void PerformanceToolsShareAWindowAndActivateTheRequestedPage(string kind, string activationSuffix,
+        string pageName)
     {
         var mode = Enum.Parse<StartupMode>(kind);
         Assert.That(App.TryGetTool(mode, out var mutex, out var activation), Is.True);
@@ -85,9 +99,10 @@ public sealed class AppStartupCharacterizationTests
         var added = BenchmarkWindowWorkflowTests.AddNavigationStyles(app);
         if (!app.Resources.Contains("ChartModeSegment"))
         {
-            app.Resources["ChartModeSegment"] = new Style(typeof(System.Windows.Controls.RadioButton));
+            app.Resources["ChartModeSegment"] = new Style(typeof(RadioButton));
             added.Add("ChartModeSegment");
         }
+
         try
         {
             var window = App.CreateToolWindow(mode, new MonitorPreferences());
@@ -96,9 +111,15 @@ public sealed class AppStartupCharacterizationTests
                 Assert.That(window.PageContent.Content.GetType().Name, Is.EqualTo(pageName));
                 Assert.That(window.IsVisible, Is.False);
             }
-            finally { window.Close(); }
+            finally
+            {
+                window.Close();
+            }
         }
-        finally { foreach (var key in added) app.Resources.Remove(key); }
+        finally
+        {
+            foreach (var key in added) app.Resources.Remove(key);
+        }
     }
 
     [TestCase("stop", "42", "6")]
@@ -165,15 +186,19 @@ public sealed class AppStartupCharacterizationTests
         var error = child.StandardError.ReadToEndAsync();
         var output = child.StandardOutput.ReadToEndAsync();
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        try { await child.WaitForExitAsync(deadline.Token); }
+        try
+        {
+            await child.WaitForExitAsync(deadline.Token);
+        }
         finally
         {
             if (!child.HasExited)
             {
-                child.Kill(entireProcessTree: true);
+                child.Kill(true);
                 await child.WaitForExitAsync();
             }
         }
-        Assert.That(child.ExitCode, Is.EqualTo(expected), (await error) + (await output));
+
+        Assert.That(child.ExitCode, Is.EqualTo(expected), await error + await output);
     }
 }

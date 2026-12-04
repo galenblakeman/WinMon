@@ -19,12 +19,10 @@ internal sealed class SpeedTestChart : FrameworkElement
         var downloadPeak = 0d;
         var uploadPeak = 0d;
         foreach (var point in Points)
-        {
             if (point.Phase == SpeedTestPhase.Download)
                 downloadPeak = Math.Max(downloadPeak, point.Mbps);
             else
                 uploadPeak = Math.Max(uploadPeak, point.Mbps);
-        }
 
         var downloadStep = RateStep(downloadPeak);
         var uploadStep = RateStep(uploadPeak);
@@ -97,6 +95,7 @@ internal sealed class SpeedTestChart : FrameworkElement
         var count = 0;
         var first = default(Point);
         using (var stream = path.Open())
+        {
             foreach (var sample in Points)
             {
                 if (sample.Phase != phase) continue;
@@ -107,16 +106,26 @@ internal sealed class SpeedTestChart : FrameworkElement
                     first = position;
                     stream.BeginFigure(position, false, false);
                 }
-                else stream.LineTo(position, true, false);
+                else
+                {
+                    stream.LineTo(position, true, false);
+                }
             }
+        }
 
         if (count == 1) drawing.DrawEllipse(pen.Brush, null, first, 2, 2);
         if (count > 1) drawing.DrawGeometry(null, pen, path);
     }
 
-    private FormattedText RateLabel(double rate) => Text(rate.ToString("0.###", CultureInfo.CurrentCulture));
+    private FormattedText RateLabel(double rate)
+    {
+        return Text(rate.ToString("0.###", CultureInfo.CurrentCulture));
+    }
 
-    private FormattedText Text(string text) => new(text, CultureInfo.CurrentUICulture,
-        FlowDirection, new Typeface("Segoe UI"), 11, (Brush)FindResource("Muted"),
-        VisualTreeHelper.GetDpi(this).PixelsPerDip);
+    private FormattedText Text(string text)
+    {
+        return new FormattedText(text, CultureInfo.CurrentUICulture,
+            FlowDirection, new Typeface("Segoe UI"), 11, (Brush)FindResource("Muted"),
+            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+    }
 }

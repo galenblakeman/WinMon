@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
@@ -7,7 +9,9 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, Apartment(ApartmentState.STA), SetUICulture("en")]
+[TestFixture]
+[Apartment(ApartmentState.STA)]
+[SetUICulture("en")]
 public sealed class ResourceTrendViewTests
 {
     [Test]
@@ -30,7 +34,10 @@ public sealed class ResourceTrendViewTests
                 Assert.That(window.TrendGraph.IsVisible, Is.True);
             });
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -49,7 +56,10 @@ public sealed class ResourceTrendViewTests
                 Assert.That(window.OpenTrendDetail.IsEnabled, Is.False);
             });
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -60,12 +70,18 @@ public sealed class ResourceTrendViewTests
         try
         {
             Show(window);
-            window.UpdateTrends(new(1, end, [new ResourceTrendBucket(end.AddMinutes(-1), new Dictionary<ResourceTrendMetric, ResourceTrendValue>())]));
+            window.UpdateTrends(new(1, end,
+            [
+                new ResourceTrendBucket(end.AddMinutes(-1), new Dictionary<ResourceTrendMetric, ResourceTrendValue>())
+            ]));
             window.HistoryMode.SelectedIndex = 1;
             window.SelectTrendMinuteForFixture(end.AddMinutes(-1));
             Assert.That(window.TrendSelection.Text, Does.Contain(Strings.FlightRecorderTrendNoReading));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -95,14 +111,17 @@ public sealed class ResourceTrendViewTests
             window.UpdateTrends(new(1, end, [Bucket(end.AddMinutes(-1), 40)]));
             window.HistoryMode.SelectedIndex = 1;
             window.SelectTrendMinuteForFixture(end.AddMinutes(-1));
-            window.OpenTrendDetail.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            window.OpenTrendDetail.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Multiple(() =>
             {
                 Assert.That(window.HistoryMode.SelectedIndex, Is.Zero);
                 Assert.That(window.Selection, Is.SameAs(sample));
             });
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -121,14 +140,20 @@ public sealed class ResourceTrendViewTests
             window.SelectTrendMinuteForFixture(end.AddMinutes(-1));
             Assert.That(window.OpenTrendDetail.IsEnabled, Is.False);
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
-    private static ResourceTrendBucket Bucket(DateTimeOffset start, double value, ResourceTrendBreak trendBreak = ResourceTrendBreak.None) =>
-        new(start, new Dictionary<ResourceTrendMetric, ResourceTrendValue>
+    private static ResourceTrendBucket Bucket(DateTimeOffset start, double value,
+        ResourceTrendBreak trendBreak = ResourceTrendBreak.None)
+    {
+        return new ResourceTrendBucket(start, new Dictionary<ResourceTrendMetric, ResourceTrendValue>
         {
             [ResourceTrendMetric.Cpu] = new(value * 60, 60, value, value, "", trendBreak)
         });
+    }
 
     [Test]
     public void TrendRefresh_KeepsSevenDayRangeResourceAndSelectedGap()
@@ -153,7 +178,10 @@ public sealed class ResourceTrendViewTests
                 Assert.That(window.TrendSelection.Text, Does.Contain(Strings.FlightRecorderTrendNoReading));
             });
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static bool DetailEnabled(IReadOnlyList<MonitorSample> samples, DateTimeOffset end)
@@ -167,23 +195,32 @@ public sealed class ResourceTrendViewTests
             window.SelectTrendMinuteForFixture(end.AddMinutes(-1));
             return window.OpenTrendDetail.IsEnabled;
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
-    private static MonitorSample Sample(DateTimeOffset timestamp, bool gap, double cpu) => new(timestamp, cpu, [], 0, gap)
+    private static MonitorSample Sample(DateTimeOffset timestamp, bool gap, double cpu)
     {
-        IntervalSeconds = 1,
-        Resources = new ResourceSample { UsedMemoryBytes = 1 }
-    };
+        return new MonitorSample(timestamp, cpu, [], 0, gap)
+        {
+            IntervalSeconds = 1,
+            Resources = new ResourceSample { UsedMemoryBytes = 1 }
+        };
+    }
 
     private static void Show(Window window)
     {
-        window.Resources["Surface"] = System.Windows.Media.Brushes.Black;
-        window.Resources["Text"] = System.Windows.Media.Brushes.White;
+        window.Resources["Surface"] = Brushes.Black;
+        window.Resources["Text"] = Brushes.White;
         window.Show();
         window.UpdateLayout();
     }
 
-    private static DateTimeOffset Minute(DateTimeOffset value) => new(value.UtcDateTime.AddTicks(
-        -(value.UtcDateTime.Ticks % TimeSpan.TicksPerMinute)));
+    private static DateTimeOffset Minute(DateTimeOffset value)
+    {
+        return new DateTimeOffset(value.UtcDateTime.AddTicks(
+            -(value.UtcDateTime.Ticks % TimeSpan.TicksPerMinute)));
+    }
 }

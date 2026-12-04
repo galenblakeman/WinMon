@@ -12,19 +12,23 @@ namespace WinMon.Cli.Tests;
 public sealed class InteractiveInputCharacterizationTests
 {
     private Dictionary<string, string> _fingerprints = null!;
+
     private static IEnumerable<TestCaseData> MatrixCases => PreparedInteractiveInput.Groups.Select(group =>
         new TestCaseData(group.Tab, group.Mode, group.Modifiers));
 
     [OneTimeSetUp]
     public void LoadOriginalTransitionContracts()
     {
-        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "InteractiveInput", "Fingerprints.json");
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "InteractiveInput",
+            "Fingerprints.json");
         _fingerprints = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path))!;
-        Assert.That(_fingerprints.Keys.Order(), Is.EqualTo(PreparedInteractiveInput.Groups.Select(group => group.Name).Order()));
+        Assert.That(_fingerprints.Keys.Order(),
+            Is.EqualTo(PreparedInteractiveInput.Groups.Select(group => group.Name).Order()));
     }
 
     [TestCaseSource(nameof(MatrixCases))]
-    public void KeyMatrixPreservesOriginalPublicStateAndExceptionContracts(TerminalTab tab, string mode, ConsoleModifiers modifiers)
+    public void KeyMatrixPreservesOriginalPublicStateAndExceptionContracts(TerminalTab tab, string mode,
+        ConsoleModifiers modifiers)
     {
         var group = new InputGroup(tab, mode, modifiers);
         Assert.That(PreparedInteractiveInput.Fingerprint(group), Is.EqualTo(_fingerprints[group.Name]));
@@ -41,9 +45,13 @@ public sealed class InteractiveInputCharacterizationTests
         var state = new PreparedInteractiveInput(mode: "edit").State;
         Press(state, key, character);
         Assert.That(state.Draft, Is.EqualTo(expected));
-        Assert.That(state.Active.Offset, Is.Zero); Assert.That(state.Active.SelectedKey, Is.Null);
-        Assert.That(state.Tab, Is.EqualTo(TerminalTab.Processes)); Assert.That(state.Quit, Is.False);
-        Assert.That(state.NetworkEnabled, Is.False); Assert.That(state.Help, Is.False); Assert.That(state.Paused, Is.False);
+        Assert.That(state.Active.Offset, Is.Zero);
+        Assert.That(state.Active.SelectedKey, Is.Null);
+        Assert.That(state.Tab, Is.EqualTo(TerminalTab.Processes));
+        Assert.That(state.Quit, Is.False);
+        Assert.That(state.NetworkEnabled, Is.False);
+        Assert.That(state.Help, Is.False);
+        Assert.That(state.Paused, Is.False);
     }
 
     [TestCase(true)]
@@ -55,28 +63,36 @@ public sealed class InteractiveInputCharacterizationTests
         Assert.That(state.EditingFilter, Is.False);
         Assert.That(state.Filter, Is.EqualTo(commit ? "draft😀" : "saved-filter"));
         Assert.That(state.Draft, Is.EqualTo(commit ? "draft😀" : "saved-filter"));
-        Assert.That(state.Offset, Is.Zero); Assert.That(state.Active.SelectedKey, Is.Null);
+        Assert.That(state.Offset, Is.Zero);
+        Assert.That(state.Active.SelectedKey, Is.Null);
     }
 
     private static IEnumerable<TestCaseData> BackspaceCases
     {
         get
         {
-            yield return new TestCaseData("", "").SetName(nameof(BackspaceRemovesOneUtf16CharacterOrOneCompleteTrailingPair) + "(empty)");
-            yield return new TestCaseData("x", "").SetName(nameof(BackspaceRemovesOneUtf16CharacterOrOneCompleteTrailingPair) + "(single)");
-            yield return new TestCaseData("x😀", "x").SetName(nameof(BackspaceRemovesOneUtf16CharacterOrOneCompleteTrailingPair) + "(pair)");
-            yield return new TestCaseData("x\ud83d", "x").SetName(nameof(BackspaceRemovesOneUtf16CharacterOrOneCompleteTrailingPair) + "(high)");
-            yield return new TestCaseData("x\ude00", "x").SetName(nameof(BackspaceRemovesOneUtf16CharacterOrOneCompleteTrailingPair) + "(low)");
+            yield return new TestCaseData("", "").SetName(
+                nameof(BackspaceRemovesOneUtf16CharacterOrOneCompleteTrailingPair) + "(empty)");
+            yield return new TestCaseData("x", "").SetName(
+                nameof(BackspaceRemovesOneUtf16CharacterOrOneCompleteTrailingPair) + "(single)");
+            yield return new TestCaseData("x😀", "x").SetName(
+                nameof(BackspaceRemovesOneUtf16CharacterOrOneCompleteTrailingPair) + "(pair)");
+            yield return new TestCaseData("x\ud83d", "x").SetName(
+                nameof(BackspaceRemovesOneUtf16CharacterOrOneCompleteTrailingPair) + "(high)");
+            yield return new TestCaseData("x\ude00", "x").SetName(
+                nameof(BackspaceRemovesOneUtf16CharacterOrOneCompleteTrailingPair) + "(low)");
         }
     }
 
     [TestCaseSource(nameof(BackspaceCases))]
     public void BackspaceRemovesOneUtf16CharacterOrOneCompleteTrailingPair(string draft, string expected)
     {
-        var state = new PreparedInteractiveInput(mode: "edit").State; state.Active.Draft = draft;
+        var state = new PreparedInteractiveInput(mode: "edit").State;
+        state.Active.Draft = draft;
         Press(state, ConsoleKey.Backspace);
         Assert.That(state.Draft.AsSpan().SequenceEqual(expected.AsSpan()), Is.True);
-        Assert.That(state.Active.SelectedKey, Is.Null); Assert.That(state.Offset, Is.Zero);
+        Assert.That(state.Active.SelectedKey, Is.Null);
+        Assert.That(state.Offset, Is.Zero);
     }
 
     [TestCase(127, 128)]
@@ -84,7 +100,8 @@ public sealed class InteractiveInputCharacterizationTests
     [TestCase(129, 129)]
     public void EditingLengthLimitKeepsExistingUtf16UnitBoundary(int length, int expected)
     {
-        var state = new PreparedInteractiveInput(mode: "edit").State; state.Active.Draft = new string('x', length);
+        var state = new PreparedInteractiveInput(mode: "edit").State;
+        state.Active.Draft = new string('x', length);
         Press(state, ConsoleKey.A, 'a');
         Assert.That(state.Draft.Length, Is.EqualTo(expected));
         Assert.That(state.Draft, Is.EqualTo(new string('x', length) + (length < 128 ? "a" : "")));
@@ -93,8 +110,10 @@ public sealed class InteractiveInputCharacterizationTests
     [Test]
     public void FilterBoundaryRetainsTheExistingHalfSurrogateBehavior()
     {
-        var state = new PreparedInteractiveInput(mode: "edit").State; state.Active.Draft = new string('x', 127);
-        Press(state, ConsoleKey.A, '\ud83d'); Press(state, ConsoleKey.A, '\ude00');
+        var state = new PreparedInteractiveInput(mode: "edit").State;
+        state.Active.Draft = new string('x', 127);
+        Press(state, ConsoleKey.A, '\ud83d');
+        Press(state, ConsoleKey.A, '\ude00');
         Assert.That(state.Draft.Length, Is.EqualTo(128));
         Assert.That(state.Draft[^1], Is.EqualTo('\ud83d'));
     }
@@ -108,7 +127,8 @@ public sealed class InteractiveInputCharacterizationTests
     {
         var state = new PreparedInteractiveInput(mode: "help").State;
         Press(state, key, '?');
-        Assert.That(state.Tab, Is.EqualTo(expected)); Assert.That(state.Help, Is.False);
+        Assert.That(state.Tab, Is.EqualTo(expected));
+        Assert.That(state.Help, Is.False);
     }
 
     [TestCase(TerminalTab.Processes, true, TerminalTab.Hardware)]
@@ -119,19 +139,27 @@ public sealed class InteractiveInputCharacterizationTests
     {
         var state = new PreparedInteractiveInput(start, "help").State;
         state.Handle(new ConsoleKeyInfo('/', ConsoleKey.Tab, shift, true, true), 3);
-        Assert.That(state.Tab, Is.EqualTo(expected)); Assert.That(state.Help, Is.False); Assert.That(state.EditingFilter, Is.False);
+        Assert.That(state.Tab, Is.EqualTo(expected));
+        Assert.That(state.Help, Is.False);
+        Assert.That(state.EditingFilter, Is.False);
     }
 
     [Test]
     public void EscapeClosesHelpThenDetailsBeforeClearingFilterAndOffset()
     {
-        var state = new PreparedInteractiveInput(mode: "help").State; state.Active.Details = true;
+        var state = new PreparedInteractiveInput(mode: "help").State;
+        state.Active.Details = true;
         Press(state, ConsoleKey.Escape);
-        Assert.That(state.Help, Is.False); Assert.That(state.Active.Details, Is.True); Assert.That(state.Filter, Is.EqualTo("saved-filter"));
+        Assert.That(state.Help, Is.False);
+        Assert.That(state.Active.Details, Is.True);
+        Assert.That(state.Filter, Is.EqualTo("saved-filter"));
         Press(state, ConsoleKey.Escape);
-        Assert.That(state.Active.Details, Is.False); Assert.That(state.Filter, Is.EqualTo("saved-filter"));
+        Assert.That(state.Active.Details, Is.False);
+        Assert.That(state.Filter, Is.EqualTo("saved-filter"));
         Press(state, ConsoleKey.Escape);
-        Assert.That(state.Filter, Is.Empty); Assert.That(state.Draft, Is.Empty); Assert.That(state.Offset, Is.Zero);
+        Assert.That(state.Filter, Is.Empty);
+        Assert.That(state.Draft, Is.Empty);
+        Assert.That(state.Offset, Is.Zero);
         Assert.That(state.Active.SelectedKey, Is.EqualTo("two"));
     }
 
@@ -140,9 +168,12 @@ public sealed class InteractiveInputCharacterizationTests
     public void QuitAndNetworkGlobalsStillPrecedeModalNavigation(string mode)
     {
         var state = new PreparedInteractiveInput(mode: mode).State;
-        Press(state, ConsoleKey.B, 'b'); Press(state, ConsoleKey.Q, '[');
-        Assert.That(state.NetworkEnabled, Is.True); Assert.That(state.Quit, Is.True);
-        Assert.That(state.Paused, Is.False); Assert.That(state.Active.DetailOffset, Is.EqualTo(5));
+        Press(state, ConsoleKey.B, 'b');
+        Press(state, ConsoleKey.Q, '[');
+        Assert.That(state.NetworkEnabled, Is.True);
+        Assert.That(state.Quit, Is.True);
+        Assert.That(state.Paused, Is.False);
+        Assert.That(state.Active.DetailOffset, Is.EqualTo(5));
     }
 
     [TestCase(ConsoleKey.UpArrow, 4, 16)]
@@ -159,8 +190,10 @@ public sealed class InteractiveInputCharacterizationTests
         {
             var state = new PreparedInteractiveInput(mode: mode).State;
             state.Handle(new ConsoleKeyInfo('\0', key, false, true, false), 3);
-            Assert.That(state.Active.DetailOffset, Is.EqualTo(vertical)); Assert.That(state.Active.HorizontalOffset, Is.EqualTo(horizontal));
-            Assert.That(state.Paused, Is.False); Assert.That(state.DisplayedFrame!.Full.Timestamp, Is.EqualTo(DateTimeOffset.UnixEpoch.AddSeconds(2)));
+            Assert.That(state.Active.DetailOffset, Is.EqualTo(vertical));
+            Assert.That(state.Active.HorizontalOffset, Is.EqualTo(horizontal));
+            Assert.That(state.Paused, Is.False);
+            Assert.That(state.DisplayedFrame!.Full.Timestamp, Is.EqualTo(DateTimeOffset.UnixEpoch.AddSeconds(2)));
         }
     }
 
@@ -183,11 +216,14 @@ public sealed class InteractiveInputCharacterizationTests
         foreach (var expected in new[] { 1800, 60, 300 })
         {
             Press(state, ConsoleKey.U, 'u');
-            Assert.That(state.UsagePeriodSeconds, Is.EqualTo(expected)); Assert.That(state.Paused, Is.True);
+            Assert.That(state.UsagePeriodSeconds, Is.EqualTo(expected));
+            Assert.That(state.Paused, Is.True);
             Assert.That(state.DisplayedFrame!.Full.Timestamp, Is.EqualTo(DateTimeOffset.UnixEpoch.AddSeconds(2)));
         }
+
         Press(state, ConsoleKey.Spacebar, ' ');
-        Assert.That(state.Paused, Is.False); Assert.That(state.Error, Is.EqualTo(SamplingError.ReadingsUnavailable));
+        Assert.That(state.Paused, Is.False);
+        Assert.That(state.Error, Is.EqualTo(SamplingError.ReadingsUnavailable));
         Assert.That(state.NetworkStatus, Is.EqualTo(NetworkTrafficState.Active));
         Assert.That(state.DisplayedFrame!.Full.Timestamp, Is.EqualTo(DateTimeOffset.UnixEpoch.AddSeconds(3)));
     }
@@ -197,33 +233,43 @@ public sealed class InteractiveInputCharacterizationTests
     {
         var state = new InteractiveState(ProcessSort.Cpu, "");
         Press(state, ConsoleKey.Spacebar, ' ');
-        Assert.That(state.Paused, Is.True); Assert.That(state.DisplayedFrame, Is.Null); Assert.That(state.DisplayedSamples, Is.Empty);
-        Press(state, ConsoleKey.Spacebar, ' '); Assert.That(state.Paused, Is.False);
+        Assert.That(state.Paused, Is.True);
+        Assert.That(state.DisplayedFrame, Is.Null);
+        Assert.That(state.DisplayedSamples, Is.Empty);
+        Press(state, ConsoleKey.Spacebar, ' ');
+        Assert.That(state.Paused, Is.False);
     }
 
     [Test]
     public void SavedPinRemovalIsCaseInsensitiveAndPreservesUnrelatedPins()
     {
-        var state = new PreparedInteractiveInput().State; var active = state.Active;
+        var state = new PreparedInteractiveInput().State;
+        var active = state.Active;
         active.SavedPins["APP|2"] = new CliPin("APP|2", "Saved");
         active.Pins["old-a"] = new TerminalRow("old-a", ["A"], "") { PinIdentity = "APP|2" };
         active.Pins["old-b"] = new TerminalRow("old-b", ["B"], "") { PinIdentity = "app|2" };
         active.Pins["other"] = new TerminalRow("other", ["C"], "") { PinIdentity = "app|other" };
         Press(state, ConsoleKey.P, 'p');
-        Assert.That(active.SavedPins, Is.Empty); Assert.That(active.Pins.Keys, Is.EqualTo(new[] { "other" }));
+        Assert.That(active.SavedPins, Is.Empty);
+        Assert.That(active.Pins.Keys, Is.EqualTo(new[] { "other" }));
     }
 
     [Test]
     public void PinNamesAreSanitizedAndKeepTheExistingUtf16TruncationBoundary()
     {
         var state = new PreparedInteractiveInput().State;
-        state.Active.Rows = [new TerminalRow("two", () => throw new AssertionException("Named pin must not read cells."),
-            () => throw new AssertionException("Pin must not open details."))
-        { PinIdentity = "app|2", PinName = "\u001b" + new string('x', 255) + "😀" }];
+        state.Active.Rows =
+        [
+            new TerminalRow("two", () => throw new AssertionException("Named pin must not read cells."),
+                    () => throw new AssertionException("Pin must not open details."))
+                { PinIdentity = "app|2", PinName = "\u001b" + new string('x', 255) + "😀" }
+        ];
         Press(state, ConsoleKey.P, 'p');
         var name = state.Active.SavedPins["app|2"].Name;
-        Assert.That(name.Length, Is.EqualTo(256)); Assert.That(name.Contains('\u001b'), Is.False);
-        Assert.That(name[^1], Is.EqualTo('\ud83d')); Assert.That(state.Active.Pins.Keys, Is.EqualTo(new[] { "two" }));
+        Assert.That(name.Length, Is.EqualTo(256));
+        Assert.That(name.Contains('\u001b'), Is.False);
+        Assert.That(name[^1], Is.EqualTo('\ud83d'));
+        Assert.That(state.Active.Pins.Keys, Is.EqualTo(new[] { "two" }));
     }
 
     [Test]
@@ -231,10 +277,14 @@ public sealed class InteractiveInputCharacterizationTests
     {
         var state = new PreparedInteractiveInput().State;
         state.Active.Rows = [new TerminalRow("two", ["Session"], "")];
-        Press(state, ConsoleKey.P, 'p'); Assert.That(state.Active.Pins.Keys, Is.EqualTo(new[] { "two" }));
+        Press(state, ConsoleKey.P, 'p');
+        Assert.That(state.Active.Pins.Keys, Is.EqualTo(new[] { "two" }));
         Assert.That(state.Active.SavedPins, Is.Empty);
-        Press(state, ConsoleKey.P, 'p'); Assert.That(state.Active.Pins, Is.Empty);
-        state.Active.SelectedKey = null; Press(state, ConsoleKey.P, 'p'); Assert.That(state.Active.Pins, Is.Empty);
+        Press(state, ConsoleKey.P, 'p');
+        Assert.That(state.Active.Pins, Is.Empty);
+        state.Active.SelectedKey = null;
+        Press(state, ConsoleKey.P, 'p');
+        Assert.That(state.Active.Pins, Is.Empty);
     }
 
     [Test]
@@ -244,16 +294,25 @@ public sealed class InteractiveInputCharacterizationTests
         var state = new PreparedInteractiveInput().State;
         state.Active.Rows = [new TerminalRow("two", () => throw expected, () => "") { PinIdentity = "app|2" }];
         Assert.That(Assert.Catch(() => Press(state, ConsoleKey.P, 'p')), Is.SameAs(expected));
-        Assert.That(state.Active.Pins, Is.Empty); Assert.That(state.Active.SavedPins, Is.Empty);
+        Assert.That(state.Active.Pins, Is.Empty);
+        Assert.That(state.Active.SavedPins, Is.Empty);
     }
 
-    [TestCase(0, 5)] [TestCase(5, 10)] [TestCase(10, 15)] [TestCase(15, 20)]
-    [TestCase(20, 50)] [TestCase(50, 0)] [TestCase(7, 5)]
+    [TestCase(0, 5)]
+    [TestCase(5, 10)]
+    [TestCase(10, 15)]
+    [TestCase(15, 20)]
+    [TestCase(20, 50)]
+    [TestCase(50, 0)]
+    [TestCase(7, 5)]
     public void TopCyclesKeepServiceNameSortConstraintAndResetOffset(int before, int after)
     {
-        var state = new PreparedInteractiveInput(TerminalTab.Services).State; state.Active.Top = before; state.Active.Sort = 3;
+        var state = new PreparedInteractiveInput(TerminalTab.Services).State;
+        state.Active.Top = before;
+        state.Active.Sort = 3;
         Press(state, ConsoleKey.T, 't');
-        Assert.That(state.Active.Top, Is.EqualTo(after)); Assert.That(state.Offset, Is.Zero);
+        Assert.That(state.Active.Top, Is.EqualTo(after));
+        Assert.That(state.Offset, Is.Zero);
         Assert.That(state.Active.Sort, Is.EqualTo(after == 0 ? 3 : 0));
     }
 
@@ -261,36 +320,61 @@ public sealed class InteractiveInputCharacterizationTests
     public void ConnectionTrafficPeriodsAndHardwareRefreshKeepTheirDistinctRules()
     {
         var state = new PreparedInteractiveInput(TerminalTab.Connections).State;
-        foreach (var expected in new[] { 1800, 0, 60, 300 }) { Press(state, ConsoleKey.R, 'r'); Assert.That(state.Active.TrafficSeconds, Is.EqualTo(expected)); }
+        foreach (var expected in new[] { 1800, 0, 60, 300 })
+        {
+            Press(state, ConsoleKey.R, 'r');
+            Assert.That(state.Active.TrafficSeconds, Is.EqualTo(expected));
+        }
+
         var hardware = new PreparedInteractiveInput(TerminalTab.Hardware).State;
-        hardware.HardwareLoading = true; Press(hardware, ConsoleKey.R, 'r'); Assert.That(hardware.TakeHardwareRefreshRequest(), Is.False);
-        hardware.HardwareLoading = false; Press(hardware, ConsoleKey.R, 'r'); Assert.That(hardware.TakeHardwareRefreshRequest(), Is.True);
+        hardware.HardwareLoading = true;
+        Press(hardware, ConsoleKey.R, 'r');
+        Assert.That(hardware.TakeHardwareRefreshRequest(), Is.False);
+        hardware.HardwareLoading = false;
+        Press(hardware, ConsoleKey.R, 'r');
+        Assert.That(hardware.TakeHardwareRefreshRequest(), Is.True);
         Assert.That(hardware.TakeHardwareRefreshRequest(), Is.False);
     }
 
     private static IEnumerable<TestCaseData> SortCases => from tab in Enum.GetValues<TerminalTab>()
-        from key in Enumerable.Range(1, 6) from all in new[] { false, true } select new TestCaseData(tab, key, all);
+        from key in Enumerable.Range(1, 6)
+        from all in new[] { false, true }
+        select new TestCaseData(tab, key, all);
 
     [TestCaseSource(nameof(SortCases))]
     public void SortDigitsKeepTabSpecificEligibilityAndAlwaysResetViewport(TerminalTab tab, int digit, bool all)
     {
-        var state = new PreparedInteractiveInput(tab).State; state.Active.Top = all ? 0 : 5; state.Active.Sort = 99;
+        var state = new PreparedInteractiveInput(tab).State;
+        state.Active.Top = all ? 0 : 5;
+        state.Active.Sort = 99;
         Press(state, ConsoleKey.D1, (char)('0' + digit));
         var expected = 99;
-        if (tab == TerminalTab.Processes) expected = (int)new[] { ProcessSort.Cpu, ProcessSort.Memory, ProcessSort.Gpu, ProcessSort.Io, ProcessSort.Threads, ProcessSort.Handles }[digit - 1];
-        if (tab == TerminalTab.Connections || (tab == TerminalTab.Services && (digit <= 3 || (digit == 4 && all))) || (tab == TerminalTab.Usage && digit <= 5)) expected = digit - 1;
-        Assert.That(state.Active.Sort, Is.EqualTo(expected)); Assert.That(state.Offset, Is.Zero);
-        Assert.That(state.Active.SelectedKey, Is.Null); Assert.That(state.Active.RevealSort, Is.True);
+        if (tab == TerminalTab.Processes)
+            expected = (int)new[]
+            {
+                ProcessSort.Cpu, ProcessSort.Memory, ProcessSort.Gpu, ProcessSort.Io, ProcessSort.Threads,
+                ProcessSort.Handles
+            }[digit - 1];
+        if (tab == TerminalTab.Connections || (tab == TerminalTab.Services && (digit <= 3 || (digit == 4 && all))) ||
+            (tab == TerminalTab.Usage && digit <= 5)) expected = digit - 1;
+        Assert.That(state.Active.Sort, Is.EqualTo(expected));
+        Assert.That(state.Offset, Is.Zero);
+        Assert.That(state.Active.SelectedKey, Is.Null);
+        Assert.That(state.Active.RevealSort, Is.True);
     }
 
     [Test]
     public void GuardedShortcutsStillFallThroughToCharacterHandlingWhenNotEligible()
     {
         var state = new PreparedInteractiveInput().State;
-        Press(state, ConsoleKey.R, '3'); Assert.That(state.Sort, Is.EqualTo(ProcessSort.Gpu));
-        Press(state, ConsoleKey.W, '/'); Assert.That(state.EditingFilter, Is.True);
+        Press(state, ConsoleKey.R, '3');
+        Assert.That(state.Sort, Is.EqualTo(ProcessSort.Gpu));
+        Press(state, ConsoleKey.W, '/');
+        Assert.That(state.EditingFilter, Is.True);
     }
 
-    private static void Press(InteractiveState state, ConsoleKey key, char character = '\0') =>
+    private static void Press(InteractiveState state, ConsoleKey key, char character = '\0')
+    {
         state.Handle(new ConsoleKeyInfo(character, key, false, false, false), 3);
+    }
 }

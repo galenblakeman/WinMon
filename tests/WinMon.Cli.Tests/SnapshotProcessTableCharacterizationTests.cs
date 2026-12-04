@@ -7,7 +7,10 @@ using WinMon.Resources;
 
 namespace WinMon.Cli.Tests;
 
-[TestFixture, NonParallelizable, SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class SnapshotProcessTableCharacterizationTests
 {
     private static readonly SnapshotProcess Complete = new(42, "worker", 12.5, 1024, 9999, 1500, 7.5, 1234, 5678);
@@ -26,7 +29,8 @@ public sealed class SnapshotProcessTableCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(table.Columns.Select(column => Render(column.Header)),
-                Is.EqualTo(new[] { "PID", Strings.ProcessColumn, "CPU %", Strings.ProcessWorkingSetLabel, Strings.IO }));
+                Is.EqualTo(new[]
+                    { "PID", Strings.ProcessColumn, "CPU %", Strings.ProcessWorkingSetLabel, Strings.IO }));
             Assert.That(Cells(table, 0), Is.EqualTo(new[] { "42", "worker", "12.5%", "1.0 KiB", "1.5 KB/s" }));
             Assert.That(Cells(table, 1), Is.EqualTo(new[] { "7", "second", "99.0%", "1.0 KiB", "1.5 KB/s" }));
             Assert.That(report.Processes[0], Is.SameAs(Complete));
@@ -114,9 +118,14 @@ public sealed class SnapshotProcessTableCharacterizationTests
         Assert.That(Cells(second, 0), Is.EqualTo(new[] { "42", "worker", "12.5%", "1.0 KiB", "1.5 KB/s", "7.5%" }));
     }
 
-    private static SnapshotReport Report(string sort, params SnapshotProcess[] processes) =>
-        SnapshotReport.Create(new CapturedFrame(new MonitorSample(DateTimeOffset.UnixEpoch, 0, [], 0)),
-            "fixed", 0, ProcessSort.Cpu, "") with { Sort = sort, Processes = processes };
+    private static SnapshotReport Report(string sort, params SnapshotProcess[] processes)
+    {
+        return SnapshotReport.Create(new CapturedFrame(new MonitorSample(DateTimeOffset.UnixEpoch, 0, [], 0)),
+                "fixed", 0, ProcessSort.Cpu, "") with
+            {
+                Sort = sort, Processes = processes
+            };
+    }
 
     private static string[] Cells(Table table, int row)
     {

@@ -7,7 +7,8 @@ using NUnit.Framework;
 
 namespace WinMon.NetworkSetup.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class InstalledTreeAndInventoryCharacterizationTests
 {
     [TestCase("tree")]
@@ -16,7 +17,8 @@ public sealed class InstalledTreeAndInventoryCharacterizationTests
     public void NullRootsRetainTheDirectoryArgumentError(string operation)
     {
         var complete = true;
-        Assert.That(Assert.Throws<ArgumentNullException>(() => Read(operation, null!, ref complete))!.ParamName, Is.EqualTo("path"));
+        Assert.That(Assert.Throws<ArgumentNullException>(() => Read(operation, null!, ref complete))!.ParamName,
+            Is.EqualTo("path"));
         Assert.That(complete, Is.True);
     }
 
@@ -26,7 +28,8 @@ public sealed class InstalledTreeAndInventoryCharacterizationTests
     public void EmptyRootsRetainTheDirectoryArgumentError(string operation)
     {
         var complete = true;
-        Assert.That(Assert.Throws<ArgumentException>(() => Read(operation, "", ref complete))!.ParamName, Is.EqualTo("path"));
+        Assert.That(Assert.Throws<ArgumentException>(() => Read(operation, "", ref complete))!.ParamName,
+            Is.EqualTo("path"));
         Assert.That(complete, Is.True);
     }
 
@@ -62,13 +65,15 @@ public sealed class InstalledTreeAndInventoryCharacterizationTests
         var before = Snapshot([root, new FileInfo(manifest)]);
         var complete = true;
 
-        Assert.That(Assert.Throws<UnauthorizedAccessException>(() => Read(operation, root.FullName, ref complete))!.Message,
+        Assert.That(
+            Assert.Throws<UnauthorizedAccessException>(() => Read(operation, root.FullName, ref complete))!.Message,
             Is.AnyOf("Untrusted installation owner.", "Untrusted installation writer."));
 
         Assert.That(complete, Is.True);
         Assert.That(Snapshot([root, new FileInfo(manifest)]), Is.EqualTo(before));
         Assert.That(File.ReadAllText(manifest), Is.EqualTo("{not-an-inventory}"));
-        Assert.That(root.EnumerateFileSystemInfos().Select(item => item.Name), Is.EqualTo(new[] { InstalledFiles.FileName }));
+        Assert.That(root.EnumerateFileSystemInfos().Select(item => item.Name),
+            Is.EqualTo(new[] { InstalledFiles.FileName }));
     }
 
     [TestCase("tree")]
@@ -124,7 +129,8 @@ public sealed class InstalledTreeAndInventoryCharacterizationTests
         var bytes = File.ReadAllBytes(path);
         using var manifest = JsonDocument.Parse(bytes);
         Assert.That(manifest.RootElement.GetProperty("Owner").GetString(), Is.EqualTo("WinMonNetworkMonitor.v1"));
-        var listed = manifest.RootElement.GetProperty("Files").EnumerateArray().Select(item => item.GetString()!).ToArray();
+        var listed = manifest.RootElement.GetProperty("Files").EnumerateArray().Select(item => item.GetString()!)
+            .ToArray();
         Assert.That(listed, Does.Contain(SetupPaths.ServiceExecutableName));
         Assert.That(listed, Does.Contain(SetupPaths.SetupExecutableName));
         Assert.That(listed, Does.Contain(SetupPaths.PolicyFileName));
@@ -141,7 +147,9 @@ public sealed class InstalledTreeAndInventoryCharacterizationTests
                 Is.EqualTo(actual.Select(item => item.FullName)));
         Assert.That(SHA256.HashData(File.ReadAllBytes(path)), Is.EqualTo(SHA256.HashData(bytes)));
         Assert.That(Snapshot(EnumerateFixture(root)), Is.EqualTo(before));
-        using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None)) { }
+        using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+        }
     }
 
     private static void Read(string operation, string root, ref bool complete)
@@ -170,10 +178,14 @@ public sealed class InstalledTreeAndInventoryCharacterizationTests
         Assert.That(actual.Count, Is.InRange(5, 4096));
         Assert.That(actual[0].FullName, Is.EqualTo(root.FullName).IgnoreCase);
         Assert.That(actual.Select(item => item.FullName),
-            Is.EquivalentTo(expected.Select(item => item.FullName)).Using<string>((IEqualityComparer<string>)StringComparer.OrdinalIgnoreCase));
-        Assert.That(actual.Select(item => item.FullName).Distinct(StringComparer.OrdinalIgnoreCase).Count(), Is.EqualTo(actual.Count));
-        Assert.That(actual.ToDictionary(item => item.FullName, item => item is DirectoryInfo, StringComparer.OrdinalIgnoreCase),
-            Is.EqualTo(expected.ToDictionary(item => item.FullName, item => item is DirectoryInfo, StringComparer.OrdinalIgnoreCase)));
+            Is.EquivalentTo(expected.Select(item => item.FullName))
+                .Using<string>((IEqualityComparer<string>)StringComparer.OrdinalIgnoreCase));
+        Assert.That(actual.Select(item => item.FullName).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+            Is.EqualTo(actual.Count));
+        Assert.That(
+            actual.ToDictionary(item => item.FullName, item => item is DirectoryInfo, StringComparer.OrdinalIgnoreCase),
+            Is.EqualTo(expected.ToDictionary(item => item.FullName, item => item is DirectoryInfo,
+                StringComparer.OrdinalIgnoreCase)));
         var positions = actual.Select((item, index) => (item.FullName, Index: index))
             .ToDictionary(item => item.FullName, item => item.Index, StringComparer.OrdinalIgnoreCase);
         var prefix = Path.TrimEndingDirectorySeparator(root.FullName) + Path.DirectorySeparatorChar;
@@ -185,15 +197,19 @@ public sealed class InstalledTreeAndInventoryCharacterizationTests
         }
     }
 
-    private static Dictionary<string, EntryState> Snapshot(IEnumerable<FileSystemInfo> entries) => entries.ToDictionary(
-        item => item.FullName, item =>
-        {
-            item.Refresh();
-            FileSystemSecurity security = item is DirectoryInfo directory
-                ? directory.GetAccessControl() : ((FileInfo)item).GetAccessControl();
-            return new EntryState(item is DirectoryInfo, item is FileInfo file ? file.Length : 0,
-                item.LastWriteTimeUtc.Ticks, Convert.ToHexString(security.GetSecurityDescriptorBinaryForm()));
-        }, StringComparer.OrdinalIgnoreCase);
+    private static Dictionary<string, EntryState> Snapshot(IEnumerable<FileSystemInfo> entries)
+    {
+        return entries.ToDictionary(
+            item => item.FullName, item =>
+            {
+                item.Refresh();
+                FileSystemSecurity security = item is DirectoryInfo directory
+                    ? directory.GetAccessControl()
+                    : ((FileInfo)item).GetAccessControl();
+                return new EntryState(item is DirectoryInfo, item is FileInfo file ? file.Length : 0,
+                    item.LastWriteTimeUtc.Ticks, Convert.ToHexString(security.GetSecurityDescriptorBinaryForm()));
+            }, StringComparer.OrdinalIgnoreCase);
+    }
 
     private static void CreateJunction(string link, string target)
     {
@@ -212,8 +228,10 @@ public sealed class InstalledTreeAndInventoryCharacterizationTests
             process.WaitForExit();
             Assert.Fail("Creating the owned junction timed out.");
         }
+
         Assert.That(process.ExitCode, Is.Zero, process.StandardError.ReadToEnd());
-        Assert.That(new DirectoryInfo(link).Attributes & FileAttributes.ReparsePoint, Is.EqualTo(FileAttributes.ReparsePoint));
+        Assert.That(new DirectoryInfo(link).Attributes & FileAttributes.ReparsePoint,
+            Is.EqualTo(FileAttributes.ReparsePoint));
     }
 
     private sealed record EntryState(bool Directory, long Length, long LastWriteTicks, string Security);
@@ -221,10 +239,12 @@ public sealed class InstalledTreeAndInventoryCharacterizationTests
     private sealed class OwnedDirectory : IDisposable
     {
         internal readonly DirectoryInfo Root = Directory.CreateTempSubdirectory("WinMon-installed-readonly-");
+
         public void Dispose()
         {
             if (!string.Equals(Root.Parent?.FullName,
-                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())), StringComparison.OrdinalIgnoreCase) ||
+                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())),
+                    StringComparison.OrdinalIgnoreCase) ||
                 !Root.Name.StartsWith("WinMon-installed-readonly-", StringComparison.Ordinal))
                 throw new InvalidOperationException("Refusing cleanup outside the owned inventory fixture.");
             Root.Delete(true);

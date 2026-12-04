@@ -11,7 +11,7 @@ public sealed class WindowsDiskTemperatureTests
     [Test]
     public void Read_ThrottlesCompletedReadingsAndExpiresThem()
     {
-        long now = 100 * Stopwatch.Frequency;
+        var now = 100 * Stopwatch.Frequency;
         var requests = new List<(string Volume, TaskCompletionSource<(double?, long)> Completion)>();
         var collector = new WindowsDiskTemperature(() => now, volume =>
         {
@@ -37,7 +37,7 @@ public sealed class WindowsDiskTemperatureTests
     [Test]
     public void Read_DiscardsChangedVolumeAndFaultedResultsBeforeRetrying()
     {
-        long now = 100 * Stopwatch.Frequency;
+        var now = 100 * Stopwatch.Frequency;
         var requests = new List<(string Volume, TaskCompletionSource<(double?, long)> Completion)>();
         var collector = new WindowsDiskTemperature(() => now, volume =>
         {

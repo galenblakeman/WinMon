@@ -16,6 +16,7 @@ internal sealed class DiskTraceLedger(uint disk, long offset, long length)
     private bool _limitsReached;
 
     private sealed record Owner(int Pid, long Lifetime, string Name);
+
     private sealed record Request(Owner Owner, int Thread, long Timestamp, bool Write);
 
     internal bool Full => _events >= IncidentDiskTrace.MaximumEvents;
@@ -36,13 +37,16 @@ internal sealed class DiskTraceLedger(uint disk, long offset, long length)
             if (rundown || prior.Started > timestamp || (key != 0 && prior.Key == key)) return;
             _owners.Remove(pid);
         }
+
         if (_owners.Count >= MaximumOwners)
         {
             _limitsReached = true;
             return;
         }
+
         var name = Path.GetFileName(image);
-        if (name is not { Length: > 0 and <= 260 } || name.Any(value => char.IsControl(value) || value is '/' or '\\' or ':'))
+        if (name is not { Length: > 0 and <= 260 } ||
+            name.Any(value => char.IsControl(value) || value is '/' or '\\' or ':'))
             name = "";
         if (name.Length > 0) _owners[pid] = (key, timestamp, new Owner(pid, ++_lifetime, name));
     }
@@ -64,6 +68,7 @@ internal sealed class DiskTraceLedger(uint disk, long offset, long length)
             _limitsReached = true;
             return;
         }
+
         _requests[irp] = new(owner.Owner, thread, timestamp, write);
     }
 
@@ -80,11 +85,13 @@ internal sealed class DiskTraceLedger(uint disk, long offset, long length)
             _boundaryOperations++;
             return;
         }
+
         _operations++;
         _bytes += bytes;
         if (request is null || request.Write != write || request.Thread != thread || timestamp < request.Timestamp ||
             !double.IsFinite(elapsedMilliseconds) || elapsedMilliseconds < 0 ||
-            Math.Abs(Stopwatch.GetElapsedTime(request.Timestamp, timestamp).TotalMilliseconds - elapsedMilliseconds) > 2)
+            Math.Abs(Stopwatch.GetElapsedTime(request.Timestamp, timestamp).TotalMilliseconds - elapsedMilliseconds) >
+            2)
             return;
 
         if (!_totals.TryGetValue(request.Owner, out var total))
@@ -94,8 +101,10 @@ internal sealed class DiskTraceLedger(uint disk, long offset, long length)
                 _limitsReached = true;
                 return;
             }
+
             total = new(request.Owner.Pid, request.Owner.Lifetime, request.Owner.Name, 0, 0, 0);
         }
+
         _totals[request.Owner] = total with
         {
             Operations = total.Operations + 1,
@@ -104,9 +113,16 @@ internal sealed class DiskTraceLedger(uint disk, long offset, long length)
         };
     }
 
-    internal IncidentDiskTrace Finish(string volume, DateTimeOffset started, DateTimeOffset ended, long lost, bool shortened) =>
-        new(volume, shortened ? IncidentDiskTraceStatus.Shortened : IncidentDiskTraceStatus.Recorded, started, ended,
+    internal IncidentDiskTrace Finish(string volume, DateTimeOffset started, DateTimeOffset ended, long lost,
+        bool shortened)
+    {
+        return new IncidentDiskTrace(volume,
+            shortened ? IncidentDiskTraceStatus.Shortened : IncidentDiskTraceStatus.Recorded, started,
+            ended,
             _operations, _bytes, _boundaryOperations, lost, _limitsReached,
-            lost > 0 ? [] : _totals.Values.OrderByDescending(row => row.ReadBytes + row.WriteBytes)
-                .ThenBy(row => row.ProcessId).ThenBy(row => row.Lifetime).ToArray());
+            lost > 0
+                ? []
+                : _totals.Values.OrderByDescending(row => row.ReadBytes + row.WriteBytes)
+                    .ThenBy(row => row.ProcessId).ThenBy(row => row.Lifetime).ToArray());
+    }
 }

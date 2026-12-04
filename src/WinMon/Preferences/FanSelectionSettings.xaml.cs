@@ -4,5 +4,8 @@ namespace WinMon.Preferences;
 
 public partial class FanSelectionSettings : UserControl
 {
-    public FanSelectionSettings() => InitializeComponent();
+    public FanSelectionSettings()
+    {
+        InitializeComponent();
+    }
 }

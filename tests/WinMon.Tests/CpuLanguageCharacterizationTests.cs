@@ -71,16 +71,21 @@ public sealed class CpuLanguageCharacterizationTests
     {
         if (drawing is DrawingGroup group)
             foreach (var child in group.Children)
-                foreach (var leaf in Leaves(child)) yield return leaf;
+            foreach (var leaf in Leaves(child))
+                yield return leaf;
         else yield return drawing;
     }
 
-    private static string Text(GlyphRun run) => new(run.Characters.ToArray());
+    private static string Text(GlyphRun run)
+    {
+        return new string(run.Characters.ToArray());
+    }
 
     [Test]
     public void RefreshClearsOnlyGridTooltipsAndPreservesSelection(
         [Values(false, true)] bool grid, [Values(false, true)] bool selected,
-        [Values(ResourceChartType.Overlay, ResourceChartType.LogicalProcessors)] ResourceChartType mode)
+        [Values(ResourceChartType.Overlay, ResourceChartType.LogicalProcessors)]
+        ResourceChartType mode)
     {
         var graph = Graph(grid, mode, selected ? Samples[1] : null);
         Assert.That(graph.IsMouseOver, Is.False, "A detached chart must not depend on the native pointer position.");
@@ -135,6 +140,7 @@ public sealed class CpuLanguageCharacterizationTests
 
         var refreshed = RenderLabels(graph).Single(run => Text(run) == "50%");
         Assert.That(refreshed.Language.IetfLanguageTag, Is.EqualTo(fresh.Language.IetfLanguageTag));
-        Assert.That(Text(refreshed), Is.EqualTo(Text(original)), "The text stays equal while its shaping culture changes.");
+        Assert.That(Text(refreshed), Is.EqualTo(Text(original)),
+            "The text stays equal while its shaping culture changes.");
     }
 }

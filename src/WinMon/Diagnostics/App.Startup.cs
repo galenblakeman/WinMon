@@ -11,9 +11,11 @@ namespace WinMon;
 
 public partial class App
 {
-    internal static bool IsDiagnosticMode(StartupMode mode) =>
-        mode is StartupMode.ServicesDiagnostic or StartupMode.DashboardDiagnostic or StartupMode.Profile or
+    internal static bool IsDiagnosticMode(StartupMode mode)
+    {
+        return mode is StartupMode.ServicesDiagnostic or StartupMode.DashboardDiagnostic or StartupMode.Profile or
             StartupMode.StressDiagnostic or StartupMode.BenchmarkDiagnostic;
+    }
 
     private Task StartDiagnosticAsync(StartupEventArgs e, StartupMode mode)
     {
@@ -121,6 +123,7 @@ public partial class App
                     await SpeedTestView.RunSmokeAsync(output);
                     break;
             }
+
             Shutdown();
         }
         catch (Exception ex)

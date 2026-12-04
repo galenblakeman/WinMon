@@ -15,19 +15,27 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 {
     private static readonly MethodInfo InfoRefreshMethod = typeof(HardwareInfoWindow)
         .GetMethod("RefreshAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
-    private static Task RefreshInfo(HardwareInfoWindow dialog) => InfoRefreshMethod.CreateDelegate<Func<Task>>(dialog)();
 
-    private static WindowsHardwareInfo.Section[] InfoSections(string kind) => kind switch
+    private static Task RefreshInfo(HardwareInfoWindow dialog)
     {
-        "empty" => [],
-        "duplicates" => [new("CPU", "Owned details"), new("CPU", "Owned details")],
-        _ =>
-        [
-            new("CPU", "\nOwned processor\nSecond line"),
-            new("Memory", "Owned memory", []),
-            new("Disks", "Owned drives", [new("First drive", "First details"), new("Second drive", "Second details")], "Owned drive details")
-        ]
-    };
+        return InfoRefreshMethod.CreateDelegate<Func<Task>>(dialog)();
+    }
+
+    private static WindowsHardwareInfo.Section[] InfoSections(string kind)
+    {
+        return kind switch
+        {
+            "empty" => [],
+            "duplicates" => [new("CPU", "Owned details"), new("CPU", "Owned details")],
+            _ =>
+            [
+                new("CPU", "\nOwned processor\nSecond line"),
+                new("Memory", "Owned memory", []),
+                new("Disks", "Owned drives",
+                    [new("First drive", "First details"), new("Second drive", "Second details")], "Owned drive details")
+            ]
+        };
+    }
 
     [TestCase("empty")]
     [TestCase("mixed")]
@@ -35,7 +43,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [SetCulture("en-US")]
     public void InfoRefreshSuccessPreservesSectionsDetailsAccessibilityAndTheCopiedTimestamp(string kind)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         var sections = InfoSections(kind);
         var copies = new List<string>();
         var dialog = new HardwareInfoWindow(copies.Add);
@@ -81,6 +89,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     Assert.That(details.Margin.Bottom, Is.EqualTo(20));
                     continue;
                 }
+
                 Assert.That(details.Margin.Bottom, Is.EqualTo(8));
                 var children = (StackPanel)content.Children[1];
                 Assert.That(children.Children.Count, Is.EqualTo(items.Count * 2));
@@ -93,30 +102,39 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     Assert.That(AutomationProperties.GetName(text), Is.EqualTo(items[item].Name));
                 }
             }
+
             dialog.CopyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.That(copies, Has.Count.EqualTo(1));
             var timestamp = copies[0].Split(Environment.NewLine)[4];
             Assert.That(timestamp, Does.StartWith("Capture: "));
-            var captured = DateTimeOffset.ParseExact(timestamp["Capture: ".Length..], "yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
+            var captured = DateTimeOffset.ParseExact(timestamp["Capture: ".Length..], "yyyy-MM-dd HH:mm:ss zzz",
+                CultureInfo.InvariantCulture);
             Assert.Multiple(() =>
             {
                 Assert.That(copies[0], Is.EqualTo(HardwareInfoText.Format(sections, captured)));
-                Assert.That(dialog.SnapshotNote.Text, Is.EqualTo(Strings.Format(Strings.HardwareSnapshotTime, captured)));
+                Assert.That(dialog.SnapshotNote.Text,
+                    Is.EqualTo(Strings.Format(Strings.HardwareSnapshotTime, captured)));
                 Assert.That(dialog.CopyButton.Content, Is.EqualTo(Strings.Copied));
             });
         }
-        finally { dialog.Close(); }
+        finally
+        {
+            dialog.Close();
+        }
     }
 
-    private static IReadOnlyList<WindowsHardwareInfo.Section> InfoFailedRead(string kind) => kind switch
+    private static IReadOnlyList<WindowsHardwareInfo.Section> InfoFailedRead(string kind)
     {
-        "io" => throw new IOException("Owned private reader failure"),
-        "invalid" => throw new InvalidOperationException("Owned private reader failure"),
-        "canceled" => throw new OperationCanceledException("Owned private reader failure"),
-        "null-result" => null!,
-        "null-section" => [null!],
-        _ => [new("Owned partial section", "Details", [null!])]
-    };
+        return kind switch
+        {
+            "io" => throw new IOException("Owned private reader failure"),
+            "invalid" => throw new InvalidOperationException("Owned private reader failure"),
+            "canceled" => throw new OperationCanceledException("Owned private reader failure"),
+            "null-result" => null!,
+            "null-section" => [null!],
+            _ => [new("Owned partial section", "Details", [null!])]
+        };
+    }
 
     [TestCase("io")]
     [TestCase("invalid")]
@@ -126,7 +144,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase("null-item")]
     public void InfoRefreshFailuresKeepTheGenericNoticeClearPartialUiAndCompleteReady(string kind)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         var dialog = new HardwareInfoWindow();
         using var scope = HardwareInfoReader.OverrideForTests(dialog, () => InfoFailedRead(kind));
         using var text = new StringWriter(CultureInfo.InvariantCulture);
@@ -142,18 +160,23 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(dialog.CopyButton.IsEnabled, Is.False);
                 Assert.That(dialog.SnapshotNote.Text, Is.EqualTo(Strings.SnapshotUnavailableTryRefresh));
                 Assert.That(dialog.Sections.Children.Count, Is.EqualTo(1));
-                Assert.That(((TextBlock)dialog.Sections.Children[0]).Text, Is.EqualTo(Strings.HardwareInformationCouldNotBeReadTryRefresh));
+                Assert.That(((TextBlock)dialog.Sections.Children[0]).Text,
+                    Is.EqualTo(Strings.HardwareInformationCouldNotBeReadTryRefresh));
                 Assert.That(text.ToString(), Does.Contain("Hardware information failed:"));
                 Assert.That(dialog.SnapshotNote.Text, Does.Not.Contain("Owned private"));
             });
         }
-        finally { Trace.Listeners.Remove(trace); dialog.Close(); }
+        finally
+        {
+            Trace.Listeners.Remove(trace);
+            dialog.Close();
+        }
     }
 
     [Test]
     public void InfoRefreshPendingReadRejectsReentryAndDoesNotCompleteReadyEarly()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         var dialog = new HardwareInfoWindow();
         using var release = new ManualResetEventSlim(false);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -162,7 +185,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             Interlocked.Increment(ref calls);
             entered.TrySetResult();
-            if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Owned Info reader was not released");
+            if (!release.Wait(TimeSpan.FromSeconds(10)))
+                throw new TimeoutException("Owned Info reader was not released");
             return InfoSections("mixed");
         });
         var task = RefreshInfo(dialog);
@@ -179,24 +203,31 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(dialog.RefreshButton.IsEnabled, Is.False);
                 Assert.That(dialog.CopyButton.IsEnabled, Is.False);
                 Assert.That(dialog.SnapshotNote.Text, Is.EqualTo(Strings.ReadingHardwareInformation));
-                Assert.That(((TextBlock)dialog.Sections.Children[0]).Text, Is.EqualTo(Strings.ReadingHardwareInformation));
+                Assert.That(((TextBlock)dialog.Sections.Children[0]).Text,
+                    Is.EqualTo(Strings.ReadingHardwareInformation));
             });
         }
-        finally { release.Set(); FinishWindowCheck(task); dialog.Close(); }
+        finally
+        {
+            release.Set();
+            FinishWindowCheck(task);
+            dialog.Close();
+        }
     }
 
     [TestCase(false)]
     [TestCase(true)]
     public void InfoRefreshClosingDuringAReadKeepsTheClosedUiAndStillCompletesReady(bool fail)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         var dialog = new HardwareInfoWindow();
         using var release = new ManualResetEventSlim(false);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var scope = HardwareInfoReader.OverrideForTests(dialog, () =>
         {
             entered.TrySetResult();
-            if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Owned closed Info reader was not released");
+            if (!release.Wait(TimeSpan.FromSeconds(10)))
+                throw new TimeoutException("Owned closed Info reader was not released");
             return fail ? throw new IOException("Owned late reader failure") : InfoSections("mixed");
         });
         var task = RefreshInfo(dialog);
@@ -218,13 +249,18 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(dialog.Sections.Children.Cast<UIElement>(), Is.EqualTo(new[] { marker }));
             });
         }
-        finally { release.Set(); FinishWindowCheck(task); if (!closed) dialog.Close(); }
+        finally
+        {
+            release.Set();
+            FinishWindowCheck(task);
+            if (!closed) dialog.Close();
+        }
     }
 
     [Test]
     public void InfoRefreshFailureClearsTheCopiedSnapshotAndASubsequentRetryReplacesIt()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         var copies = new List<string>();
         var dialog = new HardwareInfoWindow(copies.Add);
         var step = 0;
@@ -251,23 +287,37 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.Multiple(() =>
             {
                 Assert.That(copies, Has.Count.EqualTo(2));
-                Assert.That(copies[1], Does.Contain("Final snapshot").And.Contain("Replacement details").And.Not.Contain("First snapshot"));
+                Assert.That(copies[1],
+                    Does.Contain("Final snapshot").And.Contain("Replacement details").And.Not
+                        .Contain("First snapshot"));
                 Assert.That(dialog.Ready, Is.SameAs(ready));
                 Assert.That(dialog.Ready.IsCompletedSuccessfully, Is.True);
             });
         }
-        finally { dialog.Close(); }
+        finally
+        {
+            dialog.Close();
+        }
     }
 }
 
-[TestFixture, NonParallelizable]
+[TestFixture]
+[NonParallelizable]
 public sealed class HardwareInfoReaderTests
 {
-    private static WindowsHardwareInfo.Section[] Rows(string name) => [new(name, "Owned details")];
-    private static IReadOnlyList<WindowsHardwareInfo.Section> Read(object owner) => HardwareInfoReader.For(owner)();
+    private static WindowsHardwareInfo.Section[] Rows(string name)
+    {
+        return [new(name, "Owned details")];
+    }
+
+    private static IReadOnlyList<WindowsHardwareInfo.Section> Read(object owner)
+    {
+        return HardwareInfoReader.For(owner)();
+    }
+
     private static void IsNative(object owner)
     {
-        Func<IReadOnlyList<WindowsHardwareInfo.Section>> native = WindowsHardwareInfo.Read;
+        var native = WindowsHardwareInfo.Read;
         var selected = HardwareInfoReader.For(owner);
         Assert.That(selected.Method, Is.EqualTo(native.Method));
         Assert.That(selected.Target, Is.Null);
@@ -294,6 +344,7 @@ public sealed class HardwareInfoReaderTests
             child.Dispose();
             Assert.That(Read(owner), Is.SameAs(other));
         }
+
         Assert.Throws<InvalidOperationException>(() =>
         {
             using var failed = HardwareInfoReader.OverrideForTests(owner, () => inner);
@@ -314,18 +365,24 @@ public sealed class HardwareInfoReaderTests
         using var parent = HardwareInfoReader.OverrideForTests(parentOwner, () => parentRows);
         using var entered = new CountdownEvent(2);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task Child(object owner, string name) => Task.Run(async () =>
+
+        Task Child(object owner, string name)
         {
-            var rows = Rows(name);
-            using (HardwareInfoReader.OverrideForTests(owner, () => rows))
+            return Task.Run(async () =>
             {
-                entered.Signal();
-                await release.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                Assert.That(Read(owner), Is.SameAs(rows));
-                Assert.That(Read(parentOwner), Is.SameAs(parentRows));
-            }
-            IsNative(owner);
-        });
+                var rows = Rows(name);
+                using (HardwareInfoReader.OverrideForTests(owner, () => rows))
+                {
+                    entered.Signal();
+                    await release.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                    Assert.That(Read(owner), Is.SameAs(rows));
+                    Assert.That(Read(parentOwner), Is.SameAs(parentRows));
+                }
+
+                IsNative(owner);
+            });
+        }
+
         var first = Child(new object(), "First");
         var second = Child(new object(), "Second");
         try
@@ -333,7 +390,11 @@ public sealed class HardwareInfoReaderTests
             Assert.That(entered.Wait(TimeSpan.FromSeconds(10)), Is.True);
             Assert.That(Read(parentOwner), Is.SameAs(parentRows));
         }
-        finally { release.TrySetResult(); await Task.WhenAll(first, second); }
+        finally
+        {
+            release.TrySetResult();
+            await Task.WhenAll(first, second);
+        }
     }
 
     [Test]
@@ -342,9 +403,14 @@ public sealed class HardwareInfoReaderTests
         var owner = new object();
         var rows = Rows("Retained");
         using var scope = HardwareInfoReader.OverrideForTests(owner, () => rows);
-        Assert.That(Assert.Throws<ArgumentNullException>(() => HardwareInfoReader.OverrideForTests(owner, null!))!.ParamName, Is.EqualTo("reader"));
-        Assert.That(Assert.Throws<ArgumentNullException>(() => HardwareInfoReader.OverrideForTests(null!, () => rows))!.ParamName, Is.EqualTo("owner"));
-        Assert.That(Assert.Throws<ArgumentNullException>(() => HardwareInfoReader.For(null!))!.ParamName, Is.EqualTo("owner"));
+        Assert.That(
+            Assert.Throws<ArgumentNullException>(() => HardwareInfoReader.OverrideForTests(owner, null!))!.ParamName,
+            Is.EqualTo("reader"));
+        Assert.That(
+            Assert.Throws<ArgumentNullException>(() => HardwareInfoReader.OverrideForTests(null!, () => rows))!
+                .ParamName, Is.EqualTo("owner"));
+        Assert.That(Assert.Throws<ArgumentNullException>(() => HardwareInfoReader.For(null!))!.ParamName,
+            Is.EqualTo("owner"));
         Assert.That(Read(owner), Is.SameAs(rows));
     }
 }

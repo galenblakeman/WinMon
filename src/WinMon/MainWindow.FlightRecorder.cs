@@ -9,7 +9,10 @@ public partial class MainWindow
 {
     private FlightRecorderWindow? _flightRecorder;
 
-    private void OnFlightRecorder(object sender, RoutedEventArgs e) => OpenFlightRecorder();
+    private void OnFlightRecorder(object sender, RoutedEventArgs e)
+    {
+        OpenFlightRecorder();
+    }
 
     private void OpenFlightRecorder()
     {
@@ -19,11 +22,14 @@ public partial class MainWindow
             existing.Activate();
             return;
         }
+
         var samples = Session.History.Samples;
-        var eventReader = FlightRecorderEventReader ?? ((DateTimeOffset start, DateTimeOffset end, CancellationToken cancellation) => Task.Run(() =>
-            new WindowsHistoryEventReader().Read(start, end, cancellation), cancellation));
+        var eventReader = FlightRecorderEventReader ??
+                          ((DateTimeOffset start, DateTimeOffset end, CancellationToken cancellation) => Task.Run(() =>
+                              new WindowsHistoryEventReader().Read(start, end, cancellation), cancellation));
         var recorder = new FlightRecorderWindow(samples, IncidentTimeline.CaptureChanges(samples, Session.UsageHistory),
-            Session.Connections.Captures, eventReader, _preferences.TemperatureChartsEnabled) { Owner = this, TemperatureUnit = _preferences.TemperatureUnit };
+                Session.Connections.Captures, eventReader, _preferences.TemperatureChartsEnabled)
+            { Owner = this, TemperatureUnit = _preferences.TemperatureUnit };
         recorder.ConfigureEventsSidebar(_preferences.HistoryEventsCollapsed, _preferences.HistoryEventsRatio);
         recorder.CaptureFolder = () => _preferences.AutoCapture.Folder ?? _preferenceStore.DefaultCaptureFolder;
         recorder.EventsSidebarChanged += (collapsed, ratio) => _preferences = _preferences with
@@ -37,7 +43,8 @@ public partial class MainWindow
         recorder.RefreshRequested += (_, _) =>
         {
             var latest = Session.History.Samples;
-            recorder.Update(latest, IncidentTimeline.CaptureChanges(latest, Session.UsageHistory), Session.Connections.Captures);
+            recorder.Update(latest, IncidentTimeline.CaptureChanges(latest, Session.UsageHistory),
+                Session.Connections.Captures);
             RefreshResourceTrends();
         };
         recorder.Closed += (_, _) => _flightRecorder = null;

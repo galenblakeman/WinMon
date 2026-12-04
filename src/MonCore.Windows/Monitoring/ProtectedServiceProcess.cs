@@ -19,7 +19,10 @@ public static class ProtectedServiceProcess
             if (!SetKernelObjectSecurity(GetCurrentProcess(), DaclSecurityInformation, descriptor))
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "Cannot secure privileged service process.");
         }
-        finally { _ = LocalFree(descriptor); }
+        finally
+        {
+            _ = LocalFree(descriptor);
+        }
     }
 
     public static string BuildSddl(IReadOnlyCollection<string> users)
@@ -31,9 +34,19 @@ public static class ProtectedServiceProcess
     }
 
     private const uint DaclSecurityInformation = 0x00000004;
+
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    [return: MarshalAs(UnmanagedType.Bool)] private static extern bool ConvertStringSecurityDescriptorToSecurityDescriptor(string sddl, uint revision, out IntPtr securityDescriptor, out uint size);
-    [DllImport("advapi32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool SetKernelObjectSecurity(IntPtr handle, uint securityInformation, IntPtr descriptor);
-    [DllImport("kernel32.dll")] private static extern IntPtr GetCurrentProcess();
-    [DllImport("kernel32.dll")] private static extern IntPtr LocalFree(IntPtr memory);
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ConvertStringSecurityDescriptorToSecurityDescriptor(string sddl, uint revision,
+        out IntPtr securityDescriptor, out uint size);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetKernelObjectSecurity(IntPtr handle, uint securityInformation, IntPtr descriptor);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr memory);
 }

@@ -33,8 +33,11 @@ internal static class DiagnosticHost
         var app = new DiagnosticOnlyApp(mode, root, output, events)
             { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         // Match the existing owned-window fixtures; no native or rendered appearance is under test.
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
             app.Resources[key] = new Style();
         app.Resources["TitleBarButtonText"] = new DataTemplate();
         app.Resources[typeof(Button)] = new Style(typeof(Button));
@@ -52,7 +55,8 @@ internal static class DiagnosticHost
         var taskError = task?.Exception?.GetBaseException();
         Console.WriteLine(JsonSerializer.Serialize(new
         {
-            Mode = mode, RunCode = runCode, ProcessId = Environment.ProcessId,
+            Mode = mode, RunCode = runCode,
+            Environment.ProcessId,
             AppPath = typeof(App).Assembly.Location,
             AppMvid = typeof(App).Module.ModuleVersionId,
             Events = events, OperationCompleted = task?.IsCompleted ?? false,
@@ -60,8 +64,8 @@ internal static class DiagnosticHost
             ErrorType = taskError?.GetType().FullName,
             TraceErrorType = originalError?.GetType().FullName,
             SameError = ReferenceEquals(taskError, originalError),
-            WindowClosed = app.WindowClosed, RemainingWindows = app.Windows.Count,
-            SamplingStarted = app.SamplingStarted, ProductStartupSkipped = true,
+            app.WindowClosed, RemainingWindows = app.Windows.Count,
+            app.SamplingStarted, ProductStartupSkipped = true,
             Failure = ReadIfPresent(failurePath),
             OriginalError = originalError?.ToString(),
             Obstruction = ReadIfPresent(output),
@@ -72,10 +76,16 @@ internal static class DiagnosticHost
         }));
     }
 
-    private static string? ReadIfPresent(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
+    private static string? ReadIfPresent(string path)
+    {
+        return File.Exists(path) ? File.ReadAllText(path) : null;
+    }
 
-    private static object? ProductField(object target, string name) => typeof(App)
-        .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(target);
+    private static object? ProductField(object target, string name)
+    {
+        return typeof(App)
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(target);
+    }
 
     private sealed class DiagnosticOnlyApp(string mode, string root, string output, List<string> events)
         : App
@@ -90,7 +100,8 @@ internal static class DiagnosticHost
             // Never call product startup: it owns real logging, activation, mutexes and sampling.
             events.Add("host.startup");
             var constructor = typeof(MainWindow).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)
-                .Single(value => value.GetParameters().Length == 4 && value.GetParameters()[0].ParameterType == typeof(bool));
+                .Single(value =>
+                    value.GetParameters().Length == 4 && value.GetParameters()[0].ParameterType == typeof(bool));
             var storeType = constructor.GetParameters()[2].ParameterType;
             var store = storeType.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, null,
                 [typeof(string)], null)!.Invoke([Path.Combine(root, "settings.json")]);
@@ -105,21 +116,30 @@ internal static class DiagnosticHost
                 events.Add("window.closed");
             };
             var method = typeof(App).GetMethod(mode == "services"
-                ? "RunServicesDiagnosticsAsync" : "RunDiagnosticsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                ? "RunServicesDiagnosticsAsync"
+                : "RunDiagnosticsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
             var selected = mode is "recover" or "locked" ? "features" : mode;
-            object?[] arguments = mode == "services" ? [_window, output, "--services-smoke-output"] :
-                [_window, output, RunsMode(selected, "features"), RunsMode(selected, "snapshots"),
+            object?[] arguments = mode == "services"
+                ? [_window, output, "--services-smoke-output"]
+                :
+                [
+                    _window, output, RunsMode(selected, "features"), RunsMode(selected, "snapshots"),
                     RunsMode(selected, "search"), RunsMode(selected, "compact"), RunsMode(selected, "examples"),
-                    RunsMode(selected, "charts"), RunsMode(selected, "gauges")];
+                    RunsMode(selected, "charts"), RunsMode(selected, "gauges")
+                ];
             Operation = (Task)method.Invoke(this, arguments)!;
         }
 
-        private static bool RunsMode(string selected, string candidate) => selected == candidate || selected == "all";
+        private static bool RunsMode(string selected, string candidate)
+        {
+            return selected == candidate || selected == "all";
+        }
 
         protected override void OnExit(ExitEventArgs e)
         {
             SamplingStarted = _window is not null && typeof(MainWindow)
-                .GetProperty("SamplingTask", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_window) is not null;
+                .GetProperty("SamplingTask", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .GetValue(_window) is not null;
             events.Add("app.exit:" + e.ApplicationExitCode);
             base.OnExit(e);
         }
@@ -129,8 +149,15 @@ internal static class DiagnosticHost
     {
         internal Exception? Original { get; private set; }
         private FileStream? _locked;
-        public override void Write(string? message) { }
-        public override void WriteLine(string? message) { }
+
+        public override void Write(string? message)
+        {
+        }
+
+        public override void WriteLine(string? message)
+        {
+        }
+
         public override void TraceEvent(TraceEventCache? eventCache, string source, TraceEventType eventType,
             int id, string? format, params object?[]? args)
         {
@@ -146,6 +173,7 @@ internal static class DiagnosticHost
             File.WriteAllText(path, "owned failure report sentinel");
             _locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         }
+
         protected override void Dispose(bool disposing)
         {
             if (disposing) _locked?.Dispose();

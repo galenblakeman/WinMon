@@ -33,7 +33,9 @@ internal static partial class GaugeReadoutText
     {
         var clock = CpuClock(megahertz);
         var temperature = Temperature(temperatureCelsius, unit);
-        return temperature == Strings.Unavailable ? clock : Strings.Format(Strings.GaugeCpuTemperaturePair, clock, temperature);
+        return temperature == Strings.Unavailable
+            ? clock
+            : Strings.Format(Strings.GaugeCpuTemperaturePair, clock, temperature);
     }
 
     internal static string DiskDetail(double? bytesPerSecond, double? temperatureCelsius, TemperatureUnit unit)
@@ -41,6 +43,8 @@ internal static partial class GaugeReadoutText
         var rate = DiskRate(bytesPerSecond);
         var temperature = Temperature(temperatureCelsius, unit);
         if (temperature == Strings.Unavailable) return rate;
-        return bytesPerSecond is null ? temperature : Strings.Format(Strings.GaugeCpuTemperaturePair, rate, temperature);
+        return bytesPerSecond is null
+            ? temperature
+            : Strings.Format(Strings.GaugeCpuTemperaturePair, rate, temperature);
     }
 }

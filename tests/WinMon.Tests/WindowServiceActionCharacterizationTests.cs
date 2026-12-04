@@ -17,7 +17,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void ServiceWindowRefreshUsesTheSelectedFrameCountsAndTwoMinuteGraph()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         var window = ui.Window;
         var refresh = typeof(MainWindow).GetMethod("RefreshServices", BindingFlags.Instance | BindingFlags.NonPublic)!
             .CreateDelegate<Action>(window);
@@ -25,7 +25,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var host = new ProcessUsage(42, 1, "owned host", 20);
         var running = new ServiceGroup("running", [new("running", "Running", 4, 42, 1)], host, [host]);
         var stopped = new ServiceGroup("stopped", [new("stopped", "Stopped", 1, 0, 0)], null, []);
-        MonitorSample Sample(int second) => new(DateTimeOffset.UnixEpoch.AddSeconds(second), 20, [host], 0);
+
+        MonitorSample Sample(int second)
+        {
+            return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 20, [host], 0);
+        }
+
         var selected = Sample(130);
         window.Session.Services.Add(new ServiceFrame(Sample(0), [running]));
         window.Session.Services.Add(new ServiceFrame(selected, [running, stopped]));
@@ -50,16 +55,31 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private int _operations;
         internal TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal List<Exception> Errors { get; } = [];
-        public override void OperationStarted() => Interlocked.Increment(ref _operations);
+
+        public override void OperationStarted()
+        {
+            Interlocked.Increment(ref _operations);
+        }
+
         public override void OperationCompleted()
         {
             if (Interlocked.Decrement(ref _operations) == 0) Completion.TrySetResult();
         }
-        public override void Post(SendOrPostCallback callback, object? state) => dispatcher.BeginInvoke(() =>
+
+        public override void Post(SendOrPostCallback callback, object? state)
         {
-            try { callback(state); }
-            catch (Exception error) { Errors.Add(error); }
-        });
+            dispatcher.BeginInvoke(() =>
+            {
+                try
+                {
+                    callback(state);
+                }
+                catch (Exception error)
+                {
+                    Errors.Add(error);
+                }
+            });
+        }
     }
 
     private static void InvokeServiceAction(UpdateUi ui, string action, Action<MessageDialog>? confirm = null,
@@ -67,7 +87,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         ui.Window.ApplyTheme(false, false);
         var invoke = (typeof(MainWindow).GetMethod("RunServiceAction", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new AssertionException("Missing service action callback"))
+                      ?? throw new AssertionException("Missing service action callback"))
             .CreateDelegate<Action<ServiceObservation, ProcessUsage?, string>>(ui.Window);
         var existing = Application.Current.Windows.Cast<Window>().ToHashSet();
         var observed = new HashSet<MessageDialog>();
@@ -75,7 +95,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var previous = SynchronizationContext.Current;
         DispatcherOperation? watch = null;
         Exception? failure = null;
-        Window[] OwnedDialogs() => Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray();
+
+        Window[] OwnedDialogs()
+        {
+            return Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray();
+        }
+
         void Watch()
         {
             foreach (var window in OwnedDialogs())
@@ -86,6 +111,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     window.Close();
                     continue;
                 }
+
                 if (!observed.Add(dialog)) continue;
                 dialog.ContentRendered += (_, _) =>
                 {
@@ -95,24 +121,43 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                         Assert.That(dialog.Owner, Is.Null, "The unshown fixture is not a modal owner");
                         Assert.That(dialog.Title, Is.EqualTo(Strings.Services));
                         var label = action == "stop" ? Strings.StopService : Strings.RestartService;
-                        Assert.That(SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<TextBlock>().Select(text => text.Text),
-                            Is.EqualTo(new[] { Strings.Format(action == "stop" ? Strings.ConfirmStopService : Strings.ConfirmRestartService,
-                                OwnedService.DisplayName) }));
-                        Assert.That(SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<Button>().Select(button => button.Content),
+                        Assert.That(
+                            SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<TextBlock>()
+                                .Select(text => text.Text),
+                            Is.EqualTo(new[]
+                            {
+                                Strings.Format(
+                                    action == "stop" ? Strings.ConfirmStopService : Strings.ConfirmRestartService,
+                                    OwnedService.DisplayName)
+                            }));
+                        Assert.That(
+                            SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<Button>()
+                                .Select(button => button.Content),
                             Is.EqualTo(new object[] { label, Strings.Cancel }));
                         confirm!(dialog);
                     }
-                    catch (Exception error) { failure ??= error; }
-                    finally { if (dialog.IsVisible) dialog.Close(); }
+                    catch (Exception error)
+                    {
+                        failure ??= error;
+                    }
+                    finally
+                    {
+                        if (dialog.IsVisible) dialog.Close();
+                    }
                 };
             }
+
             watch = ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Watch));
         }
-        var timeout = new DispatcherTimer(DispatcherPriority.Send, ui.Window.Dispatcher) { Interval = TimeSpan.FromSeconds(10) };
+
+        var timeout = new DispatcherTimer(DispatcherPriority.Send, ui.Window.Dispatcher)
+            { Interval = TimeSpan.FromSeconds(10) };
         timeout.Tick += (_, _) =>
         {
             failure ??= new AssertionException("Service-action modal exceeded its bound");
-            foreach (var dialog in OwnedDialogs()) if (dialog.IsVisible) dialog.Close();
+            foreach (var dialog in OwnedDialogs())
+                if (dialog.IsVisible)
+                    dialog.Close();
         };
         try
         {
@@ -135,13 +180,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             SynchronizationContext.SetSynchronizationContext(previous);
             timeout.Stop();
             watch?.Abort();
-            foreach (var dialog in OwnedDialogs()) if (dialog.IsVisible) dialog.Close();
+            foreach (var dialog in OwnedDialogs())
+                if (dialog.IsVisible)
+                    dialog.Close();
         }
     }
 
-    private static void AcceptServiceConfirmation(MessageDialog dialog) =>
+    private static void AcceptServiceConfirmation(MessageDialog dialog)
+    {
         SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<Button>().First()
             .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
 
     [TestCase("busy")]
     [TestCase("closing")]
@@ -149,7 +198,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase("diagnostic")]
     public void ServiceActionGuardsPreserveTheExistingNoticeWithoutPrompting(string guard)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: guard == "diagnostic");
+        using var ui = new UpdateUi(_directory, guard == "diagnostic");
         ui.Window.ServiceView.SetBusy(false, "Owned previous service notice");
         ui.Window.ServiceActionBusy = guard == "busy";
         ui.Window.IsClosing = guard == "closing";
@@ -201,6 +250,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             InvokeServiceAction(ui, action, action == "start" ? null : AcceptServiceConfirmation);
             Assert.That(ui.Window.ServiceView.Notice.Text, Is.EqualTo(Strings.ServicesCollecting));
         }
+
         Assert.That(Directory.Exists(_directory), Is.False);
     }
 
@@ -215,6 +265,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Is.EqualTo(Strings.Format(Strings.ServiceActionFailed, new ArgumentException("action").Message)));
             Assert.That(ui.Window.ServiceView.Notice.Visibility, Is.EqualTo(Visibility.Visible));
         }
+
         Assert.That(Directory.Exists(_directory), Is.False);
     }
 }

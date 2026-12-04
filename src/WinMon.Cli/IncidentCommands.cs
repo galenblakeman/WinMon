@@ -8,11 +8,13 @@ namespace WinMon.Cli;
 
 internal static class IncidentCommands
 {
-    internal static Command Create(Func<IFrameSource> source, TextWriter output, TextWriter error) =>
-        new("incident", Strings.FlightRecorderTitle)
+    internal static Command Create(Func<IFrameSource> source, TextWriter output, TextWriter error)
+    {
+        return new Command("incident", Strings.FlightRecorderTitle)
         {
             Inspect(output, error), Record(source, output, error), Watch(source, output, error)
         };
+    }
 
     private static Command Inspect(TextWriter output, TextWriter error)
     {
@@ -30,7 +32,8 @@ internal static class IncidentCommands
                 throw new ArgumentException(Strings.FlightRecorderResource, "--metric");
             var samples = recording.Observations.Select(frame => frame.Sample).ToArray();
             if (samples.Length == 0) throw new InvalidDataException(Strings.FlightRecorderEmpty);
-            var usePeak = result.GetValue(peak) || (result.GetValue(metric).HasValue && !result.GetValue(index).HasValue);
+            var usePeak = result.GetValue(peak) ||
+                          (result.GetValue(metric).HasValue && !result.GetValue(index).HasValue);
             if (result.GetValue(peak) && result.GetValue(index).HasValue)
                 throw new ArgumentException("--index / --peak");
             var selected = usePeak
@@ -58,25 +61,31 @@ internal static class IncidentCommands
         await WriteTextSummary(recording, samples, metric, summary, output);
     }
 
-    private static IncidentSummary CreateSummary(IncidentRecording recording, MonitorSample[] samples, CaptureMetric metric, int index)
+    private static IncidentSummary CreateSummary(IncidentRecording recording, MonitorSample[] samples,
+        CaptureMetric metric, int index)
     {
         var selected = recording.Observations[index];
-        var traffic = metric == CaptureMetric.Network ? recording.Observations
-            .Where(frame => frame.Network is not null).ToDictionary(frame => SampleKey.Of(frame.Sample),
-                frame => new ConnectionCapture(frame.Sample, null, frame.Owners, frame.Network)) : null;
+        var traffic = metric == CaptureMetric.Network
+            ? recording.Observations
+                .Where(frame => frame.Network is not null).ToDictionary(frame => SampleKey.Of(frame.Sample),
+                    frame => new ConnectionCapture(frame.Sample, null, frame.Owners, frame.Network))
+            : null;
         var sample = selected.Sample;
         var selectedValue = sample.IsGap ? null : CaptureRules.Value(metric, sample);
         var comparison = IncidentTimeline.Compare(samples, sample, metric, traffic);
-        var contributors = IncidentTimeline.ProcessReadings(sample, metric, traffic?.GetValueOrDefault(SampleKey.Of(sample)))
+        var contributors = IncidentTimeline
+            .ProcessReadings(sample, metric, traffic?.GetValueOrDefault(SampleKey.Of(sample)))
             .Where(row => row.Value.HasValue).Take(10).ToArray();
         var events = IncidentEventMapper.Map(recording.WindowsEvents, samples,
             recording.Observations.SelectMany(frame => frame.Owners));
         return new IncidentSummary(selected, selectedValue, comparison, contributors, events);
     }
 
-    private static Task WriteJsonSummary(IncidentRecording recording, MonitorSample[] samples, CaptureMetric metric, int index,
-        IncidentSummary summary, TextWriter output) =>
-        ReportCommand.Json(output, new
+    private static Task WriteJsonSummary(IncidentRecording recording, MonitorSample[] samples, CaptureMetric metric,
+        int index,
+        IncidentSummary summary, TextWriter output)
+    {
+        return ReportCommand.Json(output, new
         {
             schemaVersion = 1, recordingVersion = recording.Version, metric = metric.ToString(),
             start = samples[0].Timestamp, end = samples[^1].Timestamp, observationCount = samples.Length,
@@ -86,39 +95,57 @@ internal static class IncidentCommands
             comparison = JsonComparison(summary.Comparison),
             contributors = summary.Contributors.Select(row => new { process = Identity(row.Process), row.Value }),
             started = summary.Selected.Started?.Select(Identity), stopped = summary.Selected.Stopped?.Select(Identity),
-            coverage = recording.WindowsEvents.Coverage.Select(item => new { item.Log, status = item.Status.ToString() }),
+            coverage =
+                recording.WindowsEvents.Coverage.Select(item => new { item.Log, status = item.Status.ToString() }),
             recording.WindowsEvents.LimitReached,
             events = summary.Events.Select(JsonEvent)
         });
+    }
 
-    private static object? JsonTrigger(IncidentTrigger? trigger, int selectedIndex, MonitorSample[] samples) => trigger is null ? null : new
+    private static object? JsonTrigger(IncidentTrigger? trigger, int selectedIndex, MonitorSample[] samples)
     {
-        metric = trigger.Metric.ToString(), trigger.Target, trigger.Threshold, trigger.HoldSeconds,
-        trigger.Value, unit = TriggerUnit(trigger.Metric), observationIndex = selectedIndex,
-        timestamp = samples[selectedIndex].Timestamp,
-        process = trigger.Process is { } process ? new
+        return trigger is null
+            ? null
+            : new
+            {
+                metric = trigger.Metric.ToString(), trigger.Target, trigger.Threshold, trigger.HoldSeconds,
+                trigger.Value, unit = TriggerUnit(trigger.Metric), observationIndex = selectedIndex,
+                timestamp = samples[selectedIndex].Timestamp,
+                process = trigger.Process is { } process
+                    ? new
+                    {
+                        pid = process.ProcessId, startToken = process.StartToken.ToString(CultureInfo.InvariantCulture),
+                        domain = process.Domain.ToString(), name = trigger.ProcessName
+                    }
+                    : null
+            };
+    }
+
+    private static object JsonComparison(IncidentTimeline.Comparison comparison)
+    {
+        return new
         {
-            pid = process.ProcessId, startToken = process.StartToken.ToString(CultureInfo.InvariantCulture),
-            domain = process.Domain.ToString(), name = trigger.ProcessName
-        } : null
-    };
+            comparison.Before, comparison.During, comparison.After,
+            processes = comparison.Processes.Select(row => new
+                { process = Identity(row.Process), row.Before, row.During, row.After, row.Change })
+        };
+    }
 
-    private static object JsonComparison(IncidentTimeline.Comparison comparison) => new
+    private static object JsonEvent(IncidentEventMapping row)
     {
-        comparison.Before, comparison.During, comparison.After,
-        processes = comparison.Processes.Select(row => new { process = Identity(row.Process), row.Before, row.During, row.After, row.Change })
-    };
+        return new
+        {
+            row.Event, row.ObservationIndex, row.Approximate,
+            process = row.LinkedProcess is { } process ? Identity(process) : null
+        };
+    }
 
-    private static object JsonEvent(IncidentEventMapping row) => new
-    {
-        row.Event, row.ObservationIndex, row.Approximate,
-        process = row.LinkedProcess is { } process ? Identity(process) : null
-    };
-
-    private static async Task WriteTextSummary(IncidentRecording recording, MonitorSample[] samples, CaptureMetric metric,
+    private static async Task WriteTextSummary(IncidentRecording recording, MonitorSample[] samples,
+        CaptureMetric metric,
         IncidentSummary summary, TextWriter output)
     {
-        await output.WriteLineAsync($"{summary.Sample.Timestamp:O}  {metric}  {ReportCommand.Number(summary.Value)} {ResourceUnit(metric)}");
+        await output.WriteLineAsync(
+            $"{summary.Sample.Timestamp:O}  {metric}  {ReportCommand.Number(summary.Value)} {ResourceUnit(metric)}");
         await WriteTrigger(recording, samples, output);
         RenderComparison(metric, summary.Comparison, output);
         RenderContributors(metric, summary.Contributors, output);
@@ -133,74 +160,105 @@ internal static class IncidentCommands
             ? $"{SnapshotReport.SafeText(trigger.ProcessName ?? "")} ({process.ProcessId})"
             : SnapshotReport.SafeText(trigger.Target);
         await output.WriteLineAsync($"{selected.Timestamp:O}  {trigger.Metric} {target}  " +
-            $"{ReportCommand.Number(trigger.Value)} {TriggerUnit(trigger.Metric)}  " +
-            $"(--threshold {ReportCommand.Number(trigger.Threshold)}, --for {trigger.HoldSeconds})");
+                                    $"{ReportCommand.Number(trigger.Value)} {TriggerUnit(trigger.Metric)}  " +
+                                    $"(--threshold {ReportCommand.Number(trigger.Threshold)}, --for {trigger.HoldSeconds})");
     }
 
-    private static void RenderComparison(CaptureMetric metric, IncidentTimeline.Comparison comparison, TextWriter output)
+    private static void RenderComparison(CaptureMetric metric, IncidentTimeline.Comparison comparison,
+        TextWriter output)
     {
-        TerminalRow Row(string name, IncidentTimeline.Reading before, IncidentTimeline.Reading during, IncidentTimeline.Reading after) =>
-            new(name, [name, Reading(before), Reading(during), Reading(after)], "");
+        TerminalRow Row(string name, IncidentTimeline.Reading before, IncidentTimeline.Reading during,
+            IncidentTimeline.Reading after)
+        {
+            return new TerminalRow(name, [name, Reading(before), Reading(during), Reading(after)], "");
+        }
+
         ActivityCommands.Render(new TerminalTable(
             [Strings.Process, Strings.FlightRecorderBefore, Strings.FlightRecorderDuring, Strings.FlightRecorderAfter],
-            [Row(metric.ToString(), comparison.Before, comparison.During, comparison.After),
+            [
+                Row(metric.ToString(), comparison.Before, comparison.During, comparison.After),
                 .. comparison.Processes.Select(row => Row($"{row.Process.Name} ({row.Process.ProcessId})",
-                    row.Before, row.During, row.After))]), output, true);
+                    row.Before, row.During, row.After))
+            ]), output, true);
     }
 
-    private static void RenderContributors(CaptureMetric metric, IReadOnlyList<IncidentTimeline.ProcessReading> contributors, TextWriter output)
+    private static void RenderContributors(CaptureMetric metric,
+        IReadOnlyList<IncidentTimeline.ProcessReading> contributors, TextWriter output)
     {
         ActivityCommands.Render(new TerminalTable([Strings.FlightRecorderContributors, ContributorUnit(metric) ?? ""],
-            contributors.Select(row => new TerminalRow("", [$"{row.Process.Name} ({row.Process.ProcessId})",
-                ReportCommand.Number(row.Value)], "")).ToArray()), output, true);
+            contributors.Select(row => new TerminalRow("", [
+                $"{row.Process.Name} ({row.Process.ProcessId})",
+                ReportCommand.Number(row.Value)
+            ], "")).ToArray()), output, true);
     }
 
-    private static async Task WriteEvents(IncidentEventResult events, IReadOnlyList<IncidentEventMapping> mappings, TextWriter output)
+    private static async Task WriteEvents(IncidentEventResult events, IReadOnlyList<IncidentEventMapping> mappings,
+        TextWriter output)
     {
         await output.WriteLineAsync(Strings.FlightRecorderEvents);
         foreach (var item in events.Coverage)
             await output.WriteLineAsync($"{SnapshotReport.SafeText(item.Log)}  {item.Status}");
         if (events.LimitReached) await output.WriteLineAsync(Strings.FlightRecorderEventLimit);
         foreach (var row in mappings)
-            await output.WriteLineAsync($"{row.Event.Timestamp:O}  {SnapshotReport.SafeText(row.Event.Provider)}  {row.Event.EventId}");
+            await output.WriteLineAsync(
+                $"{row.Event.Timestamp:O}  {SnapshotReport.SafeText(row.Event.Provider)}  {row.Event.EventId}");
     }
 
-    private sealed record IncidentSummary(IncidentObservation Selected, double? Value, IncidentTimeline.Comparison Comparison,
-        IReadOnlyList<IncidentTimeline.ProcessReading> Contributors, IReadOnlyList<IncidentEventMapping> Events)
+    private sealed record IncidentSummary(
+        IncidentObservation Selected,
+        double? Value,
+        IncidentTimeline.Comparison Comparison,
+        IReadOnlyList<IncidentTimeline.ProcessReading> Contributors,
+        IReadOnlyList<IncidentEventMapping> Events)
     {
         internal MonitorSample Sample => Selected.Sample;
     }
 
-    private static string Reading(IncidentTimeline.Reading value) =>
-        $"{ReportCommand.Number(value.Average)} ({value.Observations})";
-
-    private static object Identity(ProcessUsage process) => new { pid = process.ProcessId, process.CreationTicks, process.Name, process.AppName };
-
-    private static string ResourceUnit(CaptureMetric metric) => metric switch
+    private static string Reading(IncidentTimeline.Reading value)
     {
-        CaptureMetric.Network => "Mbps",
-        _ when CaptureRules.IsDiskLatency(metric) => "ms",
-        _ when ThermalMetrics.IsTemperature(metric) => "°C",
-        _ when ThermalMetrics.IsThermal(metric) => "0/1",
-        _ => "%"
-    };
+        return $"{ReportCommand.Number(value.Average)} ({value.Observations})";
+    }
 
-    private static string? ContributorUnit(CaptureMetric metric) => metric switch
+    private static object Identity(ProcessUsage process)
     {
-        CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.Network => "B/s",
-        CaptureMetric.Memory => "B",
-        _ when CaptureRules.IsDiskLatency(metric) => "B/s",
-        _ when ThermalMetrics.IsThermal(metric) => null,
-        _ => "%"
-    };
+        return new { pid = process.ProcessId, process.CreationTicks, process.Name, process.AppName };
+    }
 
-    private static string TriggerUnit(CaptureMetric metric) => metric switch
+    private static string ResourceUnit(CaptureMetric metric)
     {
-        CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => "Mbps",
-        CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => "MiB",
-        CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => Strings.AutoCapturePercentOfCore,
-        _ => ResourceUnit(metric)
-    };
+        return metric switch
+        {
+            CaptureMetric.Network => "Mbps",
+            _ when CaptureRules.IsDiskLatency(metric) => "ms",
+            _ when ThermalMetrics.IsTemperature(metric) => "°C",
+            _ when ThermalMetrics.IsThermal(metric) => "0/1",
+            _ => "%"
+        };
+    }
+
+    private static string? ContributorUnit(CaptureMetric metric)
+    {
+        return metric switch
+        {
+            CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.Network => "B/s",
+            CaptureMetric.Memory => "B",
+            _ when CaptureRules.IsDiskLatency(metric) => "B/s",
+            _ when ThermalMetrics.IsThermal(metric) => null,
+            _ => "%"
+        };
+    }
+
+    private static string TriggerUnit(CaptureMetric metric)
+    {
+        return metric switch
+        {
+            CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => "Mbps",
+            CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => "MiB",
+            CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => Strings
+                .AutoCapturePercentOfCore,
+            _ => ResourceUnit(metric)
+        };
+    }
 
     private static Command Record(Func<IFrameSource> source, TextWriter output, TextWriter error)
     {
@@ -211,7 +269,8 @@ internal static class IncidentCommands
         var hold = ReportCommand.Count("--for", Strings.CaptureDurationHelp, 10, 1, 300);
         var target = new Option<string>("--target") { Description = Strings.CaptureTargetType };
         var network = new Option<bool>("--network") { Description = Strings.NetworkProcessMonitoringHeading };
-        var command = new Command("record", Strings.FlightRecorderSave) { file, metric, duration, threshold, hold, target, network };
+        var command = new Command("record", Strings.FlightRecorderSave)
+            { file, metric, duration, threshold, hold, target, network };
         ReportCommand.SetAction(command, error, (result, token) => RecordAsync(source, output, error,
             new RecordRequest(result.GetValue(file)!, result.GetValue(metric), result.GetValue(duration),
                 result.GetValue(threshold), result.GetValue(hold), result.GetValue(target), result.GetValue(network),
@@ -219,15 +278,19 @@ internal static class IncidentCommands
         return command;
     }
 
-    private static async Task<int> RecordAsync(Func<IFrameSource> source, TextWriter output, TextWriter error, RecordRequest request,
+    private static async Task<int> RecordAsync(Func<IFrameSource> source, TextWriter output, TextWriter error,
+        RecordRequest request,
         CancellationToken token)
     {
         var path = ValidateOutputPath(request.File);
         var rule = CreateRecordRule(request);
-        var recording = await Collect(source, rule, request.Threshold.HasValue, RecordSeconds(request), NeedsNetwork(request.Metric, request.Network), token);
+        var recording = await Collect(source, rule, request.Threshold.HasValue, RecordSeconds(request),
+            NeedsNetwork(request.Metric, request.Network), token);
         if (recording is null)
         {
-            await error.WriteLineAsync(request.Threshold.HasValue ? Strings.CliIncidentNoTrigger : Strings.FlightRecorderEmpty);
+            await error.WriteLineAsync(request.Threshold.HasValue
+                ? Strings.CliIncidentNoTrigger
+                : Strings.FlightRecorderEmpty);
             return 1;
         }
 
@@ -240,19 +303,23 @@ internal static class IncidentCommands
     {
         var folder = new Argument<string>("folder") { Description = Strings.AutoCaptureFolder };
         var metric = new Option<CaptureMetric>("--metric") { Description = Strings.CaptureMetricLabel };
-        var threshold = new Option<double>("--threshold") { Description = Strings.CliIncidentThreshold, Required = true };
+        var threshold = new Option<double>("--threshold")
+            { Description = Strings.CliIncidentThreshold, Required = true };
         var hold = ReportCommand.Count("--for", Strings.CaptureDurationHelp, 10, 1, 300);
         var target = new Option<string>("--target") { Description = Strings.CaptureTargetType };
         var network = new Option<bool>("--network") { Description = Strings.NetworkProcessMonitoringHeading };
         var keep = ReportCommand.Count("--keep", Strings.CliIncidentKeep, 20, 1, 100);
-        var command = new Command("watch", Strings.CliIncidentWatch) { folder, metric, threshold, hold, target, network, keep };
+        var command = new Command("watch", Strings.CliIncidentWatch)
+            { folder, metric, threshold, hold, target, network, keep };
         ReportCommand.SetAction(command, error, async (result, token) =>
         {
             var rule = CreateRecordRule(new RecordRequest(result.GetValue(folder)!, result.GetValue(metric), 0,
-                result.GetValue(threshold), result.GetValue(hold), result.GetValue(target), result.GetValue(network), false));
+                result.GetValue(threshold), result.GetValue(hold), result.GetValue(target), result.GetValue(network),
+                false));
             var path = Path.GetFullPath(result.GetValue(folder)!);
             if (!Directory.Exists(path)) throw new DirectoryNotFoundException(Strings.FlightRecorderSaveFolderMissing);
-            await WatchAsync(source, output, path, rule, NeedsNetwork(rule.Metric, result.GetValue(network)), result.GetValue(keep), token);
+            await WatchAsync(source, output, path, rule, NeedsNetwork(rule.Metric, result.GetValue(network)),
+                result.GetValue(keep), token);
             return 0;
         });
         return command;
@@ -263,7 +330,8 @@ internal static class IncidentCommands
     {
         token.ThrowIfCancellationRequested();
         using var folder = new RetainedIncidentFolder(path, keep);
-        var collector = new IncidentCollector(rule, true, 0, recurring: true);
+        var collector = new IncidentCollector(rule, true, 0, true);
+
         void Publish(CancellationToken eventsToken)
         {
             if (collector.TakeRecording() is not { } recording) return;
@@ -274,8 +342,9 @@ internal static class IncidentCommands
             }
             catch (OperationCanceledException) when (eventsToken.IsCancellationRequested)
             {
-                recording.Save(destination, overwrite: false);
+                recording.Save(destination, false);
             }
+
             folder.Retain(destination);
             output.WriteLine(SnapshotReport.SafeText(destination));
             output.Flush();
@@ -288,7 +357,7 @@ internal static class IncidentCommands
                 if (collector.CaptureHasEnded(SampleKey.Of(sample))) Publish(token);
                 if (collector.Observe(session, sample)) Publish(token);
                 return false;
-            }, token, diskTemperatures: rule.Metric == CaptureMetric.PrimaryDiskTemperature);
+            }, token, rule.Metric == CaptureMetric.PrimaryDiskTemperature);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -301,7 +370,8 @@ internal static class IncidentCommands
     {
         var path = Path.GetFullPath(file);
         if (File.Exists(path)) throw new IOException(Strings.Format(Strings.CliRecordingFileExists, path));
-        if (!Directory.Exists(Path.GetDirectoryName(path))) throw new DirectoryNotFoundException(Strings.FlightRecorderSaveFolderMissing);
+        if (!Directory.Exists(Path.GetDirectoryName(path)))
+            throw new DirectoryNotFoundException(Strings.FlightRecorderSaveFolderMissing);
         return path;
     }
 
@@ -325,8 +395,11 @@ internal static class IncidentCommands
             throw new ArgumentException(Strings.CliIncidentDuration, "--duration");
     }
 
-    private static CaptureRuleSetting BuildRecordRule(RecordRequest request) =>
-        new(request.Metric, true, request.Threshold ?? 0, request.Hold) { Target = request.Target?.Trim() ?? "" };
+    private static CaptureRuleSetting BuildRecordRule(RecordRequest request)
+    {
+        return new CaptureRuleSetting(request.Metric, true, request.Threshold ?? 0, request.Hold)
+            { Target = request.Target?.Trim() ?? "" };
+    }
 
     private static void ValidateRecordRule(RecordRequest request, CaptureRuleSetting rule)
     {
@@ -367,15 +440,24 @@ internal static class IncidentCommands
     private static void ValidateRecordMetric(CaptureMetric metric)
     {
         if (metric != CaptureMetric.CpuTemperature && metric is not (CaptureMetric.SecondaryDisk or
-            CaptureMetric.SecondaryDiskLatency or CaptureMetric.SecondaryDiskTemperature)) return;
+                CaptureMetric.SecondaryDiskLatency or CaptureMetric.SecondaryDiskTemperature)) return;
         throw new ArgumentException(Strings.Unavailable, "--metric");
     }
 
-    private static int RecordSeconds(RecordRequest request) => request.Duration == 0 ? request.Threshold.HasValue ? 300 : 30 : request.Duration;
+    private static int RecordSeconds(RecordRequest request)
+    {
+        return request.Duration == 0 ? request.Threshold.HasValue ? 300 : 30 : request.Duration;
+    }
 
-    private static bool NeedsNetwork(CaptureMetric metric, bool network) => network ? true : IsNetworkMetric(metric);
+    private static bool NeedsNetwork(CaptureMetric metric, bool network)
+    {
+        return network ? true : IsNetworkMetric(metric);
+    }
 
-    private static bool IsNetworkMetric(CaptureMetric metric) => metric is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork;
+    private static bool IsNetworkMetric(CaptureMetric metric)
+    {
+        return metric is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork;
+    }
 
     private static void SaveRecording(IncidentRecording recording, string path, CancellationToken token)
     {
@@ -383,18 +465,25 @@ internal static class IncidentCommands
         var events = new WindowsHistoryEventReader().Read(recording.Observations.Min(frame => frame.Sample.Timestamp),
             recording.Observations.Max(frame => frame.Sample.Timestamp), token);
         token.ThrowIfCancellationRequested();
-        (recording with { WindowsEvents = events }).Save(path, overwrite: false);
+        (recording with { WindowsEvents = events }).Save(path, false);
     }
 
-    private sealed record RecordRequest(string File, CaptureMetric Metric, int Duration, double? Threshold, int Hold,
-        string? Target, bool Network, bool HoldSpecified);
+    private sealed record RecordRequest(
+        string File,
+        CaptureMetric Metric,
+        int Duration,
+        double? Threshold,
+        int Hold,
+        string? Target,
+        bool Network,
+        bool HoldSpecified);
 
     internal static async Task<IncidentRecording?> Collect(Func<IFrameSource> source, CaptureRuleSetting rule,
         bool triggered, int seconds, bool network, CancellationToken token)
     {
         var collector = new IncidentCollector(rule, triggered, seconds);
         await ReportSampling.Run(source, network, 2, TimeSpan.FromSeconds(seconds + (triggered ? 0 : 1)),
-            collector.Observe, token, diskTemperatures: rule.Metric == CaptureMetric.PrimaryDiskTemperature);
+            collector.Observe, token, rule.Metric == CaptureMetric.PrimaryDiskTemperature);
         return collector.CreateRecording();
     }
 
@@ -403,9 +492,11 @@ internal static class IncidentCommands
         private const int Lead = 30;
         private const int Tail = 15;
         private readonly Queue<IncidentObservation> _frames = new();
+
         private readonly CaptureRules? _rules = triggered
             ? new CaptureRules([rule], TimeSpan.FromSeconds(recurring ? Tail + 1 : 0), Environment.ProcessorCount)
             : null;
+
         private MonitorSample? _previous;
         private SampleKey? _fired;
         private IncidentTrigger? _trigger;
@@ -423,15 +514,23 @@ internal static class IncidentCommands
             if (CaptureHasEnded(moment)) return true;
             TrimLead(moment);
             CaptureTrigger(session, full, capture?.Network, moment);
-            _frames.Enqueue(new IncidentObservation(sample, traffic, traffic?.Owners ?? [], changes?.Started, changes?.Stopped));
+            _frames.Enqueue(new IncidentObservation(sample, traffic, traffic?.Owners ?? [], changes?.Started,
+                changes?.Stopped));
             TrimFrames();
             return CaptureIsComplete(moment);
         }
 
-        private static ProcessNetworkFrame? CaptureTraffic(ConnectionCapture? capture) => capture?.Network is { AllProcesses: false } observed
-            ? observed with { Flows = [], CurrentFlows = null } : null;
+        private static ProcessNetworkFrame? CaptureTraffic(ConnectionCapture? capture)
+        {
+            return capture?.Network is { AllProcesses: false } observed
+                ? observed with { Flows = [], CurrentFlows = null }
+                : null;
+        }
 
-        internal bool CaptureHasEnded(SampleKey moment) => _fired is { } end && moment.Moment > end.Moment + Tail;
+        internal bool CaptureHasEnded(SampleKey moment)
+        {
+            return _fired is { } end && moment.Moment > end.Moment + Tail;
+        }
 
         private void TrimLead(SampleKey moment)
         {
@@ -440,7 +539,8 @@ internal static class IncidentCommands
                 _frames.Dequeue();
         }
 
-        private void CaptureTrigger(MonitorSession session, MonitorSample full, ProcessNetworkFrame? network, SampleKey moment)
+        private void CaptureTrigger(MonitorSession session, MonitorSample full, ProcessNetworkFrame? network,
+            SampleKey moment)
         {
             if (_fired is not null && !recurring) return;
             var hit = _rules?.Observe(full, session.Services.Find(full), network).FirstOrDefault();
@@ -456,9 +556,12 @@ internal static class IncidentCommands
             while (_frames.Count > limit) _frames.Dequeue();
         }
 
-        private bool CaptureIsComplete(SampleKey moment) => triggered
-            ? _fired is { } completed && moment.Moment >= completed.Moment + Tail
-            : moment.Moment - _firstMoment!.Value >= seconds - 0.1;
+        private bool CaptureIsComplete(SampleKey moment)
+        {
+            return triggered
+                ? _fired is { } completed && moment.Moment >= completed.Moment + Tail
+                : moment.Moment - _firstMoment!.Value >= seconds - 0.1;
+        }
 
         internal IncidentRecording? TakeRecording()
         {
@@ -473,7 +576,9 @@ internal static class IncidentCommands
             if (_frames.Count == 0 || (triggered && _fired is null)) return null;
             var observations = _frames.ToArray();
             var metric = ResourceMetric(rule.Metric);
-            var peak = _fired is null ? IncidentTimeline.Peak([.. observations.Select(item => item.Sample)], metric) : null;
+            var peak = _fired is null
+                ? IncidentTimeline.Peak([.. observations.Select(item => item.Sample)], metric)
+                : null;
             var selected = _fired is { } key
                 ? Array.FindIndex(observations, frame => key.Matches(frame.Sample))
                 : Array.FindIndex(observations, frame => ReferenceEquals(frame.Sample, peak));
@@ -482,14 +587,19 @@ internal static class IncidentCommands
         }
     }
 
-    private static CaptureMetric ResourceMetric(CaptureMetric metric) => metric switch
+    private static CaptureMetric ResourceMetric(CaptureMetric metric)
     {
-        CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => CaptureMetric.Cpu,
-        CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => CaptureMetric.Memory,
-        CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => CaptureMetric.Network,
-        _ => metric
-    };
+        return metric switch
+        {
+            CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => CaptureMetric.Cpu,
+            CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => CaptureMetric.Memory,
+            CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => CaptureMetric.Network,
+            _ => metric
+        };
+    }
 
-    internal static bool IsResourceMetric(CaptureMetric metric) =>
-        Enum.IsDefined(metric) && metric == ResourceMetric(metric);
+    internal static bool IsResourceMetric(CaptureMetric metric)
+    {
+        return Enum.IsDefined(metric) && metric == ResourceMetric(metric);
+    }
 }

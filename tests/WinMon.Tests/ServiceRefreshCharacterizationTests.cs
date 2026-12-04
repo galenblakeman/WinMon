@@ -9,7 +9,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ServiceRefreshCharacterizationTests
 {
     private ServicesView _view = null!;
@@ -26,14 +30,21 @@ public sealed class ServiceRefreshCharacterizationTests
     }
 
     [TearDown]
-    public void TearDown() => _view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+    public void TearDown()
+    {
+        _view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+    }
 
-    private static ServiceFrame Frame(int second, params ServiceGroup[] groups) =>
-        ServiceRankingTests.Frame(second, ServiceRankingTests.P(1, 100, 0, 0, 0)) with { Groups = groups };
+    private static ServiceFrame Frame(int second, params ServiceGroup[] groups)
+    {
+        return ServiceRankingTests.Frame(second, ServiceRankingTests.P(1, 100, 0, 0, 0)) with { Groups = groups };
+    }
 
-    private static ServiceGroup Dedicated(int pid, string name, double cpu) =>
-        new($"host:{pid}:1000", [new(name.ToLowerInvariant(), name, 4, pid, 1)],
+    private static ServiceGroup Dedicated(int pid, string name, double cpu)
+    {
+        return new ServiceGroup($"host:{pid}:1000", [new(name.ToLowerInvariant(), name, 4, pid, 1)],
             ServiceRankingTests.P(pid, 1000, cpu, 100, 1000), [ServiceRankingTests.P(pid, 1000, cpu, 100, 1000)]);
+    }
 
     [TestCase("collecting")]
     [TestCase("history-missing")]
@@ -47,8 +58,9 @@ public sealed class ServiceRefreshCharacterizationTests
     {
         _view.RestorePins(["missing", "another"]);
         _view.PinnedOnly = partition == "pinned-empty";
-        ServiceFrame? frame = partition is "collecting" or "history-missing" or "busy" or "error" or "empty-error"
-            ? null : Frame(1) with { Available = partition != "unavailable" };
+        var frame = partition is "collecting" or "history-missing" or "busy" or "error" or "empty-error"
+            ? null
+            : Frame(1) with { Available = partition != "unavailable" };
         _view.Update(frame, frame is null ? [] : [frame], partition == "history-missing");
         if (partition is "busy" or "error" or "empty-error")
             _view.SetBusy(true, partition == "error" ? "fixture failure" : partition == "empty-error" ? "" : null);
@@ -84,7 +96,8 @@ public sealed class ServiceRefreshCharacterizationTests
         yield return new TestCaseData(true, false, 2, true, new[] { 100 }).SetName("SharedWithWorkers_HostOnly");
         yield return new TestCaseData(true, true, 2, true, new[] { 100, 102, 101 }).SetName("SharedWithWorkers_All");
         yield return new TestCaseData(false, false, 2, true, new[] { 100 }).SetName("DedicatedWithWorkers_HostOnly");
-        yield return new TestCaseData(false, true, 2, true, new[] { 100, 102, 101 }).SetName("DedicatedWithWorkers_All");
+        yield return
+            new TestCaseData(false, true, 2, true, new[] { 100, 102, 101 }).SetName("DedicatedWithWorkers_All");
         yield return new TestCaseData(true, false, 2, false, Array.Empty<int>()).SetName("HostlessShared_HostOnly");
         yield return new TestCaseData(true, true, 2, false, new[] { 102, 101 }).SetName("HostlessShared_Workers");
     }
@@ -107,14 +120,18 @@ public sealed class ServiceRefreshCharacterizationTests
         _view.Update(frame, [frame], false);
         var header = Shown.Single();
         _view.ExpandGroup(group.Key);
-        string[] expected = [group.Key, .. shared ? new[] { "fixture:service:a", "fixture:service:z" } : [],
-            .. expectedProcessIds.Select(pid => $"process:{pid}:1000")];
+        string[] expected =
+        [
+            group.Key, .. shared ? new[] { "fixture:service:a", "fixture:service:z" } : [],
+            .. expectedProcessIds.Select(pid => $"process:{pid}:1000")
+        ];
         Assert.That(Shown.Select(row => row.Key), Is.EqualTo(expected));
         Assert.That(Shown[0], Is.SameAs(header));
         Assert.That(header.Graph.Visibility, Is.EqualTo(hasHost ? Visibility.Visible : Visibility.Hidden));
         foreach (var child in Shown.Skip(1))
         {
-            Assert.That(child.Graph.Visibility, Is.EqualTo(child.Service is not null ? Visibility.Hidden : Visibility.Visible));
+            Assert.That(child.Graph.Visibility,
+                Is.EqualTo(child.Service is not null ? Visibility.Hidden : Visibility.Visible));
             if (child.Service is not null)
             {
                 Assert.That(child.Process, Is.SameAs(host));
@@ -136,7 +153,8 @@ public sealed class ServiceRefreshCharacterizationTests
             events.Add((args.Action, args.NewStartingIndex, args.OldStartingIndex));
         var next = Frame(2, Dedicated(100, "Alpha", 1), Dedicated(200, "Beta", 30), Dedicated(300, "Gamma", 20));
         _view.Update(next, [next], false);
-        Assert.That(Shown.Select(row => row.Key), Is.EqualTo(new[] { "host:200:1000", "host:300:1000", "host:100:1000" }));
+        Assert.That(Shown.Select(row => row.Key),
+            Is.EqualTo(new[] { "host:200:1000", "host:300:1000", "host:100:1000" }));
         Assert.That(events, Is.EqualTo(new[]
             { (NotifyCollectionChangedAction.Move, 0, 1), (NotifyCollectionChangedAction.Move, 1, 2) }));
         foreach (var row in Shown)
@@ -144,6 +162,7 @@ public sealed class ServiceRefreshCharacterizationTests
             Assert.That(row, Is.SameAs(original[row.Key]));
             Assert.That(row.Graph, Is.SameAs(graphs[row.Key]));
         }
+
         events.Clear();
         _view.Update(next, [next], false);
         Assert.That(events, Is.Empty);
@@ -155,6 +174,7 @@ public sealed class ServiceRefreshCharacterizationTests
         var source = (INotifyCollectionChanged)Rows.ItemsSource;
         var failure = new InvalidOperationException("collection observer fixture");
         var calls = 0;
+
         void Observer(object? sender, NotifyCollectionChangedEventArgs args)
         {
             calls++;
@@ -162,13 +182,19 @@ public sealed class ServiceRefreshCharacterizationTests
             Assert.That(Shown.Single().Key, Is.EqualTo("host:100:1000"));
             throw failure;
         }
+
         source.CollectionChanged += Observer;
         var frame = Frame(1, Dedicated(100, "Alpha", 10));
         try
         {
-            Assert.That(Assert.Throws<InvalidOperationException>(() => _view.Update(frame, [frame], false)), Is.SameAs(failure));
+            Assert.That(Assert.Throws<InvalidOperationException>(() => _view.Update(frame, [frame], false)),
+                Is.SameAs(failure));
         }
-        finally { source.CollectionChanged -= Observer; }
+        finally
+        {
+            source.CollectionChanged -= Observer;
+        }
+
         Assert.That(calls, Is.EqualTo(1));
         Rows.SelectedItem = null;
         Rows.SelectedItem = Shown.Single();
@@ -188,18 +214,25 @@ public sealed class ServiceRefreshCharacterizationTests
         var beta = Shown[1];
         var next = Frame(2, Dedicated(100, "Alpha", 1), Dedicated(200, "Beta", 40));
         var failure = new InvalidOperationException("row observer fixture");
+
         void Observer(object? sender, PropertyChangedEventArgs args)
         {
             if (args.PropertyName != nameof(ServiceDisplayRow.Cpu)) return;
             Assert.That(alpha.Group, Is.SameAs(next.Groups[0]));
             throw failure;
         }
+
         alpha.PropertyChanged += Observer;
         try
         {
-            Assert.That(Assert.Throws<InvalidOperationException>(() => _view.Update(next, [next], false)), Is.SameAs(failure));
+            Assert.That(Assert.Throws<InvalidOperationException>(() => _view.Update(next, [next], false)),
+                Is.SameAs(failure));
         }
-        finally { alpha.PropertyChanged -= Observer; }
+        finally
+        {
+            alpha.PropertyChanged -= Observer;
+        }
+
         Assert.That(Shown, Is.EqualTo(new[] { alpha, beta }));
         _view.Update(next, [next], false);
         Assert.That(Shown, Is.EqualTo(new[] { beta, alpha }));

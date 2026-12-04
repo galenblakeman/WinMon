@@ -73,8 +73,10 @@ public sealed partial class SettingsWindow
                     gaugesPreview.Child = null;
                     target.Child = _appearancePreview;
                 }
+
                 UpdateAppearancePreview();
             }
+
             _page.ScrollToTop();
         };
         return _appearanceTabs;
@@ -84,8 +86,8 @@ public sealed partial class SettingsWindow
     {
         _paletteFocusPreview.Checked += (_, _) => UpdateAppearancePreview();
         _paletteFocusPreview.Unchecked += (_, _) => UpdateAppearancePreview();
-        _paletteLibrary.NewRequested += () => EditPalette(null, duplicate: false);
-        _paletteLibrary.EditRequested += palette => EditPalette(palette, duplicate: false);
+        _paletteLibrary.NewRequested += () => EditPalette(null, false);
+        _paletteLibrary.EditRequested += palette => EditPalette(palette, false);
         _paletteLibrary.MenuRequested += OpenPaletteMenu;
         _paletteLibrary.ImportRequested += ImportPalettes;
         _paletteLibrary.ExportAllRequested += () => ExportPalettes(_paletteDraft, Strings.PaletteExportAll);
@@ -127,6 +129,6 @@ public sealed partial class SettingsWindow
         var theme = showGauges ? _initialPreferences.Theme : _themeSelector.SelectedValue as string ?? "Dark";
         _appearancePreview.Update(theme, palette, SelectedGaugeStyle, custom,
             !showGauges && _paletteFocusPreview.IsChecked == true, unit,
-            showChart: !showGauges, showGauges: showGauges);
+            !showGauges, showGauges);
     }
 }

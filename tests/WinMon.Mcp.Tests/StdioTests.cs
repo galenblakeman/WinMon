@@ -4,7 +4,8 @@ using NUnit.Framework;
 
 namespace WinMon.Mcp.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class StdioTests
 {
     [Test]
@@ -18,9 +19,14 @@ public sealed class StdioTests
         {
             Name = "WinMon test",
             Command = executable ?? "dotnet",
-            Arguments = executable is null ? ["exec", "--runtimeconfig",
-                Path.ChangeExtension(typeof(StdioTests).Assembly.Location, ".runtimeconfig.json"), "--depsfile",
-                Path.ChangeExtension(typeof(StdioTests).Assembly.Location, ".deps.json"), assembly] : [],
+            Arguments = executable is null
+                ?
+                [
+                    "exec", "--runtimeconfig",
+                    Path.ChangeExtension(typeof(StdioTests).Assembly.Location, ".runtimeconfig.json"), "--depsfile",
+                    Path.ChangeExtension(typeof(StdioTests).Assembly.Location, ".deps.json"), assembly
+                ]
+                : [],
             WorkingDirectory = Path.GetTempPath(),
             ShutdownTimeout = TimeSpan.FromSeconds(5),
             StandardErrorLines = line => errors.Enqueue(line)
@@ -29,9 +35,12 @@ public sealed class StdioTests
         var tools = await client.ListToolsAsync(cancellationToken: timeout.Token);
         Assert.That(tools.Select(tool => tool.Name), Is.EquivalentTo(new[]
         {
-            "get_system_snapshot", "list_processes", "get_process_details", "sample_performance", "get_network_connections",
-            "get_process_network_traffic", "get_hardware_info", "list_crashes", "list_services", "get_usage", "get_performance_history",
-            "list_capture_reports", "read_capture_report", "get_usage_history", "list_incident_bundles", "read_incident_bundle",
+            "get_system_snapshot", "list_processes", "get_process_details", "sample_performance",
+            "get_network_connections",
+            "get_process_network_traffic", "get_hardware_info", "list_crashes", "list_services", "get_usage",
+            "get_performance_history",
+            "list_capture_reports", "read_capture_report", "get_usage_history", "list_incident_bundles",
+            "read_incident_bundle",
             "get_resource_trends", "get_live_resource_health", "diagnose_system"
         }));
         Assert.That(tools.All(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint == true), Is.True);
@@ -42,6 +51,7 @@ public sealed class StdioTests
             Assert.That(activity.IsError, Is.Not.True, name);
             Assert.That(activity.StructuredContent!.Value.GetProperty("schemaVersion").GetInt32(), Is.EqualTo(1), name);
         }
+
         var result = await client.CallToolAsync("get_system_snapshot", cancellationToken: timeout.Token);
         var json = result.StructuredContent!.Value;
         Assert.Multiple(() =>
@@ -62,7 +72,8 @@ public sealed class StdioTests
             Assert.That(diagnosisData.GetProperty("coverage").GetArrayLength(), Is.InRange(1, 2));
         });
 
-        var invalid = await client.CallToolAsync("list_processes", new Dictionary<string, object?> { ["limit"] = 0 }, cancellationToken: timeout.Token);
+        var invalid = await client.CallToolAsync("list_processes", new Dictionary<string, object?> { ["limit"] = 0 },
+            cancellationToken: timeout.Token);
         Assert.That(invalid.IsError, Is.True);
         var crashes = await client.CallToolAsync("list_crashes", new Dictionary<string, object?>
         {
@@ -72,8 +83,11 @@ public sealed class StdioTests
         {
             Assert.That(crashes.IsError, Is.Not.True);
             Assert.That(crashes.StructuredContent!.Value.GetProperty("schemaVersion").GetInt32(), Is.EqualTo(1));
-            Assert.That(crashes.StructuredContent.Value.GetProperty("data").GetProperty("coverage").TryGetProperty("oldestRetainedApplicationEvent", out _), Is.True);
-            Assert.That(crashes.StructuredContent.Value.GetRawText(), Does.Not.Contain("appPath").And.Not.Contain("modulePath").And.Not.Contain("message"));
+            Assert.That(
+                crashes.StructuredContent.Value.GetProperty("data").GetProperty("coverage")
+                    .TryGetProperty("oldestRetainedApplicationEvent", out _), Is.True);
+            Assert.That(crashes.StructuredContent.Value.GetRawText(),
+                Does.Not.Contain("appPath").And.Not.Contain("modulePath").And.Not.Contain("message"));
         });
         var archive = await client.CallToolAsync("get_usage_history", new Dictionary<string, object?>
         {
@@ -86,7 +100,8 @@ public sealed class StdioTests
             ["pid"] = int.MaxValue, ["expectedStartToken"] = "1", ["expectedDomain"] = "WindowsFileTime"
         }, cancellationToken: timeout.Token);
         Assert.That(lifetimeHistory.IsError, Is.Not.True);
-        Assert.That(lifetimeHistory.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("notObserved"));
+        Assert.That(lifetimeHistory.StructuredContent!.Value.GetProperty("status").GetString(),
+            Is.EqualTo("notObserved"));
         var health = await client.CallToolAsync("get_live_resource_health", new Dictionary<string, object?>
         {
             ["includeSensorService"] = false
@@ -100,15 +115,18 @@ public sealed class StdioTests
         {
             Assert.That(hardware.IsError, Is.Not.True);
             Assert.That(hardware.StructuredContent!.Value.GetProperty("schemaVersion").GetInt32(), Is.EqualTo(1));
-            Assert.That(hardware.StructuredContent.Value.GetProperty("status").GetString(), Is.AnyOf("ok", "partial", "unavailable"));
+            Assert.That(hardware.StructuredContent.Value.GetProperty("status").GetString(),
+                Is.AnyOf("ok", "partial", "unavailable"));
         });
         var traffic = await client.CallToolAsync("get_process_network_traffic",
             new Dictionary<string, object?> { ["limit"] = 1 }, cancellationToken: timeout.Token);
         Assert.Multiple(() =>
         {
             Assert.That(traffic.IsError, Is.Not.True);
-            Assert.That(traffic.StructuredContent!.Value.GetProperty("returnedCount").GetInt32(), Is.LessThanOrEqualTo(1));
-            Assert.That(traffic.StructuredContent.Value.GetRawText(), Does.Not.Contain("localEndpoint").And.Not.Contain("imagePath"));
+            Assert.That(traffic.StructuredContent!.Value.GetProperty("returnedCount").GetInt32(),
+                Is.LessThanOrEqualTo(1));
+            Assert.That(traffic.StructuredContent.Value.GetRawText(),
+                Does.Not.Contain("localEndpoint").And.Not.Contain("imagePath"));
         });
     }
 }

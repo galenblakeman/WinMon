@@ -8,10 +8,15 @@ internal sealed class SuspendedProcessTracker
 {
     private readonly object _gate = new();
     private readonly HashSet<(int ProcessId, long CreationTicks)> _pending = [];
+
     internal bool Contains(ProcessUsage process)
     {
-        lock (_gate) return _pending.Contains((process.ProcessId, process.CreationTicks));
+        lock (_gate)
+        {
+            return _pending.Contains((process.ProcessId, process.CreationTicks));
+        }
     }
+
     internal string? Suspend(ProcessUsage process, Func<int, IProcessControlTarget>? open = null,
         Func<NetworkServiceProcessStatus>? readService = null)
     {
@@ -23,6 +28,7 @@ internal sealed class SuspendedProcessTracker
             return null;
         }
     }
+
     internal string? Resume(ProcessUsage process, Func<int, IProcessControlTarget>? open = null)
     {
         lock (_gate)
@@ -33,6 +39,7 @@ internal sealed class SuspendedProcessTracker
             return error;
         }
     }
+
     internal void RemoveExited(Func<int, IProcessControlTarget>? open = null)
     {
         lock (_gate)
@@ -42,6 +49,23 @@ internal sealed class SuspendedProcessTracker
                     _pending.Remove(identity);
         }
     }
-    internal IReadOnlyList<(int ProcessId, long CreationTicks)> Pending { get { lock (_gate) return _pending.Order().ToArray(); } }
-    internal void LeaveSuspended() { lock (_gate) _pending.Clear(); }
+
+    internal IReadOnlyList<(int ProcessId, long CreationTicks)> Pending
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _pending.Order().ToArray();
+            }
+        }
+    }
+
+    internal void LeaveSuspended()
+    {
+        lock (_gate)
+        {
+            _pending.Clear();
+        }
+    }
 }

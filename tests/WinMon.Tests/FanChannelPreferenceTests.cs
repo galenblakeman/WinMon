@@ -66,6 +66,9 @@ public sealed class FanChannelPreferenceTests
                 Assert.That(saved.GpuFanChannels["GPU-A"].FindRpm([fans[1]], []), Is.Null);
             });
         }
-        finally { Directory.Delete(folder, recursive: true); }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
     }
 }

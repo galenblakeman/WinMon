@@ -101,7 +101,8 @@ public static class IncidentEventMapper
     }
 
     private static Dictionary<ProcessLifetimeIdentity, ProcessUsage>? IndexRetainedProcesses(
-        IReadOnlyList<IncidentEvent> events, IReadOnlyList<MonitorSample> samples, IEnumerable<ProcessUsage>? extraRetained)
+        IReadOnlyList<IncidentEvent> events, IReadOnlyList<MonitorSample> samples,
+        IEnumerable<ProcessUsage>? extraRetained)
     {
         // Only events that name a process need the lookup, and building it walks every retained process.
         if (!events.Any(item => item is { ProcessId: not null, CreationTicks: > 0 })) return null;
@@ -116,7 +117,8 @@ public static class IncidentEventMapper
         IEnumerable<ProcessUsage> processes)
     {
         foreach (var process in processes)
-            if (process.LifetimeDomain == ProcessLifetimeIdentity.WindowsFileTime) retained.TryAdd(process.Identity, process);
+            if (process.LifetimeDomain == ProcessLifetimeIdentity.WindowsFileTime)
+                retained.TryAdd(process.Identity, process);
     }
 
     /// <summary>
@@ -171,8 +173,10 @@ public static class IncidentEventMapper
         return eventTicks < low || eventTicks > high ? 0 : high - low;
     }
 
-    private static double FallbackMoment(IReadOnlyList<MonitorSample> samples, int? nearest) =>
-        samples.Count == 0 ? 0 : ProcessRanking.Moment(samples[nearest ?? 0]);
+    private static double FallbackMoment(IReadOnlyList<MonitorSample> samples, int? nearest)
+    {
+        return samples.Count == 0 ? 0 : ProcessRanking.Moment(samples[nearest ?? 0]);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static (double Moment, bool Approximate) Place(DateTimeOffset timestamp,
@@ -186,7 +190,7 @@ public static class IncidentEventMapper
         var secondMoment = ProcessRanking.Moment(second);
         var monotonicSeconds = secondMoment - firstMoment;
         var clockJump = wallSeconds <= 0 || monotonicSeconds < 0 ||
-            Math.Abs(wallSeconds - monotonicSeconds) > ClockDivergenceSeconds;
+                        Math.Abs(wallSeconds - monotonicSeconds) > ClockDivergenceSeconds;
         var moment = firstMoment + (secondMoment - firstMoment) * ratio;
         var ambiguous = false;
         foreach (var i in containing)
@@ -196,8 +200,13 @@ public static class IncidentEventMapper
             var duration = (right.Timestamp - left.Timestamp).TotalSeconds;
             var candidate = ProcessRanking.Moment(left) + (ProcessRanking.Moment(right) - ProcessRanking.Moment(left)) *
                 Math.Clamp((timestamp - left.Timestamp).TotalSeconds / duration, 0, 1);
-            if (Math.Abs(candidate - moment) > .001) { ambiguous = true; break; }
+            if (Math.Abs(candidate - moment) > .001)
+            {
+                ambiguous = true;
+                break;
+            }
         }
+
         return (moment, first.IsGap || second.IsGap || clockJump || ambiguous);
     }
 
@@ -205,6 +214,7 @@ public static class IncidentEventMapper
         IReadOnlyDictionary<ProcessLifetimeIdentity, ProcessUsage> retained)
     {
         if (item.ProcessId is not { } pid || item.CreationTicks is not { } creation || creation <= 0) return null;
-        return retained.GetValueOrDefault(new ProcessLifetimeIdentity(pid, creation, ProcessLifetimeIdentity.WindowsFileTime));
+        return retained.GetValueOrDefault(new ProcessLifetimeIdentity(pid, creation,
+            ProcessLifetimeIdentity.WindowsFileTime));
     }
 }

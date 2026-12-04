@@ -7,13 +7,28 @@ using System.Text.Json;
 
 namespace WinMon.SpeedTest;
 
-internal enum SpeedTestPhase { FindingServer, Download, Upload, Latency }
+internal enum SpeedTestPhase
+{
+    FindingServer,
+    Download,
+    Upload,
+    Latency
+}
 
 internal readonly record struct SpeedTestPoint(double Seconds, double Mbps, SpeedTestPhase Phase);
-internal sealed record SpeedTestUpdate(SpeedTestPhase Phase, string? Server = null,
-    SpeedTestPoint? Point = null, double? Mbps = null);
-internal sealed record SpeedTestResult(double? DownloadMbps, double? UploadMbps, double? LatencyMs,
-    long Bytes, bool Interrupted = false);
+
+internal sealed record SpeedTestUpdate(
+    SpeedTestPhase Phase,
+    string? Server = null,
+    SpeedTestPoint? Point = null,
+    double? Mbps = null);
+
+internal sealed record SpeedTestResult(
+    double? DownloadMbps,
+    double? UploadMbps,
+    double? LatencyMs,
+    long Bytes,
+    bool Interrupted = false);
 
 internal static class Ndt7Client
 {
@@ -26,8 +41,11 @@ internal static class Ndt7Client
     private const int ReceiveBufferSize = 64 * 1024;
     private static string UserAgent => $"WinMon/{new Version(AppInfo.Version)}";
 
-    internal static Task<SpeedTestResult> RunAsync(IProgress<SpeedTestUpdate> progress, CancellationToken cancellationToken) =>
-        RunAsync(progress, LocateAsync, TransferAsync, cancellationToken);
+    internal static Task<SpeedTestResult> RunAsync(IProgress<SpeedTestUpdate> progress,
+        CancellationToken cancellationToken)
+    {
+        return RunAsync(progress, LocateAsync, TransferAsync, cancellationToken);
+    }
 
     internal static async Task<SpeedTestResult> RunAsync(
         IProgress<SpeedTestUpdate> progress,
@@ -75,14 +93,12 @@ internal static class Ndt7Client
         if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("results", out var results) &&
             results.ValueKind == JsonValueKind.Array)
             foreach (var result in results.EnumerateArray())
-            {
                 if (result.ValueKind == JsonValueKind.Object && result.TryGetProperty("urls", out var urls) &&
                     urls.ValueKind == JsonValueKind.Object &&
                     ReadEndpoint(urls, DownloadPath) is { } download && ReadEndpoint(urls, UploadPath) is { } upload &&
                     string.Equals(download.IdnHost, upload.IdnHost, StringComparison.OrdinalIgnoreCase) &&
                     download.Port == upload.Port)
                     return (download, upload);
-            }
 
         throw new SpeedTestUnavailableException();
     }
@@ -118,14 +134,15 @@ internal static class Ndt7Client
         var reading = ReceiveAsync(socket, phase, clock, progress, deadline.Token);
         var writing = phase == SpeedTestPhase.Upload ? SendAsync(socket, clock, deadline.Token) : Task.CompletedTask;
         var first = await Task.WhenAny(reading, writing).ConfigureAwait(false);
-        if (first.IsFaulted || first.IsCanceled || reading.IsCompletedSuccessfully && reading.Result.Interrupted)
+        if (first.IsFaulted || first.IsCanceled || (reading.IsCompletedSuccessfully && reading.Result.Interrupted))
             socket.Abort();
         var interrupted = false;
         try
         {
             await Task.WhenAll(reading, writing).ConfigureAwait(false);
             if (phase == SpeedTestPhase.Download && socket.State == WebSocketState.CloseReceived)
-                await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, deadline.Token).ConfigureAwait(false);
+                await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, deadline.Token)
+                    .ConfigureAwait(false);
         }
         catch (Exception ex) when (reading.IsCompletedSuccessfully && IsTransportInterruption(ex))
         {
@@ -174,7 +191,7 @@ internal static class Ndt7Client
         }
         finally
         {
-            ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+            ArrayPool<byte>.Shared.Return(buffer, true);
         }
     }
 
@@ -201,6 +218,7 @@ internal static class Ndt7Client
                 interrupted = true;
                 break;
             }
+
             if (message.MessageType == WebSocketMessageType.Close) break;
             if (message.MessageType == WebSocketMessageType.Binary)
             {
@@ -226,7 +244,7 @@ internal static class Ndt7Client
                 ReportSample();
         }
 
-        if (counter.Seconds - lastSample.Seconds >= 0.05 || lastSample.Seconds == 0 && counter.Seconds > 0)
+        if (counter.Seconds - lastSample.Seconds >= 0.05 || (lastSample.Seconds == 0 && counter.Seconds > 0))
             ReportSample();
         return new TransferResult(counter, minRttUs, interrupted);
 
@@ -253,11 +271,14 @@ internal static class Ndt7Client
             counter = sample;
     }
 
-    private static bool IsTransportInterruption(Exception error) => error is IOException or OperationCanceledException ||
-        error is WebSocketException
-        {
-            WebSocketErrorCode: WebSocketError.ConnectionClosedPrematurely or WebSocketError.NativeError
-        };
+    private static bool IsTransportInterruption(Exception error)
+    {
+        return error is IOException or OperationCanceledException ||
+               error is WebSocketException
+               {
+                   WebSocketErrorCode: WebSocketError.ConnectionClosedPrematurely or WebSocketError.NativeError
+               };
+    }
 
     private static (TransferCounter? AppCounter, TransferCounter? TcpCounter, long? MinRttUs)
         ReadMeasurement(ReadOnlyMemory<byte> json)
@@ -282,13 +303,18 @@ internal static class Ndt7Client
         var elapsed = ReadCounter(root, section, "ElapsedTime");
         var bytes = ReadCounter(root, section, bytesField);
         return elapsed is > 0 and <= TransferTimeoutSeconds * 1_000_000 && bytes is > 0
-            ? new TransferCounter(bytes.Value, elapsed.Value / 1_000_000d) : null;
+            ? new TransferCounter(bytes.Value, elapsed.Value / 1_000_000d)
+            : null;
     }
 
-    private static long? ReadCounter(JsonElement root, string section, string name) =>
-        root.ValueKind == JsonValueKind.Object && root.TryGetProperty(section, out var group) &&
-        group.ValueKind == JsonValueKind.Object && group.TryGetProperty(name, out var value) &&
-        value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) ? number : null;
+    private static long? ReadCounter(JsonElement root, string section, string name)
+    {
+        return root.ValueKind == JsonValueKind.Object && root.TryGetProperty(section, out var group) &&
+               group.ValueKind == JsonValueKind.Object && group.TryGetProperty(name, out var value) &&
+               value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number)
+            ? number
+            : null;
+    }
 
     internal readonly record struct TransferCounter(long Bytes, double Seconds)
     {

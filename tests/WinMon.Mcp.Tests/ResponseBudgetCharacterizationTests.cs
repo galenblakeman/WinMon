@@ -9,14 +9,21 @@ namespace WinMon.Mcp.Tests;
 public sealed class ResponseBudgetCharacterizationTests
 {
     private static readonly DateTimeOffset Timestamp = new(2026, 11, 22, 1, 2, 3, TimeSpan.Zero);
-    private static readonly string[] Shapes = ["usage", "archive", "history", "performance", "connections", "traffic", "array"];
 
-    private static DiagnosticResponse Envelope(object? data, bool truncated = false) =>
-        new(7, Timestamp, "ok", "stale", 0.5, true, 3, "retained error", data, truncated, 999);
+    private static readonly string[] Shapes =
+        ["usage", "archive", "history", "performance", "connections", "traffic", "array"];
+
+    private static DiagnosticResponse Envelope(object? data, bool truncated = false)
+    {
+        return new DiagnosticResponse(7, Timestamp, "ok", "stale", 0.5, true, 3, "retained error", data, truncated,
+            999);
+    }
 
     private static IEnumerable<TestCaseData> SmallCases()
     {
-        foreach (var shape in Shapes) foreach (var count in new[] { 0, 3 }) foreach (var truncated in new[] { false, true })
+        foreach (var shape in Shapes)
+        foreach (var count in new[] { 0, 3 })
+        foreach (var truncated in new[] { false, true })
             yield return new TestCaseData(shape, count, truncated).SetName($"BudgetSmall_{shape}_{count}_{truncated}");
     }
 
@@ -34,12 +41,16 @@ public sealed class ResponseBudgetCharacterizationTests
 
     private static IEnumerable<TestCaseData> LargeCases()
     {
-        foreach (var shape in Shapes) foreach (var count in new[] { 8, 9 })
+        foreach (var shape in Shapes)
+        foreach (var count in new[] { 8, 9 })
             yield return new TestCaseData(shape, count).SetName($"BudgetHalf_{shape}_{count}");
     }
 
     [TestCaseSource(nameof(LargeCases))]
-    public void OversizedPayloadHalvesExactlyAndKeepsMetadata(string shape, int count) => AssertTrim(shape, count, 20_000, count / 2);
+    public void OversizedPayloadHalvesExactlyAndKeepsMetadata(string shape, int count)
+    {
+        AssertTrim(shape, count, 20_000, count / 2);
+    }
 
     [TestCase("usage")]
     [TestCase("archive")]
@@ -48,7 +59,10 @@ public sealed class ResponseBudgetCharacterizationTests
     [TestCase("connections")]
     [TestCase("traffic")]
     [TestCase("array")]
-    public void RepeatedHalvingPreservesPrefixOrNewestHistory(string shape) => AssertTrim(shape, 65, 12_000, 8);
+    public void RepeatedHalvingPreservesPrefixOrNewestHistory(string shape)
+    {
+        AssertTrim(shape, 65, 12_000, 8);
+    }
 
     [Test]
     public void IrreduciblyOversizedEnvelopeReturnsABoundedToolError()
@@ -75,15 +89,22 @@ public sealed class ResponseBudgetCharacterizationTests
         var after = result.StructuredContent!.Value;
         Assert.That(after.GetProperty("returnedCount").GetInt32(), Is.EqualTo(expectedCount));
         Assert.That(after.GetProperty("truncated").GetBoolean(), Is.True);
-        foreach (var property in before.EnumerateObject().Where(property => property.Name is not ("data" or "returnedCount" or "truncated")))
-            Assert.That(after.GetProperty(property.Name).GetRawText(), Is.EqualTo(property.Value.GetRawText()), property.Name);
-        var source = Items(shape, before.GetProperty("data")).EnumerateArray().Select(item => item.GetRawText()).ToArray();
+        foreach (var property in before.EnumerateObject()
+                     .Where(property => property.Name is not ("data" or "returnedCount" or "truncated")))
+            Assert.That(after.GetProperty(property.Name).GetRawText(), Is.EqualTo(property.Value.GetRawText()),
+                property.Name);
+        var source = Items(shape, before.GetProperty("data")).EnumerateArray().Select(item => item.GetRawText())
+            .ToArray();
         var expected = shape == "history" ? source.TakeLast(expectedCount) : source.Take(expectedCount);
-        Assert.That(Items(shape, after.GetProperty("data")).EnumerateArray().Select(item => item.GetRawText()), Is.EqualTo(expected));
+        Assert.That(Items(shape, after.GetProperty("data")).EnumerateArray().Select(item => item.GetRawText()),
+            Is.EqualTo(expected));
         if (shape != "array")
-            foreach (var property in before.GetProperty("data").EnumerateObject().Where(property => property.Name != Collection(shape)))
-                Assert.That(after.GetProperty("data").GetProperty(property.Name).GetRawText(), Is.EqualTo(property.Value.GetRawText()), property.Name);
-        Assert.That(JsonSerializer.SerializeToElement(response, Responses.Json).GetRawText(), Is.EqualTo(before.GetRawText()));
+            foreach (var property in before.GetProperty("data").EnumerateObject()
+                         .Where(property => property.Name != Collection(shape)))
+                Assert.That(after.GetProperty("data").GetProperty(property.Name).GetRawText(),
+                    Is.EqualTo(property.Value.GetRawText()), property.Name);
+        Assert.That(JsonSerializer.SerializeToElement(response, Responses.Json).GetRawText(),
+            Is.EqualTo(before.GetRawText()));
         Assert.That(result.IsError, Is.False);
         AssertWire(result);
     }
@@ -105,6 +126,7 @@ public sealed class ResponseBudgetCharacterizationTests
                 break;
             }
         }
+
         Assert.That(response, Is.Not.Null, "Both protocol parity cases must be considered.");
         Assert.That(Size(Wire(response!, response!.Status == "busy")), Is.EqualTo(target));
         var result = Responses.Result(response);
@@ -129,7 +151,8 @@ public sealed class ResponseBudgetCharacterizationTests
         var response = Envelope(null) with { Status = status! };
         var result = Responses.Result(response);
         Assert.That(result.IsError, Is.EqualTo(isError));
-        Assert.That(result.StructuredContent!.Value.GetRawText(), Is.EqualTo(JsonSerializer.Serialize(response, Responses.Json)));
+        Assert.That(result.StructuredContent!.Value.GetRawText(),
+            Is.EqualTo(JsonSerializer.Serialize(response, Responses.Json)));
         AssertWire(result);
     }
 
@@ -153,9 +176,11 @@ public sealed class ResponseBudgetCharacterizationTests
         };
         var response = Envelope(data);
         var result = Responses.Result(response);
-        Assert.That(result.StructuredContent!.Value.GetProperty("data").GetProperty(Collection(shape)).ValueKind, Is.EqualTo(JsonValueKind.Null));
+        Assert.That(result.StructuredContent!.Value.GetProperty("data").GetProperty(Collection(shape)).ValueKind,
+            Is.EqualTo(JsonValueKind.Null));
         Assert.That(result.StructuredContent.Value.GetProperty("returnedCount").GetInt32(), Is.EqualTo(999));
-        Assert.Throws<NullReferenceException>(() => Responses.Result(response with { CollectionError = new string('e', 140_000) }));
+        Assert.Throws<NullReferenceException>(() =>
+            Responses.Result(response with { CollectionError = new string('e', 140_000) }));
         AssertWire(result);
     }
 
@@ -165,13 +190,16 @@ public sealed class ResponseBudgetCharacterizationTests
     [TestCase("delegate")]
     public void SerializationFailuresKeepTheirExceptionTypes(string kind)
     {
-        var cycle = new object?[1]; cycle[0] = cycle;
-        var response = kind == "null-response" ? null! : Envelope(kind switch
-        {
-            "cycle" => cycle,
-            "nonfinite" => (object)double.NaN,
-            _ => (Action)(() => { })
-        });
+        var cycle = new object?[1];
+        cycle[0] = cycle;
+        var response = kind == "null-response"
+            ? null!
+            : Envelope(kind switch
+            {
+                "cycle" => cycle,
+                "nonfinite" => (object)double.NaN,
+                _ => (Action)(() => { })
+            });
         if (kind == "null-response") Assert.Throws<NullReferenceException>(() => Responses.Result(response));
         else if (kind == "cycle") Assert.Throws<JsonException>(() => Responses.Result(response));
         else if (kind == "nonfinite") Assert.Throws<ArgumentException>(() => Responses.Result(response));
@@ -199,7 +227,8 @@ public sealed class ResponseBudgetCharacterizationTests
         var result = Responses.Result(Envelope(values));
         var json = result.StructuredContent!.Value;
         Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.EqualTo(12_500));
-        Assert.That(json.GetProperty("data").EnumerateArray().Select(value => value.GetInt32()), Is.EqualTo(Enumerable.Range(0, 12_500)));
+        Assert.That(json.GetProperty("data").EnumerateArray().Select(value => value.GetInt32()),
+            Is.EqualTo(Enumerable.Range(0, 12_500)));
         Assert.That(values, Is.EqualTo(Enumerable.Range(0, 50_000)));
         AssertWire(result);
     }
@@ -219,30 +248,52 @@ public sealed class ResponseBudgetCharacterizationTests
         var result = Responses.Result(response);
         var json = result.StructuredContent!.Value;
         Assert.That(json.GetProperty("truncated").GetBoolean(), Is.True);
-        Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.EqualTo(json.GetProperty("data").GetArrayLength()));
+        Assert.That(json.GetProperty("returnedCount").GetInt32(),
+            Is.EqualTo(json.GetProperty("data").GetArrayLength()));
         Assert.That(json.GetProperty("data").GetArrayLength(), Is.LessThan(9));
         AssertWire(result);
     }
 
     private sealed record Row(int Index, string Text);
-    private static int Size(CallToolResult result) => JsonSerializer.SerializeToUtf8Bytes(result, Responses.Json).Length;
+
+    private static int Size(CallToolResult result)
+    {
+        return JsonSerializer.SerializeToUtf8Bytes(result, Responses.Json).Length;
+    }
+
     private static CallToolResult Wire(DiagnosticResponse response, bool isError = false)
     {
         var element = JsonSerializer.SerializeToElement(response, Responses.Json);
-        return new CallToolResult { StructuredContent = element, Content = [new TextContentBlock { Text = element.GetRawText() }], IsError = isError };
+        return new CallToolResult
+        {
+            StructuredContent = element, Content = [new TextContentBlock { Text = element.GetRawText() }],
+            IsError = isError
+        };
     }
+
     private static void AssertWire(CallToolResult result)
     {
         Assert.That(Size(result), Is.LessThanOrEqualTo(Responses.MaximumBytes));
         Assert.That(result.Content, Has.Count.EqualTo(1));
         Assert.That(result.Content[0], Is.TypeOf<TextContentBlock>());
-        Assert.That(((TextContentBlock)result.Content[0]).Text, Is.EqualTo(result.StructuredContent!.Value.GetRawText()));
+        Assert.That(((TextContentBlock)result.Content[0]).Text,
+            Is.EqualTo(result.StructuredContent!.Value.GetRawText()));
     }
-    private static string Collection(string shape) => shape switch
+
+    private static string Collection(string shape)
     {
-        "usage" or "archive" => "apps", "history" => "points", "performance" => "trend", "connections" => "connections", "traffic" => "processes", _ => ""
-    };
-    private static JsonElement Items(string shape, JsonElement data) => shape == "array" ? data : data.GetProperty(Collection(shape));
+        return shape switch
+        {
+            "usage" or "archive" => "apps", "history" => "points", "performance" => "trend",
+            "connections" => "connections", "traffic" => "processes", _ => ""
+        };
+    }
+
+    private static JsonElement Items(string shape, JsonElement data)
+    {
+        return shape == "array" ? data : data.GetProperty(Collection(shape));
+    }
+
     private static object Data(string shape, int count, int length)
     {
         var text = new string('x', length);
@@ -252,18 +303,32 @@ public sealed class ResponseBudgetCharacterizationTests
         var targets = new PerformanceTargets("disk", "network", "gpu", true);
         return shape switch
         {
-            "usage" => new UsageResult(Timestamp, 123, Enumerable.Range(0, count).Select(i => new UsageEntry($"{i}:{text}", "app", true, i, 2, 3, 4, 5, Timestamp)).ToArray()),
-            "archive" => new ArchivedUsageResult("UTC", date, date, Timestamp, Timestamp.AddDays(1), date, date, 23, 123, 45, false,
-                Enumerable.Range(0, count).Select(i => new ArchivedUsageEntry($"{i}:{text}", "app", true, i, 2, 3, 4, Timestamp)).ToArray()),
-            "history" => new HistoryResult(Timestamp, Timestamp.AddSeconds(count), Timestamp.AddHours(-1), Timestamp.AddHours(1),
-                Enumerable.Range(0, count).Select(i => new HistoryPoint(Timestamp.AddSeconds(i), 0.5, i % 2 == 0, "frame error",
-                    SystemMetrics.From(new MonitorSample(Timestamp, i, [], 0)) with { DiskName = text }, [])).ToArray()),
-            "performance" => new PerformanceResult(Timestamp, 60, 59, 1, new ProcessIdentity(7, "123", "WindowsFileTime"), targets, targets, true, summary,
-                Enumerable.Range(0, count).Select(i => new PerformanceBucket(i, 1, new Dictionary<string, MetricSummary> { ["value"] = metric with { Unit = text } })).ToArray(), ["retained error"], "limitation"),
+            "usage" => new UsageResult(Timestamp, 123,
+                Enumerable.Range(0, count)
+                    .Select(i => new UsageEntry($"{i}:{text}", "app", true, i, 2, 3, 4, 5, Timestamp)).ToArray()),
+            "archive" => new ArchivedUsageResult("UTC", date, date, Timestamp, Timestamp.AddDays(1), date, date, 23,
+                123, 45, false,
+                Enumerable.Range(0, count)
+                    .Select(i => new ArchivedUsageEntry($"{i}:{text}", "app", true, i, 2, 3, 4, Timestamp)).ToArray()),
+            "history" => new HistoryResult(Timestamp, Timestamp.AddSeconds(count), Timestamp.AddHours(-1),
+                Timestamp.AddHours(1),
+                Enumerable.Range(0, count).Select(i => new HistoryPoint(Timestamp.AddSeconds(i), 0.5, i % 2 == 0,
+                    "frame error",
+                    SystemMetrics.From(new MonitorSample(Timestamp, i, [], 0)) with { DiskName = text },
+                    [])).ToArray()),
+            "performance" => new PerformanceResult(Timestamp, 60, 59, 1,
+                new ProcessIdentity(7, "123", "WindowsFileTime"), targets, targets, true, summary,
+                Enumerable.Range(0, count).Select(i => new PerformanceBucket(i, 1,
+                    new Dictionary<string, MetricSummary> { ["value"] = metric with { Unit = text } })).ToArray(),
+                ["retained error"], "limitation"),
             "connections" => new ConnectionResult(null, null, true, true, true,
-                Enumerable.Range(0, count).Select(i => new ConnectionObservation(i, null, text, true, "Tcp", "Listen", "127.0.0.1", i, null, null)).ToArray()),
+                Enumerable.Range(0, count).Select(i =>
+                        new ConnectionObservation(i, null, text, true, "Tcp", "Listen", "127.0.0.1", i, null, null))
+                    .ToArray()),
             "traffic" => new TrafficResult("available", ProcessNetworkQuality.None, Guid.Empty, "scope",
-                Enumerable.Range(0, count).Select(i => new TrafficProcess(new ProcessIdentity(i, "123", "WindowsFileTime"), text, true, i, 2, 3, 4)).ToArray()),
+                Enumerable.Range(0, count).Select(i =>
+                        new TrafficProcess(new ProcessIdentity(i, "123", "WindowsFileTime"), text, true, i, 2, 3, 4))
+                    .ToArray()),
             "array" => Enumerable.Range(0, count).Select(i => new Row(i, text)).ToArray(),
             _ => throw new ArgumentException("Unknown shape.", nameof(shape))
         };
@@ -271,8 +336,11 @@ public sealed class ResponseBudgetCharacterizationTests
 
     internal static Func<object> CreateBenchmarkRequest(string scenario)
     {
-        var data = scenario == "small" ? Data("usage", 3, 12) : scenario == "unsupported"
-            ? new { payload = new string('x', 140_000) } : Data(scenario, 65, 12_000);
+        var data = scenario == "small"
+            ? Data("usage", 3, 12)
+            : scenario == "unsupported"
+                ? new { payload = new string('x', 140_000) }
+                : Data(scenario, 65, 12_000);
         var response = Envelope(data);
         return () => Responses.Result(response);
     }
@@ -281,7 +349,8 @@ public sealed class ResponseBudgetCharacterizationTests
     {
         var response = Envelope(null) with { Status = new string('x', 140_000) };
         var fixedPoint = response with { Data = null, ReturnedCount = 0, Truncated = true };
-        File.WriteAllText(readinessPath, JsonSerializer.Serialize(new { FixedPointBytes = Size(Wire(fixedPoint)), Limit = Responses.MaximumBytes }));
+        File.WriteAllText(readinessPath,
+            JsonSerializer.Serialize(new { FixedPointBytes = Size(Wire(fixedPoint)), Limit = Responses.MaximumBytes }));
         return Responses.Result(response);
     }
 }

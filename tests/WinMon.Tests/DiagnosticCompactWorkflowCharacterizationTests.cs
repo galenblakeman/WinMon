@@ -9,7 +9,9 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void CompactDiagnosticPreservesOwnedPreferenceRoundTripReadoutsAndFixtureReport()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory,
@@ -19,11 +21,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var fullSize = new Size(position.Window.Width, position.Window.Height);
         try
         {
-            scope.Run((output, token) => position.RunWithControlledRecoveryAsync(
-                diagnostic => diagnostic.CaptureCompactDiagnosticsAsync(output, token)));
+            scope.Run((output, token) =>
+                position.RunWithControlledRecoveryAsync(diagnostic =>
+                    diagnostic.CaptureCompactDiagnosticsAsync(output, token)));
             using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "compact.json")));
-            foreach (var name in new[] { "ButtonRoundTrip", "PreferenceRoundTrip", "FullSizeRestored", "ChartTogglePreserved",
-                         "OptionalDisk", "MissingReadings", "GapInFixture", "AlwaysNativePeakLabelsAndTooltips", "MemoryPressureDetails" })
+            foreach (var name in new[]
+                     {
+                         "ButtonRoundTrip", "PreferenceRoundTrip", "FullSizeRestored", "ChartTogglePreserved",
+                         "OptionalDisk", "MissingReadings", "GapInFixture", "AlwaysNativePeakLabelsAndTooltips",
+                         "MemoryPressureDetails"
+                     })
                 Assert.That(report.RootElement.GetProperty(name).GetBoolean(), Is.True, name);
             Assert.Multiple(() =>
             {
@@ -33,7 +40,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(scope.DispatcherError, Is.Null);
                 Assert.That(scope.TimedOut, Is.False);
             });
-            var fixture = Application.Current.Windows.OfType<MainWindow>().Single(window => !originalWindows.Contains(window));
+            var fixture = Application.Current.Windows.OfType<MainWindow>()
+                .Single(window => !originalWindows.Contains(window));
             Assert.Multiple(() =>
             {
                 Assert.That(fixture.IsVisible, Is.False);
@@ -48,7 +56,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             foreach (var path in files)
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                var image = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                var image = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                    BitmapCacheOption.OnLoad);
                 Assert.That(image.PixelWidth, Is.GreaterThan(0));
                 Assert.That(image.PixelHeight, Is.GreaterThan(0));
             }
@@ -59,7 +68,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [TestCase(false), TestCase(true), Category("Integration")]
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("Integration")]
     public void CompactDiagnosticRejectsMissingMemoryMetadataBeforeMovingOrWriting(bool hasSample)
     {
         using var ui = new UpdateUi(_directory, true);
@@ -80,7 +91,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         });
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void CompactDiagnosticPreCancellationPreservesItsMoveAndQueuedRecoveryBeforeCompactMode()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory,
@@ -105,7 +118,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     [TestCase("gauges-none-dark-1000-100.png", true)]
     [TestCase("compact.json", false)]
-    [Category("Integration"), SetCulture("en-US")]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void CompactDiagnosticWriteFailurePreservesSentinelAndItsOriginalFixtureState(string name, bool compact)
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory,
@@ -118,8 +132,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             Assert.Throws<IOException>(() => scope.Run((output, token) =>
-                position.RunWithControlledRecoveryAsync(diagnostic => diagnostic.CaptureCompactDiagnosticsAsync(output, token))));
-            var fixture = Application.Current.Windows.OfType<MainWindow>().Single(window => !originalWindows.Contains(window));
+                position.RunWithControlledRecoveryAsync(diagnostic =>
+                    diagnostic.CaptureCompactDiagnosticsAsync(output, token))));
+            var fixture = Application.Current.Windows.OfType<MainWindow>()
+                .Single(window => !originalWindows.Contains(window));
             Assert.Multiple(() =>
             {
                 Assert.That(File.ReadAllText(path), Is.EqualTo("owned compact sentinel"));
@@ -133,7 +149,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(scope.TimedOut, Is.False);
             });
         }
-        finally { CloseCompactOwnedFixtures(originalWindows); }
+        finally
+        {
+            CloseCompactOwnedFixtures(originalWindows);
+        }
     }
 
     private static void CloseCompactOwnedFixtures(IEnumerable<Window> originalWindows)
@@ -142,7 +161,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                      .Where(window => !originalWindows.Contains(window)).ToArray())
         {
             window.SnapshotCopiedTimer.Stop();
-            foreach (var view in new FrameworkElement[] { window.UsageView, window.Processes, window.ServiceView, window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { window.UsageView, window.Processes, window.ServiceView, window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             window.CloseForFixture();
             window.Lifetime.Dispose();

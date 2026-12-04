@@ -1,10 +1,11 @@
-using WinMon.Monitoring;
 using System.Diagnostics;
 using NUnit.Framework;
+using WinMon.Monitoring;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable]
+[TestFixture]
+[NonParallelizable]
 public sealed class NetworkSetupAvailabilityCharacterizationTests
 {
     private static readonly string[] Assets =
@@ -36,11 +37,13 @@ public sealed class NetworkSetupAvailabilityCharacterizationTests
         using var cancellation = new CancellationTokenSource();
         if (partition == "canceled-install") cancellation.Cancel();
         var calls = 0;
-        Func<CancellationToken, Task> verify = partition == "null-verifier" ? null! : _ =>
-        {
-            calls++;
-            throw new AssertionException("Missing setup assets must not reach verification.");
-        };
+        Func<CancellationToken, Task> verify = partition == "null-verifier"
+            ? null!
+            : _ =>
+            {
+                calls++;
+                throw new AssertionException("Missing setup assets must not reach verification.");
+            };
         using var trace = new SetupTrace();
         Trace.Listeners.Add(trace);
         try
@@ -56,18 +59,36 @@ public sealed class NetworkSetupAvailabilityCharacterizationTests
             Assert.That(trace.Events, Is.Empty);
             Assert.That(assembly.GetManifestResourceNames(), Is.EqualTo(resources));
         }
-        finally { Trace.Listeners.Remove(trace); }
+        finally
+        {
+            Trace.Listeners.Remove(trace);
+        }
     }
 
     private sealed class SetupTrace : TraceListener
     {
         internal List<string> Events { get; } = [];
+
         public override void Write(string? message)
         {
             if (message?.StartsWith("Network.Setup", StringComparison.Ordinal) == true) Events.Add(message);
         }
-        public override void WriteLine(string? message) => Write(message);
-        public override void TraceEvent(TraceEventCache? cache, string source, TraceEventType type, int id, string? message) => Write(message);
-        public override void TraceEvent(TraceEventCache? cache, string source, TraceEventType type, int id, string? format, params object?[]? args) => Write(format);
+
+        public override void WriteLine(string? message)
+        {
+            Write(message);
+        }
+
+        public override void TraceEvent(TraceEventCache? cache, string source, TraceEventType type, int id,
+            string? message)
+        {
+            Write(message);
+        }
+
+        public override void TraceEvent(TraceEventCache? cache, string source, TraceEventType type, int id,
+            string? format, params object?[]? args)
+        {
+            Write(format);
+        }
     }
 }

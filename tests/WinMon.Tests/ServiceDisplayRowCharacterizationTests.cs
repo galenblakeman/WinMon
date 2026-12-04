@@ -7,18 +7,27 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ServiceDisplayRowCharacterizationTests
 {
     private static readonly ServiceObservation Alpha = new("alpha", "Alpha service", 4, 10, 1);
     private static readonly ServiceObservation Beta = new("beta", "Beta service", 1, 10, 1);
     private static readonly ServiceMetrics Readings = new(12.5, 1024, 2048);
 
-    private static ProcessUsage Process(int pid) => ServiceRankingTests.P(pid, 1000, 5, 100, 1024);
+    private static ProcessUsage Process(int pid)
+    {
+        return ServiceRankingTests.P(pid, 1000, 5, 100, 1024);
+    }
 
-    private static ServiceGroup Group(bool shared = false, bool host = true, int processCount = 1) =>
-        new("host:10:1000", shared ? [Alpha, Beta] : [Alpha], host ? Process(10) : null,
+    private static ServiceGroup Group(bool shared = false, bool host = true, int processCount = 1)
+    {
+        return new ServiceGroup("host:10:1000", shared ? [Alpha, Beta] : [Alpha], host ? Process(10) : null,
             Enumerable.Range(10, processCount).Select(Process).ToArray());
+    }
 
     [TestCase("dedicated-host")]
     [TestCase("dedicated-workers")]
@@ -56,7 +65,8 @@ public sealed class ServiceDisplayRowCharacterizationTests
             : !header ? service!.Name + " · " + Strings.IncludedInHostTotal
             : shared ? Strings.Format(Strings.SharedServiceCount, 2)
             : "alpha · " + (role == "dedicated-workers"
-                ? Strings.Format(Strings.ServiceHostWorkers, 2) : Strings.ServiceDedicatedHost);
+                ? Strings.Format(Strings.ServiceHostWorkers, 2)
+                : Strings.ServiceDedicatedHost);
         var expectedStatus = process is not null || (shared && header) ? ""
             : service == Beta ? Strings.ServiceStopped : Strings.ServiceRunning;
         Assert.Multiple(() =>
@@ -81,7 +91,8 @@ public sealed class ServiceDisplayRowCharacterizationTests
             Assert.That((row.CanPin, row.Pinned, row.PinnedHeader, row.RankedLabel),
                 Is.EqualTo((true, true, true, "retained ranking")));
             Assert.That(row.PinLabel, Is.EqualTo(shared && service is null
-                ? Strings.UnpinServiceHost : Strings.UnpinService));
+                ? Strings.UnpinServiceHost
+                : Strings.UnpinService));
             Assert.That(row.PinAccessibleName, Is.EqualTo(row.PinLabel + ": " + expectedName));
             Assert.That(row.Graph, Is.SameAs(graph));
             Assert.That(row.GraphValues(2), Is.SameAs(graphValues));
@@ -105,9 +116,12 @@ public sealed class ServiceDisplayRowCharacterizationTests
         var group = Group() with { Services = new[] { service } };
         var row = new ServiceDisplayRow("state");
         row.Update(group, null, null, false, true, false, false, ServiceMetrics.None);
-        string[] known = [Strings.Unavailable, Strings.ServiceStopped, Strings.ServiceStarting,
+        string[] known =
+        [
+            Strings.Unavailable, Strings.ServiceStopped, Strings.ServiceStarting,
             Strings.ServiceStopping, Strings.ServiceRunning, Strings.ServiceContinuing,
-            Strings.ServicePausing, Strings.ServicePaused];
+            Strings.ServicePausing, Strings.ServicePaused
+        ];
         Assert.Multiple(() =>
         {
             Assert.That(row.Status, Is.EqualTo(state < known.Length ? known[state] : Strings.Unavailable));
@@ -148,11 +162,14 @@ public sealed class ServiceDisplayRowCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(changes, Is.EqualTo(new[] { "Cpu", "Memory", "Io" }));
-            Assert.That(row.Cpu, Is.EqualTo(missing ? Strings.MissingReading
+            Assert.That(row.Cpu, Is.EqualTo(missing
+                ? Strings.MissingReading
                 : Strings.Format(Strings.PercentOneDecimal, 0d)));
-            Assert.That(row.Memory, Is.EqualTo(missing ? Strings.MissingReading
+            Assert.That(row.Memory, Is.EqualTo(missing
+                ? Strings.MissingReading
                 : Strings.Format(Strings.TableBytes, 0d)));
-            Assert.That(row.Io, Is.EqualTo(missing ? Strings.MissingReading
+            Assert.That(row.Io, Is.EqualTo(missing
+                ? Strings.MissingReading
                 : Strings.Format(Strings.TablePerSecond, "0 B")));
         });
     }
@@ -181,11 +198,14 @@ public sealed class ServiceDisplayRowCharacterizationTests
         {
             Assert.That(changes, Is.EqualTo(expected));
             Assert.That(row.Cpu, Is.EqualTo((changedMask & 1) == 0
-                ? Strings.Format(Strings.PercentOneDecimal, 12.5) : Strings.MissingReading));
+                ? Strings.Format(Strings.PercentOneDecimal, 12.5)
+                : Strings.MissingReading));
             Assert.That(row.Memory, Is.EqualTo((changedMask & 2) == 0
-                ? Strings.Format(Strings.TableKiB, 1d) : Strings.MissingReading));
+                ? Strings.Format(Strings.TableKiB, 1d)
+                : Strings.MissingReading));
             Assert.That(row.Io, Is.EqualTo((changedMask & 4) == 0
-                ? Strings.Format(Strings.TablePerSecond, "2.0 KB") : Strings.MissingReading));
+                ? Strings.Format(Strings.TablePerSecond, "2.0 KB")
+                : Strings.MissingReading));
         });
     }
 
@@ -195,8 +215,11 @@ public sealed class ServiceDisplayRowCharacterizationTests
         var row = new ServiceDisplayRow("new");
         var changes = Listen(row);
         row.Update(Group(), null, null, false, true, false, false, Readings);
-        Assert.That(changes, Is.EqualTo(new[] { "Name", "PinLabel", "PinAccessibleName", "Detail", "Status",
-            "IsRunning", "Cpu", "Memory", "Io", "Icon", "ExpandGlyph", "ExpandLabel", "Indent" }));
+        Assert.That(changes, Is.EqualTo(new[]
+        {
+            "Name", "PinLabel", "PinAccessibleName", "Detail", "Status",
+            "IsRunning", "Cpu", "Memory", "Io", "Icon", "ExpandGlyph", "ExpandLabel", "Indent"
+        }));
     }
 
     [Test]
@@ -225,6 +248,7 @@ public sealed class ServiceDisplayRowCharacterizationTests
         var group = Group(true);
         var changes = new List<string?>();
         var failure = new InvalidOperationException("row notification fixture");
+
         void Observer(object? sender, PropertyChangedEventArgs args)
         {
             changes.Add(args.PropertyName);
@@ -249,19 +273,28 @@ public sealed class ServiceDisplayRowCharacterizationTests
             });
             if (args.PropertyName == stopAt) throw failure;
         }
+
         row.PropertyChanged += Observer;
         try
         {
             Assert.That(Assert.Throws<InvalidOperationException>(() =>
                 row.Update(group, null, Beta, true, false, true, false, ServiceMetrics.None)), Is.SameAs(failure));
         }
-        finally { row.PropertyChanged -= Observer; }
-        string[] order = ["Name", "PinLabel", "PinAccessibleName", "Detail", "Status", "IsRunning", "Cpu",
-            "Memory", "Io", "ExpandGlyph", "ExpandLabel", "ExpandVisibility", "Indent"];
+        finally
+        {
+            row.PropertyChanged -= Observer;
+        }
+
+        string[] order =
+        [
+            "Name", "PinLabel", "PinAccessibleName", "Detail", "Status", "IsRunning", "Cpu",
+            "Memory", "Io", "ExpandGlyph", "ExpandLabel", "ExpandVisibility", "Indent"
+        ];
         Assert.That(changes, Is.EqualTo(order.Take(Array.IndexOf(order, stopAt) + 1)));
         var retryChanges = Listen(row);
         row.Update(group, null, Beta, true, false, true, false, ServiceMetrics.None);
-        Assert.That(retryChanges, Is.Empty, "Committed values do not replay notifications lost to an observer exception.");
+        Assert.That(retryChanges, Is.Empty,
+            "Committed values do not replay notifications lost to an observer exception.");
     }
 
     [Test]

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -14,8 +15,8 @@ public sealed class GpuSamplingTests
     {
         const string name = "pid_1_luid_0x00000000_0x1234_phys_0_eng_0_engtype_3D";
         var known = new Dictionary<string, WindowsGpuSampler.EngineInstance?>(StringComparer.Ordinal) { [name] = null };
-        var recurring = System.Runtime.InteropServices.Marshal.StringToHGlobalUni(name);
-        var added = System.Runtime.InteropServices.Marshal.StringToHGlobalUni(name.Replace("pid_1", "pid_2"));
+        var recurring = Marshal.StringToHGlobalUni(name);
+        var added = Marshal.StringToHGlobalUni(name.Replace("pid_1", "pid_2"));
         try
         {
             Assert.Multiple(() =>
@@ -28,8 +29,8 @@ public sealed class GpuSamplingTests
         }
         finally
         {
-            System.Runtime.InteropServices.Marshal.FreeHGlobal(recurring);
-            System.Runtime.InteropServices.Marshal.FreeHGlobal(added);
+            Marshal.FreeHGlobal(recurring);
+            Marshal.FreeHGlobal(added);
         }
     }
 
@@ -52,9 +53,12 @@ public sealed class GpuSamplingTests
     [Test]
     public void DeviceIdentity_DropsBootControlSetAndKeepsPhysicalInstance()
     {
-        var a = WindowsGpuDevices.NormalizeKey(@"\REGISTRY\MACHINE\SYSTEM\ControlSet001\Enum\PCI\VEN_ABCD\one\Device Parameters");
-        var b = WindowsGpuDevices.NormalizeKey(@"\REGISTRY\MACHINE\SYSTEM\ControlSet002\Enum\PCI\VEN_ABCD\one\Device Parameters");
-        var other = WindowsGpuDevices.NormalizeKey(@"\REGISTRY\MACHINE\SYSTEM\ControlSet001\Enum\PCI\VEN_ABCD\two\Device Parameters");
+        var a = WindowsGpuDevices.NormalizeKey(
+            @"\REGISTRY\MACHINE\SYSTEM\ControlSet001\Enum\PCI\VEN_ABCD\one\Device Parameters");
+        var b = WindowsGpuDevices.NormalizeKey(
+            @"\REGISTRY\MACHINE\SYSTEM\ControlSet002\Enum\PCI\VEN_ABCD\one\Device Parameters");
+        var other = WindowsGpuDevices.NormalizeKey(
+            @"\REGISTRY\MACHINE\SYSTEM\ControlSet001\Enum\PCI\VEN_ABCD\two\Device Parameters");
         Assert.Multiple(() =>
         {
             Assert.That(a, Is.EqualTo(@"PCI\VEN_ABCD\one"));

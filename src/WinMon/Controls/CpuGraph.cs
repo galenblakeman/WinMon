@@ -13,7 +13,12 @@ using WinMon.Preferences;
 
 namespace WinMon.Controls;
 
-internal enum ChartMarkerPattern { Triangle, Diamond, Square }
+internal enum ChartMarkerPattern
+{
+    Triangle,
+    Diamond,
+    Square
+}
 
 /// <summary>An automatic capture on the chart's top edge, drawn at the sample that completed its rule.</summary>
 /// <param name="Moment">Where it is drawn, in <see cref="CpuGraph.Moment"/> seconds.</param>
@@ -22,7 +27,12 @@ internal enum ChartMarkerPattern { Triangle, Diamond, Square }
 /// <param name="Selected">Whether the selected sample is this capture's peak.</param>
 /// <param name="Tag">The host's own capture record.</param>
 /// <param name="Pattern">The shape used to draw the marker.</param>
-internal sealed record ChartMarker(double Moment, string BrushKey, string Tooltip, bool Selected, object Tag,
+internal sealed record ChartMarker(
+    double Moment,
+    string BrushKey,
+    string Tooltip,
+    bool Selected,
+    object Tag,
     ChartMarkerPattern Pattern = ChartMarkerPattern.Triangle);
 
 /// <summary>Draw time-based resource graphs and auto-scaled process sparklines.</summary>
@@ -154,10 +164,12 @@ public sealed partial class CpuGraph : FrameworkElement
                 if (Moment(history[middle]) <= end) first = middle + 1;
                 else last = middle;
             }
+
             history = history is MonitorSample[] samples
                 ? new ArraySegment<MonitorSample>(samples, 0, first)
                 : history.Take(first).ToArray();
         }
+
         SetDataCore(history, windowSeconds, selection, null, null, heldEnd);
     }
 
@@ -239,6 +251,7 @@ public sealed partial class CpuGraph : FrameworkElement
             DrawTemperatures(drawingContext, plot, line, muted);
             return true;
         }
+
         if (ChartType != ResourceChartType.LogicalProcessors) return false;
 
         drawingContext.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, plot);
@@ -314,7 +327,8 @@ public sealed partial class CpuGraph : FrameworkElement
                     if ((VisibleMetrics & (1 << metric)) == 0 || _selected.IsGap) continue;
                     var value = SeriesValue(_selected, metric);
                     if (value is null) continue;
-                    drawingContext.DrawEllipse(Resource("Raised", Brushes.Black), CachedPen(MetricBrush(metric, accent), 2),
+                    drawingContext.DrawEllipse(Resource("Raised", Brushes.Black),
+                        CachedPen(MetricBrush(metric, accent), 2),
                         new Point(x, plot.Bottom - Math.Clamp(value.Value, 0, 100) / 100 * plot.Height), 3.5, 3.5);
                 }
         }
@@ -328,7 +342,8 @@ public sealed partial class CpuGraph : FrameworkElement
             {
                 var height = alternative ? FocusPlot(plot).Height : plot.Height;
                 var y = plot.Top + height * i / 4;
-                drawingContext.DrawLine(CachedPen(line, HorizontalGuideThickness), new Point(plot.Left, y), new Point(plot.Right, y));
+                drawingContext.DrawLine(CachedPen(line, HorizontalGuideThickness), new Point(plot.Left, y),
+                    new Point(plot.Right, y));
                 var focusNetwork = alternative && ChartType == ResourceChartType.Focus && FocusMetric == 3 &&
                                    (VisibleMetrics & 8) != 0;
                 Label(drawingContext, focusNetwork
@@ -346,9 +361,11 @@ public sealed partial class CpuGraph : FrameworkElement
         for (var i = 0; i <= 4; i++)
         {
             var x = plot.Left + plot.Width * i / 4;
-            drawingContext.DrawLine(CachedPen(line, VerticalGuideThickness), new Point(x, plot.Top), new Point(x, plot.Bottom));
+            drawingContext.DrawLine(CachedPen(line, VerticalGuideThickness), new Point(x, plot.Top),
+                new Point(x, plot.Bottom));
             if (UseSparseTimeLabels && i is 1 or 3) continue;
-            DrawTimeAxisTick(drawingContext, _seconds * (4 - i) / 4d, x, plot.Bottom, muted, i == 0 ? 0 : i == 4 ? 1 : 0.5);
+            DrawTimeAxisTick(drawingContext, _seconds * (4 - i) / 4d, x, plot.Bottom, muted,
+                i == 0 ? 0 : i == 4 ? 1 : 0.5);
         }
     }
 
@@ -360,10 +377,16 @@ public sealed partial class CpuGraph : FrameworkElement
         Label(dc, text, new Point(x, bottom + 5), muted, alignment);
     }
 
-    internal string TimeAxisLabel(double secondsFromEnd) =>
-        _heldEndTime is { } heldEnd ? heldEnd.AddSeconds(-secondsFromEnd).ToString("T", CultureInfo.CurrentCulture) :
-        secondsFromEnd == 0 ? Strings.Now :
-        secondsFromEnd == _seconds ? Strings.Format(Strings.MinAgo, _seconds / 60d) : Ago(secondsFromEnd);
+    internal string TimeAxisLabel(double secondsFromEnd)
+    {
+        return _heldEndTime is { } heldEnd
+            ? heldEnd.AddSeconds(-secondsFromEnd).ToString("T", CultureInfo.CurrentCulture)
+            : secondsFromEnd == 0
+                ? Strings.Now
+                : secondsFromEnd == _seconds
+                    ? Strings.Format(Strings.MinAgo, _seconds / 60d)
+                    : Ago(secondsFromEnd);
+    }
 
     private void DrawSelectedTimestamp(DrawingContext dc, Rect plot, Brush line, Brush muted)
     {
@@ -571,6 +594,7 @@ public sealed partial class CpuGraph : FrameworkElement
                         focus, FocusTemperatureDash, FocusTemperatureThickness);
                 Label(dc, MetricName(focus), new Point(plot.Left + 5, plot.Top + 4), MetricTextBrush(focus, accent));
             }
+
             var others = metrics.Where(i => i != focus).ToArray();
             var details = FocusDetailLaneCount;
             if (details > 0) DrawDiskDetailLanes(dc, plot, others.Length, focus, accent, line, muted);
@@ -610,13 +634,17 @@ public sealed partial class CpuGraph : FrameworkElement
     {
         if ((uint)FocusMetric < 6 && (VisibleMetrics & (1 << FocusMetric)) != 0) return FocusMetric;
         foreach (var metric in MetricOrder)
-            if ((VisibleMetrics & (1 << metric)) != 0) return metric;
+            if ((VisibleMetrics & (1 << metric)) != 0)
+                return metric;
         return -1;
     }
 
-    private Rect FocusPlot(Rect plot) => BitOperations.PopCount((uint)(VisibleMetrics & 63)) > 1 || FocusesDisk
-        ? new Rect(plot.Left, plot.Top, plot.Width, plot.Height * 0.55)
-        : plot;
+    private Rect FocusPlot(Rect plot)
+    {
+        return BitOperations.PopCount((uint)(VisibleMetrics & 63)) > 1 || FocusesDisk
+            ? new Rect(plot.Left, plot.Top, plot.Width, plot.Height * 0.55)
+            : plot;
+    }
 
     private void DrawAlternativeSelection(DrawingContext dc, Rect plot, double x, MonitorSample sample,
         Brush fallback)
@@ -836,9 +864,11 @@ public sealed partial class CpuGraph : FrameworkElement
         return metric switch
         {
             3 => NetworkBitsPerSecond(sample.Resources) * 100 / _networkScale,
-            ReceiveSeries => NetworkBitsPerSecond(sample.Resources) is null ? null
+            ReceiveSeries => NetworkBitsPerSecond(sample.Resources) is null
+                ? null
                 : sample.Resources.ReceiveBytesPerSecond * 800 / _networkScale,
-            SendSeries => NetworkBitsPerSecond(sample.Resources) is null ? null
+            SendSeries => NetworkBitsPerSecond(sample.Resources) is null
+                ? null
                 : sample.Resources.SendBytesPerSecond * 800 / _networkScale,
             < 6 => MetricValue(sample, metric),
             _ => DetailValue(sample, metric)
@@ -1030,7 +1060,7 @@ public sealed partial class CpuGraph : FrameworkElement
     internal ChartMarker? AdjacentMarker(bool previous)
     {
         var current = Markers.FirstOrDefault(marker => marker.Selected)?.Moment ??
-            (_selected is null ? _end + 1 : Moment(_selected));
+                      (_selected is null ? _end + 1 : Moment(_selected));
         return previous
             ? Markers.Where(marker => !marker.Selected && marker.Moment < current).MaxBy(marker => marker.Moment)
             : Markers.Where(marker => !marker.Selected && marker.Moment > current).MinBy(marker => marker.Moment);
@@ -1158,7 +1188,11 @@ public sealed partial class CpuGraph : FrameworkElement
             var formatted = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
                 LabelTypeface, LabelSize, brush, pixelsPerDip);
             var glyphs = new DrawingGroup();
-            using (var context = glyphs.Open()) context.DrawText(formatted, default);
+            using (var context = glyphs.Open())
+            {
+                context.DrawText(formatted, default);
+            }
+
             glyphs.Freeze();
             label = _labels[(text, brush, pixelsPerDip)] = (glyphs, formatted.Width);
         }

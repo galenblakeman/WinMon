@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using MonCore.Monitoring;
 
 namespace WinMon;
@@ -23,7 +24,10 @@ public partial class MainWindow
         : _resourceTrendsSaveFailed || _resourceTrendWrite.IsFaulted ? Strings.ResourceTrendsSaveError
         : !_preferences.KeepResourceTrends ? Strings.ResourceTrendsOff : null;
 
-    private Task LoadResourceTrendsAsync() => _resourceTrendLoad ??= LoadResourceTrendCoreAsync();
+    private Task LoadResourceTrendsAsync()
+    {
+        return _resourceTrendLoad ??= LoadResourceTrendCoreAsync();
+    }
 
     private async Task LoadResourceTrendCoreAsync()
     {
@@ -32,12 +36,16 @@ public partial class MainWindow
         {
             AcquireResourceTrendLock();
             var loader = ResourceTrendLoaderForFixture ?? ResourceTrendArchive.LoadAsync;
-            _resourceTrends = await Task.Run(() => loader(_preferenceStore.ResourceTrendArchivePath, Lifetime.Token), Lifetime.Token);
+            _resourceTrends = await Task.Run(() => loader(_preferenceStore.ResourceTrendArchivePath, Lifetime.Token),
+                Lifetime.Token);
             _resourceTrendsDirty = File.Exists(_preferenceStore.ResourceTrendArchivePath);
         }
-        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or
-                                   System.Text.Json.JsonException or ArgumentException)
+                                       JsonException or ArgumentException)
         {
             _resourceTrendsRejected = !_resourceTrendsLocked;
             _resourceTrendLock?.Dispose();
@@ -64,12 +72,14 @@ public partial class MainWindow
             _resourceTrendsLocked = true;
             throw;
         }
+
         _resourceTrendsLocked = false;
     }
 
     private void RecordResourceTrend(MonitorSample sample)
     {
-        if (!_resourceTrendsReady || _diagnosticMode || _resourceTrendsClearing || !_preferences.KeepResourceTrends) return;
+        if (!_resourceTrendsReady || _diagnosticMode || _resourceTrendsClearing ||
+            !_preferences.KeepResourceTrends) return;
         _resourceTrends.Add(sample);
         _resourceTrendsDirty = true;
         var now = Stopwatch.GetTimestamp();
@@ -82,11 +92,13 @@ public partial class MainWindow
     private void CheckpointResourceTrends()
     {
         ObserveResourceTrendWrite();
-        if (!_resourceTrendsDirty || _resourceTrendsClearing || _resourceTrendsRejected || _resourceTrendLock is null) return;
+        if (!_resourceTrendsDirty || _resourceTrendsClearing || _resourceTrendsRejected ||
+            _resourceTrendLock is null) return;
         if (!_resourceTrendWrite.IsCompleted) return;
         var state = _resourceTrends.Snapshot();
         _resourceTrendsDirty = false;
-        _resourceTrendWrite = Task.Run(() => ResourceTrendArchive.SaveAsync(_preferenceStore.ResourceTrendArchivePath, state));
+        _resourceTrendWrite =
+            Task.Run(() => ResourceTrendArchive.SaveAsync(_preferenceStore.ResourceTrendArchivePath, state));
     }
 
     private void ObserveResourceTrendWrite()
@@ -105,10 +117,24 @@ public partial class MainWindow
         var started = Stopwatch.GetTimestamp();
         try
         {
-            try { await _resourceTrendClear.WaitAsync(ResourceTrendSaveRemaining(started)); }
-            catch (Exception ex) when (ex is not TimeoutException) { Trace.TraceError("Resource trend clear failed: {0}", ex); }
-            try { await _resourceTrendWrite.WaitAsync(ResourceTrendSaveRemaining(started)); }
-            catch (Exception ex) when (ex is not TimeoutException) { ObserveResourceTrendWrite(); }
+            try
+            {
+                await _resourceTrendClear.WaitAsync(ResourceTrendSaveRemaining(started));
+            }
+            catch (Exception ex) when (ex is not TimeoutException)
+            {
+                Trace.TraceError("Resource trend clear failed: {0}", ex);
+            }
+
+            try
+            {
+                await _resourceTrendWrite.WaitAsync(ResourceTrendSaveRemaining(started));
+            }
+            catch (Exception ex) when (ex is not TimeoutException)
+            {
+                ObserveResourceTrendWrite();
+            }
+
             CheckpointResourceTrends();
             await _resourceTrendWrite.WaitAsync(ResourceTrendSaveRemaining(started));
             ObserveResourceTrendWrite();
@@ -144,8 +170,15 @@ public partial class MainWindow
         try
         {
             await LoadResourceTrendsAsync();
-            try { await _resourceTrendWrite; }
-            catch (Exception) { ObserveResourceTrendWrite(); }
+            try
+            {
+                await _resourceTrendWrite;
+            }
+            catch (Exception)
+            {
+                ObserveResourceTrendWrite();
+            }
+
             if (_resourceTrendLock is null) AcquireResourceTrendLock();
             await Task.Run(() => File.Delete(_preferenceStore.ResourceTrendArchivePath));
             _resourceTrendWrite = Task.CompletedTask;
@@ -156,7 +189,10 @@ public partial class MainWindow
             _lastResourceTrendCheckpoint = Stopwatch.GetTimestamp();
             RefreshResourceTrends();
         }
-        finally { _resourceTrendsClearing = false; }
+        finally
+        {
+            _resourceTrendsClearing = false;
+        }
     }
 
     private void RefreshResourceTrends()
@@ -169,25 +205,37 @@ public partial class MainWindow
 
     private void SaveResourceTrendsForSessionEnd()
     {
-        if (!_resourceTrendsDirty || _resourceTrendsClearing || _resourceTrendsRejected || _resourceTrendLock is null) return;
+        if (!_resourceTrendsDirty || _resourceTrendsClearing || _resourceTrendsRejected ||
+            _resourceTrendLock is null) return;
         var state = _resourceTrends.Snapshot();
         var previous = _resourceTrendWrite;
         // Windows may end the process when this returns; no continuation may require the dispatcher.
         _resourceTrendWrite = Task.Run(async () =>
         {
-            try { await previous.ConfigureAwait(false); }
-            catch (Exception ex) { Trace.TraceError("Resource trend previous checkpoint failed: {0}", ex); }
-            await ResourceTrendArchive.SaveAsync(_preferenceStore.ResourceTrendArchivePath, state).ConfigureAwait(false);
+            try
+            {
+                await previous.ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError("Resource trend previous checkpoint failed: {0}", ex);
+            }
+
+            await ResourceTrendArchive.SaveAsync(_preferenceStore.ResourceTrendArchivePath, state)
+                .ConfigureAwait(false);
         });
         try
         {
             var deadline = TimeSpan.FromSeconds(3);
             var saved = WaitForResourceTrendSessionEnd?.Invoke(_resourceTrendWrite, deadline) ??
-                _resourceTrendWrite.Wait(deadline);
+                        _resourceTrendWrite.Wait(deadline);
             if (!saved)
                 Trace.TraceWarning("Resource trend save reached the session-end deadline.");
         }
-        catch (AggregateException ex) { Trace.TraceError("Resource trend session-end save failed: {0}", ex.InnerException); }
+        catch (AggregateException ex)
+        {
+            Trace.TraceError("Resource trend session-end save failed: {0}", ex.InnerException);
+        }
     }
 
     private void ReleaseResourceTrendLock()
@@ -195,8 +243,19 @@ public partial class MainWindow
         var archiveLock = _resourceTrendLock;
         _resourceTrendLock = null;
         var pending = Task.WhenAll(_resourceTrendLoad ?? Task.CompletedTask, _resourceTrendWrite, _resourceTrendClear);
-        if (pending.IsCompleted) { _ = pending.Exception; archiveLock?.Dispose(); }
-        else _ = pending.ContinueWith(completed => { _ = completed.Exception; archiveLock?.Dispose(); }, CancellationToken.None,
-            TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        if (pending.IsCompleted)
+        {
+            _ = pending.Exception;
+            archiveLock?.Dispose();
+        }
+        else
+        {
+            _ = pending.ContinueWith(completed =>
+                {
+                    _ = completed.Exception;
+                    archiveLock?.Dispose();
+                }, CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }
     }
 }

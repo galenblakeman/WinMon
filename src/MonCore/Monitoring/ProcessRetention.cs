@@ -36,9 +36,11 @@ public static class ProcessRetention
             };
     }
 
-    private static bool HasActivity(ProcessUsage process) =>
-        process.HasHadAppWindow || process.HasAppWindow == true || !process.CpuAvailable ||
-        process.CpuPercent > 0 || process.IoBytesPerSecond > 0 || process.GpuPercent is not null;
+    private static bool HasActivity(ProcessUsage process)
+    {
+        return process.HasHadAppWindow || process.HasAppWindow == true || !process.CpuAvailable ||
+               process.CpuPercent > 0 || process.IoBytesPerSecond > 0 || process.GpuPercent is not null;
+    }
 
     private static ulong WorkingSetThreshold(IReadOnlyList<ProcessUsage> processes, int count)
     {

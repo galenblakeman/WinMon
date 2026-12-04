@@ -10,11 +10,21 @@ internal interface ISensorProvider : IAsyncDisposable
 {
     Task OpenAsync(CancellationToken token);
     Task<(SensorReading? Temperature, CpuPackagePowerReading? PackagePower)> ReadCpuAsync(CancellationToken token);
-    PeripheralSensorPass ReadPeripherals(PeripheralCategory category, CancellationToken token) => default;
+
+    PeripheralSensorPass ReadPeripherals(PeripheralCategory category, CancellationToken token)
+    {
+        return default;
+    }
 }
 
 [Flags]
-internal enum PeripheralCategory { None = 0, Motherboard = 1, Gpu = 2 }
+internal enum PeripheralCategory
+{
+    None = 0,
+    Motherboard = 1,
+    Gpu = 2
+}
 
-internal readonly record struct PeripheralSensorPass(IReadOnlyList<HardwareFanReading>? Fans,
+internal readonly record struct PeripheralSensorPass(
+    IReadOnlyList<HardwareFanReading>? Fans,
     IReadOnlyList<HardwareSensorReading>? Sensors);

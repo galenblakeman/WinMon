@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.IO;
-using System.Net.Http;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -16,10 +14,16 @@ using WinMon.PerformanceTests;
 using WinMon.Preferences;
 using WinMon.Resources;
 using WinMon.SpeedTest;
+using System.IO;
+using System.Net.Http;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class BenchmarkWindowWorkflowTests
 {
     private SynchronizationContext? _previousContext;
@@ -97,16 +101,19 @@ public sealed class BenchmarkWindowWorkflowTests
                 Assert.That(window.Provider.IsEnabled, Is.False);
                 Assert.That(window.Consent.IsEnabled, Is.False);
             });
-            completion.SetResult(new(45, 13, cloudflare ? null : 7.5, 8_000_000, Interrupted: cloudflare));
+            completion.SetResult(new(45, 13, cloudflare ? null : 7.5, 8_000_000, cloudflare));
             PumpUntil(() => window.Footer.CopyButton.IsEnabled);
             Assert.That(window.Footer.Status.Text, Is.EqualTo(Strings.Format(
                 cloudflare ? Strings.SpeedTestInterrupted : Strings.SpeedTestComplete, 8d)));
-            Assert.That(window.LatencyValue.Text, Is.EqualTo(cloudflare ? Strings.Unavailable :
-                Strings.Format(Strings.SpeedTestLatencyReading, "7.5")));
+            Assert.That(window.LatencyValue.Text,
+                Is.EqualTo(cloudflare ? Strings.Unavailable : Strings.Format(Strings.SpeedTestLatencyReading, "7.5")));
             Assert.That(window.Provider.IsEnabled, Is.True);
             Assert.That(window.Consent.IsEnabled, Is.True);
         }
-        finally { host.Close(); }
+        finally
+        {
+            host.Close();
+        }
     }
 
     [Test]
@@ -176,6 +183,7 @@ public sealed class BenchmarkWindowWorkflowTests
                 PumpUntil(() => window.Footer.Status.Text == Strings.SpeedTestDownloading);
                 Click(window.Footer.RunButton);
             }
+
             PumpUntil(() => window.Provider.IsEnabled);
             var expected = outcome switch
             {
@@ -188,10 +196,14 @@ public sealed class BenchmarkWindowWorkflowTests
             Assert.That(window.Consent.IsEnabled, Is.True);
             Assert.That(window.Footer.RunButton.IsEnabled, Is.True);
         }
-        finally { host.Close(); }
+        finally
+        {
+            host.Close();
+        }
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void DiskWindowPresentsMedianRatesAndKeepsEachPassSelectable()
     {
         var systemDrive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
@@ -217,7 +229,8 @@ public sealed class BenchmarkWindowWorkflowTests
             PumpUntil(() => window.Footer.RunButton.IsEnabled);
             Assert.That(window.FreeSpace.Text, Is.Not.EqualTo("—"));
             Click(window.Footer.RunButton);
-            PumpUntil(() => window.Footer.Status.Text.Contains(Strings.DiskTestReading, StringComparison.CurrentCulture));
+            PumpUntil(() =>
+                window.Footer.Status.Text.Contains(Strings.DiskTestReading, StringComparison.CurrentCulture));
             Assert.That(window.Drives.IsEnabled, Is.False);
             Assert.That(window.Sizes.IsEnabled, Is.False);
             release.Set();
@@ -244,7 +257,8 @@ public sealed class BenchmarkWindowWorkflowTests
         }
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void MemoryWindowDisplaysCompletedBandwidthAndLatency()
     {
         const ulong requiredBytes = 4UL * MemoryBenchmark.AllocationMiB * 1024 * 1024;
@@ -264,10 +278,16 @@ public sealed class BenchmarkWindowWorkflowTests
             Assert.That(window.CopyValue.Text, Is.Not.EqualTo("—"));
             Assert.That(window.LatencyValue.Text, Is.Not.EqualTo("—"));
         }
-        finally { host.Close(); }
+        finally
+        {
+            host.Close();
+        }
     }
 
-    private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    private static void Click(Button button)
+    {
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
 
     private static void PumpUntil(Func<bool> ready, TimeSpan? timeout = null)
     {
@@ -278,8 +298,15 @@ public sealed class BenchmarkWindowWorkflowTests
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(5) };
         timer.Tick += (_, _) => frame.Continue = !ready() && elapsed.Elapsed < deadline;
         timer.Start();
-        try { Dispatcher.PushFrame(frame); }
-        finally { timer.Stop(); }
+        try
+        {
+            Dispatcher.PushFrame(frame);
+        }
+        finally
+        {
+            timer.Stop();
+        }
+
         Assert.That(ready(), Is.True, "The benchmark window did not publish its expected state.");
     }
 

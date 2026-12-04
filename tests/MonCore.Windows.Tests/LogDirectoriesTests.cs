@@ -1,7 +1,7 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
-using NUnit.Framework;
 using MonCore.Windows.Diagnostics;
+using NUnit.Framework;
 
 namespace MonCore.Windows.Tests;
 

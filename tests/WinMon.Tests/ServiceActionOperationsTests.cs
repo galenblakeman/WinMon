@@ -4,7 +4,8 @@ using WinMon.Monitoring;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable]
+[TestFixture]
+[NonParallelizable]
 public sealed class ServiceActionOperationsTests
 {
     [Test]
@@ -43,6 +44,7 @@ public sealed class ServiceActionOperationsTests
             {
                 await Task.Run(() => ServiceActionOperations.ExecuteAsync("inner-normal", "unknown", 0, 0, default));
             }
+
             await ServiceActionOperations.ExecuteAsync("outer-after-normal", "unknown", 0, 0, default);
             var expected = new InvalidOperationException("Owned scope unwind");
             try
@@ -52,12 +54,22 @@ public sealed class ServiceActionOperationsTests
                 await ServiceActionOperations.ExecuteAsync("inner-exception", "unknown", 0, 0, default);
                 throw expected;
             }
-            catch (InvalidOperationException error) { Assert.That(error, Is.SameAs(expected)); }
+            catch (InvalidOperationException error)
+            {
+                Assert.That(error, Is.SameAs(expected));
+            }
+
             await ServiceActionOperations.ExecuteAsync("outer-after-exception", "unknown", 0, 0, default);
-            Assert.That(outer.Calls.Select(call => call.Name), Is.EqualTo(new[] { "outer-before", "outer-after-normal", "outer-after-exception" }));
+            Assert.That(outer.Calls.Select(call => call.Name),
+                Is.EqualTo(new[] { "outer-before", "outer-after-normal", "outer-after-exception" }));
             Assert.That(inner.Calls.Select(call => call.Name), Is.EqualTo(new[] { "inner-normal", "inner-exception" }));
         }
-        finally { scope.Dispose(); scope.Dispose(); }
+        finally
+        {
+            scope.Dispose();
+            scope.Dispose();
+        }
+
         Assert.ThrowsAsync<ArgumentException>(async () =>
             await ServiceActionOperations.ExecuteAsync("Owned restored native validation", "unknown", 0, 0, default));
     }
@@ -69,23 +81,30 @@ public sealed class ServiceActionOperationsTests
         using var parentScope = ServiceActionOperations.OverrideForTests(parent);
         var bothEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var entered = 0;
-        Task Exercise(string name) => Task.Run(async () =>
+
+        Task Exercise(string name)
         {
-            var own = new OwnedServiceOperations(_ => Task.CompletedTask);
-            using (ServiceActionOperations.OverrideForTests(own))
+            return Task.Run(async () =>
             {
-                if (Interlocked.Increment(ref entered) == 2) bothEntered.TrySetResult();
-                await bothEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                await ServiceActionOperations.ExecuteAsync(name, "unknown", 0, 0, default);
-                await Task.Yield();
-                await ServiceActionOperations.ExecuteAsync(name, "unknown", 0, 0, default);
-                Assert.That(own.Calls.Select(call => call.Name), Is.EqualTo(new[] { name, name }));
-            }
-            await ServiceActionOperations.ExecuteAsync("restored-" + name, "unknown", 0, 0, default);
-        });
+                var own = new OwnedServiceOperations(_ => Task.CompletedTask);
+                using (ServiceActionOperations.OverrideForTests(own))
+                {
+                    if (Interlocked.Increment(ref entered) == 2) bothEntered.TrySetResult();
+                    await bothEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                    await ServiceActionOperations.ExecuteAsync(name, "unknown", 0, 0, default);
+                    await Task.Yield();
+                    await ServiceActionOperations.ExecuteAsync(name, "unknown", 0, 0, default);
+                    Assert.That(own.Calls.Select(call => call.Name), Is.EqualTo(new[] { name, name }));
+                }
+
+                await ServiceActionOperations.ExecuteAsync("restored-" + name, "unknown", 0, 0, default);
+            });
+        }
+
         await Task.WhenAll(Exercise("left"), Exercise("right")).WaitAsync(TimeSpan.FromSeconds(10));
         await ServiceActionOperations.ExecuteAsync("parent", "unknown", 0, 0, default);
-        Assert.That(parent.Calls.Select(call => call.Name), Is.EquivalentTo(new[] { "restored-left", "restored-right", "parent" }));
+        Assert.That(parent.Calls.Select(call => call.Name),
+            Is.EquivalentTo(new[] { "restored-left", "restored-right", "parent" }));
     }
 
     [Test]

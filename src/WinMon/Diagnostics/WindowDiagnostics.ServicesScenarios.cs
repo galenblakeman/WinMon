@@ -122,7 +122,8 @@ internal sealed partial class WindowDiagnostics
                 fixture.OnPin(fixture, new RoutedEventArgs());
             }
 
-            if (fixture.Topmost || fixture.PinMenuItem.IsChecked || fixture.PinButton.ReadLocalValue(Control.BackgroundProperty) !=
+            if (fixture.Topmost || fixture.PinMenuItem.IsChecked ||
+                fixture.PinButton.ReadLocalValue(Control.BackgroundProperty) !=
                 DependencyProperty.UnsetValue)
                 throw new InvalidOperationException(
                     "Disabling Always on top must restore the title button's default background.");
@@ -170,7 +171,8 @@ internal sealed partial class WindowDiagnostics
         if (fixture.ServiceView.Rows.Items.Cast<ServiceDisplayRow>().Any(row =>
                 !row.Group.Services.Any(service => fixture.ServiceView.SavedPins.Contains(service.Name))))
             throw new InvalidOperationException("Pinned-only services must hide unpinned hosts.");
-        var filteredPin = ServicesScenarioPinButtons(fixture.ServiceView).Single(button => button.DataContext == agentRow);
+        var filteredPin = ServicesScenarioPinButtons(fixture.ServiceView)
+            .Single(button => button.DataContext == agentRow);
         filteredPin.Focus();
         filteredPin.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         if (!fixture.ServiceView.PinnedOnlyCheckBox.IsKeyboardFocusWithin)
@@ -207,9 +209,11 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("Copy capture must include processes while Services is selected.");
         string? copiedCapture = null;
         fixture.CopySnapshot(text => copiedCapture = text);
-        if (copiedCapture is null || !copiedCapture.Contains(fixture.ServiceView.CaptureReport(), StringComparison.Ordinal))
+        if (copiedCapture is null ||
+            !copiedCapture.Contains(fixture.ServiceView.CaptureReport(), StringComparison.Ordinal))
             throw new InvalidOperationException("Copy capture must append the selected Services view.");
-        await File.WriteAllTextAsync(Path.Combine(output, "services-copied-capture.txt"), copiedCapture, cancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(output, "services-copied-capture.txt"), copiedCapture,
+            cancellationToken);
         if (fixture.ServiceView.Stop.IsEnabled || fixture.ServiceView.Restart.IsEnabled ||
             fixture.ServiceView.Start.IsEnabled)
             throw new InvalidOperationException("Historical service actions must be disabled.");
@@ -225,7 +229,8 @@ internal sealed partial class WindowDiagnostics
         fixture.RefreshVisiblePresentation();
         if (!fixture.CaptureCoverage.Text.Contains(Strings.HistorySelectedUnavailable, StringComparison.Ordinal))
             throw new InvalidOperationException("Missing service observations need an explicit coverage notice.");
-        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-history-unavailable.png"), cancellationToken);
+        await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-history-unavailable.png"),
+            cancellationToken);
     }
 
     private async Task CaptureServicesScenarioDialogsAsync(MainWindow fixture, string output,
@@ -280,7 +285,8 @@ internal sealed partial class WindowDiagnostics
         fixture.CloseAfterServiceAction = false;
     }
 
-    private static ProcessUsage ServicesScenarioProcess(int pid, long created, int parent, string name, double cpu, ulong memory)
+    private static ProcessUsage ServicesScenarioProcess(int pid, long created, int parent, string name, double cpu,
+        ulong memory)
     {
         return new ProcessUsage(pid, created, name, cpu, memory * 1048576, cpu * 250000)
             { ParentProcessId = parent, PrivateBytes = memory * 1048576 };

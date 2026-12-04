@@ -24,7 +24,7 @@ public sealed class LedgerSnapshotCharacterizationTests
     public void QualityCombinesLifecycleStateAndKeepsCapacityAcrossClockReset(bool capacity, bool reset,
         long now, ProcessNetworkQuality expected)
     {
-        var ledger = new NetworkTrafficLedger(10, 0, maximumLifetimes: 1);
+        var ledger = new NetworkTrafficLedger(10, 0, 1);
         Assert.That(ledger.Register(42, 100, Owner, 0), Is.True);
         Assert.That(ledger.Add(42, 35, 40, true, 25), Is.True);
         if (capacity) Assert.That(ledger.Register(43, 200, Owner, 10), Is.False);
@@ -36,6 +36,7 @@ public sealed class LedgerSnapshotCharacterizationTests
             Assert.That(ledger.Register(42, 200, Owner, 91), Is.True);
             Assert.That(ledger.Add(42, 95, 96, true, 25), Is.True);
         }
+
         var snapshot = ledger.Snapshot(Owner, now);
         Assert.Multiple(() =>
         {
@@ -67,7 +68,8 @@ public sealed class LedgerSnapshotCharacterizationTests
     [TestCase(89, 0, 50, null)]
     [TestCase(90, 10, 60, 3d)]
     [TestCase(91, 10, 60, 3d)]
-    public void WarmupRequiresAWindowEndStrictlyBeyondTheInitialFiveSeconds(long now, long start, long end, double? rate)
+    public void WarmupRequiresAWindowEndStrictlyBeyondTheInitialFiveSeconds(long now, long start, long end,
+        double? rate)
     {
         var ledger = new NetworkTrafficLedger(10, 7);
         Assert.That(ledger.Register(42, 100, Owner, 7), Is.True);
@@ -136,14 +138,18 @@ public sealed class LedgerSnapshotCharacterizationTests
         var first = ledger.Snapshot(Owner, 100);
         Assert.That(first.Processes.Select(row => (row.ProcessId, row.CreationTicks)),
             Is.EqualTo(new[] { (7, 700L), (7, 800L), (50, 500L) }));
-        Assert.That(first.Flows.Select(row => (row.ProcessId, row.CreationTicks, row.Protocol, row.LocalEndpoint, row.RemoteEndpoint)),
-            Is.EqualTo(new[] {
+        Assert.That(
+            first.Flows.Select(row =>
+                (row.ProcessId, row.CreationTicks, row.Protocol, row.LocalEndpoint, row.RemoteEndpoint)),
+            Is.EqualTo(new[]
+            {
                 (7, 700L, TransportProtocol.Tcp, "A:1", "B:1"),
                 (7, 700L, TransportProtocol.Tcp, "A:1", "b:1"),
                 (7, 700L, TransportProtocol.Tcp, "a:1", "z:9"),
                 (7, 700L, TransportProtocol.Udp, "A:1", "A:1"),
                 (7, 800L, TransportProtocol.Tcp, "new:1", "new:2"),
-                (50, 500L, TransportProtocol.Udp, "Z:1", "z:2") }));
+                (50, 500L, TransportProtocol.Udp, "Z:1", "z:2")
+            }));
         Assert.That(ledger.Add(50, 55, 60, false, 9, TransportProtocol.Udp, "Z:1", "z:2"), Is.True);
         var second = ledger.Snapshot(Owner, 100);
         Assert.That(first.Processes.Last().ReceivedBytes, Is.EqualTo(1));
@@ -153,7 +159,10 @@ public sealed class LedgerSnapshotCharacterizationTests
         Assert.That(second.Generation, Is.EqualTo(first.Generation));
         Assert.That(second.Sequence, Is.EqualTo(first.Sequence + 1));
         return;
-        void Add(int pid, long timestamp, TransportProtocol protocol, string local, string remote) =>
+
+        void Add(int pid, long timestamp, TransportProtocol protocol, string local, string remote)
+        {
             Assert.That(ledger.Add(pid, timestamp, 60, false, 1, protocol, local, remote), Is.True);
+        }
     }
 }

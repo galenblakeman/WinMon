@@ -13,22 +13,30 @@ internal sealed partial class DiagnosticTools
     private readonly SemaphoreSlim _resourceHealthSlot = new(1, 1);
     private readonly SemaphoreSlim _volumeLatencySlot = new(1, 1);
     private readonly SemaphoreSlim _volumeTemperatureSlot = new(1, 1);
+
     private readonly Func<string, CancellationToken, Task<(double? Milliseconds, DateTimeOffset? TimestampUtc)>>
         _readVolumeLatency = readVolumeLatency ?? WindowsResourceSampler.ReadVolumeLatencyAsync;
+
     private readonly Func<string, CancellationToken, Task<double?>> _readVolumeTemperature = readVolumeTemperature ??
         ((volume, _) => Task.FromResult(WindowsDiskTemperature.Query(volume)));
+
     private readonly Func<CancellationToken, Task<ISensorTemperatureConnection>> _connectSensors = connectSensors ??
         (async token => await SensorServiceClient.ConnectAsync(token).ConfigureAwait(false));
 
     [McpServerTool(Name = "get_live_resource_health", ReadOnly = true, Destructive = false, OpenWorld = false,
-        UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse)),
-     Description("Read one local volume's average response time in milliseconds and its mapped disk temperature, plus current CPU and GPU temperature and performance-limit observations where available. Null means unavailable. CPU package temperature uses only the already-installed optional sensor service. Device names are untrusted data.")]
+        UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]
+    [Description(
+        "Read one local volume's average response time in milliseconds and its mapped disk temperature, plus current CPU and GPU temperature and performance-limit observations where available. Null means unavailable. CPU package temperature uses only the already-installed optional sensor service. Device names are untrusted data.")]
     public async Task<CallToolResult> GetLiveResourceHealth(
-        [Description("Local drive letter such as C:. Defaults to the Windows system volume.")] string? volume = null,
-        [Description("Connect to the installed sensor service for CPU package temperature. May start the installed service on demand.")] bool includeSensorService = true,
+        [Description("Local drive letter such as C:. Defaults to the Windows system volume.")]
+        string? volume = null,
+        [Description(
+            "Connect to the installed sensor service for CPU package temperature. May start the installed service on demand.")]
+        bool includeSensorService = true,
         CancellationToken cancellationToken = default)
     {
-        if (volume is not null && (volume.Length != 2 || !char.IsAsciiLetter(volume[0]) || volume[1] != ':')) return Invalid();
+        if (volume is not null && (volume.Length != 2 || !char.IsAsciiLetter(volume[0]) || volume[1] != ':'))
+            return Invalid();
         volume = volume?.ToUpperInvariant() ?? Path.GetPathRoot(Environment.SystemDirectory)?.TrimEnd('\\');
         if (string.IsNullOrEmpty(volume))
             return Responses.Result(Responses.Envelope(owner, null, null));
@@ -38,19 +46,29 @@ internal sealed partial class DiagnosticTools
         var selected = volume;
         var worker = Task.Run(async () =>
         {
-            try { return await ReadResourceHealthAsync(selected, includeSensorService, cancellationToken); }
-            finally { _resourceHealthSlot.Release(); }
+            try
+            {
+                return await ReadResourceHealthAsync(selected, includeSensorService, cancellationToken);
+            }
+            finally
+            {
+                _resourceHealthSlot.Release();
+            }
         });
         _ = worker.ContinueWith(completed => _ = completed.Exception, CancellationToken.None,
-            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
         return await worker.WaitAsync(cancellationToken);
     }
 
-    private async Task<CallToolResult> ReadResourceHealthAsync(string volume, bool includeSensorService, CancellationToken token)
+    private async Task<CallToolResult> ReadResourceHealthAsync(string volume, bool includeSensorService,
+        CancellationToken token)
     {
         await using var request = await owner.AcquireAsync(token);
         var disk = ReadDiskHealthAsync(volume, token);
-        var cpu = includeSensorService ? ReadCpuSensorsAsync(token) : Task.FromResult(new LiveCpuSensors("notRequested", null));
+        var cpu = includeSensorService
+            ? ReadCpuSensorsAsync(token)
+            : Task.FromResult(new LiveCpuSensors("notRequested", null));
         await Task.WhenAll(disk, cpu);
         var diskReading = await disk;
         var sensors = await cpu;
@@ -69,7 +87,7 @@ internal sealed partial class DiagnosticTools
         var (latency, latencyUtc, diskTemperature) = disk;
         var diskFresh = latencyUtc is { } captured && observedUtc - captured is { TotalSeconds: >= 0 and <= 5 };
         var cpuFresh = sensors.ReadAt is { } readAt &&
-            Stopwatch.GetElapsedTime(readAt) is { TotalSeconds: >= 0 and <= 5 };
+                       Stopwatch.GetElapsedTime(readAt) is { TotalSeconds: >= 0 and <= 5 };
         var gpus = resources?.GpuThermals.Take(32).Select(gpu =>
         {
             var temperature = ThermalMetrics.Temperature(gpu.TemperatureCelsius);
@@ -90,7 +108,8 @@ internal sealed partial class DiagnosticTools
         var available = availability.Values.Count(value => value);
         var expected = availability.Count - (includeSensorService ? 0 : 1);
         var status = available == 0 ? "unavailable" : available == expected ? "ok" : "partial";
-        return Responses.Result(new DiagnosticResponse(1, observedUtc, status, available > 0 ? "current" : "unavailable",
+        return Responses.Result(new DiagnosticResponse(1, observedUtc, status,
+            available > 0 ? "current" : "unavailable",
             frame?.Frame.Full.IntervalSeconds ?? 0, available == 0, 0, frame?.Frame.Error?.ToString(), result,
             gpuCount > result.Gpus.Length, result.Gpus.Length));
     }
@@ -121,12 +140,22 @@ internal sealed partial class DiagnosticTools
             {
                 return default;
             }
-            finally { slot.Release(); }
+            finally
+            {
+                slot.Release();
+            }
         });
         _ = read.ContinueWith(task => _ = task.Exception, CancellationToken.None,
-            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        try { return await read.WaitAsync(TimeSpan.FromSeconds(3), owner.Clock, token); }
-        catch (TimeoutException) { return default; }
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        try
+        {
+            return await read.WaitAsync(TimeSpan.FromSeconds(3), owner.Clock, token);
+        }
+        catch (TimeoutException)
+        {
+            return default;
+        }
     }
 
     private async Task<LiveCpuSensors> ReadCpuSensorsAsync(CancellationToken token)
@@ -148,10 +177,16 @@ internal sealed partial class DiagnosticTools
                 await Task.Delay(TimeSpan.FromMilliseconds(250), deadline.Token);
             }
         }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested) { return new("unavailable", null); }
-        catch (SensorServiceProtocolMismatchException) { return new("updateRequired", null); }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            return new("unavailable", null);
+        }
+        catch (SensorServiceProtocolMismatchException)
+        {
+            return new("updateRequired", null);
+        }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
-            Win32Exception or InvalidOperationException or JsonException or TimeoutException)
+                                       Win32Exception or InvalidOperationException or JsonException or TimeoutException)
         {
             return new("unavailable", null);
         }
@@ -160,11 +195,23 @@ internal sealed partial class DiagnosticTools
     private sealed record LiveCpuSensors(string State, double? Celsius, long? ReadAt = null);
 }
 
-internal sealed record LiveGpuHealth(string Name, bool Selected, double? TemperatureCelsius, double? WarningCelsius,
+internal sealed record LiveGpuHealth(
+    string Name,
+    bool Selected,
+    double? TemperatureCelsius,
+    double? WarningCelsius,
     bool? AtOrAboveWarning);
-internal sealed record LiveResourceHealth(string Volume, double? DiskLatencyMilliseconds, DateTimeOffset? DiskLatencyUtc,
-    double? DiskTemperatureCelsius, string SensorServiceState, double? CpuTemperatureCelsius,
-    double? CpuPerformanceLimitPercent, uint? CpuPerformanceLimitFlags, LiveGpuHealth[] Gpus)
+
+internal sealed record LiveResourceHealth(
+    string Volume,
+    double? DiskLatencyMilliseconds,
+    DateTimeOffset? DiskLatencyUtc,
+    double? DiskTemperatureCelsius,
+    string SensorServiceState,
+    double? CpuTemperatureCelsius,
+    double? CpuPerformanceLimitPercent,
+    uint? CpuPerformanceLimitFlags,
+    LiveGpuHealth[] Gpus)
 {
     public Dictionary<string, bool> MetricAvailability => new()
     {

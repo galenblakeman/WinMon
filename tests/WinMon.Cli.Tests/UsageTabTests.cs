@@ -30,8 +30,10 @@ public sealed class UsageTabTests
                 ]));
                 Assert.That(table.Rows, Has.Count.EqualTo(1));
                 Assert.That(table.Rows[0].Key, Is.EqualTo("alpha.exe"));
-                Assert.That(table.Rows[0].Cells, Is.EqualTo(["Alpha", "0:02:00", "50.0%", "4.8 GB", "0:01:30",
-                    "4 (2)", active.Timestamp.ToLocalTime().ToString("g", CultureInfo.InvariantCulture)]));
+                Assert.That(table.Rows[0].Cells, Is.EqualTo([
+                    "Alpha", "0:02:00", "50.0%", "4.8 GB", "0:01:30",
+                    "4 (2)", active.Timestamp.ToLocalTime().ToString("g", CultureInfo.InvariantCulture)
+                ]));
                 Assert.That(table.Rows[0].Details, Does.Contain(@"C:\Apps\alpha.exe"));
                 Assert.That(table.Rows[0].Details, Does.Contain("Contoso"));
                 Assert.That(table.Rows[0].Details,
@@ -82,7 +84,7 @@ public sealed class UsageTabTests
         var app = new AppUsage("worker", "worker", "", "", "", 1, 0, null, 1, 0, false,
             new SampleKey(1, active));
 
-        var row = UsageTab.Build([app], ending.AddDays(-1), 1, ending, 0, "", false, 0, archived: true).Rows.Single();
+        var row = UsageTab.Build([app], ending.AddDays(-1), 1, ending, 0, "", false, 0, true).Rows.Single();
 
         var expected = active.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
         Assert.Multiple(() =>
@@ -99,7 +101,8 @@ public sealed class UsageTabTests
         var app = new AppUsage("worker", "worker", "", "", "", 1, 0, null, 1, 0, false,
             new SampleKey(1, active));
 
-        var row = UsageTab.Build([app], active.AddHours(-1), 1, active.AddMinutes(1), 0, "", false, 0, archived: true).Rows.Single();
+        var row = UsageTab.Build([app], active.AddHours(-1), 1, active.AddMinutes(1), 0, "", false, 0, true).Rows
+            .Single();
 
         var expected = active.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
         Assert.That(row.Cells[6], Is.EqualTo(expected));
@@ -111,7 +114,8 @@ public sealed class UsageTabTests
     {
         var app = new AppUsage("worker", "worker", "", "", "", 0, 0, null, 1, 0, false, null);
 
-        var row = UsageTab.Build([app], DateTimeOffset.UnixEpoch, 1, DateTimeOffset.UnixEpoch, 0, "", false, 0, archived: true).Rows.Single();
+        var row = UsageTab.Build([app], DateTimeOffset.UnixEpoch, 1, DateTimeOffset.UnixEpoch, 0, "", false, 0, true)
+            .Rows.Single();
 
         Assert.That(row.Cells[6], Is.EqualTo(Strings.MissingReading));
         Assert.That(row.Details, Does.EndWith($"{Strings.UsageLastActive}: {Strings.MissingReading}"));

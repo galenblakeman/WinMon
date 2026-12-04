@@ -25,7 +25,8 @@ public sealed class ProcessRetentionTests
         var tiedHandles = Idle(9) with { HandleCount = 50 };
         var dropped = Idle(11);
         var missing = Idle(13) with { WorkingSetBytes = null, ThreadCount = null, HandleCount = null };
-        ProcessUsage[] processes = [large, .. active, pinned, tiedWorkingSet, dropped, tiedThreads, missing, tiedHandles];
+        ProcessUsage[] processes =
+            [large, .. active, pinned, tiedWorkingSet, dropped, tiedThreads, missing, tiedHandles];
         var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 0, processes, 0) { CompactedProcesses = 4 };
         var visited = new List<ProcessUsage>();
 
@@ -60,9 +61,12 @@ public sealed class ProcessRetentionTests
         Assert.That(ProcessRetention.Compact(sample, 1), Is.SameAs(sample));
     }
 
-    private static ProcessUsage Idle(int id) => new(id, id, "worker.exe", 0, 1)
+    private static ProcessUsage Idle(int id)
     {
-        ThreadCount = 1,
-        HandleCount = 1
-    };
+        return new ProcessUsage(id, id, "worker.exe", 0, 1)
+        {
+            ThreadCount = 1,
+            HandleCount = 1
+        };
+    }
 }

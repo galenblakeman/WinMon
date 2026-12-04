@@ -1,15 +1,21 @@
-using Win32Exception = System.ComponentModel.Win32Exception;
 using System.Reflection;
 using NUnit.Framework;
+using Win32Exception = System.ComponentModel.Win32Exception;
 
 namespace WinMon.NetworkSetup.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class NativeServiceGuardCharacterizationTests
 {
-    private static readonly Action<SafeScHandle, CancellationToken> Stop = Bind<Action<SafeScHandle, CancellationToken>>("Stop");
-    private static readonly Action<SafeScHandle, uint, CancellationToken> Wait = Bind<Action<SafeScHandle, uint, CancellationToken>>("Wait");
-    private static readonly Action<SafeScHandle, CancellationToken> WaitRemoved = Bind<Action<SafeScHandle, CancellationToken>>("WaitRemoved");
+    private static readonly Action<SafeScHandle, CancellationToken> Stop =
+        Bind<Action<SafeScHandle, CancellationToken>>("Stop");
+
+    private static readonly Action<SafeScHandle, uint, CancellationToken> Wait =
+        Bind<Action<SafeScHandle, uint, CancellationToken>>("Wait");
+
+    private static readonly Action<SafeScHandle, CancellationToken> WaitRemoved =
+        Bind<Action<SafeScHandle, CancellationToken>>("WaitRemoved");
 
     private static IEnumerable<TestCaseData> Cases()
     {
@@ -18,8 +24,11 @@ public sealed class NativeServiceGuardCharacterizationTests
             yield return new TestCaseData(operation, handle);
     }
 
-    private static T Bind<T>(string name) where T : Delegate => typeof(NativeService)
-        .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!.CreateDelegate<T>();
+    private static T Bind<T>(string name) where T : Delegate
+    {
+        return typeof(NativeService)
+            .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!.CreateDelegate<T>();
+    }
 
     private static SafeScHandle? Handle(string kind)
     {
@@ -68,9 +77,14 @@ public sealed class NativeServiceGuardCharacterizationTests
         var wasInvalid = handle?.IsInvalid;
 
         if (kind == "null")
-            Assert.That(Assert.Throws<ArgumentNullException>(() => Invoke(operation, handle, default))!.ParamName, Is.EqualTo("pHandle"));
+        {
+            Assert.That(Assert.Throws<ArgumentNullException>(() => Invoke(operation, handle, default))!.ParamName,
+                Is.EqualTo("pHandle"));
+        }
         else if (kind == "closed")
+        {
             Assert.Throws<ObjectDisposedException>(() => Invoke(operation, handle, default));
+        }
         else
         {
             Assert.That(handle!.IsInvalid, Is.True, "Only a zero invalid handle may reach a native query");

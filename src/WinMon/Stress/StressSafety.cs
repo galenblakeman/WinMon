@@ -24,7 +24,13 @@ internal sealed class StressSafety : IDisposable
 
     internal StressOutcome? Reason
     {
-        get { lock (_gate) return _reason; }
+        get
+        {
+            lock (_gate)
+            {
+                return _reason;
+            }
+        }
     }
 
     internal void Observe(long timestamp, double? cpu, double? gpu)

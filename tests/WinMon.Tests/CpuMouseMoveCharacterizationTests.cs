@@ -8,11 +8,16 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class CpuMouseMoveCharacterizationTests
 {
-    private static MonitorSample Sample(int second, double cpu = 25, int processors = 2) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), cpu, [], 0)
+    private static MonitorSample Sample(int second, double cpu = 25, int processors = 2)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), cpu, [], 0)
         {
             LogicalProcessorPercents = Enumerable.Repeat<double?>(cpu, processors).ToArray(),
             Resources = new ResourceSample
@@ -21,6 +26,7 @@ public sealed class CpuMouseMoveCharacterizationTests
                 NetworkName = "owned-link", GpuPercent = 75, GpuEngine = "3D"
             }
         };
+    }
 
     private static CpuGraph Graph(ResourceChartType type, IReadOnlyList<MonitorSample> samples,
         MonitorSample? selected = null, double width = 441)
@@ -45,13 +51,16 @@ public sealed class CpuMouseMoveCharacterizationTests
         Assert.That(input.Handled, Is.False);
     }
 
-    private static string ExpectedSample(int second) =>
-        $"00:01:{second - 60:00} · Historical interval\n" +
-        "CPU 25.0%\nMemory 50.0%\nDisk C: 40.0%\n" +
-        "Network owned-link unavailable · unavailable of link\n" +
-        "GPU 75.0% · 3D\nClick to hold; top readouts stay live";
+    private static string ExpectedSample(int second)
+    {
+        return $"00:01:{second - 60:00} · Historical interval\n" +
+               "CPU 25.0%\nMemory 50.0%\nDisk C: 40.0%\n" +
+               "Network owned-link unavailable · unavailable of link\n" +
+               "GPU 75.0% · 3D\nClick to hold; top readouts stay live";
+    }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void MouseMoveWithHiddenGridPreservesTheExistingTooltipAndSelection(bool selected)
     {
         var first = Sample(100);
@@ -64,8 +73,11 @@ public sealed class CpuMouseMoveCharacterizationTests
         Assert.That(graph.SelectionInPlot, Is.EqualTo(selected));
     }
 
-    [TestCase(ResourceChartType.Overlay), TestCase(ResourceChartType.SmallMultiples)]
-    [TestCase(ResourceChartType.Heatmap), TestCase(ResourceChartType.Focus), TestCase(ResourceChartType.LogicalProcessors)]
+    [TestCase(ResourceChartType.Overlay)]
+    [TestCase(ResourceChartType.SmallMultiples)]
+    [TestCase(ResourceChartType.Heatmap)]
+    [TestCase(ResourceChartType.Focus)]
+    [TestCase(ResourceChartType.LogicalProcessors)]
     public void MouseMoveWithSelectedHistoryClearsAStaleTooltipOutsideAProcessorPlot(ResourceChartType type)
     {
         var first = Sample(100);
@@ -76,14 +88,17 @@ public sealed class CpuMouseMoveCharacterizationTests
         Assert.That(graph.SelectionInPlot, Is.True);
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void MouseMoveOverACaptureMarkerTakesPrecedenceOverHistoryTooltipRules(bool selected)
     {
         var first = Sample(100);
         var graph = Graph(ResourceChartType.LogicalProcessors, [first, Sample(120)], selected ? first : null);
-        var marker = new ChartMarker(CpuGraph.Moment(first), "CpuChartAccent", "owned capture tooltip", false, new object());
+        var marker = new ChartMarker(CpuGraph.Moment(first), "CpuChartAccent", "owned capture tooltip", false,
+            new object());
         graph.Markers = [marker];
-        Assert.That(graph.MarkerAt(new Point(0, 0)), Is.SameAs(marker), "Place the capture at the chart's actual start moment");
+        Assert.That(graph.MarkerAt(new Point(0, 0)), Is.SameAs(marker),
+            "Place the capture at the chart's actual start moment");
         graph.ToolTip = "stale tooltip";
         Move(graph);
         Assert.That(graph.ToolTip, Is.EqualTo("owned capture tooltip"));
@@ -91,7 +106,9 @@ public sealed class CpuMouseMoveCharacterizationTests
         Assert.That(graph.SelectionInPlot, Is.EqualTo(selected));
     }
 
-    [TestCase(100, true), TestCase(102, true), TestCase(103, false)]
+    [TestCase(100, true)]
+    [TestCase(102, true)]
+    [TestCase(103, false)]
     public void MouseMoveLiveTooltipUsesTheInclusiveTwoSecondNearestSampleBoundary(int firstSecond, bool found)
     {
         var graph = Graph(ResourceChartType.Overlay, [Sample(firstSecond), Sample(120, 99)]);
@@ -102,7 +119,8 @@ public sealed class CpuMouseMoveCharacterizationTests
         Assert.That(graph.SelectionInPlot, Is.False);
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void MouseMoveWithoutSamplesOrWithADegeneratePlotReplacesTheStaleTooltip(bool degenerate)
     {
         var graph = Graph(ResourceChartType.Overlay, degenerate ? new[] { Sample(100), Sample(120) } : [],
@@ -112,7 +130,9 @@ public sealed class CpuMouseMoveCharacterizationTests
         Assert.That(graph.ToolTip, Is.EqualTo(Strings.NoSampleInThisInterval));
     }
 
-    [TestCase(0, 2), TestCase(1, 2), TestCase(1, 0)]
+    [TestCase(0, 2)]
+    [TestCase(1, 2)]
+    [TestCase(1, 0)]
     public void MouseMoveOutsideLogicalProcessorPlotsShowsTheMissingIntervalNotice(int visible, int processors)
     {
         var graph = Graph(ResourceChartType.LogicalProcessors,

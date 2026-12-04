@@ -8,8 +8,11 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class ResourceTrendIngestionTests
 {
-    private static MonitorSample Sample(double second, double seconds = 1, double cpu = 10, long monotonic = 0) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), cpu, [], 0, false, monotonic) { IntervalSeconds = seconds };
+    private static MonitorSample Sample(double second, double seconds = 1, double cpu = 10, long monotonic = 0)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), cpu, [], 0, false, monotonic)
+            { IntervalSeconds = seconds };
+    }
 
     [TestCase("gap")]
     [TestCase("zero")]
@@ -88,7 +91,8 @@ public sealed class ResourceTrendIngestionTests
         archive.Add(Sample(1, monotonic: Stopwatch.Frequency));
         archive.Add(Sample(2, 1 + extraTicks / (double)Stopwatch.Frequency, 20, 2 * Stopwatch.Frequency));
         var value = archive.Snapshot().Buckets.Single().Values[ResourceTrendMetric.Cpu];
-        Assert.That(value.ObservedSeconds, Is.EqualTo(extraTicks <= 1 ? 2 + extraTicks / (double)Stopwatch.Frequency : 1).Within(1e-7));
+        Assert.That(value.ObservedSeconds,
+            Is.EqualTo(extraTicks <= 1 ? 2 + extraTicks / (double)Stopwatch.Frequency : 1).Within(1e-7));
         Assert.That(value.Average, Is.EqualTo(extraTicks <= 1 ? 15 : 10).Within(1e-5));
     }
 
@@ -100,10 +104,13 @@ public sealed class ResourceTrendIngestionTests
         var archive = new ResourceTrendArchive();
         archive.Add(Sample(10, monotonic: Stopwatch.Frequency));
         archive.Add(Sample(16, cpu: 20, monotonic: 2 * Stopwatch.Frequency) with
-            { Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(16).AddTicks(ticksBeyondBoundary) });
+        {
+            Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(16).AddTicks(ticksBeyondBoundary)
+        });
         var value = archive.Snapshot().Buckets.Single().Values[ResourceTrendMetric.Cpu];
         Assert.That(value.ObservedSeconds, Is.EqualTo(2));
-        Assert.That(value.Break, Is.EqualTo(ticksBeyondBoundary > 0 ? ResourceTrendBreak.ClockChanged : ResourceTrendBreak.None));
+        Assert.That(value.Break,
+            Is.EqualTo(ticksBeyondBoundary > 0 ? ResourceTrendBreak.ClockChanged : ResourceTrendBreak.None));
     }
 
     [Test]
@@ -115,9 +122,13 @@ public sealed class ResourceTrendIngestionTests
         archive.Add(Sample(180, monotonic: 181 * Stopwatch.Frequency));
         archive.Add(Sample(181, monotonic: 182 * Stopwatch.Frequency));
         var buckets = archive.Snapshot(DateTimeOffset.UnixEpoch.AddSeconds(240)).Buckets;
-        Assert.That(buckets.Single(b => b.StartUtc == DateTimeOffset.UnixEpoch.AddMinutes(2)).Values[ResourceTrendMetric.Cpu].Break,
+        Assert.That(
+            buckets.Single(b => b.StartUtc == DateTimeOffset.UnixEpoch.AddMinutes(2)).Values[ResourceTrendMetric.Cpu]
+                .Break,
             Is.EqualTo(ResourceTrendBreak.ClockChanged));
-        Assert.That(buckets.Single(b => b.StartUtc == DateTimeOffset.UnixEpoch.AddMinutes(3)).Values[ResourceTrendMetric.Cpu].Break,
+        Assert.That(
+            buckets.Single(b => b.StartUtc == DateTimeOffset.UnixEpoch.AddMinutes(3)).Values[ResourceTrendMetric.Cpu]
+                .Break,
             Is.EqualTo(ResourceTrendBreak.None));
     }
 
@@ -154,9 +165,15 @@ public sealed class ResourceTrendIngestionTests
     {
         var archive = new ResourceTrendArchive();
         for (var index = 1; index <= 65; index++)
-            archive.Add(Reading(59, ResourceTrendMetric.Receive, index <= 60 ? 10 : 90, index <= 60 ? "original" : "other") with
-                { MonotonicTimestamp = index * Stopwatch.Frequency, TotalCpuPercent = index <= 60 ? 10 : 90 });
-        archive.Add(Reading(61, ResourceTrendMetric.Receive, 20, "original") with { MonotonicTimestamp = 66 * Stopwatch.Frequency });
+            archive.Add(Reading(59, ResourceTrendMetric.Receive, index <= 60 ? 10 : 90,
+                    index <= 60 ? "original" : "other") with
+                {
+                    MonotonicTimestamp = index * Stopwatch.Frequency, TotalCpuPercent = index <= 60 ? 10 : 90
+                });
+        archive.Add(Reading(61, ResourceTrendMetric.Receive, 20, "original") with
+        {
+            MonotonicTimestamp = 66 * Stopwatch.Frequency
+        });
         var buckets = archive.Snapshot().Buckets;
         var cpu = buckets[0].Values[ResourceTrendMetric.Cpu];
         var full = buckets[0].Values[ResourceTrendMetric.Receive];
@@ -166,18 +183,24 @@ public sealed class ResourceTrendIngestionTests
         Assert.That(full.WeightedSum, Is.EqualTo(600));
         Assert.That(full.DeviceId, Is.EqualTo("original"));
         Assert.That(full.Break, Is.EqualTo(ResourceTrendBreak.ResourceChanged));
-        Assert.That(buckets[1].Values[ResourceTrendMetric.Receive].Break, Is.EqualTo(ResourceTrendBreak.ResourceChanged));
+        Assert.That(buckets[1].Values[ResourceTrendMetric.Receive].Break,
+            Is.EqualTo(ResourceTrendBreak.ResourceChanged));
     }
 
     private static IEnumerable<TestCaseData> NumericLimits()
     {
         foreach (var metric in Enum.GetValues<ResourceTrendMetric>().Where(m => !ResourceTrendArchive.IsThermal(m) &&
-            m is not (ResourceTrendMetric.MemoryBytes or ResourceTrendMetric.MemoryPercent or ResourceTrendMetric.CommitUtilizationPercent)))
+                     m is not (ResourceTrendMetric.MemoryBytes or ResourceTrendMetric.MemoryPercent
+                         or ResourceTrendMetric.CommitUtilizationPercent)))
         {
-            var limit = metric is ResourceTrendMetric.Cpu or ResourceTrendMetric.PrimaryDiskActive or ResourceTrendMetric.SecondaryDiskActive or ResourceTrendMetric.Gpu ? 100d : 1e20;
+            var limit = metric is ResourceTrendMetric.Cpu or ResourceTrendMetric.PrimaryDiskActive
+                or ResourceTrendMetric.SecondaryDiskActive or ResourceTrendMetric.Gpu
+                ? 100d
+                : 1e20;
             yield return new TestCaseData(metric, 0d, true);
             yield return new TestCaseData(metric, limit, true);
-            yield return new TestCaseData(metric, ResourceTrendArchive.IsDiskLatency(metric) ? limit * 1.01 : Math.BitIncrement(limit), false);
+            yield return new TestCaseData(metric,
+                ResourceTrendArchive.IsDiskLatency(metric) ? limit * 1.01 : Math.BitIncrement(limit), false);
             yield return new TestCaseData(metric, -1d, false);
             yield return new TestCaseData(metric, double.NaN, false);
             yield return new TestCaseData(metric, double.PositiveInfinity, false);
@@ -185,9 +208,11 @@ public sealed class ResourceTrendIngestionTests
         }
     }
 
-    private static MonitorSample Reading(int second, ResourceTrendMetric metric, double? reading, string id = "device", string label = "label")
+    private static MonitorSample Reading(int second, ResourceTrendMetric metric, double? reading, string id = "device",
+        string label = "label")
     {
-        var resources = new ResourceSample { DiskName = id, SecondaryDiskName = id, NetworkId = id, NetworkName = label, GpuId = id, GpuName = label };
+        var resources = new ResourceSample
+            { DiskName = id, SecondaryDiskName = id, NetworkId = id, NetworkName = label, GpuId = id, GpuName = label };
         resources = metric switch
         {
             ResourceTrendMetric.PrimaryDiskActive => resources with { DiskActivePercent = reading },
@@ -197,18 +222,23 @@ public sealed class ResourceTrendIngestionTests
             ResourceTrendMetric.SecondaryDiskRead => resources with { SecondaryDiskReadBytesPerSecond = reading },
             ResourceTrendMetric.SecondaryDiskWrite => resources with { SecondaryDiskWriteBytesPerSecond = reading },
             ResourceTrendMetric.PrimaryDiskLatency => resources with { DiskResponseSeconds = reading / 1000 },
-            ResourceTrendMetric.SecondaryDiskLatency => resources with { SecondaryDiskResponseSeconds = reading / 1000 },
+            ResourceTrendMetric.SecondaryDiskLatency =>
+                resources with { SecondaryDiskResponseSeconds = reading / 1000 },
             ResourceTrendMetric.Receive => resources with { ReceiveBytesPerSecond = reading },
             ResourceTrendMetric.Send => resources with { SendBytesPerSecond = reading },
             ResourceTrendMetric.Gpu => resources with { GpuPercent = reading },
             ResourceTrendMetric.PagingReadsPerSecond => resources with { PagingReadsPerSecond = reading },
             _ => resources
         };
-        return Sample(second) with { TotalCpuPercent = metric == ResourceTrendMetric.Cpu ? reading : 10, Resources = resources };
+        return Sample(second) with
+        {
+            TotalCpuPercent = metric == ResourceTrendMetric.Cpu ? reading : 10, Resources = resources
+        };
     }
 
     [TestCaseSource(nameof(NumericLimits))]
-    public void Add_LiveReadingsKeepInclusiveMetricLimitsAndRejectInvalidValues(ResourceTrendMetric metric, double? reading, bool accepted)
+    public void Add_LiveReadingsKeepInclusiveMetricLimitsAndRejectInvalidValues(ResourceTrendMetric metric,
+        double? reading, bool accepted)
     {
         var archive = new ResourceTrendArchive();
         archive.Add(Reading(1, metric, reading));
@@ -228,12 +258,16 @@ public sealed class ResourceTrendIngestionTests
     public void Add_CommitUtilizationKeepsInclusiveReadingLimits(ulong committedBytes, bool accepted)
     {
         var archive = new ResourceTrendArchive();
-        archive.Add(Sample(1) with { Resources = new ResourceSample { CommittedBytes = committedBytes, CommitLimitBytes = 1 } });
+        archive.Add(Sample(1) with
+        {
+            Resources = new ResourceSample { CommittedBytes = committedBytes, CommitLimitBytes = 1 }
+        });
         var values = archive.Snapshot().Buckets.Single().Values;
         Assert.That(values.ContainsKey(ResourceTrendMetric.CommitUtilizationPercent), Is.EqualTo(accepted));
         if (accepted)
         {
-            Assert.That(values[ResourceTrendMetric.CommitUtilizationPercent].Average, Is.EqualTo(100d * committedBytes));
+            Assert.That(values[ResourceTrendMetric.CommitUtilizationPercent].Average,
+                Is.EqualTo(100d * committedBytes));
             Assert.That(values[ResourceTrendMetric.CommitUtilizationPercent].ObservedSeconds, Is.EqualTo(1));
         }
     }
@@ -245,7 +279,8 @@ public sealed class ResourceTrendIngestionTests
     public void Add_MemoryBytesRemainIndependentOfInvalidMemoryPercent(ulong used)
     {
         var archive = new ResourceTrendArchive();
-        archive.Add(Sample(1) with { Resources = new ResourceSample { TotalMemoryBytes = 100, UsedMemoryBytes = used } });
+        archive.Add(
+            Sample(1) with { Resources = new ResourceSample { TotalMemoryBytes = 100, UsedMemoryBytes = used } });
         var values = archive.Snapshot().Buckets.Single().Values;
         Assert.That(values[ResourceTrendMetric.MemoryBytes].Average, Is.EqualTo((double)used));
         Assert.That(values.ContainsKey(ResourceTrendMetric.MemoryPercent), Is.EqualTo(used <= 100));
@@ -261,8 +296,11 @@ public sealed class ResourceTrendIngestionTests
     public void Add_DeviceTrackingPreservesItsDifferentEligibilityFromNumericAccumulation(string kind)
     {
         var metric = kind == "above-percent" ? ResourceTrendMetric.Gpu : ResourceTrendMetric.Receive;
-        var invalid = kind switch { "above-percent" => Math.BitIncrement(100d), "above-rate" => Math.BitIncrement(1e20),
-            "negative" => -1d, "nan" => double.NaN, "missing" => (double?)null, _ => 20d };
+        var invalid = kind switch
+        {
+            "above-percent" => Math.BitIncrement(100d), "above-rate" => Math.BitIncrement(1e20),
+            "negative" => -1d, "nan" => double.NaN, "missing" => (double?)null, _ => 20d
+        };
         var archive = new ResourceTrendArchive();
         archive.Add(Reading(1, metric, 10, "original"));
         archive.Add(Reading(61, metric, invalid, kind == "unnamed" ? " " : "other"));
@@ -270,7 +308,10 @@ public sealed class ResourceTrendIngestionTests
         var buckets = archive.Snapshot().Buckets;
         Assert.That(buckets[1].Values.ContainsKey(metric), Is.False);
         var restoredDevice = buckets[2].Values[metric];
-        Assert.That(restoredDevice.Break, Is.EqualTo(kind is "above-percent" or "above-rate" ? ResourceTrendBreak.ResourceChanged : ResourceTrendBreak.None));
+        Assert.That(restoredDevice.Break,
+            Is.EqualTo(kind is "above-percent" or "above-rate"
+                ? ResourceTrendBreak.ResourceChanged
+                : ResourceTrendBreak.None));
         Assert.That(restoredDevice.DeviceId, Is.EqualTo("original"));
         Assert.That(restoredDevice.ObservedSeconds, Is.EqualTo(1));
     }

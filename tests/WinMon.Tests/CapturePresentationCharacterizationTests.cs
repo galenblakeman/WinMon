@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -8,7 +10,9 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA)]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
 public sealed class CapturePresentationCharacterizationTests
 {
     private readonly Dictionary<object, object?> _resources = [];
@@ -19,10 +23,14 @@ public sealed class CapturePresentationCharacterizationTests
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (System.Collections.DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText"))
             app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button)))
@@ -37,10 +45,12 @@ public sealed class CapturePresentationCharacterizationTests
     {
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         var resources = Application.Current.Resources;
         foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
             resources.Remove(key);
@@ -48,7 +58,7 @@ public sealed class CapturePresentationCharacterizationTests
         _resources.Clear();
         if (_temporaryFolder is not null)
         {
-            Directory.Delete(_temporaryFolder, recursive: true);
+            Directory.Delete(_temporaryFolder, true);
             _temporaryFolder = null;
         }
     }
@@ -66,8 +76,8 @@ public sealed class CapturePresentationCharacterizationTests
             ? new[] { new ChartMarker(1, "CpuAccent", "old marker", false, new object()) }
             : Array.Empty<ChartMarker>();
         _window.OverallGraph.Markers = beforeMarkers;
-        object content = staleMetadata ? new object() : new string(Strings.AutoCaptureShort.ToCharArray());
-        object tooltip = staleMetadata ? new object() : new string(Strings.AutoCaptureNone.ToCharArray());
+        var content = staleMetadata ? new object() : new string(Strings.AutoCaptureShort.ToCharArray());
+        var tooltip = staleMetadata ? new object() : new string(Strings.AutoCaptureNone.ToCharArray());
         var accessibleName = staleMetadata ? "owned stale name" : Strings.AutoCaptureNone;
         _window.CapturesButton.Content = content;
         _window.CapturesButton.ToolTip = tooltip;
@@ -80,11 +90,15 @@ public sealed class CapturePresentationCharacterizationTests
         {
             Assert.That(_window.CaptureMarkers, Is.Empty);
             Assert.That(_window.OverallGraph.Markers, Is.Empty);
-            Assert.That(_window.CapturesButton.Visibility, Is.EqualTo(enabled ? Visibility.Visible : Visibility.Collapsed));
+            Assert.That(_window.CapturesButton.Visibility,
+                Is.EqualTo(enabled ? Visibility.Visible : Visibility.Collapsed));
             Assert.That(_window.CaptureBanner.Visibility, Is.EqualTo(Visibility.Collapsed));
-            Assert.That(_window.CapturesButton.Content, enabled ? Is.EqualTo(Strings.AutoCaptureShort) : Is.SameAs(content));
-            Assert.That(_window.CapturesButton.ToolTip, enabled ? Is.EqualTo(Strings.AutoCaptureNone) : Is.SameAs(tooltip));
-            Assert.That(AutomationProperties.GetName(_window.CapturesButton), Is.EqualTo(enabled ? Strings.AutoCaptureNone : accessibleName));
+            Assert.That(_window.CapturesButton.Content,
+                enabled ? Is.EqualTo(Strings.AutoCaptureShort) : Is.SameAs(content));
+            Assert.That(_window.CapturesButton.ToolTip,
+                enabled ? Is.EqualTo(Strings.AutoCaptureNone) : Is.SameAs(tooltip));
+            Assert.That(AutomationProperties.GetName(_window.CapturesButton),
+                Is.EqualTo(enabled ? Strings.AutoCaptureNone : accessibleName));
             if (!staleMarkers && !enabled) Assert.That(_window.OverallGraph.Markers, Is.SameAs(beforeMarkers));
             if (!staleMetadata)
             {
@@ -104,16 +118,21 @@ public sealed class CapturePresentationCharacterizationTests
         });
     }
 
-    private static MonitorSample Sample(int second) => new(DateTimeOffset.UnixEpoch.AddSeconds(second), 20, [], 0)
+    private static MonitorSample Sample(int second)
     {
-        MonotonicTimestamp = (1000L + second) * System.Diagnostics.Stopwatch.Frequency,
-        IntervalSeconds = 1
-    };
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 20, [], 0)
+        {
+            MonotonicTimestamp = (1000L + second) * Stopwatch.Frequency,
+            IntervalSeconds = 1
+        };
+    }
 
-    private static MainWindow.CaptureMarker Marker(int fired, int peak, string rule = "owned CPU rule") =>
-        new(new CaptureFired(new CaptureRuleSetting(CaptureMetric.Cpu, true, 90, 1),
+    private static MainWindow.CaptureMarker Marker(int fired, int peak, string rule = "owned CPU rule")
+    {
+        return new MainWindow.CaptureMarker(new CaptureFired(new CaptureRuleSetting(CaptureMetric.Cpu, true, 90, 1),
                 Sample(fired), Sample(peak), 97, [95, 97]),
             Guid.Parse("00000000-0000-0000-0000-000000000001"), rule);
+    }
 
     private void RecordHistory()
     {
@@ -141,9 +160,12 @@ public sealed class CapturePresentationCharacterizationTests
         {
             Assert.That(_window.CaptureMarkers.Count, Is.EqualTo(retained ? 1 : 0));
             Assert.That(_window.OverallGraph.Markers.Count, Is.EqualTo(retained ? 1 : 0));
-            Assert.That(_window.CaptureBanner.Visibility, Is.EqualTo(retained ? Visibility.Visible : Visibility.Collapsed));
-            Assert.That(_window.CapturesButton.Visibility, Is.EqualTo(enabled || retained ? Visibility.Visible : Visibility.Collapsed));
-            Assert.That(_window.CapturesButton.Content, Is.EqualTo(retained ? Strings.Format(Strings.AutoCaptureShortCount, 1) : Strings.AutoCaptureShort));
+            Assert.That(_window.CaptureBanner.Visibility,
+                Is.EqualTo(retained ? Visibility.Visible : Visibility.Collapsed));
+            Assert.That(_window.CapturesButton.Visibility,
+                Is.EqualTo(enabled || retained ? Visibility.Visible : Visibility.Collapsed));
+            Assert.That(_window.CapturesButton.Content,
+                Is.EqualTo(retained ? Strings.Format(Strings.AutoCaptureShortCount, 1) : Strings.AutoCaptureShort));
             if (retained) Assert.That(_window.CaptureMarkers[0], Is.SameAs(marker));
         });
     }
@@ -188,10 +210,15 @@ public sealed class CapturePresentationCharacterizationTests
             Assert.That(graph.BrushKey, Is.EqualTo("CpuAccent"));
             Assert.That(graph.Selected, Is.False);
             Assert.That(graph.Tooltip, Does.StartWith("owned CPU rule\n"));
-            Assert.That(graph.Tooltip, Does.EndWith("\n" + (hint ? Strings.AutoCaptureMarkerHint : Strings.AutoCapturePeakGone)));
+            Assert.That(graph.Tooltip,
+                Does.EndWith("\n" + (hint ? Strings.AutoCaptureMarkerHint : Strings.AutoCapturePeakGone)));
             Assert.That(graph.Tooltip, Is.EqualTo("owned CPU rule\n" + Strings.Format(Strings.AutoCaptureMarkerTooltip,
-                marker.FiredKey.Timestamp, Strings.Format(Strings.PercentOneDecimal, 97), marker.Peak.Timestamp) +
-                "\n" + (hint ? Strings.AutoCaptureMarkerHint : Strings.AutoCapturePeakGone)));
+                                                      marker.FiredKey.Timestamp,
+                                                      Strings.Format(Strings.PercentOneDecimal, 97),
+                                                      marker.Peak.Timestamp) +
+                                                  "\n" + (hint
+                                                      ? Strings.AutoCaptureMarkerHint
+                                                      : Strings.AutoCapturePeakGone)));
             Assert.That(_window.CaptureBanner.Visibility, Is.EqualTo(Visibility.Collapsed));
         });
     }
@@ -221,14 +248,18 @@ public sealed class CapturePresentationCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(_window.OverallGraph.Markers.Select(marker => marker.Tag), Is.EqualTo(new[] { first, last }));
-            Assert.That(_window.OverallGraph.Markers.Select(marker => marker.Selected), Is.EqualTo(new[] { false, selection == "Exact" }));
-            Assert.That(_window.CaptureBanner.Visibility, Is.EqualTo(selection == "Exact" ? Visibility.Visible : Visibility.Collapsed));
+            Assert.That(_window.OverallGraph.Markers.Select(marker => marker.Selected),
+                Is.EqualTo(new[] { false, selection == "Exact" }));
+            Assert.That(_window.CaptureBanner.Visibility,
+                Is.EqualTo(selection == "Exact" ? Visibility.Visible : Visibility.Collapsed));
             Assert.That(_window.CapturesButton.Content, Is.EqualTo(Strings.Format(Strings.AutoCaptureShortCount, 2)));
             Assert.That(_window.CapturesButton.ToolTip, Is.EqualTo(Strings.Format(Strings.AutoCaptureCount, 2)));
-            Assert.That(AutomationProperties.GetName(_window.CapturesButton), Is.EqualTo(Strings.Format(Strings.AutoCaptureCount, 2)));
+            Assert.That(AutomationProperties.GetName(_window.CapturesButton),
+                Is.EqualTo(Strings.Format(Strings.AutoCaptureCount, 2)));
             if (selection == "Exact")
             {
-                Assert.That(_window.CaptureBannerText.Text, Is.EqualTo(Strings.Format(Strings.AutoCaptureBanner, "last rule")));
+                Assert.That(_window.CaptureBannerText.Text,
+                    Is.EqualTo(Strings.Format(Strings.AutoCaptureBanner, "last rule")));
                 Assert.That(_window.CaptureBannerText.ToolTip, Is.EqualTo(_window.CaptureBannerText.Text));
                 Assert.That(_window.CaptureBannerMarker.Fill, Is.SameAs(_window.FindResource("CpuAccent")));
             }
@@ -246,7 +277,8 @@ public sealed class CapturePresentationCharacterizationTests
     public void SelectedReportAvailabilityPreservesFailureAndPendingPrecedence(string state, bool exists)
     {
         RecordHistory();
-        _temporaryFolder = Path.Combine(Path.GetTempPath(), "WinMon.CapturePresentation." + Guid.NewGuid().ToString("N"));
+        _temporaryFolder =
+            Path.Combine(Path.GetTempPath(), "WinMon.CapturePresentation." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_temporaryFolder);
         var path = Path.Combine(_temporaryFolder, "owned-report.txt");
         if (exists) File.WriteAllText(path, "owned report");
@@ -264,7 +296,8 @@ public sealed class CapturePresentationCharacterizationTests
 
         _window.RefreshVisiblePresentation();
 
-        var expected = exists ? path : marker.WriteFailed ? Strings.AutoCaptureReportFailed :
+        var expected = exists ? path :
+            marker.WriteFailed ? Strings.AutoCaptureReportFailed :
             state == "Pending" ? Strings.AutoCaptureReportPending : Strings.AutoCaptureReportMissing;
         Assert.Multiple(() =>
         {
@@ -286,7 +319,8 @@ public sealed class CapturePresentationCharacterizationTests
         _window.RefreshVisiblePresentation();
         Assert.That(_window.OpenReportButton.ToolTip, Is.EqualTo(Strings.AutoCaptureReportPending));
 
-        _temporaryFolder = Path.Combine(Path.GetTempPath(), "WinMon.CapturePresentation." + Guid.NewGuid().ToString("N"));
+        _temporaryFolder =
+            Path.Combine(Path.GetTempPath(), "WinMon.CapturePresentation." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_temporaryFolder);
         var path = Path.Combine(_temporaryFolder, "completed.txt");
         File.WriteAllText(path, "owned report");

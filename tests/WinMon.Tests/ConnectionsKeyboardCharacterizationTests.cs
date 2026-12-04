@@ -19,14 +19,20 @@ namespace WinMon.Tests;
 public sealed class ConnectionsKeyboardCharacterizationTests
 {
     private readonly List<ConnectionsView> _owned = [];
+
     private static readonly ProcessUsage Owner = new(42, 1, "viewer", 0)
         { AppName = "Viewer", ImagePath = @"C:\Apps\viewer.exe" };
+
     private static readonly NetworkConnection Tcp = new(42, 1, TransportProtocol.Tcp,
         new(IPAddress.Parse("192.168.1.25"), 50000), new(IPAddress.Parse("203.0.113.24"), 443), TcpState.Established);
+
     private static readonly NetworkConnection Udp = new(42, 1, TransportProtocol.Udp, new(IPAddress.IPv6Any, 5353));
 
-    private static NetworkConnectionsFrame Frame(params NetworkConnection[] connections) =>
-        new(connections, NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+    private static NetworkConnectionsFrame Frame(params NetworkConnection[] connections)
+    {
+        return new NetworkConnectionsFrame(connections, NetworkAddressFamilyStatus.Success,
+            NetworkAddressFamilyStatus.Success);
+    }
 
     private ConnectionsView View(bool knownOwner = true, bool empty = false)
     {
@@ -44,16 +50,22 @@ public sealed class ConnectionsKeyboardCharacterizationTests
         _owned.Clear();
     }
 
-    private static KeyEventArgs KeyEvent(Key key = Key.Enter) =>
-        new(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
+    private static KeyEventArgs KeyEvent(Key key = Key.Enter)
+    {
+        return new KeyEventArgs(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+    }
 
-    private static string ExpectedDetails(bool knownOwner = true) => string.Join(Environment.NewLine,
-        knownOwner ? "Viewer" : Strings.ConnectionsUnknownProcess,
-        "PID: 42", $"{Strings.ProcessPathLabel}: {(knownOwner ? Owner.ImagePath : Strings.ExecutablePathUnavailable)}",
-        $"PID\t{Strings.ConnectionsProtocol}\t{Strings.ConnectionsLocalEndpoint}\t{Strings.ConnectionsRemoteEndpoint}\t{Strings.ConnectionsState}",
-        "42\tTCP\t192.168.1.25:50000\t203.0.113.24:443\tEstablished",
-        $"42\tUDP\t[::]:5353\t{Strings.MissingReading}\t{Strings.MissingReading}", "");
+    private static string ExpectedDetails(bool knownOwner = true)
+    {
+        return string.Join(Environment.NewLine,
+            knownOwner ? "Viewer" : Strings.ConnectionsUnknownProcess,
+            "PID: 42",
+            $"{Strings.ProcessPathLabel}: {(knownOwner ? Owner.ImagePath : Strings.ExecutablePathUnavailable)}",
+            $"PID\t{Strings.ConnectionsProtocol}\t{Strings.ConnectionsLocalEndpoint}\t{Strings.ConnectionsRemoteEndpoint}\t{Strings.ConnectionsState}",
+            "42\tTCP\t192.168.1.25:50000\t203.0.113.24:443\tEstablished",
+            $"42\tUDP\t[::]:5353\t{Strings.MissingReading}\t{Strings.MissingReading}", "");
+    }
 
     [TestCase(true)]
     [TestCase(false)]
@@ -255,6 +267,10 @@ public sealed class ConnectionsKeyboardCharacterizationTests
     {
         public override Visual RootVisual { get; set; } = null!;
         public override bool IsDisposed => false;
-        protected override CompositionTarget GetCompositionTargetCore() => null!;
+
+        protected override CompositionTarget GetCompositionTargetCore()
+        {
+            return null!;
+        }
     }
 }

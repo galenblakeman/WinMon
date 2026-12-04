@@ -10,11 +10,14 @@ using WinMon.Preferences;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA)]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
 public sealed class ThemeApplicationCharacterizationTests
 {
     private readonly Dictionary<object, object?> _resources = [];
     private MainWindow _window = null!;
+
     private static readonly string[] AccentKeys =
         ["CpuAccent", "MemoryAccent", "DiskAccent", "NetworkAccent", "GpuAccent", "SecondaryDiskAccent"];
 
@@ -23,9 +26,13 @@ public sealed class ThemeApplicationCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
         _window = new MainWindow(true);
@@ -37,10 +44,12 @@ public sealed class ThemeApplicationCharacterizationTests
     {
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         var resources = Application.Current.Resources;
         foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
             resources.Remove(key);
@@ -56,8 +65,16 @@ public sealed class ThemeApplicationCharacterizationTests
         Assert.That(_window.BackdropActive, Is.False);
     }
 
-    private static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
-    private static Color ColorOf(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+    private static Brush Brush(string key)
+    {
+        return (Brush)Application.Current.Resources[key];
+    }
+
+    private static Color ColorOf(string hex)
+    {
+        return (Color)ColorConverter.ConvertFromString(hex);
+    }
+
     private static void Solid(string key, string expected)
     {
         Assert.That(Brush(key), Is.TypeOf<SolidColorBrush>(), key);
@@ -66,47 +83,63 @@ public sealed class ThemeApplicationCharacterizationTests
 
     private static void AssertHighContrast()
     {
-        foreach (var key in new[] { "Surface", "PanelSurface", "TitleBarSurface", "SectionHeaderSurface", "PlotSurface", "SearchSurface" })
+        foreach (var key in new[]
+                 {
+                     "Surface", "PanelSurface", "TitleBarSurface", "SectionHeaderSurface", "PlotSurface",
+                     "SearchSurface"
+                 })
             Assert.That(Brush(key), Is.SameAs(SystemColors.WindowBrush), key);
         Assert.That(Brush("Raised"), Is.SameAs(SystemColors.ControlBrush));
         foreach (var key in new[] { "SelectedSurface", "SegmentSelectedSurface", "SnapshotAccent", "Accent" })
             Assert.That(Brush(key), Is.SameAs(SystemColors.HighlightBrush), key);
         foreach (var key in new[] { "SelectedText", "ChipSelectedText", "SnapshotAccentText", "AccentButtonText" })
             Assert.That(Brush(key), Is.SameAs(SystemColors.HighlightTextBrush), key);
-        foreach (var key in new[] { "ChipText", "ProcessPinAccent", "Text", "TitleText", "TitleMuted", "TitleStatus",
-                     "Muted", "InactiveTabText", "Line" }.Concat(AccentKeys).Concat(AccentKeys.Select(key => key.Replace("Accent", "ChartAccent", StringComparison.Ordinal))))
+        foreach (var key in new[]
+                     {
+                         "ChipText", "ProcessPinAccent", "Text", "TitleText", "TitleMuted", "TitleStatus",
+                         "Muted", "InactiveTabText", "Line"
+                     }.Concat(AccentKeys)
+                     .Concat(AccentKeys.Select(key => key.Replace("Accent", "ChartAccent", StringComparison.Ordinal))))
             Assert.That(Brush(key), Is.SameAs(SystemColors.WindowTextBrush), key);
         Assert.That(Brush("GaugeTrack"), Is.SameAs(SystemColors.GrayTextBrush));
     }
 
     private static void AssertPlain(bool light, bool? highContrast = null)
     {
-        if (highContrast ?? SystemParameters.HighContrast) { AssertHighContrast(); return; }
+        if (highContrast ?? SystemParameters.HighContrast)
+        {
+            AssertHighContrast();
+            return;
+        }
+
         var expected = light
             ? new Dictionary<string, string>
             {
-                ["Surface"]="#F0F5FA",["PanelSurface"]="#F0F5FA",["Raised"]="#FFFFFF",
-                ["TitleBarSurface"]="#DCE7F1",["SectionHeaderSurface"]="#E5EEF7",["PlotSurface"]="#FFFFFF",
-                ["SearchSurface"]="#FFFFFF",["SelectedSurface"]="#1469B5",["SelectedText"]="#FFFFFF",
-                ["SegmentSelectedSurface"]="#1469B5",["ChipText"]="#20334A",["ChipSelectedText"]="#FFFFFF",
-                ["SnapshotAccentText"]="#07171B",["Text"]="#20334A",["TitleText"]="#20334A",
-                ["TitleMuted"]="#465D78",["Muted"]="#465D78",["InactiveTabText"]="#465D78",
-                ["Line"]="#CCD9E5",["GaugeTrack"]="#CCD9E5",["Accent"]="#1469B5",
-                ["AccentButtonText"]="#FFFFFF",["SnapshotAccent"]="#1469B5",["ProcessPinAccent"]="#1469B5",["TitleStatus"]="#1469B5"
+                ["Surface"] = "#F0F5FA", ["PanelSurface"] = "#F0F5FA", ["Raised"] = "#FFFFFF",
+                ["TitleBarSurface"] = "#DCE7F1", ["SectionHeaderSurface"] = "#E5EEF7", ["PlotSurface"] = "#FFFFFF",
+                ["SearchSurface"] = "#FFFFFF", ["SelectedSurface"] = "#1469B5", ["SelectedText"] = "#FFFFFF",
+                ["SegmentSelectedSurface"] = "#1469B5", ["ChipText"] = "#20334A", ["ChipSelectedText"] = "#FFFFFF",
+                ["SnapshotAccentText"] = "#07171B", ["Text"] = "#20334A", ["TitleText"] = "#20334A",
+                ["TitleMuted"] = "#465D78", ["Muted"] = "#465D78", ["InactiveTabText"] = "#465D78",
+                ["Line"] = "#CCD9E5", ["GaugeTrack"] = "#CCD9E5", ["Accent"] = "#1469B5",
+                ["AccentButtonText"] = "#FFFFFF", ["SnapshotAccent"] = "#1469B5", ["ProcessPinAccent"] = "#1469B5",
+                ["TitleStatus"] = "#1469B5"
             }
             : new Dictionary<string, string>
             {
-                ["Surface"]="#15191E",["PanelSurface"]="#15191E",["Raised"]="#20262D",
-                ["TitleBarSurface"]="#30343B",["SectionHeaderSurface"]="#252A31",["PlotSurface"]="#15191E",
-                ["SearchSurface"]="#15191E",["SelectedSurface"]="#20262D",["SelectedText"]="#EDF2F6",
-                ["SegmentSelectedSurface"]="#3D4855",["ChipText"]="#EDF2F6",["ChipSelectedText"]="#EDF2F6",
-                ["SnapshotAccentText"]="#07171B",["Text"]="#EDF2F6",["TitleText"]="#EDF2F6",
-                ["TitleMuted"]="#B3BDC8",["Muted"]="#B3BDC8",["InactiveTabText"]="#B3BDC8",
-                ["Line"]="#35404B",["GaugeTrack"]="#35404B",["Accent"]="#55CFFF",
-                ["AccentButtonText"]="#000000",["SnapshotAccent"]="#55CFFF",["ProcessPinAccent"]="#55CFFF",["TitleStatus"]="#55CFFF"
+                ["Surface"] = "#15191E", ["PanelSurface"] = "#15191E", ["Raised"] = "#20262D",
+                ["TitleBarSurface"] = "#30343B", ["SectionHeaderSurface"] = "#252A31", ["PlotSurface"] = "#15191E",
+                ["SearchSurface"] = "#15191E", ["SelectedSurface"] = "#20262D", ["SelectedText"] = "#EDF2F6",
+                ["SegmentSelectedSurface"] = "#3D4855", ["ChipText"] = "#EDF2F6", ["ChipSelectedText"] = "#EDF2F6",
+                ["SnapshotAccentText"] = "#07171B", ["Text"] = "#EDF2F6", ["TitleText"] = "#EDF2F6",
+                ["TitleMuted"] = "#B3BDC8", ["Muted"] = "#B3BDC8", ["InactiveTabText"] = "#B3BDC8",
+                ["Line"] = "#35404B", ["GaugeTrack"] = "#35404B", ["Accent"] = "#55CFFF",
+                ["AccentButtonText"] = "#000000", ["SnapshotAccent"] = "#55CFFF", ["ProcessPinAccent"] = "#55CFFF",
+                ["TitleStatus"] = "#55CFFF"
             };
         foreach (var (key, hex) in expected) Solid(key, hex);
-        var accents = (light ? "#006C96,#6745A5,#9E4810,#A02E62,#08765C,#776600"
+        var accents = (light
+            ? "#006C96,#6745A5,#9E4810,#A02E62,#08765C,#776600"
             : "#55CFFF,#B0A0FF,#FFAE70,#FF89B5,#60E0BD,#E5D66A").Split(',');
         for (var i = 0; i < AccentKeys.Length; i++)
         {
@@ -115,8 +148,11 @@ public sealed class ThemeApplicationCharacterizationTests
         }
     }
 
-    [TestCase("Dark", false), TestCase("Light", true), TestCase("unknown", false)]
-    [TestCase("light", false), TestCase(" Light ", false)]
+    [TestCase("Dark", false)]
+    [TestCase("Light", true)]
+    [TestCase("unknown", false)]
+    [TestCase("light", false)]
+    [TestCase(" Light ", false)]
     public void PlainThemesAndUnknownNamesKeepEveryResourceRoleAndTheirExactNamePolicy(string theme, bool light)
     {
         Apply(theme);
@@ -129,7 +165,8 @@ public sealed class ThemeApplicationCharacterizationTests
         var before = MainWindow.IsSystemLight();
         Apply("System");
         var after = MainWindow.IsSystemLight();
-        if (before != after) Assert.Inconclusive("Windows changed the theme preference during the read-only observation.");
+        if (before != after)
+            Assert.Inconclusive("Windows changed the theme preference during the read-only observation.");
         AssertPlain(before);
     }
 
@@ -154,7 +191,12 @@ public sealed class ThemeApplicationCharacterizationTests
         string surface, string text, string accent, string header, string kind)
     {
         Apply(theme, "Classic");
-        if (SystemParameters.HighContrast) { AssertHighContrast(); return; }
+        if (SystemParameters.HighContrast)
+        {
+            AssertHighContrast();
+            return;
+        }
+
         Solid("Surface", surface);
         Solid("Text", text);
         Solid("TitleText", text);
@@ -189,14 +231,18 @@ public sealed class ThemeApplicationCharacterizationTests
                 Assert.That(brush.GradientStops[0].Color, Is.EqualTo(ColorOf(header)));
                 Assert.That(brush.GradientStops[2].Color, Is.EqualTo(ColorOf(header)));
             }
-            else Solid("SectionHeaderSurface", header);
+            else
+            {
+                Solid("SectionHeaderSurface", header);
+            }
         }
     }
 
     private static IEnumerable<TestCaseData> PaletteCases()
     {
         foreach (var theme in new[] { "Dark", "Light", "Copper", "FrostedPorcelain" })
-            foreach (var palette in ChartPalettes.Names) yield return new TestCaseData(theme, palette);
+        foreach (var palette in ChartPalettes.Names)
+            yield return new TestCaseData(theme, palette);
     }
 
     [TestCaseSource(nameof(PaletteCases))]
@@ -204,7 +250,12 @@ public sealed class ThemeApplicationCharacterizationTests
     {
         Apply(theme, palette);
         Assert.That(_window.OverallGraph.UseSeriesPatterns, Is.EqualTo(palette == "Colorblind"));
-        if (SystemParameters.HighContrast) { AssertHighContrast(); return; }
+        if (SystemParameters.HighContrast)
+        {
+            AssertHighContrast();
+            return;
+        }
+
         var finish = ThemeFinishes.IsFinish(theme) ? ThemeFinishes.For(theme) : null;
         var light = theme == "Light" || finish?.Light == true;
         var readouts = ChartPalettes.ColorsForTheme(palette, light, finish);
@@ -216,21 +267,32 @@ public sealed class ThemeApplicationCharacterizationTests
         }
     }
 
-    [TestCase("Colorblind", true), TestCase("colorblind", false), TestCase(" Colorblind ", false)]
-    [TestCase("Classic", false), TestCase("unknown", false)]
+    [TestCase("Colorblind", true)]
+    [TestCase("colorblind", false)]
+    [TestCase(" Colorblind ", false)]
+    [TestCase("Classic", false)]
+    [TestCase("unknown", false)]
     public void SeriesPatternsUseTheStoredExactIdentifierWhileColorsMayNormalizeIt(string palette, bool patterned)
     {
         Apply("Dark", palette);
         Assert.That(_window.OverallGraph.UseSeriesPatterns, Is.EqualTo(patterned));
     }
 
-    [TestCase(GaugeStyle.Bowl), TestCase(GaugeStyle.Needle), TestCase(GaugeStyle.SegmentedArc)]
-    [TestCase(GaugeStyle.LeftBar), TestCase(GaugeStyle.BottomBar), TestCase(GaugeStyle.SegmentedBar), TestCase(GaugeStyle.None)]
+    [TestCase(GaugeStyle.Bowl)]
+    [TestCase(GaugeStyle.Needle)]
+    [TestCase(GaugeStyle.SegmentedArc)]
+    [TestCase(GaugeStyle.LeftBar)]
+    [TestCase(GaugeStyle.BottomBar)]
+    [TestCase(GaugeStyle.SegmentedBar)]
+    [TestCase(GaugeStyle.None)]
     public void ThemeApplicationForwardsTheGaugeStyleToFullAndCompactReadouts(GaugeStyle style)
     {
         Apply("Dark", style: style);
-        foreach (var metric in new[] { _window.CpuMetric, _window.MemoryMetric, _window.DiskMetric,
-                     _window.NetworkMetric, _window.GpuMetric, _window.SecondaryDiskMetric })
+        foreach (var metric in new[]
+                 {
+                     _window.CpuMetric, _window.MemoryMetric, _window.DiskMetric,
+                     _window.NetworkMetric, _window.GpuMetric, _window.SecondaryDiskMetric
+                 })
             Assert.That(metric.GaugeStyle, Is.EqualTo(style));
         foreach (var tile in _window.CompactTiles) Assert.That(tile.Readout.GaugeStyle, Is.EqualTo(style));
     }
@@ -254,11 +316,17 @@ public sealed class ThemeApplicationCharacterizationTests
         AssertPlain(true);
     }
 
-    [TestCase("Dark", "Ocean"), TestCase("Light", "Colorblind")]
-    [TestCase("Copper", "Colorblind"), TestCase("Crystal", "Ocean")]
-    public void ObservedHighContrastUsesSystemBrushIdentitiesAndRetainsIndependentGaugeAndPatternChoices(string theme, string palette)
+    [TestCase("Dark", "Ocean")]
+    [TestCase("Light", "Colorblind")]
+    [TestCase("Copper", "Colorblind")]
+    [TestCase("Crystal", "Ocean")]
+    public void ObservedHighContrastUsesSystemBrushIdentitiesAndRetainsIndependentGaugeAndPatternChoices(string theme,
+        string palette)
     {
-        _window.Preferences = _window.Preferences with { Theme = theme, ChartPalette = palette, GaugeStyle = GaugeStyle.LeftBar };
+        _window.Preferences = _window.Preferences with
+        {
+            Theme = theme, ChartPalette = palette, GaugeStyle = GaugeStyle.LeftBar
+        };
         _window.ApplyTheme(true, false);
         AssertHighContrast();
         Assert.That(_window.OverallGraph.UseSeriesPatterns, Is.EqualTo(palette == "Colorblind"));
@@ -285,20 +353,32 @@ public sealed class ThemeApplicationCharacterizationTests
             var title = (SolidColorBrush)Brush("TitleBarSurface");
             var panelColor = ColorOf(surface);
             var titleColor = ColorOf(chrome);
-            Assert.That(panel.Color, Is.EqualTo(Color.FromArgb((byte)(active ? panelAlpha : 255), panelColor.R, panelColor.G, panelColor.B)));
-            Assert.That(title.Color, Is.EqualTo(Color.FromArgb((byte)(active ? chromeAlpha : 255), titleColor.R, titleColor.G, titleColor.B)));
+            Assert.That(panel.Color,
+                Is.EqualTo(Color.FromArgb((byte)(active ? panelAlpha : 255), panelColor.R, panelColor.G,
+                    panelColor.B)));
+            Assert.That(title.Color,
+                Is.EqualTo(Color.FromArgb((byte)(active ? chromeAlpha : 255), titleColor.R, titleColor.G,
+                    titleColor.B)));
             var headerColor = ColorOf(header);
             if (sheen)
             {
                 var reflection = (LinearGradientBrush)Brush("SectionHeaderSurface");
-                Assert.That(reflection.GradientStops.Select(stop => stop.Color.A), Is.All.EqualTo((byte)(active ? headerAlpha : 255)));
+                Assert.That(reflection.GradientStops.Select(stop => stop.Color.A),
+                    Is.All.EqualTo((byte)(active ? headerAlpha : 255)));
                 Assert.That(reflection.GradientStops[0].Color,
-                    Is.EqualTo(Color.FromArgb((byte)(active ? headerAlpha : 255), headerColor.R, headerColor.G, headerColor.B)));
+                    Is.EqualTo(Color.FromArgb((byte)(active ? headerAlpha : 255), headerColor.R, headerColor.G,
+                        headerColor.B)));
             }
-            else Assert.That(((SolidColorBrush)Brush("SectionHeaderSurface")).Color,
-                Is.EqualTo(Color.FromArgb((byte)(active ? headerAlpha : 255), headerColor.R, headerColor.G, headerColor.B)));
+            else
+            {
+                Assert.That(((SolidColorBrush)Brush("SectionHeaderSurface")).Color,
+                    Is.EqualTo(Color.FromArgb((byte)(active ? headerAlpha : 255), headerColor.R, headerColor.G,
+                        headerColor.B)));
+            }
+
             Assert.That(_window.BackdropActive, Is.EqualTo(active));
         }
+
         Assert.That(new WindowInteropHelper(_window).Handle, Is.EqualTo(IntPtr.Zero));
     }
 
@@ -337,7 +417,10 @@ public sealed class ThemeApplicationCharacterizationTests
             Solid("CpuAccent", "#56B4E9");
             Solid("Accent", "#56B4E9");
         }
-        finally { descriptor.RemoveValueChanged(label, changed); }
+        finally
+        {
+            descriptor.RemoveValueChanged(label, changed);
+        }
     }
 
     [Test]
@@ -363,14 +446,17 @@ public sealed class ThemeApplicationCharacterizationTests
             Solid("InactiveTabText", "#FFF9F4");
             Assert.That(Brush("SectionHeaderSurface"), Is.TypeOf<LinearGradientBrush>());
         }
-        finally { descriptor.RemoveValueChanged(label, changed); }
+        finally
+        {
+            descriptor.RemoveValueChanged(label, changed);
+        }
     }
 
     [Test]
     public void AnExistingProcessRowIsRetainedWhileThemeInvalidationUsesTheCurrentView()
     {
         var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 20,
-            [new ProcessUsage(int.MaxValue, 1, "theme fixture", 20)], 0)
+                [new ProcessUsage(int.MaxValue, 1, "theme fixture", 20)], 0)
             { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
         _window.Session.Record(sample, sample);
         _window.RefreshVisiblePresentation();

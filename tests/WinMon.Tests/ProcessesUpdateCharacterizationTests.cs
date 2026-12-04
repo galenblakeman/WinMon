@@ -12,7 +12,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ProcessesUpdateCharacterizationTests
 {
     private static readonly DateTimeOffset Start = DateTimeOffset.UnixEpoch.AddDays(1);
@@ -24,12 +28,21 @@ public sealed class ProcessesUpdateCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (var key in new[] { "RangeChip", "ActionBarCollapseButton", "ActionBarButton", "ActionBarLastButton" })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = new Style(); _addedResources.Add(key); }
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = new Style();
+                _addedResources.Add(key);
+            }
+
         _view = new ProcessesView();
-        foreach (var (key, brush) in new[] { ("Surface", Brushes.White), ("Text", Brushes.Black),
-                     ("Muted", Brushes.Gray), ("SectionHeaderSurface", Brushes.Gold), ("ProcessPinAccent", Brushes.Red) })
+        foreach (var (key, brush) in new[]
+                 {
+                     ("Surface", Brushes.White), ("Text", Brushes.Black),
+                     ("Muted", Brushes.Gray), ("SectionHeaderSurface", Brushes.Gold), ("ProcessPinAccent", Brushes.Red)
+                 })
             _view.Resources[key] = brush;
-        _view.ProcessActions.EnablePriorityActions(_ => false, _ => null, (_, _) => Assert.Fail("No priority operation."));
+        _view.ProcessActions.EnablePriorityActions(_ => false, _ => null,
+            (_, _) => Assert.Fail("No priority operation."));
         _view.ProcessActions.EnableControlActions(_ => false, _ => false, _ => false, _ => false,
             _ => EfficiencyModeState.Unavailable);
     }
@@ -43,39 +56,69 @@ public sealed class ProcessesUpdateCharacterizationTests
         _addedResources.Clear();
     }
 
-    private static ProcessUsage Process(int index, double cpu = 10) =>
-        new(int.MaxValue - index, 100 + index, $"fixture-{index}", cpu, (ulong)(1_000_000 - index * 1000), 1_000_000)
+    private static ProcessUsage Process(int index, double cpu = 10)
+    {
+        return new ProcessUsage(int.MaxValue - index, 100 + index, $"fixture-{index}", cpu,
+            (ulong)(1_000_000 - index * 1000),
+            1_000_000)
         {
             PrivateBytes = (ulong)(2_000_000 - index * 1000), ThreadCount = 20 + index,
             HandleCount = 100 + index, GpuPercent = 5 + index, HasAppWindow = true,
             ImagePath = $@"C:\Fixtures\fixture-{index}.exe"
         };
+    }
 
-    private static MonitorSample Sample(int second, params ProcessUsage[] processes) =>
-        new(Start.AddSeconds(second), 90, processes, 0) { IntervalSeconds = 1, IntervalCpuTicks = TimeSpan.TicksPerSecond };
+    private static MonitorSample Sample(int second, params ProcessUsage[] processes)
+    {
+        return new MonitorSample(Start.AddSeconds(second), 90, processes, 0)
+            { IntervalSeconds = 1, IntervalCpuTicks = TimeSpan.TicksPerSecond };
+    }
 
-    private static ProcessListFrame Frame(MonitorSample sample, ProcessListSettings? settings = null) =>
-        new([sample], sample, sample, null, sample, sample, false, null, true,
+    private static ProcessListFrame Frame(MonitorSample sample, ProcessListSettings? settings = null)
+    {
+        return new ProcessListFrame([sample], sample, sample, null, sample, sample, false, null, true,
             settings ?? new(5, ProcessSort.Cpu, false, false, false));
+    }
 
-    private T Control<T>(string name) where T : FrameworkElement => (T)_view.FindName(name);
-    private static string Text(string key) => Strings.ResourceManager.GetString(key, CultureInfo.CurrentUICulture)!;
+    private T Control<T>(string name) where T : FrameworkElement
+    {
+        return (T)_view.FindName(name);
+    }
+
+    private static string Text(string key)
+    {
+        return Strings.ResourceManager.GetString(key, CultureInfo.CurrentUICulture)!;
+    }
+
     private ProcessRow[] VisibleRows => _view.Rows.Where(row => row.Visibility == Visibility.Visible).ToArray();
     private ProcessRow[] VisiblePins => _view.PinnedRows.Where(row => row.Visibility == Visibility.Visible).ToArray();
-    private static TextBlock Cell(ProcessRow row, int column) => row.Children.OfType<TextBlock>()
-        .Single(text => Grid.GetColumn(text) == column);
-    private static string RowName(ProcessRow row) => row.Children.OfType<Panel>().Single()
-        .Children.OfType<StackPanel>().Single().Children.OfType<TextBlock>().First().Text;
+
+    private static TextBlock Cell(ProcessRow row, int column)
+    {
+        return row.Children.OfType<TextBlock>()
+            .Single(text => Grid.GetColumn(text) == column);
+    }
+
+    private static string RowName(ProcessRow row)
+    {
+        return row.Children.OfType<Panel>().Single()
+            .Children.OfType<StackPanel>().Single().Children.OfType<TextBlock>().First().Text;
+    }
 
     private static IEnumerable<TestCaseData> Headers()
     {
         foreach (var grouped in new[] { false, true })
         foreach (var (sort, history, header, label) in new[]
                  {
-                     (ProcessSort.Cpu, grouped ? nameof(Strings.SummedCPU) : nameof(Strings.CPU), "CpuHeader", nameof(Strings.CPU)),
-                     (ProcessSort.Gpu, grouped ? nameof(Strings.BusiestMemberGPU) : nameof(Strings.GPU), "GpuHeader", nameof(Strings.GPU)),
-                     (ProcessSort.Memory, grouped ? nameof(Strings.SummedPrivateMemory) : nameof(Strings.MemoryLowercase), "MemoryHeader", nameof(Strings.Memory)),
-                     (ProcessSort.Io, grouped ? nameof(Strings.SummedIO) : nameof(Strings.IO), "IoHeader", nameof(Strings.IO)),
+                     (ProcessSort.Cpu, grouped ? nameof(Strings.SummedCPU) : nameof(Strings.CPU), "CpuHeader",
+                         nameof(Strings.CPU)),
+                     (ProcessSort.Gpu, grouped ? nameof(Strings.BusiestMemberGPU) : nameof(Strings.GPU), "GpuHeader",
+                         nameof(Strings.GPU)),
+                     (ProcessSort.Memory,
+                         grouped ? nameof(Strings.SummedPrivateMemory) : nameof(Strings.MemoryLowercase),
+                         "MemoryHeader", nameof(Strings.Memory)),
+                     (ProcessSort.Io, grouped ? nameof(Strings.SummedIO) : nameof(Strings.IO), "IoHeader",
+                         nameof(Strings.IO)),
                      (ProcessSort.Threads, nameof(Strings.Threads), "ThreadsHeader", nameof(Strings.Threads)),
                      (ProcessSort.Handles, nameof(Strings.Handles), "HandlesHeader", nameof(Strings.Handles))
                  })
@@ -118,8 +161,11 @@ public sealed class ProcessesUpdateCharacterizationTests
                 Assert.That(report.TopCount, Is.EqualTo(10));
                 Assert.That(_view.GroupedChip.IsChecked, Is.True);
                 Assert.That(_view.PinnedOnlyCheckBox.IsChecked, Is.False);
-                Assert.That(new[] { _view.GroupedChip.IsEnabled,
-                    _view.IndividualChip.IsEnabled, _view.PinnedOnlyCheckBox.IsEnabled }, Is.All.False);
+                Assert.That(new[]
+                {
+                    _view.GroupedChip.IsEnabled,
+                    _view.IndividualChip.IsEnabled, _view.PinnedOnlyCheckBox.IsEnabled
+                }, Is.All.False);
                 Assert.That(notifications, Is.Empty);
             });
             _view.Update(live);
@@ -131,13 +177,17 @@ public sealed class ProcessesUpdateCharacterizationTests
                 Assert.That(notifications, Is.Empty);
             });
         }
-        finally { _view.SettingsChanged -= notifications.Add; }
+        finally
+        {
+            _view.SettingsChanged -= notifications.Add;
+        }
     }
 
     [Test]
     public void HistoricalSelectionKeepsAndRestoresTheLiveSelection()
     {
-        var first = Process(1); var second = Process(2);
+        var first = Process(1);
+        var second = Process(2);
         var sample = Sample(1, first, second);
         var live = Frame(sample);
         _view.Update(live);
@@ -165,15 +215,20 @@ public sealed class ProcessesUpdateCharacterizationTests
         var first = Sample(1, Process(1, 20));
         var future = Sample(2, Process(2, 80));
         var selected = retainedInstance ? first : first with { };
-        var report = _view.Update(Frame(future) with { Samples = new[] { first, future }, Selected = selected, Visible = first })!;
+        var report = _view.Update(Frame(future) with
+        {
+            Samples = new[] { first, future }, Selected = selected, Visible = first
+        })!;
         Assert.Multiple(() =>
         {
             Assert.That(selected, Is.EqualTo(first));
             Assert.That(report.Sample, Is.SameAs(first));
-            Assert.That(report.Processes.Select(p => p.ImagePath), Is.EqualTo(retainedInstance ? new[] { Process(1).ImagePath } : []));
+            Assert.That(report.Processes.Select(p => p.ImagePath),
+                Is.EqualTo(retainedInstance ? new[] { Process(1).ImagePath } : []));
             Assert.That(Control<TextBlock>("SelectionLabel").Visibility, Is.EqualTo(Visibility.Visible));
             Assert.That(Control<TextBlock>("SelectionLabel").Text,
-                Is.EqualTo(Strings.Format(Strings.ProcessesAtSAverage, first.Timestamp, 5, Strings.IdleGroupMembersMayBeOmitted)));
+                Is.EqualTo(Strings.Format(Strings.ProcessesAtSAverage, first.Timestamp, 5,
+                    Strings.IdleGroupMembersMayBeOmitted)));
         });
     }
 
@@ -193,7 +248,8 @@ public sealed class ProcessesUpdateCharacterizationTests
             Assert.That(samples[0], Is.SameAs(tail));
             Assert.That(samples[0].Processes, Is.Empty);
             Assert.That(VisibleRows.Select(row => row.Identity), Is.EqualTo(state == 0
-                ? new[] { ProcessRow.IdentityOf(Process(1), false) } : []));
+                ? new[] { ProcessRow.IdentityOf(Process(1), false) }
+                : []));
         });
     }
 
@@ -211,8 +267,12 @@ public sealed class ProcessesUpdateCharacterizationTests
     [Test]
     public void MissingVisibleSampleKeepsRankedRemainderWithoutCompactedCounts()
     {
-        var sample = Sample(1, Enumerable.Range(0, 17).Select(i => Process(i, 17 - i)).ToArray()) with { CompactedProcesses = 7 };
-        var result = _view.Update(Frame(sample, new(5, ProcessSort.Memory, false, false, false)) with { Visible = null });
+        var sample = Sample(1, Enumerable.Range(0, 17).Select(i => Process(i, 17 - i)).ToArray()) with
+        {
+            CompactedProcesses = 7
+        };
+        var result =
+            _view.Update(Frame(sample, new(5, ProcessSort.Memory, false, false, false)) with { Visible = null });
         Assert.Multiple(() =>
         {
             Assert.That(result, Is.Null);
@@ -240,10 +300,14 @@ public sealed class ProcessesUpdateCharacterizationTests
     [TestCaseSource(nameof(Searches))]
     public void SearchTrimsForFilteringAndIncludesInactiveProcesses(string query, bool appsOnly, bool match)
     {
-        var idle = Process(1, 0) with { Name = "sleeper", AppName = "friendly-idle", ProductName = "idle-product", HasAppWindow = false };
+        var idle = Process(1, 0) with
+        {
+            Name = "sleeper", AppName = "friendly-idle", ProductName = "idle-product", HasAppWindow = false
+        };
         _view.SearchText = query;
         _view.Update(Frame(Sample(1, idle, Process(2)), new(5, ProcessSort.Cpu, false, appsOnly, false)));
-        Assert.That(VisibleRows.Select(row => row.Identity), Is.EqualTo(match ? new[] { ProcessRow.IdentityOf(idle, false) } : []));
+        Assert.That(VisibleRows.Select(row => row.Identity),
+            Is.EqualTo(match ? new[] { ProcessRow.IdentityOf(idle, false) } : []));
         Assert.That(_view.SearchText, Is.EqualTo(query), "Filtering must not rewrite the user's search text.");
     }
 
@@ -259,9 +323,11 @@ public sealed class ProcessesUpdateCharacterizationTests
     public void HistoricalSnapshotKeepsTrimmedSearchAndAppsOnly()
     {
         _view.SearchText = "  fixture  ";
-        var app = Process(1); var background = Process(2) with { HasAppWindow = false };
+        var app = Process(1);
+        var background = Process(2) with { HasAppWindow = false };
         var sample = Sample(1, app, background);
-        var report = _view.Update(Frame(sample, new(5, ProcessSort.Cpu, false, true, false)) with { Selected = sample })!;
+        var report =
+            _view.Update(Frame(sample, new(5, ProcessSort.Cpu, false, true, false)) with { Selected = sample })!;
         Assert.Multiple(() =>
         {
             Assert.That(report.Filter, Is.EqualTo("fixture"));
@@ -274,20 +340,23 @@ public sealed class ProcessesUpdateCharacterizationTests
     public void PinnedOnlySeparatesPinnedRowsFromRankedAndRemainder([Values(false, true)] bool grouped,
         [Values(false, true)] bool pinnedOnly)
     {
-        var pin = Process(1); var other = Process(2);
+        var pin = Process(1);
+        var other = Process(2);
         _view.ToggleProcessPin(pin, grouped);
         _view.Update(Frame(Sample(1, pin, other), new(5, ProcessSort.Cpu, grouped, false, pinnedOnly)));
         Assert.Multiple(() =>
         {
             Assert.That(VisiblePins.Single().Identity, Is.EqualTo(ProcessRow.IdentityOf(pin, grouped)));
-            Assert.That(VisibleRows.Select(row => row.Identity), Is.EqualTo(pinnedOnly ? [] : new[] { ProcessRow.IdentityOf(other, grouped) }));
+            Assert.That(VisibleRows.Select(row => row.Identity),
+                Is.EqualTo(pinnedOnly ? [] : new[] { ProcessRow.IdentityOf(other, grouped) }));
             Assert.That(_view.OtherRow.Visibility, Is.EqualTo(Visibility.Collapsed));
         });
         _view.SearchText = "no-match";
         _view.Update(Frame(Sample(2, pin, other), new(5, ProcessSort.Cpu, grouped, false, pinnedOnly)));
         Assert.That(VisiblePins, Is.Empty);
         Assert.That(Control<TextBlock>("EmptyLabel").Text, Is.EqualTo(pinnedOnly
-            ? Strings.NoPinnedProcessesMatch : Strings.NoRankedProcessesMatchYourSearch));
+            ? Strings.NoPinnedProcessesMatch
+            : Strings.NoRankedProcessesMatchYourSearch));
     }
 
     [TestCase("present", "")]
@@ -348,7 +417,8 @@ public sealed class ProcessesUpdateCharacterizationTests
     [Test]
     public void RankingChangesReuseRowsWithoutRebindingOtherIdentities()
     {
-        var first = Process(1, 80); var second = Process(2, 10);
+        var first = Process(1, 80);
+        var second = Process(2, 10);
         _view.Update(Frame(Sample(1, first, second)));
         var rows = VisibleRows;
         _view.Update(Frame(Sample(2, first with { CpuPercent = 1 }, second with { CpuPercent = 90 })));
@@ -386,13 +456,17 @@ public sealed class ProcessesUpdateCharacterizationTests
     public void RemainderCountsCompactedMemoryOnlyWithoutOtherFilters(ProcessSort sort, bool grouped,
         bool query, bool appsOnly, int expectedCount)
     {
-        var sample = Sample(1, Enumerable.Range(0, 17).Select(i => Process(i, 17 - i)).ToArray()) with { CompactedProcesses = 7 };
+        var sample = Sample(1, Enumerable.Range(0, 17).Select(i => Process(i, 17 - i)).ToArray()) with
+        {
+            CompactedProcesses = 7
+        };
         if (query) _view.SearchText = "fixture";
         _view.Update(Frame(sample, new(5, sort, grouped, appsOnly, false)));
         Assert.Multiple(() =>
         {
             Assert.That(_view.OtherRow.Visibility, Is.EqualTo(Visibility.Visible));
-            Assert.That(RowName(_view.OtherRow), Is.EqualTo(Strings.Format(grouped ? Strings.OtherExecutables : Strings.OtherProcesses, expectedCount)));
+            Assert.That(RowName(_view.OtherRow),
+                Is.EqualTo(Strings.Format(grouped ? Strings.OtherExecutables : Strings.OtherProcesses, expectedCount)));
             Assert.That(Cell(_view.OtherRow, 2).Text, Is.EqualTo("78.0%"));
             Assert.That(Cell(_view.OtherRow, 5).Text, Is.EqualTo("12.0 MB/s"));
         });
@@ -404,14 +478,21 @@ public sealed class ProcessesUpdateCharacterizationTests
     public void HistoricalRemainderKeepsMissingIoDistinctFromZero(int reading)
     {
         var sample = Sample(1, Enumerable.Range(0, 17).Select(i => Process(i, 17 - i) with
-            { IoBytesPerSecond = reading < 0 ? null : reading * 1_000_000 }).ToArray());
-        var report = _view.Update(Frame(sample, new(5, ProcessSort.Memory, false, false, false)) with { Selected = sample })!;
+        {
+            IoBytesPerSecond = reading < 0 ? null : reading * 1_000_000
+        }).ToArray());
+        var report = _view.Update(Frame(sample, new(5, ProcessSort.Memory, false, false, false)) with
+        {
+            Selected = sample
+        })!;
         Assert.Multiple(() =>
         {
             Assert.That(report.Remainder!.Count, Is.EqualTo(7));
             Assert.That(report.Remainder.CpuPercent, Is.EqualTo(28));
-            Assert.That(report.Remainder.IoBytesPerSecond, Is.EqualTo(reading < 0 ? (double?)null : reading * 7_000_000));
-            Assert.That(Cell(_view.OtherRow, 5).Text, Is.EqualTo(reading < 0 ? Strings.MissingReading : reading == 0 ? "0 B/s" : "7.0 MB/s"));
+            Assert.That(report.Remainder.IoBytesPerSecond,
+                Is.EqualTo(reading < 0 ? (double?)null : reading * 7_000_000));
+            Assert.That(Cell(_view.OtherRow, 5).Text,
+                Is.EqualTo(reading < 0 ? Strings.MissingReading : reading == 0 ? "0 B/s" : "7.0 MB/s"));
         });
     }
 
@@ -430,7 +511,8 @@ public sealed class ProcessesUpdateCharacterizationTests
                      ("pinned", nameof(Strings.NoPinnedProcessesMatch)),
                      ("pinned-apps-search", nameof(Strings.NoPinnedProcessesMatch))
                  })
-            yield return new TestCaseData(state, ProcessSort.Cpu, expected).SetName($"EmptyFrameKeepsTheOriginalReasonPrecedence_{state}");
+            yield return new TestCaseData(state, ProcessSort.Cpu, expected).SetName(
+                $"EmptyFrameKeepsTheOriginalReasonPrecedence_{state}");
         foreach (var (sort, expected) in new[]
                  {
                      (ProcessSort.Cpu, nameof(Strings.NoMeasurableActiveProcessesInThisWindow)),
@@ -440,21 +522,25 @@ public sealed class ProcessesUpdateCharacterizationTests
                      (ProcessSort.Threads, nameof(Strings.NoProcessCountReadings)),
                      (ProcessSort.Handles, nameof(Strings.NoProcessCountReadings))
                  })
-            yield return new TestCaseData("sort", sort, expected).SetName($"EmptyFrameKeepsTheOriginalReasonPrecedence_{sort}");
+            yield return new TestCaseData("sort", sort, expected).SetName(
+                $"EmptyFrameKeepsTheOriginalReasonPrecedence_{sort}");
     }
 
     [TestCaseSource(nameof(EmptyCases))]
     public void EmptyFrameKeepsTheOriginalReasonPrecedence(string state, ProcessSort sort, string expectedKey)
     {
-        var sample = Sample(1) with { TotalCpuPercent = state.StartsWith("baseline", StringComparison.Ordinal) ? null : 90 };
+        var sample = Sample(1) with
+        {
+            TotalCpuPercent = state.StartsWith("baseline", StringComparison.Ordinal) ? null : 90
+        };
         if (state.Contains("search", StringComparison.Ordinal)) _view.SearchText = "missing";
         var frame = Frame(sample, new(5, sort, false, state.Contains("apps", StringComparison.Ordinal),
-            state.Contains("pinned", StringComparison.Ordinal))) with
-        {
-            Selected = state == "expired" ? sample : null,
-            Visible = state is "expired" or "missing-visible" ? null : sample,
-            Latest = state == "missing-latest" ? null : sample
-        };
+                state.Contains("pinned", StringComparison.Ordinal))) with
+            {
+                Selected = state == "expired" ? sample : null,
+                Visible = state is "expired" or "missing-visible" ? null : sample,
+                Latest = state == "missing-latest" ? null : sample
+            };
         Assert.That(_view.Update(frame), Is.Null);
         Assert.That(Control<TextBlock>("EmptyLabel").Visibility, Is.EqualTo(Visibility.Visible));
         Assert.That(Control<TextBlock>("EmptyLabel").Text, Is.EqualTo(Text(expectedKey)));
@@ -464,11 +550,16 @@ public sealed class ProcessesUpdateCharacterizationTests
     {
         foreach (var limited in new[] { false, true })
         {
-            yield return new TestCaseData(90d, 10d, 0, 80d, limited).SetName($"CoverageKeepsUnreadCpuAndMemoryLimitSeparators_Total_{limited}");
-            yield return new TestCaseData(90d, 10d, 2, 80d, limited).SetName($"CoverageKeepsUnreadCpuAndMemoryLimitSeparators_Unread_{limited}");
-            yield return new TestCaseData(5d, 10d, 0, 0d, limited).SetName($"CoverageKeepsUnreadCpuAndMemoryLimitSeparators_Clamp_{limited}");
-            yield return new TestCaseData(null, 10d, 2, null, limited).SetName($"CoverageKeepsUnreadCpuAndMemoryLimitSeparators_NoTotalUnread_{limited}");
-            yield return new TestCaseData(null, 10d, 0, null, limited).SetName($"CoverageKeepsUnreadCpuAndMemoryLimitSeparators_NoTotal_{limited}");
+            yield return new TestCaseData(90d, 10d, 0, 80d, limited).SetName(
+                $"CoverageKeepsUnreadCpuAndMemoryLimitSeparators_Total_{limited}");
+            yield return new TestCaseData(90d, 10d, 2, 80d, limited).SetName(
+                $"CoverageKeepsUnreadCpuAndMemoryLimitSeparators_Unread_{limited}");
+            yield return new TestCaseData(5d, 10d, 0, 0d, limited).SetName(
+                $"CoverageKeepsUnreadCpuAndMemoryLimitSeparators_Clamp_{limited}");
+            yield return new TestCaseData(null, 10d, 2, null, limited).SetName(
+                $"CoverageKeepsUnreadCpuAndMemoryLimitSeparators_NoTotalUnread_{limited}");
+            yield return new TestCaseData(null, 10d, 0, null, limited).SetName(
+                $"CoverageKeepsUnreadCpuAndMemoryLimitSeparators_NoTotal_{limited}");
         }
     }
 
@@ -476,29 +567,41 @@ public sealed class ProcessesUpdateCharacterizationTests
     public void CoverageKeepsUnreadCpuAndMemoryLimitSeparators(double? totalCpu, double measuredCpu,
         int unavailable, double? unattributed, bool limited)
     {
-        var sample = Sample(1, Process(1, measuredCpu)) with { TotalCpuPercent = totalCpu, UnavailableProcesses = unavailable };
+        var sample = Sample(1, Process(1, measuredCpu)) with
+        {
+            TotalCpuPercent = totalCpu, UnavailableProcesses = unavailable
+        };
         _view.Update(Frame(sample) with { HistoryMemoryLimited = limited });
         var parts = new List<string>();
         if (unattributed is not null) parts.Add(Strings.Format(Strings.Unattributed, unattributed.Value));
-        if (unavailable > 0) parts.Add(unavailable == 1 ? Strings.ProcessNeedsAdministratorAccess
-            : Strings.Format(Strings.ProcessesNeedAdministratorAccess, unavailable));
+        if (unavailable > 0)
+            parts.Add(unavailable == 1
+                ? Strings.ProcessNeedsAdministratorAccess
+                : Strings.Format(Strings.ProcessesNeedAdministratorAccess, unavailable));
         if (limited) parts.Add(Strings.HistoryShortenedByMemoryLimit);
         var expected = string.Join(" · ", parts);
         Assert.That(Control<TextBlock>("CoverageLabel").Text, Is.EqualTo(expected));
-        Assert.That(Control<TextBlock>("CoverageLabel").ToolTip, Is.EqualTo(expected + Strings.UnattributedCPUIsTotalCPUMinusAllMeasuredProcessesKernel));
+        Assert.That(Control<TextBlock>("CoverageLabel").ToolTip,
+            Is.EqualTo(expected + Strings.UnattributedCPUIsTotalCPUMinusAllMeasuredProcessesKernel));
     }
 
     [Test]
     public void ThrowingRetentionObserverKeepsTheOriginalPartialTransition()
     {
-        var process = Process(1); var sample = Sample(1, process);
+        var process = Process(1);
+        var sample = Sample(1, process);
         var live = Frame(sample);
         _view.Update(live);
         _view.SelectProcess(process, false);
         var selection = _view.Selection;
         _view.Update(live with { Selected = sample });
         var expected = new InvalidOperationException("retention observer");
-        void Throw() => throw expected;
+
+        void Throw()
+        {
+            throw expected;
+        }
+
         _view.RetentionChanged += Throw;
         try
         {
@@ -511,7 +614,10 @@ public sealed class ProcessesUpdateCharacterizationTests
                 Assert.That(_view.Retention!(process), Is.True);
             });
         }
-        finally { _view.RetentionChanged -= Throw; }
+        finally
+        {
+            _view.RetentionChanged -= Throw;
+        }
     }
 
     [Test]
@@ -521,7 +627,12 @@ public sealed class ProcessesUpdateCharacterizationTests
         var selection = _view.Selection;
         var row = VisibleRows.Single();
         var notifications = 0;
-        void Observe() => notifications++;
+
+        void Observe()
+        {
+            notifications++;
+        }
+
         _view.RetentionChanged += Observe;
         try
         {
@@ -534,6 +645,9 @@ public sealed class ProcessesUpdateCharacterizationTests
                 Assert.That(notifications, Is.Zero);
             });
         }
-        finally { _view.RetentionChanged -= Observe; }
+        finally
+        {
+            _view.RetentionChanged -= Observe;
+        }
     }
 }

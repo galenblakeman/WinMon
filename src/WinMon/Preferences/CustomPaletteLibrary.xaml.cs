@@ -6,7 +6,10 @@ namespace WinMon.Preferences;
 
 internal sealed partial class CustomPaletteLibrary : UserControl
 {
-    internal CustomPaletteLibrary() => InitializeComponent();
+    internal CustomPaletteLibrary()
+    {
+        InitializeComponent();
+    }
 
     internal event Action? NewRequested;
     internal event Action? ImportRequested;
@@ -50,9 +53,20 @@ internal sealed partial class CustomPaletteLibrary : UserControl
         UIElementAutomationPeer.FromElement(StatusMessage)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
-    private void New_Click(object sender, RoutedEventArgs e) => NewRequested?.Invoke();
-    private void Import_Click(object sender, RoutedEventArgs e) => ImportRequested?.Invoke();
-    private void ExportAll_Click(object sender, RoutedEventArgs e) => ExportAllRequested?.Invoke();
+    private void New_Click(object sender, RoutedEventArgs e)
+    {
+        NewRequested?.Invoke();
+    }
+
+    private void Import_Click(object sender, RoutedEventArgs e)
+    {
+        ImportRequested?.Invoke();
+    }
+
+    private void ExportAll_Click(object sender, RoutedEventArgs e)
+    {
+        ExportAllRequested?.Invoke();
+    }
 
     private void Edit_Click(object sender, RoutedEventArgs e)
     {
@@ -68,6 +82,7 @@ internal sealed partial class CustomPaletteLibrary : UserControl
     {
         public string EditLabel => Strings.Format(Strings.PaletteEditNamed, Entry.Name);
         public string MoreLabel => Strings.Format(Strings.PaletteMoreNamed, Entry.Name);
+
         public string[] Swatches { get; } =
             ChartPalettes.InDisplayOrder<string>([.. Entry.Colors.ResourceColors(), Entry.Colors.Temperature]);
     }

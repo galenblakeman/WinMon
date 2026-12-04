@@ -31,7 +31,8 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("Recording must advance while the snapshot stays fixed.");
         window.ChartViewButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         if (window.SelectedSample is not null || !Equals(window.ChartViewButton.Content, Strings.PauseChartView) ||
-            window.OverallGraph.TimeAxisLabel(0) != Strings.Now || window.SnapshotLayer.Visibility != Visibility.Collapsed)
+            window.OverallGraph.TimeAxisLabel(0) != Strings.Now ||
+            window.SnapshotLayer.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("The native Live action did not release the snapshot.");
     }
 
@@ -82,7 +83,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private async Task CaptureDiagnosticHistorySelectionAsync(string outputDirectory, CancellationToken cancellationToken)
+    private async Task CaptureDiagnosticHistorySelectionAsync(string outputDirectory,
+        CancellationToken cancellationToken)
     {
         // Switching range and widening the window keep the same recording; wide rows gain a PID line.
         var count = window.Session.History.Samples.Count;
@@ -99,7 +101,8 @@ internal sealed partial class WindowDiagnostics
         if (window.SnapshotLayer.Visibility != Visibility.Visible || window.Processes.SelectionLabel.Text !=
             Strings.Format(
                 Strings.ProcessesAtSAverage,
-                window.SelectedSample.Timestamp, ProcessRanking.DefaultWindowSeconds, Strings.IdleGroupMembersMayBeOmitted) ||
+                window.SelectedSample.Timestamp, ProcessRanking.DefaultWindowSeconds,
+                Strings.IdleGroupMembersMayBeOmitted) ||
             window.SnapshotMemory.Text.Length == 0)
             throw new InvalidOperationException("Historical selection was not presented.");
         await CaptureAsync(Path.Combine(outputDirectory, "range-wide.png"), 1, cancellationToken);
@@ -155,15 +158,25 @@ internal sealed partial class WindowDiagnostics
         if (window.Session.History.Samples.Count > previousCount) return;
         var recording = DiagnosticRecording ?? window.Session;
         var advanced = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
         void Observe(MonitorSample _)
         {
             if (window.Session.History.Samples.Count > previousCount) advanced.TrySetResult();
         }
 
         recording.LiveSampleRecorded += Observe;
-        try { await advanced.Task.WaitAsync(timeout ?? TimeSpan.FromSeconds(2), cancellationToken); }
-        catch (TimeoutException) { /* The surrounding check reports the state that did not advance. */ }
-        finally { recording.LiveSampleRecorded -= Observe; }
+        try
+        {
+            await advanced.Task.WaitAsync(timeout ?? TimeSpan.FromSeconds(2), cancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            /* The surrounding check reports the state that did not advance. */
+        }
+        finally
+        {
+            recording.LiveSampleRecorded -= Observe;
+        }
     }
 
     private async Task VerifyDiagnosticRecordingDuringUiStallAsync(CancellationToken cancellationToken)
@@ -204,5 +217,4 @@ internal sealed partial class WindowDiagnostics
                 cancellationToken);
         settings.Close();
     }
-
 }

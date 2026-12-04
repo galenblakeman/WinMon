@@ -147,7 +147,8 @@ public sealed class DiagnosticLog : TraceListener
     public static DiagnosticLog? StartService(string component)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(component);
-        if (component.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || component.Contains(Path.DirectorySeparatorChar) ||
+        if (component.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+            component.Contains(Path.DirectorySeparatorChar) ||
             component.Contains(Path.AltDirectorySeparatorChar))
             throw new ArgumentException("Invalid service log component.", nameof(component));
         try
@@ -297,10 +298,15 @@ public sealed class DiagnosticLog : TraceListener
                 if (Volatile.Read(ref _stopped) != 0)
                 {
                     // Stop may still be waiting for the gate when the writer observes shutdown.
-                    lock (_gate) Summarize(DateTimeOffset.UtcNow, true);
+                    lock (_gate)
+                    {
+                        Summarize(DateTimeOffset.UtcNow, true);
+                    }
+
                     Drain();
                     break;
                 }
+
                 if (_queue.Reader.Completion.IsCompleted) break;
 
                 // Stop can complete the timer wait. Keep the final disk drain on the writer thread pool.

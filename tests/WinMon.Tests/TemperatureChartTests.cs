@@ -7,24 +7,34 @@ using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Preferences;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, Apartment(ApartmentState.STA)]
+[TestFixture]
+[Apartment(ApartmentState.STA)]
 public sealed class TemperatureChartTests
 {
     private static readonly Guid Generation = Guid.Parse("8ef3cc39-823c-4e76-939d-daa921ff7569");
-    private static MonitorSample Sample(int second, double? temperature = 75, Guid? generation = null) => new(
-        DateTimeOffset.UnixEpoch.AddSeconds(second), 100, [], 0, false, second * Stopwatch.Frequency)
-    {
-        Resources = new ResourceSample
-        {
-            CpuTemperature = temperature is { } value ? new(generation ?? Generation, "cpu", "CPU", "package", "CPU Package", value, "LibreHardwareMonitorLib 0.9.6") : null,
-            CpuPerformanceLimitPercent = 62, CpuPerformanceLimitFlags = 2
-        }
-    };
 
-    private static (CpuGraph Graph, byte[] Pixels) Render(MonitorSample[] samples, TemperatureUnit unit = TemperatureUnit.Celsius,
+    private static MonitorSample Sample(int second, double? temperature = 75, Guid? generation = null)
+    {
+        return new MonitorSample(
+            DateTimeOffset.UnixEpoch.AddSeconds(second), 100, [], 0, false, second * Stopwatch.Frequency)
+        {
+            Resources = new ResourceSample
+            {
+                CpuTemperature = temperature is { } value
+                    ? new(generation ?? Generation, "cpu", "CPU", "package", "CPU Package", value,
+                        "LibreHardwareMonitorLib 0.9.6")
+                    : null,
+                CpuPerformanceLimitPercent = 62, CpuPerformanceLimitFlags = 2
+            }
+        };
+    }
+
+    private static (CpuGraph Graph, byte[] Pixels) Render(MonitorSample[] samples,
+        TemperatureUnit unit = TemperatureUnit.Celsius,
         int mask = 1, int? focus = null, Brush? temperatureOverlayBrush = null)
     {
         var graph = new CpuGraph
@@ -64,8 +74,11 @@ public sealed class TemperatureChartTests
                 {
                     DiskName = "C:", DiskTemperatureCelsius = 35,
                     SecondaryDiskName = "D:", SecondaryDiskTemperatureCelsius = 45,
-                    GpuId = "selected", GpuThermals = [new("other", "", 120, null, null, null, null),
-                        new("selected", "", 85, null, null, null, null)]
+                    GpuId = "selected", GpuThermals =
+                    [
+                        new("other", "", 120, null, null, null, null),
+                        new("selected", "", 85, null, null, null, null)
+                    ]
                 }
             };
         }).ToArray();
@@ -97,15 +110,18 @@ public sealed class TemperatureChartTests
         var blue = Render(samples, focus: 0, temperatureOverlayBrush: Brushes.Blue);
         var plot = red.Graph.PlotBounds;
         var y = (int)Math.Floor(plot.Top + plot.Height / 2);
+
         // A 1-DIP line can straddle two pixel rows, so each column checks a three-row band.
-        int ColoredPixels((CpuGraph Graph, byte[] Pixels) render, bool redTint) =>
-            Enumerable.Range((int)plot.Left + 120, 160).Count(x => Enumerable.Range(y - 1, 3).Any(row =>
+        int ColoredPixels((CpuGraph Graph, byte[] Pixels) render, bool redTint)
+        {
+            return Enumerable.Range((int)plot.Left + 120, 160).Count(x => Enumerable.Range(y - 1, 3).Any(row =>
             {
                 var index = (row * 600 + x) * 4;
                 var dominant = render.Pixels[index + (redTint ? 2 : 0)];
                 var other = render.Pixels[index + (redTint ? 0 : 2)];
                 return dominant - other > 45;
             }));
+        }
 
         Assert.That(ColoredPixels(red, true), Is.EqualTo(160));
         Assert.That(ColoredPixels(blue, false), Is.EqualTo(160));
@@ -123,8 +139,10 @@ public sealed class TemperatureChartTests
         for (var dy = -1; dy <= 1; dy++)
         {
             var index = ((y + dy) * 600 + x + dx) * 4;
-            if (rendered.Pixels[index + 2] > 150 && rendered.Pixels[index + 1] < 100 && rendered.Pixels[index] < 100) return true;
+            if (rendered.Pixels[index + 2] > 150 && rendered.Pixels[index + 1] < 100 &&
+                rendered.Pixels[index] < 100) return true;
         }
+
         return false;
     }
 
@@ -183,7 +201,8 @@ public sealed class TemperatureChartTests
         graph.SetData(samples[..22], 10, null);
         Assert.That(graph.TemperatureAxis, Is.EqualTo((20, 90)));
         graph.SetData(samples[..22], 10, samples[20]);
-        Assert.That(graph.TemperatureAxis, Is.EqualTo((20, 90)), "Redrawing the same window must not advance contraction.");
+        Assert.That(graph.TemperatureAxis, Is.EqualTo((20, 90)),
+            "Redrawing the same window must not advance contraction.");
         graph.SetData(samples[..27], 10, null);
         Assert.That(graph.TemperatureAxis, Is.EqualTo((30, 80)));
         graph.SetData(samples[..6], 10, null);
@@ -197,9 +216,11 @@ public sealed class TemperatureChartTests
     {
         var other = Guid.NewGuid();
         var samples = Enumerable.Range(1, 10).Select(i => Sample(i,
-            interruption == "missing" && i is 5 or 6 ? null : 75,
-            interruption == "generation" && i >= 6 ? other : Generation) with
-            { IsGap = interruption == "gap" && i is 5 or 6 }).ToArray();
+                interruption == "missing" && i is 5 or 6 ? null : 75,
+                interruption == "generation" && i >= 6 ? other : Generation) with
+            {
+                IsGap = interruption == "gap" && i is 5 or 6
+            }).ToArray();
         var rendered = Render(samples);
         Assert.That(RedAt(rendered, 3, 75), Is.True);
         Assert.That(RedAt(rendered, 5.5, 75), Is.False);
@@ -235,9 +256,12 @@ public sealed class TemperatureChartTests
             selector.SelectedIndex = 10;
             Assert.That(window.Recording().Metric, Is.EqualTo(CaptureMetric.CpuPerformanceLimited));
             Assert.That(((TextBlock)window.FindName("Readings")).Text,
-                Does.Contain(WinMon.Resources.Strings.PerformanceLimited).And.Contain("62").And.Contain("0x2"));
+                Does.Contain(Strings.PerformanceLimited).And.Contain("62").And.Contain("0x2"));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -256,8 +280,8 @@ public sealed class TemperatureChartTests
             window.ConfigureTemperatureCharts(false);
             Assert.That(metric.Items.Count, Is.EqualTo(10));
             Assert.That(trendMetric.Items.Count, Is.EqualTo(12));
-            Assert.That(trendMetric.Items, Does.Contain(WinMon.Resources.Strings.FlightRecorderTrendCommitUtilization)
-                .And.Contain(WinMon.Resources.Strings.DetailPagingReads));
+            Assert.That(trendMetric.Items, Does.Contain(Strings.FlightRecorderTrendCommitUtilization)
+                .And.Contain(Strings.DetailPagingReads));
             Assert.That(metric.SelectedIndex, Is.EqualTo(0));
             Assert.That(trendMetric.SelectedIndex, Is.EqualTo(0));
             Assert.That(((CpuGraph)window.FindName("Graph")).ChartType, Is.EqualTo(ResourceChartType.Overlay));
@@ -266,18 +290,22 @@ public sealed class TemperatureChartTests
             Assert.That(metric.Items.Count, Is.EqualTo(14));
             Assert.That(trendMetric.Items.Count, Is.EqualTo(16));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
-    [SetCulture("en-US"), SetUICulture("en-US")]
+    [SetCulture("en-US")]
+    [SetUICulture("en-US")]
     public void CaptureReportPreservesFractionalCelsiusThresholdAndLimitDuration()
     {
         var sample = Sample(1);
         var thermal = new CaptureFired(new(CaptureMetric.CpuTemperature, true, 85.25, 30), sample, sample, 90, [90]);
         Assert.That(CaptureReportText.Rule(thermal), Does.Contain("85.25 °C").And.Contain("30"));
         var limit = thermal with { Rule = new(CaptureMetric.CpuPerformanceLimited, true, 1, 10) };
-        Assert.That(CaptureReportText.Rule(limit), Does.Contain(WinMon.Resources.Strings.PerformanceLimited).And.Contain("10"));
+        Assert.That(CaptureReportText.Rule(limit), Does.Contain(Strings.PerformanceLimited).And.Contain("10"));
         Assert.That(CaptureReportText.AttributesProcesses(CaptureMetric.CpuTemperature), Is.False);
         Assert.That(CaptureReportText.AttributesProcesses(CaptureMetric.GpuThermalLimited), Is.False);
     }
@@ -288,15 +316,26 @@ public sealed class TemperatureChartTests
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
         try
         {
-            var preferences = PreferenceStore.Validate(new MonitorPreferences { RetentionSeconds = 3600, CpuTemperatureMonitoringEnabled = true })
-                .SelectChart(ResourceChartType.Temperature) with { ChartRangeSeconds = 600, TemperatureUnit = TemperatureUnit.Fahrenheit };
+            var preferences = PreferenceStore.Validate(new MonitorPreferences
+                        { RetentionSeconds = 3600, CpuTemperatureMonitoringEnabled = true })
+                    .SelectChart(ResourceChartType.Temperature) with
+                {
+                    ChartRangeSeconds = 600, TemperatureUnit = TemperatureUnit.Fahrenheit
+                };
             await new PreferenceStore(path).SaveAsync(preferences);
             var restored = await new PreferenceStore(path).LoadAsync();
-            Assert.That(restored.ResourceChartType, Is.EqualTo(restored.TemperatureChartsEnabled ? ResourceChartType.Temperature : ResourceChartType.Overlay));
+            Assert.That(restored.ResourceChartType,
+                Is.EqualTo(
+                    restored.TemperatureChartsEnabled ? ResourceChartType.Temperature : ResourceChartType.Overlay));
             Assert.That(restored.TemperatureUnit, Is.EqualTo(TemperatureUnit.Fahrenheit));
             if (restored.TemperatureChartsEnabled)
-                Assert.That(restored.SelectChart(ResourceChartType.Overlay).SelectChart(ResourceChartType.Temperature).EffectiveChartRange, Is.EqualTo(600));
+                Assert.That(
+                    restored.SelectChart(ResourceChartType.Overlay).SelectChart(ResourceChartType.Temperature)
+                        .EffectiveChartRange, Is.EqualTo(600));
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 }

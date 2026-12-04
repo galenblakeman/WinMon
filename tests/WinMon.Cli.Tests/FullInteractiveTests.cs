@@ -1,8 +1,8 @@
-using WinMon.Resources;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using Spectre.Console;
+using WinMon.Resources;
 
 namespace WinMon.Cli.Tests;
 
@@ -14,7 +14,15 @@ public sealed class FullInteractiveTests
     {
         var calls = 0;
         var cellCalls = 0;
-        var row = new TerminalRow("key", () => { cellCalls++; return ["Name"]; }, () => { calls++; return "Details"; });
+        var row = new TerminalRow("key", () =>
+        {
+            cellCalls++;
+            return ["Name"];
+        }, () =>
+        {
+            calls++;
+            return "Details";
+        });
         Assert.That(calls, Is.Zero);
         Assert.That(cellCalls, Is.Zero);
         Assert.That(row.Cells[0], Is.EqualTo("Name"));
@@ -33,16 +41,30 @@ public sealed class FullInteractiveTests
     [TestCase("abcdef", 1, "…")]
     [TestCase("abcdef", 0, "")]
     [TestCase("[red]ok[/]", 20, "[red]ok[/]")]
-    public void TerminalTextUsesCellWidthsAndPreservesLiteralText(string value, int width, string expected) =>
+    public void TerminalTextUsesCellWidthsAndPreservesLiteralText(string value, int width, string expected)
+    {
         Assert.That(TerminalText.Fit(value, width), Is.EqualTo(expected));
+    }
 
-    private static MonitorSample Sample(params ProcessUsage[] processes) => new(DateTimeOffset.UtcNow, 25, processes, 0)
-        { IntervalSeconds = 1, IntervalCpuTicks = 100_000_000 };
-    private static ProcessUsage Process(int pid, long created, string path, double cpu, bool app, ulong memory = 1024) =>
-        new(pid, created, "alpha", cpu, memory, 1024) { ImagePath = path, PrivateBytes = memory * 2,
-            HasAppWindow = app, ThreadCount = 3, HandleCount = 4, GpuPercent = 2 };
-    private static void Key(InteractiveState state, ConsoleKey key, char character = '\0') =>
+    private static MonitorSample Sample(params ProcessUsage[] processes)
+    {
+        return new MonitorSample(DateTimeOffset.UtcNow, 25, processes, 0)
+            { IntervalSeconds = 1, IntervalCpuTicks = 100_000_000 };
+    }
+
+    private static ProcessUsage Process(int pid, long created, string path, double cpu, bool app, ulong memory = 1024)
+    {
+        return new ProcessUsage(pid, created, "alpha", cpu, memory, 1024)
+        {
+            ImagePath = path, PrivateBytes = memory * 2,
+            HasAppWindow = app, ThreadCount = 3, HandleCount = 4, GpuPercent = 2
+        };
+    }
+
+    private static void Key(InteractiveState state, ConsoleKey key, char character = '\0')
+    {
         state.Handle(new ConsoleKeyInfo(character, key, false, false, false), 3);
+    }
 
     [Test]
     public void GroupingUsesPrivateMemoryAndMatchesAnyMemberPidWithAppOnly()
@@ -70,7 +92,8 @@ public sealed class FullInteractiveTests
         Assert.That(InteractiveMonitor.Query(state).Rows.Count, Is.EqualTo(1));
         state.Active.Top = 0;
         Assert.That(InteractiveMonitor.Query(state).Rows.Count, Is.EqualTo(2));
-        Assert.That(SnapshotReport.Create(new CapturedFrame(sample), "test", 0, ProcessSort.Cpu, "").Processes.Count, Is.EqualTo(2));
+        Assert.That(SnapshotReport.Create(new CapturedFrame(sample), "test", 0, ProcessSort.Cpu, "").Processes.Count,
+            Is.EqualTo(2));
     }
 
     [Test]
@@ -184,7 +207,8 @@ public sealed class FullInteractiveTests
     [Test]
     public void PauseRetainsUsageAndServicesWhileSessionContinues()
     {
-        var session = new MonitorSession(() => throw new AssertionException("No native source"), () => new SamplingOptions(), a => a());
+        var session = new MonitorSession(() => throw new AssertionException("No native source"),
+            () => new SamplingOptions(), a => a());
         var first = Sample(Process(1, 1, "alpha", 10, true));
         session.Record(first, first, new ServiceFrame(first, []));
         var state = new InteractiveState(ProcessSort.Cpu, "");
@@ -205,26 +229,35 @@ public sealed class FullInteractiveTests
     [TestCase("services", "name", "10", false)]
     [TestCase("connections", "received", "0", true)]
     [TestCase("usage", "tcp", "0", false)]
-    public void StartupSortMatchesChosenTab(string tab, string sort, string top, bool valid) =>
-        Assert.That(CliCommand.Create().Parse(["watch", "--tab", tab, "--sort", sort, "--top", top]).Errors.Count == 0, Is.EqualTo(valid));
+    public void StartupSortMatchesChosenTab(string tab, string sort, string top, bool valid)
+    {
+        Assert.That(CliCommand.Create().Parse(["watch", "--tab", tab, "--sort", sort, "--top", top]).Errors.Count == 0,
+            Is.EqualTo(valid));
+    }
 
     [TestCase(80)]
     [TestCase(140)]
     public void EveryTabRendersAndDetailsStayLiteral(int width)
     {
-        var session = new MonitorSession(() => throw new AssertionException("No native source"), () => new SamplingOptions(), a => a());
+        var session = new MonitorSession(() => throw new AssertionException("No native source"),
+            () => new SamplingOptions(), a => a());
         var sample = Sample(Process(42, 1, "C:\\[red]name.exe", 10, true));
         session.Record(sample, sample, new ServiceFrame(sample, []));
         var state = new InteractiveState(ProcessSort.Cpu, "");
         state.ObserveSession(session);
         using var output = new StringWriter();
-        var console = AnsiConsole.Create(new AnsiConsoleSettings { Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No });
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.No
+        });
         console.Profile.Width = width;
         foreach (var key in new[] { ConsoleKey.F1, ConsoleKey.F2, ConsoleKey.F3, ConsoleKey.F4, ConsoleKey.F5 })
         {
             Key(state, key);
             console.Write(InteractiveMonitor.BuildView(state, 0, 3, width, 24));
         }
+
         Assert.That(output.ToString().Contains('\u001b'), Is.False);
         Assert.That(output.ToString(), Does.Contain("F1").And.Contain("F5"));
     }
@@ -232,14 +265,21 @@ public sealed class FullInteractiveTests
     [Test]
     public void DisabledTrafficStatusIsShownOnceForAnAvailableEndpointFrame()
     {
-        var session = new MonitorSession(() => throw new AssertionException("No native source"), () => new SamplingOptions(), a => a());
+        var session = new MonitorSession(() => throw new AssertionException("No native source"),
+            () => new SamplingOptions(), a => a());
         var sample = Sample();
-        session.Record(sample, sample, connections: new NetworkConnectionsFrame([], NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success));
+        session.Record(sample, sample,
+            connections: new NetworkConnectionsFrame([], NetworkAddressFamilyStatus.Success,
+                NetworkAddressFamilyStatus.Success));
         var state = new InteractiveState(ProcessSort.Cpu, "");
         state.Configure(0, false, false, TerminalTab.Connections);
         state.ObserveSession(session);
         using var output = new StringWriter();
-        var console = AnsiConsole.Create(new AnsiConsoleSettings { Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No });
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.No
+        });
         console.Profile.Width = 120;
         console.Write(InteractiveMonitor.BuildView(state, 0, 3, 120, 24));
         var label = Strings.NetworkProcessMonitoringDisabled;
@@ -255,10 +295,15 @@ public sealed class FullInteractiveTests
         state.NetworkEnabled = true;
         state.NetworkStatus = NetworkTrafficState.Unavailable;
         using var output = new StringWriter();
-        var console = AnsiConsole.Create(new AnsiConsoleSettings { Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No });
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.No
+        });
         console.Profile.Width = 80;
         console.Write(InteractiveMonitor.BuildView(state, 0, 3, 80, 24));
-        Assert.That(output.ToString(), Does.Contain("WinMon.Cli network start").And.Contain("WinMon.Cli network install"));
+        Assert.That(output.ToString(),
+            Does.Contain("WinMon.Cli network start").And.Contain("WinMon.Cli network install"));
     }
 
     [Test]
@@ -266,11 +311,17 @@ public sealed class FullInteractiveTests
     {
         var state = new InteractiveState(ProcessSort.Cpu, "");
         var processes = Enumerable.Range(1, 50).Select(i => Process(i, i, "app" + i, 10, true) with
-        { AppName = "Microsoft Defender Antimalware Service with a very long name " + i }).ToArray();
+        {
+            AppName = "Microsoft Defender Antimalware Service with a very long name " + i
+        }).ToArray();
         var sample = Sample(processes);
         state.Observe(sample, null, [sample]);
         using var output = new StringWriter();
-        var console = AnsiConsole.Create(new AnsiConsoleSettings { Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No });
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.No
+        });
         console.Profile.Width = 80;
         console.Write(InteractiveMonitor.BuildView(state, 0, 7, 80, 24));
         var lines = output.ToString().Split('\n');

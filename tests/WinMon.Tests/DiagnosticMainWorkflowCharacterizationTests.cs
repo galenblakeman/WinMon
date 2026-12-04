@@ -4,18 +4,21 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
-using System.Xml.Linq;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using System.Xml.Linq;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Diagnostics;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void MainDiagnosticPreservesAdvancingSyntheticRecordingAndItsCompleteSmokeReport()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory,
@@ -55,13 +58,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 };
                 var diagnostic = diagnostics.CaptureDiagnosticAsync(output, token);
                 await recording.WaitForSampleAsync(() => recording.Session.History.Samples.Count >= 3 &&
-                    window.Session.History.Samples.Count >= 3, token);
+                                                         window.Session.History.Samples.Count >= 3, token);
                 clock.Advance(TimeSpan.FromSeconds(8));
                 await WaitForDiagnosticDelayAsync(diagnostic, clock, TimeSpan.FromSeconds(2), token);
                 var selected = window.SelectedSample;
                 Assert.That(selected, Is.Not.Null);
                 var lastPublished = recording.Session.History.Latest;
-                await recording.WaitForSampleAsync(() => !ReferenceEquals(recording.Session.History.Latest, lastPublished) &&
+                await recording.WaitForSampleAsync(() =>
+                    !ReferenceEquals(recording.Session.History.Latest, lastPublished) &&
                     !ReferenceEquals(window.Session.History.Latest, selected), token);
                 clock.Advance(TimeSpan.FromSeconds(2));
                 if (await Task.WhenAny(featureStarted.Task, diagnostic) == diagnostic) await diagnostic;
@@ -75,10 +79,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 await Task.WhenAll(diagnostic, disk);
             });
             using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "smoke.json")));
-            foreach (var name in new[] { "ProcessGpuRanking", "SeriesToggle", "ProcessCountChoicesLiveAndHistorical",
+            foreach (var name in new[]
+                     {
+                         "ProcessGpuRanking", "SeriesToggle", "ProcessCountChoicesLiveAndHistorical",
                          "ProcessListScrollAtMinimumSize", "IntegratedTitleBarHitTesting", "ToolTipDarkAndLight",
-                         "HistoricalResourceValues", "ChartRangeAndWideLayout", "HistoricalSelection", "SelectionExpiry",
-                         "PauseResumeWithGap", "ReturnToLive", "HiddenRecordingAndRestore", "MinimizedRecordingAndRestore" })
+                         "HistoricalResourceValues", "ChartRangeAndWideLayout", "HistoricalSelection",
+                         "SelectionExpiry",
+                         "PauseResumeWithGap", "ReturnToLive", "HiddenRecordingAndRestore",
+                         "MinimizedRecordingAndRestore"
+                     })
                 Assert.That(report.RootElement.GetProperty(name).GetBoolean(), Is.True, name);
             Assert.Multiple(() =>
             {
@@ -91,12 +100,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(window.IsVisible, Is.True);
                 Assert.That(window.SamplingTask, Is.Null, "The Windows sampler must never start.");
                 Assert.That(window.Session.HasLiveSample, Is.False, "The window receives explicit synthetic records.");
-                Assert.That(recording.Session.HasLiveSample, Is.True, "The owned fake source uses the real sampling queue.");
+                Assert.That(recording.Session.HasLiveSample, Is.True,
+                    "The owned fake source uses the real sampling queue.");
                 Assert.That(recording.BridgeError, Is.Null);
                 Assert.That(scope.DispatcherError, Is.Null);
                 Assert.That(scope.TimedOut, Is.False);
             });
-            foreach (var name in new[] { "features.json", "disks.json", "snapshot.json", "light.png", "range-wide-200.png" })
+            foreach (var name in new[]
+                         { "features.json", "disks.json", "snapshot.json", "light.png", "range-wide-200.png" })
                 Assert.That(File.Exists(Path.Combine(_directory, name)), Is.True, name);
             Assert.That(featureCalls, Is.EqualTo(1));
             using var feature = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "features.json")));
@@ -106,7 +117,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             foreach (var path in images)
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                var image = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                var image = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                    BitmapCacheOption.OnLoad);
                 Assert.That(image.PixelWidth, Is.GreaterThan(0));
                 Assert.That(image.PixelHeight, Is.GreaterThan(0));
             }
@@ -116,32 +128,48 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             recording.Dispose();
             CloseCompactOwnedFixtures(originalWindows);
         }
+
         Assert.That(recording.SourceDisposed, Is.True);
     }
 
-    [TestCase("null"), TestCase("empty"), TestCase("whitespace"), TestCase("file"), Category("Integration")]
+    [TestCase("null")]
+    [TestCase("empty")]
+    [TestCase("whitespace")]
+    [TestCase("file")]
+    [Category("Integration")]
     public void MainDiagnosticInvalidOutputFailsBeforeChangingItsWindow(string kind)
     {
         using var ui = new UpdateUi(_directory, true);
         Directory.CreateDirectory(_directory);
-        var path = kind == "null" ? null : kind == "empty" ? "" : kind == "whitespace" ? " \t" : Path.Combine(_directory, "owned-output");
+        var path = kind == "null" ? null :
+            kind == "empty" ? "" :
+            kind == "whitespace" ? " \t" : Path.Combine(_directory, "owned-output");
         if (kind == "file") File.WriteAllText(path!, "owned smoke output sentinel");
         var preferences = ui.Window.Preferences;
-        var operation = () => FinishWindowCheck(new WindowDiagnostics(ui.Window).CaptureDiagnosticAsync(path!, default));
-        if (kind == "null") Assert.Throws<ArgumentNullException>(operation);
-        else if (kind is "empty" or "whitespace") Assert.Throws<ArgumentException>(operation);
+        var operation = () =>
+            FinishWindowCheck(new WindowDiagnostics(ui.Window).CaptureDiagnosticAsync(path!, default));
+        if (kind == "null")
+        {
+            Assert.Throws<ArgumentNullException>(operation);
+        }
+        else if (kind is "empty" or "whitespace")
+        {
+            Assert.Throws<ArgumentException>(operation);
+        }
         else
         {
             Assert.Throws<IOException>(operation);
             Assert.That(File.ReadAllText(path!), Is.EqualTo("owned smoke output sentinel"));
         }
+
         Assert.That(ui.Window.Preferences, Is.SameAs(preferences));
         Assert.That(ui.Window.SelectedSample, Is.Null);
         Assert.That(ui.Window.SamplingTask, Is.Null);
         Assert.That(Directory.GetFiles(_directory, "*.png"), Is.Empty);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void MainDiagnosticPreCancellationCreatesItsOutputAndRetainsTheCallerTokenAndSelection()
     {
         using var fixture = new MetricCaptureDiagnostic(_directory);
@@ -163,7 +191,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(window.Width, Is.EqualTo(1000));
     }
 
-    [TestCase(0, false), TestCase(2, false), TestCase(3, true), Category("Integration")]
+    [TestCase(0, false)]
+    [TestCase(2, false)]
+    [TestCase(3, true)]
+    [Category("Integration")]
     public void MainDiagnosticRejectsEmptyShortOrUnavailableCpuRecordingAfterItsOriginalWait(int count, bool missingCpu)
     {
         using var ui = new UpdateUi(_directory, true);
@@ -182,7 +213,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             clock.Advance(TimeSpan.FromMilliseconds(1));
             error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(diagnostic))!;
         }
-        finally { stop.Cancel(); }
+        finally
+        {
+            stop.Cancel();
+        }
+
         Assert.That(error.Message, Is.EqualTo("Native CPU samples did not arrive in the live window."));
         Assert.That(ui.Window.Session.History.Samples, Has.Count.EqualTo(count));
         Assert.That(ui.Window.SelectedSample, Is.Null);
@@ -191,7 +226,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void MainDiagnosticAcceptsExactlyThreeSamplesButRejectsNonAdvancingRecordingAndRetainsTheSnapshot()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory,
@@ -217,7 +253,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(error!.Message, Is.EqualTo("Recording must advance while the snapshot stays fixed."));
         Assert.That(window.Session.History.Samples, Has.Count.EqualTo(3));
         Assert.That(window.SelectedSample, Is.SameAs(latest));
-        Assert.That(window.ChartViewButton.Content, Is.EqualTo(WinMon.Resources.Strings.ReturnToLive));
+        Assert.That(window.ChartViewButton.Content, Is.EqualTo(Strings.ReturnToLive));
         Assert.That(window.SamplingTask, Is.Null);
         Assert.That(Directory.GetFiles(_directory), Is.Empty);
     }
@@ -231,6 +267,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             await diagnostic;
             Assert.Fail($"The diagnostic completed before scheduling {count} delay(s) of {duration}.");
         }
+
         await delay;
     }
 
@@ -249,6 +286,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
         Application.Current.Resources[typeof(ToolTip)] = resources[typeof(ToolTip)];
     }
+
     // Independent fake collector; the window's native factory is deliberately never run.
     private sealed class MainDiagnosticRecording : IDisposable
     {
@@ -266,7 +304,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             _sampleRequests = onDemand ? new SemaphoreSlim(0) : null;
             Session = new MonitorSession(() => _source, ReadOptions,
                 drain => window.Dispatcher.BeginInvoke(drain, DispatcherPriority.Background),
-                interval: onDemand ? TimeSpan.FromTicks(1) : null);
+                onDemand ? TimeSpan.FromTicks(1) : null);
             Session.LiveSampleRecorded += sample =>
             {
                 try
@@ -274,7 +312,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     window.Session.Record(sample, sample);
                     window.RefreshPresentation();
                 }
-                catch (Exception error) { BridgeError = error; }
+                catch (Exception error)
+                {
+                    BridgeError = error;
+                }
             };
             _run = Session.Run(_stop.Token);
 
@@ -285,16 +326,30 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             }
         }
 
-        internal void RequestSample() => _sampleRequests?.Release();
+        internal void RequestSample()
+        {
+            _sampleRequests?.Release();
+        }
 
         internal async Task WaitForSampleAsync(Func<bool> ready, CancellationToken cancellationToken)
         {
             if (ready()) return;
             var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            void Observe(MonitorSample _) { if (ready()) arrived.TrySetResult(); }
+
+            void Observe(MonitorSample _)
+            {
+                if (ready()) arrived.TrySetResult();
+            }
+
             Session.LiveSampleRecorded += Observe;
-            try { await arrived.Task.WaitAsync(cancellationToken); }
-            finally { Session.LiveSampleRecorded -= Observe; }
+            try
+            {
+                await arrived.Task.WaitAsync(cancellationToken);
+            }
+            finally
+            {
+                Session.LiveSampleRecorded -= Observe;
+            }
         }
 
         public void Dispose()
@@ -314,12 +369,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly HashSet<string> _readyDrives = DriveInfo.GetDrives()
             .Where(drive => drive is { IsReady: true, DriveType: DriveType.Fixed })
             .Select(drive => drive.Name.TrimEnd('\\')).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         internal bool Disposed { get; private set; }
 
         public CapturedFrame Capture(SamplingOptions options)
         {
             var process = new ProcessUsage(int.MaxValue - 500, 100, "owned drawer process", 3, 1_048_576)
-            { HasAppWindow = true, ThreadCount = 7, HandleCount = 11, GpuPercent = 10 };
+                { HasAppWindow = true, ThreadCount = 7, HandleCount = 11, GpuPercent = 10 };
             return new CapturedFrame(new MonitorSample(DateTimeOffset.UtcNow, 7, [process], 0,
                 false, Stopwatch.GetTimestamp())
             {
@@ -332,14 +388,22 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     ProcessCount = 7, ThreadCount = 70, HandleCount = 700,
                     DiskName = options.PrimaryDrive ?? "C:", DiskActivePercent = 6.4, DiskBytesPerSecond = 900_000,
                     SecondaryDiskName = options.SecondaryDrive ?? "",
-                    SecondaryDiskActivePercent = options.SecondaryDrive is { } name && _readyDrives.Contains(name) ? 3.5 : null,
+                    SecondaryDiskActivePercent =
+                        options.SecondaryDrive is { } name && _readyDrives.Contains(name) ? 3.5 : null,
                     GpuPercent = 10, GpuMemoryUsedBytes = 4UL << 30, GpuMemoryTotalBytes = 8UL << 30,
                     NetworkId = "owned", NetworkName = "Owned synthetic network", LinkBitsPerSecond = 1_000_000_000,
                     ReceiveBytesPerSecond = 955_000, SendBytesPerSecond = 150_000
                 }
             });
         }
-        public void Reset() { }
-        public void Dispose() => Disposed = true;
+
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+            Disposed = true;
+        }
     }
 }

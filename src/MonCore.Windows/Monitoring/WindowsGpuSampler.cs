@@ -80,9 +80,13 @@ internal sealed class WindowsGpuSampler : IDisposable
             var readings = Parse(counters, _instances, _nextInstances);
             (_instances, _nextInstances) = (_nextInstances, _instances);
             if (deviceId is not null || includeGpuDeviceIdentity) RefreshDevices(deviceId);
-            var device = deviceId is null ? null : _devices.FirstOrDefault(candidate =>
-                string.Equals(candidate.Id, deviceId, StringComparison.OrdinalIgnoreCase));
-            var busiest = deviceId is not null && device is null ? null : _aggregation.Busiest(readings, device?.Adapter);
+            var device = deviceId is null
+                ? null
+                : _devices.FirstOrDefault(candidate =>
+                    string.Equals(candidate.Id, deviceId, StringComparison.OrdinalIgnoreCase));
+            var busiest = deviceId is not null && device is null
+                ? null
+                : _aggregation.Busiest(readings, device?.Adapter);
             var perProcess = _aggregation.ByProcess(readings);
             return sample with
             {
@@ -103,12 +107,14 @@ internal sealed class WindowsGpuSampler : IDisposable
     {
         if (busiest is null)
             return includeGpuDeviceIdentity && device is not null
-                ? resources with { GpuDeviceInstanceId = device.Id } : resources;
+                ? resources with { GpuDeviceInstanceId = device.Id }
+                : resources;
         return _memory.Attach(resources with
         {
             GpuPercent = busiest.Percent, GpuId = busiest.Adapter, GpuEngine = busiest.Engine,
             GpuDeviceInstanceId = device?.Id ?? (includeGpuDeviceIdentity
-                ? WindowsGpuDevices.FindByAdapter(_devices, busiest.Adapter)?.Id : null),
+                ? WindowsGpuDevices.FindByAdapter(_devices, busiest.Adapter)?.Id
+                : null),
             GpuGraphicsClockMhz = _aggregation.GraphicsNode(busiest.Adapter) is { } node
                 ? _thermals.ReadGraphicsClock(busiest.Adapter, node)
                 : null,
@@ -116,7 +122,8 @@ internal sealed class WindowsGpuSampler : IDisposable
         });
     }
 
-    internal (double? Percent, double? Temperature, double? WorkerPercent) ReadStressMetrics(string adapter, int? worker)
+    internal (double? Percent, double? Temperature, double? WorkerPercent) ReadStressMetrics(string adapter,
+        int? worker)
     {
         var temperature = _thermals.Read().FirstOrDefault(item => item.AdapterId == adapter)?.TemperatureCelsius;
         try
@@ -219,8 +226,8 @@ internal sealed class WindowsGpuSampler : IDisposable
             physical = default;
             engine = default;
             return Literal(ref text, "_phys_") && Run(ref text, DecimalDigits, out physical) &&
-                Literal(ref text, "_eng_") && Run(ref text, DecimalDigits, out engine) &&
-                Literal(ref text, "_engtype_");
+                   Literal(ref text, "_eng_") && Run(ref text, DecimalDigits, out engine) &&
+                   Literal(ref text, "_engtype_");
         }
 
         static bool Literal(ref ReadOnlySpan<char> text, string literal)
@@ -335,8 +342,10 @@ internal sealed class WindowsGpuSampler : IDisposable
 
     /// <param name="counter">The wildcard counter to read.</param>
     /// <param name="known">Names from the last pass; recurring instance names reuse those strings.</param>
-    public static EngineCounter[] ReadCounters(IntPtr counter, Dictionary<string, EngineInstance?>? known = null) =>
-        ReadCounters(counter, known, null).Array!;
+    public static EngineCounter[] ReadCounters(IntPtr counter, Dictionary<string, EngineInstance?>? known = null)
+    {
+        return ReadCounters(counter, known, null).Array!;
+    }
 
     private const uint CounterFormat = 0x200 | 0x8000;
     private const uint MoreData = 0x800007D2;
@@ -346,7 +355,10 @@ internal sealed class WindowsGpuSampler : IDisposable
         IntPtr buffer);
 
     private static ArraySegment<EngineCounter> ReadCounters(IntPtr counter, Dictionary<string, EngineInstance?>? known,
-        CounterBuffer? reusable) => ReadCounters(counter, known, reusable, null);
+        CounterBuffer? reusable)
+    {
+        return ReadCounters(counter, known, reusable, null);
+    }
 
     internal static ArraySegment<EngineCounter> ReadCounters(IntPtr counter, Dictionary<string, EngineInstance?>? known,
         CounterBuffer? reusable, FormattedCounterReader? read)
@@ -394,6 +406,7 @@ internal sealed class WindowsGpuSampler : IDisposable
             allocated = bytes;
             return Marshal.AllocHGlobal(checked((int)bytes));
         }
+
         var buffer = reusable.Reserve(bytes);
         allocated = reusable.Capacity;
         return buffer;
@@ -414,6 +427,7 @@ internal sealed class WindowsGpuSampler : IDisposable
             GC.KeepAlive(reusable);
             return result;
         }
+
         // An undersized non-null buffer can return either status. Ask for the size with a null buffer.
         if (status is not (MoreData or InvalidArgument)) Check(status);
         return null;
@@ -434,6 +448,7 @@ internal sealed class WindowsGpuSampler : IDisposable
                 BitConverter.Int64BitsToDouble(Marshal.ReadInt64(item, ValueOffset + 8)),
                 unchecked((uint)Marshal.ReadInt32(item, ValueOffset)));
         }
+
         return new ArraySegment<EngineCounter>(result, 0, itemCount);
     }
 
@@ -475,7 +490,8 @@ internal sealed class WindowsGpuSampler : IDisposable
     {
         if (pointer == IntPtr.Zero) return "";
         var name = MemoryMarshal.CreateReadOnlySpanFromNullTerminated((char*)pointer);
-        return known is not null && known.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var existing, out _)
+        return known is not null &&
+               known.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var existing, out _)
             ? existing
             : name.ToString();
     }

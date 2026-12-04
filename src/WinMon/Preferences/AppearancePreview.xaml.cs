@@ -49,17 +49,14 @@ public sealed partial class AppearancePreview : UserControl
                     finish?.Light == true;
         var highContrast = SystemParameters.HighContrast;
         if (highContrast)
-        {
             ApplyHighContrastTheme();
-        }
         else
-        {
             ApplyNormalTheme(finish, light, palette, custom);
-        }
 
         if (cpuFocus)
-            Resources["TemperatureOverlayAccent"] = highContrast ? SystemColors.WindowTextBrush :
-                Brush(ChartPalettes.TemperatureOverlayColor(palette, light, finish, custom));
+            Resources["TemperatureOverlayAccent"] = highContrast
+                ? SystemColors.WindowTextBrush
+                : Brush(ChartPalettes.TemperatureOverlayColor(palette, light, finish, custom));
         else
             Resources.Remove("TemperatureOverlayAccent");
 
@@ -92,7 +89,7 @@ public sealed partial class AppearancePreview : UserControl
         else
             PreviewSurface.ClearValue(Border.BackgroundProperty);
         Chart.Margin = new Thickness(0, showGauges ? 6 : 0, 0, 0);
-        ChartRow.Height = new GridLength(showChart ? (showGauges ? (cpuFocus ? 132 : 104) : 300) : 0);
+        ChartRow.Height = new GridLength(showChart ? showGauges ? cpuFocus ? 132 : 104 : 300 : 0);
         Chart.TemperatureUnit = unit;
         var chartType = cpuFocus ? ResourceChartType.Focus : ResourceChartType.Overlay;
         if (Chart.ChartType != chartType)
@@ -100,6 +97,7 @@ public sealed partial class AppearancePreview : UserControl
             Chart.ChartType = chartType;
             Chart.SetData(_samples, 120, null);
         }
+
         Chart.InvalidateVisual();
     }
 
@@ -188,7 +186,8 @@ public sealed partial class AppearancePreview : UserControl
         Resources["GaugeTrack"] = Brush(finish?.GaugeTrack ?? (light ? "#CCD9E5" : "#35404B"));
     }
 
-    private void ApplyPaletteColors(ThemeFinishes.Finish? finish, bool light, string palette, CustomChartPalette? custom)
+    private void ApplyPaletteColors(ThemeFinishes.Finish? finish, bool light, string palette,
+        CustomChartPalette? custom)
     {
         var colors = ChartPalettes.ColorsForTheme(palette, light, finish, custom);
         var chartColors = ChartPalettes.ChartColorsForTheme(palette, light, finish, custom);

@@ -10,8 +10,12 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration")]
-[SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class FlightRecorderEntryCharacterizationTests
 {
     private readonly Dictionary<object, object?> _resources = [];
@@ -23,9 +27,13 @@ public sealed class FlightRecorderEntryCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
         _window = new MainWindow(true) { ShowInTaskbar = false };
@@ -42,12 +50,15 @@ public sealed class FlightRecorderEntryCharacterizationTests
         _recorders.Clear();
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         var resources = Application.Current.Resources;
-        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray()) resources.Remove(key);
+        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
+            resources.Remove(key);
         foreach (var (key, value) in _resources) resources[key] = value;
         _resources.Clear();
     }
@@ -113,35 +124,45 @@ public sealed class FlightRecorderEntryCharacterizationTests
         Assert.That(Open(), Is.SameAs(recorder));
     }
 
-    private static MonitorSample Sample(int second, double cpu, int pid = 1) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), cpu,
+    private static MonitorSample Sample(int second, double cpu, int pid = 1)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), cpu,
             [new ProcessUsage(pid, pid * 1000, "p" + pid, cpu)], 0,
             MonotonicTimestamp: (100L + second) * Stopwatch.Frequency) { IntervalSeconds = 1 };
+    }
 
     private MonitorSample Record(int second, double cpu, int pid = 1, bool compacted = false)
     {
         var full = Sample(second, cpu, pid);
         var shown = compacted ? full with { Processes = [], CompactedProcesses = 1 } : full;
         var network = new ProcessNetworkFrame(shown.MonotonicTimestamp, Stopwatch.Frequency,
-            ProcessNetworkQuality.Provisional, [new(pid, pid * 1000, 100, 200, 1000, 2000)]) { Owners = full.Processes };
+                ProcessNetworkQuality.Provisional, [new(pid, pid * 1000, 100, 200, 1000, 2000)])
+            { Owners = full.Processes };
         _window.Session.Record(shown, full, network: network);
         return shown;
     }
 
-    private static IncidentEventResult Events(DateTimeOffset timestamp, string provider) =>
-        new([new(timestamp, provider, 42, IncidentEventLevel.Warning, provider)],
-            [new("Application", IncidentEventCoverageStatus.Complete), new("System", IncidentEventCoverageStatus.Complete)], false);
+    private static IncidentEventResult Events(DateTimeOffset timestamp, string provider)
+    {
+        return new IncidentEventResult([new(timestamp, provider, 42, IncidentEventLevel.Warning, provider)],
+        [
+            new("Application", IncidentEventCoverageStatus.Complete),
+            new("System", IncidentEventCoverageStatus.Complete)
+        ], false);
+    }
 
     [TestCase(false)]
     [TestCase(true)]
     public void EmptyHistoryOpensAnOwnedRecorderWithoutInvokingEitherEventReaderAndCanReopen(bool suppliedReader)
     {
         var probes = 0;
-        _window.FlightRecorderEventReader = suppliedReader ? (_, _, _) =>
-        {
-            probes++;
-            throw new AssertionException("Empty history must not query any event reader.");
-        } : null;
+        _window.FlightRecorderEventReader = suppliedReader
+            ? (_, _, _) =>
+            {
+                probes++;
+                throw new AssertionException("Empty history must not query any event reader.");
+            }
+            : null;
         var first = Open();
         Assert.Multiple(() =>
         {
@@ -176,13 +197,18 @@ public sealed class FlightRecorderEntryCharacterizationTests
         var peak = Record(1, 80);
         var reads = new List<(DateTimeOffset Start, DateTimeOffset End)>();
         var events = Events(peak.Timestamp, "initial reader");
-        _window.FlightRecorderEventReader = (start, end, _) => { reads.Add((start, end)); return Task.FromResult(events); };
+        _window.FlightRecorderEventReader = (start, end, _) =>
+        {
+            reads.Add((start, end));
+            return Task.FromResult(events);
+        };
         var recorder = Open();
         Assert.That(recorder.Selection, Is.SameAs(peak));
         recorder.Select(0);
         recorder.WindowState = state;
         Record(2, 99);
-        _window.FlightRecorderEventReader = (_, _, _) => throw new AssertionException("Reusing the recorder must not replace or call its reader.");
+        _window.FlightRecorderEventReader = (_, _, _) =>
+            throw new AssertionException("Reusing the recorder must not replace or call its reader.");
 
         var reused = Open();
 
@@ -192,7 +218,8 @@ public sealed class FlightRecorderEntryCharacterizationTests
             Assert.That(_window.OwnedWindows.OfType<FlightRecorderWindow>().Count(), Is.EqualTo(1));
             Assert.That(recorder.WindowState, Is.EqualTo(state == WindowState.Minimized ? WindowState.Normal : state));
             Assert.That(recorder.Selection, Is.SameAs(first));
-            Assert.That(recorder.Recording().Observations.Select(observation => observation.Sample), Is.EqualTo(new[] { first, peak }));
+            Assert.That(recorder.Recording().Observations.Select(observation => observation.Sample),
+                Is.EqualTo(new[] { first, peak }));
             Assert.That(recorder.Recording().WindowsEvents, Is.SameAs(events));
             Assert.That(reads, Is.EqualTo(new[] { (first.Timestamp, peak.Timestamp) }));
         });
@@ -222,14 +249,16 @@ public sealed class FlightRecorderEntryCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(recorder.Selection, Is.SameAs(before));
-            Assert.That(observations.Select(observation => observation.Sample), Is.EqualTo(new[] { first, second, third }));
+            Assert.That(observations.Select(observation => observation.Sample),
+                Is.EqualTo(new[] { first, second, third }));
             Assert.That(observations[1].Started!.Select(process => process.Name), Is.EqualTo(new[] { "p2" }));
             Assert.That(observations[1].Stopped!.Select(process => process.Name), Is.EqualTo(new[] { "p1" }));
             Assert.That(observations[2].Started!.Select(process => process.Name), Is.EqualTo(new[] { "p3" }));
             Assert.That(observations[2].Stopped!.Select(process => process.Name), Is.EqualTo(new[] { "p2" }));
             Assert.That(observations[2].Owners.Single().ProcessId, Is.EqualTo(3));
             Assert.That(observations[2].Network!.Quality, Is.EqualTo(ProcessNetworkQuality.Provisional));
-            Assert.That(reads, Is.EqualTo(new[] { (first.Timestamp, second.Timestamp), (first.Timestamp, third.Timestamp) }));
+            Assert.That(reads,
+                Is.EqualTo(new[] { (first.Timestamp, second.Timestamp), (first.Timestamp, third.Timestamp) }));
             Assert.That(recorder.Recording().WindowsEvents.Events.Single().Provider, Is.EqualTo("range 2"));
         });
     }
@@ -242,7 +271,8 @@ public sealed class FlightRecorderEntryCharacterizationTests
         _window.FlightRecorderEventReader = (_, _, _) => Task.FromResult(IncidentEventResult.Unknown);
         _window.Preferences = _window.Preferences with { KeepResourceTrends = keepTrends };
         var now = DateTimeOffset.UtcNow;
-        var minute = new DateTimeOffset(now.UtcTicks - now.UtcTicks % TimeSpan.TicksPerMinute, TimeSpan.Zero).AddMinutes(-2);
+        var minute =
+            new DateTimeOffset(now.UtcTicks - now.UtcTicks % TimeSpan.TicksPerMinute, TimeSpan.Zero).AddMinutes(-2);
         var trend = Sample(0, 30) with { Timestamp = minute.AddSeconds(10) };
         _window.ResourceTrendsForFixture.Add(trend);
         var recorder = Open();
@@ -252,11 +282,15 @@ public sealed class FlightRecorderEntryCharacterizationTests
         var initialSelection = recorder.TrendSelection.Text;
         Assert.Multiple(() =>
         {
-            Assert.That(initialCoverage.Contains(Strings.ResourceTrendsOff, StringComparison.Ordinal), Is.EqualTo(!keepTrends));
+            Assert.That(initialCoverage.Contains(Strings.ResourceTrendsOff, StringComparison.Ordinal),
+                Is.EqualTo(!keepTrends));
             Assert.That(initialSelection, Does.Contain("30.0%"));
         });
-        _window.ResourceTrendsForFixture.Add(trend with { Timestamp = minute.AddSeconds(11),
-            MonotonicTimestamp = trend.MonotonicTimestamp + Stopwatch.Frequency, TotalCpuPercent = 80 });
+        _window.ResourceTrendsForFixture.Add(trend with
+        {
+            Timestamp = minute.AddSeconds(11),
+            MonotonicTimestamp = trend.MonotonicTimestamp + Stopwatch.Frequency, TotalCpuPercent = 80
+        });
         _window.Preferences = _window.Preferences with { KeepResourceTrends = !keepTrends };
         Assert.That(Open(), Is.SameAs(recorder));
         Assert.Multiple(() =>
@@ -270,41 +304,54 @@ public sealed class FlightRecorderEntryCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(recorder.TrendSelection.Text, Does.Contain("55.0%"));
-            Assert.That(recorder.TrendCoverage.Text.Contains(Strings.ResourceTrendsOff, StringComparison.Ordinal), Is.EqualTo(keepTrends));
+            Assert.That(recorder.TrendCoverage.Text.Contains(Strings.ResourceTrendsOff, StringComparison.Ordinal),
+                Is.EqualTo(keepTrends));
         });
     }
 
     [Test]
-    public void ClosingCancelsPendingReadAndReopeningUsesTheNewReaderWithoutApplyingLateResults() => Run(async () =>
+    public void ClosingCancelsPendingReadAndReopeningUsesTheNewReaderWithoutApplyingLateResults()
     {
-        var sample = Record(0, 20);
-        var pending = new TaskCompletionSource<IncidentEventResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        CancellationToken token = default;
-        _window.FlightRecorderEventReader = (_, _, cancellation) => { token = cancellation; return pending.Task; };
-        var first = Open();
-        try
+        Run(async () =>
         {
-            Assert.That(first.EventReadPending, Is.True);
-            first.Close();
-            Assert.That(token.IsCancellationRequested, Is.True);
-            var currentEvents = Events(sample.Timestamp, "new reader");
-            _window.FlightRecorderEventReader = (_, _, _) => Task.FromResult(currentEvents);
-            var reopened = Open();
-            Assert.That(reopened, Is.Not.SameAs(first));
-            pending.SetResult(Events(sample.Timestamp, "late old reader"));
-            await pending.Task;
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            Assert.Multiple(() =>
+            var sample = Record(0, 20);
+            var pending =
+                new TaskCompletionSource<IncidentEventResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            CancellationToken token = default;
+            _window.FlightRecorderEventReader = (_, _, cancellation) =>
             {
-                Assert.That(first.IsVisible, Is.False);
-                Assert.That(first.EventReadPending, Is.False);
-                Assert.That(reopened.Recording().WindowsEvents, Is.SameAs(currentEvents));
-                Assert.That(reopened.EventMappings.Select(mapping => mapping.Event.Provider), Is.EqualTo(new[] { "new reader" }));
-                Assert.That(_window.OwnedWindows.OfType<FlightRecorderWindow>().Single(), Is.SameAs(reopened));
-            });
-        }
-        finally { pending.TrySetResult(IncidentEventResult.Unknown); }
-    });
+                token = cancellation;
+                return pending.Task;
+            };
+            var first = Open();
+            try
+            {
+                Assert.That(first.EventReadPending, Is.True);
+                first.Close();
+                Assert.That(token.IsCancellationRequested, Is.True);
+                var currentEvents = Events(sample.Timestamp, "new reader");
+                _window.FlightRecorderEventReader = (_, _, _) => Task.FromResult(currentEvents);
+                var reopened = Open();
+                Assert.That(reopened, Is.Not.SameAs(first));
+                pending.SetResult(Events(sample.Timestamp, "late old reader"));
+                await pending.Task;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(first.IsVisible, Is.False);
+                    Assert.That(first.EventReadPending, Is.False);
+                    Assert.That(reopened.Recording().WindowsEvents, Is.SameAs(currentEvents));
+                    Assert.That(reopened.EventMappings.Select(mapping => mapping.Event.Provider),
+                        Is.EqualTo(new[] { "new reader" }));
+                    Assert.That(_window.OwnedWindows.OfType<FlightRecorderWindow>().Single(), Is.SameAs(reopened));
+                });
+            }
+            finally
+            {
+                pending.TrySetResult(IncidentEventResult.Unknown);
+            }
+        });
+    }
 
     [TestCase(false)]
     [TestCase(true)]
@@ -312,7 +359,8 @@ public sealed class FlightRecorderEntryCharacterizationTests
     {
         Record(0, 20);
         var failure = new InvalidOperationException("owned reader failure");
-        _window.FlightRecorderEventReader = (_, _, _) => synchronous ? throw failure : Task.FromException<IncidentEventResult>(failure);
+        _window.FlightRecorderEventReader = (_, _, _) =>
+            synchronous ? throw failure : Task.FromException<IncidentEventResult>(failure);
         var recorder = Open();
         Assert.Multiple(() =>
         {
@@ -343,8 +391,12 @@ public sealed class FlightRecorderEntryCharacterizationTests
                     CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
                 Dispatcher.PushFrame(frame);
             }
+
             task.GetAwaiter().GetResult();
         }
-        finally { SynchronizationContext.SetSynchronizationContext(previous); }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
     }
 }

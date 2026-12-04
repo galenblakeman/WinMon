@@ -11,10 +11,16 @@ internal sealed class ChartPaletteFileTests
     private string FilePath => Path.Combine(_directory, "palettes" + ChartPaletteFile.Extension);
 
     [SetUp]
-    public void CreateDirectory() => _directory = Directory.CreateTempSubdirectory("WinMon.Palettes.").FullName;
+    public void CreateDirectory()
+    {
+        _directory = Directory.CreateTempSubdirectory("WinMon.Palettes.").FullName;
+    }
 
     [TearDown]
-    public void DeleteDirectory() => Directory.Delete(_directory, recursive: true);
+    public void DeleteDirectory()
+    {
+        Directory.Delete(_directory, true);
+    }
 
     [Test]
     public void SingleAndBulkExportsRoundTripOriginalColorsWithFreshIdsAndUniqueNames()
@@ -34,7 +40,8 @@ internal sealed class ChartPaletteFileTests
         ChartPaletteFile.Write(FilePath, [midnight, ember, midnight]);
         var bulk = ChartPaletteFile.Read(FilePath, []);
         Assert.That(bulk.Select(entry => entry.Name), Is.EqualTo(new[] { "Midnight", "Ember", "Midnight (2)" }));
-        Assert.That(bulk.Select(entry => entry.Colors), Is.EqualTo(new[] { midnight.Colors, ember.Colors, midnight.Colors }));
+        Assert.That(bulk.Select(entry => entry.Colors),
+            Is.EqualTo(new[] { midnight.Colors, ember.Colors, midnight.Colors }));
         Assert.That(bulk.Select(entry => entry.Id).Distinct().Count(), Is.EqualTo(3));
         Assert.That(Directory.GetFiles(_directory), Is.EqualTo(new[] { FilePath }));
     }
@@ -43,7 +50,8 @@ internal sealed class ChartPaletteFileTests
     public void InvalidEntryAndUnsupportedVersionRejectEntireImport()
     {
         var valid = new NamedChartPalette(Guid.NewGuid(), "Night", ChartPalettes.Copy("Ocean", false));
-        ChartPaletteFile.Write(FilePath, [valid, valid with { Name = "Other", Colors = valid.Colors with { Cpu = "#12" } }]);
+        ChartPaletteFile.Write(FilePath,
+            [valid, valid with { Name = "Other", Colors = valid.Colors with { Cpu = "#12" } }]);
         var exception = Assert.Throws<InvalidDataException>(() => ChartPaletteFile.Read(FilePath, [valid]));
         Assert.That(exception!.Message, Is.EqualTo(Strings.Format(Strings.PaletteFileInvalidEntry, 2)));
 
@@ -67,7 +75,10 @@ internal sealed class ChartPaletteFileTests
     public void ImportRejectsFilesOverItsByteLimit()
     {
         using (var file = File.Create(FilePath))
+        {
             file.SetLength(ChartPaletteFile.MaxFileBytes + 1);
+        }
+
         var exception = Assert.Throws<InvalidDataException>(() => ChartPaletteFile.Read(FilePath, []));
         Assert.That(exception!.Message, Is.EqualTo(Strings.PaletteFileTooLarge));
     }

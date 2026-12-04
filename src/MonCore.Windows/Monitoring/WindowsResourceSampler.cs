@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Security;
@@ -76,9 +77,14 @@ internal sealed class WindowsResourceSampler : IDisposable
             Check(Native.PdhCollectQueryData(query));
             var value = ReadCounter(counter) * 1000;
             return Stopwatch.GetElapsedTime(start) <= TimeSpan.FromSeconds(5) &&
-                value is >= 0 and < double.PositiveInfinity ? (value, DateTimeOffset.UtcNow) : (null, null);
+                   value is >= 0 and < double.PositiveInfinity
+                ? (value, DateTimeOffset.UtcNow)
+                : (null, null);
         }
-        catch (Win32Exception) { return (null, null); }
+        catch (Win32Exception)
+        {
+            return (null, null);
+        }
     }
 
     public MonitorSample Sample(MonitorSample cpu, string? primaryDrive = null, string? secondaryDrive = null,
@@ -135,7 +141,7 @@ internal sealed class WindowsResourceSampler : IDisposable
             DiskFreeBytes = primary.Free, DiskTotalBytes = primary.Total,
             SecondaryDiskName = secondary.Name, SecondaryDiskActivePercent = secondary.Active,
             SecondaryDiskTemperatureCelsius =
-                _secondaryTemperature.Read(includeDiskTemperatures ? secondary.Name : null),
+            _secondaryTemperature.Read(includeDiskTemperatures ? secondary.Name : null),
             SecondaryDiskBytesPerSecond = secondary.Bytes,
             SecondaryDiskReadBytesPerSecond = secondary.Read,
             SecondaryDiskWriteBytesPerSecond = secondary.Write,
@@ -162,10 +168,13 @@ internal sealed class WindowsResourceSampler : IDisposable
         return sampled;
     }
 
-    private static bool HasTemperatureReading(ResourceSample resources, ResourceSample sampledResources) =>
-        resources.CpuTemperature is not null || resources.CpuPerformanceLimitPercent is not null || resources.ThermalZones.Count > 0 ||
-        sampledResources.GpuThermals.Count > 0 || resources.DiskTemperatureCelsius is not null ||
-        resources.SecondaryDiskTemperatureCelsius is not null;
+    private static bool HasTemperatureReading(ResourceSample resources, ResourceSample sampledResources)
+    {
+        return resources.CpuTemperature is not null || resources.CpuPerformanceLimitPercent is not null ||
+               resources.ThermalZones.Count > 0 ||
+               sampledResources.GpuThermals.Count > 0 || resources.DiskTemperatureCelsius is not null ||
+               resources.SecondaryDiskTemperatureCelsius is not null;
+    }
 
     public void Reset()
     {
@@ -251,7 +260,7 @@ internal sealed class WindowsResourceSampler : IDisposable
             }
         }
 
-        [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_query))]
+        [MemberNotNull(nameof(_query))]
         private void EnsureQuery(string name)
         {
             if (_query is not null) return;
@@ -303,6 +312,7 @@ internal sealed class WindowsResourceSampler : IDisposable
                     _space = finished.Result;
                     _observedAt = now;
                 }
+
                 _ = finished.Exception;
                 _pending = null;
                 _discardPending = false;
@@ -324,21 +334,24 @@ internal sealed class WindowsResourceSampler : IDisposable
             _discardPending = _pending is not null;
         }
 
-        private static Task<(ulong Free, ulong Total)?> StartRead(string name) => Task.Run<(ulong, ulong)?>(() =>
+        private static Task<(ulong Free, ulong Total)?> StartRead(string name)
         {
-            try
+            return Task.Run<(ulong, ulong)?>(() =>
             {
-                var drive = new DriveInfo(name + "\\");
-                return drive.IsReady
-                    ? ((ulong)Math.Max(0, drive.AvailableFreeSpace), (ulong)Math.Max(0, drive.TotalSize))
-                    : null;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
-                                           or NotSupportedException or SecurityException)
-            {
-                return null;
-            }
-        });
+                try
+                {
+                    var drive = new DriveInfo(name + "\\");
+                    return drive.IsReady
+                        ? ((ulong)Math.Max(0, drive.AvailableFreeSpace), (ulong)Math.Max(0, drive.TotalSize))
+                        : null;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+                                               or NotSupportedException or SecurityException)
+                {
+                    return null;
+                }
+            });
+        }
     }
 
     private ResourceSample ReadNetwork(ResourceSample result, string? networkInterfaceId)
@@ -464,8 +477,10 @@ internal sealed class WindowsResourceSampler : IDisposable
         return IntPtr.Zero;
     }
 
-    private static IntPtr AddDiskResponseCounter(SafePdhQuery query, string volume) =>
-        AddOptionalCounter(query, $@"\LogicalDisk({volume})\Avg. Disk sec/Transfer");
+    private static IntPtr AddDiskResponseCounter(SafePdhQuery query, string volume)
+    {
+        return AddOptionalCounter(query, $@"\LogicalDisk({volume})\Avg. Disk sec/Transfer");
+    }
 
     private static void Check(uint status)
     {

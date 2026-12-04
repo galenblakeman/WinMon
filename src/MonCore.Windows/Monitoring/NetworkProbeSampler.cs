@@ -5,7 +5,9 @@ using MonCore.Monitoring;
 namespace MonCore.Windows.Monitoring;
 
 /// <summary>Schedules one background echo at a time and hands each completed result to one sample.</summary>
-internal sealed class NetworkProbeSampler(TimeProvider clock, Func<string, CancellationToken, Task<NetworkProbeReading>> probe) : IDisposable
+internal sealed class NetworkProbeSampler(
+    TimeProvider clock,
+    Func<string, CancellationToken, Task<NetworkProbeReading>> probe) : IDisposable
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
     private readonly CancellationTokenSource _lifetime = new();
@@ -24,6 +26,7 @@ internal sealed class NetworkProbeSampler(TimeProvider clock, Func<string, Cance
                 _nextTarget = 0;
                 _discardPending = _pending is not null;
             }
+
             _targets = targets;
         }
 
@@ -46,24 +49,28 @@ internal sealed class NetworkProbeSampler(TimeProvider clock, Func<string, Cance
         return reading;
     }
 
-    internal static Task<NetworkProbeReading> ProbeAsync(string target, CancellationToken token) => Task.Run<NetworkProbeReading>(async () =>
+    internal static Task<NetworkProbeReading> ProbeAsync(string target, CancellationToken token)
     {
-        using var ping = new Ping();
-        try
+        return Task.Run(async () =>
         {
-            var reply = await ping.SendPingAsync(target, TimeSpan.FromSeconds(1), cancellationToken: token).ConfigureAwait(false);
-            return reply.Status switch
+            using var ping = new Ping();
+            try
             {
-                IPStatus.Success => new(target, NetworkProbeOutcome.Reply, reply.RoundtripTime),
-                IPStatus.TimedOut => new(target, NetworkProbeOutcome.Timeout, null),
-                _ => new(target, NetworkProbeOutcome.Unavailable, null)
-            };
-        }
-        catch (Exception error) when (error is PingException or SocketException or ArgumentException)
-        {
-            return new NetworkProbeReading(target, NetworkProbeOutcome.Unavailable, null);
-        }
-    }, token);
+                var reply = await ping.SendPingAsync(target, TimeSpan.FromSeconds(1), cancellationToken: token)
+                    .ConfigureAwait(false);
+                return reply.Status switch
+                {
+                    IPStatus.Success => new(target, NetworkProbeOutcome.Reply, reply.RoundtripTime),
+                    IPStatus.TimedOut => new(target, NetworkProbeOutcome.Timeout, null),
+                    _ => new(target, NetworkProbeOutcome.Unavailable, null)
+                };
+            }
+            catch (Exception error) when (error is PingException or SocketException or ArgumentException)
+            {
+                return new NetworkProbeReading(target, NetworkProbeOutcome.Unavailable, null);
+            }
+        }, token);
+    }
 
     public void Dispose()
     {

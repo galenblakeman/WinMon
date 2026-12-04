@@ -9,8 +9,12 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration")]
-[SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class SettingsClearHistoryCharacterizationTests
 {
     private SettingsWindow _window = null!;
@@ -18,7 +22,10 @@ public sealed class SettingsClearHistoryCharacterizationTests
     private readonly List<TaskCompletionSource> _pending = [];
     private readonly Queue<int> _answers = new();
     private readonly HashSet<Window> _existing = [];
-    private readonly List<(string Title, string Text, string[] Labels, bool DismissalDefault, bool ConfirmDefault)> _dialogs = [];
+
+    private readonly List<(string Title, string Text, string[] Labels, bool DismissalDefault, bool ConfirmDefault)>
+        _dialogs = [];
+
     private readonly List<bool> _enabled = [];
     private DispatcherOperation? _watch;
     private DispatcherTimer _timeout = null!;
@@ -30,7 +37,12 @@ public sealed class SettingsClearHistoryCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (var (key, value) in new[] { ("Surface", Brushes.Black), ("Text", Brushes.White) })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = value; _addedResources.Add(key); }
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = value;
+                _addedResources.Add(key);
+            }
+
         _existing.UnionWith(app.Windows.Cast<Window>());
         _window = new SettingsWindow(new MonitorPreferences(), () => [],
             startupAvailability: StartupAvailability.Available, loadNetworkInterfaces: () => []);
@@ -66,14 +78,16 @@ public sealed class SettingsClearHistoryCharacterizationTests
         _failure = null;
     }
 
-    private MessageDialog[] OwnedDialogs() => Application.Current.Windows.OfType<MessageDialog>()
-        .Where(dialog => !_existing.Contains(dialog) && dialog.IsVisible).ToArray();
+    private MessageDialog[] OwnedDialogs()
+    {
+        return Application.Current.Windows.OfType<MessageDialog>()
+            .Where(dialog => !_existing.Contains(dialog) && dialog.IsVisible).ToArray();
+    }
 
     private void WatchDialogs()
     {
         if (!_watching) return;
         foreach (var dialog in OwnedDialogs())
-        {
             try
             {
                 var buttons = Descendants<Button>(dialog.Content).ToArray();
@@ -99,7 +113,7 @@ public sealed class SettingsClearHistoryCharacterizationTests
                 _failure ??= error;
                 dialog.Close();
             }
-        }
+
         _watch = _window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(WatchDialogs));
     }
 
@@ -109,26 +123,45 @@ public sealed class SettingsClearHistoryCharacterizationTests
         _timeout.Start();
         var previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(_window.Dispatcher));
-        try { _window.ClearResourceTrendsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
-        finally { SynchronizationContext.SetSynchronizationContext(previous); }
+        try
+        {
+            _window.ClearResourceTrendsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
         Assert.That(_failure, Is.Null);
         Assert.That(_answers, Is.Empty);
     }
 
-    private void Drain() => _window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+    private void Drain()
+    {
+        _window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+    }
 
     private void Until(Func<bool> complete)
     {
         var frame = new DispatcherFrame();
         DispatcherOperation? check = null;
+
         void Check()
         {
             if (_failure is not null || complete()) frame.Continue = false;
             else check = _window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Check));
         }
+
         check = _window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Check));
-        try { Dispatcher.PushFrame(frame); }
-        finally { check?.Abort(); }
+        try
+        {
+            Dispatcher.PushFrame(frame);
+        }
+        finally
+        {
+            check?.Abort();
+        }
+
         Assert.That(_failure, Is.Null);
         Assert.That(complete(), Is.True);
     }
@@ -143,16 +176,19 @@ public sealed class SettingsClearHistoryCharacterizationTests
     private void AssertDialogs(int confirmations, int notices = 0)
     {
         Assert.That(_failure, Is.Null);
-        Assert.That(_dialogs.Count(dialog => dialog.Text == Strings.ClearResourceTrendsConfirm), Is.EqualTo(confirmations));
+        Assert.That(_dialogs.Count(dialog => dialog.Text == Strings.ClearResourceTrendsConfirm),
+            Is.EqualTo(confirmations));
         Assert.That(_dialogs.Count(dialog => dialog.Text == Strings.ResourceTrendsClearError), Is.EqualTo(notices));
         foreach (var dialog in _dialogs)
         {
             Assert.That(dialog.Title, Is.EqualTo(dialog.Text == Strings.ClearResourceTrendsConfirm
-                ? Strings.ClearResourceTrends : Strings.ResourceTrends));
+                ? Strings.ClearResourceTrends
+                : Strings.ResourceTrends));
             Assert.That(dialog.DismissalDefault, Is.True);
             Assert.That(dialog.ConfirmDefault, Is.False);
             Assert.That(dialog.Labels, Is.EqualTo(dialog.Text == Strings.ClearResourceTrendsConfirm
-                ? new[] { Strings.ClearResourceTrends, Strings.Cancel } : new[] { Strings.Close }));
+                ? new[] { Strings.ClearResourceTrends, Strings.Cancel }
+                : new[] { Strings.Close }));
         }
     }
 
@@ -161,7 +197,11 @@ public sealed class SettingsClearHistoryCharacterizationTests
     public void DismissingClearConfirmationLeavesTheButtonAndSubscribersUntouched(int answer)
     {
         var calls = 0;
-        _window.ClearResourceTrendsRequested += () => { calls++; return Task.CompletedTask; };
+        _window.ClearResourceTrendsRequested += () =>
+        {
+            calls++;
+            return Task.CompletedTask;
+        };
         Click(answer);
         Assert.Multiple(() =>
         {
@@ -186,8 +226,18 @@ public sealed class SettingsClearHistoryCharacterizationTests
     {
         var calls = new List<int>();
         var disabled = new List<bool>();
-        Func<Task> second = () => { calls.Add(2); disabled.Add(!_window.ClearResourceTrendsButton.IsEnabled); return Task.CompletedTask; };
-        Func<Task> third = () => { calls.Add(3); disabled.Add(!_window.ClearResourceTrendsButton.IsEnabled); return Task.CompletedTask; };
+        var second = () =>
+        {
+            calls.Add(2);
+            disabled.Add(!_window.ClearResourceTrendsButton.IsEnabled);
+            return Task.CompletedTask;
+        };
+        var third = () =>
+        {
+            calls.Add(3);
+            disabled.Add(!_window.ClearResourceTrendsButton.IsEnabled);
+            return Task.CompletedTask;
+        };
         _window.ClearResourceTrendsRequested += () =>
         {
             calls.Add(1);
@@ -214,8 +264,18 @@ public sealed class SettingsClearHistoryCharacterizationTests
         var calls = new List<int>();
         var threads = new List<int>();
         var uiThread = Environment.CurrentManagedThreadId;
-        _window.ClearResourceTrendsRequested += () => { calls.Add(1); threads.Add(Environment.CurrentManagedThreadId); return first.Task; };
-        _window.ClearResourceTrendsRequested += () => { calls.Add(2); threads.Add(Environment.CurrentManagedThreadId); return second.Task; };
+        _window.ClearResourceTrendsRequested += () =>
+        {
+            calls.Add(1);
+            threads.Add(Environment.CurrentManagedThreadId);
+            return first.Task;
+        };
+        _window.ClearResourceTrendsRequested += () =>
+        {
+            calls.Add(2);
+            threads.Add(Environment.CurrentManagedThreadId);
+            return second.Task;
+        };
         Click();
         Assert.That(calls, Is.EqualTo(new[] { 1 }));
         Assert.That(_window.ClearResourceTrendsButton.IsEnabled, Is.False);
@@ -267,13 +327,18 @@ public sealed class SettingsClearHistoryCharacterizationTests
                 _ => gate.Task
             };
         };
-        _window.ClearResourceTrendsRequested += () => { calls.Add(2); return Task.CompletedTask; };
+        _window.ClearResourceTrendsRequested += () =>
+        {
+            calls.Add(2);
+            return Task.CompletedTask;
+        };
         Click();
         if (kind == "deferred")
         {
             Assert.That(_window.ClearResourceTrendsButton.IsEnabled, Is.False);
             gate.SetException(new IOException("private archive path"));
         }
+
         Until(() => _window.ClearResourceTrendsButton.IsEnabled);
         Assert.That(calls, Is.EqualTo(new[] { 1 }));
         Assert.That(_enabled, Is.EqualTo(new[] { false, true }));
@@ -286,6 +351,7 @@ public sealed class SettingsClearHistoryCharacterizationTests
         if (root is T match) yield return match;
         if (root is not DependencyObject parent) yield break;
         foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
-        foreach (var result in Descendants<T>(child)) yield return result;
+        foreach (var result in Descendants<T>(child))
+            yield return result;
     }
 }

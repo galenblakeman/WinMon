@@ -1,5 +1,5 @@
-using WinMon.Updates;
 using NUnit.Framework;
+using WinMon.Updates;
 
 namespace WinMon.Mcp.Tests;
 

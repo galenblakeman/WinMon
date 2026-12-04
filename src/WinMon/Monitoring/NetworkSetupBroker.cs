@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Pipes;
 using System.Security;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
@@ -33,10 +34,12 @@ internal sealed class NetworkSetupBroker
 
     /// <summary>The installed service predates this app, so setup would replace it with the bundled version.</summary>
     internal static bool ServiceOutdated => IsAvailable &&
-        ProtectedServiceEndpoints.Network.IsInstalledOlderThan(typeof(NetworkSetupBroker).Assembly.GetName().Version!);
+                                            ProtectedServiceEndpoints.Network.IsInstalledOlderThan(
+                                                typeof(NetworkSetupBroker).Assembly.GetName().Version!);
 
     internal static bool ServiceBelowUpdateMinimum => IsAvailable &&
-        ProtectedServiceEndpoints.Network.IsInstalledOlderThan(MinimumInstalledVersion);
+                                                      ProtectedServiceEndpoints.Network.IsInstalledOlderThan(
+                                                          MinimumInstalledVersion);
 
     internal static bool IsAdministrator()
     {
@@ -63,7 +66,8 @@ internal sealed class NetworkSetupBroker
         await RunSetupSessionAsync(operation, verify, token).ConfigureAwait(false);
     }
 
-    private static async Task RunSetupSessionAsync(string operation, Func<CancellationToken, Task> verify, CancellationToken token)
+    private static async Task RunSetupSessionAsync(string operation, Func<CancellationToken, Task> verify,
+        CancellationToken token)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(90));
@@ -76,7 +80,8 @@ internal sealed class NetworkSetupBroker
         try
         {
             using var package = await OpenPackageAsync(root, timeout.Token).ConfigureAwait(false);
-            process = await SetupHelperLaunch.StartAsync(CreateStartInfo(package.HelperStream.Name, root, pipeName, nonce),
+            process = await SetupHelperLaunch.StartAsync(
+                CreateStartInfo(package.HelperStream.Name, root, pipeName, nonce),
                 "Network setup did not start.", timeout.Token).ConfigureAwait(false);
             await ConnectAndVerifyAsync(pipe, process, nonce, operation, verify, timeout.Token).ConfigureAwait(false);
             await CompleteAsync(pipe, process, timeout.Token).ConfigureAwait(false);
@@ -128,16 +133,20 @@ internal sealed class NetworkSetupBroker
         return await Task.Run(() => NetworkSetupPackage.Open(root, version), token).ConfigureAwait(false);
     }
 
-    private static ProcessStartInfo CreateStartInfo(string helperPath, string root, string pipeName, string nonce) => new(helperPath)
+    private static ProcessStartInfo CreateStartInfo(string helperPath, string root, string pipeName, string nonce)
     {
-        UseShellExecute = true,
-        Verb = "runas",
-        WindowStyle = ProcessWindowStyle.Hidden,
-        Arguments = $"--pipe {pipeName} --token {nonce}",
-        WorkingDirectory = root
-    };
+        return new ProcessStartInfo(helperPath)
+        {
+            UseShellExecute = true,
+            Verb = "runas",
+            WindowStyle = ProcessWindowStyle.Hidden,
+            Arguments = $"--pipe {pipeName} --token {nonce}",
+            WorkingDirectory = root
+        };
+    }
 
-    private static async Task ConnectAndVerifyAsync(System.IO.Pipes.NamedPipeServerStream pipe, Process process, string nonce, string operation,
+    private static async Task ConnectAndVerifyAsync(NamedPipeServerStream pipe, Process process, string nonce,
+        string operation,
         Func<CancellationToken, Task> verify, CancellationToken token)
     {
         // Hold the process handle across the exchange so a reused PID cannot authenticate a replacement.
@@ -183,8 +192,10 @@ internal sealed class NetworkSetupBroker
         return Task.CompletedTask;
     }
 
-    private static bool ShouldWaitForHelper(Process? process, bool waitForHelper) =>
-        waitForHelper && process is not null && !process.HasExited;
+    private static bool ShouldWaitForHelper(Process? process, bool waitForHelper)
+    {
+        return waitForHelper && process is not null && !process.HasExited;
+    }
 
     private static async Task CleanupAfterWaitingAsync(Process process, string root)
     {
@@ -196,15 +207,25 @@ internal sealed class NetworkSetupBroker
     private static async Task WaitForHelperAsync(Process process)
     {
         using var exitTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        try { await process.WaitForExitAsync(exitTimeout.Token).ConfigureAwait(false); }
-        catch (OperationCanceledException) { }
+        try
+        {
+            await process.WaitForExitAsync(exitTimeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private static void Cleanup(string root)
     {
         // Only this generated directory is removed; never accept a helper-supplied cleanup path.
-        try { if (Directory.Exists(root)) Directory.Delete(root, true); }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+        try
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     internal static async Task ExpectAsync(Stream pipe, string phase, CancellationToken token)
@@ -224,7 +245,10 @@ internal sealed class NetworkSetupBroker
             throw new InvalidDataException("Unexpected network setup response.");
     }
 
-    private static bool IsFailurePhase(string? phase) => phase is not null && FailurePhases.Contains(phase);
+    private static bool IsFailurePhase(string? phase)
+    {
+        return phase is not null && FailurePhases.Contains(phase);
+    }
 
     private static void Extract(string root, CancellationToken token)
     {

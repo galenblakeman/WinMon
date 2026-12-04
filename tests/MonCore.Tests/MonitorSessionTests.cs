@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Net;
 using MonCore.Monitoring;
 using NUnit.Framework;
+using ThreadState = System.Threading.ThreadState;
 
 namespace MonCore.Tests;
 
@@ -30,9 +31,11 @@ public sealed class MonitorSessionTests
             return new SamplingOptions
             {
                 ProcessNetworkSessionId = sessionId,
-                ProcessNetwork = number == 2 ? null : new ProcessNetworkSnapshot(generation, number == 1 ? 1 : number - 1, stamp, second,
-                    stamp - 1, stamp, ProcessNetworkQuality.Provisional, 0, 0,
-                    [new(42, 100, number * 100, 0, 20, 40)])
+                ProcessNetwork = number == 2
+                    ? null
+                    : new ProcessNetworkSnapshot(generation, number == 1 ? 1 : number - 1, stamp, second,
+                        stamp - 1, stamp, ProcessNetworkQuality.Provisional, 0, 0,
+                        [new(42, 100, number * 100, 0, 20, 40)])
             };
         }, () => observedAt, Frame(1), Frame(2), Frame(3), Frame(4));
         await harness.RunToEnd();
@@ -308,6 +311,7 @@ public sealed class MonitorSessionTests
         var threads = new List<int>();
         var poolThreads = new List<bool>();
         var priorities = new List<ThreadPriority>();
+
         CapturedFrame Capture(SamplingOptions options)
         {
             threads.Add(Environment.CurrentManagedThreadId);
@@ -337,19 +341,21 @@ public sealed class MonitorSessionTests
         using var cancellation = new CancellationTokenSource();
         using var captured = new ManualResetEventSlim();
         Thread? worker = null;
-        var source = new FakeSource([options =>
-        {
-            worker = Thread.CurrentThread;
-            captured.Set();
-            return Frame(1)(options);
-        }], cancellation);
+        var source = new FakeSource([
+            options =>
+            {
+                worker = Thread.CurrentThread;
+                captured.Set();
+                return Frame(1)(options);
+            }
+        ], cancellation);
         var session = new MonitorSession(() => source, () => new(), _ => { }, TimeSpan.FromMinutes(1));
         var run = session.Run(cancellation.Token);
         try
         {
             Assert.That(captured.Wait(TimeSpan.FromSeconds(5)), Is.True);
             Assert.That(SpinWait.SpinUntil(() =>
-                (worker!.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
+                    (worker!.ThreadState & ThreadState.WaitSleepJoin) != 0,
                 TimeSpan.FromSeconds(5)), Is.True, "Sampling did not enter its wait.");
         }
         finally
@@ -367,6 +373,7 @@ public sealed class MonitorSessionTests
     {
         using var cancellation = new CancellationTokenSource();
         var moments = new List<long>();
+
         CapturedFrame Capture(SamplingOptions options)
         {
             moments.Add(Stopwatch.GetTimestamp());
@@ -449,12 +456,14 @@ public sealed class MonitorSessionTests
         using var release = new ManualResetEventSlim();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var posted = new ConcurrentQueue<Action>();
-        var source = new FakeSource([options =>
-        {
-            entered.SetResult();
-            if (!release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("Capture was not released.");
-            return Frame(1)(options);
-        }], cancellation);
+        var source = new FakeSource([
+            options =>
+            {
+                entered.SetResult();
+                if (!release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException("Capture was not released.");
+                return Frame(1)(options);
+            }
+        ], cancellation);
         var session = new MonitorSession(() => source, () => new SamplingOptions(), posted.Enqueue);
         var recorded = 0;
         session.Recorded += () => recorded++;
@@ -705,7 +714,8 @@ public sealed class MonitorSessionTests
     [TestCase("", "new", false)]
     [TestCase("old", "new", false)]
     [TestCase("old", "  ", false)]
-    public async Task NetworkOwnerPathFallbackRetainsTheWholePreviousMetadataObject(string oldPath, string newPath, bool keepOld)
+    public async Task NetworkOwnerPathFallbackRetainsTheWholePreviousMetadataObject(string oldPath, string newPath,
+        bool keepOld)
     {
         var old = new ProcessUsage(42, 100, "old-name", 1) { ImagePath = oldPath, PrivateBytes = 10 };
         var current = old with { Name = "new-name", ImagePath = newPath, CpuPercent = 2, PrivateBytes = 20 };
@@ -713,7 +723,7 @@ public sealed class MonitorSessionTests
         var session = Guid.NewGuid();
         var reads = 0;
         var harness = new Harness(() => new SamplingOptions
-            { ProcessNetwork = Network(generation, ++reads, reads * 100), ProcessNetworkSessionId = session },
+                { ProcessNetwork = Network(generation, ++reads, reads * 100), ProcessNetworkSessionId = session },
             options => new CapturedFrame(Frame(1)(options).Full with { Processes = [old] }),
             options => new CapturedFrame(Frame(2)(options).Full with { Processes = [current] }));
         await harness.RunToEnd();
@@ -730,11 +740,12 @@ public sealed class MonitorSessionTests
 
     [TestCase(ProcessLifetimeDomain.WindowsFileTime, true)]
     [TestCase(ProcessLifetimeDomain.UnixMicroseconds, false)]
-    public async Task NetworkOwnersRequireWindowsLifetimeDomainEvenWhenPidAndTokenMatch(ProcessLifetimeDomain domain, bool attached)
+    public async Task NetworkOwnersRequireWindowsLifetimeDomainEvenWhenPidAndTokenMatch(ProcessLifetimeDomain domain,
+        bool attached)
     {
         var owner = new ProcessUsage(42, 100, "worker", 0) { LifetimeDomain = domain, ImagePath = "known" };
         var harness = new Harness(new SamplingOptions
-            { ProcessNetwork = Network(Guid.NewGuid(), 1, 100), ProcessNetworkSessionId = Guid.NewGuid() },
+                { ProcessNetwork = Network(Guid.NewGuid(), 1, 100), ProcessNetworkSessionId = Guid.NewGuid() },
             options => new CapturedFrame(Frame(1)(options).Full with { Processes = [owner] }));
         await harness.RunToEnd();
         harness.Drain();
@@ -745,11 +756,13 @@ public sealed class MonitorSessionTests
     [TestCase(8191, false, true)]
     [TestCase(8192, false, true)]
     [TestCase(8193, true, false)]
-    public async Task NetworkOwnerMetadataCapacityIsInclusiveAndReportsRejectedMetadata(int count, bool exceeded, bool attached)
+    public async Task NetworkOwnerMetadataCapacityIsInclusiveAndReportsRejectedMetadata(int count, bool exceeded,
+        bool attached)
     {
         var owners = Enumerable.Range(1, count).Select(id => new ProcessUsage(id, id, "worker" + id, 0)).ToArray();
         var snapshot = Network(Guid.NewGuid(), 1, 100) with { Processes = [new(count, count, 100, 200, 20, 40)] };
-        var harness = new Harness(new SamplingOptions { ProcessNetwork = snapshot, ProcessNetworkSessionId = Guid.NewGuid() },
+        var harness = new Harness(
+            new SamplingOptions { ProcessNetwork = snapshot, ProcessNetworkSessionId = Guid.NewGuid() },
             options => new CapturedFrame(Frame(1)(options).Full with { Processes = owners }));
         await harness.RunToEnd();
         harness.Drain();
@@ -765,7 +778,8 @@ public sealed class MonitorSessionTests
     [TestCase(false, true)]
     [TestCase(true, false)]
     [TestCase(true, true)]
-    public async Task NetworkOwnerCacheClearsOnClientSessionChangeRatherThanCollectorGeneration(bool changeSession, bool changeGeneration)
+    public async Task NetworkOwnerCacheClearsOnClientSessionChangeRatherThanCollectorGeneration(bool changeSession,
+        bool changeGeneration)
     {
         var owner = new ProcessUsage(42, 100, "worker", 0) { ImagePath = "known" };
         var firstSession = Guid.NewGuid();
@@ -774,18 +788,20 @@ public sealed class MonitorSessionTests
         var nextGeneration = Guid.NewGuid();
         var reads = 0;
         var harness = new Harness(() =>
-        {
-            var read = ++reads;
-            return new SamplingOptions
             {
-                ProcessNetworkSessionId = changeSession && read > 1 ? nextSession : firstSession,
-                ProcessNetwork = Network(changeGeneration && read > 1 ? nextGeneration : firstGeneration, read, read * 100)
-            };
-        }, options => new CapturedFrame(Frame(1)(options).Full with { Processes = [owner] }),
+                var read = ++reads;
+                return new SamplingOptions
+                {
+                    ProcessNetworkSessionId = changeSession && read > 1 ? nextSession : firstSession,
+                    ProcessNetwork = Network(changeGeneration && read > 1 ? nextGeneration : firstGeneration, read,
+                        read * 100)
+                };
+            }, options => new CapturedFrame(Frame(1)(options).Full with { Processes = [owner] }),
             options => new CapturedFrame(Frame(2)(options).Full with { Processes = [] }));
         await harness.RunToEnd();
         harness.Drain();
-        Assert.That(harness.Session.ProcessNetwork!.Owners, Is.EqualTo(changeSession ? Array.Empty<ProcessUsage>() : [owner]));
+        Assert.That(harness.Session.ProcessNetwork!.Owners,
+            Is.EqualTo(changeSession ? Array.Empty<ProcessUsage>() : [owner]));
         Assert.That(harness.Session.Connections.Captures[0].Network!.Owners.Single(), Is.SameAs(owner));
         Assert.That(harness.Session.LatestFull!.Processes, Is.Empty);
     }
@@ -799,20 +815,24 @@ public sealed class MonitorSessionTests
         var session = Guid.NewGuid();
         var reads = 0;
         var harness = new Harness(() =>
-        {
-            var read = ++reads;
-            var snapshot = Network(generation, read, read * 100);
-            return new SamplingOptions
             {
-                ProcessNetworkSessionId = session,
-                ProcessNetwork = snapshot with
+                var read = ++reads;
+                var snapshot = Network(generation, read, read * 100);
+                return new SamplingOptions
                 {
-                    Processes = includeProcess ? snapshot.Processes : [], FlowTrafficSupported = true,
-                    Flows = [new(42, 100, TransportProtocol.Tcp, "127.0.0.1:5000", "127.0.0.1:443", read * 100, 0, 20, 0),
-                        new(42, 100, TransportProtocol.Udp, "127.0.0.1:5001", "127.0.0.1:53", read * 100, 0, 20, 0)]
-                }
-            };
-        }, options => new CapturedFrame(Frame(1)(options).Full with { Processes = [owner] }),
+                    ProcessNetworkSessionId = session,
+                    ProcessNetwork = snapshot with
+                    {
+                        Processes = includeProcess ? snapshot.Processes : [], FlowTrafficSupported = true,
+                        Flows =
+                        [
+                            new(42, 100, TransportProtocol.Tcp, "127.0.0.1:5000", "127.0.0.1:443", read * 100, 0, 20,
+                                0),
+                            new(42, 100, TransportProtocol.Udp, "127.0.0.1:5001", "127.0.0.1:53", read * 100, 0, 20, 0)
+                        ]
+                    }
+                };
+            }, options => new CapturedFrame(Frame(1)(options).Full with { Processes = [owner] }),
             options => new CapturedFrame(Frame(2)(options).Full with { Processes = [] }));
         await harness.RunToEnd();
         harness.Drain();
@@ -845,14 +865,16 @@ public sealed class MonitorSessionTests
         Assert.Multiple(() =>
         {
             Assert.That(live.Select(sample => sample.Timestamp.ToUnixTimeSeconds()),
-                Is.EqualTo(Enumerable.Range(discarded, MonitorSession.PendingFrameLimit + 1).Select(second => (long)second)));
+                Is.EqualTo(Enumerable.Range(discarded, MonitorSession.PendingFrameLimit + 1)
+                    .Select(second => (long)second)));
             Assert.That(live.Where(sample => sample.IsGap), Is.EqualTo(new[] { live[0] }));
             Assert.That(live[0].Processes, Is.Empty);
             Assert.That(harness.Session.History.Samples[0].IsGap, Is.True);
             Assert.That(harness.Session.Services.Frames[0].Available, Is.False);
             Assert.That(harness.Session.LatestFull, Is.SameAs(live[^1]));
             Assert.That(harness.RecordedCount, Is.EqualTo(
-                (MonitorSession.PendingFrameLimit + MonitorSession.DrainBatchSize - 1) / MonitorSession.DrainBatchSize));
+                (MonitorSession.PendingFrameLimit + MonitorSession.DrainBatchSize - 1) /
+                MonitorSession.DrainBatchSize));
         });
     }
 
@@ -882,7 +904,8 @@ public sealed class MonitorSessionTests
     [Test]
     public async Task PerformanceLogRecordsFailedAttemptsAndResetsPreviousStartForANewGeneration()
     {
-        var harness = new Harness(Frame(1), _ => throw new InvalidOperationException("Fixture capture failure."), Frame(3));
+        var harness = new Harness(Frame(1), _ => throw new InvalidOperationException("Fixture capture failure."),
+            Frame(3));
         var log = new PerformanceLog(7);
         log.SampleRecorded = observation =>
         {
@@ -1077,7 +1100,8 @@ public sealed class MonitorSessionTests
             return script[_next++](options);
         }
 
-        CapturedFrame IPerformanceFrameSource.Capture(SamplingOptions options, ref CollectorPerformanceObservation performance)
+        CapturedFrame IPerformanceFrameSource.Capture(SamplingOptions options,
+            ref CollectorPerformanceObservation performance)
         {
             performance = new CollectorPerformanceObservation(1, CollectorStageOutcome.Available,
                 2, CollectorStageOutcome.Available, 3, CollectorStageOutcome.Available,
@@ -1110,7 +1134,14 @@ public sealed class MonitorSessionTests
             Samples.Add(observation);
             SampleRecorded?.Invoke(observation);
         }
-        public void Record(in DrainPerformanceObservation observation) => Drains.Add(observation);
-        public void Record(in DashboardPerformanceObservation observation) { }
+
+        public void Record(in DrainPerformanceObservation observation)
+        {
+            Drains.Add(observation);
+        }
+
+        public void Record(in DashboardPerformanceObservation observation)
+        {
+        }
     }
 }

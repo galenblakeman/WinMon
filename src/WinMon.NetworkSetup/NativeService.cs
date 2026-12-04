@@ -33,12 +33,15 @@ internal static partial class NativeService
         return new(true, WasRunning(Status(service).State), QuerySecurity(service));
     }
 
-    internal static bool WasRunning(uint state) => state switch
+    internal static bool WasRunning(uint state)
     {
-        1 => false,
-        4 => true,
-        _ => throw new InvalidOperationException("Service is changing state; retry setup after it settles.")
-    };
+        return state switch
+        {
+            1 => false,
+            4 => true,
+            _ => throw new InvalidOperationException("Service is changing state; retry setup after it settles.")
+        };
+    }
 
     internal static void EnsureOwnedOrAbsent()
     {
@@ -129,7 +132,6 @@ internal static partial class NativeService
             var error = Marshal.GetLastWin32Error();
             if (error != 1056) throw new Win32Exception(error);
         }
-
     }
 
     internal static void Restore(ServiceState state, CancellationToken token)
@@ -290,7 +292,6 @@ internal static partial class NativeService
             var error = Marshal.GetLastWin32Error();
             if (error != 1062) throw new Win32Exception(error);
         }
-
     }
 
     internal static SafeProcessHandle OpenProcessForExit(uint processId)

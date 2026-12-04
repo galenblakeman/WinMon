@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
@@ -8,20 +9,23 @@ using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Diagnostics;
 using WinMon.Monitoring;
+using WinMon.Preferences;
 using WinMon.Resources;
 
 namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void AutoCaptureDiagnosticPreservesReportsHistorySettingsAndAwaitedShutdown()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory);
         try
         {
             scope.Run((output, token) => WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync(
-                output, token, captureImage: null, nativeImages: false));
+                output, token, null, false));
             using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "captures.json")));
             Assert.Multiple(() =>
             {
@@ -41,10 +45,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             {
                 Assert.That(samples[^1].TotalCpuPercent, Is.EqualTo(100));
                 Assert.That(samples[^1].Resources.DiskActivePercent, Is.EqualTo(100));
-                Assert.That(samples[^1].Processes.Single(process => process.ProcessId == 9000).Name, Is.EqualTo("refresh-worker"));
+                Assert.That(samples[^1].Processes.Single(process => process.ProcessId == 9000).Name,
+                    Is.EqualTo("refresh-worker"));
                 Assert.That(samples[^1].Timestamp - samples[^2].Timestamp, Is.EqualTo(TimeSpan.FromSeconds(1)));
                 Assert.That(samples[^1].MonotonicTimestamp - samples[^2].MonotonicTimestamp,
-                    Is.EqualTo(System.Diagnostics.Stopwatch.Frequency));
+                    Is.EqualTo(Stopwatch.Frequency));
             });
             var markers = scope.Window!.CaptureMarkers;
             Assert.That(markers.Select(marker => marker.Fired.Rule.Metric),
@@ -55,7 +60,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(marker.ReportPath, Is.Not.Null);
                 Assert.That(Path.GetFullPath(marker.ReportPath!), Does.StartWith(root).IgnoreCase);
                 Assert.That(marker.WriteFailed, Is.False);
-                Assert.That(File.ReadAllText(marker.ReportPath!), Does.StartWith(CaptureReports.FirstLine(marker.ReportId)));
+                Assert.That(File.ReadAllText(marker.ReportPath!),
+                    Does.StartWith(CaptureReports.FirstLine(marker.ReportId)));
                 var incidentPath = CaptureReports.IncidentPath(marker.ReportPath!, marker.ReportId.ToString("N"));
                 var incident = IncidentRecording.Load(incidentPath);
                 var tailSeconds = marker.Fired.Rule.Metric == CaptureMetric.Cpu ? 15 : 5;
@@ -63,9 +69,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 {
                     Assert.That(incident.Metric, Is.EqualTo(marker.Fired.Rule.Metric));
                     Assert.That(incident.Observations, Has.Length.EqualTo(31 + tailSeconds));
-                    Assert.That(incident.Observations[0].Sample.Timestamp, Is.EqualTo(marker.FiredKey.Timestamp.AddSeconds(-30)));
-                    Assert.That(incident.Observations[^1].Sample.Timestamp, Is.EqualTo(marker.FiredKey.Timestamp.AddSeconds(tailSeconds)));
-                    Assert.That(incident.Observations[incident.SelectedIndex].Sample.Timestamp, Is.EqualTo(marker.FiredKey.Timestamp));
+                    Assert.That(incident.Observations[0].Sample.Timestamp,
+                        Is.EqualTo(marker.FiredKey.Timestamp.AddSeconds(-30)));
+                    Assert.That(incident.Observations[^1].Sample.Timestamp,
+                        Is.EqualTo(marker.FiredKey.Timestamp.AddSeconds(tailSeconds)));
+                    Assert.That(incident.Observations[incident.SelectedIndex].Sample.Timestamp,
+                        Is.EqualTo(marker.FiredKey.Timestamp));
                     Assert.That(incident.Trigger?.Metric, Is.EqualTo(marker.Fired.Rule.Metric));
                     Assert.That(incident.Trigger?.Value, Is.EqualTo(marker.Fired.Run[^1]));
                     if (marker.Fired.Rule.Metric == CaptureMetric.PrimaryDisk)
@@ -75,10 +84,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                         Assert.That(incident.DiskTrace?.ObservedOperations, Is.EqualTo(32));
                         Assert.That(incident.DiskTrace?.Processes.Single().Operations, Is.EqualTo(20));
                     }
-                    else Assert.That(incident.DiskTrace, Is.Null);
+                    else
+                    {
+                        Assert.That(incident.DiskTrace, Is.Null);
+                    }
+
                     Assert.That(incident.WindowsEvents.Events, Is.Empty);
                 });
             }
+
             Assert.That(File.ReadAllText(markers[1].ReportPath!), Does.Contain(Strings.AutoCaptureIoDisclaimer));
             var images = Directory.GetFiles(_directory, "*.png");
             Assert.That(images.Length, Is.GreaterThan(5));
@@ -87,7 +101,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             foreach (var path in images)
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                var image = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                var image = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                    BitmapCacheOption.OnLoad);
                 Assert.That(image.PixelWidth, Is.GreaterThan(0));
                 Assert.That(image.PixelHeight, Is.GreaterThan(0));
             }
@@ -99,7 +114,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void AutoCaptureDiagnosticPreCancellationStillWritesTriggeredReportsAndClosesBeforeShowing()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory);
@@ -123,10 +140,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             });
             AssertAutoCaptureReports(scope.Window!);
         }
-        finally { scope.DrainWrites(); PreserveAutoCaptureArtifacts("pre-canceled"); }
+        finally
+        {
+            scope.DrainWrites();
+            PreserveAutoCaptureArtifacts("pre-canceled");
+        }
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void AutoCaptureDiagnosticLockedToolbarPreservesSentinelAndTriggeredReports()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory);
@@ -151,13 +174,21 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             });
             AssertAutoCaptureReports(scope.Window!);
         }
-        finally { scope.DrainWrites(); PreserveAutoCaptureArtifacts("locked-toolbar"); }
+        finally
+        {
+            scope.DrainWrites();
+            PreserveAutoCaptureArtifacts("locked-toolbar");
+        }
     }
 
-    [TestCase("flight-recorder-dark-1000.png", TestName = "AutoCaptureDiagnosticLockedRecorderImageClosesRecorderAndSource")]
-    [TestCase("flight-recorder-empty.png", TestName = "AutoCaptureDiagnosticLockedEmptyRecorderImageClosesRecorderAndSource")]
-    [TestCase("flight-recorder-process-changes.png", TestName = "AutoCaptureDiagnosticLockedLifecycleImageClosesRecorderAndSource")]
-    [Category("Integration"), SetCulture("en-US")]
+    [TestCase("flight-recorder-dark-1000.png",
+        TestName = "AutoCaptureDiagnosticLockedRecorderImageClosesRecorderAndSource")]
+    [TestCase("flight-recorder-empty.png",
+        TestName = "AutoCaptureDiagnosticLockedEmptyRecorderImageClosesRecorderAndSource")]
+    [TestCase("flight-recorder-process-changes.png",
+        TestName = "AutoCaptureDiagnosticLockedLifecycleImageClosesRecorderAndSource")]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void AutoCaptureDiagnosticLockedHistoryImagePreservesSentinelAndClosesOwnedWindows(string image)
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory);
@@ -170,7 +201,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             AssertLockedPngWriteFailure(() => scope.Run(name => name == image,
-                nativeImages: image == "flight-recorder-dark-1000.png"));
+                image == "flight-recorder-dark-1000.png"));
             scope.DrainWrites();
             Assert.Multiple(() =>
             {
@@ -190,26 +221,33 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             });
             AssertAutoCaptureReports(scope.Window!);
         }
-        finally { scope.DrainWrites(); }
+        finally
+        {
+            scope.DrainWrites();
+        }
     }
 
-    [TestCase("settings-network-monitoring.png", TestName = "AutoCaptureDiagnosticLockedSettingsImageClosesOwnedDialogAndSource")]
+    [TestCase("settings-network-monitoring.png",
+        TestName = "AutoCaptureDiagnosticLockedSettingsImageClosesOwnedDialogAndSource")]
 #if !WINMON_STORE
-    [TestCase("settings-network-busy.png", TestName = "AutoCaptureDiagnosticLockedBusyNetworkImageCompletesCancellationAndCloses")]
+    [TestCase("settings-network-busy.png",
+        TestName = "AutoCaptureDiagnosticLockedBusyNetworkImageCompletesCancellationAndCloses")]
 #endif
-    [Category("Integration"), SetCulture("en-US")]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void AutoCaptureDiagnosticLockedSettingsImagePreservesSentinelsAndCompletesDialogCleanup(string image)
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory);
         var observeBusy = image == "settings-network-busy.png";
         var dispatcher = Dispatcher.CurrentDispatcher;
-        var observed = new HashSet<Preferences.SettingsWindow>();
-        var busy = new HashSet<Preferences.SettingsWindow>();
+        var observed = new HashSet<SettingsWindow>();
+        var busy = new HashSet<SettingsWindow>();
         var closedStates = new List<(bool Navigation, bool Save, string Status)>();
+
         void ObserveSettings(object? sender, DispatcherHookEventArgs e)
         {
             if (!dispatcher.CheckAccess()) return;
-            foreach (var settings in Application.Current.Windows.OfType<Preferences.SettingsWindow>())
+            foreach (var settings in Application.Current.Windows.OfType<SettingsWindow>())
             {
                 if (!ReferenceEquals(settings.Owner, scope.Window)) continue;
                 if (observed.Add(settings))
@@ -222,6 +260,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 if (!settings.Navigation.IsEnabled && !settings.SaveButton.IsEnabled) busy.Add(settings);
             }
         }
+
         var path = Path.Combine(_directory, image);
         var contentPath = Path.Combine(_directory, Path.GetFileNameWithoutExtension(image) + "-content.png");
         File.WriteAllText(path, "owned settings image sentinel");
@@ -252,8 +291,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             if (observeBusy)
             {
                 Assert.That(busy, Has.Count.EqualTo(1));
-                Assert.That(closedStates, Is.EqualTo(new[] { (true, true, Strings.NetworkProcessMonitoringCancelled) }));
+                Assert.That(closedStates,
+                    Is.EqualTo(new[] { (true, true, Strings.NetworkProcessMonitoringCancelled) }));
             }
+
             AssertAutoCaptureReports(scope.Window!);
         }
         finally
@@ -263,7 +304,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void AutoCaptureDiagnosticLockedFinalReportPreservesSentinelAfterShutdown()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory);
@@ -272,7 +315,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         try
         {
-            Assert.Throws<IOException>(() => scope.Run(captureImage: _ => false));
+            Assert.Throws<IOException>(() => scope.Run(_ => false));
             scope.DrainWrites();
             Assert.Multiple(() =>
             {
@@ -291,7 +334,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             });
             AssertAutoCaptureReports(scope.Window!);
         }
-        finally { scope.DrainWrites(); }
+        finally
+        {
+            scope.DrainWrites();
+        }
     }
 
     private static void AssertAutoCaptureReports(MainWindow window)
@@ -302,7 +348,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             Assert.That(marker.WriteFailed, Is.False);
             Assert.That(marker.ReportPath, Is.Not.Null);
-            Assert.That(File.ReadAllText(marker.ReportPath!), Does.StartWith(CaptureReports.FirstLine(marker.ReportId)));
+            Assert.That(File.ReadAllText(marker.ReportPath!),
+                Does.StartWith(CaptureReports.FirstLine(marker.ReportId)));
         }
     }
 
@@ -332,7 +379,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal Exception? DispatcherError { get; private set; }
         internal bool TimedOut { get; private set; }
         internal CancellationToken Token => _stop.Token;
-        internal void Cancel() => _stop.Cancel();
+
+        internal void Cancel()
+        {
+            _stop.Cancel();
+        }
 
         internal AutoCaptureDiagnosticScope(string directory, Func<MainWindow, bool>? windowFilter = null)
         {
@@ -361,7 +412,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             if (_dispatcher.CheckAccess())
                 Window ??= Application.Current.Windows.OfType<MainWindow>().FirstOrDefault(IsSourceWindow);
         }
-        private bool IsSourceWindow(MainWindow window) => !_existing.Contains(window) && (_windowFilter?.Invoke(window) ?? true);
+
+        private bool IsSourceWindow(MainWindow window)
+        {
+            return !_existing.Contains(window) && (_windowFilter?.Invoke(window) ?? true);
+        }
+
         private void ObserveCancellationWindow(object? sender, FirstChanceExceptionEventArgs e)
         {
             // A pre-canceled await can throw and close the unshown source window without posting UI work.
@@ -369,6 +425,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             if (Window is null && e.Exception is OperationCanceledException && _dispatcher.CheckAccess())
                 Window = Application.Current.Windows.OfType<MainWindow>().FirstOrDefault(IsSourceWindow);
         }
+
         private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
             DispatcherError ??= e.Exception;
@@ -376,14 +433,24 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             _stop.Cancel();
             CloseOwnedDialogs();
         }
+
         private void CloseOwnedDialogs()
         {
-            foreach (Window dialog in Application.Current.Windows.Cast<Window>().Where(window =>
+            foreach (var dialog in Application.Current.Windows.Cast<Window>().Where(window =>
                          !_existing.Contains(window) && window is not MainWindow).ToArray()) dialog.Close();
         }
-        internal void Run() => Run(WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync);
-        internal void Run(Func<string, bool> captureImage, bool nativeImages = false) =>
-            Run((output, token) => WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync(output, token, captureImage, nativeImages));
+
+        internal void Run()
+        {
+            Run(WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync);
+        }
+
+        internal void Run(Func<string, bool> captureImage, bool nativeImages = false)
+        {
+            Run((output, token) =>
+                WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync(output, token, captureImage, nativeImages));
+        }
+
         internal void Run(Func<string, CancellationToken, Task> operation)
         {
             var task = operation(_directory, _stop.Token);
@@ -392,11 +459,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(TimedOut, Is.False);
             Assert.That(Window, Is.Not.Null);
         }
+
         internal void DrainWrites()
         {
             if (Window is null) return;
             Wait(Window.FinishCaptureWritesForFixtureAsync(), TimeSpan.FromSeconds(10));
         }
+
         private void Wait(Task task, TimeSpan timeout)
         {
             var bounded = task.WaitAsync(timeout);
@@ -407,8 +476,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
                 Dispatcher.PushFrame(frame);
             }
+
             bounded.GetAwaiter().GetResult();
         }
+
         public void Dispose()
         {
             _watchdog.Stop();
@@ -416,8 +487,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             _dispatcher.Hooks.OperationPosted -= ObserveWindow;
             AppDomain.CurrentDomain.FirstChanceException -= ObserveCancellationWindow;
             _dispatcher.UnhandledException -= OnUnhandled;
-            try { CloseOwnedDialogs(); _bootstrap.Dispose(); Window?.Lifetime.Dispose(); }
-            finally { _stop.Dispose(); Strings.SetCulture(_culture); }
+            try
+            {
+                CloseOwnedDialogs();
+                _bootstrap.Dispose();
+                Window?.Lifetime.Dispose();
+            }
+            finally
+            {
+                _stop.Dispose();
+                Strings.SetCulture(_culture);
+            }
         }
     }
 }

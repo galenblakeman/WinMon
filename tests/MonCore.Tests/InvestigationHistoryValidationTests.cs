@@ -29,13 +29,19 @@ public sealed class InvestigationHistoryValidationTests
         var frame = Frame();
         Assert.That(InvestigationHistory.Valid(frame), Is.True);
         Assert.That(InvestigationHistory.Valid(frame with
-            { Services = [], Owners = [], Connections = frame.Connections! with { Connections = [] },
-                Network = frame.Network! with { Processes = [], Owners = [], Flows = [] },
-                Usage = frame.Usage! with { Observations = [] } }), Is.True);
+        {
+            Services = [], Owners = [], Connections = frame.Connections! with { Connections = [] },
+            Network = frame.Network! with { Processes = [], Owners = [], Flows = [] },
+            Usage = frame.Usage! with { Observations = [] }
+        }), Is.True);
         Assert.That(InvestigationHistory.Valid(frame with
-            { Services = null, Owners = null, Connections = null, Network = null, Usage = null }), Is.True);
+        {
+            Services = null, Owners = null, Connections = null, Network = null, Usage = null
+        }), Is.True);
         Assert.That(InvestigationHistory.Valid(frame with
-            { Services = [frame.Services![0] with { Host = null }] }), Is.True);
+        {
+            Services = [frame.Services![0] with { Host = null }]
+        }), Is.True);
     }
 
     [TestCase("null-service-group")]
@@ -83,8 +89,14 @@ public sealed class InvestigationHistoryValidationTests
             "null-service-group" => frame with { Services = [null!] },
             "empty-services" => frame with { Services = [group with { Services = [] }] },
             "null-service" => frame with { Services = [group with { Services = [null!] }] },
-            "null-service-name" => frame with { Services = [group with { Services = [service with { Name = null! }] }] },
-            "null-service-display" => frame with { Services = [group with { Services = [service with { DisplayName = null! }] }] },
+            "null-service-name" => frame with
+            {
+                Services = [group with { Services = [service with { Name = null! }] }]
+            },
+            "null-service-display" => frame with
+            {
+                Services = [group with { Services = [service with { DisplayName = null! }] }]
+            },
             "null-workers" => frame with { Services = [group with { Processes = null! }] },
             "invalid-worker" => frame with { Services = [group with { Processes = [invalid] }] },
             "invalid-host" => frame with { Services = [group with { Host = invalid }] },
@@ -93,23 +105,58 @@ public sealed class InvestigationHistoryValidationTests
             "null-ipv4" => frame with { Connections = connections with { Ipv4 = null! } },
             "null-ipv6" => frame with { Connections = connections with { Ipv6 = null! } },
             "null-connection" => frame with { Connections = connections with { Connections = [null!] } },
-            "null-endpoint" => frame with { Connections = connections with
-                { Connections = [connections.Connections[0] with { LocalEndpoint = null! }] } },
+            "null-endpoint" => frame with
+            {
+                Connections = connections with
+                {
+                    Connections = [connections.Connections[0] with { LocalEndpoint = null! }]
+                }
+            },
             "null-readings" => frame with { Network = network with { Processes = null! } },
             "null-flows" => frame with { Network = network with { Flows = null! } },
             "null-network-owners" => frame with { Network = network with { Owners = null! } },
             "invalid-network-owner" => frame with { Network = network with { Owners = [invalid] } },
             "null-reading" => frame with { Network = network with { Processes = [null!] } },
             "null-flow" => frame with { Network = network with { Flows = [null!] } },
-            "null-local-flow" => frame with { Network = network with { Flows = [network.Flows[0] with { LocalEndpoint = null! }] } },
-            "null-remote-flow" => frame with { Network = network with { Flows = [network.Flows[0] with { RemoteEndpoint = null! }] } },
+            "null-local-flow" => frame with
+            {
+                Network = network with { Flows = [network.Flows[0] with { LocalEndpoint = null! }] }
+            },
+            "null-remote-flow" => frame with
+            {
+                Network = network with { Flows = [network.Flows[0] with { RemoteEndpoint = null! }] }
+            },
             "null-usage-observations" => frame with { Usage = usage with { Observations = null! } },
-            "null-usage-owner" => frame with { Usage = usage with { Observations = [observation with { Owner = null! }] } },
-            "null-usage-key" => frame with { Usage = usage with { Observations = [observation with { Owner = owner with { Key = null! } }] } },
-            "null-usage-name" => frame with { Usage = usage with { Observations = [observation with { Owner = owner with { Name = null! } }] } },
-            "null-usage-path" => frame with { Usage = usage with { Observations = [observation with { Owner = owner with { ImagePath = null! } }] } },
-            "null-usage-app" => frame with { Usage = usage with { Observations = [observation with { Owner = owner with { AppName = null! } }] } },
-            "null-usage-publisher" => frame with { Usage = usage with { Observations = [observation with { Owner = owner with { Publisher = null! } }] } },
+            "null-usage-owner" => frame with
+            {
+                Usage = usage with { Observations = [observation with { Owner = null! }] }
+            },
+            "null-usage-key" => frame with
+            {
+                Usage = usage with { Observations = [observation with { Owner = owner with { Key = null! } }] }
+            },
+            "null-usage-name" => frame with
+            {
+                Usage = usage with { Observations = [observation with { Owner = owner with { Name = null! } }] }
+            },
+            "null-usage-path" => frame with
+            {
+                Usage = usage with
+                {
+                    Observations = [observation with { Owner = owner with { ImagePath = null! } }]
+                }
+            },
+            "null-usage-app" => frame with
+            {
+                Usage = usage with { Observations = [observation with { Owner = owner with { AppName = null! } }] }
+            },
+            "null-usage-publisher" => frame with
+            {
+                Usage = usage with
+                {
+                    Observations = [observation with { Owner = owner with { Publisher = null! } }]
+                }
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         Assert.That(InvestigationHistory.Valid(frame), Is.False);
@@ -164,16 +211,40 @@ public sealed class InvestigationHistoryValidationTests
         var extra = exceeds ? 1 : 0;
         frame = section switch
         {
-            "services" => frame with { Services = Enumerable.Repeat(frame.Services![0], ServiceHistory.MaximumObservations + extra).ToArray() },
+            "services" => frame with
+            {
+                Services = Enumerable.Repeat(frame.Services![0], ServiceHistory.MaximumObservations + extra)
+                    .ToArray()
+            },
             "owners" => frame with { Owners = Enumerable.Repeat(Process, 100_000 + extra).ToArray() },
-            "connections" => frame with { Connections = frame.Connections! with
-                { Connections = Enumerable.Repeat(frame.Connections!.Connections[0], 100_000 + extra).ToArray() } },
-            "readings" => frame with { Network = frame.Network! with
-                { Processes = Enumerable.Repeat(frame.Network!.Processes[0], 100_000 + extra).ToArray() } },
-            "flows" => frame with { Network = frame.Network! with
-                { Flows = Enumerable.Repeat(frame.Network!.Flows[0], 100_000 + extra).ToArray() } },
-            "usage" => frame with { Usage = frame.Usage! with
-                { Observations = Enumerable.Repeat(frame.Usage!.Observations[0], 500_000 + extra).ToArray() } },
+            "connections" => frame with
+            {
+                Connections = frame.Connections! with
+                {
+                    Connections = Enumerable.Repeat(frame.Connections!.Connections[0], 100_000 + extra).ToArray()
+                }
+            },
+            "readings" => frame with
+            {
+                Network = frame.Network! with
+                {
+                    Processes = Enumerable.Repeat(frame.Network!.Processes[0], 100_000 + extra).ToArray()
+                }
+            },
+            "flows" => frame with
+            {
+                Network = frame.Network! with
+                {
+                    Flows = Enumerable.Repeat(frame.Network!.Flows[0], 100_000 + extra).ToArray()
+                }
+            },
+            "usage" => frame with
+            {
+                Usage = frame.Usage! with
+                {
+                    Observations = Enumerable.Repeat(frame.Usage!.Observations[0], 500_000 + extra).ToArray()
+                }
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(section))
         };
         Assert.That(InvestigationHistory.Valid(frame), Is.EqualTo(!exceeds));

@@ -9,18 +9,25 @@ public sealed class ConnectionSummaryCharacterizationTests
 {
     private static readonly ProcessUsage Owner = new(42, 100, "worker", 0)
         { ImagePath = @"C:\apps\worker.exe" };
+
     private static readonly ProcessUsage Sibling = Owner with { ProcessId = 43, CreationTicks = 101 };
+
     private static readonly NetworkConnectionsFrame Endpoints = new(
         [new(42, 100, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, 5000))],
         NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
 
     private static ConnectionNetworkSummary Summary(ProcessNetworkFrame? network, bool enabled = true,
-        bool includeSibling = false) => ConnectionQuery.Build(Endpoints,
-        includeSibling ? [Owner, Sibling] : [Owner], network, [], null,
-        new ConnectionQueryOptions(NetworkEnabled: enabled, TrafficSeconds: 0)).Single().Network;
+        bool includeSibling = false)
+    {
+        return ConnectionQuery.Build(Endpoints,
+            includeSibling ? [Owner, Sibling] : [Owner], network, [], null,
+            new ConnectionQueryOptions(NetworkEnabled: enabled, TrafficSeconds: 0)).Single().Network;
+    }
 
-    private static ProcessNetworkFrame Network(params ProcessNetworkReading[] readings) =>
-        new(1, 1, ProcessNetworkQuality.None, readings);
+    private static ProcessNetworkFrame Network(params ProcessNetworkReading[] readings)
+    {
+        return new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.None, readings);
+    }
 
     [TestCase(ProcessNetworkQuality.None)]
     [TestCase(ProcessNetworkQuality.WarmingUp)]
@@ -69,7 +76,8 @@ public sealed class ConnectionSummaryCharacterizationTests
     public void UnknownEndpointWithoutLifetimeHasNoNetworkIdentity()
     {
         var frame = Endpoints with { Connections = [Endpoints.Connections[0] with { ProcessCreationTicks = null }] };
-        var row = ConnectionQuery.Build(frame, [], Network(new ProcessNetworkReading(42, 100, 123, 456, 10, 20)), [], null,
+        var row = ConnectionQuery.Build(frame, [], Network(new ProcessNetworkReading(42, 100, 123, 456, 10, 20)), [],
+            null,
             new ConnectionQueryOptions(NetworkEnabled: true)).Single();
 
         Assert.That(row.Network, Is.SameAs(ConnectionNetworkSummary.Unavailable));
@@ -80,10 +88,10 @@ public sealed class ConnectionSummaryCharacterizationTests
     public void RetainedRatesAreIgnoredButRetainedCountersAreValidated(bool invalidCounter)
     {
         var network = Network(new ProcessNetworkReading(42, 100, 123, 456, 10, 20),
-            new(43, 101, invalidCounter ? -1 : 7, 8, double.NaN, -1)) with
-        {
-            CurrentLifetimes = new HashSet<ProcessLifetimeIdentity> { Owner.Identity }
-        };
+                new(43, 101, invalidCounter ? -1 : 7, 8, double.NaN, -1)) with
+            {
+                CurrentLifetimes = new HashSet<ProcessLifetimeIdentity> { Owner.Identity }
+            };
 
         Assert.That(Summary(network, includeSibling: true), Is.EqualTo(invalidCounter
             ? ConnectionNetworkSummary.Unavailable
@@ -96,7 +104,10 @@ public sealed class ConnectionSummaryCharacterizationTests
     {
         var current = new HashSet<ProcessLifetimeIdentity>();
         if (foreignDomain) current.Add(new(42, 100, ProcessLifetimeDomain.UnixMicroseconds));
-        var result = Summary(Network(new ProcessNetworkReading(42, 100, 123, 456, 10, 20)) with { CurrentLifetimes = current });
+        var result = Summary(Network(new ProcessNetworkReading(42, 100, 123, 456, 10, 20)) with
+        {
+            CurrentLifetimes = current
+        });
 
         Assert.Multiple(() =>
         {
@@ -114,8 +125,10 @@ public sealed class ConnectionSummaryCharacterizationTests
         var invalid = valid with { ReceivedBytes = -1 };
         var network = invalidFirst ? Network(invalid, valid) : Network(valid, invalid);
 
-        Assert.That(Summary(network), Is.EqualTo(invalidFirst ? ConnectionNetworkSummary.Unavailable :
-            new ConnectionNetworkSummary(123, 456, 10, 20, ProcessNetworkQuality.None, true, true)));
+        Assert.That(Summary(network),
+            Is.EqualTo(invalidFirst
+                ? ConnectionNetworkSummary.Unavailable
+                : new ConnectionNetworkSummary(123, 456, 10, 20, ProcessNetworkQuality.None, true, true)));
     }
 
     [TestCase(false)]
@@ -133,7 +146,10 @@ public sealed class ConnectionSummaryCharacterizationTests
     [Test]
     public void ZeroRatesAreAvailableAndMissingSiblingAddsOnlyIncompleteQuality()
     {
-        var network = Network(new ProcessNetworkReading(42, 100, 0, 0, -0d, 0)) with { Quality = ProcessNetworkQuality.WarmingUp };
+        var network = Network(new ProcessNetworkReading(42, 100, 0, 0, -0d, 0)) with
+        {
+            Quality = ProcessNetworkQuality.WarmingUp
+        };
 
         Assert.That(Summary(network, includeSibling: true), Is.EqualTo(new ConnectionNetworkSummary(
             0, 0, 0, 0, ProcessNetworkQuality.WarmingUp | ProcessNetworkQuality.Incomplete, true, true)));

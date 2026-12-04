@@ -3,7 +3,10 @@ using NUnit.Framework;
 
 namespace WinMon.Tests;
 
-[TestFixture, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class StressChartCharacterizationTests
 {
     [Test]
@@ -25,10 +28,14 @@ public sealed class StressChartCharacterizationTests
         Assert.Multiple(() =>
         {
             foreach (var trace in new[] { cpu, gpu })
-                Assert.That(PathGeometry.CreateFromGeometry(trace.Geometry).Figures.Count(figure => figure.Segments.Count > 0),
+                Assert.That(
+                    PathGeometry.CreateFromGeometry(trace.Geometry).Figures.Count(figure => figure.Segments.Count > 0),
                     Is.EqualTo(1));
-            Assert.That(drawings.Count(drawing => drawing.Geometry is EllipseGeometry && drawing.Brush == Brushes.Red), Is.EqualTo(2));
-            Assert.That(drawings.Count(drawing => drawing.Geometry is EllipseGeometry && drawing.Brush == Brushes.DodgerBlue), Is.EqualTo(2));
+            Assert.That(drawings.Count(drawing => drawing.Geometry is EllipseGeometry && drawing.Brush == Brushes.Red),
+                Is.EqualTo(2));
+            Assert.That(
+                drawings.Count(drawing => drawing.Geometry is EllipseGeometry && drawing.Brush == Brushes.DodgerBlue),
+                Is.EqualTo(2));
             Assert.That(cpu.Pen.DashStyle.Dashes, Is.Empty);
             Assert.That(gpu.Pen.DashStyle.Dashes, Is.EqualTo(DashStyles.Dash.Dashes));
         });
@@ -41,15 +48,19 @@ public sealed class StressChartCharacterizationTests
     {
         var chart = Render(mode);
         var shapes = chart.Drawings.OfType<GeometryDrawing>().ToArray();
-        var traces = shapes.Where(shape => shape.Pen is { Thickness: 1.25 } && shape.Geometry is StreamGeometry).ToArray();
+        var traces = shapes.Where(shape => shape.Pen is { Thickness: 1.25 } && shape.Geometry is StreamGeometry)
+            .ToArray();
         Assert.Multiple(() =>
         {
             Assert.That(traces.Any(shape => shape.Pen.Brush == Brushes.Red &&
-                shape.Pen.DashStyle.Dashes.SequenceEqual(DashStyles.Dash.Dashes)), Is.EqualTo(cpu));
+                                            shape.Pen.DashStyle.Dashes.SequenceEqual(DashStyles.Dash.Dashes)),
+                Is.EqualTo(cpu));
             Assert.That(traces.Any(shape => shape.Pen.Brush == Brushes.DodgerBlue &&
-                shape.Pen.DashStyle.Dashes.SequenceEqual(DashStyles.Dot.Dashes)), Is.EqualTo(gpu));
+                                            shape.Pen.DashStyle.Dashes.SequenceEqual(DashStyles.Dot.Dashes)),
+                Is.EqualTo(gpu));
             Assert.That(shapes.Count(shape => shape.Pen is { Thickness: 1 } pen &&
-                pen.DashStyle.Dashes.SequenceEqual(DashStyles.DashDot.Dashes)), Is.EqualTo((cpu ? 1 : 0) + (gpu ? 1 : 0)));
+                                              pen.DashStyle.Dashes.SequenceEqual(DashStyles.DashDot.Dashes)),
+                Is.EqualTo((cpu ? 1 : 0) + (gpu ? 1 : 0)));
         });
     }
 

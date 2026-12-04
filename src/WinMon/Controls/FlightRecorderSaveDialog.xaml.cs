@@ -15,14 +15,17 @@ internal sealed partial class FlightRecorderSaveDialog : Window
         Range.SelectedIndex = 0;
         FileNameBox.Text = $"WinMon-{DateTime.Now:yyyyMMdd-HHmmss}.wmincident";
         var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        LocationPath.Text = Directory.Exists(documents) ? documents : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        LocationPath.Text = Directory.Exists(documents)
+            ? documents
+            : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     }
 
     private int SecondsBeforeAndAfter => Range.SelectedIndex switch { 0 => 30, 1 => 60, 2 => 300, _ => 0 };
 
     private void OnChangeLocation(object sender, RoutedEventArgs e)
     {
-        var picker = new OpenFolderDialog { Title = Strings.FlightRecorderSaveLocation, InitialDirectory = LocationPath.Text };
+        var picker = new OpenFolderDialog
+            { Title = Strings.FlightRecorderSaveLocation, InitialDirectory = LocationPath.Text };
         if (picker.ShowDialog(this) == true)
         {
             LocationPath.Text = picker.FolderName;
@@ -41,6 +44,7 @@ internal sealed partial class FlightRecorderSaveDialog : Window
             FileNameBox.SelectAll();
             return;
         }
+
         if (!Directory.Exists(LocationPath.Text))
         {
             ShowError(Strings.FlightRecorderSaveFolderMissing);
@@ -48,9 +52,11 @@ internal sealed partial class FlightRecorderSaveDialog : Window
         }
 
         var path = Path.Combine(LocationPath.Text, fileName.EndsWith(".wmincident", StringComparison.OrdinalIgnoreCase)
-            ? fileName : fileName + ".wmincident");
+            ? fileName
+            : fileName + ".wmincident");
         var overwrite = File.Exists(path);
-        if (overwrite && !MessageDialog.Confirm(this, Strings.Format(Strings.FlightRecorderReplaceFile, Path.GetFileName(path)),
+        if (overwrite && !MessageDialog.Confirm(this,
+                Strings.Format(Strings.FlightRecorderReplaceFile, Path.GetFileName(path)),
                 Title, Strings.FlightRecorderReplace)) return;
 
         Choice = (path, SecondsBeforeAndAfter, overwrite);

@@ -1,6 +1,7 @@
-using System.IO.Pipes;
 using System.Diagnostics;
+using System.IO.Pipes;
 using System.Security.Principal;
+using System.Text.Json;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
@@ -26,7 +27,8 @@ public sealed class SensorPipeServerTests
             Assert.That(snapshot.CpuTemperature!.Celsius, Is.EqualTo(51));
             Assert.That(snapshot.CpuPackagePower?.Watts, Is.EqualTo(42.5));
             Assert.That(snapshot.Sensors?.Single(),
-                Is.EqualTo(new HardwareSensorReading(HardwareSensorKind.BoardTemperature, null, "VRM", 43, snapshot.UpdatedAt)));
+                Is.EqualTo(new HardwareSensorReading(HardwareSensorKind.BoardTemperature, null, "VRM", 43,
+                    snapshot.UpdatedAt)));
         });
         Assert.That((await ExchangeAsync(client, "unsubscribe", timeout.Token)).Status, Is.EqualTo("ok"));
         Assert.That(released, Is.EqualTo(1));
@@ -39,7 +41,8 @@ public sealed class SensorPipeServerTests
         var now = Stopwatch.GetTimestamp();
         var name = new string('\u3042', 256);
         var sensors = Enumerable.Range(0, SensorSnapshotValidation.MaximumHardwareSensors)
-            .Select(index => new HardwareSensorReading(HardwareSensorKind.GpuTemperature, $"gpu/{index}", name, 55, now))
+            .Select(index =>
+                new HardwareSensorReading(HardwareSensorKind.GpuTemperature, $"gpu/{index}", name, 55, now))
             .ToArray();
         var snapshot = new SensorCollectorSnapshot(Guid.NewGuid(), 1, now, Stopwatch.Frequency,
             SensorCollectorQuality.Partial) { Sensors = sensors };
@@ -48,7 +51,7 @@ public sealed class SensorPipeServerTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
         Assert.That(client.InBufferSize, Is.LessThan(SensorServiceProtocol.MaximumMessageBytes));
-        Assert.That(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(sensors).Length, Is.GreaterThan(client.InBufferSize));
+        Assert.That(JsonSerializer.SerializeToUtf8Bytes(sensors).Length, Is.GreaterThan(client.InBufferSize));
         Assert.That((await ExchangeAsync(client, "subscribe", timeout.Token)).Status, Is.EqualTo("ok"));
         var response = await ExchangeAsync(client, "snapshot", timeout.Token);
         Assert.That(response.Snapshot?.Sensors, Is.EqualTo(sensors));
@@ -76,7 +79,8 @@ public sealed class SensorPipeServerTests
     {
         await using var server = new ServerScope(["S-1-5-21-1-2-3-1001"]);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await using var client = new NamedPipeClientStream(".", server.Name, PipeDirection.InOut, PipeOptions.Asynchronous);
+        await using var client =
+            new NamedPipeClientStream(".", server.Name, PipeDirection.InOut, PipeOptions.Asynchronous);
         await client.ConnectAsync(timeout.Token);
         // Rejection can close the connection before the write completes or while the client awaits a reply.
         Assert.That(async () => await ExchangeAsync(client, "status", timeout.Token),
@@ -115,7 +119,8 @@ public sealed class SensorPipeServerTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         for (var index = 0; index < 16; index++)
             Assert.That((await ExchangeAsync(client, "status", timeout.Token)).Status, Is.EqualTo("ok"));
-        Assert.That(async () => await ExchangeAsync(client, "status", timeout.Token), Throws.InstanceOf<EndOfStreamException>());
+        Assert.That(async () => await ExchangeAsync(client, "status", timeout.Token),
+            Throws.InstanceOf<EndOfStreamException>());
         await using var next = await server.ConnectAsync();
         Assert.That((await ExchangeAsync(next, "status", timeout.Token)).Status, Is.EqualTo("ok"));
     }
@@ -162,7 +167,7 @@ public sealed class SensorPipeServerTests
         var creates = 0;
         var failure = new IOException("Cannot create the replacement listener.");
         var server = new SensorPipeServer([user], (_, _) =>
-            Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => released.TrySetResult())),
+                Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => released.TrySetResult())),
             _ => throw new InvalidOperationException(), name, first =>
             {
                 if (++creates == 3) throw failure;
@@ -184,14 +189,21 @@ public sealed class SensorPipeServerTests
         finally
         {
             stop.Cancel();
-            try { await running.WaitAsync(TimeSpan.FromSeconds(5)); }
-            catch (IOException) { }
+            try
+            {
+                await running.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (IOException)
+            {
+            }
         }
     }
 
-    private static async Task<SensorServiceResponse> ExchangeAsync(Stream stream, string operation, CancellationToken token)
+    private static async Task<SensorServiceResponse> ExchangeAsync(Stream stream, string operation,
+        CancellationToken token)
     {
-        await SensorServiceProtocol.WriteAsync(stream, new SensorServiceRequest(SensorServiceProtocol.Version, operation), token);
+        await SensorServiceProtocol.WriteAsync(stream,
+            new SensorServiceRequest(SensorServiceProtocol.Version, operation), token);
         return await SensorServiceProtocol.ReadAsync<SensorServiceResponse>(stream, token);
     }
 
@@ -213,7 +225,11 @@ public sealed class SensorPipeServerTests
             await client.ConnectAsync(timeout.Token);
             return client;
         }
-        catch { client.Dispose(); throw; }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
     }
 
     private sealed class ServerScope : IAsyncDisposable
@@ -235,23 +251,39 @@ public sealed class SensorPipeServerTests
                 Sensors = [new(HardwareSensorKind.BoardTemperature, null, "VRM", 43, now)]
             };
             var server = new SensorPipeServer(users,
-                subscribe ?? ((_, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { }))), _ => snapshot, Name);
+                subscribe ?? ((_, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { }))),
+                _ => snapshot, Name);
             _running = server.RunAsync(_stop.Token);
         }
 
-        internal Task<NamedPipeClientStream> ConnectAsync() => SensorPipeServerTests.ConnectAsync(Name);
+        internal Task<NamedPipeClientStream> ConnectAsync()
+        {
+            return SensorPipeServerTests.ConnectAsync(Name);
+        }
 
         public async ValueTask DisposeAsync()
         {
             _stop.Cancel();
-            try { await _running.WaitAsync(TimeSpan.FromSeconds(10)); }
-            catch (OperationCanceledException) { }
-            finally { _stop.Dispose(); }
+            try
+            {
+                await _running.WaitAsync(TimeSpan.FromSeconds(10));
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                _stop.Dispose();
+            }
         }
     }
 
     private sealed class CallbackDisposable(Action release) : IAsyncDisposable
     {
-        public ValueTask DisposeAsync() { release(); return ValueTask.CompletedTask; }
+        public ValueTask DisposeAsync()
+        {
+            release();
+            return ValueTask.CompletedTask;
+        }
     }
 }

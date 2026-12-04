@@ -14,7 +14,8 @@ namespace WinMon.Tests;
 [SetUICulture("en")]
 public sealed class StringResourceTests
 {
-    [Test, NonParallelizable]
+    [Test]
+    [NonParallelizable]
     public void CachedText_FollowsTheSelectedCulture()
     {
         var original = Strings.Culture;

@@ -1,7 +1,11 @@
 namespace MonCore.Monitoring;
 
 /// <summary>Optional, on-demand details for one confirmed process lifetime.</summary>
-public sealed record ProcessInspection(bool Exited, string? CommandLine, ProcessOwner? Owner, ProcessSignature Signature);
+public sealed record ProcessInspection(
+    bool Exited,
+    string? CommandLine,
+    ProcessOwner? Owner,
+    ProcessSignature Signature);
 
 /// <summary>Identity and execution context read from a process token.</summary>
 public sealed record ProcessOwner(string? AccountName, int? SessionId, bool? Elevated);

@@ -105,11 +105,13 @@ public partial class ConnectionsView
     internal ColumnDefinition NetworkHeaderColumn => ReceiveHeaderColumn;
     internal TextBlock NetworkHeader => ReceiveHeader;
     internal ConnectionListSettings Settings => _settings;
+
     internal IReadOnlySet<string> CapturePinnedKeys => Pins.Snapshot().Select(pin =>
         ConnectionQuery.OwnerKey(new ProcessUsage(pin.ProcessId, pin.CreationTicks, pin.Name, 0)
         {
             ImagePath = pin.ImagePath, LifetimeDomain = pin.LifetimeDomain
         })).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     internal ProcessUsage? SelectedProcessForFixture => (Rows.SelectedItem as ConnectionDisplayRow)?.Process;
     internal string? SelectedDetailsForFixture => Rows.SelectedItem is ConnectionDisplayRow row ? Details(row) : null;
 
@@ -273,8 +275,11 @@ public partial class ConnectionsView
     internal bool ShowApp(ProcessUsage process)
     {
         var entry = Entries().FirstOrDefault(entry => (entry.Process is { ImagePath.Length: > 0 } owner &&
-                                                       process.ImagePath.Length > 0 && ProcessIdentityPolicy.Windows.Comparer.Equals(owner.ImagePath, process.ImagePath)) ||
-            (entry.Connection.ProcessId == process.ProcessId && entry.Connection.ProcessCreationTicks == process.CreationTicks));
+                                                       process.ImagePath.Length > 0 &&
+                                                       ProcessIdentityPolicy.Windows.Comparer.Equals(owner.ImagePath,
+                                                           process.ImagePath)) ||
+                                                      (entry.Connection.ProcessId == process.ProcessId &&
+                                                       entry.Connection.ProcessCreationTicks == process.CreationTicks));
         if (entry is null) return false;
         AppsOnly.IsChecked = false;
         PinnedOnly.IsChecked = false;
@@ -288,6 +293,7 @@ public partial class ConnectionsView
             RefreshRows();
             row = _rows.FirstOrDefault(row => row.Key == entry.GroupKey);
         }
+
         if (row is null) return false;
         Rows.SelectedItem = row;
         Rows.ScrollIntoView(row);
@@ -394,6 +400,7 @@ public partial class ConnectionsView
                 PinsChanged?.Invoke();
             }
         }
+
         return pins;
     }
 
@@ -427,11 +434,13 @@ public partial class ConnectionsView
                      .OrderByDescending(item => SortValue(item.Group, item.Network))
                      .ThenBy(item => DisplayName(item.Group.Process), StringComparer.CurrentCultureIgnoreCase)
                      .ThenBy(item => item.Group.Key, StringComparer.Ordinal)
-                     .Take(_historical ? CaptureReportText.AppLimit : _settings.TopCount == 0 ? int.MaxValue : _settings.TopCount))
+                     .Take(_historical ? CaptureReportText.AppLimit :
+                         _settings.TopCount == 0 ? int.MaxValue : _settings.TopCount))
             AddDisplayRow(desired, frame, item.Group, false, item.Network);
     }
 
-    private void AddTriggerRow(NetworkConnectionsFrame? frame, ConnectionGroup[] groups, List<ConnectionDisplayRow> desired)
+    private void AddTriggerRow(NetworkConnectionsFrame? frame, ConnectionGroup[] groups,
+        List<ConnectionDisplayRow> desired)
     {
         if (_historical && _captureTrigger is { } trigger &&
             groups.FirstOrDefault(group => group.Key == OwnerKey(trigger)) is { } triggering &&
@@ -442,8 +451,10 @@ public partial class ConnectionsView
     private bool MatchesView(ConnectionGroup group, string text)
     {
         var matched = Matches(group, text) || (group.Entries.Count == 0 &&
-            (text.Length == 0 || DisplayName(group.Process).Contains(text, StringComparison.CurrentCultureIgnoreCase) ||
-             group.Process!.ProcessId.ToString(CultureInfo.InvariantCulture).Contains(text, StringComparison.Ordinal)));
+                                               (text.Length == 0 || DisplayName(group.Process).Contains(text,
+                                                    StringComparison.CurrentCultureIgnoreCase) ||
+                                                group.Process!.ProcessId.ToString(CultureInfo.InvariantCulture)
+                                                    .Contains(text, StringComparison.Ordinal)));
         return matched && (!_settings.AppsOnly || group.Members.Append(group.Process).Any(process =>
             process is not null && (process.HasHadAppWindow || process.HasAppWindow == true)));
     }
@@ -465,7 +476,9 @@ public partial class ConnectionsView
     private void UpdateRowGraphs(List<ConnectionDisplayRow> desired)
     {
         var graphs = BuildRowGraphs(desired);
-        var firstRanked = !_historical && desired.Any(row => row.Pinned) ? desired.FirstOrDefault(row => !row.Pinned) : null;
+        var firstRanked = !_historical && desired.Any(row => row.Pinned)
+            ? desired.FirstOrDefault(row => !row.Pinned)
+            : null;
         foreach (var row in desired)
         {
             row.UpdateTraffic(_trafficTotals, NetworkMembersForRow(row));
@@ -598,7 +611,8 @@ public partial class ConnectionsView
         }
 
         if (found == 0) return NetworkSummary.Unavailable;
-        var quality = _network.Quality | (found == members.Count ? ProcessNetworkQuality.None : ProcessNetworkQuality.Incomplete);
+        var quality = _network.Quality |
+                      (found == members.Count ? ProcessNetworkQuality.None : ProcessNetworkQuality.Incomplete);
         return SummarizeReadings(received, sent, receiveRate, sendRate, ratesAvailable ? rateCount : 0, quality);
     }
 
@@ -606,7 +620,8 @@ public partial class ConnectionsView
         int rateCount, ProcessNetworkQuality quality)
     {
         var hasRates = rateCount > 0 && double.IsFinite(receiveRate) && double.IsFinite(sendRate);
-        return new NetworkSummary(received, sent, hasRates ? receiveRate : null, hasRates ? sendRate : null, quality, true, true);
+        return new NetworkSummary(received, sent, hasRates ? receiveRate : null, hasRates ? sendRate : null, quality,
+            true, true);
     }
 
     private static bool TryGetRates(ProcessNetworkReading reading, out double receive, out double send)
@@ -817,10 +832,15 @@ public partial class ConnectionsView
     {
         var network = row?.NetworkSummary ?? NetworkSummary.Disabled;
         SelectionDetail.Text = string.Join(" · ",
-            new[] { row?.Detail ?? "", _historical ? row?.TrafficAccessibleName ?? "" : network.Enabled ? NetworkTotals(network) : "" }
+            new[]
+                {
+                    row?.Detail ?? "",
+                    _historical ? row?.TrafficAccessibleName ?? "" : network.Enabled ? NetworkTotals(network) : ""
+                }
                 .Where(text => text.Length > 0));
         var details = string.Join(Environment.NewLine,
-            new[] { row?.Detail ?? "", NetworkDetails(network), _historical ? row?.TrafficToolTip ?? "" : "" }.Where(text => text.Length > 0));
+            new[] { row?.Detail ?? "", NetworkDetails(network), _historical ? row?.TrafficToolTip ?? "" : "" }
+                .Where(text => text.Length > 0));
         SelectionDetail.ToolTip = details;
     }
 
@@ -882,6 +902,7 @@ public partial class ConnectionsView
             var text = Details(row);
             details.Click += (_, _) => CopyRequested?.Invoke(text);
         }
+
         menu.Items.Add(details);
 
         var copy = ProcessRow.ActionItem(Strings.CopyTrafficHistory, ButtonIcon.Copy);
@@ -894,6 +915,7 @@ public partial class ConnectionsView
             copy.Click += (_, _) => CopyHistoryRequested?.Invoke(
                 RowHistoryText.Traffic(name, process, history, capture, seconds));
         }
+
         menu.Items.Add(copy);
         return menu;
     }
@@ -911,8 +933,9 @@ public partial class ConnectionsView
         if (_historical && _capture is not null)
             return CaptureReportText.ConnectionLeaders(_capture, CaptureReportText.AppLimit,
                 new ConnectionQueryOptions((ConnectionSortMetric)EffectiveSort, NetworkEnabled: _networkEnabled,
-                    TrafficSeconds: _settings.TrafficSeconds), new HashSet<string>(StringComparer.OrdinalIgnoreCase) { row.Key },
-                pinnedOnly: true, history: _history);
+                    TrafficSeconds: _settings.TrafficSeconds),
+                new HashSet<string>(StringComparer.OrdinalIgnoreCase) { row.Key },
+                true, _history);
         var text = new StringBuilder();
         text.AppendLine(row.Name);
         text.AppendLine(
@@ -947,18 +970,14 @@ public partial class ConnectionsView
     {
         if (!network.Enabled) return "";
         var quality = network.Quality.HasFlag(ProcessNetworkQuality.Unavailable)
-            ?
-            Strings.NetworkProcessMonitoringUnavailable
-            :
-            network.Quality.HasFlag(ProcessNetworkQuality.Incomplete) ||
-            network.Quality.HasFlag(ProcessNetworkQuality.Discontinuity) ||
-            network.Quality.HasFlag(ProcessNetworkQuality.CapacityExceeded)
+            ? Strings.NetworkProcessMonitoringUnavailable
+            : network.Quality.HasFlag(ProcessNetworkQuality.Incomplete) ||
+              network.Quality.HasFlag(ProcessNetworkQuality.Discontinuity) ||
+              network.Quality.HasFlag(ProcessNetworkQuality.CapacityExceeded)
                 ? Strings.NetworkProcessMonitoringIncomplete
-                :
-                network.Quality.HasFlag(ProcessNetworkQuality.WarmingUp)
+                : network.Quality.HasFlag(ProcessNetworkQuality.WarmingUp)
                     ? Strings.NetworkProcessMonitoringWarmingUp
-                    :
-                    network.Quality.HasFlag(ProcessNetworkQuality.Provisional)
+                    : network.Quality.HasFlag(ProcessNetworkQuality.Provisional)
                         ? Strings.ConnectionsNetworkProvisional
                         : "";
         return string.Join(Environment.NewLine, new[]

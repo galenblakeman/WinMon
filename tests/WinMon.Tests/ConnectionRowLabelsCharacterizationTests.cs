@@ -7,19 +7,32 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration")]
-[SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ConnectionRowLabelsCharacterizationTests
 {
-    private static ProcessUsage Owner(string name = "fixture", string? app = null, string? path = null) =>
-        new(int.MaxValue - 40, 140, name, 0) { AppName = app!, ImagePath = path ?? "" };
+    private static ProcessUsage Owner(string name = "fixture", string? app = null, string? path = null)
+    {
+        return new ProcessUsage(int.MaxValue - 40, 140, name, 0) { AppName = app!, ImagePath = path ?? "" };
+    }
 
-    private static ConnectionsView.ConnectionEntry Entry(TransportProtocol protocol, int pid = 17) =>
-        new(new NetworkConnection(pid, 100, protocol, new IPEndPoint(IPAddress.Loopback, 1234)), null, "fixture");
+    private static ConnectionsView.ConnectionEntry Entry(TransportProtocol protocol, int pid = 17)
+    {
+        return new ConnectionsView.ConnectionEntry(
+            new NetworkConnection(pid, 100, protocol, new IPEndPoint(IPAddress.Loopback, 1234)), null,
+            "fixture");
+    }
 
     private static ConnectionsView.ConnectionGroup Group(ProcessUsage? owner,
-        IReadOnlyList<ConnectionsView.ConnectionEntry>? entries = null, IReadOnlyList<ProcessUsage>? members = null) =>
-        new("fixture", entries ?? [], members ?? (owner is null ? [] : [owner]), owner);
+        IReadOnlyList<ConnectionsView.ConnectionEntry>? entries = null, IReadOnlyList<ProcessUsage>? members = null)
+    {
+        return new ConnectionsView.ConnectionGroup("fixture", entries ?? [], members ?? (owner is null ? [] : [owner]),
+            owner);
+    }
 
     private static ConnectionDisplayRow Row(ProcessUsage? owner)
     {
@@ -53,7 +66,8 @@ public sealed class ConnectionRowLabelsCharacterizationTests
         row.UpdateGroup(Group(owner, [Entry(TransportProtocol.Tcp, 91), Entry(TransportProtocol.Udp, 92)], members),
             false, ConnectionsView.NetworkSummary.Disabled);
         Assert.That(row.Detail, Is.EqualTo(grouped
-            ? Strings.Format(Strings.ConnectionsProcessCount, memberCount) : "PID 91"));
+            ? Strings.Format(Strings.ConnectionsProcessCount, memberCount)
+            : "PID 91"));
         Assert.That(row.Members, Is.SameAs(members));
         Assert.That(row.Connections.Select(connection => connection.ProcessId), Is.EqualTo(new[] { 91, 92 }));
     }
@@ -75,14 +89,18 @@ public sealed class ConnectionRowLabelsCharacterizationTests
             "empty" => "",
             _ => "fixture status"
         };
-        row.UpdateGroup(Group(owner, [Entry(TransportProtocol.Tcp), Entry(TransportProtocol.Tcp),
-            Entry(TransportProtocol.Udp)]), false, ConnectionsView.NetworkSummary.Disabled, status);
+        row.UpdateGroup(Group(owner, [
+            Entry(TransportProtocol.Tcp), Entry(TransportProtocol.Tcp),
+            Entry(TransportProtocol.Udp)
+        ]), false, ConnectionsView.NetworkSummary.Disabled, status);
         Assert.Multiple(() =>
         {
             Assert.That(row.Detail, Is.EqualTo(status ?? "PID 17"));
             Assert.That(row.Tcp, Is.EqualTo(tcp ?? Strings.MissingReading));
             Assert.That(row.Udp, Is.EqualTo(udp ?? Strings.MissingReading));
-            Assert.That(row.AccessibleName, Is.EqualTo($"fixture, {status ?? "PID 17"}, {tcp ?? Strings.MissingReading} TCP, {udp ?? Strings.MissingReading} UDP"));
+            Assert.That(row.AccessibleName,
+                Is.EqualTo(
+                    $"fixture, {status ?? "PID 17"}, {tcp ?? Strings.MissingReading} TCP, {udp ?? Strings.MissingReading} UDP"));
         });
     }
 
@@ -95,7 +113,8 @@ public sealed class ConnectionRowLabelsCharacterizationTests
         var row = Row(owner);
         row.UpdateGroup(Group(owner), false, ConnectionsView.NetworkSummary.Disabled, "recorded", historical);
         Assert.That(row.Detail, Is.EqualTo("recorded" + (historical
-            ? " · " + (path.Length > 0 ? path : Strings.ExecutablePathUnavailable) : "")));
+            ? " · " + (path.Length > 0 ? path : Strings.ExecutablePathUnavailable)
+            : "")));
     }
 
     [TestCase(false)]
@@ -108,7 +127,8 @@ public sealed class ConnectionRowLabelsCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(row.Name, Is.EqualTo(Strings.ConnectionsUnknownProcess));
-            Assert.That(row.Detail, Is.EqualTo("PID 73" + (historical ? " · " + Strings.ExecutablePathUnavailable : "")));
+            Assert.That(row.Detail,
+                Is.EqualTo("PID 73" + (historical ? " · " + Strings.ExecutablePathUnavailable : "")));
             Assert.That(row.CanPin, Is.False);
             Assert.That(row.Tcp, Is.EqualTo("0"));
             Assert.That(row.Udp, Is.EqualTo("1"));
@@ -123,7 +143,7 @@ public sealed class ConnectionRowLabelsCharacterizationTests
         row.UpdateGroup(Group(null), true, ConnectionsView.NetworkSummary.Disabled,
             Strings.ConnectionsNoObservedEndpoints, historical);
         Assert.That(row.Detail, Is.EqualTo(Strings.ConnectionsNoObservedEndpoints +
-            (historical ? " · " + Strings.ExecutablePathUnavailable : "")));
+                                           (historical ? " · " + Strings.ExecutablePathUnavailable : "")));
         Assert.That((row.Tcp, row.Udp), Is.EqualTo(("0", "0")));
         Assert.That(row.Pinned, Is.True);
         Assert.That(row.CanPin, Is.False);
@@ -158,7 +178,9 @@ public sealed class ConnectionRowLabelsCharacterizationTests
             Assert.That(row.Send, Is.EqualTo(network.Enabled ? send : ""));
             Assert.That(row.Network, Is.EqualTo(network.Enabled ? $"↓ {receive}  ↑ {send}" : ""));
             Assert.That(row.AccessibleName, Is.EqualTo($"fixture, PID {owner.ProcessId}, 0 TCP, 0 UDP" +
-                (network.Enabled ? $", {Strings.ConnectionsNetworkOwnerTotals}, ↓ {receive}  ↑ {send}, {row.TrafficAccessibleName}" : "")));
+                                                       (network.Enabled
+                                                           ? $", {Strings.ConnectionsNetworkOwnerTotals}, ↓ {receive}  ↑ {send}, {row.TrafficAccessibleName}"
+                                                           : "")));
             Assert.That(row.RankedLabel, Is.EqualTo("rank fixture"));
             Assert.That(row.Received, Is.EqualTo(Strings.MissingReading));
             Assert.That(row.Sent, Is.EqualTo(Strings.MissingReading));

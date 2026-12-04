@@ -9,7 +9,8 @@ namespace WinMon.Cli.Tests;
 [TestFixture]
 public sealed class InvestigationCommandTests
 {
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public async Task IncidentRecordWritesThePeakFromAnUntriggeredCapture()
     {
         using var directory = new FixtureDirectory();
@@ -33,12 +34,14 @@ public sealed class InvestigationCommandTests
             Assert.That(output.ToString().Trim(), Is.EqualTo(path));
             Assert.That(recording.Metric, Is.EqualTo(CaptureMetric.Cpu));
             Assert.That(recording.SelectedIndex, Is.EqualTo(1));
-            Assert.That(recording.Observations.Select(row => row.Sample.TotalCpuPercent), Is.EqualTo(new[] { 10d, 80d }));
+            Assert.That(recording.Observations.Select(row => row.Sample.TotalCpuPercent),
+                Is.EqualTo(new[] { 10d, 80d }));
             Assert.That(recording.Trigger, Is.Null);
         });
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public async Task IncidentInspectSelectsPeakAndMapsSavedEventsWithoutStartingSampling()
     {
         using var directory = new FixtureDirectory();
@@ -53,8 +56,14 @@ public sealed class InvestigationCommandTests
             CaptureMetric.Cpu, 0)
         {
             WindowsEvents = new IncidentEventResult(
-                [new(peak.Timestamp, "Test provider", 42, IncidentEventLevel.Warning, "Saved message", worker.ProcessId, worker.CreationTicks)],
-                [new("Application", IncidentEventCoverageStatus.Complete), new("System", IncidentEventCoverageStatus.Complete)], false)
+                [
+                    new(peak.Timestamp, "Test provider", 42, IncidentEventLevel.Warning, "Saved message",
+                        worker.ProcessId, worker.CreationTicks)
+                ],
+                [
+                    new("Application", IncidentEventCoverageStatus.Complete),
+                    new("System", IncidentEventCoverageStatus.Complete)
+                ], false)
         }.Save(path);
 
         using var json = await InvokeJson(["incident", "inspect", path, "--peak", "--format", "json"]);
@@ -63,11 +72,15 @@ public sealed class InvestigationCommandTests
         {
             Assert.That(report.GetProperty("selectedIndex").GetInt32(), Is.EqualTo(1));
             Assert.That(report.GetProperty("value").GetDouble(), Is.EqualTo(90));
-            Assert.That(report.GetProperty("comparison").GetProperty("before").GetProperty("average").GetDouble(), Is.EqualTo(10));
-            Assert.That(report.GetProperty("comparison").GetProperty("after").GetProperty("average").GetDouble(), Is.EqualTo(20));
-            Assert.That(report.GetProperty("contributors")[0].GetProperty("process").GetProperty("pid").GetInt32(), Is.EqualTo(10));
+            Assert.That(report.GetProperty("comparison").GetProperty("before").GetProperty("average").GetDouble(),
+                Is.EqualTo(10));
+            Assert.That(report.GetProperty("comparison").GetProperty("after").GetProperty("average").GetDouble(),
+                Is.EqualTo(20));
+            Assert.That(report.GetProperty("contributors")[0].GetProperty("process").GetProperty("pid").GetInt32(),
+                Is.EqualTo(10));
             Assert.That(report.GetProperty("events")[0].GetProperty("observationIndex").GetInt32(), Is.EqualTo(1));
-            Assert.That(report.GetProperty("events")[0].GetProperty("process").GetProperty("pid").GetInt32(), Is.EqualTo(10));
+            Assert.That(report.GetProperty("events")[0].GetProperty("process").GetProperty("pid").GetInt32(),
+                Is.EqualTo(10));
         });
     }
 
@@ -77,16 +90,25 @@ public sealed class InvestigationCommandTests
         // Synthetic capture ticks advance the incident after the third sample without waiting 15 real seconds.
         var start = DateTimeOffset.UtcNow;
         var monotonic = Stopwatch.GetTimestamp();
-        MonitorSample At(int seconds, double cpu) =>
-            Sample(start.AddSeconds(seconds), cpu) with { MonotonicTimestamp = monotonic + seconds * Stopwatch.Frequency };
+
+        MonitorSample At(int seconds, double cpu)
+        {
+            return Sample(start.AddSeconds(seconds), cpu) with
+            {
+                MonotonicTimestamp = monotonic + seconds * Stopwatch.Frequency
+            };
+        }
+
         using var source = new SequenceSource([At(0, 10), At(1, 95), At(16, 10)]);
-        var record = await IncidentCommands.Collect(() => source, new CaptureRuleSetting(CaptureMetric.Cpu, true, 90, 1),
+        var record = await IncidentCommands.Collect(() => source,
+            new CaptureRuleSetting(CaptureMetric.Cpu, true, 90, 1),
             true, 10, false, CancellationToken.None);
         Assert.That(record, Is.Not.Null);
         Assert.Multiple(() =>
         {
             Assert.That(record!.SelectedIndex, Is.EqualTo(1));
-            Assert.That(record.Observations.Select(row => row.Sample.TotalCpuPercent), Is.EqualTo(new[] { 10d, 95d, 10d }));
+            Assert.That(record.Observations.Select(row => row.Sample.TotalCpuPercent),
+                Is.EqualTo(new[] { 10d, 95d, 10d }));
         });
     }
 
@@ -103,14 +125,23 @@ public sealed class InvestigationCommandTests
         using var error = new StringWriter();
         var start = DateTimeOffset.UtcNow.AddDays(-2);
         var tick = Stopwatch.GetTimestamp();
-        MonitorSample At(int second, double cpu) => Sample(start.AddSeconds(second), cpu) with
+
+        MonitorSample At(int second, double cpu)
         {
-            MonotonicTimestamp = tick + second * Stopwatch.Frequency
-        };
+            return Sample(start.AddSeconds(second), cpu) with
+            {
+                MonotonicTimestamp = tick + second * Stopwatch.Frequency
+            };
+        }
+
         using var source = new SequenceSource([At(0, 10), At(1, 95), At(17, 96), At(18, 10), At(19, 97), At(34, 98)]);
         var sourceCreations = 0;
 
-        var exit = await CliCommand.Create(() => { sourceCreations++; return source; }, output, error)
+        var exit = await CliCommand.Create(() =>
+            {
+                sourceCreations++;
+                return source;
+            }, output, error)
             .Parse(["incident", "watch", directory.Path, "--threshold", "90", "--for", "1", "--keep", "1"])
             .InvokeAsync(cancellationToken: cancellation.Token);
 
@@ -123,7 +154,8 @@ public sealed class InvestigationCommandTests
             Assert.That(output.Recordings[0].Observations.Select(frame => frame.Sample.Timestamp),
                 Is.EqualTo(new[] { start, start.AddSeconds(1) }));
             Assert.That(latest.Observations[latest.SelectedIndex].Sample.Timestamp, Is.EqualTo(start.AddSeconds(19)));
-            Assert.That(latest.Observations.Select(frame => frame.Sample.TotalCpuPercent), Is.EqualTo(new[] { 10d, 95d, 96d, 10d, 97d, 98d }));
+            Assert.That(latest.Observations.Select(frame => frame.Sample.TotalCpuPercent),
+                Is.EqualTo(new[] { 10d, 95d, 96d, 10d, 97d, 98d }));
             Assert.That(latest.Trigger?.Value, Is.EqualTo(97));
             Assert.That(File.Exists(output.Paths[0]), Is.False);
             Assert.That(File.ReadAllText(manual), Is.EqualTo("manual capture"));
@@ -163,10 +195,15 @@ public sealed class InvestigationCommandTests
         using var directory = new FixtureDirectory();
         var path = directory.File("worker.wmincident");
         var start = DateTimeOffset.UtcNow;
-        MonitorSample At(int second, ulong privateBytes) => Sample(start.AddSeconds(second), 20) with
+
+        MonitorSample At(int second, ulong privateBytes)
         {
-            Processes = [new ProcessUsage(42, 100, "worker", 10) { PrivateBytes = privateBytes }]
-        };
+            return Sample(start.AddSeconds(second), 20) with
+            {
+                Processes = [new ProcessUsage(42, 100, "worker", 10) { PrivateBytes = privateBytes }]
+            };
+        }
+
         using var source = new SequenceSource([At(0, 512 * 1024), At(1, 2 * 1024 * 1024), At(16, 0)]);
         var record = await IncidentCommands.Collect(() => source,
             new CaptureRuleSetting(CaptureMetric.ApplicationMemory, true, 1, 1) { Target = "worker" },
@@ -192,7 +229,8 @@ public sealed class InvestigationCommandTests
         });
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public async Task HistoryExportReadsOldSnapshotAndLeavesPendingWriterFileAlone()
     {
         using var directory = new FixtureDirectory();
@@ -225,7 +263,8 @@ public sealed class InvestigationCommandTests
         });
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public async Task HistoryExportPreservesArchiveWhenTheDestinationUsesAnotherPathForm()
     {
         using var directory = new FixtureDirectory();
@@ -249,7 +288,8 @@ public sealed class InvestigationCommandTests
         });
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public async Task HistoryInvestigateSelectsTheRequestedTimeInAnOldSnapshot()
     {
         using var directory = new FixtureDirectory();
@@ -261,8 +301,10 @@ public sealed class InvestigationCommandTests
         var peak = Sample(now.AddSeconds(-1), 87) with { MonotonicTimestamp = tick - Stopwatch.Frequency };
         Assert.That(RestartHistory.SaveNormal(path, "5.2.4", [earlier, peak], RestartClock.System), Is.True);
 
-        using var json = await InvokeJson(["history", "investigate", "--file", path,
-            "--at", requested.AddMilliseconds(500).ToString("O"), "--format", "json"]);
+        using var json = await InvokeJson([
+            "history", "investigate", "--file", path,
+            "--at", requested.AddMilliseconds(500).ToString("O"), "--format", "json"
+        ]);
         Assert.Multiple(() =>
         {
             Assert.That(json.RootElement.GetProperty("timestamp").GetDateTimeOffset(), Is.EqualTo(requested));
@@ -272,7 +314,8 @@ public sealed class InvestigationCommandTests
         });
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public async Task TrendsDistinguishMissingMinutesFromMeasuredZeroAndExposePeakTime()
     {
         using var directory = new FixtureDirectory();
@@ -283,10 +326,12 @@ public sealed class InvestigationCommandTests
         var bucket = new ResourceTrendBucket(start,
             new Dictionary<ResourceTrendMetric, ResourceTrendValue>
             {
-                [ResourceTrendMetric.Cpu] = new(0, 55, 0, 0, "", ResourceTrendBreak.None) { PeakUtcTicks = peak.UtcTicks }
+                [ResourceTrendMetric.Cpu] = new(0, 55, 0, 0, "", ResourceTrendBreak.None)
+                    { PeakUtcTicks = peak.UtcTicks }
             });
         await ResourceTrendArchive.SaveAsync(path, new ResourceTrendArchiveState(3, end, [bucket]));
-        using var json = await InvokeJson(["history", "trends", "--file", path, "--format", "json"], new FixedClock(end));
+        using var json =
+            await InvokeJson(["history", "trends", "--file", path, "--format", "json"], new FixedClock(end));
         var rows = json.RootElement.GetProperty("minutes");
         Assert.Multiple(() =>
         {
@@ -300,7 +345,8 @@ public sealed class InvestigationCommandTests
         using var output = new StringWriter();
         using var error = new StringWriter();
         var command = CliCommand.Create(new FixedClock(end), output: output, error: error);
-        Assert.That(await command.Parse(["history", "trends", "--file", path]).InvokeAsync(), Is.Zero, error.ToString());
+        Assert.That(await command.Parse(["history", "trends", "--file", path]).InvokeAsync(), Is.Zero,
+            error.ToString());
         Assert.Multiple(() =>
         {
             Assert.That(output.ToString(), Does.Contain("2026-01-01T11:58"));
@@ -308,7 +354,8 @@ public sealed class InvestigationCommandTests
         });
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public async Task WatchRestoresRecentSamplesWithoutFeedingThemIntoLiveUsageOrTrends()
     {
         using var directory = new FixtureDirectory();
@@ -318,29 +365,38 @@ public sealed class InvestigationCommandTests
             Processes = [new ProcessUsage(17, 100, "worker", 42)],
             IntervalCpuTicks = 1000
         };
-        MonitorSession Session() => new(() => new SequenceSource([sample]), () => new SamplingOptions(),
-            callback => callback(), retainUsageHistory: true);
+
+        MonitorSession Session()
+        {
+            return new MonitorSession(() => new SequenceSource([sample]), () => new SamplingOptions(),
+                callback => callback(), retainUsageHistory: true);
+        }
+
         var first = Session();
-        using (var recording = new WatchRecording(first, directory.Path, history: true, trends: true))
+        using (var recording = new WatchRecording(first, directory.Path, true, true))
         using (var stop = new CancellationTokenSource())
         {
             var published = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             first.LiveSampleRecorded += _ => published.TrySetResult();
             var run = first.Run(stop.Token);
-            try { await published.Task.WaitAsync(TimeSpan.FromSeconds(5)); }
+            try
+            {
+                await published.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
             finally
             {
                 first.Close();
                 await stop.CancelAsync();
                 await run;
             }
+
             recording.Save(first);
         }
 
         var second = Session();
         var trendsPath = directory.File(HistoryCommands.CliTrendsFile);
         var originalTrends = await File.ReadAllBytesAsync(trendsPath);
-        using (var recording = new WatchRecording(second, directory.Path, history: true, trends: true))
+        using (var recording = new WatchRecording(second, directory.Path, true, true))
         {
             Assert.Multiple(() =>
             {
@@ -350,6 +406,7 @@ public sealed class InvestigationCommandTests
             });
             recording.Save(second);
         }
+
         Assert.That(await File.ReadAllBytesAsync(trendsPath), Is.EqualTo(originalTrends));
         Assert.That(File.Exists(directory.File(HistoryCommands.CliHistoryFile)), Is.True);
     }
@@ -360,7 +417,7 @@ public sealed class InvestigationCommandTests
         var start = DateTimeOffset.UtcNow.AddSeconds(-10);
         var worker = new ProcessUsage(9, 100, "worker", 0) { ImagePath = @"C:\Program Files\Worker.exe" };
         var network = new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.Provisional,
-            [new(9, 100, 10, 15, 3, 4), new(10, 200, 20, 25, null, 2), new(9, 300, 4, 3, null, null)])
+                [new(9, 100, 10, 15, 3, 4), new(10, 200, 20, 25, null, 2), new(9, 300, 4, 3, null, null)])
             { Owners = [worker, worker with { ProcessId = 10, CreationTicks = 200 }] };
         var initial = network with { Processes = [], Owners = [] };
         var report = TrafficCommand.CreateReport(
@@ -382,7 +439,8 @@ public sealed class InvestigationCommandTests
     [Test]
     public void TrafficCollectorPreservesCoverageForOneCounterSession()
     {
-        var session = new MonitorSession(() => throw new InvalidOperationException(), () => new SamplingOptions(), _ => { });
+        var session = new MonitorSession(() => throw new InvalidOperationException(), () => new SamplingOptions(),
+            _ => { });
         var collector = new TrafficCommand.TrafficCollector(2);
         var start = DateTimeOffset.UtcNow;
         var counterSession = Guid.NewGuid();
@@ -395,7 +453,8 @@ public sealed class InvestigationCommandTests
             collector.Observe(session, sample);
         }
 
-        var report = TrafficCommand.CreateReport(collector.Complete(), NetworkTrafficState.Active, 2, "received", "", 20);
+        var report =
+            TrafficCommand.CreateReport(collector.Complete(), NetworkTrafficState.Active, 2, "received", "", 20);
 
         Assert.Multiple(() =>
         {
@@ -467,14 +526,17 @@ public sealed class InvestigationCommandTests
         });
     }
 
-    private static MonitorSample Sample(DateTimeOffset time, double cpu) => new(time, cpu, [], 0) { IntervalSeconds = 1 };
+    private static MonitorSample Sample(DateTimeOffset time, double cpu)
+    {
+        return new MonitorSample(time, cpu, [], 0) { IntervalSeconds = 1 };
+    }
 
     private static async Task<JsonDocument> InvokeJson(string[] args, TimeProvider? clock = null)
     {
         using var output = new StringWriter();
         using var error = new StringWriter();
         var result = await CliCommand.Create(clock ?? TimeProvider.System,
-            () => throw new AssertionException("Reading an archive must not create a sampler."), output, error)
+                () => throw new AssertionException("Reading an archive must not create a sampler."), output, error)
             .Parse(args).InvokeAsync();
         Assert.That(result, Is.Zero, error.ToString());
         return JsonDocument.Parse(output.ToString());
@@ -482,7 +544,10 @@ public sealed class InvestigationCommandTests
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => now;
+        public override DateTimeOffset GetUtcNow()
+        {
+            return now;
+        }
     }
 
     private sealed class CancelAfterIncidents(CancellationTokenSource cancellation, int count) : StringWriter
@@ -501,16 +566,34 @@ public sealed class InvestigationCommandTests
     private sealed class SequenceSource(MonitorSample[] samples) : IFrameSource
     {
         private int _next;
-        public CapturedFrame Capture(SamplingOptions options) => new(samples[Math.Min(_next++, samples.Length - 1)]);
-        public void Reset() { }
-        public void Dispose() { }
+
+        public CapturedFrame Capture(SamplingOptions options)
+        {
+            return new CapturedFrame(samples[Math.Min(_next++, samples.Length - 1)]);
+        }
+
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
     }
 
     private sealed class FixtureDirectory : IDisposable
     {
         private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("winmon-cli-investigation-");
         internal string Path => _directory.FullName;
-        internal string File(string name) => System.IO.Path.Combine(Path, name);
-        public void Dispose() => _directory.Delete(recursive: true);
+
+        internal string File(string name)
+        {
+            return System.IO.Path.Combine(Path, name);
+        }
+
+        public void Dispose()
+        {
+            _directory.Delete(true);
+        }
     }
 }

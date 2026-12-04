@@ -10,7 +10,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ProcessDumpDialogTests
 {
     private static readonly ProcessUsage Process = new(int.MaxValue, 1, "fixture:process", 0);
@@ -51,8 +55,9 @@ public sealed class ProcessDumpDialogTests
             Assert.That(pending.IsCompleted, Is.False);
             release.Set();
             PumpUntil(() => pending.IsCompleted && create.IsEnabled);
-            var expected = failWrite ? Strings.Format(Strings.ProcessDumpFailed, "Fixture write failed") :
-                Strings.Format(Strings.ProcessDumpSaved, path);
+            var expected = failWrite
+                ? Strings.Format(Strings.ProcessDumpFailed, "Fixture write failed")
+                : Strings.Format(Strings.ProcessDumpSaved, path);
             Assert.Multiple(() =>
             {
                 Assert.That(status.Text, Is.EqualTo(expected));
@@ -92,17 +97,24 @@ public sealed class ProcessDumpDialogTests
             Assert.That(checkCount, Is.EqualTo(checks));
             Assert.That(status.Text, Is.EqualTo(outcome == "cancelled" ? "" : Strings.ProcessDumpUnavailable));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static (Button Create, Button Close, CheckBox Full, TextBlock Status) Controls(ProcessDumpDialog window)
     {
         var layout = (StackPanel)window.Content;
         var buttons = layout.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
-        return (buttons[0], buttons[1], layout.Children.OfType<CheckBox>().Single(), layout.Children.OfType<TextBlock>().Last());
+        return (buttons[0], buttons[1], layout.Children.OfType<CheckBox>().Single(),
+            layout.Children.OfType<TextBlock>().Last());
     }
 
-    private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    private static void Click(Button button)
+    {
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
 
     private static void PumpUntil(Func<bool> ready)
     {
@@ -112,8 +124,15 @@ public sealed class ProcessDumpDialogTests
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(5) };
         timer.Tick += (_, _) => frame.Continue = !ready() && elapsed.Elapsed < TimeSpan.FromSeconds(5);
         timer.Start();
-        try { Dispatcher.PushFrame(frame); }
-        finally { timer.Stop(); }
+        try
+        {
+            Dispatcher.PushFrame(frame);
+        }
+        finally
+        {
+            timer.Stop();
+        }
+
         Assert.That(ready(), Is.True, "The dump dialog did not finish its simulated write.");
     }
 }

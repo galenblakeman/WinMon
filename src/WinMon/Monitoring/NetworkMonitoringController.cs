@@ -61,6 +61,7 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
 
     /// <summary>Enabling now would replace an older installed service with this app's version.</summary>
     internal bool ServiceUpdateAvailable => _supported && _canSetup() && _outdated();
+
     internal NetworkMonitoringSample Sample => Volatile.Read(ref _sample);
     internal ProcessNetworkSnapshot? LatestSnapshot => Sample.Snapshot;
     internal event Action<NetworkMonitoringState>? StateChanged;
@@ -75,7 +76,8 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
         return ChangeAsync(enabled, true, token);
     }
 
-    private async Task<NetworkMonitoringChangeResult> ChangeAsync(bool enabled, bool allowSetup, CancellationToken token)
+    private async Task<NetworkMonitoringChangeResult> ChangeAsync(bool enabled, bool allowSetup,
+        CancellationToken token)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, _lifetime.Token);
         try
@@ -105,7 +107,6 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
                 if (update)
                     await _setup("install", OpenAsync, linked.Token).ConfigureAwait(false);
                 else
-                {
                     try
                     {
                         await OpenForChangeAsync(allProcesses, allowSetup, linked.Token).ConfigureAwait(false);
@@ -128,7 +129,6 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
                         if (!_canSetup()) return Result(false, NetworkMonitoringState.SetupUnavailable);
                         await _setup("install", OpenAsync, linked.Token).ConfigureAwait(false);
                     }
-                }
 
                 linked.Token.ThrowIfCancellationRequested();
                 StartPolling();
@@ -162,11 +162,13 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
         }
     }
 
-    private bool CanKeepConnection(bool enabled, bool update, bool allProcesses) =>
-        enabled && !update && allProcesses == _allProcesses &&
-        _connection is not null && _poll is { IsCompleted: false } &&
-        State is NetworkMonitoringState.Active or NetworkMonitoringState.WarmingUp
-            or NetworkMonitoringState.Incomplete;
+    private bool CanKeepConnection(bool enabled, bool update, bool allProcesses)
+    {
+        return enabled && !update && allProcesses == _allProcesses &&
+               _connection is not null && _poll is { IsCompleted: false } &&
+               State is NetworkMonitoringState.Active or NetworkMonitoringState.WarmingUp
+                   or NetworkMonitoringState.Incomplete;
+    }
 
     private void BeginEnable(bool allProcesses)
     {
@@ -186,8 +188,10 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
         return Result(true, NetworkMonitoringState.Disabled);
     }
 
-    private Task OpenForChangeAsync(bool allProcesses, bool allowSetup, CancellationToken token) =>
-        allProcesses && (!allowSetup || !_canSetup()) ? OpenWithScopeFallbackAsync(token) : OpenAsync(token);
+    private Task OpenForChangeAsync(bool allProcesses, bool allowSetup, CancellationToken token)
+    {
+        return allProcesses && (!allowSetup || !_canSetup()) ? OpenWithScopeFallbackAsync(token) : OpenAsync(token);
+    }
 
     internal async Task<NetworkMonitoringChangeResult> RemoveAsync(CancellationToken token)
     {
@@ -244,7 +248,10 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
         }
     }
 
-    private Task OpenAsync(CancellationToken token) => OpenAsync(_allProcessesByDefault, token);
+    private Task OpenAsync(CancellationToken token)
+    {
+        return OpenAsync(_allProcessesByDefault, token);
+    }
 
     private async Task OpenAsync(bool allProcesses, CancellationToken token)
     {
@@ -262,6 +269,7 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
                 _allProcesses = allProcesses;
                 Volatile.Write(ref _sample, new NetworkMonitoringSample(Guid.NewGuid(), null));
             }
+
             _connection = connection;
             PublishSnapshot(snapshot);
             SetState(ToState(snapshot));
@@ -412,8 +420,10 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
             NetworkMonitoringState.Active;
     }
 
-    private static bool ServiceUpgradeRequired(Exception exception) =>
-        exception is NetworkServiceProtocolMismatchException or NetworkServiceScopeUnsupportedException;
+    private static bool ServiceUpgradeRequired(Exception exception)
+    {
+        return exception is NetworkServiceProtocolMismatchException or NetworkServiceScopeUnsupportedException;
+    }
 
     public async ValueTask DisposeAsync()
     {

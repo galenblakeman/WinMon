@@ -165,10 +165,16 @@ public sealed class NetworkServiceClientTests
         Assert.That(() => NetworkServiceClient.ValidateSnapshot(valid with { FlowTrafficSupported = false }),
             Throws.TypeOf<InvalidDataException>());
         Assert.That(() => NetworkServiceClient.ValidateSnapshot(valid with
-            { Flows = [flow, flow] }), Throws.TypeOf<InvalidDataException>());
+        {
+            Flows = [flow, flow]
+        }), Throws.TypeOf<InvalidDataException>());
         Assert.That(() => NetworkServiceClient.ValidateSnapshot(valid with
-            { Flows = [flow with { LocalEndpoint = "bad\nendpoint" }] }), Throws.TypeOf<InvalidDataException>());
+        {
+            Flows = [flow with { LocalEndpoint = "bad\nendpoint" }]
+        }), Throws.TypeOf<InvalidDataException>());
         Assert.That(() => NetworkServiceClient.ValidateSnapshot(valid with
-            { Flows = [flow with { RemoteEndpoint = "[::1]:443" }] }), Throws.TypeOf<InvalidDataException>());
+        {
+            Flows = [flow with { RemoteEndpoint = "[::1]:443" }]
+        }), Throws.TypeOf<InvalidDataException>());
     }
 }

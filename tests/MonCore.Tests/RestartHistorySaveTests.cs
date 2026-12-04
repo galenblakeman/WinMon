@@ -5,7 +5,9 @@ using NUnit.Framework;
 
 namespace MonCore.Tests;
 
-[TestFixture, Category("Integration"), NonParallelizable]
+[TestFixture]
+[Category("Integration")]
+[NonParallelizable]
 public sealed class RestartHistorySaveTests
 {
     private const string Token = "test";
@@ -23,17 +25,34 @@ public sealed class RestartHistorySaveTests
     }
 
     [TearDown]
-    public void DeleteOwnedDirectory() => Directory.Delete(_directory, true);
+    public void DeleteOwnedDirectory()
+    {
+        Directory.Delete(_directory, true);
+    }
 
-    private static MonitorSample[] Samples(int count = 1) => Enumerable.Range(1, count).Select(i =>
-        new MonitorSample(DateTimeOffset.UnixEpoch.AddDays(10).AddSeconds(i), 10,
-            [new ProcessUsage(1, 10, "worker", 5) { ImagePath = @"C:\worker.exe" }], 0, false, i * Frequency)
-        { IntervalSeconds = 1, IntervalCpuTicks = 1000 }).ToArray();
+    private static MonitorSample[] Samples(int count = 1)
+    {
+        return Enumerable.Range(1, count).Select(i =>
+            new MonitorSample(DateTimeOffset.UnixEpoch.AddDays(10).AddSeconds(i), 10,
+                    [new ProcessUsage(1, 10, "worker", 5) { ImagePath = @"C:\worker.exe" }], 0, false, i * Frequency)
+                { IntervalSeconds = 1, IntervalCpuTicks = 1000 }).ToArray();
+    }
 
-    private static RestartClock Clock() => new(() => SavedAt, () => 500_000, Frequency);
-    private static UsageLedgerState EmptyUsage() => new(DateTimeOffset.UnixEpoch.AddDays(10), 0, 0, [], []);
-    private static InvestigationHistory Investigation(IReadOnlyList<MonitorSample> samples) =>
-        new(samples.Select(sample => new InvestigationHistory.Frame(SampleKey.Of(sample), null, false, null, sample.Processes, null, null)));
+    private static RestartClock Clock()
+    {
+        return new RestartClock(() => SavedAt, () => 500_000, Frequency);
+    }
+
+    private static UsageLedgerState EmptyUsage()
+    {
+        return new UsageLedgerState(DateTimeOffset.UnixEpoch.AddDays(10), 0, 0, [], []);
+    }
+
+    private static InvestigationHistory Investigation(IReadOnlyList<MonitorSample> samples)
+    {
+        return new InvestigationHistory(samples.Select(sample =>
+            new InvestigationHistory.Frame(SampleKey.Of(sample), null, false, null, sample.Processes, null, null)));
+    }
 
     private void AssertPreserved()
     {
@@ -54,22 +73,46 @@ public sealed class RestartHistorySaveTests
         var usage = EmptyUsage();
         switch (kind)
         {
-            case "independent": samples[0] = samples[0] with { IndependentProcessReadings = true, Processes = null! }; break;
-            case "domain": samples[0] = samples[0] with { Processes = [process with { LifetimeDomain = ProcessLifetimeIdentity.UnixMicroseconds }] }; break;
+            case "independent":
+                samples[0] = samples[0] with { IndependentProcessReadings = true, Processes = null! }; break;
+            case "domain":
+                samples[0] = samples[0] with
+                {
+                    Processes = [process with { LifetimeDomain = ProcessLifetimeIdentity.UnixMicroseconds }]
+                }; break;
             case "cpu": samples[0] = samples[0] with { Processes = [process with { CpuAvailable = false }] }; break;
-            case "started": samples[0] = samples[0] with { Processes = [process with { StartedAtUtc = DateTimeOffset.UnixEpoch }] }; break;
-            case "policy": usage = usage with { IdentityPolicyId = ProcessIdentityPolicy.ExactPaths.Id, Lifetimes = null! }; break;
-            case "lifetime": usage = usage with { Lifetimes = [new UsageLifetimeState(1, 10, 0, 0) { LifetimeDomain = ProcessLifetimeIdentity.UnixMicroseconds }] }; break;
+            case "started":
+                samples[0] = samples[0] with
+                {
+                    Processes = [process with { StartedAtUtc = DateTimeOffset.UnixEpoch }]
+                }; break;
+            case "policy":
+                usage = usage with { IdentityPolicyId = ProcessIdentityPolicy.ExactPaths.Id, Lifetimes = null! }; break;
+            case "lifetime":
+                usage = usage with
+                {
+                    Lifetimes =
+                    [
+                        new UsageLifetimeState(1, 10, 0, 0)
+                            { LifetimeDomain = ProcessLifetimeIdentity.UnixMicroseconds }
+                    ]
+                }; break;
         }
+
         if (kind is not ("policy" or "lifetime"))
         {
             samples = [samples[0], null!];
             usage = usage with { Lifetimes = null! };
         }
+
         var opened = false;
         var clock = Clock() with { Timestamp = () => throw new InvalidOperationException("Clock must not run.") };
         Assert.That(RestartHistory.Save(_path, Token, "test", samples, usage, clock,
-            _ => { opened = true; throw new InvalidOperationException("Temporary file must not open."); }), Is.False);
+            _ =>
+            {
+                opened = true;
+                throw new InvalidOperationException("Temporary file must not open.");
+            }), Is.False);
         Assert.That(opened, Is.False);
         AssertPreserved();
     }
@@ -96,9 +139,14 @@ public sealed class RestartHistorySaveTests
             case "clock": clock = clock with { Timestamp = () => throw new InvalidOperationException("clock") }; break;
             case "null-clock": clock = null!; break;
         }
+
         var opened = false;
         Assert.That(() => RestartHistory.Save(_path, Token, "test", samples, usage, clock,
-            _ => { opened = true; throw new IOException("Must not open."); }), Throws.TypeOf(expected));
+            _ =>
+            {
+                opened = true;
+                throw new IOException("Must not open.");
+            }), Throws.TypeOf(expected));
         Assert.That(opened, Is.False);
         AssertPreserved();
     }
@@ -108,7 +156,11 @@ public sealed class RestartHistorySaveTests
     {
         var opened = false;
         Assert.That(() => RestartHistory.Save("invalid\0path", Token, "test", Samples(), null, Clock(),
-            _ => { opened = true; throw new IOException("factory"); }), Throws.TypeOf<ArgumentException>());
+            _ =>
+            {
+                opened = true;
+                throw new IOException("factory");
+            }), Throws.TypeOf<ArgumentException>());
         Assert.That(opened, Is.True);
         AssertPreserved();
     }
@@ -120,7 +172,8 @@ public sealed class RestartHistorySaveTests
     {
         var calls = 0;
         var clock = Clock();
-        if (kind == "header-clock") clock = clock with { Timestamp = () => ++calls == 1 ? SavedAt : throw new IOException("header clock") };
+        if (kind == "header-clock")
+            clock = clock with { Timestamp = () => ++calls == 1 ? SavedAt : throw new IOException("header clock") };
         TrackingStream? tracked = null;
         Assert.That(RestartHistory.Save(_path, kind == "token" ? null! : Token, kind == "version" ? null! : "test",
             Samples(), null, clock, temporary => tracked = new TrackingStream(File.Create(temporary))), Is.False);
@@ -134,7 +187,10 @@ public sealed class RestartHistorySaveTests
     public void Save_ChunkCutoffIsExclusiveAndStillProducesAReadableFile(long ticksBeyond, int expected)
     {
         var calls = 0;
-        var clock = Clock() with { Timestamp = () => ++calls <= 2 ? SavedAt : SavedAt + Frequency * 6 / 5 + ticksBeyond };
+        var clock = Clock() with
+        {
+            Timestamp = () => ++calls <= 2 ? SavedAt : SavedAt + Frequency * 6 / 5 + ticksBeyond
+        };
         Assert.That(RestartHistory.Save(_path, Token, "test", Samples(61), null, clock), Is.True);
         using var stream = new MemoryStream(File.ReadAllBytes(_path));
         Assert.That(RestartHistory.Read(stream, Token, Clock())!.Samples, Has.Count.EqualTo(expected));
@@ -144,16 +200,23 @@ public sealed class RestartHistorySaveTests
     [TestCase(-1, 65, 65)]
     [TestCase(0, 60, 0)]
     [TestCase(1, 60, 0)]
-    public void Save_InvestigationHasItsOwnExclusiveChunkCutoff(long ticksBeyond, int expectedSamples, int expectedMetadata)
+    public void Save_InvestigationHasItsOwnExclusiveChunkCutoff(long ticksBeyond, int expectedSamples,
+        int expectedMetadata)
     {
         var samples = Samples(65);
         var calls = 0;
-        var clock = Clock() with { Timestamp = () => ++calls <= 3 ? SavedAt : SavedAt + Frequency * 6 / 5 + ticksBeyond };
-        Assert.That(RestartHistory.Save(_path, Token, "test", samples, null, clock, investigation: Investigation(samples)), Is.True);
+        var clock = Clock() with
+        {
+            Timestamp = () => ++calls <= 3 ? SavedAt : SavedAt + Frequency * 6 / 5 + ticksBeyond
+        };
+        Assert.That(
+            RestartHistory.Save(_path, Token, "test", samples, null, clock, investigation: Investigation(samples)),
+            Is.True);
         using var stream = new MemoryStream(File.ReadAllBytes(_path));
         var result = RestartHistory.Read(stream, Token, Clock())!;
         Assert.That(result.Samples, Has.Count.EqualTo(expectedSamples));
-        Assert.That(result.Samples.Count(sample => result.Investigation!.Find(sample) is not null), Is.EqualTo(expectedMetadata));
+        Assert.That(result.Samples.Count(sample => result.Investigation!.Find(sample) is not null),
+            Is.EqualTo(expectedMetadata));
     }
 
     [TestCase(-1, true)]
@@ -162,17 +225,29 @@ public sealed class RestartHistorySaveTests
     public void Save_FinalDeadlineIsInclusiveAndLateSavesPreserveTheOriginal(long ticksBeyond, bool expected)
     {
         var calls = 0;
-        var clock = Clock() with { Timestamp = () => ++calls <= 2 ? SavedAt : SavedAt + Frequency * 3 / 2 + ticksBeyond };
+        var clock = Clock() with
+        {
+            Timestamp = () => ++calls <= 2 ? SavedAt : SavedAt + Frequency * 3 / 2 + ticksBeyond
+        };
         using var output = new StringWriter();
         using var listener = new TextWriterTraceListener(output);
         Trace.Listeners.Add(listener);
         try
         {
             Assert.That(RestartHistory.Save(_path, Token, "test", [], null, clock), Is.EqualTo(expected));
-            Assert.That(output.ToString().Contains("WinMon restart history missed its deadline and was discarded.", StringComparison.Ordinal), Is.EqualTo(!expected));
+            Assert.That(
+                output.ToString().Contains("WinMon restart history missed its deadline and was discarded.",
+                    StringComparison.Ordinal), Is.EqualTo(!expected));
         }
-        finally { Trace.Listeners.Remove(listener); }
-        if (!expected) AssertPreserved();
+        finally
+        {
+            Trace.Listeners.Remove(listener);
+        }
+
+        if (!expected)
+        {
+            AssertPreserved();
+        }
         else
         {
             using var stream = new MemoryStream(File.ReadAllBytes(_path));
@@ -192,9 +267,11 @@ public sealed class RestartHistorySaveTests
         var samples = Samples();
         var investigation = metadata ? Investigation(samples) : null;
         var probe = Path.Combine(_directory, "probe.bin");
-        Assert.That(RestartHistory.Save(probe, Token, "test", samples, null, Clock(), investigation: investigation), Is.True);
+        Assert.That(RestartHistory.Save(probe, Token, "test", samples, null, Clock(), investigation: investigation),
+            Is.True);
         var bytes = File.ReadAllBytes(probe);
-        var saved = RestartHistory.Save(_path, Token, "test", samples, null, Clock(), maxBytes: bytes.Length + extraByte, investigation: investigation);
+        var saved = RestartHistory.Save(_path, Token, "test", samples, null, Clock(),
+            maxBytes: bytes.Length + extraByte, investigation: investigation);
         Assert.That(saved, Is.EqualTo(extraByte >= 0));
         if (saved) Assert.That(File.ReadAllBytes(_path), Is.EqualTo(bytes));
         else AssertPreserved();
@@ -213,8 +290,9 @@ public sealed class RestartHistorySaveTests
         var investigation = includeInvestigation ? Investigation(samples) : null;
 
         Assert.That(RestartHistory.SaveNormal(_path, "test", samples, Clock(), investigation, limit), Is.True);
-        var loaded = RestartHistory.ReadNormal(_path, Clock(), samples[^1].Timestamp, 600, consume: false)!;
-        Assert.That(loaded.Value.Samples.Select(sample => sample.Timestamp), Is.EqualTo(newest.Select(sample => sample.Timestamp)));
+        var loaded = RestartHistory.ReadNormal(_path, Clock(), samples[^1].Timestamp, 600, false)!;
+        Assert.That(loaded.Value.Samples.Select(sample => sample.Timestamp),
+            Is.EqualTo(newest.Select(sample => sample.Timestamp)));
         Assert.That(new FileInfo(_path).Length, Is.EqualTo(limit));
         Assert.That(Directory.GetFiles(_directory, "*.tmp"), Is.Empty);
     }
@@ -227,21 +305,33 @@ public sealed class RestartHistorySaveTests
         var samples = Samples();
         var investigation = Investigation(samples);
         var probe = Path.Combine(_directory, "probe.bin");
-        Assert.That(RestartHistory.Save(probe, Token, "test", samples, null, Clock(), investigation: investigation), Is.True);
+        Assert.That(RestartHistory.Save(probe, Token, "test", samples, null, Clock(), investigation: investigation),
+            Is.True);
         var bytes = File.ReadAllBytes(probe);
         long limit = bytes.Length - 1;
         using (var reader = new BinaryReader(new MemoryStream(bytes), Encoding.UTF8))
         {
-            reader.BaseStream.Position = 8; _ = reader.ReadString(); _ = reader.ReadString(); reader.BaseStream.Position += 24;
+            reader.BaseStream.Position = 8;
+            _ = reader.ReadString();
+            _ = reader.ReadString();
+            reader.BaseStream.Position += 24;
             while (reader.BaseStream.Position < bytes.Length - 12)
             {
-                var kind = reader.ReadByte(); var length = reader.ReadInt32(); _ = reader.ReadUInt32();
+                var kind = reader.ReadByte();
+                var length = reader.ReadInt32();
+                _ = reader.ReadUInt32();
                 reader.BaseStream.Position += length;
                 if ((checkpoint == "sample" && kind == 2) || (checkpoint == "investigation" && kind == 3))
-                { limit = reader.BaseStream.Position - 1; break; }
+                {
+                    limit = reader.BaseStream.Position - 1;
+                    break;
+                }
             }
         }
-        Assert.That(RestartHistory.Save(_path, Token, "test", samples, null, Clock(), maxBytes: limit, investigation: investigation), Is.False);
+
+        Assert.That(
+            RestartHistory.Save(_path, Token, "test", samples, null, Clock(), maxBytes: limit,
+                investigation: investigation), Is.False);
         AssertPreserved();
     }
 
@@ -265,7 +355,9 @@ public sealed class RestartHistorySaveTests
     [Test]
     public void Save_FactoryAndMoveFailuresPreserveExistingDestinations()
     {
-        Assert.That(RestartHistory.Save(_path, Token, "test", Samples(), null, Clock(), _ => throw new IOException("factory")), Is.False);
+        Assert.That(
+            RestartHistory.Save(_path, Token, "test", Samples(), null, Clock(), _ => throw new IOException("factory")),
+            Is.False);
         AssertPreserved();
         var destination = Path.Combine(_directory, "destination");
         Directory.CreateDirectory(destination);
@@ -281,11 +373,13 @@ public sealed class RestartHistorySaveTests
     {
         TrackingStream? tracked = null;
         Assert.That(RestartHistory.Save(_path, Token, "test", Samples(), null, Clock(), temporary =>
-            tracked = new TrackingStream(new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))), Is.True);
+            tracked = new TrackingStream(new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite,
+                FileShare.None))), Is.True);
         Assert.That(tracked!.Flushed, Is.True);
         Assert.That(tracked.Disposed, Is.True);
         using var stream = new MemoryStream(File.ReadAllBytes(_path));
-        Assert.That(RestartHistory.Read(stream, Token, Clock())!.Samples.Single().Processes.Single().Name, Is.EqualTo("worker"));
+        Assert.That(RestartHistory.Read(stream, Token, Clock())!.Samples.Single().Processes.Single().Name,
+            Is.EqualTo("worker"));
     }
 
     [Test]
@@ -300,15 +394,18 @@ public sealed class RestartHistorySaveTests
         Assert.That(RestartHistory.Read(stream, Token, Clock())!.Samples, Has.Count.EqualTo(1));
     }
 
-    private sealed class TrackingFileStream(string path) : FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None)
+    private sealed class TrackingFileStream(string path)
+        : FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None)
     {
         public int DurableFlushesBeforeDisposal { get; private set; }
         public bool Disposed { get; private set; }
+
         public override void Flush(bool flushToDisk)
         {
             if (flushToDisk && !Disposed) DurableFlushesBeforeDisposal++;
             base.Flush(flushToDisk);
         }
+
         protected override void Dispose(bool disposing)
         {
             if (disposing) Disposed = true;
@@ -324,13 +421,46 @@ public sealed class RestartHistorySaveTests
         public override bool CanSeek => inner.CanSeek;
         public override bool CanWrite => inner.CanWrite;
         public override long Length => inner.Length;
-        public override long Position { get => fault == "position" ? throw new IOException("position") : inner.Position; set => inner.Position = value; }
-        public override void Flush() { Flushed = true; if (fault == "flush") throw new IOException("flush"); inner.Flush(); }
-        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
-        public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
-        public override void SetLength(long value) => inner.SetLength(value);
-        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
-        public override void Write(ReadOnlySpan<byte> buffer) { if (fault == "write") throw new IOException("write"); inner.Write(buffer); }
+
+        public override long Position
+        {
+            get => fault == "position" ? throw new IOException("position") : inner.Position;
+            set => inner.Position = value;
+        }
+
+        public override void Flush()
+        {
+            Flushed = true;
+            if (fault == "flush") throw new IOException("flush");
+            inner.Flush();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            return inner.Read(buffer, offset, count);
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            return inner.Seek(offset, origin);
+        }
+
+        public override void SetLength(long value)
+        {
+            inner.SetLength(value);
+        }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            Write(buffer.AsSpan(offset, count));
+        }
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            if (fault == "write") throw new IOException("write");
+            inner.Write(buffer);
+        }
+
         protected override void Dispose(bool disposing)
         {
             if (disposing)
@@ -339,6 +469,7 @@ public sealed class RestartHistorySaveTests
                 inner.Dispose();
                 if (fault == "dispose") throw new IOException("dispose");
             }
+
             base.Dispose(disposing);
         }
     }

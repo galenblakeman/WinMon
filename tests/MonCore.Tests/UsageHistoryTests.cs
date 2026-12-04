@@ -42,7 +42,7 @@ public sealed class UsageHistoryTests
         var first = Sample(1, 50, Process(1, 10, "alpha", 10));
         var gap = new MonitorSample(Start.AddSeconds(2), null, [], 0, true, Stopwatch.Frequency * 2);
         var last = Sample(3, 50, Process(1, 10, "alpha", 10));
-        var history = new UsageHistory(capacity: 2);
+        var history = new UsageHistory(2);
         history.Add(first);
         history.Add(gap);
         history.Add(last);
@@ -73,7 +73,7 @@ public sealed class UsageHistoryTests
     {
         var first = Sample(1, 50, Process(1, 10, "alpha", 10));
         var second = Sample(2, 50, Process(2, 20, "beta", 10));
-        var history = new UsageHistory(capacity: 60, entryBudget: 1);
+        var history = new UsageHistory(60, 1);
         history.Add(first);
         history.Add(second);
 
@@ -110,7 +110,7 @@ public sealed class UsageHistoryTests
     [Test]
     public void Query_UsesExactlyTheRequestedNumberOfCompletedIntervals()
     {
-        var history = new UsageHistory(capacity: 120);
+        var history = new UsageHistory(120);
         MonitorSample? selected = null;
         for (var second = 1; second <= 120; second++)
         {
@@ -166,13 +166,14 @@ public sealed class UsageHistoryTests
     [Test]
     public void Query_KeepsCacheUntilEvictionActuallyChangesTheSelectedPeriod()
     {
-        var history = new UsageHistory(capacity: 10);
+        var history = new UsageHistory(10);
         MonitorSample? selected = null;
         for (var second = 1; second <= 10; second++)
         {
             selected = Sample(second, 50, Process(1, 10, "alpha", 10));
             history.Add(selected);
         }
+
         var period = history.Query(selected!, 2)!;
         for (var second = 11; second <= 18; second++)
             history.Add(Sample(second, 50, Process(1, 10, "alpha", 10)));
@@ -185,7 +186,7 @@ public sealed class UsageHistoryTests
     [Test]
     public void CoverageBoundsAndAvailabilityFollowExactRetainedIntervals()
     {
-        var history = new UsageHistory(capacity: 2);
+        var history = new UsageHistory(2);
         Assert.That(history.OldestTimestamp, Is.Null);
         var first = Sample(1, 50, Process(1, 10, "alpha", 10));
         var last = Sample(3, 50, Process(1, 10, "alpha", 10));

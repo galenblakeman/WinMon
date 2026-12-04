@@ -6,23 +6,30 @@ namespace WinMon.Cli.Tests;
 [TestFixture]
 public sealed class InteractiveAveragingTests
 {
-    private static MonitorSample Sample(int second, double cpu, double io, double? gpu = null) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), 90,
+    private static MonitorSample Sample(int second, double cpu, double io, double? gpu = null)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 90,
         [
             new ProcessUsage(1, 1, "spiky", cpu, (ulong)(1000 + second), io)
                 { GpuPercent = gpu, ThreadCount = second, HandleCount = second * 10 },
             new ProcessUsage(2, 2, "steady", 30, 500, 200) { GpuPercent = 40 }
         ], 0) { IntervalSeconds = 1 };
+    }
 
-    private static MonitorSample[] Window() =>
-    [
-        Sample(0, 1000, 10000), // Outside the five-second window.
-        Sample(1, 0, 0), Sample(2, 0, 0), Sample(3, 0, 0), Sample(4, 0, 0),
-        Sample(5, 90, 500, 100)
-    ];
+    private static MonitorSample[] Window()
+    {
+        return
+        [
+            Sample(0, 1000, 10000), // Outside the five-second window.
+            Sample(1, 0, 0), Sample(2, 0, 0), Sample(3, 0, 0), Sample(4, 0, 0),
+            Sample(5, 90, 500, 100)
+        ];
+    }
 
-    private static SnapshotReport Report(InteractiveState state, ProcessSort sort) =>
-        SnapshotReport.Create(state.DisplayedFrame!, "test", 10, sort, "", state.DisplayedSamples);
+    private static SnapshotReport Report(InteractiveState state, ProcessSort sort)
+    {
+        return SnapshotReport.Create(state.DisplayedFrame!, "test", 10, sort, "", state.DisplayedSamples);
+    }
 
     [TestCase(ProcessSort.Cpu)]
     [TestCase(ProcessSort.Io)]
@@ -86,7 +93,8 @@ public sealed class InteractiveAveragingTests
         {
             Assert.That(state.DisplayedSamples.Count, Is.EqualTo(history.Length));
             Assert.That(Report(state, ProcessSort.Cpu).Processes[0].Pid, Is.EqualTo(2));
-            Assert.That(Report(state, ProcessSort.Io).Processes.Single(p => p.Pid == 1).IoBytesPerSecond, Is.EqualTo(100));
+            Assert.That(Report(state, ProcessSort.Io).Processes.Single(p => p.Pid == 1).IoBytesPerSecond,
+                Is.EqualTo(100));
         });
         state.Handle(pause, 5);
         Assert.That(Report(state, ProcessSort.Cpu).Processes[0].Pid, Is.EqualTo(1));

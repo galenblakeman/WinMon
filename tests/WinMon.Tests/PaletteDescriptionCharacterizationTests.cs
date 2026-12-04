@@ -23,7 +23,10 @@ public sealed class PaletteDescriptionCharacterizationTests
     }
 
     [TearDown]
-    public void RestoreResourceCulture() => Strings.SetCulture(_resourceCulture);
+    public void RestoreResourceCulture()
+    {
+        Strings.SetCulture(_resourceCulture);
+    }
 
     [TestCase("Classic", "Classic")]
     [TestCase("Ocean", "Ocean")]
@@ -78,9 +81,12 @@ public sealed class PaletteDescriptionCharacterizationTests
 
     [TestCase(null, TestName = nameof(UnrecognizedOrMissingNamesFallBackToClassicWithoutRewritingTheChoice) + "_Null")]
     [TestCase("", TestName = nameof(UnrecognizedOrMissingNamesFallBackToClassicWithoutRewritingTheChoice) + "_Empty")]
-    [TestCase(" \t\r\n", TestName = nameof(UnrecognizedOrMissingNamesFallBackToClassicWithoutRewritingTheChoice) + "_Whitespace")]
-    [TestCase("unknown", TestName = nameof(UnrecognizedOrMissingNamesFallBackToClassicWithoutRewritingTheChoice) + "_Unknown")]
-    [TestCase("Cyberpunk/Neon", TestName = nameof(UnrecognizedOrMissingNamesFallBackToClassicWithoutRewritingTheChoice) + "_NearAlias")]
+    [TestCase(" \t\r\n",
+        TestName = nameof(UnrecognizedOrMissingNamesFallBackToClassicWithoutRewritingTheChoice) + "_Whitespace")]
+    [TestCase("unknown",
+        TestName = nameof(UnrecognizedOrMissingNamesFallBackToClassicWithoutRewritingTheChoice) + "_Unknown")]
+    [TestCase("Cyberpunk/Neon",
+        TestName = nameof(UnrecognizedOrMissingNamesFallBackToClassicWithoutRewritingTheChoice) + "_NearAlias")]
     public void UnrecognizedOrMissingNamesFallBackToClassicWithoutRewritingTheChoice(string? input)
     {
         var choice = new PaletteChoice(input!);

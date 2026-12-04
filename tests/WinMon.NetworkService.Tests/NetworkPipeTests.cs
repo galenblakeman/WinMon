@@ -49,9 +49,11 @@ public sealed partial class NetworkPipeTests
             }
             else
             {
-                Assert.That(async () => await wide.SubscribeAsync(true, timeout.Token), Throws.InstanceOf<IOException>());
+                Assert.That(async () => await wide.SubscribeAsync(true, timeout.Token),
+                    Throws.InstanceOf<IOException>());
                 Assert.That(scopes, Is.EqualTo(new[] { false }));
             }
+
             clock.AdvanceQpc(clock.TimestampFrequency);
             Assert.That((await scoped.SnapshotAsync(timeout.Token)).Processes, Is.Empty);
         }
@@ -159,8 +161,11 @@ public sealed partial class NetworkPipeTests
     {
         var snapshot = EmptySnapshot() with
         {
-            Flows = [new ProcessNetworkFlowReading(42, 100, TransportProtocol.Tcp, "127.0.0.1:54321",
-                "127.0.0.1:443", 20, 10, 4, 2)]
+            Flows =
+            [
+                new ProcessNetworkFlowReading(42, 100, TransportProtocol.Tcp, "127.0.0.1:54321",
+                    "127.0.0.1:443", 20, 10, 4, 2)
+            ]
         };
         using var expected = new MemoryStream();
         using var actual = new MemoryStream();
@@ -190,8 +195,10 @@ public sealed partial class NetworkPipeTests
             {
                 var client = await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token);
                 clients.Add(client);
-                await NetworkServiceProtocol.WriteAsync(client, new NetworkServiceRequest(1, "subscribe"), timeout.Token);
-                Assert.That((await NetworkServiceProtocol.ReadAsync<NetworkServiceResponse>(client, timeout.Token)).Status,
+                await NetworkServiceProtocol.WriteAsync(client, new NetworkServiceRequest(1, "subscribe"),
+                    timeout.Token);
+                Assert.That(
+                    (await NetworkServiceProtocol.ReadAsync<NetworkServiceResponse>(client, timeout.Token)).Status,
                     Is.EqualTo("ok"));
             }
 
@@ -200,16 +207,23 @@ public sealed partial class NetworkPipeTests
                 await using var excess = await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token);
                 Assert.That(await excess.ReadAsync(new byte[1], timeout.Token), Is.Zero);
             }
+
             await NetworkServiceProtocol.WriteAsync(clients[0], new NetworkServiceRequest(1, "status"), timeout.Token);
-            Assert.That((await NetworkServiceProtocol.ReadAsync<NetworkServiceResponse>(clients[0], timeout.Token)).Status,
+            Assert.That(
+                (await NetworkServiceProtocol.ReadAsync<NetworkServiceResponse>(clients[0], timeout.Token)).Status,
                 Is.EqualTo("ok"));
         }
         finally
         {
             foreach (var client in clients) await client.DisposeAsync();
             await stop.CancelAsync();
-            try { await running.WaitAsync(TimeSpan.FromSeconds(5)); }
-            catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+            try
+            {
+                await running.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+            }
         }
     }
 
@@ -246,7 +260,10 @@ public sealed partial class NetworkPipeTests
             Assert.That(released.Task.IsCompletedSuccessfully, Is.True);
             Assert.That(await first.ReadAsync(new byte[1], timeout.Token), Is.Zero);
         }
-        finally { await stop.CancelAsync(); }
+        finally
+        {
+            await stop.CancelAsync();
+        }
     }
 
     [Test]

@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -14,10 +15,15 @@ namespace WinMon.Tests;
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
     private static readonly DateTimeOffset ResetStart = new(2000, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
     private static readonly ProcessUsage ResetProcess = new(0, 100, "owned-reset.exe", 10)
         { ImagePath = @"C:\Synthetic\owned-reset.exe", IoBytesPerSecond = 200 };
 
-    [TestCase(true, 0), TestCase(true, 1), TestCase(true, 2), TestCase(false, 1), TestCase(false, 2)]
+    [TestCase(true, 0)]
+    [TestCase(true, 1)]
+    [TestCase(true, 2)]
+    [TestCase(false, 1)]
+    [TestCase(false, 2)]
     public void UsageResetSnapshotAndArchiveGuardsPreserveTotalsWithoutPrompt(bool selected, int archive)
     {
         using var ui = new UpdateUi(_directory, true);
@@ -36,8 +42,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(ui.Window.SamplingTask, Is.Null);
     }
 
-    [TestCase(false, "cancel"), TestCase(false, "close"), TestCase(false, "confirm")]
-    [TestCase(true, "cancel"), TestCase(true, "close"), TestCase(true, "confirm")]
+    [TestCase(false, "cancel")]
+    [TestCase(false, "close")]
+    [TestCase(false, "confirm")]
+    [TestCase(true, "cancel")]
+    [TestCase(true, "close")]
+    [TestCase(true, "confirm")]
     public void UsageResetRequiresExplicitConfirmationAndPreservesRecordedHistory(bool populated, string choice)
     {
         using var ui = new UpdateUi(_directory, true);
@@ -50,9 +60,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             AssertResetUsageUnchanged(ui.Window.Session.Usage.Export(), before);
             Assert.That(ui.Window.UsageView.Rows.Items.Count, Is.EqualTo(populated ? 1 : 0));
             Assert.That(dialog.Title, Is.EqualTo(Strings.UsageResetTotals));
-            Assert.That(ResetDescendants<TextBlock>(dialog.Content).Single().Text, Is.EqualTo(Strings.UsageResetConfirm));
+            Assert.That(ResetDescendants<TextBlock>(dialog.Content).Single().Text,
+                Is.EqualTo(Strings.UsageResetConfirm));
             var buttons = ResetDescendants<Button>(dialog.Content).ToArray();
-            Assert.That(buttons.Select(button => button.Content), Is.EqualTo(new[] { Strings.UsageResetTotals, Strings.Cancel }));
+            Assert.That(buttons.Select(button => button.Content),
+                Is.EqualTo(new[] { Strings.UsageResetTotals, Strings.Cancel }));
             Assert.That(buttons[1].IsDefault && buttons[1].IsCancel, Is.True);
             Assert.That(buttons[0].IsDefault, Is.False);
             if (populated && choice == "confirm") CaptureResetConfirmation(dialog);
@@ -60,7 +72,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             else buttons[choice == "confirm" ? 0 : 1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         });
 
-        Assert.That(ui.Window.Session.History.Samples, Is.EqualTo(samples), "Resetting totals must not clear recorded history.");
+        Assert.That(ui.Window.Session.History.Samples, Is.EqualTo(samples),
+            "Resetting totals must not clear recorded history.");
         Assert.That(ui.Window.SelectedSample, Is.Null);
         Assert.That(ui.Window.SamplingTask, Is.Null);
         Assert.That(ui.Window.Session.HasLiveSample, Is.False);
@@ -93,10 +106,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(ui.Window.UsageView.Rows.Items, Has.Count.EqualTo(1));
     }
 
-    [TestCase(true, false, false), TestCase(true, true, true)]
-    [TestCase(false, false, true), TestCase(false, true, false)]
+    [TestCase(true, false, false)]
+    [TestCase(true, true, true)]
+    [TestCase(false, false, true)]
+    [TestCase(false, true, false)]
     [SetCulture("en-US")]
-    public void SamplingCallbackRestoredHistoryClearsStaleErrorWithoutSignalingUpdateReady(bool diagnostic, bool signaled, bool visible)
+    public void SamplingCallbackRestoredHistoryClearsStaleErrorWithoutSignalingUpdateReady(bool diagnostic,
+        bool signaled, bool visible)
     {
         using var ui = new UpdateUi(_directory, diagnostic);
         SeedResetUsage(ui.Window, true);
@@ -116,12 +132,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(ui.Window.Session.History.Samples, Is.EqualTo(samples));
         AssertResetUsageUnchanged(ui.Window.Session.Usage.Export(), before);
         Assert.That(ui.Window.SamplingTask, Is.Null);
-        if (visible) Assert.That(((MetricReadout)ui.Window.FindName("CpuMetric")).ValueLabel.Text,
-            Is.EqualTo(Strings.Format(Strings.PercentOneDecimal, 50)));
+        if (visible)
+            Assert.That(((MetricReadout)ui.Window.FindName("CpuMetric")).ValueLabel.Text,
+                Is.EqualTo(Strings.Format(Strings.PercentOneDecimal, 50)));
     }
 
-    private static MonitorSample ResetSample(DateTimeOffset timestamp) =>
-        new(timestamp, 50, [ResetProcess], 0) { IntervalSeconds = 1, IntervalCpuTicks = 1000 };
+    private static MonitorSample ResetSample(DateTimeOffset timestamp)
+    {
+        return new MonitorSample(timestamp, 50, [ResetProcess], 0) { IntervalSeconds = 1, IntervalCpuTicks = 1000 };
+    }
 
     private static void SeedResetUsage(MainWindow window, bool populated)
     {
@@ -132,6 +151,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             var sample = ResetSample(ResetStart.AddSeconds(second));
             window.Session.Record(sample, sample);
         }
+
         Assert.That(window.Session.Usage.Apps.Single().CpuTicks, Is.EqualTo(200));
     }
 
@@ -164,11 +184,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             ui.Window.RefreshPresentation();
             Assert.That(ui.Window.UsageView.IsVisible, Is.True);
         }
+
         var existing = Application.Current.Windows.Cast<Window>().ToHashSet();
         var observed = new HashSet<MessageDialog>();
         DispatcherOperation? watch = null;
         Exception? failure = null;
-        Window[] Owned() => Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray();
+
+        Window[] Owned()
+        {
+            return Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray();
+        }
+
         void Watch()
         {
             foreach (var window in Owned())
@@ -179,6 +205,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     window.Close();
                     continue;
                 }
+
                 if (!observed.Add(dialog)) continue;
                 dialog.ContentRendered += (_, _) =>
                 {
@@ -188,17 +215,28 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                         Assert.That(dialog.Owner, Is.SameAs(ui.Window));
                         exercise!(dialog);
                     }
-                    catch (Exception error) { failure ??= error; }
-                    finally { if (dialog.IsVisible) dialog.Close(); }
+                    catch (Exception error)
+                    {
+                        failure ??= error;
+                    }
+                    finally
+                    {
+                        if (dialog.IsVisible) dialog.Close();
+                    }
                 };
             }
+
             watch = ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Watch));
         }
-        var timeout = new DispatcherTimer(DispatcherPriority.Send, ui.Window.Dispatcher) { Interval = TimeSpan.FromSeconds(10) };
+
+        var timeout = new DispatcherTimer(DispatcherPriority.Send, ui.Window.Dispatcher)
+            { Interval = TimeSpan.FromSeconds(10) };
         timeout.Tick += (_, _) =>
         {
             failure ??= new AssertionException("Owned usage-reset modal exceeded its safety bound.");
-            foreach (var window in Owned()) if (window.IsVisible) window.Close();
+            foreach (var window in Owned())
+                if (window.IsVisible)
+                    window.Close();
         };
         try
         {
@@ -207,7 +245,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             typeof(MainWindow).GetMethod("ResetUsage", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .CreateDelegate<Action>(ui.Window)();
             FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
-            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
             Assert.That(observed.Count, Is.EqualTo(exercise is null ? 0 : 1));
             Assert.That(Owned(), Is.Empty);
         }
@@ -215,7 +253,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             timeout.Stop();
             watch?.Abort();
-            foreach (var window in Owned()) if (window.IsVisible) window.Close();
+            foreach (var window in Owned())
+                if (window.IsVisible)
+                    window.Close();
         }
     }
 
@@ -224,7 +264,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         if (root is T match) yield return match;
         if (root is not DependencyObject parent) yield break;
         foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
-        foreach (var descendant in ResetDescendants<T>(child)) yield return descendant;
+        foreach (var descendant in ResetDescendants<T>(child))
+            yield return descendant;
     }
 
     private static void CaptureResetConfirmation(MessageDialog dialog)
@@ -232,7 +273,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var directory = TestContext.Parameters.Get("UsageResetArtifactDirectory", "");
         if (directory.Length == 0) return;
         Directory.CreateDirectory(directory);
-        var image = new RenderTargetBitmap((int)Math.Ceiling(dialog.ActualWidth), (int)Math.Ceiling(dialog.ActualHeight),
+        var image = new RenderTargetBitmap((int)Math.Ceiling(dialog.ActualWidth),
+            (int)Math.Ceiling(dialog.ActualHeight),
             96, 96, PixelFormats.Pbgra32);
         image.Render(dialog);
         var encoder = new PngBitmapEncoder();

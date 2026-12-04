@@ -46,7 +46,7 @@ public sealed class ResourceSamplingTests
     {
         var ticks = 0L;
         using var counter = new MemoryPressureCounter(new FakeMemoryPressurePdh(
-            new(4, 1, 2, 3, 4, 5), new(6, 1, 2, 3, 4, 5), new(8, 1, 2, 3, 4, 5)),
+                new(4, 1, 2, 3, 4, 5), new(6, 1, 2, 3, 4, 5), new(8, 1, 2, 3, 4, 5)),
             () => ticks += Stopwatch.Frequency);
         _ = counter.Read();
         var beforeReset = counter.Read();
@@ -116,7 +116,8 @@ public sealed class ResourceSamplingTests
         Assert.Multiple(() =>
         {
             Assert.That(first.ProcessorPerformancePercent, Is.Null);
-            Assert.That(second.ProcessorPerformancePercent, Is.EqualTo(127.5), "Above 100 while boosting, never capped.");
+            Assert.That(second.ProcessorPerformancePercent, Is.EqualTo(127.5),
+                "Above 100 while boosting, never capped.");
             Assert.That(failed.ProcessorPerformancePercent, Is.Null);
             Assert.That(recovered.ProcessorPerformancePercent, Is.Null);
             Assert.That(resumed.ProcessorPerformancePercent, Is.EqualTo(95));
@@ -149,7 +150,7 @@ public sealed class ResourceSamplingTests
     {
         var ticks = 0L;
         using var counter = new MemoryPressureCounter(new FakeMemoryPressurePdh(
-            new(4, 1, 2, 3, 4, 5), new(6, 1, 2, 3, 4, 5), new(invalidRate, 1, 2, 3, 4, 5)),
+                new(4, 1, 2, 3, 4, 5), new(6, 1, 2, 3, 4, 5), new(invalidRate, 1, 2, 3, 4, 5)),
             () => ticks += Stopwatch.Frequency);
 
         _ = counter.Read();
@@ -157,6 +158,7 @@ public sealed class ResourceSamplingTests
 
         Assert.That(counter.Read().PagingReadsPerSecond, Is.Null);
     }
+
     [Test]
     public void Memory_UsesPhysicalUsedOverTotal_AndDistinguishesMissingFromZero()
     {
@@ -344,8 +346,18 @@ public sealed class ResourceSamplingTests
     private sealed class FakeMemoryPressurePdh(params MemoryPressureRaw[] readings) : IMemoryPressurePdh
     {
         private int _index;
-        public MemoryPressureRaw Collect() => readings[Math.Min(_index++, readings.Length - 1)];
-        public void Reset() { }
-        public void Dispose() { }
+
+        public MemoryPressureRaw Collect()
+        {
+            return readings[Math.Min(_index++, readings.Length - 1)];
+        }
+
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
     }
 }

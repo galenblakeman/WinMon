@@ -48,7 +48,8 @@ public sealed class PreparedStressChart
                 _chart.TemperatureUnit = gpu ? TemperatureUnit.Fahrenheit : TemperatureUnit.Celsius;
                 _chart.CpuLimit = cpu ? 95 : null;
                 _chart.GpuLimit = gpu ? 85 : null;
-                _chart.Points = Enumerable.Range(0, 10).Select(second => new StressPoint(second, 30 + second, 80 - second,
+                _chart.Points = Enumerable.Range(0, 10).Select(second => new StressPoint(second, 30 + second,
+                    80 - second,
                     null, cpu ? 70 + second : double.NaN, gpu ? 60 + second : null)).ToArray();
                 break;
             default:
@@ -73,24 +74,29 @@ public sealed class PreparedStressChart
         return Convert.ToHexString(SHA256.HashData(pixels));
     }
 
-    public static string LoadedAppPath() => typeof(StressChart).Assembly.Location;
-
-    public static string[] Matrix() => Cases.Select(mode =>
+    public static string LoadedAppPath()
     {
-        var fixture = new PreparedStressChart(mode);
-        fixture.Run();
-        return fixture.Fingerprint();
-    }).ToArray();
+        return typeof(StressChart).Assembly.Location;
+    }
+
+    public static string[] Matrix()
+    {
+        return Cases.Select(mode =>
+        {
+            var fixture = new PreparedStressChart(mode);
+            fixture.Run();
+            return fixture.Fingerprint();
+        }).ToArray();
+    }
 
     internal IEnumerable<Drawing> Drawings => Leaves(VisualTreeHelper.GetDrawing(_chart));
 
     private static IEnumerable<Drawing> Leaves(Drawing? drawing)
     {
         if (drawing is DrawingGroup group)
-        {
             foreach (var child in group.Children)
-                foreach (var leaf in Leaves(child)) yield return leaf;
-        }
+            foreach (var leaf in Leaves(child))
+                yield return leaf;
         else if (drawing is not null) yield return drawing;
     }
 }

@@ -10,14 +10,18 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    private static Action RefreshWindowUpdateText(MainWindow window) =>
-        (typeof(MainWindow).GetMethod("RefreshUpdateText", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("Missing update-text callback")).CreateDelegate<Action>(window);
+    private static Action RefreshWindowUpdateText(MainWindow window)
+    {
+        return (typeof(MainWindow).GetMethod("RefreshUpdateText", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("Missing update-text callback")).CreateDelegate<Action>(window);
+    }
 
     [TestCase("dismissed")]
     [TestCase("downloading")]
     [TestCase("collapsed")]
-    [Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateTextRefreshGuardsPreserveTheCurrentNoticeAndActions(string guard)
     {
         using var ui = new UpdateUi(_directory);
@@ -26,6 +30,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             ui.Window.ShowUpdateStatus("initial offer notice", true);
             ui.Window.DismissUpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
+
         ui.Window.ShowUpdateStatus("guarded notice", true);
         if (guard == "downloading") ui.Field("_updateDownloading").SetValue(ui.Window, true);
         if (guard == "collapsed") ui.Window.UpdateFooter.Visibility = Visibility.Collapsed;
@@ -35,7 +40,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.Exists(_directory), Is.False);
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateTextRefreshWithoutAnOfferKeepsTheVisibleCaptureNotice()
     {
         using var ui = new UpdateUi(_directory);
@@ -49,7 +57,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 #if !WINMON_STORE
     [TestCase(false)]
     [TestCase(true)]
-    [Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateTextRefreshReformatsTheRetainedOfferWithoutChangingActionVisibility(bool captureNotice)
     {
         using var ui = new UpdateUi(_directory);
@@ -72,7 +82,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Directory.Exists(_directory), Is.False);
     }
 
-    [Test, Apartment(ApartmentState.STA), NonParallelizable, SetUICulture("en-US")]
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
     public void WindowUpdateTextApplyLanguageReplacesACaptureNoticeWhileLeavingUpdateActionsHidden()
     {
         using var ui = new UpdateUi(_directory);
@@ -89,7 +102,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             ui.Window.ApplyLanguage();
             Assert.That(UpdateUiState(ui.Window), Is.EqualTo((Strings.Format(Strings.UpdateAvailable, version),
-                Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible, Visibility.Collapsed)));
+                Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible,
+                Visibility.Collapsed)));
             Assert.That(Directory.Exists(_directory), Is.False);
         }
         finally

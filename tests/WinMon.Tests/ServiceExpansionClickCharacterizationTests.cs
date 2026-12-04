@@ -7,7 +7,11 @@ using WinMon.Controls;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ServiceExpansionClickCharacterizationTests
 {
     private ServicesView _view = null!;
@@ -24,6 +28,7 @@ public sealed class ServiceExpansionClickCharacterizationTests
             app.Resources["CaptionButton"] = new Style(typeof(Button));
             _addedCaptionStyle = true;
         }
+
         _view = new ServicesView { TopServiceCount = 0 };
         _view.RestoreFilters(0, 0, true);
         _view.ActionRequested += (_, _, _) => Assert.Fail("Expansion must not request a native service action.");
@@ -56,7 +61,7 @@ public sealed class ServiceExpansionClickCharacterizationTests
         var selected = Rows.Items[0];
         Rows.SelectedItem = selected;
         var original = Rows.Items.Cast<object>().ToArray();
-        object? sender = partition switch
+        var sender = partition switch
         {
             "null-sender" => null,
             "ordinary-object" => new object(),

@@ -41,7 +41,8 @@ public sealed class NetworkSpeedTestTests
         var latency = Math.Min(downLatencyUs ?? int.MaxValue, upLatencyUs ?? int.MaxValue);
         Assert.Multiple(() =>
         {
-            Assert.That(calls, Is.EqualTo(new[] { (download, SpeedTestPhase.Download), (upload, SpeedTestPhase.Upload) }));
+            Assert.That(calls,
+                Is.EqualTo(new[] { (download, SpeedTestPhase.Download), (upload, SpeedTestPhase.Upload) }));
             Assert.That(samples.Updates[1].Server, Is.EqualTo("sample.test"));
             Assert.That(samples.Updates.Where(update => update.Mbps.HasValue).Select(update => update.Mbps),
                 Is.EqualTo(downBytes > 0 ? new double?[] { 16 } : []));
@@ -79,15 +80,15 @@ public sealed class NetworkSpeedTestTests
     public void SelectsMatchingSecureEndpointsAndPreservesProviderTokens()
     {
         using var response = JsonDocument.Parse("""
-            {"results":[
-              {"urls":{"wss:///ndt/v7/download":"wss://a.example.test/ndt/v7/download",
-                       "wss:///ndt/v7/upload":"wss://b.example.test/ndt/v7/upload"}},
-              {"urls":{"wss:///ndt/v7/download":"ws://c.example.test/ndt/v7/download",
-                       "wss:///ndt/v7/upload":"wss://c.example.test/ndt/v7/upload"}},
-              {"urls":{"wss:///ndt/v7/download":"wss://d.example.test/ndt/v7/download?access_token=down%2B",
-                       "wss:///ndt/v7/upload":"wss://d.example.test/ndt/v7/upload?access_token=up%2F"}}
-            ]}
-            """);
+                                                {"results":[
+                                                  {"urls":{"wss:///ndt/v7/download":"wss://a.example.test/ndt/v7/download",
+                                                           "wss:///ndt/v7/upload":"wss://b.example.test/ndt/v7/upload"}},
+                                                  {"urls":{"wss:///ndt/v7/download":"ws://c.example.test/ndt/v7/download",
+                                                           "wss:///ndt/v7/upload":"wss://c.example.test/ndt/v7/upload"}},
+                                                  {"urls":{"wss:///ndt/v7/download":"wss://d.example.test/ndt/v7/download?access_token=down%2B",
+                                                           "wss:///ndt/v7/upload":"wss://d.example.test/ndt/v7/upload?access_token=up%2F"}}
+                                                ]}
+                                                """);
         var (download, upload) = Ndt7Client.ReadEndpoints(response.RootElement);
 
         Assert.Multiple(() =>
@@ -205,7 +206,8 @@ public sealed class NetworkSpeedTestTests
         Assert.That(read.Count, Is.GreaterThanOrEqualTo(8192));
         var report = tcpCounters
             ? """{"TCPInfo":{"ElapsedTime":500000,"BytesReceived":1000000,"MinRTT":18000}}"""u8.ToArray()
-            : """{"AppInfo":{"ElapsedTime":500000,"NumBytes":1000000},"TCPInfo":{"ElapsedTime":500000,"BytesReceived":1200000,"MinRTT":18000}}"""u8.ToArray();
+            : """{"AppInfo":{"ElapsedTime":500000,"NumBytes":1000000},"TCPInfo":{"ElapsedTime":500000,"BytesReceived":1200000,"MinRTT":18000}}"""u8
+                .ToArray();
         var split = report.Length / 2;
         await server.SendAsync(report.AsMemory(0, split),
             WebSocketMessageType.Text, false, token);
@@ -228,6 +230,7 @@ public sealed class NetworkSpeedTestTests
         {
             read = await server.ReceiveAsync(buffer.AsMemory(), token);
         } while (read.MessageType != WebSocketMessageType.Close);
+
         var result = await upload;
 
         Assert.Multiple(() =>
@@ -261,6 +264,7 @@ public sealed class NetworkSpeedTestTests
     private sealed class Samples(Action? onReport = null) : IProgress<SpeedTestUpdate>
     {
         internal List<SpeedTestUpdate> Updates { get; } = [];
+
         public void Report(SpeedTestUpdate value)
         {
             Updates.Add(value);

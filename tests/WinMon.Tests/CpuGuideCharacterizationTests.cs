@@ -55,7 +55,7 @@ public sealed class CpuGuideCharacterizationTests
         bitmap.Render(graph);
         var drawings = Drawings(VisualTreeHelper.GetDrawing(graph)).OfType<GeometryDrawing>()
             .Where(drawing => drawing.Geometry is LineGeometry && drawing.Pen?.Brush is SolidColorBrush brush &&
-                brush.Color == Colors.Blue).ToArray();
+                              brush.Color == Colors.Blue).ToArray();
         var horizontal = drawings.Where(drawing => drawing.Pen.Thickness == 0.7)
             .Select(drawing => (LineGeometry)drawing.Geometry).ToArray();
         var vertical = drawings.Where(drawing => drawing.Pen.Thickness == 0.5)
@@ -69,7 +69,8 @@ public sealed class CpuGuideCharacterizationTests
     {
         if (drawing is DrawingGroup group)
             foreach (var child in group.Children)
-                foreach (var leaf in Drawings(child)) yield return leaf;
+            foreach (var leaf in Drawings(child))
+                yield return leaf;
         else yield return drawing;
     }
 
@@ -86,6 +87,7 @@ public sealed class CpuGuideCharacterizationTests
             AssertPoint(line.StartPoint, plot.Left, y);
             AssertPoint(line.EndPoint, plot.Right, y);
         }
+
         for (var index = 0; index < 5; index++)
         {
             var line = rendered.Vertical[index];
@@ -93,6 +95,7 @@ public sealed class CpuGuideCharacterizationTests
             AssertPoint(line.StartPoint, x, plot.Top);
             AssertPoint(line.EndPoint, x, plot.Bottom);
         }
+
         Assert.That(Colored(rendered.Pixels, true), Is.GreaterThan(0), "The grid must also reach raster output.");
     }
 
@@ -110,6 +113,7 @@ public sealed class CpuGuideCharacterizationTests
             var primary = pixels[offset + (blue ? 0 : 2)];
             if (primary > pixels[offset + 1] + 40 && primary > pixels[offset + (blue ? 2 : 0)] + 40) count++;
         }
+
         return count;
     }
 
@@ -122,7 +126,10 @@ public sealed class CpuGuideCharacterizationTests
     [TestCase(ResourceChartType.SmallMultiples, 1, 0, 0, 1)]
     [TestCase(ResourceChartType.Heatmap, 1, 0, 0, 1)]
     public void EachModeKeepsItsGlobalValueAndTimeGuides(ResourceChartType type, int visible, int focus,
-        int horizontal, double heightFraction) => AssertGuides(Graph(type, visible, focus), horizontal, heightFraction);
+        int horizontal, double heightFraction)
+    {
+        AssertGuides(Graph(type, visible, focus), horizontal, heightFraction);
+    }
 
     [Test]
     public void HidingTheGridRemovesAxesWhileKeepingTheCpuTrace()
@@ -161,12 +168,14 @@ public sealed class CpuGuideCharacterizationTests
         var original = Render(graph).Horizontal[4];
         var start = original.StartPoint;
         var end = original.EndPoint;
-        foreach (var mode in new[] { ResourceChartType.Focus, ResourceChartType.SmallMultiples, ResourceChartType.Heatmap })
+        foreach (var mode in new[]
+                     { ResourceChartType.Focus, ResourceChartType.SmallMultiples, ResourceChartType.Heatmap })
         {
             graph.ChartType = mode;
             Update(graph);
             AssertGuides(graph, mode == ResourceChartType.Focus ? 5 : 0, mode == ResourceChartType.Focus ? 0.55 : 1);
         }
+
         Assert.That(original.StartPoint, Is.EqualTo(start));
         Assert.That(original.EndPoint, Is.EqualTo(end));
     }

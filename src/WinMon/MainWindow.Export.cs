@@ -24,7 +24,8 @@ public partial class MainWindow
     {
         if (IsClosing) return;
         var choice = CsvExportOperations.Choose(InitialCsvExportKind(),
-            SelectedSample is null && UsageView.ArchiveDays == 0 ? null : UsageText.PeriodNote(CurrentUsageFrame()), this);
+            SelectedSample is null && UsageView.ArchiveDays == 0 ? null : UsageText.PeriodNote(CurrentUsageFrame()),
+            this);
         if (choice is null || IsClosing) return;
 
         try
@@ -66,18 +67,22 @@ public partial class MainWindow
         }
     }
 
-    private CsvExportKind InitialCsvExportKind() => CompactMode ? CsvExportKind.ResourceHistory :
-        UsageTab.IsChecked == true ? CsvExportKind.UsageTotals :
-        ServicesTab.IsChecked == true ? CsvExportKind.Services :
-        ConnectionsTab.IsChecked == true ? CsvExportKind.Connections :
-        ProcessesTab.IsChecked == true ? CsvExportKind.ProcessSamples : CsvExportKind.ResourceHistory;
+    private CsvExportKind InitialCsvExportKind()
+    {
+        return CompactMode ? CsvExportKind.ResourceHistory :
+            UsageTab.IsChecked == true ? CsvExportKind.UsageTotals :
+            ServicesTab.IsChecked == true ? CsvExportKind.Services :
+            ConnectionsTab.IsChecked == true ? CsvExportKind.Connections :
+            ProcessesTab.IsChecked == true ? CsvExportKind.ProcessSamples : CsvExportKind.ResourceHistory;
+    }
 
     private Action? PrepareCsvWrite(CsvExportChoice choice, string path)
     {
         // Capture immutable snapshots on the UI thread, then write without blocking sampling or painting.
         var kind = choice.Kind;
         var samples = kind is CsvExportKind.ResourceHistory or CsvExportKind.ProcessSamples
-            ? CsvExport.SelectSamples(Session.History.Samples, choice.ChartRange ? _preferences.EffectiveChartRange : null)
+            ? CsvExport.SelectSamples(Session.History.Samples,
+                choice.ChartRange ? _preferences.EffectiveChartRange : null)
             : Array.Empty<MonitorSample>();
         var ledger = Session.Usage;
         var usageFrame = CurrentUsageFrame();
@@ -99,22 +104,31 @@ public partial class MainWindow
             notAttributedTicks, services, connections, period);
     }
 
-    private static UsagePeriod? CsvUsagePeriod(CsvExportKind kind, bool scoped, UsageFrame usage) =>
-        kind == CsvExportKind.UsageTotals && scoped && usage.Available && usage.Latest is { } latest
-            ? new UsagePeriod(usage.Apps, usage.MachineBusyTicks, usage.NotAttributedTicks, usage.Since, latest, usage.Complete)
+    private static UsagePeriod? CsvUsagePeriod(CsvExportKind kind, bool scoped, UsageFrame usage)
+    {
+        return kind == CsvExportKind.UsageTotals && scoped && usage.Available && usage.Latest is { } latest
+            ? new UsagePeriod(usage.Apps, usage.MachineBusyTicks, usage.NotAttributedTicks, usage.Since, latest,
+                    usage.Complete)
                 { Archived = usage.Archived }
             : null;
+    }
 
-    private double CsvRangeStart(bool chartRange) => chartRange && Session.History.Samples.Count > 0
-        ? ProcessRanking.Moment(Session.History.Samples[^1]) - _preferences.EffectiveChartRange
-        : double.NegativeInfinity;
+    private double CsvRangeStart(bool chartRange)
+    {
+        return chartRange && Session.History.Samples.Count > 0
+            ? ProcessRanking.Moment(Session.History.Samples[^1]) - _preferences.EffectiveChartRange
+            : double.NegativeInfinity;
+    }
 
     private static bool CsvHasData(CsvExportKind kind, int samples, int services, int connections,
-        bool scopedUsage, UsagePeriod? period) => kind switch
+        bool scopedUsage, UsagePeriod? period)
     {
-        CsvExportKind.Services => services > 0,
-        CsvExportKind.Connections or CsvExportKind.NetworkTraffic => connections > 0,
-        CsvExportKind.UsageTotals => !scopedUsage || period is not null,
-        _ => samples > 0
-    };
+        return kind switch
+        {
+            CsvExportKind.Services => services > 0,
+            CsvExportKind.Connections or CsvExportKind.NetworkTraffic => connections > 0,
+            CsvExportKind.UsageTotals => !scopedUsage || period is not null,
+            _ => samples > 0
+        };
+    }
 }

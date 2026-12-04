@@ -8,7 +8,8 @@ using WinMon.Updates;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable]
+[TestFixture]
+[NonParallelizable]
 public sealed class UpdateLocalStateTests
 {
     [Test]
@@ -20,12 +21,12 @@ public sealed class UpdateLocalStateTests
             var old = root.CreateSubdirectory(Guid.NewGuid().ToString("N"));
             var mixed = root.CreateSubdirectory(Guid.NewGuid().ToString("N"));
             var unowned = root.CreateSubdirectory("unrelated");
-            var removed = FixtureFile(old, "WinMon-Cli-5.0.0-Setup-x64.exe", old: true);
-            var removedFromMixed = FixtureFile(mixed, "WinMon-Cli-5.0.1-Setup-x64.exe", old: true);
-            var young = FixtureFile(mixed, "WinMon-Cli-5.1.0-Setup-x64.exe", old: false);
-            var other = FixtureFile(mixed, "WinMon-Mcp-5.0.0-Setup-x64.exe", old: true);
-            var malformed = FixtureFile(mixed, "WinMon-Cli-unversioned-Setup-x64.exe", old: true);
-            var outside = FixtureFile(unowned, "WinMon-Cli-5.0.0-Setup-x64.exe", old: true);
+            var removed = FixtureFile(old, "WinMon-Cli-5.0.0-Setup-x64.exe", true);
+            var removedFromMixed = FixtureFile(mixed, "WinMon-Cli-5.0.1-Setup-x64.exe", true);
+            var young = FixtureFile(mixed, "WinMon-Cli-5.1.0-Setup-x64.exe", false);
+            var other = FixtureFile(mixed, "WinMon-Mcp-5.0.0-Setup-x64.exe", true);
+            var malformed = FixtureFile(mixed, "WinMon-Cli-unversioned-Setup-x64.exe", true);
+            var outside = FixtureFile(unowned, "WinMon-Cli-5.0.0-Setup-x64.exe", true);
             using var handler = new NoRelease();
             var code = await ToolUpdateCommand.RunAsync(ToolUpdateProduct.Cli, ToolUpdateAction.Install,
                 TextWriter.Null, TextWriter.Null, CancellationToken.None, new ToolUpdateDependencies
@@ -41,10 +42,14 @@ public sealed class UpdateLocalStateTests
                 Assert.That(File.Exists(removed), Is.EqualTo(!enabled));
                 Assert.That(Directory.Exists(old.FullName), Is.EqualTo(!enabled));
                 Assert.That(File.Exists(removedFromMixed), Is.EqualTo(!enabled));
-                Assert.That(File.Exists(young) && File.Exists(other) && File.Exists(malformed) && File.Exists(outside), Is.True);
+                Assert.That(File.Exists(young) && File.Exists(other) && File.Exists(malformed) && File.Exists(outside),
+                    Is.True);
             });
         }
-        finally { root.Delete(recursive: true); }
+        finally
+        {
+            root.Delete(true);
+        }
     }
 
     [Test]
@@ -85,7 +90,9 @@ public sealed class UpdateLocalStateTests
     private sealed class NoRelease : HttpMessageHandler
     {
         internal int Calls { get; private set; }
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
         {
             Calls++;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));

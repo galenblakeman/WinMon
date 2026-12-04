@@ -1,5 +1,4 @@
 extern alias SensorSetup;
-
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
@@ -18,7 +17,8 @@ public sealed class SensorSetupHandshakeTests
     [TestCase(false, SensorMonitoringState.RestartRequired)]
     [TestCase(true, SensorMonitoringState.PawnIoSetupPending)]
     [Category("Integration")]
-    public async Task PawnIoReplyReachesClientBeforeServiceDeployment(bool installerPending, SensorMonitoringState expected)
+    public async Task PawnIoReplyReachesClientBeforeServiceDeployment(bool installerPending,
+        SensorMonitoringState expected)
     {
         var name = ProtectedServiceEndpoints.Sensor.SetupPipePrefix + Guid.NewGuid().ToString("N");
         var nonce = new string('a', 64);
@@ -37,7 +37,8 @@ public sealed class SensorSetupHandshakeTests
             AcquireLock = (_, _) => Task.FromResult<IDisposable>(lease),
             EnsureOwnedOrAbsent = () => { },
             EnsureSensorPrerequisite = (_, reportPending, _) => installerPending
-                ? Helper.PawnIoInstaller.WaitForInstallerAsync(installerExit.Task, reportPending, installerDeadline.Token)
+                ? Helper.PawnIoInstaller.WaitForInstallerAsync(installerExit.Task, reportPending,
+                    installerDeadline.Token)
                 : Helper.PawnIoInstaller.EnsureInstalledAsync(() => false, _ => Task.FromResult(3010), deadline.Token),
             CaptureState = () => throw new AssertionException("Service provisioning started.")
         };
@@ -63,18 +64,25 @@ public sealed class SensorSetupHandshakeTests
             }
             else
             {
-                var failure = Assert.ThrowsAsync<Helper.SetupFailure>(
-                    async () => await handshake.WaitAsync(deadline.Token));
+                var failure =
+                    Assert.ThrowsAsync<Helper.SetupFailure>(async () => await handshake.WaitAsync(deadline.Token));
                 Assert.That(failure!.ErrorCode, Is.EqualTo(3010));
             }
+
             Assert.That(lease.CanRead, Is.False);
         }
         finally
         {
             installerExit.TrySetResult();
             await pipe.DisposeAsync();
-            try { await handshake.WaitAsync(deadline.Token); }
-            catch (Exception) { /* The expected handshake failure is asserted above. */ }
+            try
+            {
+                await handshake.WaitAsync(deadline.Token);
+            }
+            catch (Exception)
+            {
+                /* The expected handshake failure is asserted above. */
+            }
         }
     }
 
@@ -109,15 +117,23 @@ public sealed class SensorSetupHandshakeTests
         // This owned fixture never reaches extraction or signature verification.
         var constructor = typeof(HelperPackage.NetworkSetupPackage)
             .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic).Single();
-        return (HelperPackage.NetworkSetupPackage)constructor.Invoke([manifest, files.Open("helper"), files.Open("archive")]);
+        return (HelperPackage.NetworkSetupPackage)constructor.Invoke([
+            manifest, files.Open("helper"), files.Open("archive")
+        ]);
     }
 
     private sealed class TempPackageFiles : IDisposable
     {
         private readonly string _root = Directory.CreateTempSubdirectory("WinMon-sensor-handshake-").FullName;
 
-        internal FileStream Open(string name) => File.Create(Path.Combine(_root, name));
+        internal FileStream Open(string name)
+        {
+            return File.Create(Path.Combine(_root, name));
+        }
 
-        public void Dispose() => Directory.Delete(_root, true);
+        public void Dispose()
+        {
+            Directory.Delete(_root, true);
+        }
     }
 }

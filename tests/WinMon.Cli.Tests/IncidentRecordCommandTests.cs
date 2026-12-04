@@ -7,7 +7,7 @@ namespace WinMon.Cli.Tests;
 [TestFixture]
 public sealed class IncidentRecordCommandTests
 {
-    [TestCase()]
+    [TestCase]
     [TestCase("--threshold", "90", "--keep", "0")]
     [TestCase("--threshold", "90", "--keep", "101")]
     public void WatchRequiresAThresholdAndABoundedRetentionCount(params string[] options)
@@ -24,7 +24,8 @@ public sealed class IncidentRecordCommandTests
         using var error = new StringWriter();
         var command = IncidentCommands.Create(ThrowingSource, TextWriter.Null, error);
 
-        var exit = await command.Parse(["watch", Path.GetTempPath(), "--metric", "Cpu", "--threshold", "101"]).InvokeAsync();
+        var exit = await command.Parse(["watch", Path.GetTempPath(), "--metric", "Cpu", "--threshold", "101"])
+            .InvokeAsync();
 
         Assert.That(exit, Is.EqualTo(1));
         Assert.That(error.ToString(), Does.Contain("--threshold").And.Not.Contain("{0}"));
@@ -38,9 +39,15 @@ public sealed class IncidentRecordCommandTests
         using var output = new StringWriter();
         using var error = new StringWriter();
         var sourceCreated = false;
-        var command = IncidentCommands.Create(() => { sourceCreated = true; return ThrowingSource(); }, output, error);
+        var command = IncidentCommands.Create(() =>
+        {
+            sourceCreated = true;
+            return ThrowingSource();
+        }, output, error);
 
-        var exit = await command.Parse(["record", Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".wmincident"), .. options]).InvokeAsync();
+        var exit = await command
+            .Parse(["record", Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".wmincident"), .. options])
+            .InvokeAsync();
 
         Assert.Multiple(() =>
         {
@@ -57,8 +64,10 @@ public sealed class IncidentRecordCommandTests
         using var error = new StringWriter();
         var command = IncidentCommands.Create(ThrowingSource, output, error);
 
-        var exit = await command.Parse(["record", Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".wmincident"),
-            "--metric", "ApplicationCpu", "--target", "worker"]).InvokeAsync();
+        var exit = await command.Parse([
+            "record", Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".wmincident"),
+            "--metric", "ApplicationCpu", "--target", "worker"
+        ]).InvokeAsync();
 
         Assert.Multiple(() =>
         {
@@ -107,5 +116,8 @@ public sealed class IncidentRecordCommandTests
         Assert.That(output.ToString(), Does.StartWith($"{sample.Timestamp:O}  Cpu  25 %"));
     }
 
-    private static IFrameSource ThrowingSource() => throw new AssertionException("Validation must complete before sampling.");
+    private static IFrameSource ThrowingSource()
+    {
+        throw new AssertionException("Validation must complete before sampling.");
+    }
 }

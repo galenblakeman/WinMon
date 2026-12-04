@@ -10,7 +10,8 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void HeaderDiagnosticAcceptsFullWidthAndPreservesVerticalOnlyClipping(bool verticalClip)
     {
         using var fixture = new HeaderDiagnostic(_directory);
@@ -23,6 +24,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(clip, Is.Not.Null);
             Assert.That(fixture.LocalBounds.Bottom, Is.GreaterThan(clip.Bounds.Bottom));
         }
+
         var before = fixture.Snapshot();
 
         Assert.DoesNotThrow(() => fixture.Check(fixture.Header));
@@ -30,8 +32,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Snapshot(), Is.EqualTo(before));
     }
 
-    [TestCase(-0.5001, true), TestCase(-0.5, false), TestCase(-0.4999, false)]
-    [TestCase(0.4999, false), TestCase(0.5, false), TestCase(0.5001, true)]
+    [TestCase(-0.5001, true)]
+    [TestCase(-0.5, false)]
+    [TestCase(-0.4999, false)]
+    [TestCase(0.4999, false)]
+    [TestCase(0.5, false)]
+    [TestCase(0.5001, true)]
     public void HeaderDiagnosticRetainsItsInclusiveFullWidthTolerance(double delta, bool rejected)
     {
         using var fixture = new HeaderDiagnostic(_directory);
@@ -48,8 +54,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Snapshot(), Is.EqualTo(before));
     }
 
-    [TestCase(-0.5001, true), TestCase(-0.5, false), TestCase(-0.4999, false)]
-    [TestCase(0.4999, false), TestCase(0.5, false), TestCase(0.5001, true)]
+    [TestCase(-0.5001, true)]
+    [TestCase(-0.5, false)]
+    [TestCase(-0.4999, false)]
+    [TestCase(0.4999, false)]
+    [TestCase(0.5, false)]
+    [TestCase(0.5001, true)]
     public void HeaderDiagnosticRetainsItsInclusiveHorizontalPositionTolerance(double offset, bool rejected)
     {
         using var fixture = new HeaderDiagnostic(_directory);
@@ -66,9 +76,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Snapshot(), Is.EqualTo(before));
     }
 
-    [TestCase("left", 0.4999, false), TestCase("left", 0.5, false), TestCase("left", 0.5001, true)]
-    [TestCase("right", 0.4999, false), TestCase("right", 0.5, false), TestCase("right", 0.5001, true)]
-    public void HeaderDiagnosticDetectsAncestorLayoutClippingWithoutChangingTheRootSpan(string edge, double overflow, bool rejected)
+    [TestCase("left", 0.4999, false)]
+    [TestCase("left", 0.5, false)]
+    [TestCase("left", 0.5001, true)]
+    [TestCase("right", 0.4999, false)]
+    [TestCase("right", 0.5, false)]
+    [TestCase("right", 0.5001, true)]
+    public void HeaderDiagnosticDetectsAncestorLayoutClippingWithoutChangingTheRootSpan(string edge, double overflow,
+        bool rejected)
     {
         using var fixture = new HeaderDiagnostic(_directory);
         fixture.Container.HorizontalAlignment = edge == "left" ? HorizontalAlignment.Right : HorizontalAlignment.Left;
@@ -82,9 +97,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Container.ClipToBounds, Is.False);
         Assert.That(fixture.RootBounds.Left, Is.EqualTo(0).Within(1e-8));
         Assert.That(fixture.RootBounds.Right, Is.EqualTo(HeaderDiagnostic.Width).Within(1e-8));
-        var clipped = edge == "left" ? clip.Bounds.Left - fixture.LocalBounds.Left
+        var clipped = edge == "left"
+            ? clip.Bounds.Left - fixture.LocalBounds.Left
             : fixture.LocalBounds.Right - clip.Bounds.Right;
-        Assert.That(clipped, Is.EqualTo(overflow).Within(1e-8), "Use a real WPF ancestor layout clip for this boundary.");
+        Assert.That(clipped, Is.EqualTo(overflow).Within(1e-8),
+            "Use a real WPF ancestor layout clip for this boundary.");
         var before = fixture.Snapshot();
 
         if (rejected)
@@ -123,16 +140,23 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal const double Width = 200;
         private readonly UpdateUi _ui;
         internal MainWindow Window => _ui.Window;
+
         internal Border Header { get; } = new()
         {
             Name = "OwnedHeader", Width = Width, Height = 20,
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top
         };
+
         internal Border Container { get; }
         internal Action<FrameworkElement> Check { get; }
-        internal Rect RootBounds => Header.TransformToAncestor(Window.FullView).TransformBounds(new Rect(Header.RenderSize));
+
+        internal Rect RootBounds =>
+            Header.TransformToAncestor(Window.FullView).TransformBounds(new Rect(Header.RenderSize));
+
         internal Rect LocalBounds => Header.TransformToAncestor(Container).TransformBounds(new Rect(Header.RenderSize));
-        internal string SpanFailure => $"Header OwnedHeader does not span the full view at height {Window.Height}: {RootBounds}.";
+
+        internal string SpanFailure =>
+            $"Header OwnedHeader does not span the full view at height {Window.Height}: {RootBounds}.";
 
         internal HeaderDiagnostic(string directory)
         {
@@ -146,7 +170,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             };
             Window.FullView.Child = Container;
             var method = typeof(WindowDiagnostics).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)
-                .Single(value => value.Name.StartsWith("<CaptureActivityPanelAsync>g__CheckHeader|", StringComparison.Ordinal));
+                .Single(value =>
+                    value.Name.StartsWith("<CaptureActivityPanelAsync>g__CheckHeader|", StringComparison.Ordinal));
             Check = method.CreateDelegate<Action<FrameworkElement>>(new WindowDiagnostics(Window));
             Arrange();
             Assert.That(Window.FullView.ActualWidth, Is.EqualTo(Width));
@@ -159,8 +184,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Window.FullView.Arrange(new Rect(0, 0, Width, 100));
             Window.FullView.UpdateLayout();
         }
-        internal (Rect Bounds, Rect Clip, double Width) Snapshot() =>
-            (RootBounds, LayoutInformation.GetLayoutClip(Container)?.Bounds ?? Rect.Empty, Window.FullView.ActualWidth);
+
+        internal (Rect Bounds, Rect Clip, double Width) Snapshot()
+        {
+            return (RootBounds, LayoutInformation.GetLayoutClip(Container)?.Bounds ?? Rect.Empty,
+                Window.FullView.ActualWidth);
+        }
+
         public void Dispose()
         {
             Assert.That(Window.Session.HasLiveSample, Is.False);

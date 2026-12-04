@@ -4,7 +4,10 @@ using WinMon.Preferences;
 
 namespace WinMon.Tests;
 
-[TestFixture, Apartment(ApartmentState.STA), NonParallelizable, Category("Integration")]
+[TestFixture]
+[Apartment(ApartmentState.STA)]
+[NonParallelizable]
+[Category("Integration")]
 public sealed class NativeDriveDiscoveryCharacterizationTests
 {
     [Test]
@@ -29,7 +32,8 @@ public sealed class NativeDriveDiscoveryCharacterizationTests
 
     private static void AssertChoices(SettingsWindow.DriveChoice[] choices, NativeDrive[] native)
     {
-        Assert.That(choices.Select(choice => choice.Name), Is.EqualTo(native.Select(drive => drive.Root[..2].ToUpperInvariant())));
+        Assert.That(choices.Select(choice => choice.Name),
+            Is.EqualTo(native.Select(drive => drive.Root[..2].ToUpperInvariant())));
         Assert.That(choices.Select(choice => choice.Name).Distinct().Count(), Is.EqualTo(choices.Length));
         for (var index = 0; index < native.Length; index++)
         {
@@ -40,14 +44,18 @@ public sealed class NativeDriveDiscoveryCharacterizationTests
         }
     }
 
-    private static NativeDrive[] ReadNativeDrives() => DriveInfo.GetDrives().Select(drive =>
+    private static NativeDrive[] ReadNativeDrives()
     {
-        Assert.That(drive.Name.Length, Is.EqualTo(3), "The explicit fixture requires canonical native drive roots.");
-        Assert.That(drive.Name[0], Is.InRange('A', 'Z'));
-        Assert.That(drive.Name[1..], Is.EqualTo(":\\"));
-        var ready = drive.IsReady;
-        return new NativeDrive(drive.Name, ready, ready ? drive.VolumeLabel : null);
-    }).ToArray();
+        return DriveInfo.GetDrives().Select(drive =>
+        {
+            Assert.That(drive.Name.Length, Is.EqualTo(3),
+                "The explicit fixture requires canonical native drive roots.");
+            Assert.That(drive.Name[0], Is.InRange('A', 'Z'));
+            Assert.That(drive.Name[1..], Is.EqualTo(":\\"));
+            var ready = drive.IsReady;
+            return new NativeDrive(drive.Name, ready, ready ? drive.VolumeLabel : null);
+        }).ToArray();
+    }
 
     private sealed record NativeDrive(string Root, bool Ready, string? Label);
 }

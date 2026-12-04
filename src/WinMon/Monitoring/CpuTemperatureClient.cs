@@ -63,20 +63,31 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
     internal CpuTemperatureReading? Reading => _enabled
         ? SensorSnapshotValidation.TryGetReading(Volatile.Read(ref _published)?.Snapshot, Stopwatch.GetTimestamp())
         : null;
+
     internal IReadOnlyList<HardwareFanReading> Fans => _enabled
         ? SensorSnapshotValidation.GetFreshFans(Volatile.Read(ref _published)?.Snapshot, Stopwatch.GetTimestamp())
         : [];
+
     internal double? PackageWatts => _enabled
-        ? SensorSnapshotValidation.GetFreshCpuPackageWatts(Volatile.Read(ref _published)?.Snapshot, Stopwatch.GetTimestamp())
+        ? SensorSnapshotValidation.GetFreshCpuPackageWatts(Volatile.Read(ref _published)?.Snapshot,
+            Stopwatch.GetTimestamp())
         : null;
+
     internal IReadOnlyList<HardwareSensorReading> HardwareSensors => _enabled
-        ? SensorSnapshotValidation.GetFreshHardwareSensors(Volatile.Read(ref _published)?.Snapshot, Stopwatch.GetTimestamp())
+        ? SensorSnapshotValidation.GetFreshHardwareSensors(Volatile.Read(ref _published)?.Snapshot,
+            Stopwatch.GetTimestamp())
         : [];
 
-    internal string? GetGpuHardwareId(string adapterId) => Volatile.Read(ref _gpuDevices)
-        .FirstOrDefault(device => string.Equals(device.Adapter, adapterId, StringComparison.OrdinalIgnoreCase))?.Id;
+    internal string? GetGpuHardwareId(string adapterId)
+    {
+        return Volatile.Read(ref _gpuDevices)
+            .FirstOrDefault(device => string.Equals(device.Adapter, adapterId, StringComparison.OrdinalIgnoreCase))?.Id;
+    }
 
-    internal CpuTemperatureReading? GetDisplayReading(long now) => GetReadings(now).Display;
+    internal CpuTemperatureReading? GetDisplayReading(long now)
+    {
+        return GetReadings(now).Display;
+    }
 
     internal (CpuTemperatureReading? Fresh, CpuTemperatureReading? Display) GetReadings(long now)
     {
@@ -91,17 +102,28 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
 
     internal event Action<SensorMonitoringState>? StateChanged;
 
-    internal Task<SensorMonitoringChangeResult> RestoreAsync(bool enabled, CancellationToken token) =>
-        ChangeAsync(enabled, false, token);
+    internal Task<SensorMonitoringChangeResult> RestoreAsync(bool enabled, CancellationToken token)
+    {
+        return ChangeAsync(enabled, false, token);
+    }
 
-    internal Task<SensorMonitoringChangeResult> ChangeAsync(bool enabled, CancellationToken token) =>
-        ChangeAsync(enabled, true, token);
+    internal Task<SensorMonitoringChangeResult> ChangeAsync(bool enabled, CancellationToken token)
+    {
+        return ChangeAsync(enabled, true, token);
+    }
 
     private async Task<SensorMonitoringChangeResult> ChangeAsync(bool enabled, bool allowSetup, CancellationToken token)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, _lifetime.Token);
-        try { await _gate.WaitAsync(linked.Token).ConfigureAwait(false); }
-        catch (OperationCanceledException) { return Result(false, SensorMonitoringState.Cancelled); }
+        try
+        {
+            await _gate.WaitAsync(linked.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return Result(false, SensorMonitoringState.Cancelled);
+        }
+
         var previouslyEnabled = _enabled;
         var applied = false;
         try
@@ -123,19 +145,27 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
                 if (allowSetup && ServiceUpdateAvailable)
                     await _setup("install", OpenReadyAsync, linked.Token).ConfigureAwait(false);
                 else
-                {
-                    try { await OpenAsync(linked.Token, requireReady: allowSetup).ConfigureAwait(false); }
+                    try
+                    {
+                        await OpenAsync(linked.Token, allowSetup).ConfigureAwait(false);
+                    }
                     catch (SensorServiceProtocolMismatchException) when (!allowSetup || !_canSetup())
                     {
                         return Result(false, SensorMonitoringState.UpdateRequired);
                     }
-                    catch (Exception exception) when (exception is not OperationCanceledException || !linked.IsCancellationRequested)
+                    catch (Exception exception) when (exception is not OperationCanceledException ||
+                                                      !linked.IsCancellationRequested)
                     {
-                        if (!allowSetup) { StartPolling(); return Result(false, SensorMonitoringState.Unavailable); }
+                        if (!allowSetup)
+                        {
+                            StartPolling();
+                            return Result(false, SensorMonitoringState.Unavailable);
+                        }
+
                         if (!_canSetup()) return Result(false, SensorMonitoringState.SetupUnavailable);
                         await _setup("install", OpenReadyAsync, linked.Token).ConfigureAwait(false);
                     }
-                }
+
                 StartPolling();
                 applied = true;
                 return new SensorMonitoringChangeResult(true, State);
@@ -187,8 +217,15 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
     internal async Task<SensorMonitoringChangeResult> RemoveAsync(CancellationToken token)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, _lifetime.Token);
-        try { await _gate.WaitAsync(linked.Token).ConfigureAwait(false); }
-        catch (OperationCanceledException) { return Result(false, SensorMonitoringState.Cancelled); }
+        try
+        {
+            await _gate.WaitAsync(linked.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return Result(false, SensorMonitoringState.Cancelled);
+        }
+
         try
         {
             if (!_supported) return Result(false, SensorMonitoringState.StoreUnavailable);
@@ -201,8 +238,14 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
                 _enabled = false;
                 return Result(true, SensorMonitoringState.Disabled);
             }
-            catch (OperationCanceledException) when (linked.IsCancellationRequested) { return Result(false, SensorMonitoringState.Cancelled); }
-            catch (Win32Exception exception) when (exception.NativeErrorCode == 1223) { return Result(false, SensorMonitoringState.Cancelled); }
+            catch (OperationCanceledException) when (linked.IsCancellationRequested)
+            {
+                return Result(false, SensorMonitoringState.Cancelled);
+            }
+            catch (Win32Exception exception) when (exception.NativeErrorCode == 1223)
+            {
+                return Result(false, SensorMonitoringState.Cancelled);
+            }
             catch (Exception exception)
             {
                 Trace.TraceError("WinMon CPU sensor service removal failed: {0}", exception);
@@ -219,7 +262,10 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
         }
     }
 
-    private Task OpenReadyAsync(CancellationToken token) => OpenAsync(token, requireReady: true);
+    private Task OpenReadyAsync(CancellationToken token)
+    {
+        return OpenAsync(token, true);
+    }
 
     private async Task OpenAsync(CancellationToken token, bool requireReady = false)
     {
@@ -235,10 +281,15 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
             _connection = connection;
             if (published) SetState(StateFor(snapshot));
         }
-        catch { await connection.DisposeAsync().ConfigureAwait(false); throw; }
+        catch
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
-    private async Task<SensorSnapshot> WaitForFirstPassAsync(ISensorTemperatureConnection connection, CancellationToken token)
+    private async Task<SensorSnapshot> WaitForFirstPassAsync(ISensorTemperatureConnection connection,
+        CancellationToken token)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         // Native open and the first update each have a ten-second watchdog.
@@ -251,7 +302,8 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
                 SensorSnapshotValidation.Validate(snapshot);
                 if (snapshot.Quality is SensorServiceQuality.Complete or SensorServiceQuality.Partial) return snapshot;
                 if (snapshot.Quality == SensorServiceQuality.Failed)
-                    throw new InvalidOperationException("The sensor collector failed before completing its first pass.");
+                    throw new InvalidOperationException(
+                        "The sensor collector failed before completing its first pass.");
 
                 await _delay(TimeSpan.FromSeconds(1), timeout.Token).ConfigureAwait(false);
             }
@@ -277,7 +329,10 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
                 await _delay(TimeSpan.FromSeconds(_connection is null ? 5 : 1), token).ConfigureAwait(false);
                 try
                 {
-                    if (_connection is null) await OpenAsync(token).ConfigureAwait(false);
+                    if (_connection is null)
+                    {
+                        await OpenAsync(token).ConfigureAwait(false);
+                    }
                     else
                     {
                         var snapshot = await _connection.SnapshotAsync(token).ConfigureAwait(false);
@@ -288,7 +343,10 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
                         }
                     }
                 }
-                catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    throw;
+                }
                 catch (SensorServiceProtocolMismatchException)
                 {
                     var connection = Interlocked.Exchange(ref _connection, null);
@@ -307,7 +365,9 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
                 }
             }
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
     }
 
     private bool Publish(SensorSnapshot snapshot)
@@ -319,6 +379,7 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
             RetireGeneration(_generation);
             _lastSequence = 0;
         }
+
         if (_generation == snapshot.Generation && snapshot.Sequence < _lastSequence) return false;
         var previous = Volatile.Read(ref _published);
         if (previous is not null && previous.Snapshot.Generation == snapshot.Generation &&
@@ -340,7 +401,8 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
     private static bool CanHoldReading(SensorSnapshot snapshot, LastGoodTemperature? last, long now)
     {
         return last is not null && snapshot.Quality == SensorServiceQuality.Partial && snapshot.UpdatedAt <= now &&
-               last.Reading.Generation == snapshot.Generation && snapshot.Sequence - last.Sequence <= MaximumHeldMisses &&
+               last.Reading.Generation == snapshot.Generation &&
+               snapshot.Sequence - last.Sequence <= MaximumHeldMisses &&
                (snapshot.CpuTemperature is not { } sensor ||
                 (sensor.HardwareId == last.Reading.HardwareId && sensor.SensorId == last.Reading.SensorId));
     }
@@ -366,13 +428,16 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
         }
     }
 
-    private SensorMonitoringState StateFor(SensorSnapshot snapshot) => snapshot.Quality switch
+    private SensorMonitoringState StateFor(SensorSnapshot snapshot)
     {
-        SensorServiceQuality.Starting => SensorMonitoringState.Starting,
-        SensorServiceQuality.Complete when Reading is not null => SensorMonitoringState.Active,
-        SensorServiceQuality.Failed when snapshot.RestartRequired => SensorMonitoringState.ServiceRestartRequired,
-        _ => SensorMonitoringState.Unavailable
-    };
+        return snapshot.Quality switch
+        {
+            SensorServiceQuality.Starting => SensorMonitoringState.Starting,
+            SensorServiceQuality.Complete when Reading is not null => SensorMonitoringState.Active,
+            SensorServiceQuality.Failed when snapshot.RestartRequired => SensorMonitoringState.ServiceRestartRequired,
+            _ => SensorMonitoringState.Unavailable
+        };
+    }
 
     private async Task DisconnectAsync()
     {
@@ -381,9 +446,14 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
         var poll = _poll;
         _poll = null;
         if (poll is not null)
-        {
-            try { await poll.ConfigureAwait(false); } catch (OperationCanceledException) { }
-        }
+            try
+            {
+                await poll.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+
         cancellation?.Dispose();
         _pollCancellation = null;
         var connection = Interlocked.Exchange(ref _connection, null);
@@ -425,10 +495,20 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
     {
         _lifetime.Cancel();
         await _gate.WaitAsync().ConfigureAwait(false);
-        try { _enabled = false; await DisconnectAsync().ConfigureAwait(false); }
-        finally { _gate.Release(); _lifetime.Dispose(); _gate.Dispose(); }
+        try
+        {
+            _enabled = false;
+            await DisconnectAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+            _lifetime.Dispose();
+            _gate.Dispose();
+        }
     }
 
     private sealed record PublishedTemperature(SensorSnapshot Snapshot, LastGoodTemperature? LastGood);
+
     private sealed record LastGoodTemperature(CpuTemperatureReading Reading, long ReadAt, long Sequence);
 }

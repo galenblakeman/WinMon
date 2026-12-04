@@ -8,16 +8,21 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class PortableAccountingRegressionTests
 {
-    private static ProcessUsage Process(int pid, string path, double cpu = 10) =>
-        new(pid, pid, "worker", cpu, 100, 1024)
+    private static ProcessUsage Process(int pid, string path, double cpu = 10)
+    {
+        return new ProcessUsage(pid, pid, "worker", cpu, 100, 1024)
         {
             LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = path,
             PrivateBytes = 50, ThreadCount = 2, HandleCount = 3, GpuPercent = 20
         };
+    }
 
-    private static MonitorSample Sample(int second, params ProcessUsage[] processes) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), 50, processes, 0, false, second * Stopwatch.Frequency)
-        { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000, IndependentProcessReadings = true };
+    private static MonitorSample Sample(int second, params ProcessUsage[] processes)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 50, processes, 0, false,
+                second * Stopwatch.Frequency)
+            { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000, IndependentProcessReadings = true };
+    }
 
     [Test]
     public void Rank_ExecKeepsEachExecutablesActivityAndOnlyCurrentMemory()
@@ -85,7 +90,8 @@ public sealed class PortableAccountingRegressionTests
         });
         ledger.Add(Sample(2, process) with { TotalCpuPercent = null, IndependentProcessReadings = false });
         ledger.Add(Sample(3, process) with { IsGap = true });
-        Assert.That(ledger.Apps.Single().IoBytes, Is.EqualTo(1024), "Windows baselines and gaps still contribute nothing.");
+        Assert.That(ledger.Apps.Single().IoBytes, Is.EqualTo(1024),
+            "Windows baselines and gaps still contribute nothing.");
     }
 
     [TestCase(false)]
@@ -102,6 +108,7 @@ public sealed class PortableAccountingRegressionTests
             ledger = new UsageLedger(DateTimeOffset.UnixEpoch, ProcessIdentityPolicy.ExactPaths);
             ledger.Restore(state);
         }
+
         var overflow = initial[^1];
         ledger.Add(Sample(2, overflow));
         var unchanged = ledger.Apps.Single(a => a.Key == UsageLedger.OtherAppsKey);

@@ -7,8 +7,11 @@ internal static class TestUpdateSigningKey
     private static readonly Lazy<RSAParameters> Parameters = new(() =>
     {
         using var key = RSA.Create(2048);
-        return key.ExportParameters(includePrivateParameters: true);
+        return key.ExportParameters(true);
     });
 
-    internal static RSA Create() => RSA.Create(Parameters.Value);
+    internal static RSA Create()
+    {
+        return RSA.Create(Parameters.Value);
+    }
 }

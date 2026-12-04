@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
@@ -11,7 +12,7 @@ using WinMon.Updates;
 namespace WinMon.Tests;
 
 [TestFixture]
-public sealed partial class UpdateTests
+public sealed class UpdateTests
 {
     private string _directory = null!;
 
@@ -256,14 +257,14 @@ public sealed partial class UpdateTests
         var archive = CreateArchive("WinMon.exe");
         var destination = Path.Combine(_directory, "cli.exe");
         Assert.That(await UpdateClient.ExtractExecutableAsync(archive, destination, AppInfo.Version,
-            CancellationToken.None, "WinMon.Cli.exe", required: false), Is.False);
+            CancellationToken.None, "WinMon.Cli.exe", false), Is.False);
         await Assert.ThatAsync(() => UpdateClient.ExtractExecutableAsync(archive, destination, AppInfo.Version,
             CancellationToken.None, "WinMon.Cli.exe"), Throws.TypeOf<InvalidDataException>());
 
         File.Delete(archive);
         archive = CreateArchive("WinMon.Cli.exe", "WinMon.Cli.exe");
         await Assert.ThatAsync(() => UpdateClient.ExtractExecutableAsync(archive, destination, AppInfo.Version,
-            CancellationToken.None, "WinMon.Cli.exe", required: false), Throws.TypeOf<InvalidDataException>());
+            CancellationToken.None, "WinMon.Cli.exe", false), Throws.TypeOf<InvalidDataException>());
         Assert.That(File.Exists(destination), Is.False);
     }
 
@@ -274,19 +275,20 @@ public sealed partial class UpdateTests
         var archive = CreateArchive("WinMon.exe");
         var destination = Path.Combine(_directory, "mcp.exe");
         Assert.That(await UpdateClient.ExtractExecutableAsync(archive, destination, AppInfo.Version,
-            CancellationToken.None, "WinMon.Mcp.exe", required: false), Is.False);
+            CancellationToken.None, "WinMon.Mcp.exe", false), Is.False);
 
         File.Delete(archive);
         archive = CreateArchive("WinMon.Mcp.exe", "WinMon.Mcp.exe");
         await Assert.ThatAsync(() => UpdateClient.ExtractExecutableAsync(archive, destination, AppInfo.Version,
-            CancellationToken.None, "WinMon.Mcp.exe", required: false), Throws.TypeOf<InvalidDataException>());
+            CancellationToken.None, "WinMon.Mcp.exe", false), Throws.TypeOf<InvalidDataException>());
         Assert.That(File.Exists(destination), Is.False);
     }
 
     [TestCase(false)]
     [TestCase(true)]
     [Category("Integration")]
-    public void CompleteInterruptedTransaction_RestoresLegacyCompanionsWhenDesktopReplacementNeverCompleted(bool existed)
+    public void CompleteInterruptedTransaction_RestoresLegacyCompanionsWhenDesktopReplacementNeverCompleted(
+        bool existed)
     {
         var (directory, target, job) = PrepareRecovery("1.2.3", "replacing");
         job = job with { CliExisted = existed, McpExisted = existed };
@@ -506,7 +508,7 @@ public sealed partial class UpdateTests
         if (reason != "existing-app") Directory.Delete(Path.GetDirectoryName(target)!, true);
         if (reason == "live-parent")
         {
-            using var current = System.Diagnostics.Process.GetCurrentProcess();
+            using var current = Process.GetCurrentProcess();
             job = job with { ParentId = current.Id, ParentStartTicks = current.StartTime.ToUniversalTime().Ticks };
             UpdateFiles.WriteJson(Path.Combine(directory, "job.json"), job);
         }
@@ -536,7 +538,10 @@ public sealed partial class UpdateTests
                 acquired.Set();
                 release.Wait();
             }
-            finally { mutex.ReleaseMutex(); }
+            finally
+            {
+                mutex.ReleaseMutex();
+            }
         });
         try
         {
@@ -595,7 +600,8 @@ public sealed partial class UpdateTests
             Assert.That(Directory.Exists(directory), Is.EqualTo(!removed));
             Assert.That(File.ReadAllText(target), Is.EqualTo("new executable"));
             if (!removed)
-                Assert.That(File.ReadAllText(Path.Combine(directory, "payload.bin")), Is.EqualTo("owned partial download"));
+                Assert.That(File.ReadAllText(Path.Combine(directory, "payload.bin")),
+                    Is.EqualTo("owned partial download"));
         });
     }
 
@@ -612,10 +618,12 @@ public sealed partial class UpdateTests
         File.WriteAllText(UpdateFiles.BackupPath(job), "original executable");
 
         Assert.That(() => UpdateRuntime.CompleteInterruptedTransaction(directory, target, "1.2.3", null),
-            Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("The executable version does not match the release."));
+            Throws.TypeOf<InvalidDataException>().With.Message
+                .EqualTo("The executable version does not match the release."));
         Assert.Multiple(() =>
         {
-            Assert.That(UpdateFiles.ReadJson<UpdateState>(Path.Combine(directory, "state.json")).Status, Is.EqualTo("awaiting-ready"));
+            Assert.That(UpdateFiles.ReadJson<UpdateState>(Path.Combine(directory, "state.json")).Status,
+                Is.EqualTo("awaiting-ready"));
             Assert.That(File.ReadAllText(UpdateFiles.BackupPath(job)), Is.EqualTo("original executable"));
             Assert.That(File.ReadAllText(companion.Target), Is.EqualTo("wrong executable version"));
         });
@@ -637,7 +645,8 @@ public sealed partial class UpdateTests
 
         UpdateRuntime.CompleteInterruptedTransaction(directory, target, AppInfo.Version, null);
 
-        Assert.That(UpdateFiles.ReadJson<UpdateState>(Path.Combine(directory, "state.json")).Status, Is.EqualTo("succeeded"));
+        Assert.That(UpdateFiles.ReadJson<UpdateState>(Path.Combine(directory, "state.json")).Status,
+            Is.EqualTo("succeeded"));
         foreach (var companion in new[] { UpdateFiles.CliJob(job), UpdateFiles.McpJob(job) })
         {
             Assert.That(File.ReadAllBytes(companion.Target), Is.EqualTo(executable));
@@ -661,20 +670,33 @@ public sealed partial class UpdateTests
         {
             using var mutex = new Mutex(false, UpdateRuntime.UpdateMutexName);
             mutex.WaitOne();
-            try { acquired.Set(); release.Wait(); }
-            finally { mutex.ReleaseMutex(); }
+            try
+            {
+                acquired.Set();
+                release.Wait();
+            }
+            finally
+            {
+                mutex.ReleaseMutex();
+            }
         });
         try
         {
             Assert.That(acquired.Wait(TimeSpan.FromSeconds(5)), Is.True);
-            UpdateRuntime.CompleteInterruptedTransaction(directory, target, "1.2.2", null, DateTime.UtcNow.AddMinutes(-1));
+            UpdateRuntime.CompleteInterruptedTransaction(directory, target, "1.2.2", null,
+                DateTime.UtcNow.AddMinutes(-1));
             Assert.Multiple(() =>
             {
                 Assert.That(File.ReadAllText(companion.Target), Is.EqualTo("new companion"));
-                Assert.That(UpdateFiles.ReadJson<UpdateState>(Path.Combine(directory, "state.json")).Status, Is.EqualTo("replacing"));
+                Assert.That(UpdateFiles.ReadJson<UpdateState>(Path.Combine(directory, "state.json")).Status,
+                    Is.EqualTo("replacing"));
             });
         }
-        finally { release.Set(); helper.GetAwaiter().GetResult(); }
+        finally
+        {
+            release.Set();
+            helper.GetAwaiter().GetResult();
+        }
     }
 
     [Test]
@@ -694,7 +716,8 @@ public sealed partial class UpdateTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(UpdateFiles.ReadJson<UpdateState>(Path.Combine(directory, "state.json")).Status, Is.EqualTo("rolled-back"));
+            Assert.That(UpdateFiles.ReadJson<UpdateState>(Path.Combine(directory, "state.json")).Status,
+                Is.EqualTo("rolled-back"));
             Assert.That(File.ReadAllText(cli.Target), Is.EqualTo("unmanaged CLI"));
             Assert.That(File.Exists(mcp.Target), Is.False);
             Assert.That(File.ReadAllText(target), Is.EqualTo("new executable"));
@@ -720,9 +743,18 @@ public sealed partial class UpdateTests
         Exception? ownerError = null;
         var owner = new Thread(() =>
         {
-            try { acquired = guard.WaitOne(3000); }
-            catch (AbandonedMutexException) { acquired = true; }
-            catch (Exception ex) { ownerError = ex; }
+            try
+            {
+                acquired = guard.WaitOne(3000);
+            }
+            catch (AbandonedMutexException)
+            {
+                acquired = true;
+            }
+            catch (Exception ex)
+            {
+                ownerError = ex;
+            }
             // Thread exit leaves the acquired guard abandoned for recovery.
         }) { IsBackground = true };
         owner.Start();
@@ -734,26 +766,32 @@ public sealed partial class UpdateTests
             UpdateRuntime.CompleteInterruptedTransaction(directory,
                 foreign ? Path.Combine(_directory, "current.exe") : target, "1.2.2", null, session);
             Assert.That(Task.Run(() =>
-            {
-                using var observer = new Mutex(false, UpdateRuntime.UpdateMutexName);
-                if (!observer.WaitOne(0)) return false;
-                observer.ReleaseMutex();
-                return true;
-            }).WaitAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult(), Is.True,
+                {
+                    using var observer = new Mutex(false, UpdateRuntime.UpdateMutexName);
+                    if (!observer.WaitOne(0)) return false;
+                    observer.ReleaseMutex();
+                    return true;
+                }).WaitAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult(), Is.True,
                 "Another thread must be able to acquire the guard after recovery.");
             if (foreign) Assert.That(Directory.Exists(directory), Is.False);
             else
                 Assert.Multiple(() =>
                 {
-                    Assert.That(UpdateFiles.ReadJson<UpdateState>(Path.Combine(directory, "state.json")).Status, Is.EqualTo("rolled-back"));
+                    Assert.That(UpdateFiles.ReadJson<UpdateState>(Path.Combine(directory, "state.json")).Status,
+                        Is.EqualTo("rolled-back"));
                     Assert.That(File.Exists(mcp.Target), Is.False);
                     Assert.That(File.ReadAllText(target), Is.EqualTo("new executable"));
                 });
         }
         finally
         {
-            try { guard.ReleaseMutex(); }
-            catch (ApplicationException) { }
+            try
+            {
+                guard.ReleaseMutex();
+            }
+            catch (ApplicationException)
+            {
+            }
         }
     }
 
@@ -777,7 +815,8 @@ public sealed partial class UpdateTests
                 return calls.Count(r => r.RequestUri!.AbsolutePath.EndsWith("/latest")) == 1
                     ? JsonResponse(Release("v1.2.3"), "\"release-1\"")
                     : new HttpResponseMessage(HttpStatusCode.NotModified);
-            if (request.RequestUri.AbsolutePath.EndsWith(UpdateClient.DesktopManifestName)) return BytesResponse(manifest);
+            if (request.RequestUri.AbsolutePath.EndsWith(UpdateClient.DesktopManifestName))
+                return BytesResponse(manifest);
             if (request.RequestUri.AbsolutePath.EndsWith(UpdateClient.DesktopSignatureName))
                 return BytesResponse(Encoding.UTF8.GetBytes(signature));
             throw new AssertionException(request.RequestUri.AbsolutePath);
@@ -832,7 +871,9 @@ public sealed partial class UpdateTests
         {
             requests.Add(request);
             return JsonResponse(Release("v1.2.3", assets:
-            ["update-manifest.json", "update-manifest.sig", "WinMon-1.2.3-win-x64.zip", "WinMon-1.2.3-Setup-x64.exe"]));
+            [
+                "update-manifest.json", "update-manifest.sig", "WinMon-1.2.3-win-x64.zip", "WinMon-1.2.3-Setup-x64.exe"
+            ]));
         })), "unused", _directory);
 
         Assert.ThatAsync(() => client.CheckAsync("1.0.2", CancellationToken.None),

@@ -66,7 +66,9 @@ public sealed class ProcessControlCloseTests
         Assert.That(tracker.Contains(Process), Is.True);
         target.Exited = true;
         Assert.That(MainWindow.ResolveSuspensionsBeforeClose(tracker,
-            () => throw new AssertionException("Exited lifetimes need no prompt."), _ => Assert.Fail(), _ => target), Is.True);
+                () => throw new AssertionException("Exited lifetimes need no prompt."), _ => Assert.Fail(),
+                _ => target),
+            Is.True);
         Assert.That(target.Resumes, Is.Zero);
         Assert.That(tracker.Pending, Is.Empty);
     }
@@ -86,16 +88,42 @@ public sealed class ProcessControlCloseTests
         public bool IsCritical => false;
         public bool FailResume { get; set; }
         public int Resumes { get; private set; }
-        public void Suspend() { }
-        public void Resume() { Resumes++; if (FailResume) throw new Win32Exception(5); }
-        public void Dispose() { }
+
+        public void Suspend()
+        {
+        }
+
+        public void Resume()
+        {
+            Resumes++;
+            if (FailResume) throw new Win32Exception(5);
+        }
+
+        public void Dispose()
+        {
+        }
+
         public ulong AffinityMask => throw new AssertionException("Not an affinity operation.");
         public ulong SystemAffinityMask => throw new AssertionException("Not an affinity operation.");
         public ushort ProcessGroupCount => throw new AssertionException("Not an affinity operation.");
         public ProcessPriorityClass PriorityClass => throw new AssertionException("Not a priority operation.");
-        public ProcessPowerThrottlingState PowerThrottling => throw new AssertionException("Not a throttling operation.");
-        public void SetAffinityMask(ulong mask) => Assert.Fail();
-        public void SetPriorityClass(ProcessPriorityClass value) => Assert.Fail();
-        public void SetPowerThrottling(ProcessPowerThrottlingState value) => Assert.Fail();
+
+        public ProcessPowerThrottlingState PowerThrottling =>
+            throw new AssertionException("Not a throttling operation.");
+
+        public void SetAffinityMask(ulong mask)
+        {
+            Assert.Fail();
+        }
+
+        public void SetPriorityClass(ProcessPriorityClass value)
+        {
+            Assert.Fail();
+        }
+
+        public void SetPowerThrottling(ProcessPowerThrottlingState value)
+        {
+            Assert.Fail();
+        }
     }
 }

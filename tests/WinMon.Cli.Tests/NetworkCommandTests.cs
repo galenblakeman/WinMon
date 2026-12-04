@@ -14,7 +14,11 @@ public sealed class NetworkCommandTests
         using var error = new StringWriter();
         var called = new List<string>();
         var command = CliCommand.Create(() => throw new AssertionException("Must not sample"), output, error,
-            (action, _) => { called.Add(action); return Task.CompletedTask; });
+            (action, _) =>
+            {
+                called.Add(action);
+                return Task.CompletedTask;
+            });
         var exit = await command.Parse(["network", operation]).InvokeAsync();
         Assert.Multiple(() =>
         {

@@ -40,10 +40,15 @@ internal static class CaptureReports
     {
         return metric switch
         {
-            CaptureMetric.Cpu => "cpu", CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => "memory", CaptureMetric.PrimaryDisk => "disk1",
-            CaptureMetric.SecondaryDisk => "disk2", CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => "network", CaptureMetric.Gpu => "gpu",
+            CaptureMetric.Cpu => "cpu",
+            CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => "memory",
+            CaptureMetric.PrimaryDisk => "disk1",
+            CaptureMetric.SecondaryDisk => "disk2",
+            CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => "network",
+            CaptureMetric.Gpu => "gpu",
             CaptureMetric.CpuTemperature => "cpu-temperature", CaptureMetric.GpuTemperature => "gpu-temperature",
-            CaptureMetric.PrimaryDiskTemperature => "disk1-temperature", CaptureMetric.SecondaryDiskTemperature => "disk2-temperature",
+            CaptureMetric.PrimaryDiskTemperature => "disk1-temperature",
+            CaptureMetric.SecondaryDiskTemperature => "disk2-temperature",
             CaptureMetric.CpuPerformanceLimited => "cpu-limit", CaptureMetric.GpuThermalLimited => "gpu-limit",
             CaptureMetric.PrimaryDiskLatency => "disk1-latency", CaptureMetric.SecondaryDiskLatency => "disk2-latency",
             _ => "process"
@@ -127,7 +132,10 @@ internal static class CaptureReports
         ];
     }
 
-    internal static bool IsReport(string path) => TryReport(path, out _, out _);
+    internal static bool IsReport(string path)
+    {
+        return TryReport(path, out _, out _);
+    }
 
     private static bool TryReport(string path, out Match match, out long moment)
     {
@@ -203,8 +211,10 @@ internal static class CaptureReports
         }
     }
 
-    internal static string IncidentPath(string report, string id) =>
-        Path.ChangeExtension(report, $"{id}.wmincident");
+    internal static string IncidentPath(string report, string id)
+    {
+        return Path.ChangeExtension(report, $"{id}.wmincident");
+    }
 
     internal static IEnumerable<string> FindIncidentsCovering(string folder, long utcTicks)
     {
@@ -214,15 +224,20 @@ internal static class CaptureReports
             var match = NamePattern.Match(Path.GetFileName(report));
             if (!match.Success || !TryMoment(report, match, out var moment) ||
                 utcTicks - moment > (IncidentTailSeconds + 1) * TimeSpan.TicksPerSecond ||
-                moment - utcTicks > IncidentLeadSeconds * TimeSpan.TicksPerSecond || ReportId(report) is not { } id) continue;
+                moment - utcTicks > IncidentLeadSeconds * TimeSpan.TicksPerSecond ||
+                ReportId(report) is not { } id) continue;
             var path = IncidentPath(report, id);
             if (IsPlainFile(path)) yield return path;
         }
     }
 
-    private static bool IsPlainFile(string path) => File.Exists(path) &&
-        (File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.ReadOnly |
-                                    FileAttributes.Hidden | FileAttributes.System)) == 0;
+    private static bool IsPlainFile(string path)
+    {
+        return File.Exists(path) &&
+               (File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint |
+                                            FileAttributes.ReadOnly |
+                                            FileAttributes.Hidden | FileAttributes.System)) == 0;
+    }
 
     internal static string? ReportId(string path)
     {

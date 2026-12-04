@@ -126,7 +126,8 @@ internal static class SnapshotText
         }
 
         if (report.Remainder is { } rest)
-            AppendRow(text, Strings.Format(report.Grouped ? Strings.OtherExecutables : Strings.OtherProcesses, rest.Count), "",
+            AppendRow(text,
+                Strings.Format(report.Grouped ? Strings.OtherExecutables : Strings.OtherProcesses, rest.Count), "",
                 Number(rest.CpuPercent), Strings.MissingReading, Strings.MissingReading,
                 Number(rest.IoBytesPerSecond / 1_000_000d, "0.00"), Strings.MissingReading, Strings.MissingReading,
                 Strings.MissingReading);
@@ -140,7 +141,8 @@ internal static class SnapshotText
                 : process.ProcessId.ToString(CultureInfo.CurrentCulture),
             Number(process.CpuPercent), Number(process.GpuPercent),
             Number((grouped ? process.PrivateBytes : process.WorkingSetBytes) / 1_048_576d),
-            Number(process.IoBytesPerSecond / 1_000_000d, "0.00"), Count(process.ThreadCount), Count(process.HandleCount),
+            Number(process.IoBytesPerSecond / 1_000_000d, "0.00"), Count(process.ThreadCount),
+            Count(process.HandleCount),
             process.ImagePath.Length > 0 ? process.ImagePath : Strings.ExecutablePathUnavailable);
     }
 

@@ -47,10 +47,14 @@ internal sealed class ProcessImagePathProvider
             // next snapshot still contains that exact lifetime. Never publish an unverified path.
             CachedPath cached;
             if (_pending.TryGetValue(key, out var path))
+            {
                 cached = new CachedPath(path, now);
+            }
             else if (_paths.TryGetValue(key, out cached) &&
                      (cached.Path.Length > 0 || _clock.GetElapsedTime(cached.ObservedAt, now) < RetryInterval))
+            {
                 path = cached.Path;
+            }
             else
             {
                 path = _read(process.ProcessId, process.CreationTicks);
@@ -59,6 +63,7 @@ internal sealed class ProcessImagePathProvider
                     var candidate = _fallback(process.ProcessId);
                     if (candidate.Length > 0) _nextPending[key] = candidate;
                 }
+
                 cached = new CachedPath(path, now);
             }
 

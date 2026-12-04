@@ -101,6 +101,7 @@ internal sealed class NetworkMonitoringService : ServiceBase
                 _ => ApplyPowerStateAsync(collectors, powerStatus == PowerBroadcastStatus.Suspend, token),
                 CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
         }
+
         return true;
     }
 

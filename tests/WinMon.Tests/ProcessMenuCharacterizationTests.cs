@@ -5,10 +5,15 @@ using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Monitoring;
 using WinMon.Resources;
+using Path = System.Windows.Shapes.Path;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ProcessMenuCharacterizationTests
 {
     [TestCaseSource(typeof(PreparedProcessMenu), nameof(PreparedProcessMenu.Cases))]
@@ -69,26 +74,39 @@ public sealed class ProcessMenuCharacterizationTests
     public void AllSectionsKeepTheirExactOrderSeparatorsAndNonemptyIcons()
     {
         var fixture = new PreparedProcessMenu();
-        fixture.Inspect(); fixture.Pin(); fixture.Priority(); fixture.Controls();
+        fixture.Inspect();
+        fixture.Pin();
+        fixture.Priority();
+        fixture.Controls();
         Assert.That(fixture.Prepare(), Is.True);
-        var expected = new[] { Strings.ProcessProperties + "…", Strings.OpenFileLocation, Strings.CopyDetails,
+        var expected = new[]
+        {
+            Strings.ProcessProperties + "…", Strings.OpenFileLocation, Strings.CopyDetails,
             Strings.ShowInConnections, Strings.ShowInUsage, "separator", Strings.PinProcess,
             Strings.CreateDumpFile + "…", "separator", Strings.SetPriority, "separator", Strings.SuspendProcess,
-            Strings.SetAffinity, Strings.EfficiencyMode, Strings.Format(Strings.EndPID, "example.exe", 8123) };
-        Assert.That(fixture.Row.ContextMenu!.Items.Cast<object>().Select(item => item is MenuItem menu ? menu.Header : "separator"),
+            Strings.SetAffinity, Strings.EfficiencyMode, Strings.Format(Strings.EndPID, "example.exe", 8123)
+        };
+        Assert.That(
+            fixture.Row.ContextMenu!.Items.Cast<object>()
+                .Select(item => item is MenuItem menu ? menu.Header : "separator"),
             Is.EqualTo(expected));
         var items = fixture.Row.ContextMenu.Items.OfType<MenuItem>().ToArray();
         Assert.That(items, Has.Length.EqualTo(12));
         Assert.That(fixture.Item(Strings.SetPriority).Icon, Is.Null);
         Assert.That(items.Where(item => !Equals(item.Header, Strings.SetPriority)).Select(item => item.Icon),
-            Is.All.InstanceOf<System.Windows.Shapes.Path>());
-        Assert.That(fixture.Calls, Is.EqualTo(new[] { "end", "history", "connections", "usage", "pin", "dump",
-            "priority", "read-priority", "history", "history", "control", "owned", "observed", "can-suspend", "efficiency" }));
+            Is.All.InstanceOf<Path>());
+        Assert.That(fixture.Calls, Is.EqualTo(new[]
+        {
+            "end", "history", "connections", "usage", "pin", "dump",
+            "priority", "read-priority", "history", "history", "control", "owned", "observed", "can-suspend",
+            "efficiency"
+        }));
         Assert.That(fixture.Actions, Is.Empty);
         Assert.That(fixture.Targets, Is.Empty);
         var before = fixture.Snapshot();
         Assert.That(fixture.Prepare(), Is.True);
-        Assert.That(fixture.Snapshot(), Is.EqualTo(before), "Reopening replaces old items without accumulating callbacks.");
+        Assert.That(fixture.Snapshot(), Is.EqualTo(before),
+            "Reopening replaces old items without accumulating callbacks.");
     }
 
     [TestCase("", false)]
@@ -96,7 +114,8 @@ public sealed class ProcessMenuCharacterizationTests
     [TestCase(@"C:\Missing.WinMon.Menu.Fixture\example.exe", true)]
     public void LocationAvailabilityDependsOnANonblankPath(string path, bool expected)
     {
-        var fixture = new PreparedProcessMenu(); fixture.Inspect(false);
+        var fixture = new PreparedProcessMenu();
+        fixture.Inspect(false);
         fixture.Refresh(PreparedProcessMenu.Original with { ImagePath = path });
         fixture.Prepare();
         Assert.That(fixture.Item(Strings.OpenFileLocation).IsEnabled, Is.EqualTo(expected));
@@ -107,10 +126,12 @@ public sealed class ProcessMenuCharacterizationTests
     [TestCase(true, true)]
     public void NavigationKeepsOptionalBindingAndPerTargetAvailability(bool bound, bool predicate)
     {
-        var fixture = new PreparedProcessMenu(); fixture.Inspect(bound, predicate);
+        var fixture = new PreparedProcessMenu();
+        fixture.Inspect(bound, predicate);
         fixture.Prepare();
         var navigation = fixture.Row.ContextMenu!.Items.OfType<MenuItem>()
-            .Where(item => Equals(item.Header, Strings.ShowInConnections) || Equals(item.Header, Strings.ShowInUsage)).ToArray();
+            .Where(item => Equals(item.Header, Strings.ShowInConnections) || Equals(item.Header, Strings.ShowInUsage))
+            .ToArray();
         Assert.That(navigation, Has.Length.EqualTo(bound ? 2 : 0));
         if (bound)
             Assert.That(navigation.Select(item => item.IsEnabled), Is.EqualTo(new[] { false, predicate }));
@@ -120,7 +141,8 @@ public sealed class ProcessMenuCharacterizationTests
     [TestCase(true)]
     public void PinCaptionAndCapturedGroupingSurviveRowReuse(bool pinned)
     {
-        var fixture = new PreparedProcessMenu(grouped: true) { Pinned = pinned }; fixture.Pin();
+        var fixture = new PreparedProcessMenu(true) { Pinned = pinned };
+        fixture.Pin();
         fixture.Prepare();
         var item = fixture.Item(pinned ? Strings.UnpinProcess : Strings.PinProcess);
         fixture.Refresh(PreparedProcessMenu.Original with { ProcessId = 9999 });
@@ -133,7 +155,8 @@ public sealed class ProcessMenuCharacterizationTests
     [TestCase(true, false, false)]
     public void DumpAvailabilityPreservesObservationBeforeEligibility(bool unavailable, bool rejected, bool expected)
     {
-        var fixture = new PreparedProcessMenu(unavailable: unavailable) { CanDump = !rejected }; fixture.Inspect(false);
+        var fixture = new PreparedProcessMenu(unavailable: unavailable) { CanDump = !rejected };
+        fixture.Inspect(false);
         fixture.Prepare();
         var item = fixture.Item(Strings.CreateDumpFile + "…");
         Assert.That(item.IsEnabled, Is.EqualTo(expected));
@@ -149,13 +172,16 @@ public sealed class ProcessMenuCharacterizationTests
     {
         var fixture = new PreparedProcessMenu(reason == "grouped", reason == "unavailable")
             { Historical = reason == "historical", CanControl = reason != "ineligible" };
-        fixture.Inspect(false); fixture.Controls(); fixture.Prepare();
+        fixture.Inspect(false);
+        fixture.Controls();
+        fixture.Prepare();
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Item(Strings.SuspendProcess).IsEnabled, Is.False);
             Assert.That(fixture.Item(Strings.SetAffinity).IsEnabled, Is.False);
             Assert.That(fixture.Item(Strings.EfficiencyMode).IsEnabled, Is.False);
-            Assert.That(fixture.Calls, Does.Not.Contain("observed").And.Not.Contain("can-suspend").And.Not.Contain("efficiency"));
+            Assert.That(fixture.Calls,
+                Does.Not.Contain("observed").And.Not.Contain("can-suspend").And.Not.Contain("efficiency"));
             Assert.That(fixture.Calls.Count(call => call == "owned"), Is.EqualTo(1));
             Assert.That(fixture.Calls.Contains("control"), Is.EqualTo(reason == "ineligible"));
         });
@@ -168,13 +194,16 @@ public sealed class ProcessMenuCharacterizationTests
     [TestCase(true, false, false, true)]
     [TestCase(true, true, false, true)]
     [TestCase(true, null, true, true)]
-    public void SuspensionOwnershipAndObservedStateKeepTheExistingPolicy(bool owned, bool? observed, bool canSuspend, bool expected)
+    public void SuspensionOwnershipAndObservedStateKeepTheExistingPolicy(bool owned, bool? observed, bool canSuspend,
+        bool expected)
     {
         var fixture = new PreparedProcessMenu { Owned = owned, Observed = observed, CanSuspend = canSuspend };
-        fixture.Controls(); fixture.Prepare();
+        fixture.Controls();
+        fixture.Prepare();
         var item = fixture.Item(owned ? Strings.ResumeProcess : Strings.SuspendProcess);
         Assert.That(item.IsEnabled, Is.EqualTo(expected));
-        Assert.That(item.ToolTip, Is.EqualTo(observed == true && !owned ? Strings.ProcessStillSuspended : Strings.SuspendProcessUnavailable));
+        Assert.That(item.ToolTip,
+            Is.EqualTo(observed == true && !owned ? Strings.ProcessStillSuspended : Strings.SuspendProcessUnavailable));
         Assert.That(fixture.Calls.Contains("can-suspend"), Is.EqualTo(!owned && observed != true));
         Assert.That(fixture.Calls.Count(call => call == "observed"), Is.EqualTo(1));
         Assert.That(fixture.Item(Strings.SetAffinity).IsEnabled, Is.True);
@@ -186,14 +215,17 @@ public sealed class ProcessMenuCharacterizationTests
     [TestCase((int)EfficiencyModeState.Mixed, false, true)]
     public void EfficiencyCheckAndHelpReflectTheCapturedReadState(int state, bool selected, bool mixed)
     {
-        var fixture = new PreparedProcessMenu { Efficiency = (EfficiencyModeState)state }; fixture.Controls(); fixture.Prepare();
+        var fixture = new PreparedProcessMenu { Efficiency = (EfficiencyModeState)state };
+        fixture.Controls();
+        fixture.Prepare();
         var item = fixture.Item(Strings.EfficiencyMode);
         Assert.Multiple(() =>
         {
             Assert.That(item.IsCheckable, Is.True);
             Assert.That(item.IsChecked, Is.EqualTo(selected));
             Assert.That(item.IsEnabled, Is.True);
-            Assert.That(item.ToolTip, Is.EqualTo(mixed ? Strings.EfficiencyModeMixed : Strings.EfficiencyModeWindows10Note));
+            Assert.That(item.ToolTip,
+                Is.EqualTo(mixed ? Strings.EfficiencyModeMixed : Strings.EfficiencyModeWindows10Note));
         });
     }
 
@@ -201,12 +233,21 @@ public sealed class ProcessMenuCharacterizationTests
     [TestCase(true)]
     public void ControlClicksKeepTheOriginalSnapshotAndOwnershipAfterRowReuse(bool owned)
     {
-        var fixture = new PreparedProcessMenu { Owned = owned }; fixture.Inspect(false); fixture.Controls(); fixture.Prepare();
-        var items = new[] { fixture.Item(owned ? Strings.ResumeProcess : Strings.SuspendProcess), fixture.Item(Strings.SetAffinity), fixture.Item(Strings.EfficiencyMode) };
-        fixture.Owned = !owned; fixture.Historical = true;
+        var fixture = new PreparedProcessMenu { Owned = owned };
+        fixture.Inspect(false);
+        fixture.Controls();
+        fixture.Prepare();
+        var items = new[]
+        {
+            fixture.Item(owned ? Strings.ResumeProcess : Strings.SuspendProcess), fixture.Item(Strings.SetAffinity),
+            fixture.Item(Strings.EfficiencyMode)
+        };
+        fixture.Owned = !owned;
+        fixture.Historical = true;
         fixture.Refresh(PreparedProcessMenu.Original with { ProcessId = 9999, CreationTicks = 999 }, true, true);
         foreach (var item in items) item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        Assert.That(fixture.Actions.Select(a => a.Action), Is.EqualTo(new[] { owned ? "resume" : "suspend", "affinity", "efficiency" }));
+        Assert.That(fixture.Actions.Select(a => a.Action),
+            Is.EqualTo(new[] { owned ? "resume" : "suspend", "affinity", "efficiency" }));
         Assert.That(fixture.Actions, Has.Count.EqualTo(3));
         foreach (var action in fixture.Actions)
         {
@@ -223,11 +264,17 @@ public sealed class ProcessMenuCharacterizationTests
     [Test]
     public void ExistingControlItemsReadTheReboundCallbackWithoutReplacingTheirSnapshot()
     {
-        var fixture = new PreparedProcessMenu(); fixture.Controls(); fixture.Prepare();
+        var fixture = new PreparedProcessMenu();
+        fixture.Controls();
+        fixture.Prepare();
         var item = fixture.Item(Strings.SetAffinity);
         ProcessDetailsSnapshot? received = null;
         fixture.Row.EnableControlActions(_ => false, _ => false, _ => false, _ => false,
-            _ => EfficiencyModeState.Off, (action, snapshot) => { Assert.That(action, Is.EqualTo("affinity")); received = snapshot; });
+            _ => EfficiencyModeState.Off, (action, snapshot) =>
+            {
+                Assert.That(action, Is.EqualTo("affinity"));
+                received = snapshot;
+            });
         item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(fixture.Actions, Is.Empty);
         Assert.That(received!.Process, Is.SameAs(PreparedProcessMenu.Original));
@@ -241,7 +288,8 @@ public sealed class ProcessMenuCharacterizationTests
     [TestCase("efficiency", 2)]
     public void ReadFailuresEscapeAtTheOriginalPartialMenuBoundary(string callback, int count)
     {
-        var fixture = new PreparedProcessMenu { ThrowAt = callback }; fixture.Controls();
+        var fixture = new PreparedProcessMenu { ThrowAt = callback };
+        fixture.Controls();
         var error = Assert.Throws<InvalidOperationException>(() => fixture.Prepare());
         Assert.That(error!.Message, Is.EqualTo(callback));
         Assert.That(fixture.Row.ContextMenu!.Items, Has.Count.EqualTo(count));

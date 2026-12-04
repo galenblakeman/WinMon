@@ -1,4 +1,3 @@
-using Win32Exception = System.ComponentModel.Win32Exception;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -8,10 +7,14 @@ using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
+using Win32Exception = System.ComponentModel.Win32Exception;
 
 namespace WinMon.Tests;
 
-[TestFixture, Category("Integration"), NonParallelizable, Apartment(ApartmentState.STA)]
+[TestFixture]
+[Category("Integration")]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
 public sealed class CpuControlNavigationCharacterizationTests
 {
     private static readonly MonitorSample[] Samples = new[] { 0, 10, 20 }
@@ -24,11 +27,16 @@ public sealed class CpuControlNavigationCharacterizationTests
         return graph;
     }
 
-    private static ChartMarker Marker(int second, bool selected = false) =>
-        new(CpuGraph.Moment(Samples[0]) + second, "Cpu", "fixture marker", selected, new object());
+    private static ChartMarker Marker(int second, bool selected = false)
+    {
+        return new ChartMarker(CpuGraph.Moment(Samples[0]) + second, "Cpu", "fixture marker", selected, new object());
+    }
 
-    private static KeyEventArgs Input(Key key) => new(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
-        { RoutedEvent = Keyboard.KeyDownEvent };
+    private static KeyEventArgs Input(Key key)
+    {
+        return new KeyEventArgs(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
+            { RoutedEvent = Keyboard.KeyDownEvent };
+    }
 
     [TestCase(Key.Left)]
     [TestCase(Key.Right)]
@@ -75,12 +83,19 @@ public sealed class CpuControlNavigationCharacterizationTests
                     Assert.That(input.Handled, Is.True);
                 });
             }
-            catch (Exception error) { failure = error; }
-            finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                Dispatcher.CurrentDispatcher.InvokeShutdown();
+            }
         }) { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        Assert.That(thread.Join(TimeSpan.FromSeconds(10)), Is.True, "The fresh keyboard thread must finish before cleanup");
+        Assert.That(thread.Join(TimeSpan.FromSeconds(10)), Is.True,
+            "The fresh keyboard thread must finish before cleanup");
         if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
     }
 
@@ -104,7 +119,8 @@ public sealed class CpuControlNavigationCharacterizationTests
     public void OtherModifierCombinationsKeepOrdinarySampleNavigation(
         [Values(Key.Left, Key.Right)] Key key,
         [Values(ModifierKeys.Control | ModifierKeys.Shift, ModifierKeys.Control | ModifierKeys.Alt,
-            ModifierKeys.Shift)] ModifierKeys modifiers)
+            ModifierKeys.Shift)]
+        ModifierKeys modifiers)
     {
         using var state = new ThreadKeyboardState(modifiers);
         var graph = Graph(Marker(5), Marker(15));
@@ -210,8 +226,15 @@ public sealed class CpuControlNavigationCharacterizationTests
             if (modifiers.HasFlag(ModifierKeys.Alt)) replacement[0x12] = replacement[0xA4] = 0x80;
             if (modifiers.HasFlag(ModifierKeys.Windows)) replacement[0x5B] = 0x80;
             Check(SetKeyboardState(replacement));
-            try { Assert.That(Keyboard.Modifiers, Is.EqualTo(expectedWpfModifiers ?? modifiers)); }
-            catch { Check(SetKeyboardState(_original)); throw; }
+            try
+            {
+                Assert.That(Keyboard.Modifiers, Is.EqualTo(expectedWpfModifiers ?? modifiers));
+            }
+            catch
+            {
+                Check(SetKeyboardState(_original));
+                throw;
+            }
         }
 
         internal bool IsPressed(int key)
@@ -251,6 +274,10 @@ public sealed class CpuControlNavigationCharacterizationTests
     {
         public override Visual RootVisual { get; set; } = null!;
         public override bool IsDisposed => false;
-        protected override CompositionTarget GetCompositionTargetCore() => null!;
+
+        protected override CompositionTarget GetCompositionTargetCore()
+        {
+            return null!;
+        }
     }
 }

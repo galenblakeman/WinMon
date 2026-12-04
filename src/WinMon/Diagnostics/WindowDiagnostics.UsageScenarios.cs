@@ -25,13 +25,16 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("Process navigation must work before Usage has ever been opened.");
         usageLink.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         if (fixture.UsageTab.IsChecked != true || fixture.UsageView.Rows.SelectedItem is not UsageDisplayRow
-            { App.ImagePath: var targetPath } || targetPath != processTarget.ImagePath)
+            {
+                App.ImagePath: var targetPath
+            } || targetPath != processTarget.ImagePath)
             throw new InvalidOperationException("Process navigation must reveal the same executable in Usage.");
         await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-from-processes.png"), cancellationToken);
         fixture.UsageTab.IsChecked = true;
         var apps = fixture.Session.Usage.Apps;
         if (fixture.UsageView.UsageTotalValue.Text != MainWindow.CompactCount((uint)apps.Count) ||
-            fixture.UsageView.UsageActiveValue.Text != MainWindow.CompactCount((uint)apps.Count(app => app.Running > 0)) ||
+            fixture.UsageView.UsageActiveValue.Text !=
+            MainWindow.CompactCount((uint)apps.Count(app => app.Running > 0)) ||
             fixture.UsageView.UsageCounts.Visibility != Visibility.Visible ||
             fixture.Processes.SystemCounts.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("Usage tab did not show total and active app counts.");
@@ -130,7 +133,10 @@ internal sealed partial class WindowDiagnostics
         var view = fixture.UsageView;
         var archive = new UsageArchive();
         foreach (var sample in fixture.Session.History.Samples) archive.Add(sample);
-        archive.Add(fixture.Session.LatestFull! with { Timestamp = DateTimeOffset.Now.AddDays(-1), MonotonicTimestamp = 0 });
+        archive.Add(fixture.Session.LatestFull! with
+        {
+            Timestamp = DateTimeOffset.Now.AddDays(-1), MonotonicTimestamp = 0
+        });
         fixture.DailyUsageArchive = archive;
         fixture.SelectedSample = null;
         fixture.UsageTab.IsChecked = true;
@@ -142,8 +148,10 @@ internal sealed partial class WindowDiagnostics
             fixture.RefreshVisiblePresentation();
             var day = fixture.CurrentUsageFrame();
             if (day.Apps.Count == 0 || view.ResetUsage.IsEnabled || day.Notice is null)
-                throw new InvalidOperationException("Daily Usage must show saved observations without enabling session reset.");
-            await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-day-" + theme + ".png"), cancellationToken);
+                throw new InvalidOperationException(
+                    "Daily Usage must show saved observations without enabling session reset.");
+            await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-day-" + theme + ".png"),
+                cancellationToken);
             if (view.ArchivePicker is not { } picker)
                 throw new InvalidOperationException("Daily Usage date picker was not loaded.");
             if (picker.Template.FindName("PART_Button", picker) is not Button)
@@ -151,7 +159,10 @@ internal sealed partial class WindowDiagnostics
             picker.IsDropDownOpen = true;
             try
             {
-                if (picker.Template.FindName("PART_Popup", picker) is not Popup { Child: FrameworkElement calendarPopup })
+                if (picker.Template.FindName("PART_Popup", picker) is not Popup
+                    {
+                        Child: FrameworkElement calendarPopup
+                    })
                     throw new InvalidOperationException("Daily Usage calendar popup was not created.");
                 await CaptureVisualAsync(calendarPopup, Path.Combine(output, "usage-calendar-" + theme + ".png"),
                     1, cancellationToken);
@@ -163,13 +174,19 @@ internal sealed partial class WindowDiagnostics
                     calendar.DisplayMode = CalendarMode.Month;
                 }
             }
-            finally { picker.IsDropDownOpen = false; }
+            finally
+            {
+                picker.IsDropDownOpen = false;
+            }
+
             view.ArchiveScope.SelectedIndex = 2;
             fixture.RefreshVisiblePresentation();
             if (fixture.CurrentUsageFrame().Apps.Sum(a => a.CpuTicks) <= day.Apps.Sum(a => a.CpuTicks))
                 throw new InvalidOperationException("Weekly Usage must include the previous day's observations.");
-            await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-week-" + theme + ".png"), cancellationToken);
+            await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-week-" + theme + ".png"),
+                cancellationToken);
         }
+
         await CaptureNarrowUsageToolbarAsync(fixture, output, cancellationToken);
         view.ArchiveScope.SelectedIndex = 0;
     }
@@ -192,13 +209,16 @@ internal sealed partial class WindowDiagnostics
                     cancellationToken);
 
                 FrameworkElement[] controls =
-                    [view.Sort, view.AppsOnly, view.CopyUsage, view.ResetUsage, view.ArchiveScope, view.ArchiveDateHost];
+                [
+                    view.Sort, view.AppsOnly, view.CopyUsage, view.ResetUsage, view.ArchiveScope, view.ArchiveDateHost
+                ];
                 var bounds = controls.Select(control =>
                     control.TransformToAncestor(view).TransformBounds(new Rect(control.RenderSize))).ToArray();
                 var center = bounds[0].Top + bounds[0].Height / 2;
                 if (bounds.Any(rect => rect.Width <= 0 || rect.Left < 0 || rect.Right > view.ActualWidth + 0.5 ||
-                    Math.Abs(rect.Top + rect.Height / 2 - center) > 0.5))
-                    throw new InvalidOperationException($"Usage controls and date picker must fit on one row in {language}.");
+                                       Math.Abs(rect.Top + rect.Height / 2 - center) > 0.5))
+                    throw new InvalidOperationException(
+                        $"Usage controls and date picker must fit on one row in {language}.");
             }
         }
         finally

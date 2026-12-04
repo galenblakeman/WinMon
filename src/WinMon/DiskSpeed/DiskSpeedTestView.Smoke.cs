@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Threading;
 using WinMon.Controls;
 using WinMon.Diagnostics;
+using WinMon.MemorySpeedTest;
 using WinMon.PerformanceTests;
 using WinMon.Preferences;
 
@@ -18,7 +19,8 @@ internal partial class DiskSpeedTestView
 
         var preferences = new MonitorPreferences { Theme = "Dark" };
         ApplicationTheme.Apply(preferences);
-        DiskTestResult[] rates = [new(4864.11, 3292.64), new(4300, 3600), new(7180, 3000), new(4700, 2800), new(4600, 3400)];
+        DiskTestResult[] rates =
+            [new(4864.11, 3292.64), new(4300, 3600), new(7180, 3000), new(4700, 2800), new(4600, 3400)];
         double[] writeIntervals = [0.055, 0.115, 0.075, 0.06, 0.05];
         var attempts = 0;
         var pauseAt = 0;
@@ -40,14 +42,16 @@ internal partial class DiskSpeedTestView
                 window.Passes.SelectedItem is not 3 || !window.Passes.Items.Cast<int>().SequenceEqual([1, 3, 5]) ||
                 window.ChartPass.IsVisible ||
                 window.RunLabel.Text != Strings.StressStart || !UsesPrimaryColors())
-                throw new InvalidOperationException("The test must default to three passes and wait for an explicit start.");
+                throw new InvalidOperationException(
+                    "The test must default to three passes and wait for an explicit start.");
             await CaptureAsync("ready-dark.png");
 
             await window.RunAsync().WaitAsync(token);
             if (attempts != 3 || !window.CopyButton.IsEnabled || !window.RunButton.IsEnabled ||
                 window.RunLabel.Text != Strings.SpeedTestRunAgain || !UsesPrimaryColors() ||
                 window.Status.Text != Outcome(Strings.DiskTestComplete, 3, 3))
-                throw new InvalidOperationException("The default run did not complete three passes and offer Copy results.");
+                throw new InvalidOperationException(
+                    "The default run did not complete three passes and offer Copy results.");
             CheckResults(3, 4864.11, 3292.64, (4300, 7180), (3000, 3600));
             CheckOverlay(3);
             await CaptureAsync("result-dark.png");
@@ -83,7 +87,8 @@ internal partial class DiskSpeedTestView
             CheckResults(5, 4700, 3292.64, (4300, 7180), (2800, 3600));
             CheckOverlay(5);
             await CaptureAsync("five-passes-light.png");
-            if (attempts != 5) throw new InvalidOperationException("The five-pass test measured the wrong number of passes.");
+            if (attempts != 5)
+                throw new InvalidOperationException("The five-pass test measured the wrong number of passes.");
 
             await CancelDuringAsync(3);
             if (window.Status.Text != Outcome(Strings.StressStopped, 2, 5))
@@ -100,7 +105,8 @@ internal partial class DiskSpeedTestView
             await VerifyCloseDuringRunAsync();
 
             await File.WriteAllTextAsync(Path.Combine(output, "disk-speed-smoke.txt"),
-                "Passed one-, three-, and five-pass runs, shared chart axes and pass highlighting, individual charts, copy text, exclusive runs across pages, Stop, close confirmation, and scratch cleanup.", token);
+                "Passed one-, three-, and five-pass runs, shared chart axes and pass highlighting, individual charts, copy text, exclusive runs across pages, Stop, close confirmation, and scratch cleanup.",
+                token);
         }
         finally
         {
@@ -121,11 +127,12 @@ internal partial class DiskSpeedTestView
                 throw new InvalidOperationException("The running test must lock setup and offer Stop.");
             host.Restore(PerformanceTestKind.Memory);
             await host.RunOrStopAsync(PerformanceTestKind.Memory);
-            if (host.PageContent.Content is not MemorySpeedTest.MemorySpeedTestView memory ||
+            if (host.PageContent.Content is not MemorySpeedTestView memory ||
                 !ReferenceEquals(host.FooterContent.Content, window.Footer) ||
                 window.Footer.RunHeading.Visibility != Visibility.Visible ||
                 memory.Footer.Status.Text != Strings.SpeedTestReady || cancelled.IsCompleted)
-                throw new InvalidOperationException("Switching pages must preserve the active Disk run and block Memory from starting.");
+                throw new InvalidOperationException(
+                    "Switching pages must preserve the active Disk run and block Memory from starting.");
             if (pass == 3)
             {
                 await CaptureAsync("memory-while-disk-running-light.png");
@@ -137,12 +144,14 @@ internal partial class DiskSpeedTestView
             await host.RunOrStopAsync(PerformanceTestKind.Disk);
             await cancelled.WaitAsync(token);
             if (!ReferenceEquals(host.FooterContent.Content, memory.Footer))
-                throw new InvalidOperationException("Stopping the Disk run must restore the selected Memory page's actions.");
+                throw new InvalidOperationException(
+                    "Stopping the Disk run must restore the selected Memory page's actions.");
             host.Restore(PerformanceTestKind.Disk);
             await host.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, token);
             if (!ReferenceEquals(host.PageContent.Content, window))
                 throw new InvalidOperationException("Returning to Disk must reuse the page that owns the result.");
-            if (!window.RunButton.IsEnabled || !window.Drives.IsEnabled || !window.Sizes.IsEnabled || !window.Passes.IsEnabled)
+            if (!window.RunButton.IsEnabled || !window.Drives.IsEnabled || !window.Sizes.IsEnabled ||
+                !window.Passes.IsEnabled)
                 throw new InvalidOperationException("Stop must return to a runnable state.");
         }
 
@@ -168,6 +177,7 @@ internal partial class DiskSpeedTestView
             {
                 allowCleanup.TrySetResult();
             }
+
             await run.WaitAsync(token);
             if (!hostClosed)
                 throw new InvalidOperationException("The window must close once the cancelled test finishes cleanup.");
@@ -195,19 +205,22 @@ internal partial class DiskSpeedTestView
                 window.ReadValue.Text != FormatRate(medianRead) || window.WriteValue.Text != FormatRate(medianWrite) ||
                 window.ReadRange.Text != Strings.Format(Strings.DiskTestMinMax, readRange.Min, readRange.Max) ||
                 window.WriteRange.Text != Strings.Format(Strings.DiskTestMinMax, writeRange.Min, writeRange.Max))
-                throw new InvalidOperationException("The result does not show the expected summary and completed passes.");
+                throw new InvalidOperationException(
+                    "The result does not show the expected summary and completed passes.");
 
             var rows = rates.Take(completed).Select((pass, index) =>
                 $"{PassLabel(index + 1)}\t{FormatRate(pass.ReadMegabytesPerSecond)}\t{FormatRate(pass.WriteMegabytesPerSecond)}");
             var lines = window._report?.Split(Environment.NewLine);
             if (lines?.FirstOrDefault() != $"WinMon {AppInfo.Version} - {Strings.DiskTestTitle}")
-                throw new InvalidOperationException("The copied disk result must start with the WinMon version and tool title.");
+                throw new InvalidOperationException(
+                    "The copied disk result must start with the WinMon version and tool title.");
             if (lines is null || !lines.Contains(window.Status.Text, StringComparer.Ordinal) ||
                 !lines.TakeLast(completed + 1).SequenceEqual(new[]
                 {
                     $"{Strings.DiskTestPasses}\t{Strings.DiskTestSequentialRead}\t{Strings.DiskTestSequentialWrite}"
                 }.Concat(rows)))
-                throw new InvalidOperationException("The copy text does not contain exactly the completed passes in order.");
+                throw new InvalidOperationException(
+                    "The copy text does not contain exactly the completed passes in order.");
         }
 
         void CheckChart(int index)
@@ -222,15 +235,18 @@ internal partial class DiskSpeedTestView
         {
             if (window.PassLegend.SelectedIndex != 0 || window.Chart.HighlightedPass != -1 ||
                 window.Chart.GetTimeAxis() != (0.2, 4) || window.Chart.GetRateAxis() != (2000, 4))
-                throw new InvalidOperationException("The overlay must start unhighlighted and fit the longest and fastest passes.");
+                throw new InvalidOperationException(
+                    "The overlay must start unhighlighted and fit the longest and fastest passes.");
             for (var index = 0; index < completed; index++)
             {
                 CheckTraces(window.Chart.Passes[index], index);
                 window.PassLegend.SelectedIndex = index + 1;
                 if (window.Chart.HighlightedPass != index || window.Chart.Passes.Count != completed ||
                     window.Chart.GetTimeAxis() != (0.2, 4) || window.Chart.GetRateAxis() != (2000, 4))
-                    throw new InvalidOperationException("Selecting a pass must highlight both traces without changing the shared axes.");
+                    throw new InvalidOperationException(
+                        "Selecting a pass must highlight both traces without changing the shared axes.");
             }
+
             window.PassLegend.SelectedIndex = 0;
             if (window.Chart.HighlightedPass != -1)
                 throw new InvalidOperationException("The All legend entry must clear highlighting.");
@@ -246,14 +262,19 @@ internal partial class DiskSpeedTestView
                 throw new InvalidOperationException("The chart does not show both series from the selected pass.");
         }
 
-        static string Outcome(string status, int completed, int requested) =>
-            $"{status} · {Strings.Format(Strings.DiskTestPassesCompleted, completed, requested)}";
+        static string Outcome(string status, int completed, int requested)
+        {
+            return $"{status} · {Strings.Format(Strings.DiskTestPassesCompleted, completed, requested)}";
+        }
 
-        bool UsesPrimaryColors() =>
-            ReferenceEquals(window.RunButton.Background, window.FindResource("Accent")) &&
-            ReferenceEquals(window.RunButton.Foreground, window.FindResource("AccentButtonText"));
+        bool UsesPrimaryColors()
+        {
+            return ReferenceEquals(window.RunButton.Background, window.FindResource("Accent")) &&
+                   ReferenceEquals(window.RunButton.Foreground, window.FindResource("AccentButtonText"));
+        }
 
-        DiskTestResult Measure(string directory, long bytes, IProgress<DiskTestUpdate> progress, CancellationToken cancellation)
+        DiskTestResult Measure(string directory, long bytes, IProgress<DiskTestUpdate> progress,
+            CancellationToken cancellation)
         {
             var attempt = Interlocked.Increment(ref attempts);
             var result = rates[attempt - 1];
@@ -264,7 +285,8 @@ internal partial class DiskSpeedTestView
                 var read = phase == DiskTestPhase.Read;
                 for (var sample = 0; sample <= 6; sample++)
                     progress.Report(new(phase, new(sample * (read ? 0.037 : writeIntervals[attempt - 1]),
-                        (read ? result.ReadMegabytesPerSecond : result.WriteMegabytesPerSecond) + (sample % 3 - 1) * 40)));
+                        (read ? result.ReadMegabytesPerSecond : result.WriteMegabytesPerSecond) +
+                        (sample % 3 - 1) * 40)));
                 if (attempt == pauseAt)
                 {
                     paused!.TrySetResult();
@@ -291,12 +313,14 @@ internal partial class DiskSpeedTestView
                     !updates.Any(update => update is { Phase: DiskTestPhase.Write, Sample.Seconds: 0 }) ||
                     !updates.Any(update => update is { Phase: DiskTestPhase.Read, Sample.Seconds: 0 }) ||
                     Directory.EnumerateFileSystemEntries(scratch).Any())
-                    throw new InvalidOperationException("The unbuffered benchmark did not measure both phases and clean up.");
+                    throw new InvalidOperationException(
+                        "The unbuffered benchmark did not measure both phases and clean up.");
 
                 using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
                 try
                 {
-                    DiskBenchmark.Run(scratch, 8 * DiskBenchmark.BlockSize, new InlineProgress(_ => stop.Cancel()), stop.Token);
+                    DiskBenchmark.Run(scratch, 8 * DiskBenchmark.BlockSize, new InlineProgress(_ => stop.Cancel()),
+                        stop.Token);
                     throw new InvalidOperationException("The benchmark ignored cancellation.");
                 }
                 catch (OperationCanceledException) when (stop.IsCancellationRequested && !token.IsCancellationRequested)
@@ -311,8 +335,10 @@ internal partial class DiskSpeedTestView
             }
         }
 
-        Task CaptureAsync(string file) => WindowDiagnostics.CaptureVisualAsync((FrameworkElement)host.Content,
-            Path.Combine(output, file), 1, token);
+        Task CaptureAsync(string file)
+        {
+            return WindowDiagnostics.CaptureVisualAsync((FrameworkElement)host.Content,
+                Path.Combine(output, file), 1, token);
+        }
     }
-
 }

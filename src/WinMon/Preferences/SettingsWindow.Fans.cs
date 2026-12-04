@@ -12,7 +12,10 @@ public sealed partial class SettingsWindow
 {
     private sealed record FanChoice(FanChannelPreference? Channel, string Label)
     {
-        public override string ToString() => Label;
+        public override string ToString()
+        {
+            return Label;
+        }
     }
 
     private readonly FanSelectionSettings _fanSettings = new();
@@ -20,7 +23,10 @@ public sealed partial class SettingsWindow
     private FanChannelPreference? _cpuFanDraft;
     private WindowsGpuDevice[] _fanGpuDevices = [];
     private ResourceSample? _fanGpuAtOpen;
-    private Func<(IReadOnlyList<HardwareFanReading> Fans, IReadOnlyList<HardwareSensorReading> Sensors)>? _readFanChannels;
+
+    private Func<(IReadOnlyList<HardwareFanReading> Fans, IReadOnlyList<HardwareSensorReading> Sensors)>?
+        _readFanChannels;
+
     private string? _fanGpuTarget;
     private bool _refreshingFanChoices;
 
@@ -79,16 +85,19 @@ public sealed partial class SettingsWindow
         _fanGpuTarget = gpuChoice?.Id ?? activeDevice?.Id ?? _fanGpuAtOpen?.GpuDeviceInstanceId;
         var gpuName = gpuChoice?.Id is not null ? gpuChoice.Label : activeDevice?.Name ?? _fanGpuAtOpen?.GpuName;
         _fanSettings.GpuLabel.Text = string.IsNullOrEmpty(gpuName)
-            ? Strings.ExpandedGpuFan : $"{Strings.ExpandedGpuFan} — {gpuName}";
+            ? Strings.ExpandedGpuFan
+            : $"{Strings.ExpandedGpuFan} — {gpuName}";
         _fanSettings.GpuLabel.ToolTip = _fanSettings.GpuLabel.Text;
     }
 
-    private IEnumerable<FanChoice> FindGpuFanChoices(IReadOnlyList<HardwareSensorReading> sensors) =>
-        sensors.Where(sensor => sensor.Kind == HardwareSensorKind.GpuFan && sensor.SensorId is not null)
+    private IEnumerable<FanChoice> FindGpuFanChoices(IReadOnlyList<HardwareSensorReading> sensors)
+    {
+        return sensors.Where(sensor => sensor.Kind == HardwareSensorKind.GpuFan && sensor.SensorId is not null)
             .GroupBy(sensor => sensor.Target!, StringComparer.OrdinalIgnoreCase)
             .OrderBy(group => DeviceLabel(group.Key), StringComparer.CurrentCultureIgnoreCase)
             .SelectMany(group => BuildFanChoices(group.Select(sensor =>
                 new FanChannelPreference(group.Key, sensor.SensorId!, sensor.Name!)), DeviceLabel(group.Key)));
+    }
 
     private void ApplyFanChoices(FanChoice[] boardChoices, IEnumerable<FanChoice> gpuChoices)
     {
@@ -102,19 +111,27 @@ public sealed partial class SettingsWindow
                 _fanGpuTarget is null ? Strings.Format(Strings.ExpandedFanNoGpu, Strings.SettingsDevices) : null);
             GpuFanSelector.IsEnabled = _fanGpuTarget is not null;
         }
-        finally { _refreshingFanChoices = false; }
+        finally
+        {
+            _refreshingFanChoices = false;
+        }
     }
 
-    private string DeviceLabel(string deviceId) => (GpuSelector.ItemsSource as IEnumerable<GpuChoice>)?
-        .FirstOrDefault(choice => choice.Available && string.Equals(choice.Id, deviceId, StringComparison.OrdinalIgnoreCase))?
-        .Label ?? deviceId;
+    private string DeviceLabel(string deviceId)
+    {
+        return (GpuSelector.ItemsSource as IEnumerable<GpuChoice>)?
+            .FirstOrDefault(choice =>
+                choice.Available && string.Equals(choice.Id, deviceId, StringComparison.OrdinalIgnoreCase))?
+            .Label ?? deviceId;
+    }
 
     private static FanChoice[] BuildFanChoices(IEnumerable<FanChannelPreference> channels, string source)
     {
         var unique = channels.GroupBy(channel => channel.SensorId, StringComparer.Ordinal)
             .Where(group => group.Count() == 1).Select(group => group.Single()).ToArray();
         return unique.Select(channel => new FanChoice(channel,
-            unique.Count(other => string.Equals(other.Name, channel.Name, StringComparison.CurrentCultureIgnoreCase)) == 1
+            unique.Count(other => string.Equals(other.Name, channel.Name, StringComparison.CurrentCultureIgnoreCase)) ==
+            1
                 ? $"{source} — {channel.Name}"
                 : $"{source} — {channel.Name} ({channel.SensorId})")).ToArray();
     }
@@ -124,13 +141,16 @@ public sealed partial class SettingsWindow
     {
         var choices = new List<FanChoice> { new(null, Strings.NetworkAutomatic) };
         choices.AddRange(detected);
-        var current = selected is null ? choices[0] : choices.FirstOrDefault(choice =>
-            choice.Channel?.Matches(selected.Source, selected.SensorId) == true);
+        var current = selected is null
+            ? choices[0]
+            : choices.FirstOrDefault(choice =>
+                choice.Channel?.Matches(selected.Source, selected.SensorId) == true);
         if (current is null)
         {
             current = new FanChoice(selected, $"{selected!.Name} — {Strings.Unavailable}");
             choices.Add(current);
         }
+
         selector.ItemsSource = choices;
         selector.SelectedItem = current;
         selector.ToolTip = current.Label;

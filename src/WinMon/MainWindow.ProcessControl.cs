@@ -26,7 +26,10 @@ public partial class MainWindow
             if (!resolved) AbortPendingUpdate();
             return resolved;
         }
-        finally { _resolvingSuspensions = false; }
+        finally
+        {
+            _resolvingSuspensions = false;
+        }
     }
 
     internal static bool ResolveSuspensionsBeforeClose(SuspendedProcessTracker tracker,
@@ -44,6 +47,7 @@ public partial class MainWindow
             case SuspendedCloseChoice.Resume: break;
             default: return false;
         }
+
         var failures = new List<string>();
         foreach (var target in pending)
         {
@@ -51,6 +55,7 @@ public partial class MainWindow
             if (tracker.Resume(process, open) is { } error)
                 failures.Add($"{Strings.Format(Strings.PID, target.ProcessId)}: {error}");
         }
+
         if (failures.Count == 0) return true;
         report(failures);
         return false;

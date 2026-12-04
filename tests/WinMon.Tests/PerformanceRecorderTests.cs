@@ -12,10 +12,16 @@ public sealed class PerformanceRecorderTests
     private string _folder = null!;
 
     [SetUp]
-    public void CreateFolder() => _folder = Directory.CreateTempSubdirectory("WinMon.PerformanceRecorderTests.").FullName;
+    public void CreateFolder()
+    {
+        _folder = Directory.CreateTempSubdirectory("WinMon.PerformanceRecorderTests.").FullName;
+    }
 
     [TearDown]
-    public void DeleteFolder() => Directory.Delete(_folder, recursive: true);
+    public void DeleteFolder()
+    {
+        Directory.Delete(_folder, true);
+    }
 
     [Test]
     public async Task RecordingWritesVersionedLinesAndRejectsStaleGenerations()
@@ -51,18 +57,18 @@ public sealed class PerformanceRecorderTests
         var generation = recorder.ActiveGeneration;
         var stamp = Stopwatch.GetTimestamp();
         var collector = new CollectorPerformanceObservation(
-            ServiceEnumerationTicks: 0, ServiceEnumerationOutcome: CollectorStageOutcome.Available,
-            CpuTicks: Stopwatch.Frequency / 100, CpuOutcome: CollectorStageOutcome.Unavailable,
-            ResourceTicks: 0, ResourceOutcome: CollectorStageOutcome.NotMeasured,
-            ConnectionsTicks: 0, ConnectionsOutcome: CollectorStageOutcome.NotMeasured,
-            ServiceTreeTicks: 0, ServiceTreeOutcome: CollectorStageOutcome.NotMeasured);
-        recorder.Record(new SamplePerformanceObservation(generation, stamp, AttemptId: 3, DueTimestamp: stamp,
-            StartedAt: stamp, PreviousStartedAt: 0, CapturedAt: stamp, CompactedAt: 0, collector,
-            ProcessCount: 0, EndpointCount: 0, SamplingError.CpuUnavailable, ScheduleReset: true));
-        recorder.Record(new DrainPerformanceObservation(generation, stamp, DrainId: 5, PostedAt: stamp,
-            StartedAt: stamp, CompletedAt: stamp, FirstAttemptId: 3, LastAttemptId: 3, OldestQueuedAt: stamp,
-            FrameCount: 1, AttributedFrameCount: 1, UnattributedFrameCount: 0, PendingCount: 2, EvictedFrames: 4,
-            SyntheticGaps: 1, HistoryTicks: 0, SubscriberTicks: Stopwatch.Frequency / 100));
+            0, CollectorStageOutcome.Available,
+            Stopwatch.Frequency / 100, CollectorStageOutcome.Unavailable,
+            0, CollectorStageOutcome.NotMeasured,
+            0, CollectorStageOutcome.NotMeasured,
+            0, CollectorStageOutcome.NotMeasured);
+        recorder.Record(new SamplePerformanceObservation(generation, stamp, 3, stamp,
+            stamp, 0, stamp, 0, collector,
+            0, 0, SamplingError.CpuUnavailable, true));
+        recorder.Record(new DrainPerformanceObservation(generation, stamp, 5, stamp,
+            stamp, stamp, 3, 3, stamp,
+            1, 1, 0, 2, 4,
+            1, 0, Stopwatch.Frequency / 100));
         Assert.That(await recorder.StopAsync(PerformanceStopReason.User), Is.True);
 
         var records = ReadRecording();
@@ -85,7 +91,7 @@ public sealed class PerformanceRecorderTests
     public async Task DeadlineFinalizesWithoutIncomingMeasurements()
     {
         var recorder = new PerformanceRecorder(TimeSpan.FromSeconds(1), () => _folder,
-            duration: TimeSpan.FromMilliseconds(100));
+            TimeSpan.FromMilliseconds(100));
         Assert.That(await recorder.StartAsync(), Is.True);
         await WaitForState(recorder, PerformanceRecordingState.Complete);
 
@@ -193,23 +199,32 @@ public sealed class PerformanceRecorderTests
         Assert.That(await replacement.StartAsync(), Is.False);
     }
 
-    private PerformanceRecorder CreateRecorder() => new(TimeSpan.FromSeconds(1), () => _folder);
+    private PerformanceRecorder CreateRecorder()
+    {
+        return new PerformanceRecorder(TimeSpan.FromSeconds(1), () => _folder);
+    }
 
     private static void WriteDashboard(PerformanceRecorder recorder, long drain, long generation)
     {
         var stamp = Stopwatch.GetTimestamp();
         recorder.Record(new DashboardPerformanceObservation(generation, stamp, drain, stamp - 1, stamp,
-            IsVisible: true, ChartType: 1, ActivityTab: 0));
+            true, 1, 0));
     }
 
-    private string[] Recordings() => Directory.GetFiles(_folder, "performance-*-*.jsonl")
-        .OrderBy(path => path, StringComparer.Ordinal).ToArray();
-
-    private JsonElement[] ReadRecording() => File.ReadLines(Recordings()[^1]).Select(line =>
+    private string[] Recordings()
     {
-        using var document = JsonDocument.Parse(line);
-        return document.RootElement.Clone();
-    }).ToArray();
+        return Directory.GetFiles(_folder, "performance-*-*.jsonl")
+            .OrderBy(path => path, StringComparer.Ordinal).ToArray();
+    }
+
+    private JsonElement[] ReadRecording()
+    {
+        return File.ReadLines(Recordings()[^1]).Select(line =>
+        {
+            using var document = JsonDocument.Parse(line);
+            return document.RootElement.Clone();
+        }).ToArray();
+    }
 
     private static async Task WaitForState(PerformanceRecorder recorder, PerformanceRecordingState state)
     {

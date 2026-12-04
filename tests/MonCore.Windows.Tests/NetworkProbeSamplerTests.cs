@@ -24,13 +24,15 @@ public sealed class NetworkProbeSamplerTests
         Assert.That(sampler.Capture([]), Is.Null);
         Assert.That(sent, Is.Empty);
         Assert.That(sampler.Capture(targets), Is.Null);
-        Assert.That(sampler.Capture(targets), Is.EqualTo(new NetworkProbeReading(targets[0], NetworkProbeOutcome.Reply, 12)));
+        Assert.That(sampler.Capture(targets),
+            Is.EqualTo(new NetworkProbeReading(targets[0], NetworkProbeOutcome.Reply, 12)));
         clock.Advance(4);
         Assert.That(sampler.Capture(targets), Is.Null);
         Assert.That(sent, Has.Count.EqualTo(1));
         clock.Advance(1);
         Assert.That(sampler.Capture(targets), Is.Null);
-        Assert.That(sampler.Capture(targets), Is.EqualTo(new NetworkProbeReading(targets[1], NetworkProbeOutcome.Timeout, null)));
+        Assert.That(sampler.Capture(targets),
+            Is.EqualTo(new NetworkProbeReading(targets[1], NetworkProbeOutcome.Timeout, null)));
         clock.Advance(5);
         sampler.Capture(targets);
         Assert.That(sent, Is.EqualTo(new[] { targets[0], targets[1], targets[0] }));
@@ -45,8 +47,9 @@ public sealed class NetworkProbeSamplerTests
         using var sampler = new NetworkProbeSampler(clock, (target, _) =>
         {
             sent.Add(target);
-            return sent.Count == 1 ? pending.Task :
-                Task.FromResult(new NetworkProbeReading(target, NetworkProbeOutcome.Unavailable, null));
+            return sent.Count == 1
+                ? pending.Task
+                : Task.FromResult(new NetworkProbeReading(target, NetworkProbeOutcome.Unavailable, null));
         });
         string[] original = ["original.example"];
         string[] updated = ["updated.example"];
@@ -71,14 +74,24 @@ public sealed class NetworkProbeSamplerTests
     [TestCase("first.example second.example", false)]
     [TestCase("192.0.2.1:443", false)]
     [TestCase("example.com\n", false)]
-    public void AcceptsOnlyIndividualHostnamesOrAddresses(string target, bool valid) =>
+    public void AcceptsOnlyIndividualHostnamesOrAddresses(string target, bool valid)
+    {
         Assert.That(NetworkProbeReading.IsValidTarget(target), Is.EqualTo(valid));
+    }
 
     private sealed class ProbeClock : TimeProvider
     {
         private long _ticks;
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-        public override long GetTimestamp() => _ticks;
-        internal void Advance(int seconds) => _ticks += seconds * TimestampFrequency;
+
+        public override long GetTimestamp()
+        {
+            return _ticks;
+        }
+
+        internal void Advance(int seconds)
+        {
+            _ticks += seconds * TimestampFrequency;
+        }
     }
 }

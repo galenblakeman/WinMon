@@ -1,7 +1,8 @@
+using System.Globalization;
 using System.Net;
-using System.Net.Http;
 using NUnit.Framework;
 using WinMon.SpeedTest;
+using System.Net.Http;
 
 namespace WinMon.Tests;
 
@@ -18,16 +19,17 @@ public sealed class CloudflareSpeedTestClientTests
             var uri = request.RequestUri!;
             Assert.That(uri.GetLeftPart(UriPartial.Authority), Is.EqualTo("https://speed.cloudflare.com"));
             Assert.That(uri.Query, Does.StartWith("?bytes="));
-            var bytes = int.Parse(uri.Query.AsSpan("?bytes=".Length), System.Globalization.CultureInfo.InvariantCulture);
+            var bytes = int.Parse(uri.Query.AsSpan("?bytes=".Length), CultureInfo.InvariantCulture);
             requests.Add((request.Method, uri.AbsolutePath, bytes));
             if (request.Method == HttpMethod.Post)
             {
                 Assert.That(request.Content?.Headers.ContentLength, Is.EqualTo(bytes));
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
             }
+
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StreamContent(new MemoryStream(payload, 0, bytes, writable: false))
+                Content = new StreamContent(new MemoryStream(payload, 0, bytes, false))
             });
         }));
         var updates = new Updates();
@@ -90,13 +92,20 @@ public sealed class CloudflareSpeedTestClientTests
     private sealed class Handler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send)
         : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            send(request, cancellationToken);
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            return send(request, cancellationToken);
+        }
     }
 
     private sealed class Updates : IProgress<SpeedTestUpdate>
     {
         internal List<SpeedTestUpdate> Items { get; } = [];
-        public void Report(SpeedTestUpdate value) => Items.Add(value);
+
+        public void Report(SpeedTestUpdate value)
+        {
+            Items.Add(value);
+        }
     }
 }

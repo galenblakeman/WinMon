@@ -6,10 +6,16 @@ using Microsoft.Win32.SafeHandles;
 
 namespace WinMon.DiskSpeed;
 
-internal enum DiskTestPhase { Write, Read }
+internal enum DiskTestPhase
+{
+    Write,
+    Read
+}
 
 internal readonly record struct DiskTestSample(double Seconds, double MegabytesPerSecond);
+
 internal readonly record struct DiskTestUpdate(DiskTestPhase Phase, DiskTestSample? Sample = null);
+
 internal readonly record struct DiskTestResult(double ReadMegabytesPerSecond, double WriteMegabytesPerSecond);
 
 internal static class DiskBenchmark
@@ -116,6 +122,7 @@ internal static class DiskBenchmark
                     throw new Win32Exception(error);
                 }
             }
+
             // Cancellation may have raced submission, before Windows knew about this request.
             if (token.IsCancellationRequested) CancelIoEx(file, operation);
             if (GetOverlappedResult(file, operation, out var transferred, 1) == 0)
@@ -124,6 +131,7 @@ internal static class DiskBenchmark
                 token.ThrowIfCancellationRequested();
                 throw new Win32Exception(error);
             }
+
             if (transferred != BlockSize) throw new IOException();
 
             elapsed = Stopwatch.GetElapsedTime(start).TotalSeconds;
@@ -140,8 +148,10 @@ internal static class DiskBenchmark
         return Rate(bytes, elapsed);
     }
 
-    private static double Rate(long bytes, double seconds) =>
-        bytes / 1_000_000d / Math.Max(seconds, 1d / Stopwatch.Frequency);
+    private static double Rate(long bytes, double seconds)
+    {
+        return bytes / 1_000_000d / Math.Max(seconds, 1d / Stopwatch.Frequency);
+    }
 
     [DllImport("kernel32.dll", EntryPoint = "CreateDirectoryW", CharSet = CharSet.Unicode,
         ExactSpelling = true, SetLastError = true)]
@@ -153,7 +163,8 @@ internal static class DiskBenchmark
         uint disposition, uint flags, nint template);
 
     [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
-    private static extern int WriteFile(SafeFileHandle file, nint buffer, uint count, nint transferred, nint overlapped);
+    private static extern int WriteFile(SafeFileHandle file, nint buffer, uint count, nint transferred,
+        nint overlapped);
 
     [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
     private static extern int ReadFile(SafeFileHandle file, nint buffer, uint count, nint transferred, nint overlapped);

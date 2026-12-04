@@ -1,43 +1,55 @@
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
-using NUnit.Framework;
 using System.Windows.Threading;
 using MonCore.Monitoring;
+using NUnit.Framework;
+using WinMon.Preferences;
+using WinMon.Updates;
 using WinMon.Monitoring;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
 public sealed partial class SessionEndCharacterizationTests
 {
     private readonly Dictionary<object, object?> _resources = [];
     private MainWindow _window = null!;
     private string? _temporaryFolder;
     private SynchronizationContext? _previousContext;
-    private Preferences.PreferenceStore _store = null!;
+    private PreferenceStore _store = null!;
 
     [SetUp]
     public void SetUp()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (System.Collections.DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText"))
             app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button)))
             app.Resources[typeof(Button)] = new Style(typeof(Button));
         _temporaryFolder = Path.Combine(Path.GetTempPath(), "WinMon.SessionEnd." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_temporaryFolder);
-        _store = new Preferences.PreferenceStore(Path.Combine(_temporaryFolder, "settings.json"));
+        _store = new PreferenceStore(Path.Combine(_temporaryFolder, "settings.json"));
         _window = CreateWindow(false);
         _window.Loaded -= _window.OnLoaded;
         _window.ApplyTheme(false, false);
         _previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
-
     }
 
     [TearDown]
@@ -45,10 +57,12 @@ public sealed partial class SessionEndCharacterizationTests
     {
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         var resources = Application.Current.Resources;
         foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
             resources.Remove(key);
@@ -57,39 +71,52 @@ public sealed partial class SessionEndCharacterizationTests
         SynchronizationContext.SetSynchronizationContext(_previousContext);
         if (_temporaryFolder is not null)
         {
-            Directory.Delete(_temporaryFolder, recursive: true);
+            Directory.Delete(_temporaryFolder, true);
             _temporaryFolder = null;
         }
     }
 
-    private MainWindow CreateWindow(bool diagnostic) => new(diagnostic,
-        new Preferences.MonitorPreferences { KeepHistoryAcrossRestarts = false, Width = 1000, Height = 840 }, _store);
+    private MainWindow CreateWindow(bool diagnostic)
+    {
+        return new MainWindow(diagnostic,
+            new MonitorPreferences { KeepHistoryAcrossRestarts = false, Width = 1000, Height = 840 },
+            _store);
+    }
 
     private static void CloseOwnedWindow(MainWindow window)
     {
-        foreach (var view in new FrameworkElement[] { window.UsageView, window.Processes, window.ServiceView, window.ConnectionView })
+        foreach (var view in new FrameworkElement[]
+                     { window.UsageView, window.Processes, window.ServiceView, window.ConnectionView })
             view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
         window.CloseForFixture();
     }
 
     private static void LoadWithoutSampling(MainWindow window)
     {
-        Assert.That(Updates.UpdateRuntime.RestartHistory, Is.Null, "Tests must not read a process-wide restart handoff");
+        Assert.That(UpdateRuntime.RestartHistory, Is.Null, "Tests must not read a process-wide restart handoff");
         Assert.That(window.SamplingTask, Is.Null);
         window.StopForFixtureAsync().GetAwaiter().GetResult();
         var before = Application.Current.Windows.Cast<Window>().ToHashSet();
         var unexpected = new List<Window>();
         DispatcherHookEventHandler guard = (_, _) =>
         {
-            foreach (var added in Application.Current.Windows.Cast<Window>().Where(added => !before.Contains(added) && added.IsVisible).ToArray())
+            foreach (var added in Application.Current.Windows.Cast<Window>()
+                         .Where(added => !before.Contains(added) && added.IsVisible).ToArray())
             {
                 unexpected.Add(added);
                 added.Close();
             }
         };
         window.Dispatcher.Hooks.OperationCompleted += guard;
-        try { window.OnLoaded(window, new RoutedEventArgs(FrameworkElement.LoadedEvent)); }
-        finally { window.Dispatcher.Hooks.OperationCompleted -= guard; }
+        try
+        {
+            window.OnLoaded(window, new RoutedEventArgs(FrameworkElement.LoadedEvent));
+        }
+        finally
+        {
+            window.Dispatcher.Hooks.OperationCompleted -= guard;
+        }
+
         Assert.Multiple(() =>
         {
             Assert.That(unexpected, Is.Empty, "Cancelled startup must not display an initialization error");
@@ -110,20 +137,43 @@ public sealed partial class SessionEndCharacterizationTests
                 CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
             var deadline = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromSeconds(10) };
             var timedOut = false;
-            deadline.Tick += (_, _) => { timedOut = true; frame.Continue = false; };
+            deadline.Tick += (_, _) =>
+            {
+                timedOut = true;
+                frame.Continue = false;
+            };
             deadline.Start();
-            try { Dispatcher.PushFrame(frame); }
-            finally { deadline.Stop(); }
+            try
+            {
+                Dispatcher.PushFrame(frame);
+            }
+            finally
+            {
+                deadline.Stop();
+            }
+
             Assert.That(timedOut, Is.False, "Owned persistence operation did not complete");
         }
+
         return task.GetAwaiter().GetResult();
     }
 
-    private static void Complete(Task task) => Complete(Finish(task));
-    private static async Task<bool> Finish(Task task) { await task; return true; }
+    private static void Complete(Task task)
+    {
+        Complete(Finish(task));
+    }
 
-    private static MonitorSample CurrentSample() => new(DateTimeOffset.UtcNow, 42, [], 0, false,
-        System.Diagnostics.Stopwatch.GetTimestamp()) { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
+    private static async Task<bool> Finish(Task task)
+    {
+        await task;
+        return true;
+    }
+
+    private static MonitorSample CurrentSample()
+    {
+        return new MonitorSample(DateTimeOffset.UtcNow, 42, [], 0, false,
+            Stopwatch.GetTimestamp()) { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
+    }
 
     [TestCase("Diagnostic")]
     [TestCase("NotLoaded")]
@@ -137,12 +187,16 @@ public sealed partial class SessionEndCharacterizationTests
             window.Loaded -= window.OnLoaded;
             window.ApplyTheme(false, false);
         }
+
         try
         {
             if (guard != "NotLoaded") LoadWithoutSampling(window);
             if (guard == "Closing") window.IsClosing = true;
-            var paths = new[] { Path.Combine(_temporaryFolder!, "settings.json"), _store.UsageArchivePath,
-                _store.ResourceTrendArchivePath, _store.NormalHistoryPath };
+            var paths = new[]
+            {
+                Path.Combine(_temporaryFolder!, "settings.json"), _store.UsageArchivePath,
+                _store.ResourceTrendArchivePath, _store.NormalHistoryPath
+            };
             foreach (var path in paths) File.WriteAllText(path, "owned sentinel " + Path.GetFileName(path));
             var before = paths.ToDictionary(path => path, File.ReadAllBytes);
 
@@ -154,7 +208,10 @@ public sealed partial class SessionEndCharacterizationTests
                 Assert.That(Directory.GetFiles(_temporaryFolder!), Is.EquivalentTo(paths));
             });
         }
-        finally { if (!ReferenceEquals(window, _window)) CloseOwnedWindow(window); }
+        finally
+        {
+            if (!ReferenceEquals(window, _window)) CloseOwnedWindow(window);
+        }
     }
 
     [TestCase(false)]
@@ -203,6 +260,7 @@ public sealed partial class SessionEndCharacterizationTests
             _window.Preferences = _window.Preferences with { KeepResourceTrends = true };
             _window.RecordResourceTrendForFixture(sample);
         }
+
         LoadWithoutSampling(_window);
 
         _window.SaveForSessionEnd();
@@ -222,10 +280,12 @@ public sealed partial class SessionEndCharacterizationTests
                 Assert.That(restored.Export().Days.Sum(day => day.Totals.MachineBusyTicks), Is.EqualTo(4_200_000));
             });
         }
+
         if (trends)
         {
             var restored = Complete(ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
-            Assert.That(restored.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum), Is.EqualTo(42));
+            Assert.That(restored.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum),
+                Is.EqualTo(42));
         }
     }
 
@@ -235,7 +295,8 @@ public sealed partial class SessionEndCharacterizationTests
     {
         Complete(_window.LoadUsageArchiveForFixtureAsync());
         _window.DailyUsageArchive!.Add(CurrentSample());
-        _window.SetUsageArchiveWriteForFixture(Task.FromException(new UnauthorizedAccessException("Earlier write failed.")));
+        _window.SetUsageArchiveWriteForFixture(
+            Task.FromException(new UnauthorizedAccessException("Earlier write failed.")));
         LoadWithoutSampling(_window);
 
         if (sessionEnd) _window.SaveForSessionEnd();
@@ -272,12 +333,16 @@ public sealed partial class SessionEndCharacterizationTests
 
         if (keep)
         {
-            var restored = RestartHistory.ReadNormal(_store.NormalHistoryPath, RestartClock.System, DateTimeOffset.UtcNow, 600);
+            var restored = RestartHistory.ReadNormal(_store.NormalHistoryPath, RestartClock.System,
+                DateTimeOffset.UtcNow, 600);
             Assert.That(restored, Is.Not.Null);
             Assert.That(restored!.Value.Samples.Single().TotalCpuPercent, Is.EqualTo(42));
             Assert.That(restored.Value.Samples.Single().Timestamp, Is.EqualTo(sample.Timestamp));
         }
-        else Assert.That(File.ReadAllText(_store.NormalHistoryPath), Is.EqualTo("owned existing history"));
+        else
+        {
+            Assert.That(File.ReadAllText(_store.NormalHistoryPath), Is.EqualTo("owned existing history"));
+        }
     }
 
     [Test]
@@ -289,7 +354,7 @@ public sealed partial class SessionEndCharacterizationTests
         Complete(_store.SaveAsync(_window.Preferences with { Theme = "Dark" }));
         var pending = new TaskCompletionSource();
         typeof(MainWindow).GetField("_settingsWriteTask",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(_window, pending.Task);
 
         try
@@ -302,7 +367,10 @@ public sealed partial class SessionEndCharacterizationTests
                 Assert.That(File.Exists(_store.NormalHistoryPath), Is.True);
             });
         }
-        finally { pending.SetResult(); }
+        finally
+        {
+            pending.SetResult();
+        }
     }
 
     [Test]
@@ -312,7 +380,7 @@ public sealed partial class SessionEndCharacterizationTests
         var folder = Path.Combine(_temporaryFolder!, "captures");
         _window.Preferences = _window.Preferences with
         {
-            AutoCapture = new Preferences.AutoCapturePreferences
+            AutoCapture = new AutoCapturePreferences
             {
                 Enabled = true, Notify = false, Folder = folder, Rules = [new(CaptureMetric.Cpu, true, 90, 1)]
             }
@@ -323,13 +391,13 @@ public sealed partial class SessionEndCharacterizationTests
         var firing = lead with
         {
             Timestamp = lead.Timestamp.AddSeconds(1),
-            MonotonicTimestamp = lead.MonotonicTimestamp + System.Diagnostics.Stopwatch.Frequency,
+            MonotonicTimestamp = lead.MonotonicTimestamp + Stopwatch.Frequency,
             TotalCpuPercent = 95, Processes = [background, process]
         };
         var tail = lead with
         {
             Timestamp = firing.Timestamp.AddSeconds(1),
-            MonotonicTimestamp = firing.MonotonicTimestamp + System.Diagnostics.Stopwatch.Frequency
+            MonotonicTimestamp = firing.MonotonicTimestamp + Stopwatch.Frequency
         };
         _window.Session.Record(lead with { Processes = [], CompactedProcesses = 1 }, lead);
         _window.Session.Record(firing with { Processes = [], CompactedProcesses = 2 }, firing);
@@ -408,13 +476,15 @@ public sealed partial class SessionEndCharacterizationTests
         Complete(_window.LoadResourceTrendsForFixtureAsync());
         _window.Preferences = _window.Preferences with { KeepResourceTrends = true };
         _window.RecordResourceTrendForFixture(CurrentSample());
-        if (previousFailure) _window.SetResourceTrendWriteForFixture(Task.FromException(new IOException("owned checkpoint failure")));
+        if (previousFailure)
+            _window.SetResourceTrendWriteForFixture(Task.FromException(new IOException("owned checkpoint failure")));
         LoadWithoutSampling(_window);
 
         _window.SaveForSessionEnd();
 
         var restored = Complete(ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
-        Assert.That(restored.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum), Is.EqualTo(42));
+        Assert.That(restored.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum),
+            Is.EqualTo(42));
         Assert.That(File.Exists(Path.Combine(_temporaryFolder!, "settings.json")), Is.True);
     }
 
@@ -433,11 +503,19 @@ public sealed partial class SessionEndCharacterizationTests
         Assert.That(File.Exists(Path.Combine(_temporaryFolder!, "settings.json")), Is.True);
     }
 
-    private sealed class CapturedTrace : System.Diagnostics.TraceListener
+    private sealed class CapturedTrace : TraceListener
     {
-        internal readonly System.Collections.Concurrent.ConcurrentQueue<string> Messages = new();
-        public override void Write(string? message) { if (message is not null) Messages.Enqueue(message); }
-        public override void WriteLine(string? message) { if (message is not null) Messages.Enqueue(message); }
+        internal readonly ConcurrentQueue<string> Messages = new();
+
+        public override void Write(string? message)
+        {
+            if (message is not null) Messages.Enqueue(message);
+        }
+
+        public override void WriteLine(string? message)
+        {
+            if (message is not null) Messages.Enqueue(message);
+        }
     }
 
     [Test]
@@ -459,7 +537,7 @@ public sealed partial class SessionEndCharacterizationTests
             return false;
         };
         using var trace = new CapturedTrace();
-        System.Diagnostics.Trace.Listeners.Add(trace);
+        Trace.Listeners.Add(trace);
         try
         {
             _window.SaveForSessionEnd();
@@ -469,15 +547,25 @@ public sealed partial class SessionEndCharacterizationTests
                 Assert.That(deadlineObserved, Is.True);
                 Assert.That(pending.Task.IsCompleted, Is.False);
                 Assert.That(File.Exists(Path.Combine(_temporaryFolder!, "settings.json")), Is.True);
-                Assert.That(trace.Messages.Any(message => message.Contains("Resource trend save reached the session-end deadline.", StringComparison.Ordinal)), Is.True);
+                Assert.That(
+                    trace.Messages.Any(message =>
+                        message.Contains("Resource trend save reached the session-end deadline.",
+                            StringComparison.Ordinal)), Is.True);
             });
         }
         finally
         {
             pending.TrySetResult();
-            try { Complete(_window.SaveResourceTrendsForFixtureAsync()); }
-            finally { System.Diagnostics.Trace.Listeners.Remove(trace); }
+            try
+            {
+                Complete(_window.SaveResourceTrendsForFixtureAsync());
+            }
+            finally
+            {
+                Trace.Listeners.Remove(trace);
+            }
         }
+
         Assert.That(File.Exists(_store.ResourceTrendArchivePath), Is.True);
     }
 }

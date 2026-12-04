@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using MonCore.Monitoring;
 
 namespace WinMon.Cli;
@@ -23,19 +24,21 @@ public static class ServicesTab
         bool workers, int top)
     {
         if (history.Count == 0)
-            return Empty(hasLatest: false);
+            return Empty(false);
 
         var latest = history[^1];
         if (!latest.Available)
-            return Empty(hasLatest: true);
+            return Empty(true);
 
         var ranking = ServiceRanking.Build(history, workers);
         var ordered = SelectGroups(latest, ranking, sort == 3 && top != 0 ? 0 : sort, filter, status);
         return BuildRows(top > 0 ? ordered.Take(top) : ordered, ranking, workers);
     }
 
-    internal static TerminalTable Empty(bool hasLatest) =>
-        new(Columns, [], hasLatest ? Strings.ServicesUnavailable : Strings.ServicesCollecting);
+    internal static TerminalTable Empty(bool hasLatest)
+    {
+        return new TerminalTable(Columns, [], hasLatest ? Strings.ServicesUnavailable : Strings.ServicesCollecting);
+    }
 
     internal static IEnumerable<ServiceGroup> SelectGroups(ServiceFrame frame, ServiceRanking ranking, int sort,
         string filter, int status)
@@ -60,15 +63,20 @@ public static class ServicesTab
             Strings.ServiceAverageSummary + " · " + mode);
     }
 
-    private static ServiceMetrics Metrics(ServiceRanking ranking, ServiceGroup group) =>
-        ranking.Groups.GetValueOrDefault(group.Key) ?? ServiceMetrics.None;
-
-    private static bool MatchesStatus(ServiceGroup group, int status) => status switch
+    private static ServiceMetrics Metrics(ServiceRanking ranking, ServiceGroup group)
     {
-        1 => group.Services.Any(service => service.State == 4),
-        2 => group.Services.Any(service => service.State == 1),
-        _ => true
-    };
+        return ranking.Groups.GetValueOrDefault(group.Key) ?? ServiceMetrics.None;
+    }
+
+    private static bool MatchesStatus(ServiceGroup group, int status)
+    {
+        return status switch
+        {
+            1 => group.Services.Any(service => service.State == 4),
+            2 => group.Services.Any(service => service.State == 1),
+            _ => true
+        };
+    }
 
     // Keep matching behavior in lockstep with ServicesView.Matches: SCM/display names plus observed process names/PIDs.
     private static bool Matches(ServiceGroup group, string query)
@@ -91,15 +99,16 @@ public static class ServicesTab
             : representative.DisplayName;
         var serviceStatus = group.Shared ? string.Empty : StateText(representative.State);
         return new TerminalRow(group.Key,
-        () => [
-            SnapshotReport.SafeText(name),
-            SnapshotReport.SafeText(serviceStatus),
-            SnapshotReport.Percent(metrics.Cpu),
-            SnapshotReport.Memory(metrics.PrivateBytes),
-            SnapshotReport.Rate(metrics.Io)
-        ], () => Details(group, ranking, workers))
+            () =>
+            [
+                SnapshotReport.SafeText(name),
+                SnapshotReport.SafeText(serviceStatus),
+                SnapshotReport.Percent(metrics.Cpu),
+                SnapshotReport.Memory(metrics.PrivateBytes),
+                SnapshotReport.Rate(metrics.Io)
+            ], () => Details(group, ranking, workers))
         {
-            PinIdentity = "service:" + System.Text.Json.JsonSerializer.Serialize(
+            PinIdentity = "service:" + JsonSerializer.Serialize(
                 group.Services.Select(service => service.Name).Order(StringComparer.OrdinalIgnoreCase))
         };
     }
@@ -116,7 +125,8 @@ public static class ServicesTab
                   " · " + Strings.Unavailable
                 : Strings.Unavailable;
         var membership = workers && group.Processes.Count > 1
-            ? group.Processes.Count == 2 ? Strings.ServiceHostWorker
+            ? group.Processes.Count == 2
+                ? Strings.ServiceHostWorker
                 : string.Format(CultureInfo.CurrentCulture, Strings.ServiceHostWorkers, group.Processes.Count - 1)
             : Strings.ServiceDedicatedHost;
         var grouping = group.Shared
@@ -132,8 +142,10 @@ public static class ServicesTab
             ProcessMetrics(ranking, process), process == group.Host)));
     }
 
-    private static ServiceMetrics ProcessMetrics(ServiceRanking ranking, ProcessUsage process) =>
-        ranking.Processes.GetValueOrDefault((process.ProcessId, process.CreationTicks)) ?? ServiceMetrics.None;
+    private static ServiceMetrics ProcessMetrics(ServiceRanking ranking, ProcessUsage process)
+    {
+        return ranking.Processes.GetValueOrDefault((process.ProcessId, process.CreationTicks)) ?? ServiceMetrics.None;
+    }
 
     private static string ProcessDetails(ProcessUsage process, ServiceMetrics metrics, bool host)
     {
@@ -144,15 +156,18 @@ public static class ServicesTab
                $"{Strings.ReadWriteIO}: {SnapshotReport.Rate(metrics.Io)}";
     }
 
-    private static string StateText(uint state) => state switch
+    private static string StateText(uint state)
     {
-        1 => Strings.ServiceStopped,
-        2 => Strings.ServiceStarting,
-        3 => Strings.ServiceStopping,
-        4 => Strings.ServiceRunning,
-        5 => Strings.ServiceContinuing,
-        6 => Strings.ServicePausing,
-        7 => Strings.ServicePaused,
-        _ => Strings.Unavailable
-    };
+        return state switch
+        {
+            1 => Strings.ServiceStopped,
+            2 => Strings.ServiceStarting,
+            3 => Strings.ServiceStopping,
+            4 => Strings.ServiceRunning,
+            5 => Strings.ServiceContinuing,
+            6 => Strings.ServicePausing,
+            7 => Strings.ServicePaused,
+            _ => Strings.Unavailable
+        };
+    }
 }

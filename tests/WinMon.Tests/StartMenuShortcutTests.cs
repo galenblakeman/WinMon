@@ -4,7 +4,8 @@ using WinMon.Shortcuts;
 
 namespace WinMon.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 [Apartment(ApartmentState.STA)]
 public sealed class StartMenuShortcutTests
 {

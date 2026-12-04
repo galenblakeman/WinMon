@@ -12,12 +12,19 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    private const string ServiceOrderFailure = "Service filters must follow ranking, Workers, Pinned only, Status order.";
+    private const string ServiceOrderFailure =
+        "Service filters must follow ranking, Workers, Pinned only, Status order.";
+
     private const string ServicePinFailure = "Service pin buttons must remain visible at narrow widths.";
     private const string ServicePartsFailure = "Service toolbar controls overlap or extend beyond the available width.";
-    private const string ServiceActionsFailure = "Service identity and action buttons must remain visible without overlap.";
 
-    [TestCase(620), TestCase(900), TestCase(1400), Category("Integration")]
+    private const string ServiceActionsFailure =
+        "Service identity and action buttons must remain visible without overlap.";
+
+    [TestCase(620)]
+    [TestCase(900)]
+    [TestCase(1400)]
+    [Category("Integration")]
     public void ServiceToolbarDiagnosticAcceptsOriginalResponsiveLayoutsWithoutChangingThem(double width)
     {
         using var fixture = new ServiceToolbarDiagnostic(width);
@@ -27,8 +34,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Pin.IsVisible, Is.True);
     }
 
-    [TestCase("pinned", -1.0001, true), TestCase("pinned", -1, false), TestCase("pinned", -0.9999, false)]
-    [TestCase("status", -1.0001, true), TestCase("status", -1, false), TestCase("status", -0.9999, false)]
+    [TestCase("pinned", -1.0001, true)]
+    [TestCase("pinned", -1, false)]
+    [TestCase("pinned", -0.9999, false)]
+    [TestCase("status", -1.0001, true)]
+    [TestCase("status", -1, false)]
+    [TestCase("status", -0.9999, false)]
     [Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesFilterOrderTolerance(string part, double offset, bool rejected)
     {
@@ -40,9 +51,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.Verify(rejected, ServiceOrderFailure);
     }
 
-    [TestCase("width", 19.9999, true), TestCase("width", 20, false), TestCase("width", 20.0001, false)]
-    [TestCase("left", -0.0001, true), TestCase("left", 0, false), TestCase("left", 0.0001, false)]
-    [TestCase("right", -0.0001, false), TestCase("right", 0, false), TestCase("right", 0.0001, true)]
+    [TestCase("width", 19.9999, true)]
+    [TestCase("width", 20, false)]
+    [TestCase("width", 20.0001, false)]
+    [TestCase("left", -0.0001, true)]
+    [TestCase("left", 0, false)]
+    [TestCase("left", 0.0001, false)]
+    [TestCase("right", -0.0001, false)]
+    [TestCase("right", 0, false)]
+    [TestCase("right", 0.0001, true)]
     [Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesPinMinimumWidthAndContainment(string edge, double value, bool rejected)
     {
@@ -58,24 +75,43 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             var before = fixture.Bounds(fixture.Pin);
             var dx = edge == "left" ? value - before.Left : fixture.View.ActualWidth + value - before.Right;
             fixture.Move(fixture.Pin, dx, 0);
-            Assert.That(edge == "left" ? fixture.Bounds(fixture.Pin).Left : fixture.Bounds(fixture.Pin).Right - fixture.View.ActualWidth,
+            Assert.That(
+                edge == "left"
+                    ? fixture.Bounds(fixture.Pin).Left
+                    : fixture.Bounds(fixture.Pin).Right - fixture.View.ActualWidth,
                 Is.EqualTo(value).Within(1e-8));
         }
+
         fixture.Verify(rejected, ServicePinFailure);
     }
 
-    [TestCase("left", -1.0001, true), TestCase("left", -1, false), TestCase("left", -0.9999, false)]
-    [TestCase("right", 0.9999, false), TestCase("right", 1, false), TestCase("right", 1.0001, true)]
-    [TestCase("overlap-width", 0.9999, false), TestCase("overlap-width", 1, false), TestCase("overlap-width", 1.0001, true)]
-    [TestCase("overlap-height", 0.9999, false), TestCase("overlap-height", 1, false), TestCase("overlap-height", 1.0001, true)]
+    [TestCase("left", -1.0001, true)]
+    [TestCase("left", -1, false)]
+    [TestCase("left", -0.9999, false)]
+    [TestCase("right", 0.9999, false)]
+    [TestCase("right", 1, false)]
+    [TestCase("right", 1.0001, true)]
+    [TestCase("overlap-width", 0.9999, false)]
+    [TestCase("overlap-width", 1, false)]
+    [TestCase("overlap-width", 1.0001, true)]
+    [TestCase("overlap-height", 0.9999, false)]
+    [TestCase("overlap-height", 1, false)]
+    [TestCase("overlap-height", 1.0001, true)]
     [Category("Integration")]
-    public void ServiceToolbarDiagnosticPreservesToolbarBoundsAndOverlapTolerance(string edge, double value, bool rejected)
+    public void ServiceToolbarDiagnosticPreservesToolbarBoundsAndOverlapTolerance(string edge, double value,
+        bool rejected)
     {
         using var fixture = new ServiceToolbarDiagnostic();
         var control = edge == "right" ? fixture.View.ServiceFilters : fixture.View.RankingControls;
         var bounds = fixture.Bounds(control);
-        if (edge == "left") fixture.Move(control, value - bounds.Left, 0);
-        else if (edge == "right") fixture.Move(control, fixture.View.ActualWidth + value - bounds.Right, 0);
+        if (edge == "left")
+        {
+            fixture.Move(control, value - bounds.Left, 0);
+        }
+        else if (edge == "right")
+        {
+            fixture.Move(control, fixture.View.ActualWidth + value - bounds.Right, 0);
+        }
         else
         {
             var search = fixture.Bounds(fixture.View.ServiceFilters);
@@ -85,25 +121,45 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             var overlap = Rect.Intersect(fixture.Bounds(control), fixture.Bounds(fixture.View.ServiceFilters));
             Assert.That(edge == "overlap-width" ? overlap.Width : overlap.Height, Is.EqualTo(value).Within(1e-8));
         }
+
         fixture.Verify(rejected, edge == "overlap-width" ? ServiceOrderFailure : ServicePartsFailure);
     }
 
-    [TestCase("identity-width", 19.9999, true), TestCase("identity-width", 20, false), TestCase("identity-width", 20.0001, false)]
-    [TestCase("summary-width", 11.9999, true), TestCase("summary-width", 12, false), TestCase("summary-width", 12.0001, false)]
-    [TestCase("summary-height", 0.9999, true), TestCase("summary-height", 1, false), TestCase("summary-height", 1.0001, false)]
-    [TestCase("identity-left", -1.0001, true), TestCase("identity-left", -1, false), TestCase("identity-left", -0.9999, false)]
-    [TestCase("actions-right", 0.9999, false), TestCase("actions-right", 1, false), TestCase("actions-right", 1.0001, true)]
-    [TestCase("overlap-width", 0.9999, false), TestCase("overlap-width", 1, false), TestCase("overlap-width", 1.0001, true)]
-    [TestCase("overlap-height", 0.9999, false), TestCase("overlap-height", 1, false), TestCase("overlap-height", 1.0001, true)]
+    [TestCase("identity-width", 19.9999, true)]
+    [TestCase("identity-width", 20, false)]
+    [TestCase("identity-width", 20.0001, false)]
+    [TestCase("summary-width", 11.9999, true)]
+    [TestCase("summary-width", 12, false)]
+    [TestCase("summary-width", 12.0001, false)]
+    [TestCase("summary-height", 0.9999, true)]
+    [TestCase("summary-height", 1, false)]
+    [TestCase("summary-height", 1.0001, false)]
+    [TestCase("identity-left", -1.0001, true)]
+    [TestCase("identity-left", -1, false)]
+    [TestCase("identity-left", -0.9999, false)]
+    [TestCase("actions-right", 0.9999, false)]
+    [TestCase("actions-right", 1, false)]
+    [TestCase("actions-right", 1.0001, true)]
+    [TestCase("overlap-width", 0.9999, false)]
+    [TestCase("overlap-width", 1, false)]
+    [TestCase("overlap-width", 1.0001, true)]
+    [TestCase("overlap-height", 0.9999, false)]
+    [TestCase("overlap-height", 1, false)]
+    [TestCase("overlap-height", 1.0001, true)]
     [Category("Integration")]
-    public void ServiceToolbarDiagnosticPreservesIdentitySummaryAndActionBoundaries(string rule, double value, bool rejected)
+    public void ServiceToolbarDiagnosticPreservesIdentitySummaryAndActionBoundaries(string rule, double value,
+        bool rejected)
     {
         using var fixture = new ServiceToolbarDiagnostic();
         var identity = fixture.View.SelectionIdentity;
         var bounds = fixture.Bounds(identity);
         switch (rule)
         {
-            case "identity-width": identity.Width = value; fixture.Flush(); Assert.That(identity.ActualWidth, Is.EqualTo(value).Within(1e-8)); break;
+            case "identity-width":
+                identity.Width = value;
+                fixture.Flush();
+                Assert.That(identity.ActualWidth, Is.EqualTo(value).Within(1e-8));
+                break;
             case "summary-width":
                 // Keep the intrinsic ellipsis width below the diagnostic boundary being supplied.
                 fixture.View.Summary.FontSize = 8;
@@ -121,7 +177,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(fixture.View.Summary.ActualWidth, Is.GreaterThanOrEqualTo(12));
                 break;
             case "identity-left": fixture.Move(identity, value - bounds.Left, 0); break;
-            case "actions-right": fixture.Move(fixture.View.ActionControls, fixture.View.ActualWidth + value - fixture.Bounds(fixture.View.ActionControls).Right, 0); break;
+            case "actions-right":
+                fixture.Move(fixture.View.ActionControls,
+                    fixture.View.ActualWidth + value - fixture.Bounds(fixture.View.ActionControls).Right, 0); break;
             default:
                 var actions = fixture.Bounds(fixture.View.ActionControls);
                 var width = rule == "overlap-width" ? value : 2;
@@ -131,10 +189,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(rule == "overlap-width" ? overlap.Width : overlap.Height, Is.EqualTo(value).Within(1e-8));
                 break;
         }
+
         fixture.Verify(rejected, ServiceActionsFailure);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesTheOriginalFailureWhenNoPinIsVisible()
     {
         using var fixture = new ServiceToolbarDiagnostic();
@@ -145,7 +205,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(error!.Message, Is.EqualTo("Sequence contains no matching element"));
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesTheOriginalDetachedFilterFailure()
     {
         using var fixture = new ServiceToolbarDiagnostic();
@@ -154,7 +215,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(error!.Message, Is.EqualTo("The specified Visual is not an ancestor of this Visual."));
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void ServiceToolbarDiagnosticPreservesTheOriginalNullViewFailure()
     {
         using var fixture = new ServiceToolbarDiagnostic();
@@ -178,10 +240,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             try
             {
                 if (_addedCaptionStyle) _application.Resources["CaptionButton"] = new Style(typeof(Button));
-                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(_application.Dispatcher));
+                SynchronizationContext.SetSynchronizationContext(
+                    new DispatcherSynchronizationContext(_application.Dispatcher));
                 View = new ServicesView();
-                View.ActionRequested += (_, _, _) => throw new AssertionException("Diagnostic geometry must never request a service action.");
-                var group = new ServiceGroup("service:owned", [new("owned", "Owned fixture service", 1, 0, 1)], null, []);
+                View.ActionRequested += (_, _, _) =>
+                    throw new AssertionException("Diagnostic geometry must never request a service action.");
+                var group = new ServiceGroup("service:owned", [new("owned", "Owned fixture service", 1, 0, 1)], null,
+                    []);
                 var frame = new ServiceFrame(new MonitorSample(DateTimeOffset.UnixEpoch, 0, [], 0), [group]);
                 View.Update(frame, [frame], false);
                 _window = new Window
@@ -191,12 +256,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 };
                 _window.Show();
                 Flush();
-                Pin = Descendants(View).OfType<Button>().Single(button => button.Name == "ServicePin" && button.IsVisible);
-                Check = (typeof(WindowDiagnostics).GetMethod("VerifyServicesScenarioToolbar", BindingFlags.Static | BindingFlags.NonPublic)
-                    ?? throw new InvalidOperationException("Missing service scenario toolbar validation"))
+                Pin = Descendants(View).OfType<Button>()
+                    .Single(button => button.Name == "ServicePin" && button.IsVisible);
+                Check = (typeof(WindowDiagnostics).GetMethod("VerifyServicesScenarioToolbar",
+                             BindingFlags.Static | BindingFlags.NonPublic)
+                         ?? throw new InvalidOperationException("Missing service scenario toolbar validation"))
                     .CreateDelegate<Action<ServicesView>>();
                 Assert.That(View.IsVisible, Is.True);
-                Assert.DoesNotThrow(() => Check(View), "Establish a valid original responsive layout before injecting a boundary.");
+                Assert.DoesNotThrow(() => Check(View),
+                    "Establish a valid original responsive layout before injecting a boundary.");
             }
             catch
             {
@@ -210,7 +278,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             View.UpdateLayout();
             FinishWindowCheck(View.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
         }
-        internal Rect Bounds(FrameworkElement element) => element.TransformToAncestor(View).TransformBounds(new Rect(element.RenderSize));
+
+        internal Rect Bounds(FrameworkElement element)
+        {
+            return element.TransformToAncestor(View).TransformBounds(new Rect(element.RenderSize));
+        }
+
         internal void Move(FrameworkElement element, double dx, double dy)
         {
             var before = Bounds(element);
@@ -219,15 +292,26 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Bounds(element).Left, Is.EqualTo(before.Left + dx).Within(1e-8));
             Assert.That(Bounds(element).Top, Is.EqualTo(before.Top + dy).Within(1e-8));
         }
-        internal Rect[] Snapshot() => new FrameworkElement[] { View.RankingControls, View.ServiceFilters,
-            View.Workers, View.PinnedOnlyCheckBox, View.StatusFilter, Pin, View.SelectionIdentity, View.Summary, View.ActionControls }.Select(Bounds).ToArray();
+
+        internal Rect[] Snapshot()
+        {
+            return new FrameworkElement[]
+            {
+                View.RankingControls, View.ServiceFilters,
+                View.Workers, View.PinnedOnlyCheckBox, View.StatusFilter, Pin, View.SelectionIdentity, View.Summary,
+                View.ActionControls
+            }.Select(Bounds).ToArray();
+        }
+
         internal void Verify(bool rejected, string message)
         {
             var before = Snapshot();
-            if (rejected) Assert.That(Assert.Throws<InvalidOperationException>(() => Check(View))!.Message, Is.EqualTo(message));
+            if (rejected)
+                Assert.That(Assert.Throws<InvalidOperationException>(() => Check(View))!.Message, Is.EqualTo(message));
             else Assert.DoesNotThrow(() => Check(View));
             Assert.That(Snapshot(), Is.EqualTo(before));
         }
+
         private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
         {
             for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
@@ -237,6 +321,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 foreach (var nested in Descendants(child)) yield return nested;
             }
         }
+
         public void Dispose()
         {
             try

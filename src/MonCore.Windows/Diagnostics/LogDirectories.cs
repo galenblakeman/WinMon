@@ -68,7 +68,8 @@ public static class LogDirectories
         return EnsurePerformanceDirectory(local, security, user);
     }
 
-    private static string EnsurePerformanceDirectory(string parent, DirectorySecurity security, SecurityIdentifier? user)
+    private static string EnsurePerformanceDirectory(string parent, DirectorySecurity security,
+        SecurityIdentifier? user)
     {
         var path = Path.Combine(parent, "Performance");
         Ensure(path, security, user);

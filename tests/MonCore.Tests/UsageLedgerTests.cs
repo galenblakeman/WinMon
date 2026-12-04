@@ -276,7 +276,8 @@ public sealed class UsageLedgerTests
         var state = ledger.Export();
         var invalid = state with { Lifetimes = [state.Lifetimes[0] with { App = state.Apps.Count }] };
 
-        Assert.That(() => ledger.Restore(invalid), Throws.TypeOf<ArgumentException>().With.Property("ParamName").EqualTo("state"));
+        Assert.That(() => ledger.Restore(invalid),
+            Throws.TypeOf<ArgumentException>().With.Property("ParamName").EqualTo("state"));
         Assert.Multiple(() =>
         {
             Assert.That(ledger.Apps, Is.SameAs(original));

@@ -7,20 +7,31 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class ConnectionFlowCharacterizationTests
 {
-    private static ProcessUsage Owner(int id, string name, string path = @"C:\apps\worker.exe") =>
-        new(id, 100 + id, name, 0) { ImagePath = path };
+    private static ProcessUsage Owner(int id, string name, string path = @"C:\apps\worker.exe")
+    {
+        return new ProcessUsage(id, 100 + id, name, 0) { ImagePath = path };
+    }
 
-    private static ProcessNetworkFlowReading Flow(ProcessUsage owner, string local = "127.0.0.1:4000") =>
-        new(owner.ProcessId, owner.CreationTicks, TransportProtocol.Udp, local, "10.0.0.1:5000", 999, 888, 77, 66);
+    private static ProcessNetworkFlowReading Flow(ProcessUsage owner, string local = "127.0.0.1:4000")
+    {
+        return new ProcessNetworkFlowReading(owner.ProcessId, owner.CreationTicks, TransportProtocol.Udp, local,
+            "10.0.0.1:5000", 999, 888, 77,
+            66);
+    }
 
-    private static ProcessNetworkFrame Network(params ProcessNetworkFlowReading[] flows) =>
-        new(1, 1, ProcessNetworkQuality.None, []) { FlowTrafficSupported = true, Flows = flows };
+    private static ProcessNetworkFrame Network(params ProcessNetworkFlowReading[] flows)
+    {
+        return new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.None, [])
+            { FlowTrafficSupported = true, Flows = flows };
+    }
 
     private static IReadOnlyList<ConnectionQueryRow> Rows(ProcessNetworkFrame? network,
         IReadOnlyList<ProcessUsage>? processes = null, ConnectionQueryOptions? options = null,
-        NetworkConnectionsFrame? endpoints = null) =>
-        ConnectionQuery.Build(endpoints, processes ?? [], network, [], null,
+        NetworkConnectionsFrame? endpoints = null)
+    {
+        return ConnectionQuery.Build(endpoints, processes ?? [], network, [], null,
             options ?? new ConnectionQueryOptions(NetworkEnabled: true, TrafficSeconds: 0));
+    }
 
     [Test]
     public void UnsupportedAndEmptyFlowsDoNotReadNullOwnersOrUnsupportedFlowList()

@@ -13,7 +13,8 @@ internal static class Program
         using var identity = WindowsIdentity.GetCurrent();
         if (args.Length != 0 || identity.User?.IsWellKnown(WellKnownSidType.LocalSystemSid) != true)
         {
-            Console.Error.WriteLine("This executable must be started by SCM as the provisioned LocalSystem sensor service.");
+            Console.Error.WriteLine(
+                "This executable must be started by SCM as the provisioned LocalSystem sensor service.");
             return 1;
         }
 
@@ -58,16 +59,21 @@ internal sealed class SensorMonitoringService : ServiceBase
         }
     }
 
-    private static SensorCollectorManager CreateCollectors(IReadOnlyCollection<string> users) =>
-        new(users, () => new LibreHardwareMonitorProvider(),
+    private static SensorCollectorManager CreateCollectors(IReadOnlyCollection<string> users)
+    {
+        return new SensorCollectorManager(users, () => new LibreHardwareMonitorProvider(),
             nvmeHealth: CreateNvmeSampler());
+    }
 
-    private static NvmeHealthSampler CreateNvmeSampler() =>
-        new(WindowsNvmeHealth.DiscoverVolumes, WindowsNvmeHealth.ReadVolumes);
+    private static NvmeHealthSampler CreateNvmeSampler()
+    {
+        return new NvmeHealthSampler(WindowsNvmeHealth.DiscoverVolumes, WindowsNvmeHealth.ReadVolumes);
+    }
 
     protected override bool OnPowerEvent(PowerBroadcastStatus powerStatus)
     {
-        if (powerStatus is not (PowerBroadcastStatus.Suspend or PowerBroadcastStatus.ResumeAutomatic or PowerBroadcastStatus.ResumeSuspend))
+        if (powerStatus is not (PowerBroadcastStatus.Suspend or PowerBroadcastStatus.ResumeAutomatic
+            or PowerBroadcastStatus.ResumeSuspend))
             return true;
         SensorCollectorManager? collectors;
         CancellationToken token;
@@ -77,11 +83,15 @@ internal sealed class SensorMonitoringService : ServiceBase
             if (collectors is null || _lifetime is null) return true;
             token = _lifetime.Token;
         }
+
         _ = ApplyPowerStateAsync(collectors, powerStatus == PowerBroadcastStatus.Suspend, token);
         return true;
     }
 
-    protected override void OnShutdown() => OnStop();
+    protected override void OnShutdown()
+    {
+        OnStop();
+    }
 
     protected override void OnStop()
     {
@@ -97,6 +107,7 @@ internal sealed class SensorMonitoringService : ServiceBase
             _listener = null;
             _collectors = null;
         }
+
         if (lifetime is null) return;
         lifetime.Cancel();
         try
@@ -110,13 +121,21 @@ internal sealed class SensorMonitoringService : ServiceBase
             ExitCode = 1;
             Trace.TraceError("Sensor service shutdown failed: {0}", exception);
         }
-        finally { lifetime.Dispose(); }
+        finally
+        {
+            lifetime.Dispose();
+        }
     }
 
     private async Task RunListenerAsync(SensorPipeServer server, CancellationToken token)
     {
-        try { await server.RunAsync(token).ConfigureAwait(false); }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        try
+        {
+            await server.RunAsync(token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
         catch (Exception exception)
         {
             Trace.TraceError("Sensor service listener failed: {0}", exception);
@@ -125,11 +144,22 @@ internal sealed class SensorMonitoringService : ServiceBase
         }
     }
 
-    private static async Task ApplyPowerStateAsync(SensorCollectorManager collectors, bool suspended, CancellationToken token)
+    private static async Task ApplyPowerStateAsync(SensorCollectorManager collectors, bool suspended,
+        CancellationToken token)
     {
-        try { await collectors.SetSuspendedAsync(suspended, token).ConfigureAwait(false); }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (ObjectDisposedException) { }
-        catch (Exception exception) { Trace.TraceError("Sensor service power transition failed: {0}", exception); }
+        try
+        {
+            await collectors.SetSuspendedAsync(suspended, token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError("Sensor service power transition failed: {0}", exception);
+        }
     }
 }

@@ -12,9 +12,12 @@ namespace WinMon.Tests;
 [Apartment(ApartmentState.STA)]
 public sealed class CpuGraphKeyboardCharacterizationTests
 {
-    private static MonitorSample[] Samples() => new[] { 0, 9, 10, 11, 20 }
-        .Select(second => new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 10, [], 0))
-        .ToArray();
+    private static MonitorSample[] Samples()
+    {
+        return new[] { 0, 9, 10, 11, 20 }
+            .Select(second => new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 10, [], 0))
+            .ToArray();
+    }
 
     private static CpuGraph Graph(MonitorSample[] samples, MonitorSample? selected = null)
     {
@@ -23,8 +26,11 @@ public sealed class CpuGraphKeyboardCharacterizationTests
         return graph;
     }
 
-    private static KeyEventArgs Input(Key key) =>
-        new(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key) { RoutedEvent = Keyboard.KeyDownEvent };
+    private static KeyEventArgs Input(Key key)
+    {
+        return new KeyEventArgs(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, key)
+            { RoutedEvent = Keyboard.KeyDownEvent };
+    }
 
     [TestCase(-1, Key.Left, 3)]
     [TestCase(-1, Key.Right, 4)]
@@ -260,6 +266,10 @@ public sealed class CpuGraphKeyboardCharacterizationTests
     {
         public override Visual RootVisual { get; set; } = null!;
         public override bool IsDisposed => false;
-        protected override CompositionTarget GetCompositionTargetCore() => null!;
+
+        protected override CompositionTarget GetCompositionTargetCore()
+        {
+            return null!;
+        }
     }
 }

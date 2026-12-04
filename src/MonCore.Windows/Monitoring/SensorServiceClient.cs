@@ -19,7 +19,10 @@ public sealed class SensorServiceClient : ISensorTemperatureConnection
     private long _lastSnapshot;
     private int _disposed;
 
-    internal SensorServiceClient(Stream pipe) => _pipe = pipe;
+    internal SensorServiceClient(Stream pipe)
+    {
+        _pipe = pipe;
+    }
 
     public static async Task<SensorServiceClient> ConnectAsync(CancellationToken token)
     {
@@ -52,7 +55,10 @@ public sealed class SensorServiceClient : ISensorTemperatureConnection
             await SendAsync("subscribe", token).ConfigureAwait(false);
             _subscribed = true;
         }
-        finally { _requests.Release(); }
+        finally
+        {
+            _requests.Release();
+        }
     }
 
     public async Task<SensorServiceResponse> StatusAsync(CancellationToken token)
@@ -71,7 +77,10 @@ public sealed class SensorServiceClient : ISensorTemperatureConnection
             _pipe.Dispose();
             throw;
         }
-        finally { _requests.Release(); }
+        finally
+        {
+            _requests.Release();
+        }
     }
 
     public async Task<SensorSnapshot> SnapshotAsync(CancellationToken token)
@@ -98,7 +107,10 @@ public sealed class SensorServiceClient : ISensorTemperatureConnection
             _pipe.Dispose();
             throw;
         }
-        finally { _requests.Release(); }
+        finally
+        {
+            _requests.Release();
+        }
     }
 
     private async Task<SensorServiceResponse> SendAsync(string operation, CancellationToken token)
@@ -108,7 +120,8 @@ public sealed class SensorServiceClient : ISensorTemperatureConnection
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromSeconds(10));
             await SensorServiceProtocol.WriteAsync(_pipe,
-                new SensorServiceRequest(SensorServiceProtocol.Version, operation), timeout.Token).ConfigureAwait(false);
+                    new SensorServiceRequest(SensorServiceProtocol.Version, operation), timeout.Token)
+                .ConfigureAwait(false);
             var response = await SensorServiceProtocol.ReadAsync<SensorServiceResponse>(_pipe, timeout.Token)
                 .ConfigureAwait(false);
             ValidateResponse(response);
@@ -141,15 +154,25 @@ public sealed class SensorServiceClient : ISensorTemperatureConnection
             {
                 if (_subscribed) await SendAsync("unsubscribe", timeout.Token).ConfigureAwait(false);
             }
-            finally { _requests.Release(); }
+            finally
+            {
+                _requests.Release();
+            }
         }
         catch (Exception error) when (error is IOException or OperationCanceledException or InvalidOperationException
                                           or InvalidDataException)
-        { }
-        finally { _pipe.Dispose(); }
+        {
+        }
+        finally
+        {
+            _pipe.Dispose();
+        }
     }
 
-    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+    private void ThrowIfDisposed()
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+    }
 }
 
 public sealed class SensorServiceProtocolMismatchException(int actualVersion, int expectedVersion)

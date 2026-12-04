@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
@@ -10,8 +11,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA)]
-[SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class TitlePinCharacterizationTests
 {
     private readonly Dictionary<object, object?> _resources = [];
@@ -30,10 +34,14 @@ public sealed class TitlePinCharacterizationTests
         _formats = CultureInfo.CurrentCulture;
         Strings.SetCulture(CultureInfo.GetCultureInfo("en"));
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (System.Collections.DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[] { "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip" })
-            if (!app.Resources.Contains(key)) app.Resources[key] = new Style();
+        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
+        foreach (var key in new[]
+                 {
+                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
+                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
+                 })
+            if (!app.Resources.Contains(key))
+                app.Resources[key] = new Style();
         if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
         if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
         _window = new MainWindow(true);
@@ -50,12 +58,15 @@ public sealed class TitlePinCharacterizationTests
     {
         if (_window is not null)
         {
-            foreach (var view in new FrameworkElement[] { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
+            foreach (var view in new FrameworkElement[]
+                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
                 view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             _window.CloseForFixture();
         }
+
         var resources = Application.Current.Resources;
-        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray()) resources.Remove(key);
+        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
+            resources.Remove(key);
         foreach (var (key, value) in _resources) resources[key] = value;
         _resources.Clear();
         CultureInfo.CurrentCulture = _formats;
@@ -64,8 +75,12 @@ public sealed class TitlePinCharacterizationTests
         Strings.SetCulture(_resourceCulture);
     }
 
-    [TestCase("en", false), TestCase("en", true), TestCase("ja", false), TestCase("ja", true)]
-    public void RoutedClickTogglesTopmostAndPublishesLocalizedFeedbackBeforeObservers(string language, bool initiallyPinned)
+    [TestCase("en", false)]
+    [TestCase("en", true)]
+    [TestCase("ja", false)]
+    [TestCase("ja", true)]
+    public void RoutedClickTogglesTopmostAndPublishesLocalizedFeedbackBeforeObservers(string language,
+        bool initiallyPinned)
     {
         AppLanguages.Apply(language);
         _window.Topmost = initiallyPinned;
@@ -91,12 +106,14 @@ public sealed class TitlePinCharacterizationTests
             Assert.That(_window.Topmost, Is.EqualTo(initiallyPinned));
             Assert.That(_window.Preferences, Is.SameAs(preferences));
             Assert.That(contentBinding, Is.Not.Null);
-            Assert.That(_window.PinButton.GetBindingExpression(ContentControl.ContentProperty), Is.SameAs(contentBinding));
+            Assert.That(_window.PinButton.GetBindingExpression(ContentControl.ContentProperty),
+                Is.SameAs(contentBinding));
             Assert.That(_window.IsVisible, Is.False, "The fixture does not change native window stacking.");
         });
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void ThemeResourceReplacementKeepsPinnedColorsAndUnpinnedStyleInheritanceLive(bool pinned)
     {
         _window.Topmost = !pinned;
@@ -107,18 +124,19 @@ public sealed class TitlePinCharacterizationTests
 
         AssertFeedback(pinned);
         if (!pinned)
-        {
             Assert.Multiple(() =>
             {
-                Assert.That(_window.PinButton.ReadLocalValue(Control.BackgroundProperty), Is.SameAs(DependencyProperty.UnsetValue));
-                Assert.That(_window.PinButton.ReadLocalValue(Control.BorderBrushProperty), Is.SameAs(DependencyProperty.UnsetValue));
+                Assert.That(_window.PinButton.ReadLocalValue(Control.BackgroundProperty),
+                    Is.SameAs(DependencyProperty.UnsetValue));
+                Assert.That(_window.PinButton.ReadLocalValue(Control.BorderBrushProperty),
+                    Is.SameAs(DependencyProperty.UnsetValue));
             });
-        }
         Click();
         AssertFeedback(!pinned);
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void ApplyingLanguageRefreshesPinLabelsWithoutTogglingOrReplacingACaptureNotice(bool pinned)
     {
         _window.Topmost = !pinned;
@@ -141,7 +159,10 @@ public sealed class TitlePinCharacterizationTests
         AssertFeedback(pinned);
     }
 
-    private void Click() => _window.PinButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+    private void Click()
+    {
+        _window.PinButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+    }
 
     private void SetPalette(bool replacement)
     {
@@ -156,14 +177,26 @@ public sealed class TitlePinCharacterizationTests
     private void AssertFeedback(bool pinned)
     {
         var button = _window.PinButton;
-        Color Expected(string key) => ((SolidColorBrush)button.Resources[key]).Color;
+
+        Color Expected(string key)
+        {
+            return ((SolidColorBrush)button.Resources[key]).Color;
+        }
+
         Assert.Multiple(() =>
         {
-            Assert.That(((SolidColorBrush)button.Foreground).Color, Is.EqualTo(Expected(pinned ? "SelectedText" : "Text")));
-            Assert.That(((SolidColorBrush)button.Background).Color, Is.EqualTo(Expected(pinned ? "SelectedSurface" : "IdleSurface")));
-            Assert.That(((SolidColorBrush)button.BorderBrush).Color, Is.EqualTo(Expected(pinned ? "Accent" : "IdleBorder")));
-            Assert.That(button.ToolTip, Is.EqualTo(pinned ? Strings.KeptOnTopOfOtherWindowsClickToStop : Strings.KeepThisWindowOnTopOfOtherWindows));
-            Assert.That(AutomationProperties.GetName(button), Is.EqualTo(pinned ? Strings.KeepOnTopOn : Strings.KeepOnTopOff));
+            Assert.That(((SolidColorBrush)button.Foreground).Color,
+                Is.EqualTo(Expected(pinned ? "SelectedText" : "Text")));
+            Assert.That(((SolidColorBrush)button.Background).Color,
+                Is.EqualTo(Expected(pinned ? "SelectedSurface" : "IdleSurface")));
+            Assert.That(((SolidColorBrush)button.BorderBrush).Color,
+                Is.EqualTo(Expected(pinned ? "Accent" : "IdleBorder")));
+            Assert.That(button.ToolTip,
+                Is.EqualTo(pinned
+                    ? Strings.KeptOnTopOfOtherWindowsClickToStop
+                    : Strings.KeepThisWindowOnTopOfOtherWindows));
+            Assert.That(AutomationProperties.GetName(button),
+                Is.EqualTo(pinned ? Strings.KeepOnTopOn : Strings.KeepOnTopOff));
         });
     }
 }

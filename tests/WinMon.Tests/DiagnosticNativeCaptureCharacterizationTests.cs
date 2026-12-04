@@ -14,7 +14,8 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void ServiceWindowCaptureKeepsNativeBoundsOrRecordsRealFallback()
     {
         Directory.CreateDirectory(_directory);
@@ -33,13 +34,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         else
         {
             var client = (FrameworkElement)fixture.Window.Content;
-            var bounds = new DrawingRectangle(0, 0, (int)Math.Ceiling(client.ActualWidth), (int)Math.Ceiling(client.ActualHeight));
+            var bounds = new DrawingRectangle(0, 0, (int)Math.Ceiling(client.ActualWidth),
+                (int)Math.Ceiling(client.ActualHeight));
             AssertNativePng(content, bounds, "service-content.png");
             Assert.That(File.ReadAllText(notes), Does.Contain("service-content.png: WPF content capture"));
         }
     }
 
-    [TestCase(true), TestCase(false), Category("Integration")]
+    [TestCase(true)]
+    [TestCase(false)]
+    [Category("Integration")]
     public void ServiceWindowCaptureKeepsNativeAndDeniedActivationOutputsDistinct(bool activationDenied)
     {
         Directory.CreateDirectory(_directory);
@@ -55,7 +59,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(target, Is.SameAs(fixture.Window));
                 Assert.That(path, Is.EqualTo(nativePath));
                 return activationDenied
-                    ? Task.FromException(new InvalidOperationException("Example window must be foreground to capture its native caption."))
+                    ? Task.FromException(
+                        new InvalidOperationException(
+                            "Example window must be foreground to capture its native caption."))
                     : File.WriteAllTextAsync(path, "native output", token);
             }));
         Assert.That(attempts, Is.EqualTo(1));
@@ -70,34 +76,43 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(frame.PixelHeight, Is.GreaterThan(0));
             Assert.That(File.ReadAllText(notesPath), Does.Contain("service-content.png: WPF content capture"));
         }
-        else Assert.That(File.ReadAllText(nativePath), Is.EqualTo("native output"));
+        else
+        {
+            Assert.That(File.ReadAllText(nativePath), Is.EqualTo("native output"));
+        }
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void NativeExampleCapturePreservesUnshownWindowForegroundFailureWithoutCreatingAFile()
     {
-        using var fixture = new NativeCaptureWindow(show: false);
+        using var fixture = new NativeCaptureWindow(false);
         var path = Path.Combine(_directory, "unshown.png");
-        var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(CaptureNativeExample(fixture.Window, path)));
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            FinishWindowCheck(CaptureNativeExample(fixture.Window, path)));
         Assert.That(error!.Message, Is.EqualTo("Example window must be foreground to capture its native caption."));
         Assert.That(fixture.Handle, Is.EqualTo(nint.Zero));
         Assert.That(fixture.Window.IsVisible, Is.False);
         Assert.That(File.Exists(path), Is.False);
     }
 
-    [TestCase(false), TestCase(true), Category("Integration")]
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("Integration")]
     public void NativeExampleCapturePreCancellationPreservesVisibilityAndWritesNothing(bool shown)
     {
-        using var fixture = new NativeCaptureWindow(show: shown);
+        using var fixture = new NativeCaptureWindow(shown);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var path = Path.Combine(_directory, "cancelled.png");
-        Assert.Catch<OperationCanceledException>(() => FinishWindowCheck(CaptureNativeExample(fixture.Window, path, cancellation.Token)));
+        Assert.Catch<OperationCanceledException>(() =>
+            FinishWindowCheck(CaptureNativeExample(fixture.Window, path, cancellation.Token)));
         Assert.That(fixture.Window.IsVisible, Is.EqualTo(shown));
         Assert.That(File.Exists(path), Is.False);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void NativeExampleCaptureCancellationDuringCompositionRetainsTheCallerToken()
     {
         using var fixture = new NativeCaptureWindow();
@@ -105,7 +120,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var path = Path.Combine(_directory, "composition-cancelled.png");
         var capture = CaptureNativeExample(fixture.Window, path, cancellation.Token);
         var signalled = false;
-        fixture.Window.Dispatcher.BeginInvoke(() => { signalled = true; cancellation.Cancel(); }, DispatcherPriority.Background);
+        fixture.Window.Dispatcher.BeginInvoke(() =>
+        {
+            signalled = true;
+            cancellation.Cancel();
+        }, DispatcherPriority.Background);
         var error = Assert.Catch<OperationCanceledException>(() => FinishWindowCheck(capture));
         Assert.That(signalled, Is.True);
         Assert.That(error!.CancellationToken, Is.EqualTo(cancellation.Token));
@@ -115,11 +134,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void NativeExampleCapturePreservesTheOriginalNullWindowArgumentFailure()
     {
-        var error = Assert.Throws<ArgumentNullException>(() => FinishWindowCheck(CaptureNativeExample(null!, "unused.png")));
+        var error = Assert.Throws<ArgumentNullException>(() =>
+            FinishWindowCheck(CaptureNativeExample(null!, "unused.png")));
         Assert.That(error!.ParamName, Is.EqualTo("window"));
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void NativeFrameCapturePreservesOwnedBackgroundWindowDimensions()
     {
         using var fixture = new MetricCaptureDiagnostic(_directory);
@@ -135,7 +156,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Window.Session.HasLiveSample, Is.False);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void NativeFrameCapturePreservesTheUnshownWindowBoundsFailure()
     {
         using var fixture = new UpdateUi(_directory, true);
@@ -146,31 +168,46 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Window.Session.HasLiveSample, Is.False);
     }
 
-    [TestCase("missing-folder"), TestCase("locked-file"), Category("Integration")]
+    [TestCase("missing-folder")]
+    [TestCase("locked-file")]
+    [Category("Integration")]
     public void NativeFrameCaptureWriteFailuresPreserveExistingDataAndReleaseFileHandles(string failure)
     {
         using var fixture = new MetricCaptureDiagnostic(_directory);
         Assert.That(ReadCaptureForeground(), Is.Not.EqualTo(new WindowInteropHelper(fixture.Window).Handle));
-        var path = Path.Combine(failure == "missing-folder" ? Path.Combine(_directory, "missing") : _directory, "failure.png");
+        var path = Path.Combine(failure == "missing-folder" ? Path.Combine(_directory, "missing") : _directory,
+            "failure.png");
         if (failure == "locked-file") File.WriteAllText(path, "owned native image sentinel");
-        using var locked = failure == "locked-file" ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read) : null;
-        if (failure == "missing-folder") Assert.Throws<DirectoryNotFoundException>(() => FrameCapture(fixture.Window)(path));
+        using var locked = failure == "locked-file"
+            ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+            : null;
+        if (failure == "missing-folder")
+            Assert.Throws<DirectoryNotFoundException>(() => FrameCapture(fixture.Window)(path));
         else Assert.Throws<ExternalException>(() => FrameCapture(fixture.Window)(path));
         AssertNativeFailureFile(path, failure, locked);
         Assert.That(fixture.Window.Session.HasLiveSample, Is.False);
     }
 
-    private static Task CaptureNativeExample(Window window, string path, CancellationToken token = default) =>
-        typeof(WindowDiagnostics).GetMethod("CaptureExampleWindowAsync", BindingFlags.Static | BindingFlags.NonPublic)!
+    private static Task CaptureNativeExample(Window window, string path, CancellationToken token = default)
+    {
+        return typeof(WindowDiagnostics).GetMethod("CaptureExampleWindowAsync",
+                BindingFlags.Static | BindingFlags.NonPublic)!
             .CreateDelegate<Func<Window, string, CancellationToken, Task>>()(window, path, token);
+    }
 
-    private static Action<string> FrameCapture(MainWindow window) => typeof(WindowDiagnostics)
-        .GetMethod("CaptureWindowFrame", BindingFlags.Instance | BindingFlags.NonPublic)!
-        .CreateDelegate<Action<string>>(new WindowDiagnostics(window));
+    private static Action<string> FrameCapture(MainWindow window)
+    {
+        return typeof(WindowDiagnostics)
+            .GetMethod("CaptureWindowFrame", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .CreateDelegate<Action<string>>(new WindowDiagnostics(window));
+    }
 
-    private static nint ReadCaptureForeground() => typeof(WindowDiagnostics)
-        .GetMethod("GetForegroundWindow", BindingFlags.Static | BindingFlags.NonPublic)!
-        .CreateDelegate<Func<nint>>()();
+    private static nint ReadCaptureForeground()
+    {
+        return typeof(WindowDiagnostics)
+            .GetMethod("GetForegroundWindow", BindingFlags.Static | BindingFlags.NonPublic)!
+            .CreateDelegate<Func<nint>>()();
+    }
 
     private static DrawingRectangle NativeCaptureBounds(Window window)
     {
@@ -187,13 +224,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             using var reopened = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             Assert.That(reopened.Length, Is.GreaterThan(0));
         }
-        else Assert.That(Directory.Exists(Path.GetDirectoryName(path)), Is.False);
+        else
+        {
+            Assert.That(Directory.Exists(Path.GetDirectoryName(path)), Is.False);
+        }
     }
 
     private static void AssertNativePng(string path, DrawingRectangle bounds, string artifact)
     {
         using var stream = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        var frame = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames.Single();
+        var frame = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad)
+            .Frames.Single();
         Assert.That(frame.PixelWidth, Is.EqualTo(bounds.Width));
         Assert.That(frame.PixelHeight, Is.EqualTo(bounds.Height));
         var directory = TestContext.Parameters.Get("NativeCaptureArtifactDirectory", "");
@@ -209,6 +250,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly SynchronizationContext? _context = SynchronizationContext.Current;
         internal Window Window { get; }
         internal nint Handle => new WindowInteropHelper(Window).Handle;
+
         internal NativeCaptureWindow(bool show = true)
         {
             _ = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -217,8 +259,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Width = 320, Height = 200, Left = SystemParameters.WorkArea.Left + 40,
                 Top = SystemParameters.WorkArea.Top + 40, ShowInTaskbar = false, Topmost = true,
                 Title = "Owned native capture fixture",
-                Content = new Border { Background = Brushes.Lime,
-                    Child = new TextBlock { Text = "Owned native capture marker", VerticalAlignment = VerticalAlignment.Top } }
+                Content = new Border
+                {
+                    Background = Brushes.Lime,
+                    Child = new TextBlock
+                        { Text = "Owned native capture marker", VerticalAlignment = VerticalAlignment.Top }
+                }
             };
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Window.Dispatcher));
             if (!show) return;
@@ -226,6 +272,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Window.Activate();
             FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render).Task);
         }
+
         public void Dispose()
         {
             Window.Close();

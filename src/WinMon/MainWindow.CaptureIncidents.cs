@@ -15,7 +15,11 @@ public partial class MainWindow
     internal Func<string, CancellationToken, Task<IncidentDiskTrace>> CaptureDiskTrace { get; set; } =
         WindowsIncidentDiskTrace.CaptureAsync;
 
-    private sealed record PendingCaptureIncident(CaptureMarker Marker, string Folder, Task<string> Report, CaptureDiskTraceJob? DiskTrace);
+    private sealed record PendingCaptureIncident(
+        CaptureMarker Marker,
+        string Folder,
+        Task<string> Report,
+        CaptureDiskTraceJob? DiskTrace);
 
     private sealed class CaptureDiskTraceJob
     {
@@ -30,8 +34,10 @@ public partial class MainWindow
         }
 
         private static async Task<IncidentDiskTrace> CollectAsync(
-            Func<string, CancellationToken, Task<IncidentDiskTrace>> start, string volume, CancellationToken token) =>
-            await start(volume, token).ConfigureAwait(false);
+            Func<string, CancellationToken, Task<IncidentDiskTrace>> start, string volume, CancellationToken token)
+        {
+            return await start(volume, token).ConfigureAwait(false);
+        }
 
         internal async Task<IncidentDiskTrace> FinishAsync()
         {
@@ -54,34 +60,43 @@ public partial class MainWindow
     private sealed record PendingCaptureWindow(SampleKey Trigger, MonitorSample[] Lead, ConnectionCapture[] Traffic)
     {
         internal List<PendingCaptureIncident> Incidents { get; } = [];
+
         internal required IReadOnlyDictionary<SampleKey, (IReadOnlyList<ProcessUsage> Started,
             IReadOnlyList<ProcessUsage> Stopped)> LeadChanges { get; init; }
+
         internal double End => Trigger.Moment + CaptureReports.IncidentTailSeconds;
     }
 
     private void QueueCaptureIncident(CaptureMarker marker, IReadOnlyList<MonitorSample> history,
         IReadOnlyList<ConnectionCapture> connections, string folder, Task<string> report, bool traceDiskIo)
     {
-        var volume = traceDiskIo ? marker.Fired.Rule.Metric switch
-        {
-            CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency => marker.Fired.Fired.Resources.DiskName,
-            CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency => marker.Fired.Fired.Resources.SecondaryDiskName,
-            _ => null
-        } : null;
-        var incident = new PendingCaptureIncident(marker, folder, report, volume is not null && IncidentDiskTrace.IsDriveLetter(volume)
-            ? new CaptureDiskTraceJob(volume, CaptureDiskTrace) : null);
+        var volume = traceDiskIo
+            ? marker.Fired.Rule.Metric switch
+            {
+                CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency => marker.Fired.Fired.Resources.DiskName,
+                CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency => marker.Fired.Fired.Resources
+                    .SecondaryDiskName,
+                _ => null
+            }
+            : null;
+        var incident = new PendingCaptureIncident(marker, folder, report,
+            volume is not null && IncidentDiskTrace.IsDriveLetter(volume)
+                ? new CaptureDiskTraceJob(volume, CaptureDiskTrace)
+                : null);
         if (_pendingCaptureIncidents.Count > 0 && _pendingCaptureIncidents[^1].Trigger == marker.FiredKey)
         {
             _pendingCaptureIncidents[^1].Incidents.Add(incident);
             return;
         }
+
         if (_pendingCaptureIncidents.Count == MaxPendingCaptureWindows)
             FinishCaptureIncidents(_pendingCaptureIncidents[0].End);
 
         var trigger = marker.FiredKey.Moment;
         var start = trigger - CaptureReports.IncidentLeadSeconds;
         var lead = NewestFirst(history).TakeWhile(sample => SampleKey.Of(sample).Moment >= start)
-            .Where(sample => SampleKey.Of(sample).Moment < trigger).Take(CaptureReports.IncidentLeadSeconds).Reverse().ToArray();
+            .Where(sample => SampleKey.Of(sample).Moment < trigger).Take(CaptureReports.IncidentLeadSeconds).Reverse()
+            .ToArray();
         var traffic = CaptureTraffic(connections, start, trigger, CaptureReports.IncidentLeadSeconds + 1);
         _pendingCaptureIncidents.Add(new PendingCaptureWindow(marker.FiredKey, lead, traffic)
         {
@@ -112,11 +127,19 @@ public partial class MainWindow
     }
 
     private static ConnectionCapture[] CaptureTraffic(IReadOnlyList<ConnectionCapture> captures, double start,
-        double end, int limit) => NewestFirst(captures)
-        .TakeWhile(capture => SampleKey.Of(capture.Sample).Moment >= start)
-        .Where(capture => SampleKey.Of(capture.Sample).Moment <= end && capture.Network is { AllProcesses: false })
-        .Take(limit).Select(capture => capture with { Connections = null, Network = capture.Network! with
-            { Flows = [], CurrentFlows = null } }).ToArray();
+        double end, int limit)
+    {
+        return NewestFirst(captures)
+            .TakeWhile(capture => SampleKey.Of(capture.Sample).Moment >= start)
+            .Where(capture => SampleKey.Of(capture.Sample).Moment <= end && capture.Network is { AllProcesses: false })
+            .Take(limit).Select(capture => capture with
+            {
+                Connections = null, Network = capture.Network! with
+                {
+                    Flows = [], CurrentFlows = null
+                }
+            }).ToArray();
+    }
 
     private static IEnumerable<T> NewestFirst<T>(IReadOnlyList<T> items)
     {
@@ -133,24 +156,28 @@ public partial class MainWindow
             var key = SampleKey.Of(sample);
             var capture = traffic.GetValueOrDefault(key);
             var changes = pending.LeadChanges.TryGetValue(key, out var known) || tailChanges.TryGetValue(key, out known)
-                ? known : IncidentTimeline.Changes(index > 0 ? samples[index - 1] : null, sample);
+                ? known
+                : IncidentTimeline.Changes(index > 0 ? samples[index - 1] : null, sample);
             return new IncidentObservation(sample, capture?.Network, capture?.Owners ?? [], changes?.Started,
                 changes?.Stopped);
         }).ToArray();
         Exception? firstFailure = null;
         foreach (var incident in pending.Incidents)
-        {
-            try { await SaveCaptureIncidentAsync(incident, observations, pending.Lead.Length).ConfigureAwait(false); }
+            try
+            {
+                await SaveCaptureIncidentAsync(incident, observations, pending.Lead.Length).ConfigureAwait(false);
+            }
             catch (Exception ex) when (IsIncidentWriteError(ex))
             {
                 if (firstFailure is null) firstFailure = ex;
                 else Trace.TraceError("WinMon could not save an automatic incident: {0}", ex);
             }
-        }
+
         if (firstFailure is not null) ExceptionDispatchInfo.Throw(firstFailure);
     }
 
-    private static async Task SaveCaptureIncidentAsync(PendingCaptureIncident pending, IncidentObservation[] observations,
+    private static async Task SaveCaptureIncidentAsync(PendingCaptureIncident pending,
+        IncidentObservation[] observations,
         int selectedIndex)
     {
         var diskTrace = pending.DiskTrace is { } trace ? await trace.FinishAsync().ConfigureAwait(false) : null;
@@ -171,12 +198,14 @@ public partial class MainWindow
                 var resource => resource
             };
             var fired = pending.Marker.Fired;
-            new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, metric, selectedIndex)
+            new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, metric,
+                selectedIndex)
             {
-                Trigger = new IncidentTrigger(fired.Rule.Metric, fired.Rule.Threshold, fired.Rule.Seconds, fired.Run[^1],
+                Trigger = new IncidentTrigger(fired.Rule.Metric, fired.Rule.Threshold, fired.Rule.Seconds,
+                    fired.Run[^1],
                     fired.Rule.Target, fired.Process?.Identity, fired.Process?.Name),
                 DiskTrace = diskTrace
-            }.Save(path, overwrite: false);
+            }.Save(path, false);
             // Another capture may have pruned this report while its incident was being serialized.
             if (CaptureReports.ReportId(report) != id) File.Delete(path);
         }
@@ -189,7 +218,10 @@ public partial class MainWindow
     private async Task TrackCaptureIncidentAsync(Task write)
     {
         _captureWrites.Add(write);
-        try { await write; }
+        try
+        {
+            await write;
+        }
         catch (Exception ex) when (IsIncidentWriteError(ex))
         {
             Trace.TraceError("WinMon could not save an automatic incident: {0}", ex);
@@ -199,9 +231,15 @@ public partial class MainWindow
                 ShowCaptureNotice(Strings.Format(Strings.FlightRecorderFileError, ex.Message));
             }
         }
-        finally { _captureWrites.Remove(write); }
+        finally
+        {
+            _captureWrites.Remove(write);
+        }
     }
 
-    private static bool IsIncidentWriteError(Exception error) => error is IOException or UnauthorizedAccessException or
-        ArgumentException or NotSupportedException or JsonException or InvalidDataException;
+    private static bool IsIncidentWriteError(Exception error)
+    {
+        return error is IOException or UnauthorizedAccessException or
+            ArgumentException or NotSupportedException or JsonException or InvalidDataException;
+    }
 }

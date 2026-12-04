@@ -31,7 +31,8 @@ internal partial class StressTestView
         if (!CpuPreviewPanel.IsVisible || GpuPreviewPanel.IsVisible)
             throw new InvalidOperationException("CPU mode did not show its processor preview.");
         await CaptureSmokeAsync("stress-running-dark", directory, token);
-        if (cpuRun.IsCompleted) throw new InvalidOperationException("The CPU workload did not enter its running state.");
+        if (cpuRun.IsCompleted)
+            throw new InvalidOperationException("The CPU workload did not enter its running state.");
         await cpuRun.WaitAsync(token);
         if (_outcome != StressOutcome.Completed || !_points.Any(point =>
                 point.Seconds > StressWorker.RampDuration(cpuSeconds).TotalSeconds && point.Cpu >= 90))
@@ -43,8 +44,10 @@ internal partial class StressTestView
             _resultText is not { } cpuResult ||
             !cpuResult.Contains(CpuThroughput.Text, StringComparison.Ordinal))
             throw new InvalidOperationException("The completed CPU score did not use the full post-ramp interval.");
-        if (!cpuResult.StartsWith($"WinMon {AppInfo.Version} - {Strings.StressTitle}{Environment.NewLine}", StringComparison.Ordinal))
-            throw new InvalidOperationException("The copied stress result must start with the WinMon version and tool title.");
+        if (!cpuResult.StartsWith($"WinMon {AppInfo.Version} - {Strings.StressTitle}{Environment.NewLine}",
+                StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "The copied stress result must start with the WinMon version and tool title.");
         var cpuPreview = ProcessorPreview.ItemsSource;
         await Task.Delay(TimeSpan.FromSeconds(1.1), token);
         if (!ReferenceEquals(cpuPreview, ProcessorPreview.ItemsSource))
@@ -59,7 +62,8 @@ internal partial class StressTestView
         var stopped = RunOrStopAsync();
         await WaitForAsync(() => _elapsed.IsRunning || stopped.IsCompleted, token);
         if (stopped.IsCompleted || CopyButton.IsEnabled || _resultText is not null)
-            throw new InvalidOperationException("The rerun did not reach the stop check with the previous result cleared.");
+            throw new InvalidOperationException(
+                "The rerun did not reach the stop check with the previous result cleared.");
         await RunOrStopAsync();
         await stopped.WaitAsync(token);
         if (_outcome != StressOutcome.Stopped)
@@ -71,7 +75,7 @@ internal partial class StressTestView
         Durations.SelectedIndex = 0;
         var partial = RunOrStopAsync();
         await WaitForAsync(() => _elapsed.Elapsed >= StressWorker.RampDuration(cpuSeconds) + TimeSpan.FromSeconds(1) ||
-            partial.IsCompleted, token);
+                                 partial.IsCompleted, token);
         await RunOrStopAsync();
         await partial.WaitAsync(token);
         if (_outcome != StressOutcome.Stopped || _resultWork is not { CpuIterations: > 0 } partialWork ||
@@ -106,8 +110,9 @@ internal partial class StressTestView
                 if (_outcome != StressOutcome.Completed)
                     throw new InvalidOperationException($"The selected GPU workload did not complete: {_outcome}.");
                 if (_resultWork is not { GpuPixels: > 0 } || !GpuThroughput.IsVisible ||
-                    (mode == BothMode) != CpuThroughput.IsVisible)
-                    throw new InvalidOperationException($"The completed run did not show the expected throughput on {selected.Name}.");
+                    mode == BothMode != CpuThroughput.IsVisible)
+                    throw new InvalidOperationException(
+                        $"The completed run did not show the expected throughput on {selected.Name}.");
                 if (GpuPreview.Source is null || PreviewPlaceholder.Visibility != Visibility.Collapsed)
                     throw new InvalidOperationException("The completed run did not retain the last preview frame.");
 
@@ -115,7 +120,8 @@ internal partial class StressTestView
                 var samples = _points.Where(point => point.Seconds >= 5 && point.Seconds <= gpuSeconds - 1).ToArray();
                 var measured = samples.Select(point => point.WorkerGpu).OfType<double>().ToArray();
                 var sustained = measured.Count(percent => percent >= 85);
-                var summary = $"{mode.Content}: {selected.Name}, {sustained}/{samples.Length} samples at or above 85% " +
+                var summary =
+                    $"{mode.Content}: {selected.Name}, {sustained}/{samples.Length} samples at or above 85% " +
                     $"worker 3D utilization ({measured.Length} available" +
                     (measured.Length == 0 ? ")." : $", {measured.Average():F1}% mean, {measured.Min():F1}% min).");
                 gpuResults.Add(summary);
@@ -124,11 +130,17 @@ internal partial class StressTestView
                     throw new InvalidOperationException($"Sustained GPU load check failed. {summary}");
             }
         }
-        else gpuResults.Add("Sustained GPU load was not measured. No compatible hardware adapter was available.");
+        else
+        {
+            gpuResults.Add("Sustained GPU load was not measured. No compatible hardware adapter was available.");
+        }
 
         await File.WriteAllTextAsync(Path.Combine(directory, "stress-smoke.txt"),
-            string.Join(Environment.NewLine, new[] { "CPU workload reached at least 90% after ramp-up and completed.",
-                "Stop terminated the workload." }.Concat(gpuResults)),
+            string.Join(Environment.NewLine, new[]
+            {
+                "CPU workload reached at least 90% after ramp-up and completed.",
+                "Stop terminated the workload."
+            }.Concat(gpuResults)),
             token);
     }
 
@@ -141,7 +153,8 @@ internal partial class StressTestView
         {
             UpdateReadings(90, null, null, null, cpuTemperatureForDisplay: 70);
             if (_points[^1].CpuTemperature != 70 || CpuTemperature.Text != Temperature(70) || _cpuPeak is not null)
-                throw new InvalidOperationException("A held CPU reading should appear in the chart and live readout only.");
+                throw new InvalidOperationException(
+                    "A held CPU reading should appear in the chart and live readout only.");
 
             UpdateReadings(90, null, null, null);
             if (_points[^1].CpuTemperature is not null)
@@ -177,16 +190,19 @@ internal partial class StressTestView
                 second is >= 20 and <= 25 ? null : 38 + 41 * warmup,
                 32 + 40 * warmup));
         }
+
         ChartPlaceholder.Visibility = Visibility.Collapsed;
         Chart.TemperatureUnit = TemperatureUnit.Celsius;
         Chart.InvalidateVisual();
-        await WindowDiagnostics.CaptureVisualAsync(Chart, Path.Combine(directory, "stress-temperature-celsius.png"), 1, token);
+        await WindowDiagnostics.CaptureVisualAsync(Chart, Path.Combine(directory, "stress-temperature-celsius.png"), 1,
+            token);
 
         ApplySmokeTheme("Light");
         Chart.TemperatureUnit = TemperatureUnit.Fahrenheit;
         Chart.GpuLimit = Chart.CpuLimit;
         Chart.InvalidateVisual();
-        await WindowDiagnostics.CaptureVisualAsync(Chart, Path.Combine(directory, "stress-temperature-fahrenheit.png"), 1, token);
+        await WindowDiagnostics.CaptureVisualAsync(Chart, Path.Combine(directory, "stress-temperature-fahrenheit.png"),
+            1, token);
 
         Chart.TemperatureUnit = _preferences.TemperatureUnit;
         ClearResult();
@@ -199,8 +215,11 @@ internal partial class StressTestView
         Chart.InvalidateVisual();
     }
 
-    private Task CaptureSmokeAsync(string name, string directory, CancellationToken token) =>
-        WindowDiagnostics.CaptureVisualAsync((FrameworkElement)Window.GetWindow(this).Content, Path.Combine(directory, name + ".png"), 1, token);
+    private Task CaptureSmokeAsync(string name, string directory, CancellationToken token)
+    {
+        return WindowDiagnostics.CaptureVisualAsync((FrameworkElement)Window.GetWindow(this).Content,
+            Path.Combine(directory, name + ".png"), 1, token);
+    }
 
     private static async Task WaitForAsync(Func<bool> condition, CancellationToken token)
     {

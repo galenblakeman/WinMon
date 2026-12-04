@@ -6,6 +6,7 @@ using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Preferences;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
@@ -85,7 +86,7 @@ public sealed class ChartSnapshotTests
         graph.SetResourceData(new[] { latest }, 120, null, null);
         graph.SelectAt(rightEdge);
         Assert.That(selected, Is.SameAs(latest));
-        Assert.That(graph.TimeAxisLabel(0), Is.EqualTo(WinMon.Resources.Strings.Now));
+        Assert.That(graph.TimeAxisLabel(0), Is.EqualTo(Strings.Now));
     }
 
     [TestCase(ResourceChartType.SmallMultiples)]

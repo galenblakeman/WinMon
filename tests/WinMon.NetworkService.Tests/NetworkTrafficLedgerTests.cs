@@ -25,7 +25,8 @@ public sealed class NetworkTrafficLedgerTests
         Assert.That(ledger.Add(42, 315, 315, false, 2, TransportProtocol.Tcp, "127.0.0.1:2", "127.0.0.1:443"), Is.True);
         Assert.That(ledger.Snapshot(Owner, 320).Flows.Single().LocalEndpoint, Is.EqualTo("127.0.0.1:2"));
         Assert.That(ledger.Add(42, 321, 321, false, 3, TransportProtocol.Tcp, "127.0.0.1:1", "127.0.0.1:443"), Is.True);
-        Assert.That(ledger.Add(42, 322, 322, false, 4, TransportProtocol.Tcp, "127.0.0.1:8193", "127.0.0.1:443"), Is.True);
+        Assert.That(ledger.Add(42, 322, 322, false, 4, TransportProtocol.Tcp, "127.0.0.1:8193", "127.0.0.1:443"),
+            Is.True);
 
         var current = ledger.Snapshot(Owner, 330);
         Assert.Multiple(() =>
@@ -33,7 +34,8 @@ public sealed class NetworkTrafficLedgerTests
             Assert.That(current.Flows, Has.Count.EqualTo(3));
             Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:1").CounterEpoch, Is.Positive);
             Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:2").ReceivedBytes, Is.EqualTo(3));
-            Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:8193").ReceivedBytes, Is.EqualTo(4));
+            Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:8193").ReceivedBytes,
+                Is.EqualTo(4));
             Assert.That(current.Flows.Single(flow => flow.LocalEndpoint == "127.0.0.1:8193").CounterEpoch, Is.Zero);
             Assert.That(current.Processes.Single().ReceivedBytes, Is.EqualTo(8201));
         });
@@ -51,8 +53,10 @@ public sealed class NetworkTrafficLedgerTests
         Assert.That(ledger.Add(43, 34, 40, false, 120, allowedOwners: allowed, allProcessesSince: 35), Is.False);
         Assert.That(ledger.Add(43, 35, 40, false, 200, TransportProtocol.Tcp, "127.0.0.1:1234",
             "127.0.0.1:443", allowed, 35), Is.True);
-        Assert.That(ledger.Add(43, 36, 40, false, 80, allowedOwners: allowed, allProcessesSince: long.MaxValue), Is.False);
-        Assert.That(ledger.Add(42, 36, 40, false, 100, allowedOwners: allowed, allProcessesSince: long.MaxValue), Is.True);
+        Assert.That(ledger.Add(43, 36, 40, false, 80, allowedOwners: allowed, allProcessesSince: long.MaxValue),
+            Is.False);
+        Assert.That(ledger.Add(42, 36, 40, false, 100, allowedOwners: allowed, allProcessesSince: long.MaxValue),
+            Is.True);
 
         var scoped = ledger.Snapshot(Owner, 100);
         var all = ledger.SnapshotAllProcesses(100);
@@ -80,6 +84,7 @@ public sealed class NetworkTrafficLedgerTests
             Assert.That(ledger.Add(42, 35, 40, true, sent, TransportProtocol.Tcp,
                 $"127.0.0.1:{port}", "127.0.0.1:443"), Is.True);
         }
+
         var snapshot = ledger.Snapshot(Owner, 100);
         var process = snapshot.Processes.Single();
         Assert.Multiple(() =>
@@ -245,6 +250,7 @@ public sealed class NetworkTrafficLedgerTests
             baseline.Add(Measure(false));
             flows.Add(Measure(true));
         }
+
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "WinMon.sln"))) root = root.Parent;
         Assert.That(root, Is.Not.Null);
@@ -258,7 +264,8 @@ public sealed class NetworkTrafficLedgerTests
         {
             Assert.That(baseline.All(result => result.Rows == 0), Is.True);
             Assert.That(flows.All(result => result.Rows == 8192), Is.True);
-            Assert.That(flows.All(result => result.SnapshotBytes < NetworkServiceProtocol.MaximumMessageBytes), Is.True);
+            Assert.That(flows.All(result => result.SnapshotBytes < NetworkServiceProtocol.MaximumMessageBytes),
+                Is.True);
         });
 
         return;
@@ -290,8 +297,12 @@ public sealed class NetworkTrafficLedgerTests
         }
     }
 
-    private sealed record Measurement(int Rows, long AllocatedBytes, double ElapsedMilliseconds,
-        double WireMilliseconds, int SnapshotBytes);
+    private sealed record Measurement(
+        int Rows,
+        long AllocatedBytes,
+        double ElapsedMilliseconds,
+        double WireMilliseconds,
+        int SnapshotBytes);
 
     [Test]
     public void Snapshot_KeepsRatesUnavailableUntilLossWindowHasAgedOut()

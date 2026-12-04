@@ -1,5 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using MonCore.Monitoring;
 using WinMon.Controls;
 
@@ -12,22 +16,26 @@ internal sealed partial class WindowDiagnostics
     {
         var content = (FrameworkElement)recorder.Content;
         content.UpdateLayout();
-        await content.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Render, cancellationToken);
+        await content.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
         if (!ShouldCaptureGalleryImage(path)) return;
         // A visual brush isolates the client content from the root's margin and desktop occlusion.
-        var drawing = new System.Windows.Media.DrawingVisual();
+        var drawing = new DrawingVisual();
         using (var context = drawing.RenderOpen())
-            context.DrawRectangle(new System.Windows.Media.VisualBrush(content)
+        {
+            context.DrawRectangle(new VisualBrush(content)
                 {
-                    ViewboxUnits = System.Windows.Media.BrushMappingMode.Absolute,
-                    Viewbox = new Rect(content.Margin.Left, content.Margin.Top, content.ActualWidth, content.ActualHeight)
+                    ViewboxUnits = BrushMappingMode.Absolute,
+                    Viewbox = new Rect(content.Margin.Left, content.Margin.Top, content.ActualWidth,
+                        content.ActualHeight)
                 }, null,
                 new Rect(0, 0, content.ActualWidth, content.ActualHeight));
-        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(content.ActualWidth),
-            (int)Math.Ceiling(content.ActualHeight), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        }
+
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(content.ActualWidth),
+            (int)Math.Ceiling(content.ActualHeight), 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(drawing);
-        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
-        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var buffer = new MemoryStream();
         encoder.Save(buffer);
         await File.WriteAllBytesAsync(path, buffer.ToArray(), cancellationToken);
@@ -37,14 +45,19 @@ internal sealed partial class WindowDiagnostics
         CancellationToken cancellationToken)
     {
         fixture.FlightRecorderEventReader = (start, end, _) => Task.FromResult(new IncidentEventResult(
-            [new IncidentEvent(IncidentTimeline.Peak(fixture.Session.History.Samples, CaptureMetric.Cpu)?.Timestamp ?? start,
-                "Application Error", 1000, IncidentEventLevel.Error,
-                "Synthetic diagnostic crash", CrashSignature: new(CrashKind.Crash, "fixture.exe", "1.0",
-                    "fixture.dll", "1.0", 0xC0000005, 0x10)),
+            [
+                new IncidentEvent(
+                    IncidentTimeline.Peak(fixture.Session.History.Samples, CaptureMetric.Cpu)?.Timestamp ?? start,
+                    "Application Error", 1000, IncidentEventLevel.Error,
+                    "Synthetic diagnostic crash", CrashSignature: new(CrashKind.Crash, "fixture.exe", "1.0",
+                        "fixture.dll", "1.0", 0xC0000005, 0x10)),
                 new IncidentEvent(end.AddSeconds(10), "Application Hang", 1002, IncidentEventLevel.Error,
-                    "Synthetic diagnostic hang", CrashSignature: new(CrashKind.Hang, "fixture-hang.exe", "1.0"))],
-            [new IncidentEventLogCoverage("Application", IncidentEventCoverageStatus.Complete),
-                new IncidentEventLogCoverage("System", IncidentEventCoverageStatus.Unreadable)], true));
+                    "Synthetic diagnostic hang", CrashSignature: new(CrashKind.Hang, "fixture-hang.exe", "1.0"))
+            ],
+            [
+                new IncidentEventLogCoverage("Application", IncidentEventCoverageStatus.Complete),
+                new IncidentEventLogCoverage("System", IncidentEventCoverageStatus.Unreadable)
+            ], true));
         fixture.FlightRecorderButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var recorder = fixture.OwnedWindows.OfType<FlightRecorderWindow>().Single();
         try
@@ -56,9 +69,14 @@ internal sealed partial class WindowDiagnostics
             recorder.RefreshButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (recorder.Source.Text.Length != 0 || recorder.Metric.SelectedIndex != 4 ||
                 !fixture.Session.History.Samples.Any(sample => ReferenceEquals(sample, recorder.Selection)))
-                throw new InvalidOperationException("Refresh must leave the loaded incident and return to retained live history.");
+                throw new InvalidOperationException(
+                    "Refresh must leave the loaded incident and return to retained live history.");
         }
-        finally { recorder.Close(); fixture.FlightRecorderEventReader = null; }
+        finally
+        {
+            recorder.Close();
+            fixture.FlightRecorderEventReader = null;
+        }
 
         VerifyHistorySidebarPreference(fixture);
 
@@ -77,7 +95,7 @@ internal sealed partial class WindowDiagnostics
             recorder = fixture.OwnedWindows.OfType<FlightRecorderWindow>().Single();
             recorder.ConfigureEventsSidebar(false, 0.75);
             recorder.UpdateLayout();
-            recorder.EventsDivider.RaiseEvent(new System.Windows.Controls.Primitives.DragCompletedEventArgs(0, 0, false));
+            recorder.EventsDivider.RaiseEvent(new DragCompletedEventArgs(0, 0, false));
             var ratio = fixture.Preferences.HistoryEventsRatio;
             if (Math.Abs(ratio - 0.75) > 0.01)
                 throw new InvalidOperationException("Resizing History events must update its saved width ratio.");
@@ -108,23 +126,34 @@ internal sealed partial class WindowDiagnostics
             fixture.ApplyTheme();
             var recorder = new FlightRecorderWindow(fixture.Session.History.Samples, eventReader: (start, _, _) =>
                 Task.FromResult(new IncidentEventResult(
-                    [new IncidentEvent(start, "Application Hang", 1002, IncidentEventLevel.Error, "Synthetic diagnostic hang",
-                        CrashSignature: new(CrashKind.Hang, "fixture-hang.exe", "1.0"))],
-                    [new IncidentEventLogCoverage("Application", IncidentEventCoverageStatus.Complete),
-                        new IncidentEventLogCoverage("System", IncidentEventCoverageStatus.Complete)], false))) { Owner = fixture };
+                    [
+                        new IncidentEvent(start, "Application Hang", 1002, IncidentEventLevel.Error,
+                            "Synthetic diagnostic hang",
+                            CrashSignature: new(CrashKind.Hang, "fixture-hang.exe", "1.0"))
+                    ],
+                    [
+                        new IncidentEventLogCoverage("Application", IncidentEventCoverageStatus.Complete),
+                        new IncidentEventLogCoverage("System", IncidentEventCoverageStatus.Complete)
+                    ], false))) { Owner = fixture };
             try
             {
                 recorder.Show();
                 await Task.Yield();
                 if (recorder.CrashSummaryGroups.Count != 1 || recorder.Crashes.Items.Count != 1 ||
                     !recorder.Crashes.Items.Cast<object>().Any(item => string.Equals(
-                        item.GetType().GetProperty("Failure")?.GetValue(item) as string, Strings.FlightRecorderCrashNotResponding,
+                        item.GetType().GetProperty("Failure")?.GetValue(item) as string,
+                        Strings.FlightRecorderCrashNotResponding,
                         StringComparison.Ordinal)))
-                    throw new InvalidOperationException("A hang-only history must show one Not responding crash summary.");
-                await CaptureGalleryWindowAsync(recorder, Path.Combine(output, $"flight-recorder-hangs-{theme.ToLowerInvariant()}.png"),
+                    throw new InvalidOperationException(
+                        "A hang-only history must show one Not responding crash summary.");
+                await CaptureGalleryWindowAsync(recorder,
+                    Path.Combine(output, $"flight-recorder-hangs-{theme.ToLowerInvariant()}.png"),
                     cancellationToken);
             }
-            finally { recorder.Close(); }
+            finally
+            {
+                recorder.Close();
+            }
         }
     }
 }

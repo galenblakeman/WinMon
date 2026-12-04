@@ -19,8 +19,10 @@ internal sealed partial class WindowDiagnostics
     /// Inject illustrative CPU and disk runs into a fixture window with automatic captures on, then check the
     /// markers, report files, Capture-mode selection, the card banner and the captures menu, and render them.
     /// </summary>
-    internal static Task CaptureAutoCaptureDiagnosticsAsync(string output, CancellationToken cancellationToken) =>
-        CaptureAutoCaptureDiagnosticsAsync(output, cancellationToken, captureImage: null);
+    internal static Task CaptureAutoCaptureDiagnosticsAsync(string output, CancellationToken cancellationToken)
+    {
+        return CaptureAutoCaptureDiagnosticsAsync(output, cancellationToken, null);
+    }
 
     internal static async Task CaptureAutoCaptureDiagnosticsAsync(string output, CancellationToken cancellationToken,
         Func<string, bool>? captureImage, bool nativeImages = true)
@@ -61,9 +63,11 @@ internal sealed partial class WindowDiagnostics
             SeedAutoCaptureScenario(fixture);
             var markers = fixture.CaptureMarkers;
             var files = await VerifyAutoCaptureReportsAsync(markers, reports, cancellationToken);
-            var pendingIncident = CaptureReports.IncidentPath(markers[1].ReportPath!, markers[1].ReportId.ToString("N"));
+            var pendingIncident =
+                CaptureReports.IncidentPath(markers[1].ReportPath!, markers[1].ReportId.ToString("N"));
             if (File.Exists(pendingIncident))
-                throw new InvalidOperationException("The disk incident must still be collecting its follow-up before shutdown.");
+                throw new InvalidOperationException(
+                    "The disk incident must still be collecting its follow-up before shutdown.");
             var gallery = new WindowDiagnostics(fixture)
                 { GalleryImageSelection = captureImage, CaptureNativeGalleryImages = nativeImages };
             await gallery.CaptureAutoCaptureToolbarAsync(fixture, output, cancellationToken);
@@ -108,7 +112,8 @@ internal sealed partial class WindowDiagnostics
                 while (reopened.SavedIncidentStatus.Text == Strings.SavedIncidentsLoading)
                     await Task.Delay(15, cancellationToken);
                 if (reopened.SavedIncidentList.Items.Count != 2)
-                    throw new InvalidOperationException("Saved incidents must include both completed bundles from the capture folder.");
+                    throw new InvalidOperationException(
+                        "Saved incidents must include both completed bundles from the capture folder.");
                 reopened.SavedIncidentList.SelectedItem = reopened.SavedIncidentList.Items
                     .OfType<FlightRecorderWindow.SavedIncidentRow>().Single(row => row.Path == incidentPath);
                 while (reopened.SavedIncidentDetail.Text.Length == 0)
@@ -118,22 +123,33 @@ internal sealed partial class WindowDiagnostics
                 await gallery.CaptureGalleryWindowAsync(reopened, Path.Combine(output, "saved-incidents-minimum.png"),
                     cancellationToken);
                 await reopened.OpenSelectedSavedIncidentAsync();
-                if (reopened.HistoryMode.SelectedIndex != 0 || reopened.Selection?.Timestamp != markers[0].FiredKey.Timestamp)
-                    throw new InvalidOperationException("Opening a listed incident must show detailed history at its firing observation.");
-                if (reopened.DiskTraceTab.Visibility != Visibility.Collapsed || !tracedVolumes.SequenceEqual(new[] { "C:" }))
-                    throw new InvalidOperationException("The trace must run only for the disk trigger and its selected volume.");
+                if (reopened.HistoryMode.SelectedIndex != 0 ||
+                    reopened.Selection?.Timestamp != markers[0].FiredKey.Timestamp)
+                    throw new InvalidOperationException(
+                        "Opening a listed incident must show detailed history at its firing observation.");
+                if (reopened.DiskTraceTab.Visibility != Visibility.Collapsed ||
+                    !tracedVolumes.SequenceEqual(new[] { "C:" }))
+                    throw new InvalidOperationException(
+                        "The trace must run only for the disk trigger and its selected volume.");
                 await reopened.OpenRecordingAsync(pendingIncident);
                 reopened.ConfigureEventsSidebar(true, 0.5);
                 reopened.Views.SelectedItem = reopened.DiskTraceTab;
-                if (reopened.DiskTraceTab.Visibility != Visibility.Visible || reopened.DiskTraceProcesses.Items.Count != 1 ||
+                if (reopened.DiskTraceTab.Visibility != Visibility.Visible ||
+                    reopened.DiskTraceProcesses.Items.Count != 1 ||
                     !reopened.DiskTraceSummary.Text.Contains(Strings.Format(Strings.DiskTraceSummary, "C:",
-                        markers[1].FiredKey.Timestamp.ToLocalTime(), markers[1].FiredKey.Timestamp.ToLocalTime().AddSeconds(4),
+                        markers[1].FiredKey.Timestamp.ToLocalTime(),
+                        markers[1].FiredKey.Timestamp.ToLocalTime().AddSeconds(4),
                         20, 32), StringComparison.Ordinal) ||
                     !reopened.DiskTraceCoverage.Text.Contains(Strings.DiskTracePartial, StringComparison.Ordinal))
-                    throw new InvalidOperationException("History must display the saved volume trace and its partial coverage.");
-                await gallery.CaptureGalleryWindowAsync(reopened, Path.Combine(output, "disk-trace-minimum.png"), cancellationToken);
+                    throw new InvalidOperationException(
+                        "History must display the saved volume trace and its partial coverage.");
+                await gallery.CaptureGalleryWindowAsync(reopened, Path.Combine(output, "disk-trace-minimum.png"),
+                    cancellationToken);
             }
-            finally { reopened.Close(); }
+            finally
+            {
+                reopened.Close();
+            }
 
             await File.WriteAllTextAsync(Path.Combine(output, "captures.json"), JsonSerializer.Serialize(new
             {
@@ -153,16 +169,25 @@ internal sealed partial class WindowDiagnostics
     internal Func<string, bool>? GalleryImageSelection { get; init; }
     internal bool CaptureNativeGalleryImages { get; init; } = true;
 
-    private bool ShouldCaptureGalleryImage(string path) => GalleryImageSelection?.Invoke(Path.GetFileName(path)) ?? true;
+    private bool ShouldCaptureGalleryImage(string path)
+    {
+        return GalleryImageSelection?.Invoke(Path.GetFileName(path)) ?? true;
+    }
 
-    private Task CaptureGalleryWindowAsync(Window target, string path, CancellationToken cancellationToken) =>
-        ShouldCaptureGalleryImage(path) ? CaptureDiagnosticWindowAsync(target, path, cancellationToken)
+    private Task CaptureGalleryWindowAsync(Window target, string path, CancellationToken cancellationToken)
+    {
+        return ShouldCaptureGalleryImage(path)
+            ? CaptureDiagnosticWindowAsync(target, path, cancellationToken)
             : WaitForGalleryLayoutAsync(target, cancellationToken);
+    }
 
     private Task CaptureGalleryVisualAsync(FrameworkElement visual, string path, double scale,
-        CancellationToken cancellationToken) =>
-        ShouldCaptureGalleryImage(path) ? CaptureVisualAsync(visual, path, scale, cancellationToken)
+        CancellationToken cancellationToken)
+    {
+        return ShouldCaptureGalleryImage(path)
+            ? CaptureVisualAsync(visual, path, scale, cancellationToken)
             : WaitForGalleryLayoutAsync(visual, cancellationToken);
+    }
 
     private static Task WaitForGalleryLayoutAsync(FrameworkElement visual, CancellationToken cancellationToken)
     {

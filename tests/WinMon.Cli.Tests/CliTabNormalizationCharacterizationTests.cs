@@ -3,7 +3,9 @@ using NUnit.Framework;
 
 namespace WinMon.Cli.Tests;
 
-[TestFixture, NonParallelizable, SetCulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[SetCulture("en-US")]
 public sealed class CliTabNormalizationCharacterizationTests
 {
     [TestCase(TerminalTab.Services, -1, 3, 0, 3)]
@@ -42,11 +44,13 @@ public sealed class CliTabNormalizationCharacterizationTests
     [TestCase(1, 1799, 1, 300)]
     [TestCase(1, 1800, 1, 1800)]
     [TestCase(1, 1801, 1, 300)]
-    public void StatusAndTrafficWindowsKeepTheirExactValidValuesAndDefaults(int status, int traffic, int expectedStatus, int expectedTraffic)
+    public void StatusAndTrafficWindowsKeepTheirExactValidValuesAndDefaults(int status, int traffic, int expectedStatus,
+        int expectedTraffic)
     {
         var value = new CliTabPreferences { Top = 42, Sort = 2, Status = status, TrafficSeconds = traffic };
         value.Normalize(TerminalTab.Connections);
-        Assert.That((value.Status, value.TrafficSeconds, value.Top, value.Sort), Is.EqualTo((expectedStatus, expectedTraffic, 42, 2)));
+        Assert.That((value.Status, value.TrafficSeconds, value.Top, value.Sort),
+            Is.EqualTo((expectedStatus, expectedTraffic, 42, 2)));
     }
 
     [TestCase(TerminalTab.Processes, true, true, true, 15, 2, "C:\\valid.exe")]
@@ -63,19 +67,26 @@ public sealed class CliTabNormalizationCharacterizationTests
             TrafficSeconds = 60, Pins = [new("C:\\valid.exe", "executable"), new("service:valid", "service")]
         };
         value.Normalize(tab);
-        Assert.That((value.AppsOnly, value.Grouped, value.PinnedOnly, value.Top, value.Sort, value.Workers, value.Status, value.TrafficSeconds),
+        Assert.That(
+            (value.AppsOnly, value.Grouped, value.PinnedOnly, value.Top, value.Sort, value.Workers, value.Status,
+                value.TrafficSeconds),
             Is.EqualTo((apps, grouped, pinned, top, sort, false, 2, 60)));
-        Assert.That(value.Pins.Select(pin => pin.Identity), Is.EqualTo(identity is null ? Array.Empty<string>() : new[] { identity }));
+        Assert.That(value.Pins.Select(pin => pin.Identity),
+            Is.EqualTo(identity is null ? Array.Empty<string>() : new[] { identity }));
     }
 
     [TestCase(-1)]
     [TestCase(int.MaxValue)]
     public void UndefinedTabsRetainTheExistingFallbackRules(int rawTab)
     {
-        var value = new CliTabPreferences { Top = 1, Sort = 5, AppsOnly = true, Grouped = true, PinnedOnly = true,
-            Pins = [new("C:\\valid.exe", "kept")] };
+        var value = new CliTabPreferences
+        {
+            Top = 1, Sort = 5, AppsOnly = true, Grouped = true, PinnedOnly = true,
+            Pins = [new("C:\\valid.exe", "kept")]
+        };
         value.Normalize((TerminalTab)rawTab);
-        Assert.That((value.Top, value.Sort, value.AppsOnly, value.Grouped, value.PinnedOnly), Is.EqualTo((1, 5, true, false, true)));
+        Assert.That((value.Top, value.Sort, value.AppsOnly, value.Grouped, value.PinnedOnly),
+            Is.EqualTo((1, 5, true, false, true)));
         Assert.That(value.Pins.Single().Identity, Is.EqualTo("C:\\valid.exe"));
     }
 
@@ -97,19 +108,27 @@ public sealed class CliTabNormalizationCharacterizationTests
     {
         CliPin[] pins =
         [
-            null!, new(null!, "null identity"), new("", "empty"), new("C:\\bad-null.exe", null!), new("C:\\bad-empty.exe", ""),
-            new("pid:123", "obsolete"), new("relative.exe", "relative"), new("\\root-relative", "root relative"), new("C:relative.exe", "drive relative"),
-            new("service:svc", "service"), new("Service:bad", "wrong service case"), new("exe:service:legacy", "legacy service"),
-            new("exe:C:\\ok.exe", "legacy executable"), new("EXE:C:\\bad.exe", "wrong exe case"), new("exe:", "empty legacy"),
-            new("C:/forward.exe", "forward slash"), new("\\\\server\\share\\app.exe", "UNC"), new("C:\\ok.exe", "duplicate"), new("C:\\space.exe", " ")
+            null!, new(null!, "null identity"), new("", "empty"), new("C:\\bad-null.exe", null!),
+            new("C:\\bad-empty.exe", ""),
+            new("pid:123", "obsolete"), new("relative.exe", "relative"), new("\\root-relative", "root relative"),
+            new("C:relative.exe", "drive relative"),
+            new("service:svc", "service"), new("Service:bad", "wrong service case"),
+            new("exe:service:legacy", "legacy service"),
+            new("exe:C:\\ok.exe", "legacy executable"), new("EXE:C:\\bad.exe", "wrong exe case"),
+            new("exe:", "empty legacy"),
+            new("C:/forward.exe", "forward slash"), new("\\\\server\\share\\app.exe", "UNC"),
+            new("C:\\ok.exe", "duplicate"), new("C:\\space.exe", " ")
         ];
         var original = pins.Select(pin => pin?.Identity).ToArray();
         var value = new CliTabPreferences { Pins = pins };
         value.Normalize(tab);
         var expected = tab == TerminalTab.Services
             ? new[] { new CliPin("service:svc", "service"), new CliPin("service:legacy", "legacy service") }
-            : new[] { new CliPin("C:\\ok.exe", "legacy executable"), new CliPin("C:/forward.exe", "forward slash"),
-                new CliPin("\\\\server\\share\\app.exe", "UNC"), new CliPin("C:\\space.exe", " ") };
+            : new[]
+            {
+                new CliPin("C:\\ok.exe", "legacy executable"), new CliPin("C:/forward.exe", "forward slash"),
+                new CliPin("\\\\server\\share\\app.exe", "UNC"), new CliPin("C:\\space.exe", " ")
+            };
         Assert.That(value.Pins, Is.EqualTo(expected));
         Assert.That(pins.Select(pin => pin?.Identity), Is.EqualTo(original));
     }
@@ -147,7 +166,8 @@ public sealed class CliTabNormalizationCharacterizationTests
     {
         var first = new CliPin("exe:C:\\App\\p0.exe", "first");
         var pins = new[] { new CliPin("relative", "invalid"), first, new CliPin("c:\\app\\P0.EXE", "duplicate") }
-            .Concat(Enumerable.Range(1, 256).Select(index => new CliPin($"C:\\App\\p{index}.exe", $"n{index}"))).ToArray();
+            .Concat(Enumerable.Range(1, 256).Select(index => new CliPin($"C:\\App\\p{index}.exe", $"n{index}")))
+            .ToArray();
         var value = new CliTabPreferences { Pins = pins };
         value.Normalize(TerminalTab.Processes);
         Assert.Multiple(() =>
@@ -155,13 +175,15 @@ public sealed class CliTabNormalizationCharacterizationTests
             Assert.That(value.Pins, Has.Length.EqualTo(256));
             Assert.That(value.Pins[0], Is.EqualTo(new CliPin("C:\\App\\p0.exe", "first")));
             Assert.That(value.Pins[^1], Is.EqualTo(new CliPin("C:\\App\\p255.exe", "n255")));
-            Assert.That(value.Pins.Select(pin => pin.Identity).Distinct(StringComparer.OrdinalIgnoreCase).Count(), Is.EqualTo(256));
+            Assert.That(value.Pins.Select(pin => pin.Identity).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+                Is.EqualTo(256));
             Assert.That(first.Identity, Is.EqualTo("exe:C:\\App\\p0.exe"));
             Assert.That(pins, Has.Length.EqualTo(259));
         });
     }
 
-    [Test, SetCulture("tr-TR")]
+    [Test]
+    [SetCulture("tr-TR")]
     public void PinDeduplicationUsesOrdinalCaseRulesIndependentlyOfTheCurrentCulture()
     {
         var value = new CliTabPreferences { Pins = [new("C:\\I.EXE", "first"), new("c:\\i.exe", "second")] };
@@ -187,9 +209,12 @@ public sealed class CliTabNormalizationCharacterizationTests
         var value = new CliPreferences
         {
             ActiveTab = TerminalTab.Hardware,
-            Tabs = Enumerable.Range(0, 5).Select(_ => new CliTabPreferences { Top = 25, Sort = 3, AppsOnly = true, Grouped = true,
+            Tabs = Enumerable.Range(0, 5).Select(_ => new CliTabPreferences
+            {
+                Top = 25, Sort = 3, AppsOnly = true, Grouped = true,
                 Status = 3, TrafficSeconds = 59, Workers = false, PinnedOnly = true,
-                Pins = [new("exe:C:\\valid.exe", "executable"), new("service:svc", "service")] }).ToArray()
+                Pins = [new("exe:C:\\valid.exe", "executable"), new("service:svc", "service")]
+            }).ToArray()
         };
         value.Normalize();
         var json = CliPreferences.Serialize(value);
@@ -201,10 +226,14 @@ public sealed class CliTabNormalizationCharacterizationTests
             Assert.That(roundTrip.ActiveTab, Is.EqualTo(TerminalTab.Hardware));
             Assert.That(roundTrip.Tabs.Select(tab => tab.Sort), Is.EqualTo(new[] { 3, 0, 3, 3, 0 }));
             Assert.That(roundTrip.Tabs.Select(tab => tab.Top), Is.EqualTo(new[] { 25, 25, 25, 25, 0 }));
-            Assert.That(roundTrip.Tabs.Select(tab => tab.AppsOnly), Is.EqualTo(new[] { true, false, true, true, false }));
-            Assert.That(roundTrip.Tabs.Select(tab => tab.Grouped), Is.EqualTo(new[] { true, false, false, false, false }));
-            Assert.That(roundTrip.Tabs.Select(tab => tab.PinnedOnly), Is.EqualTo(new[] { true, true, true, true, false }));
-            Assert.That(roundTrip.Tabs.All(tab => tab.Status == 0 && tab.TrafficSeconds == 300 && !tab.Workers), Is.True);
+            Assert.That(roundTrip.Tabs.Select(tab => tab.AppsOnly),
+                Is.EqualTo(new[] { true, false, true, true, false }));
+            Assert.That(roundTrip.Tabs.Select(tab => tab.Grouped),
+                Is.EqualTo(new[] { true, false, false, false, false }));
+            Assert.That(roundTrip.Tabs.Select(tab => tab.PinnedOnly),
+                Is.EqualTo(new[] { true, true, true, true, false }));
+            Assert.That(roundTrip.Tabs.All(tab => tab.Status == 0 && tab.TrafficSeconds == 300 && !tab.Workers),
+                Is.True);
             Assert.That(roundTrip.Tabs[1].Pins, Is.EqualTo(new[] { new CliPin("service:svc", "service") }));
             Assert.That(roundTrip.Tabs[4].Pins, Is.Empty);
         });

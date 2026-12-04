@@ -12,7 +12,8 @@ public partial class MainWindow
     {
         CaptureCoverage.Visibility = SelectedSample is null || CompactMode ? Visibility.Collapsed : Visibility.Visible;
         if (CaptureCoverage.Visibility != Visibility.Visible) return;
-        var source = ServicesTab.IsChecked == true ? 1 : ConnectionsTab.IsChecked == true ? 2 :
+        var source = ServicesTab.IsChecked == true ? 1 :
+            ConnectionsTab.IsChecked == true ? 2 :
             UsageTab.IsChecked == true ? 3 : 0;
         CaptureCoverage.Text = DescribeHistory(source, false);
         AutomationProperties.SetName(CaptureCoverage, CaptureCoverage.Text);
@@ -24,12 +25,18 @@ public partial class MainWindow
         CaptureCoverage.ToolTip = HistoryCoverageDetails();
     }
 
-    internal string HistoryCoverageDetails() => string.Join(Environment.NewLine,
-        Enumerable.Range(0, 4).Select(source => DescribeHistory(source, true)).Append(CoverageHelp()));
+    internal string HistoryCoverageDetails()
+    {
+        return string.Join(Environment.NewLine,
+            Enumerable.Range(0, 4).Select(source => DescribeHistory(source, true)).Append(CoverageHelp()));
+    }
 
-    private string CoverageHelp() => Strings.Format(Strings.HistoryCoverageHelp,
-        UsageText.Duration(TimeSpan.FromSeconds(Session.History.Capacity)),
-        UsageText.Duration(TimeSpan.FromSeconds(Session.Services.Capacity)));
+    private string CoverageHelp()
+    {
+        return Strings.Format(Strings.HistoryCoverageHelp,
+            UsageText.Duration(TimeSpan.FromSeconds(Session.History.Capacity)),
+            UsageText.Duration(TimeSpan.FromSeconds(Session.Services.Capacity)));
+    }
 
     private string DescribeHistory(int source, bool details)
     {
@@ -49,28 +56,34 @@ public partial class MainWindow
         var line = HistoryCoverageLine(label, first, last, available, limited);
         return details && first is { } start && last is { } end
             ? line + Environment.NewLine + Strings.Format(Strings.HistoryCoverageBounds,
-                start.ToLocalTime().DateTime, end.ToLocalTime().DateTime) : line;
+                start.ToLocalTime().DateTime, end.ToLocalTime().DateTime)
+            : line;
     }
 
     private (string Label, DateTimeOffset? First, DateTimeOffset? Last, bool Available, bool Limited)
         DescribeServiceCoverage(MonitorSample? selected, bool retained)
     {
         var services = Session.Services.Frames;
-        return (Strings.Services, services.FirstOrDefault()?.Sample.Timestamp, services.LastOrDefault()?.Sample.Timestamp,
+        return (Strings.Services, services.FirstOrDefault()?.Sample.Timestamp,
+            services.LastOrDefault()?.Sample.Timestamp,
             retained && Session.Services.Find(selected)?.Available == true, Session.Services.WasMemoryLimited);
     }
 
     private (string Label, DateTimeOffset? First, DateTimeOffset? Last, bool Available, bool Limited)
-        DescribeConnectionCoverage(MonitorSample? selected, bool retained) =>
-        (Strings.ConnectionsTab, Session.Connections.Oldest?.Sample.Timestamp, Session.Connections.Latest?.Sample.Timestamp,
+        DescribeConnectionCoverage(MonitorSample? selected, bool retained)
+    {
+        return (Strings.ConnectionsTab, Session.Connections.Oldest?.Sample.Timestamp,
+            Session.Connections.Latest?.Sample.Timestamp,
             retained && selected is not null && Session.Connections.Find(selected)?.Available == true,
             Session.Connections.WasMemoryLimited);
+    }
 
     internal static string HistoryCoverageLine(string label, DateTimeOffset? first, DateTimeOffset? last,
         bool available, bool memoryLimited)
     {
         var span = first is { } start && last is { } end
-            ? UsageText.Duration(end >= start ? end - start : TimeSpan.Zero) : Strings.MissingReading;
+            ? UsageText.Duration(end >= start ? end - start : TimeSpan.Zero)
+            : Strings.MissingReading;
         return Strings.Format(Strings.HistoryCoverageLine, label, span,
                    available ? Strings.HistorySelectedAvailable : Strings.HistorySelectedUnavailable) +
                (memoryLimited ? " · " + Strings.HistoryShortenedByMemoryLimit : "");

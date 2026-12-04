@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Threading.Channels;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -33,8 +34,15 @@ internal static class ReportSampling
         {
             if (finished) return;
             // The session isolates subscriber exceptions from sampling. Propagate report failures on our own loop.
-            try { finished = observe(session, sample); }
-            catch (Exception ex) { failure = ex; finished = true; }
+            try
+            {
+                finished = observe(session, sample);
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+                finished = true;
+            }
         };
         var sampling = session.Run(stop.Token);
         try
@@ -45,14 +53,17 @@ internal static class ReportSampling
                 if (callbacks.Reader.TryRead(out var callback)) callback();
             }
         }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !token.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !token.IsCancellationRequested)
+        {
+        }
         finally
         {
             session.Close();
             await stop.CancelAsync();
             await Task.WhenAll(sampling, trafficTask);
         }
-        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failure);
+
+        if (failure is not null) ExceptionDispatchInfo.Throw(failure);
         token.ThrowIfCancellationRequested();
         return traffic?.Sample.State ?? NetworkTrafficState.NotStarted;
     }

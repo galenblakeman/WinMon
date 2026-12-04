@@ -83,7 +83,8 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             // Memory and counts are point-in-time readings: exclude processes that exited earlier in the window.
             foreach (var process in window[0].Processes) newest.Add(process.Identity);
             AccumulateWindow(window, totals);
-            var (individual, measuredCpu) = CreateRows(window.Count, duration, totals, newest, groups, policy, sort, includeInactive);
+            var (individual, measuredCpu) = CreateRows(window.Count, duration, totals, newest, groups, policy, sort,
+                includeInactive);
             var ranked = OrderRows(individual, groups, sort, grouped, includeInactive);
             return new ProcessRanking(ranked, machineCpu, window.Count)
                 { MeasuredCpuPercent = measuredCpu };
@@ -118,7 +119,8 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         }
     }
 
-    private static (Dictionary<ExecutableLifetime, WindowTotals>, HashSet<ExecutableLifetime>) GetExecutableScratch(ProcessIdentityPolicy policy)
+    private static (Dictionary<ExecutableLifetime, WindowTotals>, HashSet<ExecutableLifetime>) GetExecutableScratch(
+        ProcessIdentityPolicy policy)
     {
         if (_scratchExecutableTotals?.Comparer is not ExecutableLifetimeComparer comparer ||
             !ReferenceEquals(comparer.Comparer, policy.Comparer))
@@ -127,6 +129,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             _scratchExecutableTotals = new Dictionary<ExecutableLifetime, WindowTotals>(comparer);
             _scratchExecutableNewest = new HashSet<ExecutableLifetime>(comparer);
         }
+
         return (_scratchExecutableTotals, _scratchExecutableNewest!);
     }
 
@@ -155,10 +158,13 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             var cpu = total.AverageCpu(duration, out var cpuAvailable);
             measuredCpu += cpu;
             var groupKey = ReferenceEquals(policy, ProcessIdentityPolicy.ExactPaths)
-                ? policy.ExecutableKey(total.Latest!) : key.Executable;
+                ? policy.ExecutableKey(total.Latest!)
+                : key.Executable;
             var members = GetGroupMembers(groups, groupKey);
-            members.Add(total.ToMember(cpu, total.AverageIo(intervalCount), total.AverageGpu(), newest.Contains(key), cpuAvailable));
+            members.Add(total.ToMember(cpu, total.AverageIo(intervalCount), total.AverageGpu(), newest.Contains(key),
+                cpuAvailable));
         }
+
         return measuredCpu;
     }
 
@@ -167,20 +173,32 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
 
     // The lifetime already distinguishes unreadable ExactPaths identities. Use the original path internally
     // instead of allocating its public "path:" prefix for every process in every interval.
-    private static string ExecutableForRanking(ProcessUsage process, ProcessIdentityPolicy policy) =>
-        ReferenceEquals(policy, ProcessIdentityPolicy.ExactPaths) ? process.ImagePath : policy.ExecutableKey(process);
+    private static string ExecutableForRanking(ProcessUsage process, ProcessIdentityPolicy policy)
+    {
+        return ReferenceEquals(policy, ProcessIdentityPolicy.ExactPaths)
+            ? process.ImagePath
+            : policy.ExecutableKey(process);
+    }
+
     private readonly record struct ExecutableLifetime(ProcessLifetimeIdentity Lifetime, string Executable);
 
     private sealed class ExecutableLifetimeComparer(StringComparer comparer) : IEqualityComparer<ExecutableLifetime>
     {
         public StringComparer Comparer { get; } = comparer;
-        public bool Equals(ExecutableLifetime x, ExecutableLifetime y) =>
-            x.Lifetime == y.Lifetime && Comparer.Equals(x.Executable, y.Executable);
-        public int GetHashCode(ExecutableLifetime value) =>
-            HashCode.Combine(value.Lifetime, Comparer.GetHashCode(value.Executable));
+
+        public bool Equals(ExecutableLifetime x, ExecutableLifetime y)
+        {
+            return x.Lifetime == y.Lifetime && Comparer.Equals(x.Executable, y.Executable);
+        }
+
+        public int GetHashCode(ExecutableLifetime value)
+        {
+            return HashCode.Combine(value.Lifetime, Comparer.GetHashCode(value.Executable));
+        }
     }
 
-    private static void AccumulateWindow(List<MonitorSample> window, Dictionary<ProcessLifetimeIdentity, WindowTotals> totals)
+    private static void AccumulateWindow(List<MonitorSample> window,
+        Dictionary<ProcessLifetimeIdentity, WindowTotals> totals)
     {
         // Newest first: the first entry seen for a process carries its latest name and memory.
         foreach (var sample in window)
@@ -206,12 +224,15 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             observed += seconds;
             weighted += cpu * seconds;
         }
+
         return (duration, observed > 0 ? weighted / observed : null);
     }
 
     // Fixtures and callers without interval metadata retain the nominal one-second weight.
-    private static double IntervalWeight(MonitorSample sample) =>
-        sample.IntervalSeconds > 0 && double.IsFinite(sample.IntervalSeconds) ? sample.IntervalSeconds : 1;
+    private static double IntervalWeight(MonitorSample sample)
+    {
+        return sample.IntervalSeconds > 0 && double.IsFinite(sample.IntervalSeconds) ? sample.IntervalSeconds : 1;
+    }
 
     private static (List<ProcessUsage> Rows, double MeasuredCpu) CreateRows(int intervalCount, double duration,
         Dictionary<ProcessLifetimeIdentity, WindowTotals> totals,
@@ -243,14 +264,19 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool ListedIndividual(ProcessSort sort, HashSet<ProcessLifetimeIdentity> newest, ProcessLifetimeIdentity key,
-        ProcessUsage latest, double cpu, double? io, double? gpu, bool cpuAvailable) =>
-        (sort != ProcessSort.Cpu || cpuAvailable) &&
-        Listed(sort, cpu, io, gpu, latest.WorkingSetBytes, IsPointInTimeSort(sort) && newest.Contains(key),
-            latest.ThreadCount, latest.HandleCount);
+    private static bool ListedIndividual(ProcessSort sort, HashSet<ProcessLifetimeIdentity> newest,
+        ProcessLifetimeIdentity key,
+        ProcessUsage latest, double cpu, double? io, double? gpu, bool cpuAvailable)
+    {
+        return (sort != ProcessSort.Cpu || cpuAvailable) &&
+               Listed(sort, cpu, io, gpu, latest.WorkingSetBytes, IsPointInTimeSort(sort) && newest.Contains(key),
+                   latest.ThreadCount, latest.HandleCount);
+    }
 
-    private static bool IsPointInTimeSort(ProcessSort sort) =>
-        sort is ProcessSort.Memory or ProcessSort.Threads or ProcessSort.Handles;
+    private static bool IsPointInTimeSort(ProcessSort sort)
+    {
+        return sort is ProcessSort.Memory or ProcessSort.Threads or ProcessSort.Handles;
+    }
 
     private static Dictionary<string, List<Member>> GetGroupScratch(ProcessIdentityPolicy policy)
     {
@@ -309,6 +335,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             members.Clear();
             spares.Push(members);
         }
+
         groups.Clear();
     }
 
@@ -332,11 +359,16 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         return first;
     }
 
-    private static bool MeasurableInWindow(MonitorSample sample, double start) =>
-        Moment(sample) >= start && !sample.IsGap && (sample.TotalCpuPercent is not null || sample.IndependentProcessReadings);
+    private static bool MeasurableInWindow(MonitorSample sample, double start)
+    {
+        return Moment(sample) >= start && !sample.IsGap &&
+               (sample.TotalCpuPercent is not null || sample.IndependentProcessReadings);
+    }
 
-    private static bool HasGapToNext(IReadOnlyList<MonitorSample> history, int index, MonitorSample sample) =>
-        index < history.Count - 1 && Moment(history[index + 1]) - Moment(sample) > GapSeconds;
+    private static bool HasGapToNext(IReadOnlyList<MonitorSample> history, int index, MonitorSample sample)
+    {
+        return index < history.Count - 1 && Moment(history[index + 1]) - Moment(sample) > GapSeconds;
+    }
 
     [ThreadStatic] private static HashSet<ProcessLifetimeIdentity>? _scratchNewest;
     [ThreadStatic] private static Dictionary<ProcessLifetimeIdentity, WindowTotals>? _scratchTotals;
@@ -360,24 +392,36 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             return available ? Cpu / seconds : 0;
         }
 
-        public readonly double? AverageIo(int count) => IoCount > 0 ? Io / count : null;
-
-        public readonly double? AverageGpu() => GpuCount > 0 ? Gpu / GpuCount : null;
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly Member ToMember(double cpu, double? io, double? gpu, bool current, bool cpuAvailable) =>
-            new(Latest!, cpu, io, gpu, GpuLatest?.GpuId ?? "", GpuLatest?.GpuEngine ?? "", current, cpuAvailable);
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly ProcessUsage ToRow(double cpu, double? io, double? gpu, bool cpuAvailable) => Latest! with
+        public readonly double? AverageIo(int count)
         {
-            CpuPercent = cpu,
-            CpuAvailable = cpuAvailable,
-            IoBytesPerSecond = io,
-            GpuPercent = gpu,
-            GpuId = GpuLatest?.GpuId ?? "",
-            GpuEngine = GpuLatest?.GpuEngine ?? ""
-        };
+            return IoCount > 0 ? Io / count : null;
+        }
+
+        public readonly double? AverageGpu()
+        {
+            return GpuCount > 0 ? Gpu / GpuCount : null;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public readonly Member ToMember(double cpu, double? io, double? gpu, bool current, bool cpuAvailable)
+        {
+            return new Member(Latest!, cpu, io, gpu, GpuLatest?.GpuId ?? "", GpuLatest?.GpuEngine ?? "", current,
+                cpuAvailable);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public readonly ProcessUsage ToRow(double cpu, double? io, double? gpu, bool cpuAvailable)
+        {
+            return Latest! with
+            {
+                CpuPercent = cpu,
+                CpuAvailable = cpuAvailable,
+                IoBytesPerSecond = io,
+                GpuPercent = gpu,
+                GpuId = GpuLatest?.GpuId ?? "",
+                GpuEngine = GpuLatest?.GpuEngine ?? ""
+            };
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(ProcessUsage process, double seconds)
@@ -390,6 +434,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
                 Io += io;
                 IoCount++;
             }
+
             if (process.GpuPercent is { } gpu)
             {
                 GpuLatest ??= process;
@@ -466,7 +511,9 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         private double _cpu, _io;
         private bool _hasIo;
         private bool _allCpu = true;
+
         private CurrentGroupReadings _current = new();
+
         // Historical window state is the fallback only when the group has no current members.
         private bool _anyApp, _allBackground = true;
 
@@ -491,22 +538,25 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly ProcessUsage ToRow(int[] ids) => _busiest.Latest with
+        public readonly ProcessUsage ToRow(int[] ids)
         {
-            CpuPercent = _cpu,
-            CpuAvailable = _allCpu,
-            IoBytesPerSecond = _hasIo ? _io : null,
-            GpuPercent = _gpu?.Gpu,
-            GpuEngine = _gpu?.GpuEngine ?? "",
-            GpuId = _gpu?.GpuId ?? "",
-            WorkingSetBytes = _current.WorkingSet,
-            PrivateBytes = _current.PrivateBytes,
-            ThreadCount = _current.ThreadCount,
-            HandleCount = _current.HandleCount,
-            MemberCount = ids.Length,
-            HasAppWindow = _current.AppWindow(_anyApp, _allBackground),
-            MemberIds = ids
-        };
+            return _busiest.Latest with
+            {
+                CpuPercent = _cpu,
+                CpuAvailable = _allCpu,
+                IoBytesPerSecond = _hasIo ? _io : null,
+                GpuPercent = _gpu?.Gpu,
+                GpuEngine = _gpu?.GpuEngine ?? "",
+                GpuId = _gpu?.GpuId ?? "",
+                WorkingSetBytes = _current.WorkingSet,
+                PrivateBytes = _current.PrivateBytes,
+                ThreadCount = _current.ThreadCount,
+                HandleCount = _current.HandleCount,
+                MemberCount = ids.Length,
+                HasAppWindow = _current.AppWindow(_anyApp, _allBackground),
+                MemberIds = ids
+            };
+        }
     }
 
     // Point-in-time fields exclude exited members but retain checked sums even after an unknown reading.
@@ -519,7 +569,9 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         private bool _anyApp;
         private bool _allBackground = true;
 
-        public CurrentGroupReadings() { }
+        public CurrentGroupReadings()
+        {
+        }
 
         public readonly ulong? WorkingSet => _hasWorkingSet ? _workingSet : null;
         public readonly ulong? PrivateBytes => _hasPrivate ? _privateBytes : null;

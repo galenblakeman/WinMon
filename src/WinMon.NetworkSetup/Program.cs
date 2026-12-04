@@ -47,7 +47,10 @@ internal static class Program
         return 0;
     }
 
-    private static int RestartExitCode() => SetupService.RestartRequired ? 3010 : 0;
+    private static int RestartExitCode()
+    {
+        return SetupService.RestartRequired ? 3010 : 0;
+    }
 
     internal static async Task RunHandshakeAsync(SetupArguments invocation,
         Func<NetworkSetupPackage>? openPackage = null, SetupHost? host = null)

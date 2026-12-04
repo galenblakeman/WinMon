@@ -17,21 +17,26 @@ public sealed partial class CpuGraph
     private double _temperatureAxisEnd;
     private double _temperatureAxisAdjustedAt;
     private CaptureMetric? _focusTemperatureMetric;
+
     private bool HasFocusTemperature => ChartType == ResourceChartType.Focus &&
                                         _focusTemperatureMetric.HasValue && _temperatureAxis.HasValue;
+
     // Thinner than the 1.7 activity trace, with a separate palette color.
     private const double FocusTemperatureThickness = 1;
     private static readonly DashStyle FocusTemperaturePattern = Frozen(new DashStyle([4d, 3d], 0));
     private DashStyle FocusTemperatureDash => UseSeriesPatterns ? FocusTemperaturePattern : DashStyles.Solid;
     internal (int Minimum, int Maximum) TemperatureAxis => _temperatureAxis ?? (0, 150);
+
     private static readonly (CaptureMetric Metric, int Resource)[] TemperatureSeries =
     [
         (CaptureMetric.CpuTemperature, 0), (CaptureMetric.GpuTemperature, 4),
         (CaptureMetric.PrimaryDiskTemperature, 2), (CaptureMetric.SecondaryDiskTemperature, 5)
     ];
 
-    internal static double? TemperatureValue(MonitorSample sample, CaptureMetric metric) =>
-        sample.IsGap ? null : ThermalMetrics.Value(metric, sample.Resources);
+    internal static double? TemperatureValue(MonitorSample sample, CaptureMetric metric)
+    {
+        return sample.IsGap ? null : ThermalMetrics.Value(metric, sample.Resources);
+    }
 
     private void UpdateTemperatureAxis()
     {
@@ -66,6 +71,7 @@ public sealed partial class CpuGraph
                 Math.Max(current.Maximum - TemperatureAxisStep, bounds.Maximum));
             _temperatureAxisAdjustedAt = _end;
         }
+
         _temperatureAxisContext = context;
         _temperatureAxisEnd = _end;
     }
@@ -83,6 +89,7 @@ public sealed partial class CpuGraph
             _focusTemperatureMetric = metric;
             return 1 << resource;
         }
+
         return 0;
     }
 
@@ -95,14 +102,18 @@ public sealed partial class CpuGraph
             if (!InTemperatureWindow(sample) || sample.IsGap) continue;
             foreach (var (metric, resource) in TemperatureSeries)
             {
-                if ((temperatureMask & (1 << resource)) == 0 || ThermalMetrics.Value(metric, sample.Resources) is not { } value)
+                if ((temperatureMask & (1 << resource)) == 0 || ThermalMetrics.Value(metric, sample.Resources) is not
+                        { } value)
                     continue;
                 minimum = Math.Min(minimum, value);
                 maximum = Math.Max(maximum, value);
             }
         }
+
         if (double.IsPositiveInfinity(minimum)) return null;
-        return (Math.Max(0, (int)Math.Floor((minimum - TemperatureAxisPadding) / TemperatureAxisStep) * TemperatureAxisStep),
+        return (
+            Math.Max(0,
+                (int)Math.Floor((minimum - TemperatureAxisPadding) / TemperatureAxisStep) * TemperatureAxisStep),
             (int)Math.Ceiling((maximum + TemperatureAxisPadding) / TemperatureAxisStep) * TemperatureAxisStep);
     }
 
@@ -116,12 +127,14 @@ public sealed partial class CpuGraph
     {
         dc.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, plot);
         DrawTemperatureTicks(plot, TemperatureAxisStep, DrawTick);
+
         void DrawTick(int value)
         {
             var y = TemperatureY(value, plot);
             dc.DrawLine(CachedPen(line, .6), new Point(plot.Left, y), new Point(plot.Right, y));
             Label(dc, GaugeReadoutText.Temperature(value, TemperatureUnit), new Point(plot.Left - 6, y - 7), muted, 1);
         }
+
         var legendX = plot.Left;
         foreach (var (metric, resource) in TemperatureSeries)
         {
@@ -134,8 +147,10 @@ public sealed partial class CpuGraph
             if (_selected is { } selected && SelectionInPlot)
                 DrawTemperatureSelection(dc, plot, brush, metric, selected, X(selected, plot));
         }
+
         if (SelectionInPlot)
-            dc.DrawLine(CachedPen(muted, 1, DashStyles.Dash), new Point(X(_selected!, plot), plot.Top), new Point(X(_selected!, plot), plot.Bottom));
+            dc.DrawLine(CachedPen(muted, 1, DashStyles.Dash), new Point(X(_selected!, plot), plot.Top),
+                new Point(X(_selected!, plot), plot.Bottom));
         DrawTimeAxisTick(dc, _seconds, plot.Left, plot.Bottom, muted, 0, _heldEndTime is null ? Ago(_seconds) : null);
         DrawTimeAxisTick(dc, 0, plot.Right, plot.Bottom, muted, 1);
         DrawMarkers(dc, plot);
@@ -172,23 +187,29 @@ public sealed partial class CpuGraph
             if (!InTemperatureWindow(sample)) continue;
             var value = TemperatureValue(sample, metric);
             if (value is null || (previous is not null && (Moment(sample) - Moment(previous) > 2.5 ||
-                !SameTemperatureSource(previous.Resources, sample.Resources, resource))))
+                                                           !SameTemperatureSource(previous.Resources, sample.Resources,
+                                                               resource))))
             {
                 DrawSegment(dc, _segment, plot.Bottom, brush, true, resource, false, false, dash, thickness: thickness);
                 _segment.Clear();
             }
+
             if (value is { } celsius) _segment.Add(new Point(X(sample, plot), TemperatureY(celsius, plot)));
             previous = value.HasValue ? sample : null;
         }
+
         DrawSegment(dc, _segment, plot.Bottom, brush, true, resource, false, false, dash, thickness: thickness);
         _segment.Clear();
     }
 
-    private static bool SameTemperatureSource(ResourceSample previous, ResourceSample current, int resource) =>
-        resource == 0
+    private static bool SameTemperatureSource(ResourceSample previous, ResourceSample current, int resource)
+    {
+        return resource == 0
             ? previous.CpuTemperature is { } before && current.CpuTemperature is { } after &&
-              before.Generation == after.Generation && before.HardwareId == after.HardwareId && before.SensorId == after.SensorId
+              before.Generation == after.Generation && before.HardwareId == after.HardwareId &&
+              before.SensorId == after.SensorId
             : SameSource(previous, current, resource);
+    }
 
     private void DrawTemperatureSelection(DrawingContext dc, Rect plot, Brush brush, CaptureMetric metric,
         MonitorSample selected, double x)
@@ -205,16 +226,20 @@ public sealed partial class CpuGraph
             LabelWidth(GaugeReadoutText.Temperature(maximum, TemperatureUnit))) + 13);
     }
 
-    private Brush FocusTemperatureBrush(Brush fallback) =>
-        TryFindResource("TemperatureOverlayAccent") as Brush ?? Resource("Text", fallback);
+    private Brush FocusTemperatureBrush(Brush fallback)
+    {
+        return TryFindResource("TemperatureOverlayAccent") as Brush ?? Resource("Text", fallback);
+    }
 
-    private void DrawFocusTemperatureGuides(DrawingContext dc, Rect plot, int focus, Brush accent, Brush line, Brush muted)
+    private void DrawFocusTemperatureGuides(DrawingContext dc, Rect plot, int focus, Brush accent, Brush line,
+        Brush muted)
     {
         dc.DrawLine(CachedPen(line, VerticalGuideThickness), plot.TopRight, plot.BottomRight);
         DrawTemperatureTicks(plot, focus is 2 or 5 ? 5 : TemperatureAxisStep, value =>
         {
             var y = TemperatureY(value, plot);
-            dc.DrawLine(CachedPen(line, HorizontalGuideThickness), new Point(plot.Right, y), new Point(plot.Right + 5, y));
+            dc.DrawLine(CachedPen(line, HorizontalGuideThickness), new Point(plot.Right, y),
+                new Point(plot.Right + 5, y));
             Label(dc, GaugeReadoutText.Temperature(value, TemperatureUnit),
                 new Point(plot.Right + 8, Math.Max(0, y - 7)), muted);
         });
@@ -231,19 +256,35 @@ public sealed partial class CpuGraph
     {
         var label = metric == CaptureMetric.CpuTemperature && TemperatureValue(sample, metric).HasValue &&
                     sample.Resources.CpuTemperature is { SensorName.Length: > 0 } cpu
-            ? cpu.SensorName : Strings.DetailTemperature;
+            ? cpu.SensorName
+            : Strings.DetailTemperature;
         return label + "  " + GaugeReadoutText.Temperature(TemperatureValue(sample, metric), TemperatureUnit);
     }
 
-    internal string? FocusTemperatureDescription(MonitorSample? sample) =>
-        HasFocusTemperature && sample is not null ? FocusTemperatureText(sample, _focusTemperatureMetric!.Value) : null;
+    internal string? FocusTemperatureDescription(MonitorSample? sample)
+    {
+        return HasFocusTemperature && sample is not null
+            ? FocusTemperatureText(sample, _focusTemperatureMetric!.Value)
+            : null;
+    }
 
-    private string DescribeResourceSample(MonitorSample sample) => ChartType == ResourceChartType.Temperature
-        ? DescribeTemperatureSample(sample)
-        : DescribeSample(sample) + (FocusTemperatureDescription(sample) is { } temperature ? "\n" + temperature : "");
+    private string DescribeResourceSample(MonitorSample sample)
+    {
+        return ChartType == ResourceChartType.Temperature
+            ? DescribeTemperatureSample(sample)
+            : DescribeSample(sample) +
+              (FocusTemperatureDescription(sample) is { } temperature ? "\n" + temperature : "");
+    }
 
-    private string DescribeTemperatureSample(MonitorSample sample) => sample.Timestamp.ToLocalTime().ToString("T") + "\n" +
-        string.Join("\n", TemperatureSeries.Where(item => (VisibleMetrics & (1 << item.Resource)) != 0).Select(item =>
-            MetricName(item.Resource) + (item.Metric == CaptureMetric.CpuTemperature && sample.Resources.CpuTemperature is { } cpu
-                ? " · " + cpu.SensorName : "") + ": " + GaugeReadoutText.Temperature(TemperatureValue(sample, item.Metric), TemperatureUnit)));
+    private string DescribeTemperatureSample(MonitorSample sample)
+    {
+        return sample.Timestamp.ToLocalTime().ToString("T") + "\n" +
+               string.Join("\n", TemperatureSeries.Where(item => (VisibleMetrics & (1 << item.Resource)) != 0)
+                   .Select(item =>
+                       MetricName(item.Resource) + (item.Metric == CaptureMetric.CpuTemperature &&
+                                                    sample.Resources.CpuTemperature is { } cpu
+                           ? " · " + cpu.SensorName
+                           : "") + ": " +
+                       GaugeReadoutText.Temperature(TemperatureValue(sample, item.Metric), TemperatureUnit)));
+    }
 }

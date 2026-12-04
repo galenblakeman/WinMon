@@ -150,6 +150,7 @@ public partial class ServicesView
                 RefreshSortChoices();
                 if (sort != SortColumn) FiltersChanged?.Invoke();
             }
+
             RefreshRows();
         }
     }
@@ -178,10 +179,7 @@ public partial class ServicesView
             Strings.Text.PropertyChanged += OnLanguageChanged;
             ArrangeActionBar();
         };
-        SizeChanged += (_, _) =>
-        {
-            ArrangeActionBar();
-        };
+        SizeChanged += (_, _) => { ArrangeActionBar(); };
         ActionControls.SizeChanged += (_, _) => ArrangeActionBar();
         RefreshRows();
     }
@@ -476,6 +474,7 @@ public partial class ServicesView
             if (candidate.ProcessId == identity.ProcessId && candidate.CreationTicks == identity.CreationTicks)
                 return candidate.CpuPercent;
         }
+
         return null;
     }
 
@@ -581,9 +580,14 @@ public partial class ServicesView
         if (_actionRow is { } row && FormatDetails(row) is { } text) CopyRequested?.Invoke(text);
     }
 
-    internal string CaptureReport() => Strings.Services + Environment.NewLine +
-        (_frame?.Available != true ? Strings.HistorySelectedUnavailable :
-            string.Join(Environment.NewLine, _rows.Where(row => row.Key == row.Group.Key).Select(FormatDetails)));
+    internal string CaptureReport()
+    {
+        return Strings.Services + Environment.NewLine +
+               (_frame?.Available != true
+                   ? Strings.HistorySelectedUnavailable
+                   : string.Join(Environment.NewLine,
+                       _rows.Where(row => row.Key == row.Group.Key).Select(FormatDetails)));
+    }
 
     private string? FormatDetails(ServiceDisplayRow row)
     {
@@ -673,8 +677,10 @@ public partial class ServicesView
         ActionRequested?.Invoke(service, host, action);
     }
 
-    private static bool SameServiceHost(ProcessUsage? current, ProcessUsage? expected) =>
-        current?.ProcessId == expected?.ProcessId && current?.CreationTicks == expected?.CreationTicks;
+    private static bool SameServiceHost(ProcessUsage? current, ProcessUsage? expected)
+    {
+        return current?.ProcessId == expected?.ProcessId && current?.CreationTicks == expected?.CreationTicks;
+    }
 
     private void OnRowRightClick(object sender, MouseButtonEventArgs e)
     {
@@ -926,8 +932,9 @@ internal sealed class ServiceDisplayRow(string key) : INotifyPropertyChanged
                 ? Strings.Format(Strings.SharedServiceCount, group.Services.Count)
                 : group.Services[0].Name + " · " +
                   (workers && group.Processes.Count > 1
-                      ? group.Processes.Count == 2 ? Strings.ServiceHostWorker
-                        : Strings.Format(Strings.ServiceHostWorkers, group.Processes.Count - 1)
+                      ? group.Processes.Count == 2
+                          ? Strings.ServiceHostWorker
+                          : Strings.Format(Strings.ServiceHostWorkers, group.Processes.Count - 1)
                       : Strings.ServiceDedicatedHost) : service!.Name + " · " + Strings.IncludedInHostTotal;
     }
 

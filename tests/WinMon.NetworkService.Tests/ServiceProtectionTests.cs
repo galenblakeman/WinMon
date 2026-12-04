@@ -15,8 +15,8 @@ public sealed class ServiceProtectionTests
     private static IEnumerable<TestCaseData> TrustedPrincipals()
     {
         foreach (var owner in new[] { System, Administrators, Installer })
-            foreach (var writer in new[] { System, Administrators, Installer })
-                yield return new TestCaseData(owner, writer);
+        foreach (var writer in new[] { System, Administrators, Installer })
+            yield return new TestCaseData(owner, writer);
     }
 
     [TestCaseSource(nameof(TrustedPrincipals))]
@@ -34,7 +34,8 @@ public sealed class ServiceProtectionTests
     {
         var security = Descriptor(owner);
         security.AddAccessRule(Rule(Account, FileSystemRights.FullControl));
-        Assert.That(Assert.Throws<UnauthorizedAccessException>(() => ServicePolicy.ValidateProtection(security))!.Message,
+        Assert.That(
+            Assert.Throws<UnauthorizedAccessException>(() => ServicePolicy.ValidateProtection(security))!.Message,
             Is.EqualTo("Service installation has an untrusted owner."));
     }
 
@@ -134,9 +135,16 @@ public sealed class ServiceProtectionTests
         security.SetSecurityDescriptorSddlForm($"O:{owner}G:SYD:P");
         return security;
     }
-    private static FileSystemAccessRule Rule(string sid, FileSystemRights rights) =>
-        new(new SecurityIdentifier(sid), rights, AccessControlType.Allow);
-    private static void AssertWriteRejection(FileSystemSecurity security) =>
-        Assert.That(Assert.Throws<UnauthorizedAccessException>(() => ServicePolicy.ValidateProtection(security))!.Message,
+
+    private static FileSystemAccessRule Rule(string sid, FileSystemRights rights)
+    {
+        return new FileSystemAccessRule(new SecurityIdentifier(sid), rights, AccessControlType.Allow);
+    }
+
+    private static void AssertWriteRejection(FileSystemSecurity security)
+    {
+        Assert.That(
+            Assert.Throws<UnauthorizedAccessException>(() => ServicePolicy.ValidateProtection(security))!.Message,
             Is.EqualTo("Service installation is writable by an untrusted account."));
+    }
 }

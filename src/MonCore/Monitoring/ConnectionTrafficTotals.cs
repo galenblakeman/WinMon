@@ -16,8 +16,11 @@ public sealed record ConnectionTrafficTotals(
         return BuildPeriod(history, end, network, seconds);
     }
 
-    private static bool IsUsableEnd(MonitorSample sample, ProcessNetworkFrame network) => !sample.IsGap &&
-        (network.Quality & (ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp)) == 0;
+    private static bool IsUsableEnd(MonitorSample sample, ProcessNetworkFrame network)
+    {
+        return !sample.IsGap &&
+               (network.Quality & (ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp)) == 0;
+    }
 
     private static ConnectionTrafficTotals BuildPeriod(IReadOnlyList<ConnectionCapture> history,
         ConnectionCapture end, ProcessNetworkFrame network, int seconds)
@@ -35,11 +38,15 @@ public sealed record ConnectionTrafficTotals(
         return new(totals, covered, network.Processes.Count == 0 || totals.Count > 0, incomplete);
     }
 
-    private static double CoveredPeriod(ConnectionCapture? start, double finish) =>
-        start is null ? 0 : Math.Max(0, finish - Moment(start.Sample));
+    private static double CoveredPeriod(ConnectionCapture? start, double finish)
+    {
+        return start is null ? 0 : Math.Max(0, finish - Moment(start.Sample));
+    }
 
-    private static ConnectionTrafficTotals Unavailable() =>
-        new(new Dictionary<ProcessLifetimeIdentity, (long, long)>(), 0, false, true);
+    private static ConnectionTrafficTotals Unavailable()
+    {
+        return new ConnectionTrafficTotals(new Dictionary<ProcessLifetimeIdentity, (long, long)>(), 0, false, true);
+    }
 
     private static double Moment(MonitorSample sample)
     {
@@ -63,6 +70,7 @@ public sealed record ConnectionTrafficTotals(
                 incomplete = true;
                 continue;
             }
+
             AccumulateCoverage(capture.Network, moment, ref lastMoment, ref incomplete);
             if (!HasBaseline(capture))
             {
@@ -76,22 +84,32 @@ public sealed record ConnectionTrafficTotals(
         return start;
     }
 
-    private static bool InPeriod(double moment, double finish, int seconds) =>
-        moment <= finish && (seconds <= 0 || moment >= finish - seconds);
+    private static bool InPeriod(double moment, double finish, int seconds)
+    {
+        return moment <= finish && (seconds <= 0 || moment >= finish - seconds);
+    }
 
-    private static bool DifferentCounterSeries(ProcessNetworkFrame? frame, ProcessNetworkFrame end) =>
-        frame is not null && (frame.AllProcesses != end.AllProcesses || frame.CounterSessionId != end.CounterSessionId);
+    private static bool DifferentCounterSeries(ProcessNetworkFrame? frame, ProcessNetworkFrame end)
+    {
+        return frame is not null &&
+               (frame.AllProcesses != end.AllProcesses || frame.CounterSessionId != end.CounterSessionId);
+    }
 
-    private static void AccumulateCoverage(ProcessNetworkFrame? frame, double moment, ref double lastMoment, ref bool incomplete)
+    private static void AccumulateCoverage(ProcessNetworkFrame? frame, double moment, ref double lastMoment,
+        ref bool incomplete)
     {
         if (!double.IsNaN(lastMoment) && moment - lastMoment > 2) incomplete = true;
         lastMoment = moment;
         if (frame is not null && (frame.Quality & (ProcessNetworkQuality.Incomplete |
-            ProcessNetworkQuality.CapacityExceeded | ProcessNetworkQuality.Discontinuity)) != 0) incomplete = true;
+                                                   ProcessNetworkQuality.CapacityExceeded |
+                                                   ProcessNetworkQuality.Discontinuity)) != 0) incomplete = true;
     }
 
-    private static bool HasBaseline(ConnectionCapture capture) => !capture.Sample.IsGap && capture.Network is { } frame &&
-        !frame.Quality.HasFlag(ProcessNetworkQuality.Unavailable);
+    private static bool HasBaseline(ConnectionCapture capture)
+    {
+        return !capture.Sample.IsGap && capture.Network is { } frame &&
+               !frame.Quality.HasFlag(ProcessNetworkQuality.Unavailable);
+    }
 
     private static Dictionary<ProcessLifetimeIdentity, (long Received, long Sent)> CollectTotals(
         ProcessNetworkFrame network, ConnectionCapture? start, int seconds, ref bool incomplete)
@@ -116,18 +134,26 @@ public sealed record ConnectionTrafficTotals(
         return totals;
     }
 
-    private static Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading> BaselineReadings(ConnectionCapture? start, int seconds)
+    private static Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading> BaselineReadings(ConnectionCapture? start,
+        int seconds)
     {
         var baseline = new Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading>();
         if (seconds > 0)
-            foreach (var reading in start!.Network!.Processes) baseline.TryAdd(Identity(reading), reading);
+            foreach (var reading in start!.Network!.Processes)
+                baseline.TryAdd(Identity(reading), reading);
         return baseline;
     }
 
-    private static bool ValidCounters(ProcessNetworkReading reading) => reading.ReceivedBytes >= 0 && reading.SentBytes >= 0;
+    private static bool ValidCounters(ProcessNetworkReading reading)
+    {
+        return reading.ReceivedBytes >= 0 && reading.SentBytes >= 0;
+    }
 
-    private static bool AtOrAfterBaseline(ProcessNetworkReading reading, ProcessNetworkReading? first) =>
-        first is null || (ValidCounters(first) && reading.ReceivedBytes >= first.ReceivedBytes && reading.SentBytes >= first.SentBytes);
+    private static bool AtOrAfterBaseline(ProcessNetworkReading reading, ProcessNetworkReading? first)
+    {
+        return first is null || (ValidCounters(first) && reading.ReceivedBytes >= first.ReceivedBytes &&
+                                 reading.SentBytes >= first.SentBytes);
+    }
 
     private static ProcessLifetimeIdentity Identity(ProcessNetworkReading reading)
     {

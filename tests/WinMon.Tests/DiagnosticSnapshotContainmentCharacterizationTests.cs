@@ -16,10 +16,18 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.Verify(false);
     }
 
-    [TestCase("left", -0.001, true), TestCase("left", 0, false), TestCase("left", 0.001, false)]
-    [TestCase("right", -0.001, false), TestCase("right", 0, false), TestCase("right", 0.001, true)]
-    [TestCase("top", -0.001, true), TestCase("top", 0, false), TestCase("top", 0.001, false)]
-    [TestCase("bottom", -0.001, false), TestCase("bottom", 0, false), TestCase("bottom", 0.001, true)]
+    [TestCase("left", -0.001, true)]
+    [TestCase("left", 0, false)]
+    [TestCase("left", 0.001, false)]
+    [TestCase("right", -0.001, false)]
+    [TestCase("right", 0, false)]
+    [TestCase("right", 0.001, true)]
+    [TestCase("top", -0.001, true)]
+    [TestCase("top", 0, false)]
+    [TestCase("top", 0.001, false)]
+    [TestCase("bottom", -0.001, false)]
+    [TestCase("bottom", 0, false)]
+    [TestCase("bottom", 0.001, true)]
     public void SnapshotDiagnosticPreservesInclusivePlotContainment(string edge, double offset, bool rejected)
     {
         using var fixture = new SnapshotContainmentDiagnostic(_directory);
@@ -31,23 +39,44 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.Verify(rejected);
     }
 
-    [TestCase("live", "left", -0.001, true), TestCase("live", "left", 0, false), TestCase("live", "left", 0.001, false)]
-    [TestCase("live", "right", -0.001, false), TestCase("live", "right", 0, false), TestCase("live", "right", 0.001, true)]
-    [TestCase("live", "top", -0.001, true), TestCase("live", "top", 0, false), TestCase("live", "top", 0.001, false)]
-    [TestCase("live", "bottom", -0.001, false), TestCase("live", "bottom", 0, false), TestCase("live", "bottom", 0.001, true)]
-    [TestCase("copy", "left", -0.001, true), TestCase("copy", "left", 0, false), TestCase("copy", "left", 0.001, false)]
-    [TestCase("copy", "right", -0.001, false), TestCase("copy", "right", 0, false), TestCase("copy", "right", 0.001, true)]
-    [TestCase("copy", "top", -0.001, true), TestCase("copy", "top", 0, false), TestCase("copy", "top", 0.001, false)]
-    [TestCase("copy", "bottom", -0.001, false), TestCase("copy", "bottom", 0, false), TestCase("copy", "bottom", 0.001, true)]
-    public void SnapshotDiagnosticPreservesInclusiveActionContainment(string action, string edge, double offset, bool rejected)
+    [TestCase("live", "left", -0.001, true)]
+    [TestCase("live", "left", 0, false)]
+    [TestCase("live", "left", 0.001, false)]
+    [TestCase("live", "right", -0.001, false)]
+    [TestCase("live", "right", 0, false)]
+    [TestCase("live", "right", 0.001, true)]
+    [TestCase("live", "top", -0.001, true)]
+    [TestCase("live", "top", 0, false)]
+    [TestCase("live", "top", 0.001, false)]
+    [TestCase("live", "bottom", -0.001, false)]
+    [TestCase("live", "bottom", 0, false)]
+    [TestCase("live", "bottom", 0.001, true)]
+    [TestCase("copy", "left", -0.001, true)]
+    [TestCase("copy", "left", 0, false)]
+    [TestCase("copy", "left", 0.001, false)]
+    [TestCase("copy", "right", -0.001, false)]
+    [TestCase("copy", "right", 0, false)]
+    [TestCase("copy", "right", 0.001, true)]
+    [TestCase("copy", "top", -0.001, true)]
+    [TestCase("copy", "top", 0, false)]
+    [TestCase("copy", "top", 0.001, false)]
+    [TestCase("copy", "bottom", -0.001, false)]
+    [TestCase("copy", "bottom", 0, false)]
+    [TestCase("copy", "bottom", 0.001, true)]
+    public void SnapshotDiagnosticPreservesInclusiveActionContainment(string action, string edge, double offset,
+        bool rejected)
     {
         using var fixture = new SnapshotContainmentDiagnostic(_directory);
         fixture.MoveToEdge(action == "live" ? fixture.Live : fixture.Copy, fixture.Bounds(fixture.Panel), edge, offset);
         fixture.Verify(rejected);
     }
 
-    [TestCase("live", 23.999, true), TestCase("live", 24, false), TestCase("live", 24.001, false)]
-    [TestCase("copy", 23.999, true), TestCase("copy", 24, false), TestCase("copy", 24.001, false)]
+    [TestCase("live", 23.999, true)]
+    [TestCase("live", 24, false)]
+    [TestCase("live", 24.001, false)]
+    [TestCase("copy", 23.999, true)]
+    [TestCase("copy", 24, false)]
+    [TestCase("copy", 24.001, false)]
     public void SnapshotDiagnosticPreservesTheExactMinimumActionHeight(string action, double height, bool rejected)
     {
         using var fixture = new SnapshotContainmentDiagnostic(_directory);
@@ -58,7 +87,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.Verify(rejected);
     }
 
-    [TestCase("panel"), TestCase("live"), TestCase("copy")]
+    [TestCase("panel")]
+    [TestCase("live")]
+    [TestCase("copy")]
     public void SnapshotDiagnosticPreservesDetachedVisualFailures(string element)
     {
         using var fixture = new SnapshotContainmentDiagnostic(_directory);
@@ -100,6 +131,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     button.Width = 60;
                     button.Height = 24;
                 }
+
                 Panel.Child = null;
                 Panel.Padding = Panel.BorderThickness = new Thickness(0);
                 Panel.Margin = new Thickness(0);
@@ -115,15 +147,22 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Place(Live, Plot.Left + 30, Plot.Top + 30);
                 Place(Copy, Plot.Left + 120, Plot.Top + 30);
                 var check = (typeof(WindowDiagnostics).GetMethod("AssertDesignSnapshotContained",
-                    BindingFlags.NonPublic | BindingFlags.Static)
-                    ?? throw new InvalidOperationException("Missing design snapshot validation"))
+                                 BindingFlags.NonPublic | BindingFlags.Static)
+                             ?? throw new InvalidOperationException("Missing design snapshot validation"))
                     .CreateDelegate<Action<MainWindow>>();
                 Check = () => check(_ui.Window);
             }
-            catch { _ui.Dispose(); throw; }
+            catch
+            {
+                _ui.Dispose();
+                throw;
+            }
         }
 
-        internal Rect Bounds(FrameworkElement element) => element.TransformToAncestor(Layer).TransformBounds(new Rect(element.RenderSize));
+        internal Rect Bounds(FrameworkElement element)
+        {
+            return element.TransformToAncestor(Layer).TransformBounds(new Rect(element.RenderSize));
+        }
 
         internal void Layout()
         {
@@ -141,12 +180,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         internal void MoveToEdge(FrameworkElement element, Rect container, string edge, double offset)
         {
-            var x = edge == "left" ? container.Left + offset : edge == "right" ? container.Right - element.ActualWidth + offset : container.Left + 10;
-            var y = edge == "top" ? container.Top + offset : edge == "bottom" ? container.Bottom - element.ActualHeight + offset : container.Top + 10;
+            var x = edge == "left" ? container.Left + offset :
+                edge == "right" ? container.Right - element.ActualWidth + offset : container.Left + 10;
+            var y = edge == "top" ? container.Top + offset :
+                edge == "bottom" ? container.Bottom - element.ActualHeight + offset : container.Top + 10;
             Place(element, x, y);
             var bounds = Bounds(element);
-            var actual = edge switch { "left" => bounds.Left - container.Left, "right" => bounds.Right - container.Right,
-                "top" => bounds.Top - container.Top, _ => bounds.Bottom - container.Bottom };
+            var actual = edge switch
+            {
+                "left" => bounds.Left - container.Left, "right" => bounds.Right - container.Right,
+                "top" => bounds.Top - container.Top, _ => bounds.Bottom - container.Bottom
+            };
             Assert.That(actual, Is.EqualTo(offset).Within(1e-8));
         }
 
@@ -156,12 +200,21 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             if (rejected)
             {
                 var error = Assert.Throws<InvalidOperationException>(Check);
-                Assert.That(error!.Message, Is.EqualTo($"Snapshot panel or live action escaped the chart: {before[0]}, button {before[1]}, plot {before[3]}."));
+                Assert.That(error!.Message,
+                    Is.EqualTo(
+                        $"Snapshot panel or live action escaped the chart: {before[0]}, button {before[1]}, plot {before[3]}."));
             }
-            else Assert.DoesNotThrow(Check);
+            else
+            {
+                Assert.DoesNotThrow(Check);
+            }
+
             Assert.That(new[] { Bounds(Panel), Bounds(Live), Bounds(Copy), Plot }, Is.EqualTo(before));
         }
 
-        public void Dispose() => _ui.Dispose();
+        public void Dispose()
+        {
+            _ui.Dispose();
+        }
     }
 }

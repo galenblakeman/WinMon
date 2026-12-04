@@ -11,8 +11,12 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, Category("Integration"), NonParallelizable, Apartment(ApartmentState.STA),
- SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[Category("Integration")]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class PriorityEligibilityCharacterizationTests
 {
     private static readonly DateTimeOffset Time = DateTimeOffset.UnixEpoch.AddDays(1);
@@ -28,13 +32,15 @@ public sealed class PriorityEligibilityCharacterizationTests
         _helper = Process.Start(new ProcessStartInfo
         {
             FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
-            Arguments = "-NoProfile -NonInteractive -Command \"[Console]::WriteLine('ready'); Start-Sleep -Seconds 60\"",
+            Arguments =
+                "-NoProfile -NonInteractive -Command \"[Console]::WriteLine('ready'); Start-Sleep -Seconds 60\"",
             UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true,
             WindowStyle = ProcessWindowStyle.Hidden
         })!;
         try
         {
-            Assert.That(_helper.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult(),
+            Assert.That(
+                _helper.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult(),
                 Is.EqualTo("ready"));
             using var target = WindowsProcessPriorityTarget.Open(_helper.Id);
             Assert.That(target.HasExited, Is.False);
@@ -42,7 +48,11 @@ public sealed class PriorityEligibilityCharacterizationTests
             _process = new ProcessUsage(_helper.Id, target.CreationTicks, "owned-priority-fixture", 0);
             _originalPriority = target.PriorityClass;
         }
-        catch { StopOwnedHelper(); throw; }
+        catch
+        {
+            StopOwnedHelper();
+            throw;
+        }
     }
 
     [OneTimeTearDown]
@@ -54,7 +64,11 @@ public sealed class PriorityEligibilityCharacterizationTests
             if (!_helper.HasExited) _helper.Kill();
             Assert.That(_helper.WaitForExit(5000), Is.True, "The fixture must reap its own helper.");
         }
-        finally { _helper.Dispose(); _helper = null; }
+        finally
+        {
+            _helper.Dispose();
+            _helper = null;
+        }
     }
 
     [SetUp]
@@ -62,16 +76,27 @@ public sealed class PriorityEligibilityCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (var key in new[] { "RangeChip", "ActionBarCollapseButton", "ActionBarButton", "ActionBarLastButton" })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = new Style(); _addedResources.Add(key); }
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = new Style();
+                _addedResources.Add(key);
+            }
+
         foreach (var (key, brush) in new[] { ("Surface", Brushes.White), ("Text", Brushes.Black) })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = brush; _addedResources.Add(key); }
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = brush;
+                _addedResources.Add(key);
+            }
+
         _view = new ProcessesView();
         _view.Load(Settings(), []);
         _view.ProcessActions.EnableControlActions(_ => false,
             _ => throw new AssertionException("Priority inspection must not query suspend capability."), _ => false,
             _ => throw new AssertionException("Priority inspection must not observe suspension."),
             _ => throw new AssertionException("Priority inspection must not read efficiency mode."));
-        _view.ProcessActions.ActionRequested += (_, _) => Assert.Fail("Menu inspection must not execute a process action.");
+        _view.ProcessActions.ActionRequested +=
+            (_, _) => Assert.Fail("Menu inspection must not execute a process action.");
     }
 
     [TearDown]
@@ -84,7 +109,8 @@ public sealed class PriorityEligibilityCharacterizationTests
                 using var target = WindowsProcessPriorityTarget.Open(_helper.Id);
                 Assert.That(target.CreationTicks, Is.EqualTo(_process.CreationTicks));
                 Assert.That(target.HasExited, Is.False);
-                Assert.That(target.PriorityClass, Is.EqualTo(_originalPriority), "Inspection must not change priority.");
+                Assert.That(target.PriorityClass, Is.EqualTo(_originalPriority),
+                    "Inspection must not change priority.");
             }
         }
         finally
@@ -96,7 +122,10 @@ public sealed class PriorityEligibilityCharacterizationTests
         }
     }
 
-    private static ProcessListSettings Settings(bool grouped = false) => new(10, ProcessSort.Cpu, grouped, false, false);
+    private static ProcessListSettings Settings(bool grouped = false)
+    {
+        return new ProcessListSettings(10, ProcessSort.Cpu, grouped, false, false);
+    }
 
     private void SetFrame(string state)
     {
@@ -195,7 +224,8 @@ public sealed class PriorityEligibilityCharacterizationTests
 
     [TestCase(false, false)]
     [TestCase(true, true)]
-    public void AnUnavailableOrHistoricalCapturedSnapshotCannotEnablePriorityInALiveView(bool available, bool historical)
+    public void AnUnavailableOrHistoricalCapturedSnapshotCannotEnablePriorityInALiveView(bool available,
+        bool historical)
     {
         SetFrame("live");
         Assert.That(PriorityMenu().IsEnabled, Is.True);

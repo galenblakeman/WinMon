@@ -1,21 +1,27 @@
-using Win32Exception = System.ComponentModel.Win32Exception;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using NUnit.Framework;
+using Win32Exception = System.ComponentModel.Win32Exception;
 
 namespace WinMon.NetworkSetup.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class NativeQueryCharacterizationTests
 {
     private const uint QueryConfiguration = 1;
     private const uint ReadControl = 0x20000;
+
     private static readonly Func<string?, string?, uint, SafeScHandle> OpenManager =
         Bind<Func<string?, string?, uint, SafeScHandle>>("OpenScManager");
+
     private static readonly Func<SafeScHandle, string, uint, SafeScHandle> OpenService =
         Bind<Func<SafeScHandle, string, uint, SafeScHandle>>("OpenService");
-    private static readonly Action<SafeScHandle> EnsureConfiguration = Bind<Action<SafeScHandle>>("EnsureExactConfiguration");
+
+    private static readonly Action<SafeScHandle> EnsureConfiguration =
+        Bind<Action<SafeScHandle>>("EnsureExactConfiguration");
+
     private static readonly Func<SafeScHandle, byte[]> ReadSecurity = Bind<Func<SafeScHandle, byte[]>>("QuerySecurity");
 
     [Test]
@@ -49,9 +55,11 @@ public sealed class NativeQueryCharacterizationTests
         Assert.That(descriptor.SystemAcl, Is.Null);
         var rules = descriptor.DiscretionaryAcl!.OfType<CommonAce>().ToArray();
         Assert.That(rules.Any(rule => rule.AceQualifier == AceQualifier.AccessAllowed &&
-            rule.SecurityIdentifier.Value == "S-1-5-18" && (rule.AccessMask & 0x20004) == 0x20004), Is.True);
+                                      rule.SecurityIdentifier.Value == "S-1-5-18" &&
+                                      (rule.AccessMask & 0x20004) == 0x20004), Is.True);
         Assert.That(rules.Any(rule => rule.AceQualifier == AceQualifier.AccessAllowed &&
-            rule.SecurityIdentifier.Value == "S-1-5-32-544" && (rule.AccessMask & 0xF01FF) == 0xF01FF), Is.True);
+                                      rule.SecurityIdentifier.Value == "S-1-5-32-544" &&
+                                      (rule.AccessMask & 0xF01FF) == 0xF01FF), Is.True);
         Array.Clear(first);
 
         var second = ReadSecurity(service);
@@ -102,7 +110,8 @@ public sealed class NativeQueryCharacterizationTests
     public void InsufficientQueryRightsRetainTheSizeErrorAndCallerHandle(string operation)
     {
         using var manager = Connect();
-        using var service = OpenReadOnlyService(manager, "EventLog", operation == "configuration" ? ReadControl : QueryConfiguration);
+        using var service = OpenReadOnlyService(manager, "EventLog",
+            operation == "configuration" ? ReadControl : QueryConfiguration);
 
         Assert.That(Assert.Throws<InvalidDataException>(() => Query(operation, service))!.Message,
             Is.EqualTo(SizeError(operation)));
@@ -129,8 +138,12 @@ public sealed class NativeQueryCharacterizationTests
         Assert.That(service.IsInvalid, Is.False);
     }
 
-    private static string SizeError(string operation) => operation == "configuration"
-        ? "Invalid service configuration size." : "Invalid service permissions size.";
+    private static string SizeError(string operation)
+    {
+        return operation == "configuration"
+            ? "Invalid service configuration size."
+            : "Invalid service permissions size.";
+    }
 
     private static void Query(string operation, SafeScHandle service)
     {
@@ -138,8 +151,11 @@ public sealed class NativeQueryCharacterizationTests
         else _ = ReadSecurity(service);
     }
 
-    private static T Bind<T>(string name) where T : Delegate => typeof(NativeService)
-        .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<T>();
+    private static T Bind<T>(string name) where T : Delegate
+    {
+        return typeof(NativeService)
+            .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<T>();
+    }
 
     private static SafeScHandle Connect()
     {

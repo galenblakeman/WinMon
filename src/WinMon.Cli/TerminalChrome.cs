@@ -7,8 +7,11 @@ namespace WinMon.Cli;
 internal static partial class TerminalChrome
 {
     internal static readonly string ProductName = "WinMon " +
-        (typeof(TerminalChrome).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-        ?? typeof(TerminalChrome).Assembly.GetName().Version?.ToString(3));
+                                                  (typeof(TerminalChrome).Assembly
+                                                       .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+                                                       ?.InformationalVersion
+                                                   ?? typeof(TerminalChrome).Assembly.GetName().Version?.ToString(3));
+
     internal static readonly Color Titanium = new(0x87, 0x95, 0xA5);
     internal static readonly Color Green = new(0x3F, 0xB9, 0x50);
     internal static readonly Color Gold = new(0xD2, 0x99, 0x22);
@@ -35,10 +38,12 @@ internal static partial class TerminalChrome
         foreach (Match match in KeyCaps().Matches(text))
         {
             result.Append(text[offset..match.Index]);
-            if (match.Value is "[x]" or "[✓]") result.Append(match.Value, new Style(Green, decoration: Decoration.Bold));
+            if (match.Value is "[x]" or "[✓]")
+                result.Append(match.Value, new Style(Green, decoration: Decoration.Bold));
             else result.Append("[", KeyBracket).Append(match.Value[1..^1], Key).Append("]", KeyBracket);
             offset = match.Index + match.Length;
         }
+
         return result.Append(text[offset..]);
     }
 

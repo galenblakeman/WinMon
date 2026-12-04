@@ -30,7 +30,8 @@ internal partial class FlightRecorderWindow
         }
 
         DiskTraceSummary.Text = Strings.Format(Strings.DiskTraceSummary, trace.Volume,
-            trace.StartUtc?.ToLocalTime(), trace.EndUtc?.ToLocalTime(), trace.Processes.Sum(row => row.Operations), trace.ObservedOperations);
+            trace.StartUtc?.ToLocalTime(), trace.EndUtc?.ToLocalTime(), trace.Processes.Sum(row => row.Operations),
+            trace.ObservedOperations);
         var attributed = trace.Processes.Sum(row => row.ReadBytes + row.WriteBytes);
         DiskTraceCoverage.Text = Strings.Format(Strings.DiskTraceCoverage, UsageText.Bytes(attributed),
             UsageText.Bytes(trace.ObservedBytes), trace.BoundaryOperations, trace.EventsLost);
@@ -48,6 +49,8 @@ internal partial class FlightRecorderWindow
         if (entire) return _diskTrace;
         return _diskTrace is { StartUtc: { } start, EndUtc: { } end } && observations.Length > 0 &&
                observations.Min(row => row.Sample.Timestamp) <= start &&
-               observations.Max(row => row.Sample.Timestamp) >= end ? _diskTrace : null;
+               observations.Max(row => row.Sample.Timestamp) >= end
+            ? _diskTrace
+            : null;
     }
 }

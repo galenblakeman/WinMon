@@ -12,7 +12,10 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    private static Action? InfoUpdateHandlers(UpdateUi ui) => (Action?)ui.Field("UpdateCheckChanged").GetValue(ui.Window);
+    private static Action? InfoUpdateHandlers(UpdateUi ui)
+    {
+        return (Action?)ui.Field("UpdateCheckChanged").GetValue(ui.Window);
+    }
 
     private void OpenOwnedAbout(UpdateUi ui, Action<AboutWindow> verify)
     {
@@ -25,33 +28,47 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Exception? failure = null;
         var observed = false;
         DispatcherOperation? watch = null;
-        var timeout = new DispatcherTimer(DispatcherPriority.Send, ui.Window.Dispatcher) { Interval = TimeSpan.FromSeconds(10) };
+        var timeout = new DispatcherTimer(DispatcherPriority.Send, ui.Window.Dispatcher)
+            { Interval = TimeSpan.FromSeconds(10) };
+
         void Watch()
         {
-            var dialog = Application.Current.Windows.OfType<AboutWindow>().SingleOrDefault(window => !existing.Contains(window));
+            var dialog = Application.Current.Windows.OfType<AboutWindow>()
+                .SingleOrDefault(window => !existing.Contains(window));
             if (dialog is null || !dialog.IsLoaded)
             {
                 watch = ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Watch));
                 return;
             }
+
             observed = true;
             try
             {
                 Assert.Multiple(() =>
                 {
                     Assert.That(dialog.Owner, Is.SameAs(ui.Window));
-                    Assert.That(Application.Current.Windows.OfType<HardwareInfoWindow>(), Is.All.Matches<HardwareInfoWindow>(window => existing.Contains(window)));
-                    Assert.That(InfoUpdateHandlers(ui)!.GetInvocationList().Length, Is.EqualTo((before?.GetInvocationList().Length ?? 0) + 1));
+                    Assert.That(Application.Current.Windows.OfType<HardwareInfoWindow>(),
+                        Is.All.Matches<HardwareInfoWindow>(window => existing.Contains(window)));
+                    Assert.That(InfoUpdateHandlers(ui)!.GetInvocationList().Length,
+                        Is.EqualTo((before?.GetInvocationList().Length ?? 0) + 1));
                 });
                 verify(dialog);
             }
-            catch (Exception error) { failure = error; }
-            finally { dialog.Close(); }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                dialog.Close();
+            }
         }
+
         timeout.Tick += (_, _) =>
         {
             failure ??= new AssertionException("Owned About dialog exceeded its modal bound");
-            foreach (var dialog in Application.Current.Windows.OfType<AboutWindow>().Where(window => !existing.Contains(window)).ToArray())
+            foreach (var dialog in Application.Current.Windows.OfType<AboutWindow>()
+                         .Where(window => !existing.Contains(window)).ToArray())
                 dialog.Close();
         };
         try
@@ -65,6 +82,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             timeout.Stop();
             watch?.Abort();
         }
+
         if (failure is not null) throw new AssertionException(failure.ToString());
         Assert.Multiple(() =>
         {
@@ -79,19 +97,25 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         ui.Field("_updateDownloading").SetValue(ui.Window, downloading);
         ui.Field("_updateChecksPending").SetValue(ui.Window, pending);
         ui.Field("_updateOffer").SetValue(ui.Window, offer);
-        ui.Field("_updateCheckStatusKey").SetValue(ui.Window, offer is null ? nameof(Strings.SettingsNotChecked) : nameof(Strings.UpdateAvailable));
+        ui.Field("_updateCheckStatusKey").SetValue(ui.Window,
+            offer is null ? nameof(Strings.SettingsNotChecked) : nameof(Strings.UpdateAvailable));
         ui.Window.UpdateStatusText.Text = "Owned transfer 37%";
     }
 
     private static void VerifyInfoState(AboutWindow dialog, bool downloading, int pending, UpdateOffer? offer)
     {
         var busy = downloading || pending > 0;
-        var status = downloading ? "Owned transfer 37%" : pending > 0 ? Strings.UpdateChecking :
+        var status = downloading ? "Owned transfer 37%" :
+            pending > 0 ? Strings.UpdateChecking :
             offer is null ? Strings.SettingsNotChecked : Strings.Format(Strings.UpdateAvailable, offer.Version);
         Assert.Multiple(() =>
         {
-            Assert.That(dialog.UpdateStatusText.Text, Is.EqualTo(UpdatePolicy.GitHubUpdatesEnabled ? status : Strings.InfoStoreUpdates));
-            Assert.That(dialog.UpdateButton.Visibility, Is.EqualTo(UpdatePolicy.GitHubUpdatesEnabled && offer is not null ? Visibility.Visible : Visibility.Collapsed));
+            Assert.That(dialog.UpdateStatusText.Text,
+                Is.EqualTo(UpdatePolicy.GitHubUpdatesEnabled ? status : Strings.InfoStoreUpdates));
+            Assert.That(dialog.UpdateButton.Visibility,
+                Is.EqualTo(UpdatePolicy.GitHubUpdatesEnabled && offer is not null
+                    ? Visibility.Visible
+                    : Visibility.Collapsed));
             Assert.That(dialog.CheckButton.IsEnabled, Is.EqualTo(!busy));
             Assert.That(dialog.UpdateButton.IsEnabled, Is.EqualTo(!busy));
         });
@@ -115,14 +139,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var client = WindowReleaseClient(key, () => "99999.1.1");
         var task = client.CheckAsync("1.0.0", default);
         FinishWindowCheck(task);
-        return task.GetAwaiter().GetResult() ?? throw new AssertionException("The owned signed response must yield an offer");
+        return task.GetAwaiter().GetResult() ??
+               throw new AssertionException("The owned signed response must yield an offer");
     }
 #endif
 
     [TestCaseSource(nameof(InfoInitialStates))]
-    public void InfoUpdateInitialStatePreservesStatusAvailabilityAndBusyPrecedence(bool downloading, int pending, bool available)
+    public void InfoUpdateInitialStatePreservesStatusAvailabilityAndBusyPrecedence(bool downloading, int pending,
+        bool available)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         UpdateOffer? offer = null;
 #if !WINMON_STORE
         if (available) offer = InfoSignedOffer();
@@ -135,7 +161,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void InfoUpdateLiveTransitionsAndCheckUseTheExistingCallbackAndReleaseItsSubscription()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         var offer = InfoSignedOffer();
         SetInfoState(ui, false, 0, null);
         OpenOwnedAbout(ui, dialog =>
@@ -143,7 +169,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             VerifyInfoState(dialog, false, 0, null);
             dialog.CheckButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             VerifyInfoState(dialog, false, 0, null);
-            foreach (var state in new[] { (false, 1, true), (true, 1, true), (true, 0, false), (false, 0, true), (false, 0, false) })
+            foreach (var state in new[]
+                         { (false, 1, true), (true, 1, true), (true, 0, false), (false, 0, true), (false, 0, false) })
             {
                 var current = state.Item3 ? offer : null;
                 SetInfoState(ui, state.Item1, state.Item2, current);
@@ -158,7 +185,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void InfoEntryClosingGuardDoesNotCreateADialogOrSubscribeForUpdates()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         ui.Window.IsClosing = true;
         var before = Application.Current.Windows.Cast<Window>().ToArray();
         ui.Window.AboutMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -172,7 +199,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(true)]
     public void InfoRefreshDisabledGuardPreservesExistingControlsAndDoesNotCompleteReady(bool closed)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         var dialog = new HardwareInfoWindow();
         try
         {
@@ -184,8 +211,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             dialog.Sections.Children.Add(marker);
             if (closed) dialog.Close();
             var copyWasEnabled = dialog.CopyButton.IsEnabled;
-            var refresh = typeof(HardwareInfoWindow).GetMethod("RefreshAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .CreateDelegate<Func<Task>>(dialog);
+            var refresh =
+                typeof(HardwareInfoWindow).GetMethod("RefreshAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .CreateDelegate<Func<Task>>(dialog);
             var task = refresh();
             Assert.Multiple(() =>
             {
@@ -198,6 +226,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(dialog.Ready.IsCompleted, Is.False);
             });
         }
-        finally { if (!closed) dialog.Close(); }
+        finally
+        {
+            if (!closed) dialog.Close();
+        }
     }
 }

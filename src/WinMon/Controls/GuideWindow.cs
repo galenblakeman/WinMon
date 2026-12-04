@@ -29,7 +29,10 @@ internal sealed partial class GuideWindow : Window
         base.OnClosing(e);
     }
 
-    private void OnTopicChanged(object sender, SelectionChangedEventArgs e) => GuideScroll?.ScrollToTop();
+    private void OnTopicChanged(object sender, SelectionChangedEventArgs e)
+    {
+        GuideScroll?.ScrollToTop();
+    }
 
     private void OnTopicLayoutSizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -49,5 +52,8 @@ internal sealed partial class GuideWindow : Window
         Close();
     }
 
-    private void OnClose(object sender, RoutedEventArgs e) => Close();
+    private void OnClose(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
 }

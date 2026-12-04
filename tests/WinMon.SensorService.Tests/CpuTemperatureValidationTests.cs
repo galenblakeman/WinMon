@@ -6,7 +6,10 @@ namespace WinMon.SensorService.Tests;
 public sealed class CpuTemperatureValidationTests
 {
     private static SensorReading Reading(string hardwareId, string hardwareName, string sensorId, string name,
-        double? celsius) => new(hardwareId, hardwareName, sensorId, name, celsius, "LibreHardwareMonitorLib 0.9.6", 1);
+        double? celsius)
+    {
+        return new SensorReading(hardwareId, hardwareName, sensorId, name, celsius, "LibreHardwareMonitorLib 0.9.6", 1);
+    }
 
     [TestCase(null)]
     [TestCase(float.NaN)]
@@ -37,5 +40,4 @@ public sealed class CpuTemperatureValidationTests
         var expected = Reading("cpu/0", "CPU", "cpu/0/temperature/3", meaning, 52.5);
         Assert.That(SensorSelection.SelectPackageCandidate([expected]), Is.EqualTo(expected));
     }
-
 }

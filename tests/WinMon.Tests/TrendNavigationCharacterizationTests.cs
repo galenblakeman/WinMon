@@ -7,7 +7,11 @@ using WinMon.Controls;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class TrendNavigationCharacterizationTests
 {
     private static readonly DateTimeOffset Start = new(2025, 2, 11, 12, 0, 0, TimeSpan.Zero);
@@ -48,7 +52,10 @@ public sealed class TrendNavigationCharacterizationTests
             Assert.That(window.TrendSelection.Text, Is.EqualTo(text));
             Assert.That(window.Selection, Is.Null);
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [TestCase(-1)]
@@ -71,7 +78,10 @@ public sealed class TrendNavigationCharacterizationTests
             Assert.That(window.Selection, Is.SameAs(sample));
             Assert.That(window.HistoryMode.SelectedIndex, Is.EqualTo(1));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [TestCase(-1)]
@@ -99,15 +109,24 @@ public sealed class TrendNavigationCharacterizationTests
             Click(direction < 0 ? window.TrendNext : window.TrendPrevious);
             Assert.That(selected[^1].StartUtc, Is.EqualTo(boundary.AddMinutes(-direction)));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
-    private static ResourceTrendArchiveState Archive() => new(1, Start.AddMinutes(3),
-        Enumerable.Range(0, 3).Select(minute => new ResourceTrendBucket(Start.AddMinutes(minute),
-            new Dictionary<ResourceTrendMetric, ResourceTrendValue>
-            {
-                [ResourceTrendMetric.Cpu] = new((minute + 1) * 600, 60, 10, 30, "", ResourceTrendBreak.None)
-            })).ToArray());
+    private static ResourceTrendArchiveState Archive()
+    {
+        return new ResourceTrendArchiveState(1, Start.AddMinutes(3),
+            Enumerable.Range(0, 3).Select(minute => new ResourceTrendBucket(Start.AddMinutes(minute),
+                new Dictionary<ResourceTrendMetric, ResourceTrendValue>
+                {
+                    [ResourceTrendMetric.Cpu] = new((minute + 1) * 600, 60, 10, 30, "", ResourceTrendBreak.None)
+                })).ToArray());
+    }
 
-    private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    private static void Click(Button button)
+    {
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
 }

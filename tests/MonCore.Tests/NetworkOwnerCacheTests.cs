@@ -8,17 +8,38 @@ namespace MonCore.Tests;
 public sealed class NetworkOwnerCacheTests
 {
     private static readonly long Second = Stopwatch.Frequency;
-    private static readonly long Tick = Math.Max(1, (long)Math.Ceiling(Stopwatch.Frequency / (double)TimeSpan.TicksPerSecond));
-    private static MonitorSession Session() => new(() => throw new InvalidOperationException("No collector expected"),
-        () => new SamplingOptions(), _ => throw new InvalidOperationException("No dispatcher expected"));
-    private static ProcessUsage Owner(int id = 1, long created = 100, string path = "known") =>
-        new(id, created, "owner" + id, id / 10d) { ImagePath = path, PrivateBytes = (ulong)id * 1024 };
-    private static MonitorSample Sample(params ProcessUsage[] processes) =>
-        new(DateTimeOffset.UnixEpoch, 20, processes, 0, false, Second);
-    private static ProcessNetworkFrame Traffic(params ProcessUsage[] owners) => new(123, 456, ProcessNetworkQuality.Provisional,
-        owners.Select(p => new ProcessNetworkReading(p.ProcessId, p.CreationTicks, 100, 200, 10, 20)).ToArray());
-    private static ProcessNetworkFlowReading Flow(ProcessUsage owner) =>
-        new(owner.ProcessId, owner.CreationTicks, TransportProtocol.Tcp, "local", "remote", 100, 200, 10, 20);
+
+    private static readonly long Tick = Math.Max(1,
+        (long)Math.Ceiling(Stopwatch.Frequency / (double)TimeSpan.TicksPerSecond));
+
+    private static MonitorSession Session()
+    {
+        return new MonitorSession(() => throw new InvalidOperationException("No collector expected"),
+            () => new SamplingOptions(), _ => throw new InvalidOperationException("No dispatcher expected"));
+    }
+
+    private static ProcessUsage Owner(int id = 1, long created = 100, string path = "known")
+    {
+        return new ProcessUsage(id, created, "owner" + id, id / 10d)
+            { ImagePath = path, PrivateBytes = (ulong)id * 1024 };
+    }
+
+    private static MonitorSample Sample(params ProcessUsage[] processes)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch, 20, processes, 0, false, Second);
+    }
+
+    private static ProcessNetworkFrame Traffic(params ProcessUsage[] owners)
+    {
+        return new ProcessNetworkFrame(123, 456, ProcessNetworkQuality.Provisional,
+            owners.Select(p => new ProcessNetworkReading(p.ProcessId, p.CreationTicks, 100, 200, 10, 20)).ToArray());
+    }
+
+    private static ProcessNetworkFlowReading Flow(ProcessUsage owner)
+    {
+        return new ProcessNetworkFlowReading(owner.ProcessId, owner.CreationTicks, TransportProtocol.Tcp, "local",
+            "remote", 100, 200, 10, 20);
+    }
 
     [TestCase(-1, true)]
     [TestCase(0, true)]
@@ -69,7 +90,8 @@ public sealed class NetworkOwnerCacheTests
         var session = Session();
         var owner = Owner();
         session.AttachNetworkOwners(Traffic(owner), Sample(owner), 100 * Second);
-        var result = session.AttachNetworkOwners(Traffic(owner), nullCollection ? Sample() with { Processes = null! } : null,
+        var result = session.AttachNetworkOwners(Traffic(owner),
+            nullCollection ? Sample() with { Processes = null! } : null,
             200 * Second);
         Assert.That(result.Owners.Single(), Is.SameAs(owner));
     }
@@ -85,8 +107,10 @@ public sealed class NetworkOwnerCacheTests
         var added = Owner(9000);
         var result = session.AttachNetworkOwners(Traffic(added), Sample(added), 130 * Second + offset * Tick);
         Assert.That(result.Owners, Is.EqualTo(admitted ? new[] { added } : []));
-        Assert.That(result.Quality, Is.EqualTo(admitted ? ProcessNetworkQuality.Provisional
-            : ProcessNetworkQuality.Provisional | ProcessNetworkQuality.CapacityExceeded | ProcessNetworkQuality.Incomplete));
+        Assert.That(result.Quality, Is.EqualTo(admitted
+            ? ProcessNetworkQuality.Provisional
+            : ProcessNetworkQuality.Provisional | ProcessNetworkQuality.CapacityExceeded |
+              ProcessNetworkQuality.Incomplete));
     }
 
     [Test]
@@ -99,8 +123,9 @@ public sealed class NetworkOwnerCacheTests
         var rejected = Owner(9000);
         var result = session.AttachNetworkOwners(Traffic(updated, rejected), Sample(rejected, updated), 100 * Second);
         Assert.That(result.Owners.Single(), Is.SameAs(updated));
-        Assert.That(result.Quality, Is.EqualTo(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.CapacityExceeded |
-            ProcessNetworkQuality.Incomplete));
+        Assert.That(result.Quality, Is.EqualTo(ProcessNetworkQuality.Provisional |
+                                               ProcessNetworkQuality.CapacityExceeded |
+                                               ProcessNetworkQuality.Incomplete));
         Assert.That(first.Owners.Single(), Is.SameAs(cached[0]));
     }
 
@@ -109,7 +134,8 @@ public sealed class NetworkOwnerCacheTests
     public void Attach_NonWindowsMetadataDoesNotConsumeTheLastCapacitySlot(ProcessLifetimeDomain domain)
     {
         var session = Session();
-        session.AttachNetworkOwners(Traffic(), Sample(Enumerable.Range(1, 8191).Select(id => Owner(id)).ToArray()), 100 * Second);
+        session.AttachNetworkOwners(Traffic(), Sample(Enumerable.Range(1, 8191).Select(id => Owner(id)).ToArray()),
+            100 * Second);
         var wanted = Owner(9000);
         var result = session.AttachNetworkOwners(Traffic(wanted),
             Sample(wanted with { LifetimeDomain = domain, Name = "foreign" }, wanted), 100 * Second);
@@ -122,7 +148,8 @@ public sealed class NetworkOwnerCacheTests
     public void Attach_DuplicateMetadataUsesTheExistingPathPrecedenceWithoutConsumingAnotherSlot(string lastPath)
     {
         var session = Session();
-        session.AttachNetworkOwners(Traffic(), Sample(Enumerable.Range(1, 8191).Select(id => Owner(id)).ToArray()), 100 * Second);
+        session.AttachNetworkOwners(Traffic(), Sample(Enumerable.Range(1, 8191).Select(id => Owner(id)).ToArray()),
+            100 * Second);
         var first = Owner(9000);
         var last = first with { Name = "last", ImagePath = lastPath };
         var result = session.AttachNetworkOwners(Traffic(first), Sample(first, last), 100 * Second);
@@ -147,14 +174,18 @@ public sealed class NetworkOwnerCacheTests
     public void Attach_DoesNotAddCreationTokenValidationToAlreadySuppliedFrames(long created)
     {
         var owner = Owner(created: created);
-        Assert.That(Session().AttachNetworkOwners(Traffic(owner), Sample(owner), 100 * Second).Owners.Single(), Is.SameAs(owner));
+        Assert.That(Session().AttachNetworkOwners(Traffic(owner), Sample(owner), 100 * Second).Owners.Single(),
+            Is.SameAs(owner));
     }
 
     [Test]
     public void Attach_OwnersFollowTheRetainedIdentityUnionAndOmitUnknownLifetimes()
     {
         var session = Session();
-        var a = Owner(1); var b = Owner(2); var c = Owner(3); var unknown = Owner(4);
+        var a = Owner(1);
+        var b = Owner(2);
+        var c = Owner(3);
+        var unknown = Owner(4);
         var frame = Traffic(c, a, c, unknown) with { Flows = [Flow(b), Flow(a)] };
         var result = session.AttachNetworkOwners(frame, Sample(a, b, c), 100 * Second);
         Assert.That(result.Owners, Is.EqualTo(new[] { c, a, b }));
@@ -167,10 +198,13 @@ public sealed class NetworkOwnerCacheTests
     {
         var owner = Owner();
         var unrelated = Owner(2);
-        var frame = Traffic(owner) with { Owners = [unrelated], Quality = quality, FlowQuality = ProcessNetworkQuality.Discontinuity,
+        var frame = Traffic(owner) with
+        {
+            Owners = [unrelated], Quality = quality, FlowQuality = ProcessNetworkQuality.Discontinuity,
             WindowStartQpc = 10, WindowEndQpc = 20, FlowTrafficSupported = true,
             CurrentLifetimes = new HashSet<ProcessLifetimeIdentity> { owner.Identity },
-            CurrentFlows = new HashSet<ProcessNetworkFlowIdentity>() };
+            CurrentFlows = new HashSet<ProcessNetworkFlowIdentity>()
+        };
         var result = Session().AttachNetworkOwners(frame, Sample(owner), 100 * Second);
         Assert.That(result.Owners.Single(), Is.SameAs(owner));
         Assert.That(frame.Owners.Single(), Is.SameAs(unrelated));
@@ -186,7 +220,8 @@ public sealed class NetworkOwnerCacheTests
         var updated = old with { Name = "updated", ImagePath = "new" };
         var missing = Owner(2);
         var first = session.AttachNetworkOwners(Traffic(old), Sample(old), 100 * Second);
-        Assert.That(() => session.AttachNetworkOwners(Traffic(updated, missing), Sample(updated, null!, missing), 100 * Second),
+        Assert.That(
+            () => session.AttachNetworkOwners(Traffic(updated, missing), Sample(updated, null!, missing), 100 * Second),
             Throws.TypeOf<NullReferenceException>());
         var result = session.AttachNetworkOwners(Traffic(updated, missing), null, 100 * Second);
         Assert.That(result.Owners.Single(), Is.SameAs(updated));
@@ -209,7 +244,8 @@ public sealed class NetworkOwnerCacheTests
             "reading" => Traffic() with { Processes = [null!] }, "flows" => Traffic() with { Flows = null! },
             _ => Traffic() with { Flows = [null!] }
         };
-        Assert.That(() => session.AttachNetworkOwners(bad, null, 200 * Second), Throws.TypeOf<NullReferenceException>());
+        Assert.That(() => session.AttachNetworkOwners(bad, null, 200 * Second),
+            Throws.TypeOf<NullReferenceException>());
         Assert.That(session.AttachNetworkOwners(Traffic(owner), null, 200 * Second).Owners.Single(), Is.SameAs(owner));
     }
 
@@ -218,7 +254,8 @@ public sealed class NetworkOwnerCacheTests
     public void Attach_CapacityRejectionStillPrecedesAccessingAnInvalidMetadataPath(bool full)
     {
         var session = Session();
-        session.AttachNetworkOwners(Traffic(), Sample(Enumerable.Range(1, full ? 8192 : 8191).Select(id => Owner(id)).ToArray()),
+        session.AttachNetworkOwners(Traffic(),
+            Sample(Enumerable.Range(1, full ? 8192 : 8191).Select(id => Owner(id)).ToArray()),
             100 * Second);
         var malformed = Owner(9000) with { ImagePath = null! };
         if (full)
@@ -227,8 +264,11 @@ public sealed class NetworkOwnerCacheTests
             Assert.That(result.Owners, Is.Empty);
             Assert.That(result.Quality.HasFlag(ProcessNetworkQuality.CapacityExceeded), Is.True);
         }
-        else Assert.That(() => session.AttachNetworkOwners(Traffic(malformed), Sample(malformed), 100 * Second),
-            Throws.TypeOf<NullReferenceException>());
+        else
+        {
+            Assert.That(() => session.AttachNetworkOwners(Traffic(malformed), Sample(malformed), 100 * Second),
+                Throws.TypeOf<NullReferenceException>());
+        }
     }
 
     [Test]
@@ -237,7 +277,8 @@ public sealed class NetworkOwnerCacheTests
         var session = Session();
         var owner = Owner();
         session.AttachNetworkOwners(Traffic(), Sample(owner), 100 * Second);
-        Assert.That(() => session.AttachNetworkOwners(Traffic(), Sample([null!]), 131 * Second), Throws.TypeOf<NullReferenceException>());
+        Assert.That(() => session.AttachNetworkOwners(Traffic(), Sample([null!]), 131 * Second),
+            Throws.TypeOf<NullReferenceException>());
         Assert.That(session.AttachNetworkOwners(Traffic(owner), null, 131 * Second).Owners, Is.Empty);
     }
 

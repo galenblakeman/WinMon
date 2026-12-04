@@ -12,7 +12,10 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [TestCase(false), TestCase(true), Category("Integration"), SetCulture("en-US")]
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void TooltipDiagnosticCapturesTheLatestSampleAndRestoresTheOriginalTooltip(bool originalPresent)
     {
         using var fixture = new TooltipDiagnostic(_directory, originalPresent);
@@ -29,7 +32,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(tooltip.Placement, Is.EqualTo(PlacementMode.Center));
         Assert.That(((SolidColorBrush)tooltip.Foreground).Color, Is.EqualTo(fixture.Text.Color));
         Assert.That(((SolidColorBrush)tooltip.Background).Color, Is.EqualTo(fixture.Raised.Color));
-        Assert.That(tooltip.Foreground, Is.Not.SameAs(fixture.Text), "Matching colors do not require the same brush instance.");
+        Assert.That(tooltip.Foreground, Is.Not.SameAs(fixture.Text),
+            "Matching colors do not require the same brush instance.");
         using var stream = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         var png = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         var frame = png.Frames.Single();
@@ -50,7 +54,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [TestCase("foreground-kind"), TestCase("foreground-color"), TestCase("background-kind"), TestCase("background-color")]
+    [TestCase("foreground-kind")]
+    [TestCase("foreground-color")]
+    [TestCase("background-kind")]
+    [TestCase("background-color")]
     [Category("Integration")]
     public void TooltipDiagnosticRejectsEveryThemeMismatchAndClosesTheTemporaryPopup(string mismatch)
     {
@@ -64,7 +71,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.AssertRestored();
     }
 
-    [TestCase("Text"), TestCase("Raised"), Category("Integration")]
+    [TestCase("Text")]
+    [TestCase("Raised")]
+    [Category("Integration")]
     public void TooltipDiagnosticPreservesResourceCastFailuresAndRestoresTheExistingTooltip(string key)
     {
         using var fixture = new TooltipDiagnostic(_directory, true);
@@ -77,7 +86,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.AssertRestored();
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void TooltipDiagnosticDispatcherCancellationRetainsItsOriginalTokenlessFailureAndRestoresTheTooltip()
     {
         using var fixture = new TooltipDiagnostic(_directory, true);
@@ -85,7 +95,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         cancellation.Cancel();
         var path = Path.Combine(_directory, "cancelled-tooltip.png");
 
-        var error = Assert.Catch<OperationCanceledException>(() => FinishWindowCheck(fixture.Start(path, cancellation.Token)));
+        var error = Assert.Catch<OperationCanceledException>(() =>
+            FinishWindowCheck(fixture.Start(path, cancellation.Token)));
 
         Assert.That(error, Is.TypeOf<TaskCanceledException>());
         Assert.That(error!.CancellationToken, Is.EqualTo(CancellationToken.None),
@@ -94,7 +105,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.AssertRestored();
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void TooltipDiagnosticEmptyHistoryFailsBeforeReplacingTheExistingTooltip()
     {
         using var fixture = new TooltipDiagnostic(_directory, true, seed: false);
@@ -108,18 +120,24 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.AssertRestored();
     }
 
-    [TestCase("missing-folder"), TestCase("locked-file"), Category("Integration")]
+    [TestCase("missing-folder")]
+    [TestCase("locked-file")]
+    [Category("Integration")]
     public void TooltipDiagnosticWriteFailuresRestoreThePopupAndPreserveExistingData(string failure)
     {
         using var fixture = new TooltipDiagnostic(_directory, true);
-        var path = failure == "missing-folder" ? Path.Combine(_directory, "missing", "tooltip.png")
+        var path = failure == "missing-folder"
+            ? Path.Combine(_directory, "missing", "tooltip.png")
             : Path.Combine(_directory, "locked-tooltip.png");
         if (failure == "locked-file") File.WriteAllText(path, "owned image sentinel");
-        using var locked = failure == "locked-file" ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read) : null;
+        using var locked = failure == "locked-file"
+            ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+            : null;
 
         var error = Assert.Catch<IOException>(() => FinishWindowCheck(fixture.Start(path)));
 
-        Assert.That(error, failure == "missing-folder" ? Is.TypeOf<DirectoryNotFoundException>() : Is.TypeOf<IOException>());
+        Assert.That(error,
+            failure == "missing-folder" ? Is.TypeOf<DirectoryNotFoundException>() : Is.TypeOf<IOException>());
         if (failure == "locked-file") Assert.That(File.ReadAllText(path), Is.EqualTo("owned image sentinel"));
         else Assert.That(File.Exists(path), Is.False);
         fixture.AssertRestored();
@@ -159,7 +177,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             style.Setters.Add(new Setter(Control.ForegroundProperty, foreground));
             style.Setters.Add(new Setter(Control.BackgroundProperty, background));
             style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(10, 8, 10, 8)));
-            style.Setters.Add(new EventSetter(ToolTip.OpenedEvent, new RoutedEventHandler((sender, _) => Opened.Add((ToolTip)sender))));
+            style.Setters.Add(new EventSetter(ToolTip.OpenedEvent,
+                new RoutedEventHandler((sender, _) => Opened.Add((ToolTip)sender))));
             Application.Current.Resources[typeof(ToolTip)] = style;
             _original = originalPresent ? new object() : null;
             // The diagnostic opens its own tooltip. Keep the physical pointer from replacing it.
@@ -170,6 +189,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Window.Session.Record(new(DateTimeOffset.UnixEpoch, 7, [], 0));
                 Window.Session.Record(new(DateTimeOffset.UnixEpoch.AddSeconds(1), 42, [], 0));
             }
+
             Window.ShowActivated = false;
             Window.ShowInTaskbar = false;
             Window.Title = "Owned tooltip diagnostic fixture";
@@ -177,7 +197,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Window.Height = 500;
             Window.Show();
             FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
-            _capture = typeof(WindowDiagnostics).GetMethod("CaptureToolTipAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+            _capture = typeof(WindowDiagnostics).GetMethod("CaptureToolTipAsync",
+                    BindingFlags.Instance | BindingFlags.NonPublic)!
                 .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(Window));
         }
 

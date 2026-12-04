@@ -14,13 +14,17 @@ namespace WinMon.Tests;
 [SetUICulture("en-US")]
 public sealed class CpuMarkerHitCharacterizationTests
 {
-    private static MonitorSample Sample(int second) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), 25, [], 0,
+    private static MonitorSample Sample(int second)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 25, [], 0,
             MonotonicTimestamp: Stopwatch.Frequency * second);
+    }
 
     private static ChartMarker Marker(double moment, bool selected = false,
-        ChartMarkerPattern pattern = ChartMarkerPattern.Triangle) =>
-        new(moment, "CpuChartAccent", "capture", selected, new object(), pattern);
+        ChartMarkerPattern pattern = ChartMarkerPattern.Triangle)
+    {
+        return new ChartMarker(moment, "CpuChartAccent", "capture", selected, new object(), pattern);
+    }
 
     private static CpuGraph Graph()
     {
@@ -36,8 +40,10 @@ public sealed class CpuMarkerHitCharacterizationTests
         graph.Arrange(new Rect(0, 0, width, 200));
     }
 
-    private static Point Middle(CpuGraph graph) =>
-        new(graph.PlotBounds.Left + graph.PlotBounds.Width / 2, graph.PlotBounds.Top);
+    private static Point Middle(CpuGraph graph)
+    {
+        return new Point(graph.PlotBounds.Left + graph.PlotBounds.Width / 2, graph.PlotBounds.Top);
+    }
 
     [TestCase(false, false, false)]
     [TestCase(true, true, false)]

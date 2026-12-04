@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net.NetworkInformation;
 using System.Text;
 using MonCore.Monitoring;
 using WinMon.Monitoring;
@@ -11,6 +12,7 @@ internal static class CaptureReportText
 {
     internal const int AppLimit = 10;
     internal const int ConnectionLimit = 5;
+
     /// <summary>The resource color of a rule's marker, matching that resource's chart trace.</summary>
     internal static string BrushKey(CaptureMetric metric)
     {
@@ -19,17 +21,20 @@ internal static class CaptureReportText
             CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => "MemoryAccent",
             CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency => "DiskAccent",
             CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency => "SecondaryDiskAccent",
-            CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => "NetworkAccent",
+            CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork =>
+                "NetworkAccent",
             CaptureMetric.Gpu or CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => "GpuAccent",
-            CaptureMetric.PrimaryDiskTemperature => "DiskAccent", CaptureMetric.SecondaryDiskTemperature => "SecondaryDiskAccent", _ => "CpuAccent"
+            CaptureMetric.PrimaryDiskTemperature => "DiskAccent",
+            CaptureMetric.SecondaryDiskTemperature => "SecondaryDiskAccent", _ => "CpuAccent"
         };
     }
 
     /// <summary>Disk and network process lists cannot be attributed to that drive or adapter.</summary>
     internal static bool AttributesProcesses(CaptureMetric metric)
     {
-        return !ThermalMetrics.IsThermal(metric) && !CaptureRules.IsDiskLatency(metric) && metric is not (CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.Network or
-            CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork);
+        return !ThermalMetrics.IsThermal(metric) && !CaptureRules.IsDiskLatency(metric) &&
+               metric is not (CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.Network or
+                   CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork);
     }
 
     internal static string MetricName(CaptureMetric metric, ResourceSample resources)
@@ -37,10 +42,12 @@ internal static class CaptureReportText
         return metric switch
         {
             CaptureMetric.CpuTemperature => Strings.CPU + " · " + Strings.DetailTemperature
-                + (resources.CpuTemperature is { } cpu ? " · " + cpu.SensorName : ""),
+                                            + (resources.CpuTemperature is { } cpu ? " · " + cpu.SensorName : ""),
             CaptureMetric.GpuTemperature => Strings.GPU + " · " + Strings.DetailTemperature,
-            CaptureMetric.PrimaryDiskTemperature => Strings.FlightRecorderTrendPrimaryDisk + " · " + Strings.DetailTemperature,
-            CaptureMetric.SecondaryDiskTemperature => Strings.FlightRecorderTrendSecondaryDisk + " · " + Strings.DetailTemperature,
+            CaptureMetric.PrimaryDiskTemperature => Strings.FlightRecorderTrendPrimaryDisk + " · " +
+                                                    Strings.DetailTemperature,
+            CaptureMetric.SecondaryDiskTemperature => Strings.FlightRecorderTrendSecondaryDisk + " · " +
+                                                      Strings.DetailTemperature,
             CaptureMetric.CpuPerformanceLimited => Strings.CPU + " · " + Strings.PerformanceLimited,
             CaptureMetric.GpuThermalLimited => Strings.GPU + " · " + Strings.ThermalLimit,
             CaptureMetric.Cpu => Strings.CPU, CaptureMetric.Memory => Strings.Memory,
@@ -50,32 +57,46 @@ internal static class CaptureReportText
             CaptureMetric.SecondaryDisk => resources.SecondaryDiskName.Length > 0
                 ? Strings.Format(Strings.DiskLabel, resources.SecondaryDiskName)
                 : Strings.SecondDrive,
-            CaptureMetric.PrimaryDiskLatency => DiskLatencyName(resources.DiskName, Strings.FlightRecorderTrendPrimaryDisk),
-            CaptureMetric.SecondaryDiskLatency => DiskLatencyName(resources.SecondaryDiskName, Strings.FlightRecorderTrendSecondaryDisk),
+            CaptureMetric.PrimaryDiskLatency => DiskLatencyName(resources.DiskName,
+                Strings.FlightRecorderTrendPrimaryDisk),
+            CaptureMetric.SecondaryDiskLatency => DiskLatencyName(resources.SecondaryDiskName,
+                Strings.FlightRecorderTrendSecondaryDisk),
             CaptureMetric.Network => Strings.Network, CaptureMetric.Gpu => Strings.GPU,
-            CaptureMetric.ApplicationCpu => Strings.CaptureAppCpu, CaptureMetric.ApplicationMemory => Strings.CaptureAppMemory,
-            CaptureMetric.ApplicationNetwork => Strings.CaptureAppNetwork, CaptureMetric.ServiceCpu => Strings.CaptureServiceCpu,
-            CaptureMetric.ServiceMemory => Strings.CaptureServiceMemory, CaptureMetric.ServiceNetwork => Strings.CaptureServiceNetwork,
+            CaptureMetric.ApplicationCpu => Strings.CaptureAppCpu,
+            CaptureMetric.ApplicationMemory => Strings.CaptureAppMemory,
+            CaptureMetric.ApplicationNetwork => Strings.CaptureAppNetwork,
+            CaptureMetric.ServiceCpu => Strings.CaptureServiceCpu,
+            CaptureMetric.ServiceMemory => Strings.CaptureServiceMemory,
+            CaptureMetric.ServiceNetwork => Strings.CaptureServiceNetwork,
             _ => Strings.AutoCaptureAnyProcess
         };
     }
 
-    private static string DiskLatencyName(string volume, string fallback) =>
-        (volume.Length > 0 ? Strings.Format(Strings.DiskLabel, volume) : fallback) + " · " + Strings.DetailAverageResponse;
+    private static string DiskLatencyName(string volume, string fallback)
+    {
+        return (volume.Length > 0 ? Strings.Format(Strings.DiskLabel, volume) : fallback) + " · " +
+               Strings.DetailAverageResponse;
+    }
 
-    internal static string Latency(double milliseconds) => milliseconds.ToString("F1", CultureInfo.CurrentCulture) + " ms";
+    internal static string Latency(double milliseconds)
+    {
+        return milliseconds.ToString("F1", CultureInfo.CurrentCulture) + " ms";
+    }
 
     internal static string Value(CaptureMetric metric, double value)
     {
-        if (ThermalMetrics.IsTemperature(metric)) return Strings.Format(Strings.TemperatureCelsiusValue,
-            value.ToString("G", CultureInfo.CurrentCulture));
+        if (ThermalMetrics.IsTemperature(metric))
+            return Strings.Format(Strings.TemperatureCelsiusValue,
+                value.ToString("G", CultureInfo.CurrentCulture));
         if (ThermalMetrics.IsThermal(metric)) return value > 0 ? Strings.SettingsOn : Strings.SettingsOff;
         return metric switch
         {
             CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency => Latency(value),
-            CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => RateText.Format(value * 1_000_000),
+            CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork =>
+                RateText.Format(value * 1_000_000),
             CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => UsageText.Bytes(value * 1024 * 1024),
-            CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => Strings.Format(Strings.AutoCapturePercentOfCoreValue, value),
+            CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => Strings.Format(
+                Strings.AutoCapturePercentOfCoreValue, value),
             _ => Strings.Format(Strings.PercentOneDecimal, value)
         };
     }
@@ -87,8 +108,11 @@ internal static class CaptureReportText
             ? DisplayName(process)
             : MetricName(fired.Rule.Metric, fired.Fired.Resources);
         if (fired.Rule.IsTargeted) name = fired.Rule.Target + " · " + name;
-        if (ThermalMetrics.IsThermal(fired.Rule.Metric)) return Strings.Format(Strings.ThermalCaptureRuleText,
-            name + (ThermalMetrics.IsTemperature(fired.Rule.Metric) ? " ≥ " + Value(fired.Rule.Metric, fired.Rule.Threshold) : ""), fired.Rule.Seconds);
+        if (ThermalMetrics.IsThermal(fired.Rule.Metric))
+            return Strings.Format(Strings.ThermalCaptureRuleText,
+                name + (ThermalMetrics.IsTemperature(fired.Rule.Metric)
+                    ? " ≥ " + Value(fired.Rule.Metric, fired.Rule.Threshold)
+                    : ""), fired.Rule.Seconds);
         return Strings.Format(Strings.AutoCaptureRuleText, name, Value(fired.Rule.Metric, fired.Rule.Threshold),
             fired.Rule.Seconds);
     }
@@ -137,15 +161,16 @@ internal static class CaptureReportText
         }
 
         if ((network.Quality & (ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.Discontinuity |
-                               ProcessNetworkQuality.CapacityExceeded)) != 0)
+                                ProcessNetworkQuality.CapacityExceeded)) != 0)
             text.AppendLine(Strings.NetworkProcessMonitoringIncomplete);
         if (network.Quality.HasFlag(ProcessNetworkQuality.WarmingUp))
             text.AppendLine(Strings.NetworkProcessMonitoringWarmingUp);
         var owners = capture!.Owners.Concat(network.Owners).DistinctBy(owner => owner.Identity)
             .ToDictionary(owner => owner.Identity);
         var groups = network.Processes.Where(reading => network.CurrentLifetimes is null ||
-                network.CurrentLifetimes.Contains(new ProcessLifetimeIdentity(reading.ProcessId, reading.CreationTicks,
-                    ProcessLifetimeIdentity.WindowsFileTime)))
+                                                        network.CurrentLifetimes.Contains(new ProcessLifetimeIdentity(
+                                                            reading.ProcessId, reading.CreationTicks,
+                                                            ProcessLifetimeIdentity.WindowsFileTime)))
             .Select(reading => new
             {
                 Reading = reading,
@@ -153,11 +178,13 @@ internal static class CaptureReportText
                     ProcessLifetimeIdentity.WindowsFileTime))
             })
             .GroupBy(row => row.Owner is { ImagePath.Length: > 0 } owner
-                ? owner.ImagePath : $"{row.Reading.ProcessId}:{row.Reading.CreationTicks}", StringComparer.OrdinalIgnoreCase)
+                ? owner.ImagePath
+                : $"{row.Reading.ProcessId}:{row.Reading.CreationTicks}", StringComparer.OrdinalIgnoreCase)
             .Select(group => new
             {
-                Name = group.First().Owner is { } owner ? DisplayName(owner) :
-                    Strings.Format(Strings.PID, group.First().Reading.ProcessId),
+                Name = group.First().Owner is { } owner
+                    ? DisplayName(owner)
+                    : Strings.Format(Strings.PID, group.First().Reading.ProcessId),
                 Receive = SumRates(group.Select(row => row.Reading.ReceiveBytesPerSecond)),
                 Send = SumRates(group.Select(row => row.Reading.SendBytesPerSecond))
             })
@@ -165,7 +192,8 @@ internal static class CaptureReportText
             .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
             .Take(topCount == 0 ? int.MaxValue : topCount).ToArray();
         foreach (var row in groups)
-            text.AppendLine($"{row.Name}: ↓ {ConnectionsView.NetworkRate(row.Receive)}  ↑ {ConnectionsView.NetworkRate(row.Send)}");
+            text.AppendLine(
+                $"{row.Name}: ↓ {ConnectionsView.NetworkRate(row.Receive)}  ↑ {ConnectionsView.NetworkRate(row.Send)}");
         if (groups.Length == 0) text.AppendLine(Strings.MissingReading);
         return text.ToString();
     }
@@ -186,7 +214,8 @@ internal static class CaptureReportText
         }
 
         var automatic = options is null;
-        options ??= new ConnectionQueryOptions(ConnectionSortMetric.Receive, NetworkEnabled: capture.Network is not null);
+        options ??= new ConnectionQueryOptions(ConnectionSortMetric.Receive,
+            NetworkEnabled: capture.Network is not null);
         var (groups, eligibleGroups, extraTrigger) = SelectConnectionGroups(capture, topCount, options, automatic,
             pinnedKeys, pinnedOnly, history, trigger);
         if (extraTrigger) text.AppendLine(Strings.CaptureReportExtraTrigger);
@@ -197,12 +226,10 @@ internal static class CaptureReportText
         var endpointRows = 0;
         var totals = ConnectionTrafficTotals.Build(history ?? [capture], capture, options.TrafficSeconds);
         text.AppendLine($"{Strings.ConnectionsTrafficPeriod}: " + (options.TrafficSeconds == 0
-            ? Strings.ConnectionsSinceStart : Strings.Format(Strings.GaugePeakWindowMinutes, options.TrafficSeconds / 60d)));
+            ? Strings.ConnectionsSinceStart
+            : Strings.Format(Strings.GaugePeakWindowMinutes, options.TrafficSeconds / 60d)));
         text.AppendLine(ConnectionsView.TrafficDetails(totals));
-        foreach (var group in groups)
-        {
-            endpointRows += AppendConnectionGroup(text, capture, group);
-        }
+        foreach (var group in groups) endpointRows += AppendConnectionGroup(text, capture, group);
 
         text.AppendLine(Strings.Format(Strings.CaptureReportConnectionCount,
             topCount == 0 ? Strings.AllEntries : topCount.ToString(CultureInfo.CurrentCulture),
@@ -216,7 +243,7 @@ internal static class CaptureReportText
         return protocol == TransportProtocol.Tcp ? "TCP" : "UDP";
     }
 
-    private static string State(System.Net.NetworkInformation.TcpState? state)
+    private static string State(TcpState? state)
     {
         return state?.ToString() ?? Strings.MissingReading;
     }
@@ -228,8 +255,9 @@ internal static class CaptureReportText
         var local = ConnectionQuery.Endpoint(connection.LocalEndpoint);
         var remoteText = ConnectionQuery.Endpoint(remote);
         return network.Flows.FirstOrDefault(flow => flow.ProcessId == connection.ProcessId &&
-            flow.CreationTicks == created && flow.Protocol == connection.Protocol &&
-            flow.LocalEndpoint == local && flow.RemoteEndpoint == remoteText);
+                                                    flow.CreationTicks == created &&
+                                                    flow.Protocol == connection.Protocol &&
+                                                    flow.LocalEndpoint == local && flow.RemoteEndpoint == remoteText);
     }
 
     private static ProcessNetworkFlowIdentity FlowIdentity(ProcessNetworkFlowReading flow)
@@ -245,7 +273,8 @@ internal static class CaptureReportText
 
     private static string TrafficWindow(ProcessNetworkFrame network)
     {
-        if (network.Frequency <= 0 || network.WindowEndQpc < network.WindowStartQpc) return Strings.CaptureConnectionTrafficScope;
+        if (network.Frequency <= 0 || network.WindowEndQpc < network.WindowStartQpc)
+            return Strings.CaptureConnectionTrafficScope;
         var seconds = (network.WindowEndQpc - network.WindowStartQpc) / (double)network.Frequency;
         var age = Math.Max(0, network.TimestampQpc - network.WindowEndQpc) / (double)network.Frequency;
         return Strings.CaptureConnectionTrafficScope + " " +
@@ -265,7 +294,8 @@ internal static class CaptureReportText
     }
 
     /// <summary>The peak ranked by the rule's resource, retaining an out-of-limit triggering app.</summary>
-    internal static SnapshotReport Snapshot(CaptureFired fired, IReadOnlyList<MonitorSample> history, int topCount = AppLimit,
+    internal static SnapshotReport Snapshot(CaptureFired fired, IReadOnlyList<MonitorSample> history,
+        int topCount = AppLimit,
         bool grouped = false)
     {
         var key = SampleKey.Of(fired.Peak);
@@ -284,7 +314,8 @@ internal static class CaptureReportText
         var sort = SnapshotSort(metric);
         var rankedProcesses = ProcessRanking.Rank(window, sort: sort, grouped: grouped).Processes;
         var processes = TopCountChoices.Limit(rankedProcesses, topCount).ToList();
-        var triggerOutsideTop = fired.Process is { } trigger && IncludeSnapshotTrigger(processes, rankedProcesses, trigger, grouped);
+        var triggerOutsideTop = fired.Process is { } trigger &&
+                                IncludeSnapshotTrigger(processes, rankedProcesses, trigger, grouped);
 
         var label = AttributesProcesses(metric)
             ? sort switch
@@ -296,14 +327,20 @@ internal static class CaptureReportText
             null) { TopCount = topCount, TriggerIncludedOutsideTop = triggerOutsideTop };
     }
 
-    private static ProcessSort SnapshotSort(CaptureMetric metric) => metric switch
+    private static ProcessSort SnapshotSort(CaptureMetric metric)
     {
-        CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => ProcessSort.Memory,
-        CaptureMetric.Gpu => ProcessSort.Gpu,
-        CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency or
-            CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => ProcessSort.Io,
-        _ => ProcessSort.Cpu
-    };
+        return metric switch
+        {
+            CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory =>
+                ProcessSort.Memory,
+            CaptureMetric.Gpu => ProcessSort.Gpu,
+            CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.PrimaryDiskLatency
+                or CaptureMetric.SecondaryDiskLatency or
+                CaptureMetric.Network or CaptureMetric.ApplicationNetwork
+                or CaptureMetric.ServiceNetwork => ProcessSort.Io,
+            _ => ProcessSort.Cpu
+        };
+    }
 
     private static bool IncludeSnapshotTrigger(List<ProcessUsage> processes, IReadOnlyList<ProcessUsage> ranked,
         ProcessUsage trigger, bool grouped)
@@ -326,9 +363,11 @@ internal static class CaptureReportText
         for (var i = 0; i < rows.Length; i++)
         {
             var row = rows[i];
-            if (groupKey is null ? row.Identity == identity :
-                ProcessIdentityPolicy.Windows.Comparer.Equals(ProcessRanking.GroupKey(row), groupKey)) return i;
+            if (groupKey is null
+                    ? row.Identity == identity
+                    : ProcessIdentityPolicy.Windows.Comparer.Equals(ProcessRanking.GroupKey(row), groupKey)) return i;
         }
+
         return -1;
     }
 
@@ -346,7 +385,9 @@ internal static class CaptureReportText
         var value = metric switch
         {
             CaptureMetric.Process => null,
-            CaptureMetric.Memory => (snapshot.Grouped ? busiest.PrivateBytes : busiest.WorkingSetBytes) is { } bytes ? UsageText.Bytes(bytes) : null,
+            CaptureMetric.Memory => (snapshot.Grouped ? busiest.PrivateBytes : busiest.WorkingSetBytes) is { } bytes
+                ? UsageText.Bytes(bytes)
+                : null,
             CaptureMetric.Gpu => busiest.GpuPercent is { } gpu ? Strings.Format(Strings.PercentOneDecimal, gpu) : null,
             _ => Strings.Format(Strings.PercentOneDecimal, busiest.CpuPercent)
         };
@@ -360,39 +401,55 @@ internal static class CaptureReportText
 
     private static (ConnectionQueryRow[] Groups, int EligibleGroups, bool ExtraTrigger) SelectConnectionGroups(
         ConnectionCapture capture, int topCount, ConnectionQueryOptions options, bool automatic,
-        IReadOnlySet<string>? pinnedKeys, bool pinnedOnly, IReadOnlyList<ConnectionCapture>? history, ProcessUsage? trigger)
+        IReadOnlySet<string>? pinnedKeys, bool pinnedOnly, IReadOnlyList<ConnectionCapture>? history,
+        ProcessUsage? trigger)
     {
-        var all = ConnectionQuery.Build(capture.Connections, capture.Owners, capture.Network, history ?? [capture], capture,
+        var all = ConnectionQuery.Build(capture.Connections, capture.Owners, capture.Network, history ?? [capture],
+            capture,
             options);
         var pinned = all.Where(group => pinnedKeys?.Contains(group.Key) == true).ToArray();
         var unpinned = pinnedOnly ? [] : all.Where(group => pinnedKeys?.Contains(group.Key) != true);
         var ranked = RankConnectionGroups(unpinned, automatic);
         var groups = pinned.Concat(TopCountChoices.Limit(ranked, topCount)).ToArray();
-        var triggering = trigger is null ? null : all.FirstOrDefault(group => group.Key == ConnectionQuery.OwnerKey(trigger));
+        var triggering = trigger is null
+            ? null
+            : all.FirstOrDefault(group => group.Key == ConnectionQuery.OwnerKey(trigger));
         var triggerOutsideFilter = false;
         if (trigger is not null && triggering is null)
         {
-            triggering = ConnectionQuery.Build(capture.Connections, capture.Owners, capture.Network, history ?? [capture],
-                capture, options with { Search = "", AppsOnly = false }).FirstOrDefault(group => group.Key == ConnectionQuery.OwnerKey(trigger));
+            triggering = ConnectionQuery.Build(capture.Connections, capture.Owners, capture.Network,
+                    history ?? [capture],
+                    capture, options with { Search = "", AppsOnly = false })
+                .FirstOrDefault(group => group.Key == ConnectionQuery.OwnerKey(trigger));
             triggerOutsideFilter = triggering is not null;
         }
+
         var extraTrigger = false;
         if (triggering is not null && groups.All(group => group.Key != triggering.Key))
         {
             groups = [triggering, .. groups];
             extraTrigger = true;
         }
+
         var eligibleGroups = (pinnedOnly ? pinned.Length : all.Count) +
-                             (triggering is not null && (triggerOutsideFilter || (pinnedOnly && pinned.All(group => group.Key != triggering.Key))) ? 1 : 0);
+                             (triggering is not null && (triggerOutsideFilter ||
+                                                         (pinnedOnly && pinned.All(group =>
+                                                             group.Key != triggering.Key)))
+                                 ? 1
+                                 : 0);
         return (groups, eligibleGroups, extraTrigger);
     }
 
     private static IEnumerable<ConnectionQueryRow> RankConnectionGroups(IEnumerable<ConnectionQueryRow> groups,
-        bool automatic) => automatic
-        ? groups.OrderByDescending(group => group.Network.ReceiveBytesPerSecond + group.Network.SendBytesPerSecond ?? -1)
-            .ThenBy(group => group.Process is { } owner ? DisplayName(owner) : group.Key,
-                StringComparer.CurrentCultureIgnoreCase)
-        : groups;
+        bool automatic)
+    {
+        return automatic
+            ? groups.OrderByDescending(group =>
+                    group.Network.ReceiveBytesPerSecond + group.Network.SendBytesPerSecond ?? -1)
+                .ThenBy(group => group.Process is { } owner ? DisplayName(owner) : group.Key,
+                    StringComparer.CurrentCultureIgnoreCase)
+            : groups;
+    }
 
     private static void AppendConnectionNetworkStatus(StringBuilder text, ConnectionCapture capture)
     {
@@ -409,11 +466,15 @@ internal static class CaptureReportText
                 text.AppendLine(Strings.NetworkProcessMonitoringIncomplete);
             else if (network.Quality.HasFlag(ProcessNetworkQuality.WarmingUp))
                 text.AppendLine(Strings.NetworkProcessMonitoringWarmingUp);
-            if (!network.FlowTrafficSupported) text.AppendLine(Strings.CaptureConnectionTrafficUnavailable);
+            if (!network.FlowTrafficSupported)
+            {
+                text.AppendLine(Strings.CaptureConnectionTrafficUnavailable);
+            }
             else
             {
                 if ((network.FlowQuality & (ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.Discontinuity |
-                                            ProcessNetworkQuality.CapacityExceeded | ProcessNetworkQuality.Unavailable)) != 0)
+                                            ProcessNetworkQuality.CapacityExceeded |
+                                            ProcessNetworkQuality.Unavailable)) != 0)
                     text.AppendLine(Strings.CaptureFlowIncomplete);
                 text.AppendLine(TrafficWindow(network));
             }
@@ -423,21 +484,31 @@ internal static class CaptureReportText
     private static void AppendConnectionGroupSummary(StringBuilder text, ConnectionQueryRow group)
     {
         var processId = group.Connections.FirstOrDefault()?.ProcessId ?? group.Flows.FirstOrDefault()?.ProcessId;
-        var name = group.Process is { } owner ? DisplayName(owner) : processId is { } pid
-            ? Strings.Format(Strings.PID, pid) : Strings.ConnectionsUnknownProcess;
-        text.AppendLine($"{name}: ↓ {ConnectionsView.NetworkRate(group.Network.ReceiveBytesPerSecond)}  ↑ {ConnectionsView.NetworkRate(group.Network.SendBytesPerSecond)}");
-        text.AppendLine($"{Strings.ProcessPathLabel}: {(group.Process?.ImagePath is { Length: > 0 } path ? path : Strings.ExecutablePathUnavailable)}");
+        var name = group.Process is { } owner
+            ? DisplayName(owner)
+            : processId is { } pid
+                ? Strings.Format(Strings.PID, pid)
+                : Strings.ConnectionsUnknownProcess;
+        text.AppendLine(
+            $"{name}: ↓ {ConnectionsView.NetworkRate(group.Network.ReceiveBytesPerSecond)}  ↑ {ConnectionsView.NetworkRate(group.Network.SendBytesPerSecond)}");
+        text.AppendLine(
+            $"{Strings.ProcessPathLabel}: {(group.Process?.ImagePath is { Length: > 0 } path ? path : Strings.ExecutablePathUnavailable)}");
         var prefix = group.Traffic.Incomplete ? "≈ " : "";
         text.AppendLine($"{Strings.ConnectionsReceived} / {Strings.ConnectionsSent}: " +
-                        (group.Traffic.Available ? $"{prefix}{UsageText.Bytes(group.Traffic.ReceivedBytes)} / {prefix}{UsageText.Bytes(group.Traffic.SentBytes)}" : Strings.MissingReading));
+                        (group.Traffic.Available
+                            ? $"{prefix}{UsageText.Bytes(group.Traffic.ReceivedBytes)} / {prefix}{UsageText.Bytes(group.Traffic.SentBytes)}"
+                            : Strings.MissingReading));
     }
 
     private static int AppendConnectionGroup(StringBuilder text, ConnectionCapture capture, ConnectionQueryRow group)
     {
         AppendConnectionGroupSummary(text, group);
-        text.AppendLine($"PID\t{Strings.ConnectionsProtocol}\t{Strings.ConnectionsLocalEndpoint}\t{Strings.ConnectionsRemoteEndpoint}\t{Strings.ConnectionsState}\t{Strings.ConnectionsReceiveRate}\t{Strings.ConnectionsSendRate}\t{Strings.ConnectionsReceived}\t{Strings.ConnectionsSent}");
+        text.AppendLine(
+            $"PID\t{Strings.ConnectionsProtocol}\t{Strings.ConnectionsLocalEndpoint}\t{Strings.ConnectionsRemoteEndpoint}\t{Strings.ConnectionsState}\t{Strings.ConnectionsReceiveRate}\t{Strings.ConnectionsSendRate}\t{Strings.ConnectionsReceived}\t{Strings.ConnectionsSent}");
         var reportedFlows = new HashSet<ProcessNetworkFlowIdentity>();
-        var rows = new List<(int Pid, TransportProtocol Protocol, string Local, string Remote, string State, ProcessNetworkFlowReading? Flow)>();
+        var rows =
+            new List<(int Pid, TransportProtocol Protocol, string Local, string Remote, string State,
+                ProcessNetworkFlowReading? Flow)>();
         foreach (var connection in group.Connections)
         {
             var flow = Flow(capture.Network, connection);
@@ -446,12 +517,12 @@ internal static class CaptureReportText
                 connection.RemoteEndpoint is { } remote ? ConnectionQuery.Endpoint(remote) : Strings.MissingReading,
                 State(connection.State), flow));
         }
+
         foreach (var flow in group.Flows.Where(flow => !reportedFlows.Contains(FlowIdentity(flow))))
-        {
             rows.Add((flow.ProcessId, flow.Protocol, flow.LocalEndpoint, flow.RemoteEndpoint,
                 Strings.CaptureObservedFlowMissingEndpoint, flow));
-        }
-        var selectedRows = rows.OrderByDescending(row => row.Flow?.ReceiveBytesPerSecond + row.Flow?.SendBytesPerSecond ?? -1)
+        var selectedRows = rows
+            .OrderByDescending(row => row.Flow?.ReceiveBytesPerSecond + row.Flow?.SendBytesPerSecond ?? -1)
             .ThenBy(row => row.Pid).ThenBy(row => row.Protocol)
             .ThenBy(row => row.Local, StringComparer.Ordinal).ThenBy(row => row.Remote, StringComparer.Ordinal)
             .Take(ConnectionLimit).ToArray();
@@ -459,7 +530,8 @@ internal static class CaptureReportText
             text.AppendLine($"{row.Pid}\t{Protocol(row.Protocol)}\t{row.Local}\t{row.Remote}\t{row.State}\t" +
                             $"{ConnectionsView.NetworkRate(row.Flow?.ReceiveBytesPerSecond)}\t{ConnectionsView.NetworkRate(row.Flow?.SendBytesPerSecond)}\t" +
                             $"{Bytes(row.Flow?.ReceivedBytes)}\t{Bytes(row.Flow?.SentBytes)}");
-        text.AppendLine(Strings.Format(Strings.CaptureConnectionLimit, ConnectionLimit, selectedRows.Length, rows.Count - selectedRows.Length));
+        text.AppendLine(Strings.Format(Strings.CaptureConnectionLimit, ConnectionLimit, selectedRows.Length,
+            rows.Count - selectedRows.Length));
         return selectedRows.Length;
     }
 }

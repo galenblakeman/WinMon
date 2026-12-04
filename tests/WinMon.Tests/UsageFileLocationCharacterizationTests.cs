@@ -9,7 +9,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), Category("Integration"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[Category("Integration")]
+[SetUICulture("en-US")]
 public sealed class UsageFileLocationCharacterizationTests
 {
     private readonly List<string> _addedResources = [];
@@ -22,11 +26,21 @@ public sealed class UsageFileLocationCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (var (key, value) in new (string, object)[]
-                 { ("CaptionButton", new Style(typeof(Button))), ("Surface", Brushes.White), ("Text", Brushes.Black) })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = value; _addedResources.Add(key); }
+                 {
+                     ("CaptionButton", new Style(typeof(Button))), ("Surface", Brushes.White), ("Text", Brushes.Black)
+                 })
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = value;
+                _addedResources.Add(key);
+            }
+
         _view = new UsageView();
-        _window = new Window { Content = _view, Width = 900, Height = 600, ShowInTaskbar = false,
-            Title = "Usage file-location fixture" };
+        _window = new Window
+        {
+            Content = _view, Width = 900, Height = 600, ShowInTaskbar = false,
+            Title = "Usage file-location fixture"
+        };
         _window.Show();
     }
 
@@ -39,8 +53,11 @@ public sealed class UsageFileLocationCharacterizationTests
         _addedResources.Clear();
     }
 
-    private static AppUsage App(string path) => new("fixture-app", "fixture.exe", path, "Fixture app",
-        "Fixture publisher", TimeSpan.FromSeconds(60).Ticks, 0, 12, 3, 2, true, null);
+    private static AppUsage App(string path)
+    {
+        return new AppUsage("fixture-app", "fixture.exe", path, "Fixture app",
+            "Fixture publisher", TimeSpan.FromSeconds(60).Ticks, 0, 12, 3, 2, true, null);
+    }
 
     private void Select(AppUsage app, bool archived = false)
     {
@@ -55,7 +72,8 @@ public sealed class UsageFileLocationCharacterizationTests
     {
         yield return root;
         foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-            foreach (var nested in Descendants(child)) yield return nested;
+        foreach (var nested in Descendants(child))
+            yield return nested;
     }
 
     private void Invoke(bool expectNotice)
@@ -66,8 +84,13 @@ public sealed class UsageFileLocationCharacterizationTests
         var count = 0;
         var timer = new DispatcherTimer(DispatcherPriority.Send, _window.Dispatcher)
             { Interval = TimeSpan.FromSeconds(10) };
-        MessageDialog[] Notices() => Application.Current.Windows.OfType<MessageDialog>()
-            .Where(notice => !existing.Contains(notice)).ToArray();
+
+        MessageDialog[] Notices()
+        {
+            return Application.Current.Windows.OfType<MessageDialog>()
+                .Where(notice => !existing.Contains(notice)).ToArray();
+        }
+
         void Watch()
         {
             foreach (var notice in Notices())
@@ -78,18 +101,27 @@ public sealed class UsageFileLocationCharacterizationTests
                     Assert.That(expectNotice, Is.True, "An ineligible selection opened a file-location notice");
                     Assert.That(notice.Owner, Is.SameAs(_window));
                     Assert.That(notice.Title, Is.EqualTo(Strings.OpenFileLocation));
-                    Assert.That(Descendants((DependencyObject)notice.Content).OfType<TextBlock>().Select(text => text.Text),
+                    Assert.That(
+                        Descendants((DependencyObject)notice.Content).OfType<TextBlock>().Select(text => text.Text),
                         Is.EqualTo(new[] { Strings.ProcessFileMissing }));
                     var close = Descendants((DependencyObject)notice.Content).OfType<Button>().Single();
                     Assert.That(close.Content, Is.EqualTo(Strings.Close));
                     Assert.That(close.IsDefault && close.IsCancel, Is.True);
                     close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
-                catch (Exception error) { failure ??= error; }
-                finally { if (notice.IsVisible) notice.Close(); }
+                catch (Exception error)
+                {
+                    failure ??= error;
+                }
+                finally
+                {
+                    if (notice.IsVisible) notice.Close();
+                }
             }
+
             watch = _window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Watch));
         }
+
         timer.Tick += (_, _) =>
         {
             failure ??= new AssertionException("File-location notice exceeded the owned dialog bound");
@@ -120,7 +152,8 @@ public sealed class UsageFileLocationCharacterizationTests
     [TestCase("filtered")]
     public void StaleFileLocationActionsIgnoreSelectionsWithoutAnEligibleExecutable(string kind)
     {
-        var missing = Path.Combine(Path.GetTempPath(), "WinMon-location-" + Guid.NewGuid().ToString("N"), "missing.exe");
+        var missing = Path.Combine(Path.GetTempPath(), "WinMon-location-" + Guid.NewGuid().ToString("N"),
+            "missing.exe");
         Assert.That(File.Exists(missing), Is.False);
         if (kind is "uninitialized" or "null")
         {
@@ -133,9 +166,12 @@ public sealed class UsageFileLocationCharacterizationTests
         else if (kind != "none")
         {
             Select(App(kind == "empty" ? "" : missing) with
-                { Key = kind == "other" ? UsageLedger.OtherAppsKey : "fixture-app" });
+            {
+                Key = kind == "other" ? UsageLedger.OtherAppsKey : "fixture-app"
+            });
             if (kind == "filtered") _view.SearchText = "no matching fixture";
         }
+
         var selection = _view.Rows.SelectedItem;
         var rows = _view.Rows.Items.Cast<object>().ToArray();
         var search = _view.SearchText;

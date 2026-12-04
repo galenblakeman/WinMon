@@ -29,10 +29,12 @@ public static class WindowsProcessSuspension
         {
             var bytes = GC.AllocateUninitializedArray<byte>(length);
             var status = NtQuerySystemInformation(SystemProcessInformation, bytes, length, out var needed);
-            if (status == 0 && needed >= 0 && needed <= bytes.Length) return Parse(bytes.AsSpan(0, needed), processId, creationTicks);
+            if (status == 0 && needed >= 0 && needed <= bytes.Length)
+                return Parse(bytes.AsSpan(0, needed), processId, creationTicks);
             if (status != StatusInfoLengthMismatch || needed <= length || needed > MaximumBytes) return null;
             length = checked((int)Math.Min(MaximumBytes, Math.Max((long)length * 2, needed)));
         }
+
         return null;
     }
 
@@ -51,21 +53,27 @@ public static class WindowsProcessSuspension
             if (next == 0) break;
             offset += recordLength;
         }
+
         return null;
     }
 
     private static bool? ParseThreads(ReadOnlySpan<byte> entry, int recordLength)
     {
         var threads = BinaryPrimitives.ReadUInt32LittleEndian(entry[NumberOfThreads..]);
-        if (threads == 0 || threads > 100_000 || ProcessHeaderSize + (ulong)threads * ThreadSize > (ulong)recordLength) return null;
+        if (threads == 0 || threads > 100_000 ||
+            ProcessHeaderSize + (ulong)threads * ThreadSize > (ulong)recordLength) return null;
         for (var index = 0; index < threads; index++)
         {
             var thread = entry.Slice(ProcessHeaderSize + index * ThreadSize, ThreadSize);
             if (BinaryPrimitives.ReadInt32LittleEndian(thread[ThreadState..]) != Waiting ||
-                BinaryPrimitives.ReadInt32LittleEndian(thread[WaitReason..]) is not (Suspended or WrSuspended)) return false;
+                BinaryPrimitives.ReadInt32LittleEndian(thread[WaitReason..]) is not (Suspended or WrSuspended))
+                return false;
         }
+
         return true;
     }
 
-    [DllImport("ntdll.dll")] private static extern uint NtQuerySystemInformation(int informationClass, [Out] byte[] buffer, int length, out int returnLength);
+    [DllImport("ntdll.dll")]
+    private static extern uint NtQuerySystemInformation(int informationClass, [Out] byte[] buffer, int length,
+        out int returnLength);
 }

@@ -1,5 +1,5 @@
-using Win32Exception = System.ComponentModel.Win32Exception;
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -10,10 +10,15 @@ using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Monitoring;
 using WinMon.Resources;
+using Win32Exception = System.ComponentModel.Win32Exception;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ProcessActionDispatchCharacterizationTests
 {
     private static readonly ProcessUsage Process = new(int.MaxValue, 1, "captured fixture", 0);
@@ -26,9 +31,19 @@ public sealed class ProcessActionDispatchCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (var key in new[] { "RangeChip", "ActionBarCollapseButton", "ActionBarButton", "ActionBarLastButton" })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = new Style(); _addedResources.Add(key); }
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = new Style();
+                _addedResources.Add(key);
+            }
+
         foreach (var (key, brush) in new[] { ("Surface", Brushes.White), ("Text", Brushes.Black) })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = brush; _addedResources.Add(key); }
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = brush;
+                _addedResources.Add(key);
+            }
+
         _view = new ProcessesView();
         Load(false);
         Capabilities();
@@ -43,15 +58,23 @@ public sealed class ProcessActionDispatchCharacterizationTests
         _addedResources.Clear();
     }
 
-    private static ProcessDetailsSnapshot Snapshot(bool available = true, bool historical = false, bool grouped = false) =>
-        new(Process, grouped, Time, historical, available, "captured state", new SampleKey(0, Time));
+    private static ProcessDetailsSnapshot Snapshot(bool available = true, bool historical = false, bool grouped = false)
+    {
+        return new ProcessDetailsSnapshot(Process, grouped, Time, historical, available, "captured state",
+            new SampleKey(0, Time));
+    }
 
-    private void Load(bool grouped) => _view.Load(new ProcessListSettings(10, ProcessSort.Cpu, grouped, false, false), []);
+    private void Load(bool grouped)
+    {
+        _view.Load(new ProcessListSettings(10, ProcessSort.Cpu, grouped, false, false), []);
+    }
 
     private void Capabilities(bool owned = false)
     {
-        _view.ProcessActions.EnablePriorityActions(_ => false, _ => null, (_, _) => Assert.Fail("No priority operation."));
-        _view.ProcessActions.EnableControlActions(_ => true, _ => true, _ => owned, _ => false, _ => EfficiencyModeState.Off);
+        _view.ProcessActions.EnablePriorityActions(_ => false, _ => null,
+            (_, _) => Assert.Fail("No priority operation."));
+        _view.ProcessActions.EnableControlActions(_ => true, _ => true, _ => owned, _ => false,
+            _ => EfficiencyModeState.Off);
     }
 
     private static IEnumerable<FrameworkElement> Descendants(DependencyObject parent)
@@ -77,6 +100,7 @@ public sealed class ProcessActionDispatchCharacterizationTests
             var button = Descendants(_view.ProcessActions).OfType<Button>().Single(b => Equals(b.Content, label));
             return () => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
+
         var header = action switch
         {
             "dump" => Strings.CreateDumpFile + "…",
@@ -94,7 +118,10 @@ public sealed class ProcessActionDispatchCharacterizationTests
         return () => item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
     }
 
-    private static void WithoutDialogs(Action command) => WithDialogs(command);
+    private static void WithoutDialogs(Action command)
+    {
+        WithDialogs(command);
+    }
 
     private static void WithDialogs(Action command, params Action<Window>[] steps)
     {
@@ -103,48 +130,67 @@ public sealed class ProcessActionDispatchCharacterizationTests
         Exception? failure = null;
         var operations = new List<DispatcherOperation>();
         var completed = 0;
-        void Schedule() => operations.Add(Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+
+        void Schedule()
         {
-            var windows = Application.Current.Windows.Cast<Window>().Where(w => !existing.Contains(w)).ToArray();
-            foreach (var window in windows)
+            operations.Add(Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
             {
-                try
-                {
-                    if (windows.Length != 1 || completed >= steps.Length)
-                        seen.Add(window.GetType().Name + ": " + window.Title);
-                    else steps[completed++](window);
-                }
-                catch (Exception ex) { failure ??= ex; }
-                finally
-                {
-                    if (window.IsVisible)
+                var windows = Application.Current.Windows.Cast<Window>().Where(w => !existing.Contains(w)).ToArray();
+                foreach (var window in windows)
+                    try
                     {
-                        try { window.DialogResult = false; }
-                        catch (InvalidOperationException) { window.Close(); }
+                        if (windows.Length != 1 || completed >= steps.Length)
+                            seen.Add(window.GetType().Name + ": " + window.Title);
+                        else steps[completed++](window);
                     }
-                }
-            }
-            Schedule();
-        })));
+                    catch (Exception ex)
+                    {
+                        failure ??= ex;
+                    }
+                    finally
+                    {
+                        if (window.IsVisible)
+                            try
+                            {
+                                window.DialogResult = false;
+                            }
+                            catch (InvalidOperationException)
+                            {
+                                window.Close();
+                            }
+                    }
+
+                Schedule();
+            })));
+        }
+
         Schedule();
-        try { command(); }
-        catch (Exception ex) { failure = ex; }
+        try
+        {
+            command();
+        }
+        catch (Exception ex)
+        {
+            failure = ex;
+        }
         finally
         {
             foreach (var operation in operations) operation.Abort();
-            foreach (var window in Application.Current.Windows.Cast<Window>().Where(w => !existing.Contains(w)).ToArray())
+            foreach (var window in Application.Current.Windows.Cast<Window>().Where(w => !existing.Contains(w))
+                         .ToArray())
                 window.Close();
         }
+
         Assert.That(seen, Is.Empty, "Only the expected owned dialogs may be opened.");
-        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
         Assert.That(completed, Is.EqualTo(steps.Length));
     }
 
     private static IEnumerable<TestCaseData> RejectedSnapshots()
     {
         foreach (var action in new[] { "end", "dump", "suspend", "resume", "affinity", "efficiency" })
-            foreach (var state in new[] { "unavailable", "historical", "grouped" })
-                yield return new TestCaseData(action, state);
+        foreach (var state in new[] { "unavailable", "historical", "grouped" })
+            yield return new TestCaseData(action, state);
     }
 
     [TestCaseSource(nameof(RejectedSnapshots))]
@@ -166,9 +212,9 @@ public sealed class ProcessActionDispatchCharacterizationTests
     private static IEnumerable<TestCaseData> RejectedContexts()
     {
         foreach (var action in new[] { "end", "dump", "suspend", "resume", "affinity", "efficiency" })
-            foreach (var state in new[] { "historical", "grouped", "error" })
-                if (state != "error" || action is not ("end" or "dump"))
-                    yield return new TestCaseData(action, state);
+        foreach (var state in new[] { "historical", "grouped", "error" })
+            if (state != "error" || action is not ("end" or "dump"))
+                yield return new TestCaseData(action, state);
     }
 
     [TestCaseSource(nameof(RejectedContexts))]
@@ -232,7 +278,8 @@ public sealed class ProcessActionDispatchCharacterizationTests
         var snapshot = Snapshot();
         var expected = snapshot with
         {
-            Inspection = new ProcessInspection(false, null, null, new ProcessSignature(ProcessSignatureStatus.Unavailable, null))
+            Inspection = new ProcessInspection(false, null, null,
+                new ProcessSignature(ProcessSignatureStatus.Unavailable, null))
         };
         var copied = new List<string>();
         _view.CopyRequested += copied.Add;
@@ -253,6 +300,7 @@ public sealed class ProcessActionDispatchCharacterizationTests
             timer.Stop();
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }
+
         Assert.That(copied, Is.EqualTo(new[] { expected.Format() }));
     }
 
@@ -306,7 +354,8 @@ public sealed class ProcessActionDispatchCharacterizationTests
         Assert.That(_view.SuspendedProcesses.Pending, Is.Empty);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void TheDumpChooserCanBeCancelledWithoutStartingAWrite()
     {
         WithDialogs(Command("dump", Snapshot()), window =>
@@ -317,7 +366,8 @@ public sealed class ProcessActionDispatchCharacterizationTests
         });
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void HistoricalPropertiesCanBeClosedWithoutReadingLiveInspection()
     {
         WithDialogs(Command("properties", Snapshot(false, true)), window =>
@@ -327,17 +377,20 @@ public sealed class ProcessActionDispatchCharacterizationTests
         });
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void MissingExecutableLocationsShowTheExistingNoticeInsteadOfLaunchingExplorer()
     {
-        var path = Path.Combine(Path.GetTempPath(), "WinMon-never-created-" + Guid.NewGuid().ToString("N"), "missing.exe");
+        var path = Path.Combine(Path.GetTempPath(), "WinMon-never-created-" + Guid.NewGuid().ToString("N"),
+            "missing.exe");
         Assert.That(File.Exists(path), Is.False);
         var snapshot = Snapshot() with { Process = Process with { ImagePath = path } };
         WithDialogs(Command("location", snapshot), window =>
         {
             Assert.That(window, Is.TypeOf<MessageDialog>());
             Assert.That(window.Title, Is.EqualTo(Strings.OpenFileLocation));
-            Assert.That(Descendants(window).OfType<TextBlock>().Select(t => t.Text), Does.Contain(Strings.ProcessFileMissing));
+            Assert.That(Descendants(window).OfType<TextBlock>().Select(t => t.Text),
+                Does.Contain(Strings.ProcessFileMissing));
             window.DialogResult = false;
         });
     }
@@ -376,7 +429,8 @@ public sealed class ProcessActionDispatchCharacterizationTests
         dialog.OkButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void ConfirmedSuspensionTracksExactlyOneBalancedRequestAndObservesItsStatus()
     {
         var state = UseControls();
@@ -424,7 +478,8 @@ public sealed class ProcessActionDispatchCharacterizationTests
         var state = UseControls();
         WithDialogs(Command("suspend", Snapshot()), window =>
         {
-            if (change == "closing") _view.Close(); else Load(true);
+            if (change == "closing") _view.Close();
+            else Load(true);
             AcceptConfirmation(window);
         });
         Assert.That(state.Handles, Is.Empty);
@@ -440,14 +495,16 @@ public sealed class ProcessActionDispatchCharacterizationTests
         Assert.That(_view.SuspendedProcesses.Suspend(Process, state.Open, () => state.Service), Is.Null);
         state.FailResume = fails;
         var command = Command("resume", Snapshot());
-        if (fails) WithDialogs(command, CloseNotice); else WithoutDialogs(command);
+        if (fails) WithDialogs(command, CloseNotice);
+        else WithoutDialogs(command);
         Assert.That(state.Suspends, Is.EqualTo(fails ? 1 : 0));
         Assert.That(_view.SuspendedProcesses.Contains(Process), Is.EqualTo(fails));
         Assert.That(state.ResumeCalls, Is.EqualTo(1));
         Assert.That(state.Handles.All(h => h.Disposed), Is.True);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void ResumeReportsAnOutsideSuspensionWithoutIssuingAnotherResume()
     {
         var state = UseControls();
@@ -455,7 +512,8 @@ public sealed class ProcessActionDispatchCharacterizationTests
         state.ExternalSuspends = 1;
         WithDialogs(Command("resume", Snapshot()), window =>
         {
-            Assert.That(Descendants(window).OfType<TextBlock>().Select(t => t.Text), Does.Contain(Strings.ProcessStillSuspended));
+            Assert.That(Descendants(window).OfType<TextBlock>().Select(t => t.Text),
+                Does.Contain(Strings.ProcessStillSuspended));
             CloseNotice(window);
         });
         Assert.That(state.Suspends, Is.Zero);
@@ -508,13 +566,15 @@ public sealed class ProcessActionDispatchCharacterizationTests
         state.Power = new(speed, mode == EfficiencyModeState.On ? speed : 0);
         state.Priority = mode == EfficiencyModeState.Off ? ProcessPriorityClass.Normal : ProcessPriorityClass.Idle;
         WithoutDialogs(Command("efficiency", Snapshot()));
-        Assert.That(state.Priority, Is.EqualTo(mode == EfficiencyModeState.On ? ProcessPriorityClass.Normal : ProcessPriorityClass.Idle));
+        Assert.That(state.Priority,
+            Is.EqualTo(mode == EfficiencyModeState.On ? ProcessPriorityClass.Normal : ProcessPriorityClass.Idle));
         Assert.That((state.Power.StateMask & speed) != 0, Is.EqualTo(mode != EfficiencyModeState.On));
         Assert.That(state.Handles, Has.Count.EqualTo(2));
         Assert.That(state.Handles.All(h => h.Disposed), Is.True);
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void EfficiencyWriteErrorsAreShownAndAllOpenedHandlesAreDisposed()
     {
         var state = UseControls();
@@ -537,6 +597,7 @@ public sealed class ProcessActionDispatchCharacterizationTests
         public ProcessPowerThrottlingState Power = new(0, 0);
         public NetworkServiceProcessStatus Service = new(null, false);
         public List<ControlHandle> Handles { get; } = [];
+
         public IProcessControlTarget Open(int pid)
         {
             Assert.That(pid, Is.EqualTo(Process.ProcessId));
@@ -557,25 +618,40 @@ public sealed class ProcessActionDispatchCharacterizationTests
         public ushort ProcessGroupCount => state.Groups;
         public ProcessPriorityClass PriorityClass => state.Priority;
         public ProcessPowerThrottlingState PowerThrottling => state.Power;
-        public void Suspend() => state.Suspends++;
+
+        public void Suspend()
+        {
+            state.Suspends++;
+        }
+
         public void Resume()
         {
             state.ResumeCalls++;
             if (state.FailResume) throw new Win32Exception(5);
             state.Suspends--;
         }
+
         public void SetAffinityMask(ulong mask)
         {
             state.AffinityWrites++;
             if (state.FailAffinity) throw new Win32Exception(5);
             state.Affinity = mask;
         }
-        public void SetPriorityClass(ProcessPriorityClass value) => state.Priority = value;
+
+        public void SetPriorityClass(ProcessPriorityClass value)
+        {
+            state.Priority = value;
+        }
+
         public void SetPowerThrottling(ProcessPowerThrottlingState value)
         {
             if (state.FailPower) throw new Win32Exception(5);
             state.Power = value;
         }
-        public void Dispose() => Disposed = true;
+
+        public void Dispose()
+        {
+            Disposed = true;
+        }
     }
 }

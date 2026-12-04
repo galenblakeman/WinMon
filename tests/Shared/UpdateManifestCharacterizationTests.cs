@@ -1,8 +1,8 @@
-using WinMon.Updates;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using NUnit.Framework;
+using WinMon.Updates;
 
 namespace WinMon.Tests;
 
@@ -33,7 +33,8 @@ public abstract class UpdateManifestCharacterizationTests
     [Test]
     public void OmittedProductArgumentRetainsTheDesktopAssetContract()
     {
-        using var key = TestUpdateSigningKey.Create(); var signed = Sign(key, Document("WinMon"));
+        using var key = TestUpdateSigningKey.Create();
+        var signed = Sign(key, Document("WinMon"));
         var result = UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release);
         Assert.That(result.Portable.Name, Is.EqualTo("WinMon-1.2.3-win-x64.zip"));
         Assert.That(result.Installer.Name, Is.EqualTo("WinMon-1.2.3-Setup-x64.exe"));
@@ -48,7 +49,10 @@ public abstract class UpdateManifestCharacterizationTests
     {
         var bytes = kind == "manifest" ? new byte[65537] : Array.Empty<byte>();
         var signature = kind == "signature" ? new string('x', 4097) : "!";
-        var publicKey = kind switch { "key-null" => null!, "key-empty" => "", "key-space" => " \t\r\n ", _ => "not PEM" };
+        var publicKey = kind switch
+        {
+            "key-null" => null!, "key-empty" => "", "key-space" => " \t\r\n ", _ => "not PEM"
+        };
         InvalidData(() => UpdateManifest.Verify(bytes, signature, publicKey, Release, AssetStem), ConfigurationError);
     }
 
@@ -58,8 +62,10 @@ public abstract class UpdateManifestCharacterizationTests
     {
         using var key = TestUpdateSigningKey.Create();
         var json = JsonSerializer.SerializeToUtf8Bytes(Document(AssetStem));
-        var bytes = Enumerable.Repeat((byte)' ', length).ToArray(); json.CopyTo(bytes, 0);
-        var result = UpdateManifest.Verify(bytes, Signature(key, bytes), key.ExportSubjectPublicKeyInfoPem(), Release, AssetStem);
+        var bytes = Enumerable.Repeat((byte)' ', length).ToArray();
+        json.CopyTo(bytes, 0);
+        var result = UpdateManifest.Verify(bytes, Signature(key, bytes), key.ExportSubjectPublicKeyInfoPem(), Release,
+            AssetStem);
         Assert.That(bytes.Length, Is.EqualTo(length));
         Assert.That(result.Portable.Name, Is.EqualTo(AssetStem + "-1.2.3-win-x64.zip"));
     }
@@ -68,7 +74,8 @@ public abstract class UpdateManifestCharacterizationTests
     [TestCase(4096)]
     public void ExactlyBoundedWhitespacePaddedSignaturesAreAccepted(int length)
     {
-        using var key = TestUpdateSigningKey.Create(); var signed = Sign(key, Document(AssetStem));
+        using var key = TestUpdateSigningKey.Create();
+        var signed = Sign(key, Document(AssetStem));
         var signature = signed.Signature.PadRight(length, ' ');
         var result = UpdateManifest.Verify(signed.Bytes, signature, signed.PublicKey, Release, AssetStem);
         Assert.That(signature.Length, Is.EqualTo(length));
@@ -83,10 +90,14 @@ public abstract class UpdateManifestCharacterizationTests
     public void AuthenticationFailuresPrecedeJsonAndProductValidation(string kind)
     {
         using var key = TestUpdateSigningKey.Create();
-        var bytes = Encoding.UTF8.GetBytes("not JSON"); var signature = Signature(key, bytes);
+        var bytes = Encoding.UTF8.GetBytes("not JSON");
+        var signature = Signature(key, bytes);
         if (kind == "tampered") bytes[0] ^= 1;
-        if (kind == "wrong-hash") signature = Convert.ToBase64String(key.SignData(bytes, HashAlgorithmName.SHA384, RSASignaturePadding.Pkcs1));
-        if (kind == "wrong-padding") signature = Convert.ToBase64String(key.SignData(bytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pss));
+        if (kind == "wrong-hash")
+            signature = Convert.ToBase64String(key.SignData(bytes, HashAlgorithmName.SHA384,
+                RSASignaturePadding.Pkcs1));
+        if (kind == "wrong-padding")
+            signature = Convert.ToBase64String(key.SignData(bytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pss));
         if (kind == "short-signature") signature = "AA==";
         using var other = RSA.Create(2048);
         var publicKey = (kind == "wrong-key" ? other : key).ExportSubjectPublicKeyInfoPem();
@@ -97,20 +108,23 @@ public abstract class UpdateManifestCharacterizationTests
     public void WeakSigningKeysAreRejectedBeforeBase64Parsing()
     {
         using var key = RSA.Create(1024);
-        InvalidData(() => UpdateManifest.Verify([], "!", key.ExportSubjectPublicKeyInfoPem(), Release, AssetStem), SignatureError);
+        InvalidData(() => UpdateManifest.Verify([], "!", key.ExportSubjectPublicKeyInfoPem(), Release, AssetStem),
+            SignatureError);
     }
 
     [Test]
     public void MalformedBase64RetainsItsFormatException()
     {
         using var key = TestUpdateSigningKey.Create();
-        Assert.That(() => UpdateManifest.Verify([], "!", key.ExportSubjectPublicKeyInfoPem(), Release, AssetStem), Throws.TypeOf<FormatException>());
+        Assert.That(() => UpdateManifest.Verify([], "!", key.ExportSubjectPublicKeyInfoPem(), Release, AssetStem),
+            Throws.TypeOf<FormatException>());
     }
 
     [Test]
     public void MalformedPemRetainsItsArgumentException()
     {
-        Assert.That(() => UpdateManifest.Verify([], "AA==", "not PEM", Release, AssetStem), Throws.TypeOf<ArgumentException>());
+        Assert.That(() => UpdateManifest.Verify([], "AA==", "not PEM", Release, AssetStem),
+            Throws.TypeOf<ArgumentException>());
     }
 
     [TestCase("null")]
@@ -120,11 +134,21 @@ public abstract class UpdateManifestCharacterizationTests
     public void SignedPayloadShapeFailuresRetainTheirExceptions(string kind)
     {
         using var key = TestUpdateSigningKey.Create();
-        var bytes = Encoding.UTF8.GetBytes(kind switch { "null" => "null", "invalid" => "not JSON", "array" => "[]", _ => "{}" });
-        var signature = Signature(key, bytes); var publicKey = key.ExportSubjectPublicKeyInfoPem();
-        if (kind == "null") InvalidData(() => UpdateManifest.Verify(bytes, signature, publicKey, Release, AssetStem), "Missing update manifest.");
-        else if (kind == "empty") Assert.That(() => UpdateManifest.Verify(bytes, signature, publicKey, Release, AssetStem), Throws.TypeOf<ArgumentNullException>());
-        else Assert.That(() => UpdateManifest.Verify(bytes, signature, publicKey, Release, AssetStem), Throws.TypeOf<JsonException>());
+        var bytes = Encoding.UTF8.GetBytes(kind switch
+        {
+            "null" => "null", "invalid" => "not JSON", "array" => "[]", _ => "{}"
+        });
+        var signature = Signature(key, bytes);
+        var publicKey = key.ExportSubjectPublicKeyInfoPem();
+        if (kind == "null")
+            InvalidData(() => UpdateManifest.Verify(bytes, signature, publicKey, Release, AssetStem),
+                "Missing update manifest.");
+        else if (kind == "empty")
+            Assert.That(() => UpdateManifest.Verify(bytes, signature, publicKey, Release, AssetStem),
+                Throws.TypeOf<ArgumentNullException>());
+        else
+            Assert.That(() => UpdateManifest.Verify(bytes, signature, publicKey, Release, AssetStem),
+                Throws.TypeOf<JsonException>());
     }
 
     [TestCase("schema")]
@@ -134,13 +158,16 @@ public abstract class UpdateManifestCharacterizationTests
     [TestCase("combined")]
     public void ReleaseMismatchPrecedesUnsupportedProductAndInvalidAssets(string kind)
     {
-        using var key = TestUpdateSigningKey.Create(); var document = Document(AssetStem);
+        using var key = TestUpdateSigningKey.Create();
+        var document = Document(AssetStem);
         if (kind is "schema" or "combined") document["schemaVersion"] = 2;
         if (kind is "runtime" or "combined") document["runtime"] = "win-arm64";
         if (kind == "runtime-case") document["runtime"] = "WIN-X64";
         document["portable"] = null;
         var signed = Sign(key, document);
-        InvalidData(() => UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, kind is "version" or "combined" ? "1.2.4" : Release, "unsupported"), ReleaseError);
+        InvalidData(
+            () => UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey,
+                kind is "version" or "combined" ? "1.2.4" : Release, "unsupported"), ReleaseError);
     }
 
     [TestCase("empty")]
@@ -150,12 +177,22 @@ public abstract class UpdateManifestCharacterizationTests
     [TestCase("null")]
     public void ManifestVersionValidationPrecedesSchemaMatching(string kind)
     {
-        using var key = TestUpdateSigningKey.Create(); var document = Document(AssetStem);
+        using var key = TestUpdateSigningKey.Create();
+        var document = Document(AssetStem);
         document["schemaVersion"] = 2;
-        document["version"] = kind switch { "empty" => "", "parts" => "1.2", "suffix" => "1.2.3-beta", "large-component" => "100000.2.3", _ => null };
+        document["version"] = kind switch
+        {
+            "empty" => "", "parts" => "1.2", "suffix" => "1.2.3-beta", "large-component" => "100000.2.3", _ => null
+        };
         var signed = Sign(key, document);
-        if (kind == "null") Assert.That(() => UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, AssetStem), Throws.TypeOf<ArgumentNullException>());
-        else InvalidData(() => UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, AssetStem), "Invalid release version.");
+        if (kind == "null")
+            Assert.That(
+                () => UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, AssetStem),
+                Throws.TypeOf<ArgumentNullException>());
+        else
+            InvalidData(
+                () => UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, AssetStem),
+                "Invalid release version.");
     }
 
     [TestCase("0.0.0")]
@@ -163,7 +200,8 @@ public abstract class UpdateManifestCharacterizationTests
     [TestCase("01.02.03")]
     public void SupportedVersionSpellingsRemainUnnormalized(string version)
     {
-        using var key = TestUpdateSigningKey.Create(); var signed = Sign(key, Document(AssetStem, version));
+        using var key = TestUpdateSigningKey.Create();
+        var signed = Sign(key, Document(AssetStem, version));
         var result = UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, version, AssetStem);
         Assert.That(result.Version, Is.EqualTo(version));
         Assert.That(result.Portable.Name, Is.EqualTo(AssetStem + "-" + version + "-win-x64.zip"));
@@ -175,9 +213,11 @@ public abstract class UpdateManifestCharacterizationTests
     [TestCase("suffix")]
     public void UnsupportedProductRetainsItsNamedArgumentException(string kind)
     {
-        using var key = TestUpdateSigningKey.Create(); var signed = Sign(key, Document(AssetStem));
+        using var key = TestUpdateSigningKey.Create();
+        var signed = Sign(key, Document(AssetStem));
         var stem = kind switch { "null" => null!, "empty" => "", "case" => "winmon", _ => AssetStem + "-other" };
-        var error = Assert.Throws<ArgumentException>(() => UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, stem));
+        var error = Assert.Throws<ArgumentException>(() =>
+            UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, stem));
         Assert.That(error!.ParamName, Is.EqualTo("productAssetStem"));
     }
 
@@ -205,28 +245,42 @@ public abstract class UpdateManifestCharacterizationTests
     [TestCase("installer", "hash-nonhex")]
     public void SignedAssetValidationRejectsEachInvalidMember(string member, string kind)
     {
-        using var key = TestUpdateSigningKey.Create(); var document = Document(AssetStem);
+        using var key = TestUpdateSigningKey.Create();
+        var document = Document(AssetStem);
         var asset = (Dictionary<string, object?>)document[member]!;
         if (kind == "null") document[member] = null;
-        else if (kind.StartsWith("name", StringComparison.Ordinal)) asset["name"] = kind == "name-null" ? null : kind == "name-path" ? "..\\payload.exe" : ((string)asset["name"]!).ToLowerInvariant();
-        else if (kind.StartsWith("size", StringComparison.Ordinal)) asset["size"] = kind == "size-negative" ? -1L : kind == "size-zero" ? 0L : 536870913L;
-        else asset["sha256"] = kind switch { "hash-null" => null, "hash-short" => new string('a', 63), "hash-long" => new string('a', 65), _ => new string('g', 64) };
+        else if (kind.StartsWith("name", StringComparison.Ordinal))
+            asset["name"] = kind == "name-null" ? null :
+                kind == "name-path" ? "..\\payload.exe" : ((string)asset["name"]!).ToLowerInvariant();
+        else if (kind.StartsWith("size", StringComparison.Ordinal))
+            asset["size"] = kind == "size-negative" ? -1L : kind == "size-zero" ? 0L : 536870913L;
+        else
+            asset["sha256"] = kind switch
+            {
+                "hash-null" => null, "hash-short" => new string('a', 63), "hash-long" => new string('a', 65),
+                _ => new string('g', 64)
+            };
         var signed = Sign(key, document);
-        InvalidData(() => UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, AssetStem), "Invalid update asset.");
+        InvalidData(() => UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, AssetStem),
+            "Invalid update asset.");
     }
 
     [TestCase(false)]
     [TestCase(true)]
     public void CaseInsensitivePropertiesAndUnknownFieldsKeepTheSamePayload(bool upper)
     {
-        using var key = TestUpdateSigningKey.Create(); var document = Document(AssetStem);
+        using var key = TestUpdateSigningKey.Create();
+        var document = Document(AssetStem);
         document["unknown"] = new { value = "ignored" };
         if (upper)
         {
             foreach (var member in new[] { "portable", "installer" })
-                document[member] = ((Dictionary<string, object?>)document[member]!).ToDictionary(pair => pair.Key.ToUpperInvariant(), pair => pair.Value);
+                document[member] =
+                    ((Dictionary<string, object?>)document[member]!).ToDictionary(pair => pair.Key.ToUpperInvariant(),
+                        pair => pair.Value);
             document = document.ToDictionary(pair => pair.Key.ToUpperInvariant(), pair => pair.Value);
         }
+
         var signed = Sign(key, document);
         var result = UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, AssetStem);
         Assert.That(result.SchemaVersion, Is.EqualTo(1));
@@ -238,7 +292,8 @@ public abstract class UpdateManifestCharacterizationTests
     [TestCase("installer")]
     public void SignedHashesWithFinalLineFeedRetainTheirExistingAcceptance(string member)
     {
-        using var key = TestUpdateSigningKey.Create(); var document = Document(AssetStem);
+        using var key = TestUpdateSigningKey.Create();
+        var document = Document(AssetStem);
         ((Dictionary<string, object?>)document[member]!)["sha256"] = Hash + "\n";
         var signed = Sign(key, document);
         var result = UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, AssetStem);
@@ -247,17 +302,31 @@ public abstract class UpdateManifestCharacterizationTests
         Assert.That(asset.Sha256.Length, Is.EqualTo(65));
     }
 
-    private static Dictionary<string, object?> Document(string stem, string version = Release) => new()
+    private static Dictionary<string, object?> Document(string stem, string version = Release)
     {
-        ["schemaVersion"] = 1, ["version"] = version, ["runtime"] = "win-x64",
-        ["portable"] = new Dictionary<string, object?> { ["name"] = stem + "-" + version + "-win-x64.zip", ["sha256"] = Hash, ["size"] = 1L },
-        ["installer"] = new Dictionary<string, object?> { ["name"] = stem + "-" + version + "-Setup-x64.exe", ["sha256"] = Hash, ["size"] = 536870912L }
-    };
-    private static string Signature(RSA key, byte[] bytes) => Convert.ToBase64String(key.SignData(bytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+        return new Dictionary<string, object?>
+        {
+            ["schemaVersion"] = 1, ["version"] = version, ["runtime"] = "win-x64",
+            ["portable"] = new Dictionary<string, object?>
+                { ["name"] = stem + "-" + version + "-win-x64.zip", ["sha256"] = Hash, ["size"] = 1L },
+            ["installer"] = new Dictionary<string, object?>
+                { ["name"] = stem + "-" + version + "-Setup-x64.exe", ["sha256"] = Hash, ["size"] = 536870912L }
+        };
+    }
+
+    private static string Signature(RSA key, byte[] bytes)
+    {
+        return Convert.ToBase64String(key.SignData(bytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+    }
+
     private static (byte[] Bytes, string Signature, string PublicKey) Sign(RSA key, object? document)
     {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(document);
         return (bytes, Signature(key, bytes), key.ExportSubjectPublicKeyInfoPem());
     }
-    private static void InvalidData(Action action, string message) => Assert.That(action, Throws.TypeOf<InvalidDataException>().With.Message.EqualTo(message));
+
+    private static void InvalidData(Action action, string message)
+    {
+        Assert.That(action, Throws.TypeOf<InvalidDataException>().With.Message.EqualTo(message));
+    }
 }

@@ -23,9 +23,11 @@ public sealed class FocusDetailsTests
             Assert.That(CpuGraph.CommitPercent(new ResourceSample { CommittedBytes = 12, CommitLimitBytes = 48 }),
                 Is.EqualTo(25));
             Assert.That(CpuGraph.CommitPercent(new ResourceSample { CommittedBytes = 12 }), Is.Null);
-            Assert.That(CpuGraph.GpuMemoryPercent(new ResourceSample { GpuMemoryUsedBytes = 3, GpuMemoryTotalBytes = 4 }),
+            Assert.That(
+                CpuGraph.GpuMemoryPercent(new ResourceSample { GpuMemoryUsedBytes = 3, GpuMemoryTotalBytes = 4 }),
                 Is.EqualTo(75));
-            Assert.That(CpuGraph.GpuMemoryPercent(new ResourceSample { GpuMemoryUsedBytes = 3, GpuMemoryTotalBytes = 0 }),
+            Assert.That(
+                CpuGraph.GpuMemoryPercent(new ResourceSample { GpuMemoryUsedBytes = 3, GpuMemoryTotalBytes = 0 }),
                 Is.Null);
         });
     }
@@ -33,11 +35,14 @@ public sealed class FocusDetailsTests
     [TestCase(0.5, "0.5 ms")]
     [TestCase(2, "2 ms")]
     [TestCase(50, "50 ms")]
-    public void MillisecondsUseShortNumbers(double value, string expected) =>
+    public void MillisecondsUseShortNumbers(double value, string expected)
+    {
         Assert.That(CpuGraph.Milliseconds(value), Is.EqualTo(expected));
+    }
 
-    private static MonitorSample Sample(int second, double value) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), value, [], 0,
+    private static MonitorSample Sample(int second, double value)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), value, [], 0,
             MonotonicTimestamp: Stopwatch.Frequency * (100 + second))
         {
             Resources = new ResourceSample
@@ -49,6 +54,7 @@ public sealed class FocusDetailsTests
                 GpuMemoryUsedBytes = 2, GpuMemoryTotalBytes = 8
             }
         };
+    }
 
     private static GeometryDrawing[] Render(int focus)
     {
@@ -69,13 +75,19 @@ public sealed class FocusDetailsTests
     {
         if (drawing is DrawingGroup group)
             foreach (var child in group.Children)
-                foreach (var leaf in Drawings(child)) yield return leaf;
+            foreach (var leaf in Drawings(child))
+                yield return leaf;
         else yield return drawing;
     }
 
-    private static string Describe(GeometryDrawing drawing) => drawing.Brush is { } fill
-        ? $"fill {fill.Opacity:0.##}"
-        : drawing.Pen.DashStyle.Dashes.Count == 0 ? "line" : $"dash {string.Join(",", drawing.Pen.DashStyle.Dashes)}";
+    private static string Describe(GeometryDrawing drawing)
+    {
+        return drawing.Brush is { } fill
+            ? $"fill {fill.Opacity:0.##}"
+            : drawing.Pen.DashStyle.Dashes.Count == 0
+                ? "line"
+                : $"dash {string.Join(",", drawing.Pen.DashStyle.Dashes)}";
+    }
 
     [Test]
     public void CpuFocusAddsAKernelBandBetweenTheWashAndTheTotalTrace()
@@ -88,7 +100,8 @@ public sealed class FocusDetailsTests
     public void MemoryFocusDrawsOneInUseFillAndADashedCommitTraceWithoutPageCounters()
     {
         var dash = string.Join(",", DashStyles.Dash.Dashes);
-        var expected = SystemParameters.HighContrast ? new[] { "line", $"dash {dash}" }
+        var expected = SystemParameters.HighContrast
+            ? new[] { "line", $"dash {dash}" }
             : new[] { "fill 0.2", "line", $"dash {dash}" };
         Assert.That(Render(1).Select(Describe), Is.EqualTo(expected));
     }
@@ -106,6 +119,7 @@ public sealed class FocusDetailsTests
     {
         if (SystemParameters.HighContrast) Assert.Ignore("High contrast draws no washes.");
         var dash = string.Join(",", DashStyles.Dash.Dashes);
-        Assert.That(Render(2).Select(Describe), Is.EqualTo(new[] { "fill 0.08", "line", "line", $"dash {dash}", "line" }));
+        Assert.That(Render(2).Select(Describe),
+            Is.EqualTo(new[] { "fill 0.08", "line", "line", $"dash {dash}", "line" }));
     }
 }

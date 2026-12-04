@@ -6,7 +6,8 @@ namespace MonCore.Windows.Tests;
 [TestFixture]
 public sealed class NetworkServiceProcessTests
 {
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void Read_DefaultBoundaryReturnsAConsistentObservation()
     {
         var observation = NetworkServiceProcess.Read();
@@ -26,7 +27,8 @@ public sealed class NetworkServiceProcessTests
     [TestCase(true, 0, true, 4u, 42u, 42, false)]
     [TestCase(true, 0, true, 2u, 42u, 42, false)]
     public void Read_DistinguishesUnavailableMissingStoppedAndRunning(
-        bool managerValid, int openError, bool querySucceeded, uint state, uint processId, int? expectedPid, bool unreadable)
+        bool managerValid, int openError, bool querySucceeded, uint state, uint processId, int? expectedPid,
+        bool unreadable)
     {
         var manager = new NetworkServiceProcess.Handle(managerValid ? new IntPtr(1) : IntPtr.Zero);
         var service = new NetworkServiceProcess.Handle(openError == 0 ? new IntPtr(2) : IntPtr.Zero);

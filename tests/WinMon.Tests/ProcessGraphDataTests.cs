@@ -119,7 +119,8 @@ public sealed class ProcessGraphDataTests
         var history = Enumerable.Range(1, 200).Select(second => new MonitorSample(at.AddSeconds(second), 50,
         [
             .. Enumerable.Range(1, 30).Where(i => (i + second) % 7 != 0 && (i % 6 + second) % 5 != 0).Select(i =>
-                new ProcessUsage(i, at.AddSeconds(150 - i * 5).ToFileTime(), $"p{i % 6}", i * second % 13 / 10d, (ulong)(i * 100))
+                new ProcessUsage(i, at.AddSeconds(150 - i * 5).ToFileTime(), $"p{i % 6}", i * second % 13 / 10d,
+                        (ulong)(i * 100))
                     { ImagePath = $"C:\\p{i % 6}.exe", GpuPercent = second % 5 == 0 ? null : i % 4 })
         ], 0, second % 23 == 0, Stopwatch.Frequency * second) { CompactedProcesses = second % 3 }).ToArray();
         var reuse = new ProcessGraphData.Reuse();
@@ -169,8 +170,11 @@ public sealed class ProcessGraphDataTests
     {
         var at = DateTimeOffset.UtcNow;
         var windows = new ProcessUsage(42, at.AddMinutes(-1).ToFileTime(), "windows", 1) { CpuAvailable = false };
-        var unix = windows with { Name = "unix", CpuPercent = 7, CpuAvailable = true,
-            LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds };
+        var unix = windows with
+        {
+            Name = "unix", CpuPercent = 7, CpuAvailable = true,
+            LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds
+        };
         MonitorSample[] history =
         [
             new(at, 50, [windows, unix], 0, false, Stopwatch.Frequency),
@@ -195,8 +199,8 @@ public sealed class ProcessGraphDataTests
         var unavailable = available with { ProcessId = 2, CpuAvailable = false, ThreadCount = null };
         var history = new[] { new MonitorSample(at, 50, [available, unavailable], 0, false, Stopwatch.Frequency) };
 
-        var cpu = ProcessGraphData.Build(history, 60, [available], grouped: true, ProcessSort.Cpu)[0];
-        var threads = ProcessGraphData.Build(history, 60, [available], grouped: true, ProcessSort.Threads)[0];
+        var cpu = ProcessGraphData.Build(history, 60, [available], true, ProcessSort.Cpu)[0];
+        var threads = ProcessGraphData.Build(history, 60, [available], true, ProcessSort.Threads)[0];
 
         Assert.Multiple(() =>
         {

@@ -1,21 +1,25 @@
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
+using Spectre.Console;
 
 namespace WinMon.Cli.Tests;
 
 [TestFixture]
 public sealed class HardwareCommandTests
 {
-    private static HardwareInventorySnapshot Inventory(bool identifiers) => new(1, DateTimeOffset.UtcNow,
-        DateTimeOffset.UtcNow, "ok", identifiers, false,
-        new("ok", false, [], new HardwareCpu(["Example CPU"], 1, 2, [])),
-        new("ok", false, [], new HardwareMotherboards([])),
-        new("ok", false, [], new HardwareMemory(1, 1, 0, null, [])),
-        new("ok", false, [], new HardwareGraphics([])),
-        new("ok", false, [], new HardwareDisks([])),
-        new("ok", false, [], new HardwareVolumes([])),
-        new("ok", false, [], new HardwareNetwork([])));
+    private static HardwareInventorySnapshot Inventory(bool identifiers)
+    {
+        return new HardwareInventorySnapshot(1, DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow, "ok", identifiers, false,
+            new("ok", false, [], new HardwareCpu(["Example CPU"], 1, 2, [])),
+            new("ok", false, [], new HardwareMotherboards([])),
+            new("ok", false, [], new HardwareMemory(1, 1, 0, null, [])),
+            new("ok", false, [], new HardwareGraphics([])),
+            new("ok", false, [], new HardwareDisks([])),
+            new("ok", false, [], new HardwareVolumes([])),
+            new("ok", false, [], new HardwareNetwork([])));
+    }
 
     [Test]
     public async Task JsonHardwareReportUsesTheSharedPrivacyProjection()
@@ -28,7 +32,8 @@ public sealed class HardwareCommandTests
             return Inventory(included);
         });
 
-        Assert.That(await command.Parse(["hardware", "--format", "json", "--include-identifiers"]).InvokeAsync(), Is.Zero);
+        Assert.That(await command.Parse(["hardware", "--format", "json", "--include-identifiers"]).InvokeAsync(),
+            Is.Zero);
         Assert.Multiple(() =>
         {
             Assert.That(includeIdentifiers, Is.True);
@@ -41,7 +46,8 @@ public sealed class HardwareCommandTests
     public async Task TableHardwareReportStatesWhenIdentifiersAreOmitted()
     {
         using var output = new StringWriter();
-        var command = CliCommand.Create(output: output, error: output, readHardware: (included, _) => Inventory(included));
+        var command = CliCommand.Create(output: output, error: output,
+            readHardware: (included, _) => Inventory(included));
 
         Assert.That(await command.Parse(["hardware"]).InvokeAsync(), Is.Zero);
         Assert.That(output.ToString(), Does.Contain("Example CPU").And.Contain("omitted"));
@@ -68,8 +74,12 @@ public sealed class HardwareCommandTests
             state.Handle(new ConsoleKeyInfo('\t', ConsoleKey.Tab, false, false, false), 10);
             tabs.Add(state.Tab);
         }
-        Assert.That(tabs, Is.EqualTo(new[] { TerminalTab.Services, TerminalTab.Connections,
-            TerminalTab.Usage, TerminalTab.Hardware, TerminalTab.Processes }));
+
+        Assert.That(tabs, Is.EqualTo(new[]
+        {
+            TerminalTab.Services, TerminalTab.Connections,
+            TerminalTab.Usage, TerminalTab.Hardware, TerminalTab.Processes
+        }));
     }
 
     [Test]
@@ -95,18 +105,20 @@ public sealed class HardwareCommandTests
         state.Configure(0, false, false, TerminalTab.Hardware);
         state.Hardware = Inventory(false);
         using var output = new StringWriter();
-        var console = Spectre.Console.AnsiConsole.Create(new Spectre.Console.AnsiConsoleSettings
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
         {
-            Out = new Spectre.Console.AnsiConsoleOutput(output), Ansi = Spectre.Console.AnsiSupport.No,
+            Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No,
             Enrichment = new() { UseDefaultEnrichers = false }
         });
         console.Profile.Width = width;
         console.Write(InteractiveMonitor.BuildView(state, 0, 10, width, height));
-        Assert.That(InteractiveMonitor.Query(state), Is.SameAs(InteractiveMonitor.Query(state)), "Unchanged inventory is formatted once.");
+        Assert.That(InteractiveMonitor.Query(state), Is.SameAs(InteractiveMonitor.Query(state)),
+            "Unchanged inventory is formatted once.");
         Assert.Multiple(() =>
         {
             Assert.That(state.Active.Rows, Has.Count.EqualTo(7));
-            Assert.That(output.ToString(), Does.Contain("[F5]").And.Contain("Motherboard").And.Contain("Network adapters"));
+            Assert.That(output.ToString(),
+                Does.Contain("[F5]").And.Contain("Motherboard").And.Contain("Network adapters"));
             Assert.That(output.ToString().Split('\n').Length, Is.LessThanOrEqualTo(height + 1));
             Assert.That(output.ToString(), Does.Not.Contain("Sort").And.Not.Contain("Filter"));
         });

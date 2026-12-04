@@ -14,9 +14,17 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-internal sealed class CsvWriteCall(string path, CsvExportKind kind, IReadOnlyList<MonitorSample> samples,
-    IReadOnlyList<AppUsage> apps, DateTimeOffset since, long busy, long unattributed,
-    IReadOnlyList<ServiceFrame>? services, IReadOnlyList<ConnectionCapture>? connections, UsagePeriod? period)
+internal sealed class CsvWriteCall(
+    string path,
+    CsvExportKind kind,
+    IReadOnlyList<MonitorSample> samples,
+    IReadOnlyList<AppUsage> apps,
+    DateTimeOffset since,
+    long busy,
+    long unattributed,
+    IReadOnlyList<ServiceFrame>? services,
+    IReadOnlyList<ConnectionCapture>? connections,
+    UsagePeriod? period)
 {
     internal string Path { get; } = path;
     internal CsvExportKind Kind { get; } = kind;
@@ -31,7 +39,8 @@ internal sealed class CsvWriteCall(string path, CsvExportKind kind, IReadOnlyLis
     internal int Thread { get; } = Environment.CurrentManagedThreadId;
 }
 
-internal sealed class OwnedCsvExportOperations(string destination, CsvExportChoice? choice) : ICsvExportOperations, IDisposable
+internal sealed class OwnedCsvExportOperations(string destination, CsvExportChoice? choice)
+    : ICsvExportOperations, IDisposable
 {
     internal Func<CsvExportKind, string?, Window, CsvExportChoice?> ChooseAction { get; set; } = (_, _, _) => choice;
     internal Func<SaveFileDialog, Window, bool?>? SaveAction { get; set; }
@@ -42,11 +51,13 @@ internal sealed class OwnedCsvExportOperations(string destination, CsvExportChoi
     internal TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal int ExpectedEntries { get; set; } = 1;
     internal ManualResetEventSlim Release { get; } = new(true);
+
     public CsvExportChoice? Choose(CsvExportKind initial, string? usageNote, Window owner)
     {
         Choices.Enqueue((initial, usageNote, owner));
         return ChooseAction(initial, usageNote, owner);
     }
+
     public bool? ShowSave(SaveFileDialog dialog, Window owner)
     {
         Saves.Enqueue((dialog, owner, dialog.FileName));
@@ -54,17 +65,25 @@ internal sealed class OwnedCsvExportOperations(string destination, CsvExportChoi
         dialog.FileName = destination;
         return true;
     }
-    public void Write(string path, CsvExportKind kind, IReadOnlyList<MonitorSample> samples, IReadOnlyList<AppUsage> apps,
+
+    public void Write(string path, CsvExportKind kind, IReadOnlyList<MonitorSample> samples,
+        IReadOnlyList<AppUsage> apps,
         DateTimeOffset since, long busyTicks, long notAttributedTicks, IReadOnlyList<ServiceFrame>? services,
         IReadOnlyList<ConnectionCapture>? connections, UsagePeriod? period)
     {
-        var call = new CsvWriteCall(path, kind, samples, apps, since, busyTicks, notAttributedTicks, services, connections, period);
+        var call = new CsvWriteCall(path, kind, samples, apps, since, busyTicks, notAttributedTicks, services,
+            connections, period);
         Writes.Enqueue(call);
         if (Writes.Count >= ExpectedEntries) Entered.TrySetResult();
         if (!Release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Owned export writer was not released");
         WriteAction?.Invoke(call);
     }
-    public void Dispose() { Release.Set(); Release.Dispose(); }
+
+    public void Dispose()
+    {
+        Release.Set();
+        Release.Dispose();
+    }
 }
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
@@ -82,6 +101,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             ui.Window.Title = "Owned export workflow fixture";
             ui.Window.Show();
         }
+
         Assert.That(CurrentExportWrites, Is.Empty);
         var existing = Application.Current.Windows.Cast<Window>().ToHashSet();
         var observed = new HashSet<MessageDialog>();
@@ -89,7 +109,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var context = new WindowActionContext(ui.Window.Dispatcher);
         DispatcherOperation? watch = null;
         Exception? failure = null;
-        Window[] OwnedDialogs() => Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray();
+
+        Window[] OwnedDialogs()
+        {
+            return Application.Current.Windows.Cast<Window>().Where(window => !existing.Contains(window)).ToArray();
+        }
+
         void Watch()
         {
             foreach (var window in OwnedDialogs())
@@ -100,23 +125,33 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     window.Close();
                     continue;
                 }
+
                 if (!dialog.IsVisible || !observed.Add(dialog)) continue;
                 try
                 {
                     Assert.That(dialog.Owner, ui.Window.IsVisible ? Is.SameAs(ui.Window) : Is.Null);
                     Assert.That(dialog.Title, Is.EqualTo(Strings.ExportCsv));
-                    var message = SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<TextBlock>().Single().Text;
+                    var message = SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<TextBlock>()
+                        .Single().Text;
                     messages.Add(message);
                     Assert.That(expectedNotices, Does.Contain(message));
                     onNotice?.Invoke();
                     SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<Button>().Single()
                         .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
-                catch (Exception error) { failure ??= error; }
-                finally { if (dialog.IsVisible) dialog.Close(); }
+                catch (Exception error)
+                {
+                    failure ??= error;
+                }
+                finally
+                {
+                    if (dialog.IsVisible) dialog.Close();
+                }
             }
+
             watch = ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Watch));
         }
+
         void Begin()
         {
             var previous = SynchronizationContext.Current;
@@ -125,14 +160,21 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 SynchronizationContext.SetSynchronizationContext(context);
                 ui.Window.ExportMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             }
-            finally { SynchronizationContext.SetSynchronizationContext(previous); }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previous);
+            }
         }
-        var timeout = new DispatcherTimer(DispatcherPriority.Send, ui.Window.Dispatcher) { Interval = TimeSpan.FromSeconds(10) };
+
+        var timeout = new DispatcherTimer(DispatcherPriority.Send, ui.Window.Dispatcher)
+            { Interval = TimeSpan.FromSeconds(10) };
         timeout.Tick += (_, _) =>
         {
             failure ??= new AssertionException("Export workflow exceeded its owned modal bound");
             operations.Release.Set();
-            foreach (var window in OwnedDialogs()) if (window.IsVisible) window.Close();
+            foreach (var window in OwnedDialogs())
+                if (window.IsVisible)
+                    window.Close();
         };
         using var scope = CsvExportOperations.OverrideForTests(operations);
         try
@@ -140,9 +182,19 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             watch = ui.Window.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(Watch));
             timeout.Start();
             Begin();
-            try { whilePending?.Invoke(Begin); }
-            catch (Exception error) { failure ??= error; }
-            finally { operations.Release.Set(); }
+            try
+            {
+                whilePending?.Invoke(Begin);
+            }
+            catch (Exception error)
+            {
+                failure ??= error;
+            }
+            finally
+            {
+                operations.Release.Set();
+            }
+
             FinishWindowCheck(context.Completion.Task);
             FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
             if (failure is not null) throw new AssertionException(failure.ToString());
@@ -157,23 +209,34 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             operations.Release.Set();
             timeout.Stop();
             watch?.Abort();
-            foreach (var window in OwnedDialogs()) if (window.IsVisible) window.Close();
+            foreach (var window in OwnedDialogs())
+                if (window.IsVisible)
+                    window.Close();
         }
     }
 
-    private OwnedCsvExportOperations CsvOperations(CsvExportKind kind, bool range = false) =>
-        new(Path.Combine(_directory, "owned.csv"), new CsvExportChoice(kind, range, "owned-choice.csv"));
+    private OwnedCsvExportOperations CsvOperations(CsvExportKind kind, bool range = false)
+    {
+        return new OwnedCsvExportOperations(Path.Combine(_directory, "owned.csv"),
+            new CsvExportChoice(kind, range, "owned-choice.csv"));
+    }
 
     private static MonitorSample[] SeedExportFrames(UpdateUi ui)
     {
         ui.Window.Preferences = ui.Window.Preferences with { ChartRangeSeconds = 120, RetentionSeconds = 600 };
         ui.Window.Session.Usage.Reset(DateTimeOffset.UnixEpoch);
-        long[] moments = [80 * Stopwatch.Frequency - 1, 80 * Stopwatch.Frequency, 80 * Stopwatch.Frequency + 1, 200 * Stopwatch.Frequency];
-        var samples = moments.Select(moment => new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(moment / (double)Stopwatch.Frequency),
+        long[] moments =
+        [
+            80 * Stopwatch.Frequency - 1, 80 * Stopwatch.Frequency, 80 * Stopwatch.Frequency + 1,
+            200 * Stopwatch.Frequency
+        ];
+        var samples = moments.Select(moment => new MonitorSample(
+            DateTimeOffset.UnixEpoch.AddSeconds(moment / (double)Stopwatch.Frequency),
             10, [], 0, MonotonicTimestamp: moment)).ToArray();
         foreach (var sample in samples)
             ui.Window.Session.Record(sample, services: new ServiceFrame(sample, []),
-                connections: new NetworkConnectionsFrame([], NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success));
+                connections: new NetworkConnectionsFrame([], NetworkAddressFamilyStatus.Success,
+                    NetworkAddressFamilyStatus.Success));
         return samples;
     }
 
@@ -191,11 +254,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(CsvExportKind.NetworkTraffic, true)]
     public void ExportWorkflowPreservesEachKindsSnapshotAndExactMonotonicRangeBoundary(CsvExportKind kind, bool range)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         var samples = SeedExportFrames(ui);
         using var operations = CsvOperations(kind, range);
         var uiThread = Environment.CurrentManagedThreadId;
-        InvokeExportWorkflow(ui, operations, [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))]);
+        InvokeExportWorkflow(ui, operations,
+            [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))]);
         var call = operations.Writes.Single();
         var expected = range ? samples.Skip(1).ToArray() : samples;
         Assert.Multiple(() =>
@@ -203,9 +267,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(call.Kind, Is.EqualTo(kind));
             Assert.That(call.Path, Is.EqualTo(Path.Combine(_directory, "owned.csv")));
             Assert.That(call.Thread, Is.Not.EqualTo(uiThread));
-            Assert.That(call.Samples, Is.EqualTo(kind is CsvExportKind.ResourceHistory or CsvExportKind.ProcessSamples ? expected : []));
-            Assert.That(call.Services!.Select(frame => frame.Sample), Is.EqualTo(kind == CsvExportKind.Services ? expected : []));
-            Assert.That(call.Connections!.Select(frame => frame.Sample), Is.EqualTo(kind is CsvExportKind.Connections or CsvExportKind.NetworkTraffic ? expected : []));
+            Assert.That(call.Samples,
+                Is.EqualTo(kind is CsvExportKind.ResourceHistory or CsvExportKind.ProcessSamples ? expected : []));
+            Assert.That(call.Services!.Select(frame => frame.Sample),
+                Is.EqualTo(kind == CsvExportKind.Services ? expected : []));
+            Assert.That(call.Connections!.Select(frame => frame.Sample),
+                Is.EqualTo(kind is CsvExportKind.Connections or CsvExportKind.NetworkTraffic ? expected : []));
             Assert.That(call.Apps, Is.Empty);
             Assert.That(call.Period, Is.Null);
             Assert.That(call.Since, Is.EqualTo(DateTimeOffset.UnixEpoch));
@@ -233,9 +300,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(CsvExportKind.NetworkTraffic)]
     public void ExportWorkflowEmptyDataShowsTheExistingNoticeWithoutRegisteringAWriter(CsvExportKind kind)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         using var operations = CsvOperations(kind, true);
-        InvokeExportWorkflow(ui, operations, [Strings.ExportNoData], onNotice: () => Assert.That(CurrentExportWrites, Is.Empty));
+        InvokeExportWorkflow(ui, operations, [Strings.ExportNoData],
+            onNotice: () => Assert.That(CurrentExportWrites, Is.Empty));
         Assert.That(operations.Saves.Count, Is.EqualTo(1));
         Assert.That(operations.Writes, Is.Empty);
     }
@@ -246,17 +314,23 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase("closing-after-save")]
     public void ExportWorkflowCanceledPickerAndLateClosingPreventAnySnapshotWrite(string condition)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         SeedExportFrames(ui);
         using var operations = CsvOperations(CsvExportKind.ResourceHistory);
-        if (condition == "closing-after-choice") operations.ChooseAction = (_, _, _) =>
-        {
-            ui.Window.IsClosing = true;
-            return new CsvExportChoice(CsvExportKind.ResourceHistory, false, "owned.csv");
-        };
+        if (condition == "closing-after-choice")
+            operations.ChooseAction = (_, _, _) =>
+            {
+                ui.Window.IsClosing = true;
+                return new CsvExportChoice(CsvExportKind.ResourceHistory, false, "owned.csv");
+            };
         operations.SaveAction = (_, _) =>
         {
-            if (condition == "closing-after-save") { ui.Window.IsClosing = true; return true; }
+            if (condition == "closing-after-save")
+            {
+                ui.Window.IsClosing = true;
+                return true;
+            }
+
             return condition == "false" ? false : null;
         };
         InvokeExportWorkflow(ui, operations, showParent: condition == "false");
@@ -264,14 +338,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(operations.Saves.Count, Is.EqualTo(condition == "closing-after-choice" ? 0 : 1));
     }
 
-    private static Exception ExportFailure(string kind) => kind switch
+    private static Exception ExportFailure(string kind)
     {
-        "io" => new IOException("Owned write error"),
-        "access" => new UnauthorizedAccessException("Owned access error"),
-        "argument" => new ArgumentException("Owned argument error"),
-        "unsupported" => new NotSupportedException("Owned unsupported error"),
-        _ => new SecurityException("Owned security error")
-    };
+        return kind switch
+        {
+            "io" => new IOException("Owned write error"),
+            "access" => new UnauthorizedAccessException("Owned access error"),
+            "argument" => new ArgumentException("Owned argument error"),
+            "unsupported" => new NotSupportedException("Owned unsupported error"),
+            _ => new SecurityException("Owned security error")
+        };
+    }
 
     [TestCase("io", false)]
     [TestCase("access", false)]
@@ -285,7 +362,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase("security", true)]
     public void ExportWorkflowExpectedPickerAndWriterFailuresPreserveTheMessageAndCleanup(string kind, bool writing)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         SeedExportFrames(ui);
         using var operations = CsvOperations(CsvExportKind.ResourceHistory);
         var error = ExportFailure(kind);
@@ -300,7 +377,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(true)]
     public void ExportWorkflowShutdownJoinWaitsForPendingWritesAndSuppressesTheirFailures(bool fail)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         SeedExportFrames(ui);
         using var operations = CsvOperations(CsvExportKind.ResourceHistory);
         operations.Release.Reset();
@@ -308,9 +385,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         if (fail) operations.WriteAction = _ => throw failure;
         var join = typeof(MainWindow).GetMethod("WhenExportsFinishAsync", BindingFlags.Static | BindingFlags.NonPublic)!
             .CreateDelegate<Func<Task>>();
-        InvokeExportWorkflow(ui, operations, [fail ? Strings.Format(Strings.ExportFailed, failure.Message)
-                : Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))],
-            whilePending: _ =>
+        InvokeExportWorkflow(ui, operations, [
+                fail
+                    ? Strings.Format(Strings.ExportFailed, failure.Message)
+                    : Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))
+            ],
+            _ =>
             {
                 FinishWindowCheck(operations.Entered.Task);
                 Assert.That(CurrentExportWrites.Count, Is.EqualTo(1));
@@ -327,7 +407,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(true)]
     public void ExportWorkflowClosingDuringAWriteSuppressesCompletionAndFailureNotices(bool fail)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         SeedExportFrames(ui);
         using var operations = CsvOperations(CsvExportKind.ResourceHistory);
         operations.Release.Reset();
@@ -343,10 +423,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void ExportWorkflowKeepsCompletedWriteRegisteredUntilTheSuccessNoticeCloses()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         SeedExportFrames(ui);
         using var operations = CsvOperations(CsvExportKind.ResourceHistory);
-        InvokeExportWorkflow(ui, operations, [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))],
+        InvokeExportWorkflow(ui, operations,
+            [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))],
             onNotice: () =>
             {
                 Assert.That(CurrentExportWrites.Count, Is.EqualTo(1));
@@ -357,12 +438,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void ExportWorkflowLifetimeCancellationDoesNotAbandonAnAlreadyStartedWrite()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         SeedExportFrames(ui);
         using var operations = CsvOperations(CsvExportKind.ResourceHistory);
         operations.Release.Reset();
-        InvokeExportWorkflow(ui, operations, [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))],
-            whilePending: _ =>
+        InvokeExportWorkflow(ui, operations,
+            [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))],
+            _ =>
             {
                 FinishWindowCheck(operations.Entered.Task);
                 ui.Window.Lifetime.Cancel();
@@ -379,23 +461,28 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(CsvExportKind.NetworkTraffic)]
     public void ExportWorkflowCapturedArraysRemainStableWhileTheOwnedSessionRecordsAnotherFrame(CsvExportKind kind)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         var samples = SeedExportFrames(ui);
         using var operations = CsvOperations(kind);
         operations.Release.Reset();
-        InvokeExportWorkflow(ui, operations, [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))],
-            whilePending: _ =>
+        InvokeExportWorkflow(ui, operations,
+            [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))],
+            _ =>
             {
                 FinishWindowCheck(operations.Entered.Task);
                 var next = new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(201), 11, [], 0,
                     MonotonicTimestamp: 201 * Stopwatch.Frequency);
                 ui.Window.Session.Record(next, services: new ServiceFrame(next, []),
-                    connections: new NetworkConnectionsFrame([], NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success));
+                    connections: new NetworkConnectionsFrame([], NetworkAddressFamilyStatus.Success,
+                        NetworkAddressFamilyStatus.Success));
                 var call = operations.Writes.Single();
                 Assert.That(ui.Window.Session.History.Samples.Count, Is.EqualTo(5));
-                Assert.That(call.Samples, Is.EqualTo(kind is CsvExportKind.ResourceHistory or CsvExportKind.ProcessSamples ? samples : []));
-                Assert.That(call.Services!.Select(frame => frame.Sample), Is.EqualTo(kind == CsvExportKind.Services ? samples : []));
-                Assert.That(call.Connections!.Select(frame => frame.Sample), Is.EqualTo(kind is CsvExportKind.Connections or CsvExportKind.NetworkTraffic ? samples : []));
+                Assert.That(call.Samples,
+                    Is.EqualTo(kind is CsvExportKind.ResourceHistory or CsvExportKind.ProcessSamples ? samples : []));
+                Assert.That(call.Services!.Select(frame => frame.Sample),
+                    Is.EqualTo(kind == CsvExportKind.Services ? samples : []));
+                Assert.That(call.Connections!.Select(frame => frame.Sample),
+                    Is.EqualTo(kind is CsvExportKind.Connections or CsvExportKind.NetworkTraffic ? samples : []));
             });
     }
 
@@ -404,12 +491,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(CsvExportKind.NetworkTraffic)]
     public void ExportWorkflowRangeWithoutResourceHistoryRetainsExistingServiceAndConnectionCaptures(CsvExportKind kind)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         using var operations = CsvOperations(kind, true);
         var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 0, [], 0);
-        ui.Window.Session.Services.Add(new ServiceFrame(sample, [], Available: false));
+        ui.Window.Session.Services.Add(new ServiceFrame(sample, [], false));
         ui.Window.Session.Connections.Add(sample, null, [], null);
-        InvokeExportWorkflow(ui, operations, [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))]);
+        InvokeExportWorkflow(ui, operations,
+            [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))]);
         var call = operations.Writes.Single();
         Assert.That(call.Samples, Is.Empty);
         Assert.That(call.Services!.Count, Is.EqualTo(kind == CsvExportKind.Services ? 1 : 0));
@@ -417,22 +505,27 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(ui.Window.Session.History.Samples, Is.Empty);
     }
 
-    private static MonitorSample UsageExportSample(DateTimeOffset timestamp, long moment) =>
-        new(timestamp, 50, [new ProcessUsage(424242, 123456, "Owned usage app", 20)
-            { ImagePath = @"C:\OwnedFixture\usage.exe", HasAppWindow = true }], 0,
+    private static MonitorSample UsageExportSample(DateTimeOffset timestamp, long moment)
+    {
+        return new MonitorSample(timestamp, 50, [
+                new ProcessUsage(424242, 123456, "Owned usage app", 20)
+                    { ImagePath = @"C:\OwnedFixture\usage.exe", HasAppWindow = true }
+            ], 0,
             MonotonicTimestamp: moment) { IntervalSeconds = 1, IntervalCpuTicks = 1000 };
+    }
 
     [TestCase(false)]
     [TestCase(true)]
     public void ExportWorkflowLiveAndSelectedUsageKeepTheirDistinctTotalsAndPeriod(bool selected)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         ui.Window.Session.Usage.Reset(DateTimeOffset.UnixEpoch);
         var sample = UsageExportSample(DateTimeOffset.UnixEpoch.AddSeconds(200), 200 * Stopwatch.Frequency);
         ui.Window.Session.Record(sample, sample);
         if (selected) ui.Window.SelectedSample = sample;
         using var operations = CsvOperations(CsvExportKind.UsageTotals);
-        InvokeExportWorkflow(ui, operations, [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))], showParent: false);
+        InvokeExportWorkflow(ui, operations,
+            [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))], showParent: false);
         var call = operations.Writes.Single();
         Assert.Multiple(() =>
         {
@@ -443,7 +536,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(call.Unattributed, Is.EqualTo(300));
             Assert.That(call.Since, Is.EqualTo(DateTimeOffset.UnixEpoch));
         });
-        if (!selected) Assert.That(call.Period, Is.Null);
+        if (!selected)
+        {
+            Assert.That(call.Period, Is.Null);
+        }
         else
         {
             Assert.That(call.Period, Is.Not.Null);
@@ -460,9 +556,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase("missing-archive")]
     public void ExportWorkflowUnavailableScopedUsageShowsNoDataInsteadOfWritingLiveTotals(string scope)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
-        ui.Window.Session.Usage.Add(UsageExportSample(DateTimeOffset.UnixEpoch.AddSeconds(200), 200 * Stopwatch.Frequency));
-        if (scope == "expired-selected") ui.Window.SelectedSample = new MonitorSample(DateTimeOffset.UnixEpoch, null, [], 0);
+        using var ui = new UpdateUi(_directory, true);
+        ui.Window.Session.Usage.Add(UsageExportSample(DateTimeOffset.UnixEpoch.AddSeconds(200),
+            200 * Stopwatch.Frequency));
+        if (scope == "expired-selected")
+            ui.Window.SelectedSample = new MonitorSample(DateTimeOffset.UnixEpoch, null, [], 0);
         else ui.Window.UsageView.ArchiveScope.SelectedIndex = 1;
         using var operations = CsvOperations(CsvExportKind.UsageTotals);
         InvokeExportWorkflow(ui, operations, [Strings.ExportNoData], showParent: false);
@@ -473,15 +571,19 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase(true)]
     public void ExportWorkflowArchivePeriodKeepsCalendarBoundsAndExistingEmptyArchiveBehavior(bool populated)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         var day = DateTime.SpecifyKind(ui.Window.UsageView.ArchiveDate, DateTimeKind.Unspecified);
-        typeof(UsageView).GetField("_archiveDate", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(ui.Window.UsageView, day);
+        typeof(UsageView).GetField("_archiveDate", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(
+            ui.Window.UsageView, day);
         var archive = new UsageArchive(TimeZoneInfo.Utc);
-        if (populated) archive.Add(UsageExportSample(new DateTimeOffset(day, TimeSpan.Zero).AddHours(12), 200 * Stopwatch.Frequency));
+        if (populated)
+            archive.Add(UsageExportSample(new DateTimeOffset(day, TimeSpan.Zero).AddHours(12),
+                200 * Stopwatch.Frequency));
         ui.Field("_usageArchive").SetValue(ui.Window, archive);
         ui.Window.UsageView.ArchiveScope.SelectedIndex = 1;
         using var operations = CsvOperations(CsvExportKind.UsageTotals);
-        InvokeExportWorkflow(ui, operations, [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))], showParent: false);
+        InvokeExportWorkflow(ui, operations,
+            [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))], showParent: false);
         var period = operations.Writes.Single().Period;
         Assert.That(period, Is.Not.Null, "An existing empty archive is currently exported as a valid empty period");
         Assert.Multiple(() =>
@@ -501,15 +603,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [TestCase("write")]
     public void ExportWorkflowUnexpectedFailuresRetainTheirPropagationBoundaryAndAllowRetry(string stage)
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         SeedExportFrames(ui);
         using var operations = CsvOperations(CsvExportKind.ResourceHistory);
-        Exception expected = stage == "choice-io" ? new IOException("Owned pre-try failure")
+        Exception expected = stage == "choice-io"
+            ? new IOException("Owned pre-try failure")
             : new InvalidOperationException("Owned unexpected export failure");
         if (stage.StartsWith("choice", StringComparison.Ordinal)) operations.ChooseAction = (_, _, _) => throw expected;
         else if (stage == "save") operations.SaveAction = (_, _) => throw expected;
         else operations.WriteAction = _ => throw expected;
-        InvokeExportWorkflow(ui, operations, verifyErrors: errors => Assert.That(errors, Is.EqualTo(new[] { expected })));
+        InvokeExportWorkflow(ui, operations,
+            verifyErrors: errors => Assert.That(errors, Is.EqualTo(new[] { expected })));
         using var retry = CsvOperations(CsvExportKind.ResourceHistory);
         InvokeExportWorkflow(ui, retry, [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))]);
         Assert.That(retry.Writes.Count, Is.EqualTo(1));
@@ -518,7 +622,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     public void ExportWorkflowJoinRechecksWritesStartedWhileAnEarlierWriteIsStillPending()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory, true);
         SeedExportFrames(ui);
         using var operations = CsvOperations(CsvExportKind.ResourceHistory);
         using var firstRelease = new ManualResetEventSlim();
@@ -537,7 +641,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var saved = Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"));
         try
         {
-            InvokeExportWorkflow(ui, operations, [saved, saved], whilePending: begin =>
+            InvokeExportWorkflow(ui, operations, [saved, saved], begin =>
             {
                 try
                 {
@@ -555,10 +659,19 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     secondRelease.Set();
                     FinishWindowCheck(joined);
                 }
-                finally { firstRelease.Set(); secondRelease.Set(); }
+                finally
+                {
+                    firstRelease.Set();
+                    secondRelease.Set();
+                }
             });
         }
-        finally { firstRelease.Set(); secondRelease.Set(); }
+        finally
+        {
+            firstRelease.Set();
+            secondRelease.Set();
+        }
+
         Assert.That(operations.Writes.Count, Is.EqualTo(2));
     }
 }

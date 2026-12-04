@@ -99,8 +99,11 @@ public sealed class NativeNetworkCollectorTests
                     Assert.That(flows.Sum(flow => flow.SentBytes), Is.EqualTo(row.SentBytes), scenario);
                     Assert.That(flows.Sum(flow => flow.ReceivedBytes), Is.EqualTo(row.ReceivedBytes), scenario);
                     Assert.That(flows.Any(flow => flow.Protocol == (scenario.StartsWith("tcp", StringComparison.Ordinal)
-                        ? TransportProtocol.Tcp : TransportProtocol.Udp) &&
-                        flow.LocalEndpoint.Contains(scenario.Contains('6') ? "::1" : "127.0.0.1", StringComparison.Ordinal)),
+                                                      ? TransportProtocol.Tcp
+                                                      : TransportProtocol.Udp) &&
+                                                  flow.LocalEndpoint.Contains(
+                                                      scenario.Contains('6') ? "::1" : "127.0.0.1",
+                                                      StringComparison.Ordinal)),
                         Is.True, scenario);
                 });
                 if (scenario == "udp6-load")
@@ -109,8 +112,10 @@ public sealed class NativeNetworkCollectorTests
                         "Known traffic rates must recover after startup uncertainty.");
                     Assert.That(row.SendBytesPerSecond, Is.Not.Null);
                     // Summing separately divided flow rates accumulates floating-point round-off.
-                    Assert.That(flows.Sum(flow => flow.ReceiveBytesPerSecond), Is.EqualTo(row.ReceiveBytesPerSecond).Within(1e-9).Percent);
-                    Assert.That(flows.Sum(flow => flow.SendBytesPerSecond), Is.EqualTo(row.SendBytesPerSecond).Within(1e-9).Percent);
+                    Assert.That(flows.Sum(flow => flow.ReceiveBytesPerSecond),
+                        Is.EqualTo(row.ReceiveBytesPerSecond).Within(1e-9).Percent);
+                    Assert.That(flows.Sum(flow => flow.SendBytesPerSecond),
+                        Is.EqualTo(row.SendBytesPerSecond).Within(1e-9).Percent);
                 }
 
                 results.Add(new

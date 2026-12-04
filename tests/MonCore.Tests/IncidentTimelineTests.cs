@@ -7,17 +7,21 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class IncidentTimelineTests
 {
-    private static MonitorSample Sample(int second, params ProcessUsage[] processes) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), 10, processes, 0,
+    private static MonitorSample Sample(int second, params ProcessUsage[] processes)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 10, processes, 0,
             MonotonicTimestamp: (second + 1) * Stopwatch.Frequency);
+    }
 
     [Test]
     public void Compare_UsesThreeDisjointTenSecondWindowsAndRanksAbsoluteChanges()
     {
         var samples = Enumerable.Range(0, 31).Select(second => Sample(second,
-            new ProcessUsage(1, 1, "increase", second < 10 ? 10 : second < 20 ? 70 : 20),
-            new ProcessUsage(2, 2, "decrease", second < 10 ? 90 : 10)) with
-            { TotalCpuPercent = second < 10 ? 20 : second < 20 ? 80 : 30 }).ToArray();
+                new ProcessUsage(1, 1, "increase", second < 10 ? 10 : second < 20 ? 70 : 20),
+                new ProcessUsage(2, 2, "decrease", second < 10 ? 90 : 10)) with
+            {
+                TotalCpuPercent = second < 10 ? 20 : second < 20 ? 80 : 30
+            }).ToArray();
         var result = IncidentTimeline.Compare(samples, samples[15], CaptureMetric.Cpu);
         Assert.That(result.Before, Is.EqualTo(new IncidentTimeline.Reading(20, 10)));
         Assert.That(result.During, Is.EqualTo(new IncidentTimeline.Reading(80, 10)));
@@ -30,11 +34,17 @@ public sealed class IncidentTimelineTests
     [Test]
     public void Compare_ExcludesGapsAndNonFiniteValuesAndKeepsMissingPeriodsUnknown()
     {
-        var selected = Sample(15, new ProcessUsage(1, 1, "unknown", 999) { CpuAvailable = false }) with { TotalCpuPercent = null };
-        MonitorSample[] samples = [Sample(0) with { TotalCpuPercent = 40 },
+        var selected = Sample(15, new ProcessUsage(1, 1, "unknown", 999) { CpuAvailable = false }) with
+        {
+            TotalCpuPercent = null
+        };
+        MonitorSample[] samples =
+        [
+            Sample(0) with { TotalCpuPercent = 40 },
             Sample(1) with { IsGap = true, TotalCpuPercent = 100 },
             Sample(2) with { TotalCpuPercent = double.NaN },
-            Sample(3) with { TotalCpuPercent = double.PositiveInfinity }, selected];
+            Sample(3) with { TotalCpuPercent = double.PositiveInfinity }, selected
+        ];
         var result = IncidentTimeline.Compare(samples, selected, CaptureMetric.Cpu);
         Assert.That(result.Before, Is.EqualTo(new IncidentTimeline.Reading(40, 1)));
         Assert.That(result.During, Is.EqualTo(new IncidentTimeline.Reading(null, 0)));
@@ -88,7 +98,8 @@ public sealed class IncidentTimelineTests
         var before = Sample(0, owners);
         var selected = Sample(15, owners.Select(p => p with { CpuPercent = p.CpuPercent * 2 }).ToArray());
         var result = IncidentTimeline.Compare([before, selected], selected, CaptureMetric.Cpu);
-        Assert.That(result.Processes.Select(row => row.Process.ProcessId), Is.EqualTo(Enumerable.Range(3, 10).Reverse()));
+        Assert.That(result.Processes.Select(row => row.Process.ProcessId),
+            Is.EqualTo(Enumerable.Range(3, 10).Reverse()));
         var otherDomain = owners[0] with { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds };
         selected = Sample(15, otherDomain, new ProcessUsage(13, 0, "unknown", 100));
         result = IncidentTimeline.Compare([Sample(0, owners[0]), selected], selected, CaptureMetric.Cpu);
@@ -101,8 +112,11 @@ public sealed class IncidentTimelineTests
     {
         var first = Sample(0) with { TotalCpuPercent = 90 };
         var latest = Sample(2) with { TotalCpuPercent = 90 };
-        MonitorSample[] samples = [first, Sample(1) with { IsGap = true, TotalCpuPercent = 100 }, latest,
-            Sample(3) with { TotalCpuPercent = null }, Sample(4) with { TotalCpuPercent = double.NaN }];
+        MonitorSample[] samples =
+        [
+            first, Sample(1) with { IsGap = true, TotalCpuPercent = 100 }, latest,
+            Sample(3) with { TotalCpuPercent = null }, Sample(4) with { TotalCpuPercent = double.NaN }
+        ];
         Assert.That(IncidentTimeline.Peak(samples, CaptureMetric.Cpu), Is.SameAs(latest));
         Assert.That(IncidentTimeline.Peak(samples, CaptureMetric.Gpu), Is.Null);
         Assert.That(IncidentTimeline.Peak([], CaptureMetric.Cpu), Is.Null);
@@ -157,7 +171,7 @@ public sealed class IncidentTimelineTests
     [TestCase("reverse-time")]
     public void Changes_IncompleteOrDisconnectedObservationsDoNotInventEvents(string condition)
     {
-        MonitorSample? before = Sample(0, new ProcessUsage(1, 1, "old", 0));
+        var before = Sample(0, new ProcessUsage(1, 1, "old", 0));
         var after = Sample(1, new ProcessUsage(2, 2, "new", 0));
         switch (condition)
         {
@@ -172,6 +186,7 @@ public sealed class IncidentTimelineTests
             case "elapsed-gap": after = Sample(6); break;
             case "reverse-time": after = Sample(0); break;
         }
+
         Assert.That(IncidentTimeline.Changes(before, after), Is.Null);
     }
 

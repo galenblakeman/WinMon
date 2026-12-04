@@ -45,8 +45,10 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
         }
     }
 
-    internal Task<IAsyncDisposable> SubscribeAsync(string sid, CancellationToken token) =>
-        SubscribeAsync(sid, false, token);
+    internal Task<IAsyncDisposable> SubscribeAsync(string sid, CancellationToken token)
+    {
+        return SubscribeAsync(sid, false, token);
+    }
 
     internal async Task<IAsyncDisposable> SubscribeAsync(string sid, bool allProcesses, CancellationToken token)
     {
@@ -67,10 +69,7 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
                 await StartAsync(token, allProcesses).ConfigureAwait(false);
             else if (allProcesses && _allProcessesSubscribers == 0)
                 _collector?.SetCollectAllProcesses(true);
-            if (allProcesses)
-            {
-                _allProcessesSubscribers++;
-            }
+            if (allProcesses) _allProcessesSubscribers++;
             _subscribers++;
             return new Subscription(this, allProcesses);
         }
@@ -80,7 +79,10 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
         }
     }
 
-    internal ProcessNetworkSnapshot Snapshot(string sid) => Snapshot(sid, false);
+    internal ProcessNetworkSnapshot Snapshot(string sid)
+    {
+        return Snapshot(sid, false);
+    }
 
     internal ProcessNetworkSnapshot Snapshot(string sid, bool allProcesses)
     {
@@ -89,7 +91,8 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (allProcesses && _allProcessesSubscribers == 0) throw new InvalidOperationException("No all-processes subscription.");
+            if (allProcesses && _allProcessesSubscribers == 0)
+                throw new InvalidOperationException("No all-processes subscription.");
             if (!_suspended && _collector is not null && !_collector.Failed)
                 return allProcesses ? _collector.SnapshotAllProcesses() : _collector.Snapshot(sid);
             return new ProcessNetworkSnapshot(Guid.Empty, 0, Stopwatch.GetTimestamp(), Stopwatch.Frequency, 0, 0,

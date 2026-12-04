@@ -113,8 +113,9 @@ public partial class UsageView
         var today = GetArchiveToday();
         if (picker.DisplayDateEnd == today) return;
         var oldest = today.AddDays(1 - UsageArchive.RetainedDays);
-        if (_archiveDate.HasValue) _archiveDate = _archiveDate.Value < oldest ? oldest :
-            _archiveDate.Value > today ? today : _archiveDate.Value;
+        if (_archiveDate.HasValue)
+            _archiveDate = _archiveDate.Value < oldest ? oldest :
+                _archiveDate.Value > today ? today : _archiveDate.Value;
         _refreshingArchiveCalendar = true;
         try
         {
@@ -124,7 +125,10 @@ public partial class UsageView
             picker.DisplayDateStart = oldest;
             picker.SelectedDate = _archiveDate ?? today;
         }
-        finally { _refreshingArchiveCalendar = false; }
+        finally
+        {
+            _refreshingArchiveCalendar = false;
+        }
     }
 
     private void OnArchiveChanged(object sender, RoutedEventArgs e)
@@ -134,6 +138,7 @@ public partial class UsageView
         UpdateArchiveDateHost();
         PeriodChanged?.Invoke();
     }
+
     internal event Action<AppUsage>? ShowInProcessesRequested;
 
     /// <summary>Whether Show in Processes can find this app now; the window owns history and selection.</summary>
@@ -162,10 +167,7 @@ public partial class UsageView
             Strings.Text.PropertyChanged += OnLanguageChanged;
             ArrangeActionBar();
         };
-        SizeChanged += (_, _) =>
-        {
-            ArrangeActionBar();
-        };
+        SizeChanged += (_, _) => { ArrangeActionBar(); };
         ActionControls.SizeChanged += (_, _) => ArrangeActionBar();
         RefreshRows();
     }
@@ -216,6 +218,7 @@ public partial class UsageView
             RefreshRows();
             row = _rows.FirstOrDefault(row => ProcessIdentityPolicy.Windows.Comparer.Equals(row.Key, app.Key));
         }
+
         if (row is null) return false;
         Rows.SelectedItem = row;
         Rows.ScrollIntoView(row);
@@ -226,7 +229,7 @@ public partial class UsageView
     {
         var key = ProcessIdentityPolicy.Windows.ExecutableKey(process);
         return _frame?.Apps.FirstOrDefault(app => app.Key != UsageLedger.OtherAppsKey &&
-            ProcessIdentityPolicy.Windows.Comparer.Equals(app.Key, key));
+                                                  ProcessIdentityPolicy.Windows.Comparer.Equals(app.Key, key));
     }
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
@@ -360,6 +363,7 @@ public partial class UsageView
 
                 while (_rows.Count > desired.Count) _rows.RemoveAt(_rows.Count - 1);
             }
+
             Rows.SelectedItem = selectedKey is null ? null : _rows.FirstOrDefault(row => row.Key == selectedKey);
         }
         finally
@@ -386,15 +390,20 @@ public partial class UsageView
 
         var changed = Math.Abs(_rows.Count - desired.Count);
         for (var i = firstChanged; i < sharedCount && changed < changedRowsLimit; i++)
-            if (!ReferenceEquals(_rows[i], desired[i])) changed++;
+            if (!ReferenceEquals(_rows[i], desired[i]))
+                changed++;
         return changed >= changedRowsLimit;
     }
 
     private void UpdateFrameControls(UsageFrame? frame)
     {
-        NotAttributedCpu.Text = frame?.Available != true ? Strings.MissingReading : UsageText.CpuTime(frame.NotAttributedTicks);
+        NotAttributedCpu.Text = frame?.Available != true
+            ? Strings.MissingReading
+            : UsageText.CpuTime(frame.NotAttributedTicks);
         NotAttributedShare.Text =
-            frame?.Available != true ? Strings.MissingReading : UsageText.Share(frame.NotAttributedTicks, frame.MachineBusyTicks);
+            frame?.Available != true
+                ? Strings.MissingReading
+                : UsageText.Share(frame.NotAttributedTicks, frame.MachineBusyTicks);
         CopyUsage.IsEnabled = frame?.Available == true;
         ArchiveScope.IsEnabled = frame is not { Capturing: true, Archived: false };
         ArchiveDateHost.IsEnabled = ArchiveScope.IsEnabled;
@@ -467,8 +476,11 @@ public partial class UsageView
         if (_frame is { } frame) CopyRequested?.Invoke(UsageText.Report(frame, Settings, SearchText));
     }
 
-    internal string CaptureReport(UsageFrame frame) => Strings.UsageTab + Environment.NewLine +
-        UsageText.Report(frame, Settings, SearchText);
+    internal string CaptureReport(UsageFrame frame)
+    {
+        return Strings.UsageTab + Environment.NewLine +
+               UsageText.Report(frame, Settings, SearchText);
+    }
 
     private void OnReset(object sender, RoutedEventArgs e)
     {
@@ -633,8 +645,9 @@ internal static partial class UsageText
 
     internal static string Processes(AppUsage app, bool archived = false)
     {
-        return archived ? string.Create(CultureInfo.CurrentCulture, $"{app.Lifetimes:N0} ({Strings.MissingReading})") :
-            string.Create(CultureInfo.CurrentCulture, $"{app.Lifetimes:N0} ({app.Running:N0})");
+        return archived
+            ? string.Create(CultureInfo.CurrentCulture, $"{app.Lifetimes:N0} ({Strings.MissingReading})")
+            : string.Create(CultureInfo.CurrentCulture, $"{app.Lifetimes:N0} ({app.Running:N0})");
     }
 
     /// <summary>"now" within five seconds of the newest sample, else the local time, with the date if not today.</summary>
@@ -702,13 +715,15 @@ internal static partial class UsageText
 
     internal static string PeriodNote(UsageFrame frame)
     {
-        if (frame.Archived) return (frame.Available
-            ? Strings.Format(Strings.UsageArchivePeriodNote, frame.Since.Date, frame.Latest?.AddTicks(-1).Date)
-            : Strings.UsagePeriodUnavailable) + " " + frame.Notice;
-        return (!frame.Available ? Strings.UsagePeriodUnavailable :
-            Strings.Format(Strings.UsagePeriodNote, frame.Since.ToLocalTime().DateTime,
-                frame.Latest?.ToLocalTime().DateTime) +
-            (frame.Complete ? "" : " " + Strings.UsagePeriodPartial)) +
-            (frame.Notice is null ? "" : " " + frame.Notice);
+        if (frame.Archived)
+            return (frame.Available
+                ? Strings.Format(Strings.UsageArchivePeriodNote, frame.Since.Date, frame.Latest?.AddTicks(-1).Date)
+                : Strings.UsagePeriodUnavailable) + " " + frame.Notice;
+        return (!frame.Available
+                   ? Strings.UsagePeriodUnavailable
+                   : Strings.Format(Strings.UsagePeriodNote, frame.Since.ToLocalTime().DateTime,
+                         frame.Latest?.ToLocalTime().DateTime) +
+                     (frame.Complete ? "" : " " + Strings.UsagePeriodPartial)) +
+               (frame.Notice is null ? "" : " " + frame.Notice);
     }
 }

@@ -13,7 +13,11 @@ public sealed class WindowsProcessDetailsReaderTests
     {
         var cache = new ProcessSignatureCache<(int Id, long Size, long Write)>(2);
         var calls = 0;
-        ProcessSignature Read() => new(ProcessSignatureStatus.Verified, (++calls).ToString());
+
+        ProcessSignature Read()
+        {
+            return new ProcessSignature(ProcessSignatureStatus.Verified, (++calls).ToString());
+        }
 
         var first = cache.GetOrAdd((1, 10, 1), Read);
         Assert.That(cache.GetOrAdd((1, 10, 1), Read), Is.EqualTo(first));
@@ -28,7 +32,11 @@ public sealed class WindowsProcessDetailsReaderTests
     {
         var cache = new ProcessSignatureCache<(int Id, long Size, long Write)>(2);
         var calls = 0;
-        ProcessSignature Read() => new(ProcessSignatureStatus.Verified, (++calls).ToString());
+
+        ProcessSignature Read()
+        {
+            return new ProcessSignature(ProcessSignatureStatus.Verified, (++calls).ToString());
+        }
 
         _ = cache.GetOrAdd((1, 10, 1), Read);
         _ = cache.GetOrAdd((2, 10, 1), Read); // Replacement can preserve size and write time but not file ID.
@@ -51,7 +59,9 @@ public sealed class WindowsProcessDetailsReaderTests
         {
             _ = cache.GetOrAdd(1, () =>
             {
-                Interlocked.Increment(ref calls); Thread.Sleep(10); return new(ProcessSignatureStatus.Verified, "one");
+                Interlocked.Increment(ref calls);
+                Thread.Sleep(10);
+                return new(ProcessSignatureStatus.Verified, "one");
             });
         });
 
@@ -88,7 +98,8 @@ public sealed class WindowsProcessDetailsReaderTests
     {
         using var process = Process.GetCurrentProcess();
 
-        var details = WindowsProcessDetailsReader.Read(process.Id, process.StartTime.ToUniversalTime().ToFileTimeUtc() - 1);
+        var details =
+            WindowsProcessDetailsReader.Read(process.Id, process.StartTime.ToUniversalTime().ToFileTimeUtc() - 1);
 
         Assert.Multiple(() =>
         {

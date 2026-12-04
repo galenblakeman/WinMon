@@ -1,6 +1,6 @@
+using NUnit.Framework;
 using WinMon.Tests;
 using WinMon.Updates;
-using NUnit.Framework;
 
 namespace WinMon.Cli.Tests;
 

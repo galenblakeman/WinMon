@@ -12,7 +12,9 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ConnectionsWorkflowDiagnosticPreservesReportsNavigationQualityPinsAndCopyEvent()
     {
         var copies = new List<string>();
@@ -20,24 +22,29 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             scope.Run();
-            using var native = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "native-connections.json")));
+            using var native =
+                JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "native-connections.json")));
             using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "connections.json")));
             Assert.Multiple(() =>
             {
                 Assert.That(native.RootElement.GetProperty("ProcessId").GetInt32(), Is.EqualTo(Environment.ProcessId));
                 Assert.That(native.RootElement.GetProperty("TcpPort").GetInt32(), Is.GreaterThan(0));
                 Assert.That(native.RootElement.GetProperty("UdpPort").GetInt32(), Is.GreaterThan(0));
-                Assert.That(native.RootElement.GetProperty("OwnEndpoints").GetArrayLength(), Is.GreaterThanOrEqualTo(4));
+                Assert.That(native.RootElement.GetProperty("OwnEndpoints").GetArrayLength(),
+                    Is.GreaterThanOrEqualTo(4));
                 Assert.That(report.RootElement.GetProperty("NativeEndpoints").GetInt32(), Is.GreaterThan(0));
                 Assert.That(report.RootElement.GetProperty("NativeAvailable").GetBoolean() ||
                             report.RootElement.GetProperty("NativePartial").GetBoolean(), Is.True);
                 Assert.That(report.RootElement.GetProperty("FixtureChecks").GetString(), Is.EqualTo("passed"));
                 Assert.That(report.RootElement.GetProperty("IllustrativeData").GetBoolean(), Is.True);
                 Assert.That(report.RootElement.GetProperty("CaptureMilliseconds").GetArrayLength(), Is.EqualTo(6));
-                Assert.That(report.RootElement.GetProperty("CaptureMilliseconds").EnumerateArray().All(value => value.GetDouble() >= 0), Is.True);
+                Assert.That(
+                    report.RootElement.GetProperty("CaptureMilliseconds").EnumerateArray()
+                        .All(value => value.GetDouble() >= 0), Is.True);
                 Assert.That(copies, Has.Count.EqualTo(1));
                 Assert.That(copies.Single(), Does.Contain("203.0.113.24:443"));
-                Assert.That(File.ReadAllText(Path.Combine(_directory, "capture-report.txt")), Does.Contain("203.0.113.24:443"));
+                Assert.That(File.ReadAllText(Path.Combine(_directory, "capture-report.txt")),
+                    Does.Contain("203.0.113.24:443"));
                 Assert.That(scope.Window!.Session.History.Samples, Has.Count.EqualTo(121));
                 Assert.That(scope.Window.Preferences.PinnedConnections, Has.Length.EqualTo(1));
                 Assert.That(scope.Window.ConnectionView.DisplayedRows, Has.Count.EqualTo(2));
@@ -47,28 +54,42 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(scope.Window.ConnectionView.PinnedOnly.IsChecked, Is.False);
             });
             AssertConnectionsWorkflowClosed(scope);
-            var own = WindowsConnections.Capture().Connections.Where(connection => connection.ProcessId == Environment.ProcessId).ToArray();
+            var own = WindowsConnections.Capture().Connections
+                .Where(connection => connection.ProcessId == Environment.ProcessId).ToArray();
             var tcpPort = native.RootElement.GetProperty("TcpPort").GetInt32();
             var udpPort = native.RootElement.GetProperty("UdpPort").GetInt32();
-            Assert.That(own.Any(connection => connection.Protocol == TransportProtocol.Tcp && connection.LocalEndpoint.Port == tcpPort), Is.False);
-            Assert.That(own.Any(connection => connection.Protocol == TransportProtocol.Udp && connection.LocalEndpoint.Port == udpPort), Is.False);
+            Assert.That(
+                own.Any(connection =>
+                    connection.Protocol == TransportProtocol.Tcp && connection.LocalEndpoint.Port == tcpPort),
+                Is.False);
+            Assert.That(
+                own.Any(connection =>
+                    connection.Protocol == TransportProtocol.Udp && connection.LocalEndpoint.Port == udpPort),
+                Is.False);
             var images = Directory.GetFiles(_directory, "*.png");
             Assert.That(images.Length, Is.GreaterThanOrEqualTo(20));
             foreach (var path in images)
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                    BitmapCacheOption.OnLoad);
                 Assert.That(frame.PixelWidth, Is.GreaterThan(0));
                 Assert.That(frame.PixelHeight, Is.GreaterThan(0));
             }
         }
-        finally { PreserveConnectionsWorkflowArtifacts("complete"); }
+        finally
+        {
+            PreserveConnectionsWorkflowArtifacts("complete");
+        }
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ConnectionsWorkflowDiagnosticLateCancellationPreservesNativeReportAndClosesFixture()
     {
-        using var scope = new ConnectionsWorkflowScope(_directory, _ => Assert.Fail("Copy must not run before the first canceled capture"), true);
+        using var scope = new ConnectionsWorkflowScope(_directory,
+            _ => Assert.Fail("Copy must not run before the first canceled capture"), true);
         try
         {
             Assert.Catch<OperationCanceledException>(scope.Run);
@@ -81,10 +102,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             });
             AssertConnectionsWorkflowClosed(scope);
         }
-        finally { PreserveConnectionsWorkflowArtifacts("late-cancel"); }
+        finally
+        {
+            PreserveConnectionsWorkflowArtifacts("late-cancel");
+        }
     }
 
-    [Test, Category("Integration"), SetCulture("en-US")]
+    [Test]
+    [Category("Integration")]
+    [SetCulture("en-US")]
     public void ConnectionsWorkflowDiagnosticLockedNativeReportPreservesSentinelAndCreatesNoFixture()
     {
         Directory.CreateDirectory(_directory);
@@ -100,12 +126,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.Multiple(() =>
             {
                 Assert.That(File.ReadAllText(path), Is.EqualTo("owned connections sentinel"));
-                Assert.That(Directory.GetFiles(_directory).Select(Path.GetFileName), Is.EqualTo(new[] { "native-connections.json" }));
+                Assert.That(Directory.GetFiles(_directory).Select(Path.GetFileName),
+                    Is.EqualTo(new[] { "native-connections.json" }));
                 Assert.That(Application.Current.Windows.Count, Is.EqualTo(windows));
                 Assert.That(ui.Window.SamplingTask, Is.Null);
             });
         }
-        finally { PreserveConnectionsWorkflowArtifacts("locked-native-report"); }
+        finally
+        {
+            PreserveConnectionsWorkflowArtifacts("locked-native-report");
+        }
     }
 
     private static void AssertConnectionsWorkflowClosed(ConnectionsWorkflowScope scope)
@@ -128,8 +158,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private Action<string>? _originalClipboardHandler;
         private readonly Action<string> _copy;
         private readonly bool _cancelAtFixture;
+
         private static readonly FieldInfo CopyEvent = typeof(ConnectionsView).GetField("CopyRequested",
-            BindingFlags.NonPublic | BindingFlags.Instance) ?? throw new InvalidOperationException("Missing connection copy event boundary");
+                                                          BindingFlags.NonPublic | BindingFlags.Instance) ??
+                                                      throw new InvalidOperationException(
+                                                          "Missing connection copy event boundary");
+
         internal MainWindow? Window => _scope.Window;
         internal Exception? DispatcherError => _scope.DispatcherError;
         internal bool TimedOut => _scope.TimedOut;
@@ -145,9 +179,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         private bool ConfigureWindow(MainWindow window)
         {
-            if (window.ConnectionView is not { } view || CopyEvent.GetValue(view) is not Action<string> handlers) return false;
-            var original = handlers.GetInvocationList().Cast<Action<string>>().SingleOrDefault(handler => ReferenceEquals(handler.Target, window));
-            if (original is null) throw new InvalidOperationException("Cannot isolate the owned connection clipboard subscriber");
+            if (window.ConnectionView is not { } view ||
+                CopyEvent.GetValue(view) is not Action<string> handlers) return false;
+            var original = handlers.GetInvocationList().Cast<Action<string>>()
+                .SingleOrDefault(handler => ReferenceEquals(handler.Target, window));
+            if (original is null)
+                throw new InvalidOperationException("Cannot isolate the owned connection clipboard subscriber");
             view.CopyRequested -= original;
             view.CopyRequested += _copy;
             _originalClipboardHandler = original;
@@ -156,8 +193,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             return true;
         }
 
-        internal void Run() => _scope.Run((output, token) =>
-            WindowDiagnostics.CaptureConnectionsDiagnosticsAsync(output, token, nativeImages: false));
+        internal void Run()
+        {
+            _scope.Run((output, token) =>
+                WindowDiagnostics.CaptureConnectionsDiagnosticsAsync(output, token, false));
+        }
+
         public void Dispose()
         {
             if (_configuredView is not null)
@@ -165,6 +206,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 _configuredView.CopyRequested -= _copy;
                 _configuredView.CopyRequested += _originalClipboardHandler;
             }
+
             _scope.Dispose();
         }
     }

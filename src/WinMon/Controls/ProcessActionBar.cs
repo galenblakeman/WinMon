@@ -159,13 +159,15 @@ public sealed class ProcessActionBar : Border
         ArrangeButtons();
     }
 
-    private string StatusText(ProcessDetailsSnapshot? snapshot, ProcessUsage? process) =>
-        snapshot is null ? Strings.MissingReading :
+    private string StatusText(ProcessDetailsSnapshot? snapshot, ProcessUsage? process)
+    {
+        return snapshot is null ? Strings.MissingReading :
             !snapshot.Grouped && !snapshot.Historical && _suspendedByWinMon?.Invoke(process!) == true &&
             _observedSuspensionIdentity == (process!.ProcessId, process.CreationTicks) &&
             _observedSuspension == true ? Strings.ProcessSuspendedByWinMon :
             snapshot.State.Length > 0 ? snapshot.State :
             snapshot.Historical ? Strings.ProcessHistoricalView : Strings.LiveMode;
+    }
 
     private void UpdateButtons(ProcessDetailsSnapshot? snapshot, bool canEnd)
     {
@@ -243,7 +245,8 @@ public sealed class ProcessActionBar : Border
         {
             foreach (var (label, action, enabled, icon) in new[]
                      {
-                         (Strings.OpenFileLocation, "location", snapshot.Process.ImagePath.Length > 0, ButtonIcon.Folder),
+                         (Strings.OpenFileLocation, "location", snapshot.Process.ImagePath.Length > 0,
+                             ButtonIcon.Folder),
                          (Strings.CreateDumpFile + "…", "dump",
                              snapshot is { Available: true, Historical: false } && _canDump, ButtonIcon.Save)
                      })
@@ -272,7 +275,8 @@ public sealed class ProcessActionBar : Border
         void AddControlItems(ContextMenu items)
         {
             items.Items.Add(new Separator());
-            var enabled = snapshot is { Available: true, Historical: false, Grouped: false } && _canControl!(snapshot.Process);
+            var enabled = snapshot is { Available: true, Historical: false, Grouped: false } &&
+                          _canControl!(snapshot.Process);
             var owned = _suspendedByWinMon!(snapshot.Process);
             var observed = enabled ? _isSuspended?.Invoke(snapshot.Process) : null;
             ObserveSuspension(snapshot.Process, observed);
@@ -287,8 +291,11 @@ public sealed class ProcessActionBar : Border
             {
                 var suspend = ProcessRow.ActionItem(owned ? Strings.ResumeProcess : Strings.SuspendProcess,
                     ButtonIcon.Cancel);
-                suspend.IsEnabled = eligible && (owned || suspension != true) && (owned || _canSuspend?.Invoke(snapshot.Process) == true);
-                suspend.ToolTip = suspension == true && !owned ? Strings.ProcessStillSuspended : Strings.SuspendProcessUnavailable;
+                suspend.IsEnabled = eligible && (owned || suspension != true) &&
+                                    (owned || _canSuspend?.Invoke(snapshot.Process) == true);
+                suspend.ToolTip = suspension == true && !owned
+                    ? Strings.ProcessStillSuspended
+                    : Strings.SuspendProcessUnavailable;
                 suspend.Click += (_, _) => ActionRequested?.Invoke(owned ? "resume" : "suspend", snapshot);
                 controlMenu.Items.Add(suspend);
             }
@@ -298,11 +305,13 @@ public sealed class ProcessActionBar : Border
                 var efficiency = ProcessRow.ActionItem(Strings.EfficiencyMode, ButtonIcon.Peak);
                 efficiency.IsCheckable = true;
                 efficiency.IsEnabled = eligible;
-                var efficiencyState = eligible ? _readEfficiency?.Invoke(snapshot.Process) ?? EfficiencyModeState.Unavailable :
-                    EfficiencyModeState.Unavailable;
+                var efficiencyState = eligible
+                    ? _readEfficiency?.Invoke(snapshot.Process) ?? EfficiencyModeState.Unavailable
+                    : EfficiencyModeState.Unavailable;
                 efficiency.IsChecked = efficiencyState == EfficiencyModeState.On;
                 efficiency.ToolTip = efficiencyState is EfficiencyModeState.Mixed or EfficiencyModeState.Unavailable
-                    ? Strings.EfficiencyModeMixed : Strings.EfficiencyModeWindows10Note;
+                    ? Strings.EfficiencyModeMixed
+                    : Strings.EfficiencyModeWindows10Note;
                 efficiency.Click += (_, _) => ActionRequested?.Invoke("efficiency", snapshot);
                 controlMenu.Items.Add(efficiency);
             }

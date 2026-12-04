@@ -62,12 +62,14 @@ public sealed class MetricReadout : Grid
 
     private readonly DockPanel _toggleRow = new() { LastChildFill = true };
     private readonly DockPanel _corner = new() { LastChildFill = true };
+
     private readonly Path _limitIcon = new()
     {
         Width = 14, Height = 14, StrokeThickness = 1.4, Stretch = Stretch.Uniform,
         VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed,
         Margin = new Thickness(4, 0, 0, 0), IsHitTestVisible = false
     };
+
     private static readonly SolidColorBrush DarkLimitBrush = CreateLimitBrush(218, 151, 0);
     private static readonly SolidColorBrush LightLimitBrush = CreateLimitBrush(155, 95, 0);
 
@@ -114,11 +116,15 @@ public sealed class MetricReadout : Grid
     {
         _limitMarker = marker;
         var visible = marker != MetricLimitMarker.None;
-        _limitIcon.Data = marker == MetricLimitMarker.Performance ? ButtonIcon.PerformanceLimit : ButtonIcon.ThermalLimit;
+        _limitIcon.Data = marker == MetricLimitMarker.Performance
+            ? ButtonIcon.PerformanceLimit
+            : ButtonIcon.ThermalLimit;
         _limitIcon.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(_limitIcon, marker == MetricLimitMarker.Performance
             ? Strings.PerformanceLimited
-            : marker == MetricLimitMarker.Thermal ? Strings.ThermalLimit : "");
+            : marker == MetricLimitMarker.Thermal
+                ? Strings.ThermalLimit
+                : "");
         AutomationProperties.SetHelpText(_limitIcon, AutomationProperties.GetName(_limitIcon));
         _limitIcon.Stroke = LimitBrush;
         if (marker == MetricLimitMarker.Performance)

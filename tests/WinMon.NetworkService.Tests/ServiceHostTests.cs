@@ -31,7 +31,8 @@ public sealed class ServiceHostTests
     public void StartupOutsideProtectedInstallation_FailsClosed()
     {
         using var service = new NetworkMonitoringService();
-        var error = Assert.Throws<TargetInvocationException>(() => Invoke(service, "OnStart", (object)Array.Empty<string>()));
+        var error = Assert.Throws<TargetInvocationException>(() =>
+            Invoke(service, "OnStart", (object)Array.Empty<string>()));
         Assert.That(error!.InnerException, Is.TypeOf<UnauthorizedAccessException>());
     }
 
@@ -46,14 +47,19 @@ public sealed class ServiceHostTests
             Assert.That(service.CanStop && service.CanShutdown && service.CanHandlePowerEvent, Is.True);
             Assert.That(service.AutoLog, Is.False);
         });
-        foreach (var status in new[] { PowerBroadcastStatus.Suspend, PowerBroadcastStatus.ResumeAutomatic,
-                     PowerBroadcastStatus.ResumeSuspend, PowerBroadcastStatus.PowerStatusChange })
+        foreach (var status in new[]
+                 {
+                     PowerBroadcastStatus.Suspend, PowerBroadcastStatus.ResumeAutomatic,
+                     PowerBroadcastStatus.ResumeSuspend, PowerBroadcastStatus.PowerStatusChange
+                 })
             Assert.That(Invoke(service, "OnPowerEvent", status), Is.True);
         Assert.DoesNotThrow(() => Invoke(service, "OnShutdown"));
         Assert.DoesNotThrow(() => Invoke(service, "OnStop"));
     }
 
-    private static object? Invoke(NetworkMonitoringService service, string method, params object[] arguments) =>
-        typeof(NetworkMonitoringService).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!
+    private static object? Invoke(NetworkMonitoringService service, string method, params object[] arguments)
+    {
+        return typeof(NetworkMonitoringService).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(service, arguments);
+    }
 }

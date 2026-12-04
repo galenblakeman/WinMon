@@ -37,7 +37,8 @@ public partial class MainWindow
         _updateClient = new UpdateClient();
         var notice = consumeNotice is null ? UpdateRuntime.ConsumeNotice() : consumeNotice();
         if (!string.IsNullOrWhiteSpace(notice)) ShowUpdateStatus(notice, true);
-        _updateCheckTask = monitor is null ? MonitorUpdatesAsync(_updateLifetime.Token) : monitor(_updateLifetime.Token);
+        _updateCheckTask =
+            monitor is null ? MonitorUpdatesAsync(_updateLifetime.Token) : monitor(_updateLifetime.Token);
     }
 
     private async Task MonitorUpdatesAsync(CancellationToken cancellationToken)
@@ -354,8 +355,10 @@ public partial class MainWindow
         _ = ShowCompletedUpdateNoticeAsync();
     }
 
-    private Task ShowCompletedUpdateNoticeAsync() =>
-        IsClosing ? Task.CompletedTask : PollCompletedUpdateNoticeAsync(null, null, null);
+    private Task ShowCompletedUpdateNoticeAsync()
+    {
+        return IsClosing ? Task.CompletedTask : PollCompletedUpdateNoticeAsync(null, null, null);
+    }
 
     internal async Task PollCompletedUpdateNoticeAsync(Func<string?>? consumeNotice,
         Func<CancellationToken, Task>? waitForNotice, Func<string, CancellationToken, Task>? hideNotice)

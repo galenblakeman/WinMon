@@ -3,7 +3,8 @@ using WinMon.DiskSpeed;
 
 namespace WinMon.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class DiskBenchmarkTests
 {
     [Test]
@@ -20,7 +21,8 @@ public sealed class DiskBenchmarkTests
             {
                 Assert.That(result.WriteMegabytesPerSecond, Is.GreaterThan(0).And.LessThan(double.PositiveInfinity));
                 Assert.That(result.ReadMegabytesPerSecond, Is.GreaterThan(0).And.LessThan(double.PositiveInfinity));
-                Assert.That(updates.Select(update => update.Phase).Distinct(), Is.EqualTo(new[] { DiskTestPhase.Write, DiskTestPhase.Read }));
+                Assert.That(updates.Select(update => update.Phase).Distinct(),
+                    Is.EqualTo(new[] { DiskTestPhase.Write, DiskTestPhase.Read }));
                 foreach (var phase in new[] { DiskTestPhase.Write, DiskTestPhase.Read })
                 {
                     var phaseUpdates = updates.Where(update => update.Phase == phase).ToArray();
@@ -30,10 +32,14 @@ public sealed class DiskBenchmarkTests
                     Assert.That(samples[^1].Seconds, Is.GreaterThan(0));
                     Assert.That(samples.Select(sample => sample.MegabytesPerSecond), Is.All.GreaterThan(0));
                 }
+
                 Assert.That(directory.EnumerateFileSystemInfos(), Is.Empty);
             });
         }
-        finally { directory.Delete(recursive: true); }
+        finally
+        {
+            directory.Delete(true);
+        }
     }
 
     [Test]
@@ -50,17 +56,25 @@ public sealed class DiskBenchmarkTests
                 cancellation.Cancel();
             });
 
-            Assert.That(() => DiskBenchmark.Run(directory.FullName, DiskBenchmark.BlockSize, progress, cancellation.Token),
-                Throws.InstanceOf<OperationCanceledException>().With.Property(nameof(OperationCanceledException.CancellationToken))
+            Assert.That(
+                () => DiskBenchmark.Run(directory.FullName, DiskBenchmark.BlockSize, progress, cancellation.Token),
+                Throws.InstanceOf<OperationCanceledException>().With
+                    .Property(nameof(OperationCanceledException.CancellationToken))
                     .EqualTo(cancellation.Token));
             Assert.That(updates, Is.EqualTo(new[] { new DiskTestUpdate(DiskTestPhase.Write) }));
             Assert.That(directory.EnumerateFileSystemInfos(), Is.Empty);
         }
-        finally { directory.Delete(recursive: true); }
+        finally
+        {
+            directory.Delete(true);
+        }
     }
 
     private sealed class InlineProgress(Action<DiskTestUpdate> report) : IProgress<DiskTestUpdate>
     {
-        public void Report(DiskTestUpdate value) => report(value);
+        public void Report(DiskTestUpdate value)
+        {
+            report(value);
+        }
     }
 }

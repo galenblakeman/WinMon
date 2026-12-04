@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 
 namespace MonCore.Monitoring;
@@ -96,16 +97,20 @@ public static class ConnectionQuery
         return groups.Values.Where(group => Visible(group, options))
             .Select(group => CreateRow(group, network, networkMembers, readings, totals, options.NetworkEnabled))
             .OrderByDescending(row => SortValue(row, effectiveSort))
-            .ThenBy(row => DisplayName(row.Process, options.UnknownProcessName), StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(row => DisplayName(row.Process, options.UnknownProcessName),
+                StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(row => row.Key, StringComparer.Ordinal)
             .ToArray();
     }
 
-    private static Dictionary<string, Group> EndpointGroups(NetworkConnectionsFrame? frame, IReadOnlyList<ProcessUsage> processes) =>
-        (frame?.Available == true ? Entries(frame, processes) : Enumerable.Empty<Entry>())
+    private static Dictionary<string, Group> EndpointGroups(NetworkConnectionsFrame? frame,
+        IReadOnlyList<ProcessUsage> processes)
+    {
+        return (frame?.Available == true ? Entries(frame, processes) : Enumerable.Empty<Entry>())
             .GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
             .Select(group => Group.Create(group.Key, group))
             .ToDictionary(group => group.Key, StringComparer.OrdinalIgnoreCase);
+    }
 
     private static void MergeFlowGroup(Dictionary<string, Group> groups, Group group)
     {
@@ -122,7 +127,7 @@ public static class ConnectionQuery
     public static string Endpoint(IPEndPoint endpoint)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        return endpoint.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6
+        return endpoint.AddressFamily == AddressFamily.InterNetworkV6
             ? $"[{endpoint.Address}]:{endpoint.Port.ToString(CultureInfo.InvariantCulture)}"
             : $"{endpoint.Address}:{endpoint.Port.ToString(CultureInfo.InvariantCulture)}";
     }
@@ -147,11 +152,12 @@ public static class ConnectionQuery
         var networkSummary = CollectNetworkSummary(identities, network, readings, networkEnabled);
         var traffic = TrafficSummary(totals, identities);
         return new ConnectionQueryRow(group.Key, group.Process, members,
-            group.Entries.Select(entry => entry.Connection).ToArray(), networkSummary, traffic)
+                group.Entries.Select(entry => entry.Connection).ToArray(), networkSummary, traffic)
             { Flows = group.Flows };
     }
 
-    private static ConnectionTrafficSummary TrafficSummary(ConnectionTrafficTotals? totals, ProcessLifetimeIdentity[] identities)
+    private static ConnectionTrafficSummary TrafficSummary(ConnectionTrafficTotals? totals,
+        ProcessLifetimeIdentity[] identities)
     {
         var available = totals?.Available == true && identities.Any(totals.Processes.ContainsKey);
         var traffic = totals?.Sum(identities) ?? (0L, 0L);
@@ -167,7 +173,8 @@ public static class ConnectionQuery
             ConnectionSortMetric.Send => row.Network.SendBytesPerSecond ?? double.NegativeInfinity,
             ConnectionSortMetric.Tcp => row.TcpCount,
             ConnectionSortMetric.Udp => row.UdpCount,
-            ConnectionSortMetric.Received => row.Traffic.Available ? row.Traffic.ReceivedBytes : double.NegativeInfinity,
+            ConnectionSortMetric.Received =>
+                row.Traffic.Available ? row.Traffic.ReceivedBytes : double.NegativeInfinity,
             ConnectionSortMetric.Sent => row.Traffic.Available ? row.Traffic.SentBytes : double.NegativeInfinity,
             _ => double.NegativeInfinity
         };
@@ -190,11 +197,14 @@ public static class ConnectionQuery
             return ConnectionNetworkSummary.Unavailable;
         var (receiveRate, sendRate) = totals.Rates.Finish();
         return new ConnectionNetworkSummary(totals.Received, totals.Sent, receiveRate, sendRate,
-            network.Quality | (totals.Found == identities.Count ? ProcessNetworkQuality.None : ProcessNetworkQuality.Incomplete),
+            network.Quality | (totals.Found == identities.Count
+                ? ProcessNetworkQuality.None
+                : ProcessNetworkQuality.Incomplete),
             true, true);
     }
 
-    private static bool AccumulateNetworkSummary(IReadOnlyList<ProcessLifetimeIdentity> identities, ProcessNetworkFrame network,
+    private static bool AccumulateNetworkSummary(IReadOnlyList<ProcessLifetimeIdentity> identities,
+        ProcessNetworkFrame network,
         IReadOnlyDictionary<ProcessLifetimeIdentity, ProcessNetworkReading> readings, ref NetworkSummaryTotals totals)
     {
         foreach (var identity in identities)
@@ -207,6 +217,7 @@ public static class ConnectionQuery
             if (network.CurrentLifetimes is not null && !network.CurrentLifetimes.Contains(identity)) continue;
             totals.Rates.Add(reading);
         }
+
         return true;
     }
 
@@ -239,10 +250,15 @@ public static class ConnectionQuery
         return known;
     }
 
-    private static bool CanReplaceNetworkOwner(Dictionary<ProcessLifetimeIdentity, ProcessUsage> known, ProcessUsage process) =>
-        !known.TryGetValue(process.Identity, out var owner) || process.ImagePath.Length > 0 || owner.ImagePath.Length == 0;
+    private static bool CanReplaceNetworkOwner(Dictionary<ProcessLifetimeIdentity, ProcessUsage> known,
+        ProcessUsage process)
+    {
+        return !known.TryGetValue(process.Identity, out var owner) || process.ImagePath.Length > 0 ||
+               owner.ImagePath.Length == 0;
+    }
 
-    private static IReadOnlyDictionary<ProcessLifetimeIdentity, ProcessNetworkReading> Readings(ProcessNetworkFrame? network)
+    private static IReadOnlyDictionary<ProcessLifetimeIdentity, ProcessNetworkReading> Readings(
+        ProcessNetworkFrame? network)
     {
         var readings = new Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading>();
         foreach (var reading in network?.Processes ?? [])
@@ -282,7 +298,8 @@ public static class ConnectionQuery
         Dictionary<string, Group> groups)
     {
         foreach (var (identity, flows) in flowsByIdentity)
-            if (!represented.Contains(identity)) MergeFlowGroup(groups, LifetimeFlowGroup(identity, flows, owners));
+            if (!represented.Contains(identity))
+                MergeFlowGroup(groups, LifetimeFlowGroup(identity, flows, owners));
     }
 
     private static void MergeExecutableFlowGroups(
@@ -373,11 +390,14 @@ public static class ConnectionQuery
                                     flow.RemoteEndpoint.Contains(query, StringComparison.OrdinalIgnoreCase)))
             return true;
         return group.Entries.Any(entry => query.Length == 0 ||
-            DisplayName(entry.Process, unknownProcessName).Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
-            entry.Connection.ProcessId.ToString(CultureInfo.InvariantCulture).Contains(query, StringComparison.Ordinal) ||
-            Endpoint(entry.Connection.LocalEndpoint).Contains(query, StringComparison.OrdinalIgnoreCase) ||
-            (entry.Connection.RemoteEndpoint is { } remote &&
-             Endpoint(remote).Contains(query, StringComparison.OrdinalIgnoreCase)));
+                                          DisplayName(entry.Process, unknownProcessName).Contains(query,
+                                              StringComparison.CurrentCultureIgnoreCase) ||
+                                          entry.Connection.ProcessId.ToString(CultureInfo.InvariantCulture)
+                                              .Contains(query, StringComparison.Ordinal) ||
+                                          Endpoint(entry.Connection.LocalEndpoint)
+                                              .Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                          (entry.Connection.RemoteEndpoint is { } remote &&
+                                           Endpoint(remote).Contains(query, StringComparison.OrdinalIgnoreCase)));
     }
 
     private static string DisplayName(ProcessUsage? process, string unknownProcessName = "Unknown process")
@@ -392,9 +412,15 @@ public static class ConnectionQuery
             $"lifetime:{processId}:{creationTicks?.ToString(CultureInfo.InvariantCulture) ?? "?"}");
     }
 
-    private static bool ValidRate(double? rate) => rate is null || (double.IsFinite(rate.Value) && rate.Value >= 0);
+    private static bool ValidRate(double? rate)
+    {
+        return rate is null || (double.IsFinite(rate.Value) && rate.Value >= 0);
+    }
 
-    private static long SaturatingAdd(long total, long value) => value > long.MaxValue - total ? long.MaxValue : total + value;
+    private static long SaturatingAdd(long total, long value)
+    {
+        return value > long.MaxValue - total ? long.MaxValue : total + value;
+    }
 
     private struct NetworkRates
     {
@@ -428,13 +454,18 @@ public static class ConnectionQuery
 
     private sealed record Entry(NetworkConnection Connection, ProcessUsage? Process, string Key);
 
-    private sealed record Group(string Key, IReadOnlyList<Entry> Entries, IReadOnlyList<ProcessUsage> Members,
-        ProcessUsage? Process, IReadOnlyList<ProcessNetworkFlowReading> Flows)
+    private sealed record Group(
+        string Key,
+        IReadOnlyList<Entry> Entries,
+        IReadOnlyList<ProcessUsage> Members,
+        ProcessUsage? Process,
+        IReadOnlyList<ProcessNetworkFlowReading> Flows)
     {
         public static Group Create(string key, IEnumerable<Entry> source)
         {
             var entries = source.ToArray();
-            var members = entries.Select(entry => entry.Process).OfType<ProcessUsage>().DistinctBy(process => process.Identity)
+            var members = entries.Select(entry => entry.Process).OfType<ProcessUsage>()
+                .DistinctBy(process => process.Identity)
                 .ToArray();
             var process = members.OrderBy(member => DisplayName(member), StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(member => member.ProcessId).FirstOrDefault();

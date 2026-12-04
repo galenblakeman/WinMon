@@ -8,7 +8,8 @@ using NUnit.Framework;
 
 namespace MonCore.Tests;
 
-[TestFixture, Category("Integration")]
+[TestFixture]
+[Category("Integration")]
 public sealed class RestartHistoryTests
 {
     private const string Token = "0123456789abcdef0123456789abcdef";
@@ -486,7 +487,8 @@ public sealed class RestartHistoryTests
     public void Fixture_ThermalFormatReadsPreviousAndCurrentVersions(int version)
     {
         var path = Path.Combine(_directory, RestartHistory.FileName);
-        File.Copy(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", $"restart-history-v{version}.bin"), path);
+        File.Copy(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", $"restart-history-v{version}.bin"),
+            path);
         var resources = RestartHistory.Read(path, Token, Later(10))!.Samples.Single().Resources;
         Assert.That(resources.CpuClockMhz, Is.EqualTo(4300));
         Assert.That(resources.PagingReadsPerSecond, Is.EqualTo(12.5));
@@ -513,7 +515,7 @@ public sealed class RestartHistoryTests
         File.Copy(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "restart-history-v6.bin"), path);
         var samples = RestartHistory.Read(path, Token, Later(10))!.Samples;
         Assert.That(samples.Where(sample => sample.Resources.NetworkProbe is not null)
-            .Select(sample => sample.Resources.NetworkProbe),
+                .Select(sample => sample.Resources.NetworkProbe),
             Is.EqualTo(new[] { new NetworkProbeReading("router.example", NetworkProbeOutcome.Reply, 23) }));
     }
 
@@ -529,7 +531,10 @@ public sealed class RestartHistoryTests
         var samples = Samples(75);
         samples[0] = samples[0] with
         {
-            Resources = samples[0].Resources with { NetworkProbe = new("router.example", NetworkProbeOutcome.Reply, 23) }
+            Resources = samples[0].Resources with
+            {
+                NetworkProbe = new("router.example", NetworkProbeOutcome.Reply, 23)
+            }
         };
         Assert.That(RestartHistory.Save(path, Token, "fixture", samples, ledger.Export(), Fixed()), Is.True);
     }
@@ -607,8 +612,8 @@ public sealed class RestartHistoryTests
         var n = 0;
         foreach (var property in SettablePersistedResources().Where(property => property.Name is not
                      (nameof(ResourceSample.PagingReadsPerSecond) or nameof(ResourceSample.StandbyBytes) or
-                      nameof(ResourceSample.ModifiedBytes) or nameof(ResourceSample.FreeBytes) or
-                      nameof(ResourceSample.CompressionStoreBytes) or nameof(ResourceSample.GpuGraphicsClockMhz))))
+                     nameof(ResourceSample.ModifiedBytes) or nameof(ResourceSample.FreeBytes) or
+                     nameof(ResourceSample.CompressionStoreBytes) or nameof(ResourceSample.GpuGraphicsClockMhz))))
             property.SetValue(resources, Value(property, i, ++n));
         ProcessUsage[] processes =
         [
@@ -690,7 +695,8 @@ public sealed class RestartHistoryTests
         // These sensor fields and the GPU device instance ID are outside the restart-history format.
         return Settable(typeof(ResourceSample)).Where(property => property.Name is not
             (nameof(ResourceSample.CpuPerformanceLimitPercent) or nameof(ResourceSample.CpuPerformanceLimitFlags)
-            or nameof(ResourceSample.ThermalZones) or nameof(ResourceSample.GpuThermals) or nameof(ResourceSample.CpuTemperature)
+            or nameof(ResourceSample.ThermalZones) or nameof(ResourceSample.GpuThermals)
+            or nameof(ResourceSample.CpuTemperature)
             or nameof(ResourceSample.HardwareFans) or nameof(ResourceSample.DiskTemperatureCelsius)
             or nameof(ResourceSample.SecondaryDiskTemperatureCelsius) or nameof(ResourceSample.GpuDeviceInstanceId)
             or nameof(ResourceSample.NetworkProbe)));

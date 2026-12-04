@@ -1,7 +1,10 @@
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text.Json;
+using Microsoft.Diagnostics.Tracing;
+using Microsoft.Diagnostics.Tracing.Session;
 
 namespace WinMon.NetworkProbe;
 
@@ -25,7 +28,8 @@ internal static class Program
             if (Path.GetDirectoryName(output) is { } directory) Directory.CreateDirectory(directory);
             report = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+                                       or NotSupportedException)
         {
             if (ex is IOException && File.Exists(output))
                 Console.Error.WriteLine("Refusing to replace an existing report.");
@@ -37,7 +41,9 @@ internal static class Program
         try
         {
             await using (report)
+            {
                 return await RunCaptureAsync(report);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -48,7 +54,10 @@ internal static class Program
 
     private static async Task<int> RunWorkerAsync()
     {
-        try { return await SocketWorkload.RunAsync(); }
+        try
+        {
+            return await SocketWorkload.RunAsync();
+        }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Socket workload failed: {ex.GetType().Name}: {ex.Message}");
@@ -59,7 +68,11 @@ internal static class Program
     private static async Task<int> RunCaptureAsync(FileStream report)
     {
         using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(90));
-        ConsoleCancelEventHandler cancel = (_, e) => { e.Cancel = true; lifetime.Cancel(); };
+        ConsoleCancelEventHandler cancel = (_, e) =>
+        {
+            e.Cancel = true;
+            lifetime.Cancel();
+        };
         Console.CancelKeyPress += cancel;
         var elevated = IsElevated();
         string? sessionName = null;
@@ -88,13 +101,16 @@ internal static class Program
                     {
                         var phase = await RunPhaseAsync(worker, capture, scenario, lifetime.Token);
                         phases.Add(phase);
-                        Console.WriteLine($"{scenario}: sent {phase.ObservedSent}, received {phase.ObservedReceived}, payload {phase.Workload!.PayloadSent}");
+                        Console.WriteLine(
+                            $"{scenario}: sent {phase.ObservedSent}, received {phase.ObservedReceived}, payload {phase.Workload!.PayloadSent}");
                     }
+
                     await worker.StandardInput.WriteLineAsync("stop");
                     await worker.WaitForExitAsync(lifetime.Token);
                     if (worker.ExitCode != 0) throw new IOException("Socket workload failed.");
                     final = await capture.CompleteAsync(lifetime.Token);
                 }
+
                 stopped = !TraceSessionExists(sessionName);
                 exitCode = CapturePassed(stopped, final, phases) ? 0 : 1;
             }
@@ -125,11 +141,12 @@ internal static class Program
         var performance = PerformanceMark.Now();
         await worker.StandardInput.WriteLineAsync(scenario);
         var resultLine = await worker.StandardOutput.ReadLineAsync(token)
-            ?? throw new IOException("Socket workload closed unexpectedly.");
+                         ?? throw new IOException("Socket workload closed unexpectedly.");
         var workload = JsonSerializer.Deserialize<WorkloadResult>(resultLine)
-            ?? throw new IOException("Socket workload returned no result.");
+                       ?? throw new IOException("Socket workload returned no result.");
         var (tcp, ipv6) = ScenarioKind(scenario);
-        var after = await capture.DrainBytesAsync(before, tcp, ipv6, workload.PayloadSent, workload.PayloadReceived, token);
+        var after = await capture.DrainBytesAsync(before, tcp, ipv6, workload.PayloadSent, workload.PayloadReceived,
+            token);
         var sent = NetworkCapture.Count(after, tcp, ipv6, true) - NetworkCapture.Count(before, tcp, ipv6, true);
         var received = NetworkCapture.Count(after, tcp, ipv6, false) - NetworkCapture.Count(before, tcp, ipv6, false);
         return new PhaseResult(scenario, workload, sent, received,
@@ -141,22 +158,27 @@ internal static class Program
     {
         var traffic = phases.Where(p => p.Workload is { Skipped: null }).ToArray();
         return stopped && final.EventsLost == 0 && final.RealTimeBuffersLost == 0 && final.PayloadPidMismatches == 0 &&
-               final.UnattributedWorkerEvents == 0 && final.UnsupportedWorkerEvents == 0 && final.PayloadKindsChecked == 8 &&
+               final.UnattributedWorkerEvents == 0 && final.UnsupportedWorkerEvents == 0 &&
+               final.PayloadKindsChecked == 8 &&
                traffic.Length == SocketWorkload.Scenarios.Length &&
                traffic.All(p => p.ObservedSent == p.Workload!.PayloadSent &&
                                 p.ObservedReceived == p.Workload.PayloadReceived) &&
                traffic.GroupBy(p => ScenarioKind(p.Scenario)).All(group =>
-                   NetworkCapture.Count(final, group.Key.Tcp, group.Key.Ipv6, true) == group.Sum(p => p.Workload!.PayloadSent) &&
-                   NetworkCapture.Count(final, group.Key.Tcp, group.Key.Ipv6, false) == group.Sum(p => p.Workload!.PayloadReceived));
+                   NetworkCapture.Count(final, group.Key.Tcp, group.Key.Ipv6, true) ==
+                   group.Sum(p => p.Workload!.PayloadSent) &&
+                   NetworkCapture.Count(final, group.Key.Tcp, group.Key.Ipv6, false) ==
+                   group.Sum(p => p.Workload!.PayloadReceived));
     }
 
-    private static (bool Tcp, bool Ipv6) ScenarioKind(string scenario) =>
-        (scenario.StartsWith("tcp", StringComparison.Ordinal), scenario.Contains('6'));
+    private static (bool Tcp, bool Ipv6) ScenarioKind(string scenario)
+    {
+        return (scenario.StartsWith("tcp", StringComparison.Ordinal), scenario.Contains('6'));
+    }
 
     private static async Task StopWorkerAsync(Process worker)
     {
         if (worker.HasExited) return;
-        worker.Kill(entireProcessTree: true);
+        worker.Kill(true);
         await worker.WaitForExitAsync();
     }
 
@@ -168,9 +190,9 @@ internal static class Program
             SchemaVersion = 1,
             StartedFrom = "ETW prototype; not the production service",
             RecordedAtUtc = DateTimeOffset.UtcNow,
-            Runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+            Runtime = RuntimeInformation.FrameworkDescription,
             Windows = Environment.OSVersion.VersionString,
-            TraceEventVersion = typeof(Microsoft.Diagnostics.Tracing.TraceEvent).Assembly.GetName().Version?.ToString(),
+            TraceEventVersion = typeof(TraceEvent).Assembly.GetName().Version?.ToString(),
             Elevated = elevated,
             SessionName = sessionName,
             SessionStopped = stopped,
@@ -216,10 +238,13 @@ internal static class Program
         return process;
     }
 
-    private static bool TraceSessionExists(string name) =>
-        Microsoft.Diagnostics.Tracing.Session.TraceEventSession.GetActiveSessionNames().Contains(name);
+    private static bool TraceSessionExists(string name)
+    {
+        return TraceEventSession.GetActiveSessionNames().Contains(name);
+    }
 
-    internal static async Task<PhaseResult> IdleAsync(string name, CancellationToken token, Func<TraceLoss>? readLoss = null)
+    internal static async Task<PhaseResult> IdleAsync(string name, CancellationToken token,
+        Func<TraceLoss>? readLoss = null)
     {
         var before = readLoss?.Invoke() ?? default;
         var mark = PerformanceMark.Now();
@@ -231,11 +256,20 @@ internal static class Program
     }
 }
 
-internal sealed record PhaseResult(string Scenario, WorkloadResult? Workload, long ObservedSent,
-    long ObservedReceived, long EventsLost, long RealTimeBuffersLost, PerformanceReading Performance);
+internal sealed record PhaseResult(
+    string Scenario,
+    WorkloadResult? Workload,
+    long ObservedSent,
+    long ObservedReceived,
+    long EventsLost,
+    long RealTimeBuffersLost,
+    PerformanceReading Performance);
 
-internal sealed record PerformanceReading(double ElapsedSeconds, double CollectorCpuMilliseconds,
-    long CollectorAllocatedBytes, long CollectorPrivateBytes);
+internal sealed record PerformanceReading(
+    double ElapsedSeconds,
+    double CollectorCpuMilliseconds,
+    long CollectorAllocatedBytes,
+    long CollectorPrivateBytes);
 
 internal sealed record PerformanceMark(long Timestamp, TimeSpan Cpu, long Allocations)
 {

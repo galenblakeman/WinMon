@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace MonCore.Monitoring;
 
 /// <summary>Quality of observed traffic, independent of the current adapter's counters.</summary>
@@ -62,7 +64,7 @@ public sealed record ProcessNetworkFlowReading(
     double? SendBytesPerSecond)
 {
     /// <summary>Collector-generation-local counter identity for a flow that may reuse an expired endpoint pair.</summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public long CounterEpoch { get; init; }
 }
 
@@ -86,7 +88,7 @@ public sealed record ProcessNetworkSnapshot(
     public Guid SubscriptionId { get; init; }
 
     /// <summary>Whether the service authorized host-wide traffic for this snapshot.</summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool AllProcesses { get; init; }
 
     /// <summary>First collector failure, retained until a fresh collector generation starts.</summary>

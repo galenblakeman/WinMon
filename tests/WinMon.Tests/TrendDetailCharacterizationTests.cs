@@ -10,14 +10,22 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class TrendDetailCharacterizationTests
 {
     private static readonly DateTimeOffset Start = new(2025, 2, 11, 12, 0, 0, TimeSpan.Zero);
-    private static readonly ResourceTrendMetric[] Metrics = [ResourceTrendMetric.Cpu, ResourceTrendMetric.MemoryBytes,
+
+    private static readonly ResourceTrendMetric[] Metrics =
+    [
+        ResourceTrendMetric.Cpu, ResourceTrendMetric.MemoryBytes,
         ResourceTrendMetric.CommitUtilizationPercent, ResourceTrendMetric.PagingReadsPerSecond,
         ResourceTrendMetric.PrimaryDiskActive, ResourceTrendMetric.SecondaryDiskActive, ResourceTrendMetric.Receive,
-        ResourceTrendMetric.Gpu];
+        ResourceTrendMetric.Gpu
+    ];
 
     private static MonitorSample Sample(double second, ResourceTrendMetric metric, double? value)
     {
@@ -28,8 +36,14 @@ public sealed class TrendDetailCharacterizationTests
         };
         resources = metric switch
         {
-            ResourceTrendMetric.MemoryBytes => resources with { UsedMemoryBytes = value is { } used ? (ulong)used : null },
-            ResourceTrendMetric.CommitUtilizationPercent => resources with { CommittedBytes = value is { } commit ? (ulong)commit : null, CommitLimitBytes = 100 },
+            ResourceTrendMetric.MemoryBytes => resources with
+            {
+                UsedMemoryBytes = value is { } used ? (ulong)used : null
+            },
+            ResourceTrendMetric.CommitUtilizationPercent => resources with
+            {
+                CommittedBytes = value is { } commit ? (ulong)commit : null, CommitLimitBytes = 100
+            },
             ResourceTrendMetric.PagingReadsPerSecond => resources with { PagingReadsPerSecond = value },
             ResourceTrendMetric.PrimaryDiskActive => resources with { DiskActivePercent = value },
             ResourceTrendMetric.SecondaryDiskActive => resources with { SecondaryDiskActivePercent = value },
@@ -38,21 +52,24 @@ public sealed class TrendDetailCharacterizationTests
             _ => resources
         };
         return new(Start.AddSeconds(second), metric == ResourceTrendMetric.Cpu ? value : 99, [], 0,
-            MonotonicTimestamp: (long)((100 + second) * Stopwatch.Frequency))
+                MonotonicTimestamp: (long)((100 + second) * Stopwatch.Frequency))
             { Resources = resources, IntervalSeconds = 1 };
     }
 
     private static void SelectMinute(FlightRecorderWindow window, ResourceTrendMetric metric)
     {
-        var values = Metrics.ToDictionary(item => item, _ => new ResourceTrendValue(600, 60, 10, 10, "", ResourceTrendBreak.None));
+        var values = Metrics.ToDictionary(item => item,
+            _ => new ResourceTrendValue(600, 60, 10, 10, "", ResourceTrendBreak.None));
         window.UpdateTrends(new(1, Start.AddMinutes(1), [new ResourceTrendBucket(Start, values)]));
         window.HistoryMode.SelectedIndex = 1;
         window.TrendMetric.SelectedIndex = Array.IndexOf(Metrics, metric);
         window.SelectTrendMinuteForFixture(Start);
     }
 
-    private static void Open(FlightRecorderWindow window) =>
+    private static void Open(FlightRecorderWindow window)
+    {
         window.OpenTrendDetail.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
 
     [Test]
     public void RecordedPeakOpensExactSampleInsteadOfMinuteMidpoint()
@@ -72,7 +89,10 @@ public sealed class TrendDetailCharacterizationTests
             Open(window);
             Assert.That(window.Selection, Is.SameAs(peak));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [TestCase(ResourceTrendMetric.CommitUtilizationPercent, "96.0%")]
@@ -89,15 +109,20 @@ public sealed class TrendDetailCharacterizationTests
         {
             window.UpdateTrends(archive.Snapshot(Start.AddMinutes(1)));
             window.HistoryMode.SelectedIndex = 1;
-            Assert.That(window.TrendMetric.Items.Cast<string>(), Does.Contain(Strings.FlightRecorderTrendPhysicalMemory));
+            Assert.That(window.TrendMetric.Items.Cast<string>(),
+                Does.Contain(Strings.FlightRecorderTrendPhysicalMemory));
             window.TrendMetric.SelectedItem = metric == ResourceTrendMetric.CommitUtilizationPercent
-                ? Strings.FlightRecorderTrendCommitUtilization : Strings.DetailPagingReads;
+                ? Strings.FlightRecorderTrendCommitUtilization
+                : Strings.DetailPagingReads;
             window.SelectTrendMinuteForFixture(Start);
             Assert.That(window.TrendSelection.Text, Does.Contain(peakText));
             Open(window);
             Assert.That(window.Selection, Is.SameAs(peak));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [TestCase(false)]
@@ -109,8 +134,10 @@ public sealed class TrendDetailCharacterizationTests
         send = send with { Resources = send.Resources with { SendBytesPerSecond = 300 } };
         var bucket = new ResourceTrendBucket(Start, new Dictionary<ResourceTrendMetric, ResourceTrendValue>
         {
-            [ResourceTrendMetric.Receive] = new(160, 2, 10, 150, "", ResourceTrendBreak.None) { PeakUtcTicks = receive.Timestamp.UtcTicks },
-            [ResourceTrendMetric.Send] = new(310, 2, 10, 300, "", ResourceTrendBreak.None) { PeakUtcTicks = send.Timestamp.UtcTicks }
+            [ResourceTrendMetric.Receive] = new(160, 2, 10, 150, "", ResourceTrendBreak.None)
+                { PeakUtcTicks = receive.Timestamp.UtcTicks },
+            [ResourceTrendMetric.Send] = new(310, 2, 10, 300, "", ResourceTrendBreak.None)
+                { PeakUtcTicks = send.Timestamp.UtcTicks }
         });
         var window = new FlightRecorderWindow([receive, send]);
         try
@@ -137,7 +164,10 @@ public sealed class TrendDetailCharacterizationTests
 
             Assert.That(window.Selection, Is.SameAs(clickReceivePeak ? receive : send));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -165,21 +195,28 @@ public sealed class TrendDetailCharacterizationTests
             Assert.Multiple(() =>
             {
                 Assert.That(window.TrendProbeDetails.Visibility, Is.EqualTo(Visibility.Visible));
-                Assert.That(window.TrendProbeSummary.Text, Does.Contain("router.example").And.Contain("24 ms").And.Contain("Timeouts 1"));
+                Assert.That(window.TrendProbeSummary.Text,
+                    Does.Contain("router.example").And.Contain("24 ms").And.Contain("Timeouts 1"));
                 Assert.That(window.TrendLegend.Text, Does.Contain(Strings.NetworkProbeTimeoutLegend));
             });
             window.TrendMetric.SelectedItem = Strings.CPU;
             Assert.That(window.TrendProbeDetails.Visibility, Is.EqualTo(Visibility.Collapsed));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
 
         static MonitorSample WithProbe(int second, NetworkProbeOutcome outcome, long? latency)
         {
             var sample = Sample(second, ResourceTrendMetric.Receive, 4000);
-            return sample with { Resources = sample.Resources with
+            return sample with
             {
-                NetworkId = "eth", NetworkName = "Ethernet", NetworkProbe = new("router.example", outcome, latency)
-            } };
+                Resources = sample.Resources with
+                {
+                    NetworkId = "eth", NetworkName = "Ethernet", NetworkProbe = new("router.example", outcome, latency)
+                }
+            };
         }
     }
 
@@ -193,11 +230,14 @@ public sealed class TrendDetailCharacterizationTests
         try
         {
             var id = Guid.NewGuid();
-            var report = CaptureReports.Write(folder, trigger.Timestamp, CaptureMetric.Memory, CaptureReports.FirstLine(id) + "\n");
+            var report = CaptureReports.Write(folder, trigger.Timestamp, CaptureMetric.Memory,
+                CaptureReports.FirstLine(id) + "\n");
             var path = CaptureReports.IncidentPath(report, id.ToString("N"));
             new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
-                [new(peak, null, [], null, null), new(trigger, null, [], null, null)], CaptureMetric.Memory, 1).Save(path);
-            var point = new ResourceTrendValue(98, 1, 98, 98, "", ResourceTrendBreak.None) { PeakUtcTicks = peak.Timestamp.UtcTicks };
+                    [new(peak, null, [], null, null), new(trigger, null, [], null, null)], CaptureMetric.Memory, 1)
+                .Save(path);
+            var point = new ResourceTrendValue(98, 1, 98, 98, "", ResourceTrendBreak.None)
+                { PeakUtcTicks = peak.Timestamp.UtcTicks };
 
             var found = FlightRecorderWindow.FindTrendIncident(folder, ResourceTrendMetric.Cpu, point);
 
@@ -206,13 +246,19 @@ public sealed class TrendDetailCharacterizationTests
             Assert.Multiple(() =>
             {
                 Assert.That(recording.Metric, Is.EqualTo(CaptureMetric.Cpu));
-                Assert.That(recording.Observations[recording.SelectedIndex].Sample.Processes.Single().Name, Is.EqualTo("worker"));
-                Assert.That(FlightRecorderWindow.FindTrendIncident(folder, ResourceTrendMetric.Cpu, point with { Maximum = 99 }), Is.Null);
+                Assert.That(recording.Observations[recording.SelectedIndex].Sample.Processes.Single().Name,
+                    Is.EqualTo("worker"));
+                Assert.That(
+                    FlightRecorderWindow.FindTrendIncident(folder, ResourceTrendMetric.Cpu,
+                        point with { Maximum = 99 }), Is.Null);
                 Assert.That(FlightRecorderWindow.FindTrendIncident(folder, ResourceTrendMetric.Cpu,
                     point with { PeakUtcTicks = peak.Timestamp.AddSeconds(1).UtcTicks }), Is.Null);
             });
         }
-        finally { Directory.Delete(folder, recursive: true); }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
     }
 
     [TestCase(false)]
@@ -231,7 +277,7 @@ public sealed class TrendDetailCharacterizationTests
                 var report = CaptureReports.Write(folder.FullName, peak.Timestamp, CaptureMetric.Cpu,
                     CaptureReports.FirstLine(id) + Environment.NewLine);
                 new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
-                    [new IncidentObservation(peak, null, [], null, null)], CaptureMetric.Memory, 0)
+                        [new IncidentObservation(peak, null, [], null, null)], CaptureMetric.Memory, 0)
                     .Save(CaptureReports.IncidentPath(report, id.ToString("N")));
             }
 
@@ -263,7 +309,7 @@ public sealed class TrendDetailCharacterizationTests
         {
             SynchronizationContext.SetSynchronizationContext(previousContext);
             window?.Close();
-            folder.Delete(recursive: true);
+            folder.Delete(true);
         }
     }
 
@@ -275,15 +321,23 @@ public sealed class TrendDetailCharacterizationTests
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(10) };
         timer.Tick += (_, _) => frame.Continue = !condition() && deadline.Elapsed < TimeSpan.FromSeconds(5);
         timer.Start();
-        try { Dispatcher.PushFrame(frame); }
-        finally { timer.Stop(); }
+        try
+        {
+            Dispatcher.PushFrame(frame);
+        }
+        finally
+        {
+            timer.Stop();
+        }
+
         Assert.That(condition(), Is.True, "The background incident lookup did not finish.");
     }
 
     [Test]
     public void EachMetricRequiresItsOwnReadingAndAcceptsZero(
         [Values(ResourceTrendMetric.Cpu, ResourceTrendMetric.MemoryBytes, ResourceTrendMetric.PrimaryDiskActive,
-            ResourceTrendMetric.SecondaryDiskActive, ResourceTrendMetric.Receive, ResourceTrendMetric.Gpu)] ResourceTrendMetric metric,
+            ResourceTrendMetric.SecondaryDiskActive, ResourceTrendMetric.Receive, ResourceTrendMetric.Gpu)]
+        ResourceTrendMetric metric,
         [Values(null, 0d, 42d)] double? value)
     {
         var farther = Sample(10, metric, 7);
@@ -297,7 +351,10 @@ public sealed class TrendDetailCharacterizationTests
             Assert.That(window.HistoryMode.SelectedIndex, Is.Zero);
             Assert.That(window.Selection, Is.SameAs(value is null ? farther : center));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -315,13 +372,17 @@ public sealed class TrendDetailCharacterizationTests
             Assert.That(window.Selection, Is.SameAs(upload is null ? farther : center));
             Assert.That(window.HistoryMode.SelectedIndex, Is.Zero);
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
     public void UnavailableMetricDisablesDetailUntilReadingArrives(
         [Values(ResourceTrendMetric.Cpu, ResourceTrendMetric.MemoryBytes, ResourceTrendMetric.PrimaryDiskActive,
-            ResourceTrendMetric.SecondaryDiskActive, ResourceTrendMetric.Receive, ResourceTrendMetric.Gpu)] ResourceTrendMetric metric)
+            ResourceTrendMetric.SecondaryDiskActive, ResourceTrendMetric.Receive, ResourceTrendMetric.Gpu)]
+        ResourceTrendMetric metric)
     {
         var missing = Sample(30, metric, null);
         var available = Sample(30, metric, 0);
@@ -340,7 +401,10 @@ public sealed class TrendDetailCharacterizationTests
             Assert.That(window.Selection, Is.SameAs(available));
             Assert.That(window.HistoryMode.SelectedIndex, Is.Zero);
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [TestCase(-1L, false)]
@@ -350,7 +414,9 @@ public sealed class TrendDetailCharacterizationTests
     public void MinuteBoundsAreHalfOpenAfterConvertingToUtc(long ticks, bool enabled)
     {
         var sample = Sample(30, ResourceTrendMetric.Cpu, 42) with
-            { Timestamp = Start.AddTicks(ticks).ToOffset(TimeSpan.FromMinutes(330)) };
+        {
+            Timestamp = Start.AddTicks(ticks).ToOffset(TimeSpan.FromMinutes(330))
+        };
         var window = new FlightRecorderWindow([sample]);
         try
         {
@@ -360,7 +426,10 @@ public sealed class TrendDetailCharacterizationTests
             Assert.That(window.HistoryMode.SelectedIndex, Is.EqualTo(enabled ? 0 : 1));
             Assert.That(window.Selection, Is.SameAs(sample));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -380,7 +449,10 @@ public sealed class TrendDetailCharacterizationTests
             Assert.That(window.Selection, Is.SameAs(centerIsGap ? before : center));
             Assert.That(window.HistoryMode.SelectedIndex, Is.Zero);
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -406,6 +478,9 @@ public sealed class TrendDetailCharacterizationTests
             Assert.That(window.HistoryMode.SelectedIndex, Is.Zero);
             Assert.That(window.Selection, Is.SameAs(sample));
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+        }
     }
 }

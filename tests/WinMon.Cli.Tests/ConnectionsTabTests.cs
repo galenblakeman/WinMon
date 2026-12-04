@@ -22,7 +22,10 @@ public sealed class ConnectionsTabTests
         state.Handle(new ConsoleKeyInfo('\r', ConsoleKey.Enter, false, false, false), 5);
         using var output = new StringWriter();
         var console = AnsiConsole.Create(new AnsiConsoleSettings
-        { Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No });
+        {
+            Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.No
+        });
         console.Profile.Width = 120;
         console.Write(InteractiveMonitor.BuildView(state, 0, 5, 120, 24));
         Assert.That(output.ToString(), Does.Contain("PID  Protocol  Local endpoint  Remote endpoint  State")
@@ -85,7 +88,7 @@ public sealed class ConnectionsTabTests
         var frame = Frame(Connection(42, 1, TransportProtocol.Tcp, 443), Connection(43, 2, TransportProtocol.Tcp, 80));
 
         var table = ConnectionsTab.Build(frame, [app, background], null, [], null,
-            new ConnectionQueryOptions(ConnectionSortMetric.Tcp, AppsOnly: true, Search: "203.0.113.24"));
+            new ConnectionQueryOptions(ConnectionSortMetric.Tcp, true, "203.0.113.24"));
 
         Assert.That(table.Rows.Select(row => row.Cells[0]), Is.EqualTo(["viewer (42)"]));
     }
@@ -144,39 +147,59 @@ public sealed class ConnectionsTabTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(rows.Single(row => row.Key == ConnectionQuery.OwnerKey(first)).Members.Select(member => member.ProcessId),
+            Assert.That(
+                rows.Single(row => row.Key == ConnectionQuery.OwnerKey(first)).Members
+                    .Select(member => member.ProcessId),
                 Is.EqualTo([42, 43]));
-            Assert.That(rows.Single(row => row.Key == ConnectionQuery.OwnerKey(first)).Flows, Is.EqualTo([siblingFlow]));
+            Assert.That(rows.Single(row => row.Key == ConnectionQuery.OwnerKey(first)).Flows,
+                Is.EqualTo([siblingFlow]));
             Assert.That(searched.Single().Key, Is.EqualTo("lifetime:77:3"));
             Assert.That(searched.Single().Process, Is.Null);
             Assert.That(searched.Single().Flows, Is.EqualTo([unknownFlow]));
         });
     }
 
-    private static ProcessUsage Owner(int processId, long creationTicks, string name, string imagePath) =>
-        new(processId, creationTicks, name, 0) { ImagePath = imagePath };
+    private static ProcessUsage Owner(int processId, long creationTicks, string name, string imagePath)
+    {
+        return new ProcessUsage(processId, creationTicks, name, 0) { ImagePath = imagePath };
+    }
 
-    private static NetworkConnection Connection(int processId, long creationTicks, TransportProtocol protocol, int port) =>
-        new(processId, creationTicks, protocol, new IPEndPoint(IPAddress.Parse("203.0.113.24"), port),
+    private static NetworkConnection Connection(int processId, long creationTicks, TransportProtocol protocol, int port)
+    {
+        return new NetworkConnection(processId, creationTicks, protocol,
+            new IPEndPoint(IPAddress.Parse("203.0.113.24"), port),
             protocol == TransportProtocol.Udp ? new IPEndPoint(IPAddress.IPv6Any, 5353) : null,
             protocol == TransportProtocol.Tcp ? TcpState.Established : null);
+    }
 
-    private static NetworkConnectionsFrame Frame(params NetworkConnection[] connections) =>
-        new(connections, NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
-
-    private static ConnectionCapture Capture(int second, NetworkConnectionsFrame frame, IReadOnlyList<ProcessUsage> owners,
-        ProcessNetworkFrame network) => new(
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), 1, owners, 0, false, second * Stopwatch.Frequency),
-        frame, owners, network);
-
-    private static ProcessNetworkFrame Network(params ProcessNetworkReading[] readings) => new(5, 1,
-        ProcessNetworkQuality.None, readings)
+    private static NetworkConnectionsFrame Frame(params NetworkConnection[] connections)
     {
-        Owners = [],
-        CurrentLifetimes = readings.Select(reading => new ProcessLifetimeIdentity(reading.ProcessId,
-            reading.CreationTicks, ProcessLifetimeIdentity.WindowsFileTime)).ToHashSet()
-    };
+        return new NetworkConnectionsFrame(connections, NetworkAddressFamilyStatus.Success,
+            NetworkAddressFamilyStatus.Success);
+    }
 
-    private static ProcessNetworkReading Reading(int processId, long created, long received, long sent) =>
-        new(processId, created, received, sent, 10, 20);
+    private static ConnectionCapture Capture(int second, NetworkConnectionsFrame frame,
+        IReadOnlyList<ProcessUsage> owners,
+        ProcessNetworkFrame network)
+    {
+        return new ConnectionCapture(
+            new(DateTimeOffset.UnixEpoch.AddSeconds(second), 1, owners, 0, false, second * Stopwatch.Frequency),
+            frame, owners, network);
+    }
+
+    private static ProcessNetworkFrame Network(params ProcessNetworkReading[] readings)
+    {
+        return new ProcessNetworkFrame(5, 1,
+            ProcessNetworkQuality.None, readings)
+        {
+            Owners = [],
+            CurrentLifetimes = readings.Select(reading => new ProcessLifetimeIdentity(reading.ProcessId,
+                reading.CreationTicks, ProcessLifetimeIdentity.WindowsFileTime)).ToHashSet()
+        };
+    }
+
+    private static ProcessNetworkReading Reading(int processId, long created, long received, long sent)
+    {
+        return new ProcessNetworkReading(processId, created, received, sent, 10, 20);
+    }
 }

@@ -4,12 +4,14 @@ namespace WinMon.Cli.Tests;
 
 internal sealed class SamplingClock : TimeProvider
 {
-    private readonly TaskCompletionSource<SampleTimer> _scheduled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<SampleTimer> _scheduled =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
         var timer = new SampleTimer(callback, state, dueTime, period);
-        if (!_scheduled.TrySetResult(timer)) throw new InvalidOperationException("Expected a single sampling interval.");
+        if (!_scheduled.TrySetResult(timer))
+            throw new InvalidOperationException("Expected a single sampling interval.");
         return timer;
     }
 
@@ -28,7 +30,11 @@ internal sealed class SamplingClock : TimeProvider
                 Assert.That(captureCount(), Is.EqualTo(1), "Only the baseline may be captured before the timer fires.");
             });
         }
-        finally { timer.Fire(); }
+        finally
+        {
+            timer.Fire();
+        }
+
         return await command.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
@@ -38,9 +44,25 @@ internal sealed class SamplingClock : TimeProvider
         internal TimeSpan DueTime { get; } = dueTime;
         internal TimeSpan Period { get; } = period;
 
-        internal void Fire() => Interlocked.Exchange(ref _callback, null)?.Invoke(state);
-        public bool Change(TimeSpan dueTime, TimeSpan period) => throw new NotSupportedException();
-        public void Dispose() => Interlocked.Exchange(ref _callback, null);
-        public ValueTask DisposeAsync() { Dispose(); return ValueTask.CompletedTask; }
+        internal void Fire()
+        {
+            Interlocked.Exchange(ref _callback, null)?.Invoke(state);
+        }
+
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Dispose()
+        {
+            Interlocked.Exchange(ref _callback, null);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
     }
 }

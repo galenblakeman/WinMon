@@ -1,9 +1,9 @@
-using WinMon.Tests;
 using System.Net;
 using System.Net.NetworkInformation;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Resources;
+using WinMon.Tests;
 
 namespace WinMon.Cli.Tests;
 

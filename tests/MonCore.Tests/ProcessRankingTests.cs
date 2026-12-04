@@ -68,7 +68,10 @@ public sealed class ProcessRankingTests
         [
             Sample(1, 100, Usage(1, 100), Usage(2, 0), Usage(3, 10)) with { IntervalSeconds = 0.5 },
             Sample(2.5, 40, Usage(1, 0), Usage(2, 40), Usage(3, 99) with { CpuAvailable = false })
-                with { IntervalSeconds = 1.5 }
+                with
+                {
+                    IntervalSeconds = 1.5
+                }
         ];
 
         var ranking = ProcessRanking.Rank(history, grouped: grouped,
@@ -259,19 +262,26 @@ public sealed class ProcessRankingTests
     }
 
     [TestCaseSource(nameof(SortModes))]
-    public void Rank_SortTiesKeepMissingZeroAndUnavailableReadingsDistinct(ProcessSort sort, bool grouped, bool includeInactive)
+    public void Rank_SortTiesKeepMissingZeroAndUnavailableReadingsDistinct(ProcessSort sort, bool grouped,
+        bool includeInactive)
     {
         var first = Usage(1, 1, 20, 2) with
-            { ImagePath = @"C:\one.exe", PrivateBytes = 20, GpuPercent = 2, ThreadCount = 0, HandleCount = 0 };
+        {
+            ImagePath = @"C:\one.exe", PrivateBytes = 20, GpuPercent = 2, ThreadCount = 0, HandleCount = 0
+        };
         var second = first with { ProcessId = 2, CreationTicks = 20, ImagePath = @"C:\two.exe" };
         var missing = Usage(3, 99) with { ImagePath = @"C:\missing.exe", CpuAvailable = false };
         var zero = Usage(4, 0, 0, 0) with
-            { ImagePath = @"C:\zero.exe", PrivateBytes = 0, GpuPercent = 0, ThreadCount = 0, HandleCount = 0 };
+        {
+            ImagePath = @"C:\zero.exe", PrivateBytes = 0, GpuPercent = 0, ThreadCount = 0, HandleCount = 0
+        };
         var history = new[] { Sample(1, 40, second, missing, zero, first) };
         var result = ProcessRanking.Rank(history, sort: sort, grouped: grouped, includeInactive: includeInactive);
         int[] expected = includeInactive
             ? sort == ProcessSort.Cpu ? [1, 2, 4, 3] : [1, 2, 3, 4]
-            : sort is ProcessSort.Threads or ProcessSort.Handles ? [1, 2, 4] : [1, 2];
+            : sort is ProcessSort.Threads or ProcessSort.Handles
+                ? [1, 2, 4]
+                : [1, 2];
         Assert.That(result.Processes.Select(p => p.ProcessId), Is.EqualTo(expected));
         Assert.That(result.MeasuredCpuPercent, Is.EqualTo(2));
         Assert.That(result.TotalCpuPercent, Is.EqualTo(40));
@@ -286,9 +296,15 @@ public sealed class ProcessRankingTests
     [Test]
     public void Rank_LatestMetadataKeepsLastReadableGpuAndMetricSpecificDenominators()
     {
-        var older = Usage(1, 10, 100, 20) with { Name = "old", GpuPercent = 40, GpuId = "gpu-old", GpuEngine = "engine-old" };
-        var latest = older with { Name = "new", CpuPercent = 900, CpuAvailable = false, WorkingSetBytes = 300,
-            IoBytesPerSecond = null, GpuPercent = null, GpuId = "gpu-new", GpuEngine = "engine-new" };
+        var older = Usage(1, 10, 100, 20) with
+        {
+            Name = "old", GpuPercent = 40, GpuId = "gpu-old", GpuEngine = "engine-old"
+        };
+        var latest = older with
+        {
+            Name = "new", CpuPercent = 900, CpuAvailable = false, WorkingSetBytes = 300,
+            IoBytesPerSecond = null, GpuPercent = null, GpuId = "gpu-new", GpuEngine = "engine-new"
+        };
         var exited = Usage(2, 6, 200, 8) with { GpuPercent = 20 };
         MonitorSample[] history = [Sample(1, 40, older, exited), Sample(2, 60, latest)];
         var result = ProcessRanking.Rank(history, sort: ProcessSort.Gpu);
@@ -305,7 +321,8 @@ public sealed class ProcessRankingTests
             Assert.That(row.GpuEngine, Is.EqualTo("engine-old"));
             Assert.That(result.TotalCpuPercent, Is.EqualTo(50));
             Assert.That(result.MeasuredCpuPercent, Is.EqualTo(13));
-            Assert.That(ProcessRanking.Rank(history, sort: ProcessSort.Memory).Processes.Select(p => p.ProcessId), Is.EqualTo([1]));
+            Assert.That(ProcessRanking.Rank(history, sort: ProcessSort.Memory).Processes.Select(p => p.ProcessId),
+                Is.EqualTo([1]));
         });
     }
 
@@ -345,7 +362,8 @@ public sealed class ProcessRankingTests
             Assert.That(() => ProcessRanking.Rank([Sample(1, 20, null!), Sample(2, 20, first)], grouped: true),
                 Throws.TypeOf<NullReferenceException>());
         else if (failure == "key")
-            Assert.That(() => ProcessRanking.Rank([Sample(1, 20, first, second)], grouped: true, identityPolicy: policy),
+            Assert.That(
+                () => ProcessRanking.Rank([Sample(1, 20, first, second)], grouped: true, identityPolicy: policy),
                 Throws.TypeOf<InvalidOperationException>().With.Message.EqualTo("fixture"));
         else
             Assert.That(() => ProcessRanking.Rank([Sample(1, 20, first, second)], grouped: true),
@@ -361,7 +379,8 @@ public sealed class ProcessRankingTests
     [TestCase(-1)]
     public void Rank_ArgumentValidationPrecedesWindowConstruction(int seconds)
     {
-        Assert.That(() => ProcessRanking.Rank(null!, seconds), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("history"));
+        Assert.That(() => ProcessRanking.Rank(null!, seconds),
+            Throws.ArgumentNullException.With.Property("ParamName").EqualTo("history"));
         Assert.That(() => ProcessRanking.Rank([], seconds),
             Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo("windowSeconds"));
     }
@@ -396,21 +415,27 @@ public sealed class ProcessRankingTests
     public async Task Rank_ThreadScratchIsIsolatedDuringConcurrentGrouping()
     {
         using var rendezvous = new Barrier(2);
-        Task<int[]> Run(int id) => Task.Factory.StartNew(() =>
+
+        Task<int[]> Run(int id)
         {
-            var first = true;
-            var policy = new ProcessIdentityPolicy("thread", StringComparer.Ordinal, process =>
+            return Task.Factory.StartNew(() =>
             {
-                if (first)
+                var first = true;
+                var policy = new ProcessIdentityPolicy("thread", StringComparer.Ordinal, process =>
                 {
-                    first = false;
-                    Assert.That(rendezvous.SignalAndWait(TimeSpan.FromSeconds(10)), Is.True);
-                }
-                return process.Name;
-            });
-            return ProcessRanking.Rank([Sample(1, 20, Usage(id, 3))], grouped: true, identityPolicy: policy)
-                .Processes.Select(p => p.ProcessId).ToArray();
-        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                    if (first)
+                    {
+                        first = false;
+                        Assert.That(rendezvous.SignalAndWait(TimeSpan.FromSeconds(10)), Is.True);
+                    }
+
+                    return process.Name;
+                });
+                return ProcessRanking.Rank([Sample(1, 20, Usage(id, 3))], grouped: true, identityPolicy: policy)
+                    .Processes.Select(p => p.ProcessId).ToArray();
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        }
+
         var results = await Task.WhenAll(Run(10), Run(20));
         Assert.That(results[0], Is.EqualTo([10]));
         Assert.That(results[1], Is.EqualTo([20]));

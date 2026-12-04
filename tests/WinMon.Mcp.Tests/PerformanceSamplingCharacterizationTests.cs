@@ -35,17 +35,24 @@ public sealed class PerformanceSamplingCharacterizationTests
         for (var i = 0; i < cases.Length; i++)
         {
             var c = cases[i];
-            yield return new TestCaseData(c.Duration, c.Interval, c.Pid, c.Token, c.Domain, c.Valid).SetName("SamplingRequest_" + i);
+            yield return new TestCaseData(c.Duration, c.Interval, c.Pid, c.Token, c.Domain, c.Valid).SetName(
+                "SamplingRequest_" + i);
         }
     }
 
     [TestCaseSource(nameof(Requests))]
-    public async Task RequestValidationPrecedesCancellationAndNeverCreatesASource(int duration, int interval, int? pid, string? token, string? domain, bool valid)
+    public async Task RequestValidationPrecedesCancellationAndNeverCreatesASource(int duration, int interval, int? pid,
+        string? token, string? domain, bool valid)
     {
         var creates = 0;
-        await using var owner = new SamplingOwner(() => { creates++; throw new AssertionException("Must not sample."); }, TimeProvider.System);
+        await using var owner = new SamplingOwner(() =>
+        {
+            creates++;
+            throw new AssertionException("Must not sample.");
+        }, TimeProvider.System);
         var tools = new DiagnosticTools(owner);
-        using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
         if (valid)
         {
             var exception = Assert.ThrowsAsync<TaskCanceledException>(async () =>
@@ -61,13 +68,15 @@ public sealed class PerformanceSamplingCharacterizationTests
             Assert.That(json.GetProperty("data").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(result.IsError, Is.True);
         }
+
         Assert.That(creates, Is.Zero);
     }
 
     [TestCase("disk", "diskName", "disk-original")]
     [TestCase("network", "networkId", "network")]
     [TestCase("gpu", "gpuId", "gpu")]
-    public async Task ControlledFramesPreserveWeightedBucketsAndTargetMetadata(string target, string property, string original)
+    public async Task ControlledFramesPreserveWeightedBucketsAndTargetMetadata(string target, string property,
+        string original)
     {
         await using var harness = await Harness.Create();
         var request = harness.Tools.SamplePerformance(2, 1);
@@ -85,7 +94,10 @@ public sealed class PerformanceSamplingCharacterizationTests
         Assert.That(cpu.GetProperty("average").GetDouble(), Is.EqualTo(20));
         Assert.That(cpu.GetProperty("validSampleCount").GetInt32(), Is.EqualTo(2));
         Assert.That(cpu.GetProperty("coverage").GetDouble(), Is.EqualTo(1));
-        Assert.That(data.GetProperty("trend").EnumerateArray().Select(bucket => bucket.GetProperty("metrics").GetProperty("cpuPercent").GetProperty("average").GetDouble()), Is.EqualTo(new[] { 10d, 30d }));
+        Assert.That(
+            data.GetProperty("trend").EnumerateArray().Select(bucket =>
+                bucket.GetProperty("metrics").GetProperty("cpuPercent").GetProperty("average").GetDouble()),
+            Is.EqualTo(new[] { 10d, 30d }));
     }
 
     [Test]
@@ -135,9 +147,12 @@ public sealed class PerformanceSamplingCharacterizationTests
         Assert.That(response.GetProperty("status").GetString(), Is.EqualTo("notObserved"));
         Assert.That(data.GetProperty("identity").GetProperty("startToken").GetString(), Is.EqualTo("100"));
         Assert.That(data.GetProperty("actualDurationSeconds").GetDouble(), Is.EqualTo(2));
-        Assert.That(data.GetProperty("metrics").GetProperty("cpuPercent").GetProperty("available").GetBoolean(), Is.False);
-        Assert.That(data.GetProperty("metrics").GetProperty("processCpuPercent").GetProperty("available").GetBoolean(), Is.False);
-        Assert.That(data.GetProperty("collectionErrors").EnumerateArray().Select(value => value.GetString()), Is.EqualTo(new[] { "CpuUnavailable" }));
+        Assert.That(data.GetProperty("metrics").GetProperty("cpuPercent").GetProperty("available").GetBoolean(),
+            Is.False);
+        Assert.That(data.GetProperty("metrics").GetProperty("processCpuPercent").GetProperty("available").GetBoolean(),
+            Is.False);
+        Assert.That(data.GetProperty("collectionErrors").EnumerateArray().Select(value => value.GetString()),
+            Is.EqualTo(new[] { "CpuUnavailable" }));
     }
 
     [Test]
@@ -152,7 +167,9 @@ public sealed class PerformanceSamplingCharacterizationTests
         await harness.Publish(10);
         var response = (await request.WaitAsync(TimeSpan.FromSeconds(5))).StructuredContent!.Value;
         Assert.That(response.GetProperty("status").GetString(), Is.EqualTo("ok"));
-        Assert.That(response.GetProperty("data").GetProperty("collectionErrors").EnumerateArray().Select(value => value.GetString()),
+        Assert.That(
+            response.GetProperty("data").GetProperty("collectionErrors").EnumerateArray()
+                .Select(value => value.GetString()),
             Is.EqualTo(new[] { "CpuUnavailable", "ReadingsUnavailable" }));
     }
 
@@ -164,7 +181,8 @@ public sealed class PerformanceSamplingCharacterizationTests
         {
             var response = await harness.Tools.SamplePerformance(2, 1, 42, "100", "UnixMicroseconds");
             Assert.That(response.IsError, Is.True);
-            Assert.That(response.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("identityMismatch"));
+            Assert.That(response.StructuredContent!.Value.GetProperty("status").GetString(),
+                Is.EqualTo("identityMismatch"));
         }
     }
 
@@ -182,7 +200,7 @@ public sealed class PerformanceSamplingCharacterizationTests
     [Test]
     public async Task MissingInitialPublicationTimesOutWithoutStartingTheCollectionWindow()
     {
-        await using var harness = await Harness.Create(warm: false);
+        await using var harness = await Harness.Create(false);
         var request = harness.Tools.SamplePerformance(2, 1);
         await harness.Clock.CurrentCreated.Task.WaitAsync(TimeSpan.FromSeconds(5));
         harness.Clock.Advance(TimeSpan.FromSeconds(5));
@@ -193,7 +211,8 @@ public sealed class PerformanceSamplingCharacterizationTests
         Assert.That(harness.Clock.TimerCreated.Task.IsCompleted, Is.False);
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task InitialIdentityRejectionsReleaseTheSamplingSlot(bool mismatch)
     {
         await using var harness = await Harness.Create();
@@ -201,7 +220,8 @@ public sealed class PerformanceSamplingCharacterizationTests
         {
             var result = await harness.Tools.SamplePerformance(2, 1, mismatch ? 42 : 999,
                 mismatch ? "101" : null, mismatch ? "WindowsFileTime" : null);
-            Assert.That(result.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo(mismatch ? "identityMismatch" : "notObserved"));
+            Assert.That(result.StructuredContent!.Value.GetProperty("status").GetString(),
+                Is.EqualTo(mismatch ? "identityMismatch" : "notObserved"));
             Assert.That(result.StructuredContent!.Value.GetProperty("data").ValueKind, Is.EqualTo(JsonValueKind.Null));
         }
     }
@@ -220,7 +240,9 @@ public sealed class PerformanceSamplingCharacterizationTests
         Assert.That(response.GetProperty("freshness").GetString(), Is.EqualTo("stale"));
         Assert.That(response.GetProperty("data").GetProperty("actualDurationSeconds").GetDouble(), Is.EqualTo(2));
         Assert.That(response.GetProperty("data").GetProperty("trend").GetArrayLength(), Is.EqualTo(2));
-        Assert.That(response.GetProperty("data").GetProperty("metrics").GetProperty("cpuPercent").GetProperty("available").GetBoolean(), Is.False);
+        Assert.That(
+            response.GetProperty("data").GetProperty("metrics").GetProperty("cpuPercent").GetProperty("available")
+                .GetBoolean(), Is.False);
     }
 
     [Test]
@@ -233,16 +255,20 @@ public sealed class PerformanceSamplingCharacterizationTests
         cancelled.Cancel();
         Assert.CatchAsync<OperationCanceledException>(async () => await request.WaitAsync(TimeSpan.FromSeconds(5)));
         for (var i = 0; i < 5; i++)
-            Assert.That((await harness.Tools.SamplePerformance(2, 1, 999)).StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("notObserved"));
+            Assert.That(
+                (await harness.Tools.SamplePerformance(2, 1, 999)).StructuredContent!.Value.GetProperty("status")
+                .GetString(), Is.EqualTo("notObserved"));
     }
 
     internal static async Task<JsonElement> BenchmarkRequest(string mode)
     {
         if (mode == "invalid")
         {
-            await using var owner = new SamplingOwner(() => throw new InvalidOperationException("Unexpected collection."), new Clock());
+            await using var owner =
+                new SamplingOwner(() => throw new InvalidOperationException("Unexpected collection."), new Clock());
             return (await new DiagnosticTools(owner).SamplePerformance(0)).StructuredContent!.Value;
         }
+
         await using var harness = await Harness.Create();
         var process = mode != "system";
         var request = harness.Tools.SamplePerformance(2, 1, process ? 42 : null,
@@ -259,8 +285,17 @@ public sealed class PerformanceSamplingCharacterizationTests
         internal readonly TaskCompletionSource TimerCreated = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly TaskCompletionSource CurrentCreated = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public override long TimestampFrequency => _inner.TimestampFrequency;
-        public override long GetTimestamp() => _inner.GetTimestamp();
-        public override DateTimeOffset GetUtcNow() => new DateTimeOffset(2026, 11, 22, 0, 0, 0, TimeSpan.Zero).AddTicks(GetTimestamp());
+
+        public override long GetTimestamp()
+        {
+            return _inner.GetTimestamp();
+        }
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            return new DateTimeOffset(2026, 11, 22, 0, 0, 0, TimeSpan.Zero).AddTicks(GetTimestamp());
+        }
+
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
             var timer = _inner.CreateTimer(callback, state, dueTime, period);
@@ -268,15 +303,30 @@ public sealed class PerformanceSamplingCharacterizationTests
             if (dueTime == TimeSpan.FromSeconds(5)) CurrentCreated.TrySetResult();
             return timer;
         }
-        internal void Advance(TimeSpan elapsed) => _inner.Advance(elapsed);
+
+        internal void Advance(TimeSpan elapsed)
+        {
+            _inner.Advance(elapsed);
+        }
     }
 
     private sealed class Source : IFrameSource
     {
         internal readonly BlockingCollection<CapturedFrame> Frames = new();
-        public CapturedFrame Capture(SamplingOptions options) => Frames.Take();
-        public void Reset() { }
-        public void Dispose() => Frames.Dispose();
+
+        public CapturedFrame Capture(SamplingOptions options)
+        {
+            return Frames.Take();
+        }
+
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+            Frames.Dispose();
+        }
     }
 
     private sealed class Harness : IAsyncDisposable
@@ -286,11 +336,13 @@ public sealed class PerformanceSamplingCharacterizationTests
         internal Clock Clock { get; } = new();
         internal SamplingOwner Owner { get; }
         internal DiagnosticTools Tools { get; }
+
         private Harness()
         {
             Owner = new SamplingOwner(() => _source, Clock, TimeSpan.FromMilliseconds(1));
             Tools = new DiagnosticTools(Owner);
         }
+
         internal static async Task<Harness> Create(bool warm = true)
         {
             var result = new Harness();
@@ -303,17 +355,34 @@ public sealed class PerformanceSamplingCharacterizationTests
                     result._source.Frames.Add(result.Frame(5));
                     await result.Owner.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(5));
                 }
+
                 return result;
             }
-            catch { await result.DisposeAsync(); throw; }
+            catch
+            {
+                await result.DisposeAsync();
+                throw;
+            }
         }
-        private CapturedFrame Frame(double? cpu, string name = "disk-original", bool gap = false, bool process = true, long processToken = 100,
-            string target = "disk", SamplingError? error = null, double interval = 1, bool independent = false) =>
-            new(new MonitorSample(Clock.GetUtcNow(), cpu, process ? [new ProcessUsage(42, processToken, "fixture", 20)] : [], 1, gap)
-            { IntervalSeconds = interval, IndependentProcessReadings = independent,
-                Resources = new ResourceSample { DiskName = target == "disk" ? name : "disk-original",
-                NetworkId = target == "network" ? name : "network", GpuId = target == "gpu" ? name : "gpu" } }, Error: error);
-        internal async Task Publish(double? cpu, string name = "disk-original", bool gap = false, bool process = true, long processToken = 100,
+
+        private CapturedFrame Frame(double? cpu, string name = "disk-original", bool gap = false, bool process = true,
+            long processToken = 100,
+            string target = "disk", SamplingError? error = null, double interval = 1, bool independent = false)
+        {
+            return new CapturedFrame(new MonitorSample(Clock.GetUtcNow(), cpu,
+                process ? [new ProcessUsage(42, processToken, "fixture", 20)] : [], 1, gap)
+            {
+                IntervalSeconds = interval, IndependentProcessReadings = independent,
+                Resources = new ResourceSample
+                {
+                    DiskName = target == "disk" ? name : "disk-original",
+                    NetworkId = target == "network" ? name : "network", GpuId = target == "gpu" ? name : "gpu"
+                }
+            }, Error: error);
+        }
+
+        internal async Task Publish(double? cpu, string name = "disk-original", bool gap = false, bool process = true,
+            long processToken = 100,
             string target = "disk", SamplingError? error = null, double interval = 1, bool independent = false)
         {
             var sequence = Owner.ReadAfter(0).Last().Sequence;
@@ -321,6 +390,7 @@ public sealed class PerformanceSamplingCharacterizationTests
             _source.Frames.Add(Frame(cpu, name, gap, process, processToken, target, error, interval, independent));
             await Owner.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
         }
+
         public async ValueTask DisposeAsync()
         {
             var stop = Owner.StopAsync(default);

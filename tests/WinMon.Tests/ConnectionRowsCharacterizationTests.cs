@@ -9,7 +9,11 @@ using WinMon.Resources;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable, Apartment(ApartmentState.STA), SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class ConnectionRowsCharacterizationTests
 {
     private readonly List<object> _addedResources = [];
@@ -21,7 +25,12 @@ public sealed class ConnectionRowsCharacterizationTests
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (var key in new[] { "RangeChip", "ActionBarCollapseButton", "ActionBarButton", "ActionBarLastButton" })
-            if (!app.Resources.Contains(key)) { app.Resources[key] = new Style(); _addedResources.Add(key); }
+            if (!app.Resources.Contains(key))
+            {
+                app.Resources[key] = new Style();
+                _addedResources.Add(key);
+            }
+
         _view = new ConnectionsView();
         _view.Load(new ConnectionListSettings(0, ConnectionSort.Tcp));
     }
@@ -34,15 +43,24 @@ public sealed class ConnectionRowsCharacterizationTests
         _addedResources.Clear();
     }
 
-    private static NetworkConnection Endpoint(ProcessUsage owner) =>
-        new(owner.ProcessId, owner.CreationTicks, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, 1234));
+    private static NetworkConnection Endpoint(ProcessUsage owner)
+    {
+        return new NetworkConnection(owner.ProcessId, owner.CreationTicks, TransportProtocol.Tcp,
+            new IPEndPoint(IPAddress.Loopback, 1234));
+    }
 
-    private static NetworkConnectionsFrame Frame(params ProcessUsage[] owners) =>
-        new(owners.Select(Endpoint).ToArray(), new(true), new(true));
+    private static NetworkConnectionsFrame Frame(params ProcessUsage[] owners)
+    {
+        return new NetworkConnectionsFrame(owners.Select(Endpoint).ToArray(), new(true), new(true));
+    }
 
-    private static SavedProcessPin Pin(ProcessUsage owner, bool grouped = false) =>
-        new(owner.ProcessId, owner.CreationTicks, owner.Name, owner.ImagePath, owner.AppName, owner.HasAppWindow, grouped)
-        { LifetimeDomain = owner.LifetimeDomain };
+    private static SavedProcessPin Pin(ProcessUsage owner, bool grouped = false)
+    {
+        return new SavedProcessPin(owner.ProcessId, owner.CreationTicks, owner.Name, owner.ImagePath, owner.AppName,
+                owner.HasAppWindow,
+                grouped)
+            { LifetimeDomain = owner.LifetimeDomain };
+    }
 
     [Test]
     public void KeyboardContextMenuCapturesTheSelectedConnection()
@@ -130,7 +148,8 @@ public sealed class ConnectionRowsCharacterizationTests
         Assert.That(saved.AppName, Is.EqualTo(promoted ? known.AppName : ""));
         Assert.That(notifications, Is.EqualTo(promoted ? 1 : 0));
         _view.Update(Frame(known), [known], false);
-        Assert.That(notifications, Is.EqualTo(promoted ? 1 : 0), "Unchanged metadata must not publish another promotion.");
+        Assert.That(notifications, Is.EqualTo(promoted ? 1 : 0),
+            "Unchanged metadata must not publish another promotion.");
     }
 
     [Test]
@@ -142,6 +161,7 @@ public sealed class ConnectionRowsCharacterizationTests
         var known = Owner with { ImagePath = @"C:\Fixtures\known.exe", AppName = "Known app" };
         var failure = new InvalidOperationException("observer fixture");
         var calls = 0;
+
         void Observer()
         {
             calls++;
@@ -151,6 +171,7 @@ public sealed class ConnectionRowsCharacterizationTests
             Assert.That(oldRow.Detail, Is.EqualTo(oldDetail));
             throw failure;
         }
+
         _view.PinsChanged += Observer;
         Assert.That(Assert.Throws<InvalidOperationException>(() => _view.Update(Frame(known), [known], false)),
             Is.SameAs(failure));
@@ -212,20 +233,26 @@ public sealed class ConnectionRowsCharacterizationTests
     [TestCase("live", 11, false)]
     [TestCase("search", 11, true)]
     [TestCase("apps-only", 11, true)]
-    public void HistoricalTriggerAppendsOnceEvenWhenExcludedByTheVisibleFilters(string partition, int triggerIndex, bool historical)
+    public void HistoricalTriggerAppendsOnceEvenWhenExcludedByTheVisibleFilters(string partition, int triggerIndex,
+        bool historical)
     {
         var owners = Enumerable.Range(0, 12).Select(i => Owner with
         {
             ProcessId = Owner.ProcessId - i, CreationTicks = 100 + i, Name = $"fixture-{i}",
             ImagePath = $@"C:\Fixtures\fixture-{i}.exe", HasAppWindow = false
         }).ToArray();
-        var frame = new NetworkConnectionsFrame(owners.SelectMany((owner, i) => Enumerable.Repeat(Endpoint(owner), 12 - i))
+        var frame = new NetworkConnectionsFrame(owners
+            .SelectMany((owner, i) => Enumerable.Repeat(Endpoint(owner), 12 - i))
             .ToArray(), new(true), new(true));
         _view.Load(new ConnectionListSettings(5, ConnectionSort.Tcp, partition == "apps-only", true));
         _view.RestorePins([Pin(owners[^1], true)]);
         if (partition == "search") _view.SearchText = "no-match";
-        _view.Update(frame, owners, historical, captureTrigger: triggerIndex < 0 ? Owner with
-            { ProcessId = 12345, CreationTicks = 321 } : owners[triggerIndex]);
+        _view.Update(frame, owners, historical, captureTrigger: triggerIndex < 0
+            ? Owner with
+            {
+                ProcessId = 12345, CreationTicks = 321
+            }
+            : owners[triggerIndex]);
         var expected = partition switch
         {
             "search" or "apps-only" or "live" => new[] { owners[^1] },
@@ -256,11 +283,14 @@ public sealed class ConnectionRowsCharacterizationTests
     [TestCase("full", false, true)]
     [TestCase("full", true, false)]
     [TestCase("full", true, true)]
-    public void NoticePrecedenceKeepsHistoricalAndPinnedEmptyStatesDistinct(string availability, bool historical, bool pinned)
+    public void NoticePrecedenceKeepsHistoricalAndPinnedEmptyStatesDistinct(string availability, bool historical,
+        bool pinned)
     {
         if (pinned) _view.RestorePins([Pin(Owner)]);
-        var frame = availability == "missing" ? null : new NetworkConnectionsFrame([], new(availability != "unavailable"),
-            new(availability == "full"));
+        var frame = availability == "missing"
+            ? null
+            : new NetworkConnectionsFrame([], new(availability != "unavailable"),
+                new(availability == "full"));
         _view.Update(frame, [], historical);
         var rows = pinned && !historical ? 1 : 0;
         var expected = availability switch
@@ -274,10 +304,14 @@ public sealed class ConnectionRowsCharacterizationTests
         };
         Assert.That(_view.DisplayedRows, Has.Count.EqualTo(rows));
         Assert.That(_view.Notice.Text, Is.EqualTo(expected));
-        Assert.That(_view.Notice.Visibility, Is.EqualTo(rows == 0 && expected.Length > 0 ? Visibility.Visible : Visibility.Collapsed));
+        Assert.That(_view.Notice.Visibility,
+            Is.EqualTo(rows == 0 && expected.Length > 0 ? Visibility.Visible : Visibility.Collapsed));
         if (rows == 0) return;
         var row = _view.DisplayedRows.Single();
-        Assert.That(row.Detail, Is.EqualTo(availability is "partial" or "full" ? Strings.ConnectionsNoObservedEndpoints : Strings.Unavailable));
+        Assert.That(row.Detail,
+            Is.EqualTo(availability is "partial" or "full"
+                ? Strings.ConnectionsNoObservedEndpoints
+                : Strings.Unavailable));
         Assert.That(row.Tcp, Is.EqualTo(availability is "partial" or "full" ? "0" : Strings.MissingReading));
         Assert.That(row.Udp, Is.EqualTo(row.Tcp));
         Assert.That(row.Graph.Visibility, Is.EqualTo(Visibility.Hidden));

@@ -4,13 +4,17 @@ using WinMon.Updates;
 
 namespace WinMon.Tests;
 
-[TestFixture, NonParallelizable]
+[TestFixture]
+[NonParallelizable]
 public sealed class UpdateLauncherCharacterizationTests
 {
-    [TestCase(true), TestCase(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public void UpdateLauncherRejectsNullOrForeignTransactionsBeforeCreatingSignals(bool nullUpdate)
     {
-        var update = nullUpdate ? null! : new PreparedUpdate(Path.Combine(Path.GetTempPath(), "WinMon.Foreign." + Guid.NewGuid().ToString("N")));
+        var update = nullUpdate
+            ? null!
+            : new PreparedUpdate(Path.Combine(Path.GetTempPath(), "WinMon.Foreign." + Guid.NewGuid().ToString("N")));
 #if WINMON_STORE
         AssertStoreRejection(update);
 #else
@@ -21,7 +25,8 @@ public sealed class UpdateLauncherCharacterizationTests
 #endif
     }
 
-    [TestCase(false), TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void UpdateLauncherPreservesMissingOrMalformedJobFailureBeforeHelperCopy(bool malformed)
     {
 #if WINMON_STORE
@@ -30,17 +35,23 @@ public sealed class UpdateLauncherCharacterizationTests
         using var transaction = new OwnedTransaction();
         if (malformed) File.WriteAllText(transaction.JobPath, "{");
         if (malformed)
-            Assert.ThrowsAsync<JsonException>(() => UpdateLauncher.StartAsync(transaction.Update, CancellationToken.None));
+            Assert.ThrowsAsync<JsonException>(() =>
+                UpdateLauncher.StartAsync(transaction.Update, CancellationToken.None));
         else
-            Assert.ThrowsAsync<FileNotFoundException>(() => UpdateLauncher.StartAsync(transaction.Update, CancellationToken.None));
+            Assert.ThrowsAsync<FileNotFoundException>(() =>
+                UpdateLauncher.StartAsync(transaction.Update, CancellationToken.None));
         Assert.That(File.Exists(transaction.Helper), Is.False);
         Assert.That(Directory.Exists(transaction.Helper), Is.False);
         if (malformed) Assert.That(File.ReadAllText(transaction.JobPath), Is.EqualTo("{"));
 #endif
     }
 
-    [TestCase(false, false), TestCase(false, true), TestCase(true, false), TestCase(true, true)]
-    public void UpdateLauncherCopyFailureSignalsCancelAndPreservesExistingOutputBeforeCancellation(bool directory, bool canceled)
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void UpdateLauncherCopyFailureSignalsCancelAndPreservesExistingOutputBeforeCancellation(bool directory,
+        bool canceled)
     {
 #if WINMON_STORE
         using var stop = new CancellationTokenSource();
@@ -51,9 +62,12 @@ public sealed class UpdateLauncherCharacterizationTests
         transaction.WriteJob();
         if (directory) Directory.CreateDirectory(transaction.Helper);
         else File.WriteAllText(transaction.Helper, "owned helper sentinel");
-        using var ready = new EventWaitHandle(false, EventResetMode.ManualReset, UpdateLauncher.EventName(transaction.Token, "Ready"));
-        using var commit = new EventWaitHandle(false, EventResetMode.ManualReset, UpdateLauncher.EventName(transaction.Token, "Commit"));
-        using var cancel = new EventWaitHandle(false, EventResetMode.ManualReset, UpdateLauncher.EventName(transaction.Token, "Cancel"));
+        using var ready = new EventWaitHandle(false, EventResetMode.ManualReset,
+            UpdateLauncher.EventName(transaction.Token, "Ready"));
+        using var commit = new EventWaitHandle(false, EventResetMode.ManualReset,
+            UpdateLauncher.EventName(transaction.Token, "Commit"));
+        using var cancel = new EventWaitHandle(false, EventResetMode.ManualReset,
+            UpdateLauncher.EventName(transaction.Token, "Cancel"));
         using var stop = new CancellationTokenSource();
         if (canceled) stop.Cancel();
         try
@@ -75,7 +89,10 @@ public sealed class UpdateLauncherCharacterizationTests
             Assert.That(cancel.WaitOne(0), Is.False, "Failed launch released its static cancel handle.");
             Assert.That(commit.WaitOne(0), Is.False, "Failed launch released its static commit handle.");
         }
-        finally { UpdateLauncher.Dispose(); }
+        finally
+        {
+            UpdateLauncher.Dispose();
+        }
 #endif
     }
 
@@ -114,7 +131,8 @@ public sealed class UpdateLauncherCharacterizationTests
 
         public void Dispose()
         {
-            Assert.That(Path.GetDirectoryName(Path.GetFullPath(DirectoryPath)), Is.EqualTo(Path.GetFullPath(UpdateClient.UpdateRoot)).IgnoreCase);
+            Assert.That(Path.GetDirectoryName(Path.GetFullPath(DirectoryPath)),
+                Is.EqualTo(Path.GetFullPath(UpdateClient.UpdateRoot)).IgnoreCase);
             Assert.That(Path.GetFileName(DirectoryPath), Is.EqualTo(Token));
             Assert.That(Guid.TryParseExact(Token, "N", out _), Is.True);
             Directory.Delete(DirectoryPath, true);

@@ -58,14 +58,20 @@ public sealed class ProcessPins(ProcessIdentityPolicy? identityPolicy = null)
         // ReSharper restore ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract, NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
     }
 
-    private static bool ValidSavedIdentity(SavedProcessPin pin) => pin.ProcessId >= 0 && pin.CreationTicks >= 0 &&
-        !string.IsNullOrWhiteSpace(pin.Name) && Enum.IsDefined(pin.LifetimeDomain);
-
-    private static ProcessUsage RestoreUsage(SavedProcessPin pin) => new(pin.ProcessId, pin.CreationTicks, pin.Name, 0)
+    private static bool ValidSavedIdentity(SavedProcessPin pin)
     {
-        LifetimeDomain = pin.LifetimeDomain, StartedAtUtc = pin.StartedAtUtc,
-        ImagePath = pin.ImagePath ?? "", AppName = pin.AppName ?? "", HasAppWindow = pin.HasAppWindow
-    };
+        return pin.ProcessId >= 0 && pin.CreationTicks >= 0 &&
+               !string.IsNullOrWhiteSpace(pin.Name) && Enum.IsDefined(pin.LifetimeDomain);
+    }
+
+    private static ProcessUsage RestoreUsage(SavedProcessPin pin)
+    {
+        return new ProcessUsage(pin.ProcessId, pin.CreationTicks, pin.Name, 0)
+        {
+            LifetimeDomain = pin.LifetimeDomain, StartedAtUtc = pin.StartedAtUtc,
+            ImagePath = pin.ImagePath ?? "", AppName = pin.AppName ?? "", HasAppWindow = pin.HasAppWindow
+        };
+    }
 
     public static SavedProcessPin[] Normalize(IEnumerable<SavedProcessPin>? saved,
         ProcessIdentityPolicy? identityPolicy = null)
@@ -113,7 +119,8 @@ public sealed class ProcessPins(ProcessIdentityPolicy? identityPolicy = null)
         return [.. result];
     }
 
-    private ProcessUsage? FindObserved(Pin pin, MonitorSample? newest, IReadOnlyList<ProcessUsage> averages, bool grouped)
+    private ProcessUsage? FindObserved(Pin pin, MonitorSample? newest, IReadOnlyList<ProcessUsage> averages,
+        bool grouped)
     {
         var observed = newest?.Processes.FirstOrDefault(p => Matches(pin, p, grouped));
         return observed is null ? null : averages.FirstOrDefault(p => Matches(pin, p, grouped)) ?? observed;
@@ -128,11 +135,14 @@ public sealed class ProcessPins(ProcessIdentityPolicy? identityPolicy = null)
         return newest.UnavailableProcesses > 0 ? PinnedProcessState.Unavailable : PinnedProcessState.Exited;
     }
 
-    private static ProcessUsage WithoutReadings(ProcessUsage usage) => usage with
+    private static ProcessUsage WithoutReadings(ProcessUsage usage)
     {
-        CpuPercent = 0, CpuAvailable = false, GpuPercent = null, WorkingSetBytes = null, PrivateBytes = null,
-        IoBytesPerSecond = null, ThreadCount = null, HandleCount = null
-    };
+        return usage with
+        {
+            CpuPercent = 0, CpuAvailable = false, GpuPercent = null, WorkingSetBytes = null, PrivateBytes = null,
+            IoBytesPerSecond = null, ThreadCount = null, HandleCount = null
+        };
+    }
 
     private bool Matches(Pin pin, ProcessUsage process, bool grouped)
     {

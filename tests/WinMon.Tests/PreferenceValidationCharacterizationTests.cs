@@ -5,7 +5,9 @@ using WinMon.Preferences;
 
 namespace WinMon.Tests;
 
-[TestFixture, SetCulture("en-US"), SetUICulture("en-US")]
+[TestFixture]
+[SetCulture("en-US")]
+[SetUICulture("en-US")]
 public sealed class PreferenceValidationCharacterizationTests
 {
     [TestCase(0, true)]
@@ -38,13 +40,13 @@ public sealed class PreferenceValidationCharacterizationTests
 
     public static IEnumerable<TestCaseData> EnumCases()
     {
-        foreach (var (field, type, fallback) in new (string, Type, string)[]
-        {
-            ("startup", typeof(StartupViewMode), "LastUsed"),
-            ("gauge", typeof(GaugeStyle), "Bowl"),
-            ("chart", typeof(ResourceChartType), "Overlay"),
-            ("process", typeof(ProcessSort), "Cpu")
-        })
+        foreach (var (field, type, fallback) in new[]
+                 {
+                     ("startup", typeof(StartupViewMode), "LastUsed"),
+                     ("gauge", typeof(GaugeStyle), "Bowl"),
+                     ("chart", typeof(ResourceChartType), "Overlay"),
+                     ("process", typeof(ProcessSort), "Cpu")
+                 })
         {
             foreach (var value in Enum.GetValues(type))
             {
@@ -52,6 +54,7 @@ public sealed class PreferenceValidationCharacterizationTests
                 yield return new TestCaseData(field, Convert.ToInt32(value), expected)
                     .SetName($"DefinedEnum_{field}_{value}");
             }
+
             yield return new TestCaseData(field, -1, fallback).SetName($"UndefinedEnum_{field}_Negative");
             yield return new TestCaseData(field, int.MaxValue, fallback).SetName($"UndefinedEnum_{field}_Large");
         }
@@ -100,12 +103,12 @@ public sealed class PreferenceValidationCharacterizationTests
     public static IEnumerable<TestCaseData> IndexCases()
     {
         foreach (var (field, maximum) in new[] { ("tab", 3), ("status", 2), ("usage", 4), ("connection", 5) })
-            foreach (var (value, expected, boundary) in new[]
-            {
-                (-1, 0, "Before"), (0, 0, "Minimum"), (1, 1, "Interior"),
-                (maximum, maximum, "Maximum"), (maximum + 1, 0, "After"), (int.MaxValue, 0, "Large")
-            })
-                yield return new TestCaseData(field, value, expected).SetName($"Column_{field}_{boundary}");
+        foreach (var (value, expected, boundary) in new[]
+                 {
+                     (-1, 0, "Before"), (0, 0, "Minimum"), (1, 1, "Interior"),
+                     (maximum, maximum, "Maximum"), (maximum + 1, 0, "After"), (int.MaxValue, 0, "Large")
+                 })
+            yield return new TestCaseData(field, value, expected).SetName($"Column_{field}_{boundary}");
     }
 
     [TestCaseSource(nameof(IndexCases))]
@@ -122,7 +125,9 @@ public sealed class PreferenceValidationCharacterizationTests
             _ => throw new ArgumentOutOfRangeException(nameof(field))
         };
         var result = PreferenceStore.Validate(input);
-        Assert.That((result.SelectedActivityTab, result.ServiceStatusFilter, result.UsageSortColumn, result.ConnectionSortColumn),
+        Assert.That(
+            (result.SelectedActivityTab, result.ServiceStatusFilter, result.UsageSortColumn,
+                result.ConnectionSortColumn),
             Is.EqualTo((field == "tab" ? expected : 3, field == "status" ? expected : 2,
                 field == "usage" ? expected : 4, field == "connection" ? expected : 5)));
     }
@@ -140,9 +145,11 @@ public sealed class PreferenceValidationCharacterizationTests
     [TestCase(-1, 3, 20, 0)]
     [TestCase(7, 3, 20, 0)]
     [TestCase(int.MaxValue, int.MaxValue, 20, 0)]
-    public void ServiceNameSortingRequiresTheRawAllServicesCount(int count, int column, int expectedCount, int expectedColumn)
+    public void ServiceNameSortingRequiresTheRawAllServicesCount(int count, int column, int expectedCount,
+        int expectedColumn)
     {
-        var result = PreferenceStore.Validate(new MonitorPreferences { TopServiceCount = count, ServiceSortColumn = column });
+        var result = PreferenceStore.Validate(new MonitorPreferences
+            { TopServiceCount = count, ServiceSortColumn = column });
         Assert.That((result.TopServiceCount, result.ServiceSortColumn), Is.EqualTo((expectedCount, expectedColumn)));
     }
 
@@ -155,17 +162,20 @@ public sealed class PreferenceValidationCharacterizationTests
     public void FocusUsesTheNormalizedRawSecondaryDriveBeforeClamping(
         string? secondary, int focus, string? expectedDrive, int expectedFocus)
     {
-        var result = PreferenceStore.Validate(new MonitorPreferences { PrimaryDrive = "C:", SecondaryDrive = secondary, FocusMetric = focus });
+        var result = PreferenceStore.Validate(new MonitorPreferences
+            { PrimaryDrive = "C:", SecondaryDrive = secondary, FocusMetric = focus });
         Assert.That((result.SecondaryDrive, result.FocusMetric), Is.EqualTo((expectedDrive, expectedFocus)));
     }
 
     [Test]
     public void DuplicateDriveRemovalLeavesFocusFiveUntilTheNextValidation()
     {
-        var once = PreferenceStore.Validate(new MonitorPreferences { PrimaryDrive = "c:\\", SecondaryDrive = " C:\\ ", FocusMetric = 5 });
+        var once = PreferenceStore.Validate(new MonitorPreferences
+            { PrimaryDrive = "c:\\", SecondaryDrive = " C:\\ ", FocusMetric = 5 });
         Assert.That((once.PrimaryDrive, once.SecondaryDrive, once.FocusMetric), Is.EqualTo(("C:", (string?)null, 5)));
         var twice = PreferenceStore.Validate(once);
-        Assert.That((twice.PrimaryDrive, twice.SecondaryDrive, twice.FocusMetric), Is.EqualTo(("C:", (string?)null, 0)));
+        Assert.That((twice.PrimaryDrive, twice.SecondaryDrive, twice.FocusMetric),
+            Is.EqualTo(("C:", (string?)null, 0)));
     }
 
     [TestCase(double.NaN, 600, 840)]
@@ -195,7 +205,8 @@ public sealed class PreferenceValidationCharacterizationTests
     [TestCase(1800, 120)]
     public void GaugePeakWindowAcceptsOnlyItsFourSavedPeriods(int value, int expected)
     {
-        Assert.That(PreferenceStore.Validate(new MonitorPreferences { GaugePeakWindowSeconds = value }).GaugePeakWindowSeconds,
+        Assert.That(
+            PreferenceStore.Validate(new MonitorPreferences { GaugePeakWindowSeconds = value }).GaugePeakWindowSeconds,
             Is.EqualTo(expected));
     }
 
@@ -207,7 +218,9 @@ public sealed class PreferenceValidationCharacterizationTests
     [TestCase(600, 300)]
     public void ConnectionTrafficWindowPreservesSinceStartAndOnlySupportedPeriods(int value, int expected)
     {
-        Assert.That(PreferenceStore.Validate(new MonitorPreferences { ConnectionTrafficSeconds = value }).ConnectionTrafficSeconds,
+        Assert.That(
+            PreferenceStore.Validate(new MonitorPreferences { ConnectionTrafficSeconds = value })
+                .ConnectionTrafficSeconds,
             Is.EqualTo(expected));
     }
 
@@ -247,10 +260,13 @@ public sealed class PreferenceValidationCharacterizationTests
             Assert.That(result.PinnedServices, Is.Not.SameAs(pins));
             Assert.That(result.NetworkInterfaceId, Is.EqualTo("adapter"));
             Assert.That(result.AutoCapture.Enabled, Is.False);
-            Assert.That(result.ChartConfigurations.Select(chart => chart.Type), Is.EqualTo(Enum.GetValues<ResourceChartType>()));
+            Assert.That(result.ChartConfigurations.Select(chart => chart.Type),
+                Is.EqualTo(Enum.GetValues<ResourceChartType>()));
             Assert.That((result.CompactMode, result.AlwaysOnTop, result.ProcessActionsHidden,
-                result.KeepHistoryAcrossRestarts, result.ProcessNetworkMonitoringEnabled), Is.EqualTo((true, true, true, true, true)));
-            Assert.That(JsonSerializer.Serialize(PreferenceStore.Validate(result)), Is.EqualTo(JsonSerializer.Serialize(result)));
+                    result.KeepHistoryAcrossRestarts, result.ProcessNetworkMonitoringEnabled),
+                Is.EqualTo((true, true, true, true, true)));
+            Assert.That(JsonSerializer.Serialize(PreferenceStore.Validate(result)),
+                Is.EqualTo(JsonSerializer.Serialize(result)));
         });
     }
 

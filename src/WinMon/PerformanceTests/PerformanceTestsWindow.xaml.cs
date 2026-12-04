@@ -14,10 +14,20 @@ using WinMon.Stress;
 
 namespace WinMon.PerformanceTests;
 
-internal enum PerformanceTestKind { Stress, Memory, Disk, Network }
+internal enum PerformanceTestKind
+{
+    Stress,
+    Memory,
+    Disk,
+    Network
+}
 
 // Stored in a navigation item's Tag; the window's item style turns it into the visible and accessible status.
-internal enum PerformanceTestState { Running, Finished }
+internal enum PerformanceTestState
+{
+    Running,
+    Finished
+}
 
 internal partial class PerformanceTestsWindow
 {
@@ -35,7 +45,8 @@ internal partial class PerformanceTestsWindow
     private const uint KeepAwake = 0x80000001;
     private const uint ReleaseAwake = 0x80000000;
 
-    internal PerformanceTestsWindow(MonitorPreferences preferences, PerformanceTestKind initial = PerformanceTestKind.Stress,
+    internal PerformanceTestsWindow(MonitorPreferences preferences,
+        PerformanceTestKind initial = PerformanceTestKind.Stress,
         PerformanceTestPage? initialPage = null)
     {
         _preferences = preferences;
@@ -46,8 +57,10 @@ internal partial class PerformanceTestsWindow
         Navigation.SelectedIndex = (int)initial;
     }
 
-    internal static string ActivationEvent(PerformanceTestKind? kind) =>
-        kind is null ? @"Local\WinMon.PerformanceTests.Show" : $@"Local\WinMon.PerformanceTests.Show.{kind}";
+    internal static string ActivationEvent(PerformanceTestKind? kind)
+    {
+        return kind is null ? @"Local\WinMon.PerformanceTests.Show" : $@"Local\WinMon.PerformanceTests.Show.{kind}";
+    }
 
     internal void Restore(PerformanceTestKind? kind)
     {
@@ -65,6 +78,7 @@ internal partial class PerformanceTestsWindow
             if (e.RemovedItems.Count > 0) Navigation.SelectedItem = e.RemovedItems[0];
             return;
         }
+
         var kind = (PerformanceTestKind)Navigation.SelectedIndex;
         var selected = (ListBoxItem)Navigation.SelectedItem;
         if (selected.Tag is PerformanceTestState.Finished) selected.Tag = null;
@@ -109,6 +123,7 @@ internal partial class PerformanceTestsWindow
                 await _pages[active].RunOrStopAsync();
             return;
         }
+
         if ((int)kind != Navigation.SelectedIndex || !_pages[kind].Footer.RunButton.IsEnabled) return;
 
         var page = _pages[kind];
@@ -172,6 +187,7 @@ internal partial class PerformanceTestsWindow
             Close();
             return;
         }
+
         var page = _pages[active];
         if (page.Footer.RunButton.IsEnabled) await page.RunOrStopAsync();
     }
@@ -192,13 +208,15 @@ internal partial class PerformanceTestsWindow
         base.OnClosed(e);
     }
 
-    private void OnThemeChanged(object sender, UserPreferenceChangedEventArgs e) =>
+    private void OnThemeChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
         Dispatcher.BeginInvoke(() =>
         {
             if (_closed) return;
             ApplicationTheme.Apply(_preferences);
             foreach (var page in _pages.Values) page.RefreshChart();
         });
+    }
 
     [DllImport("kernel32.dll", ExactSpelling = true)]
     private static extern uint SetThreadExecutionState(uint flags);

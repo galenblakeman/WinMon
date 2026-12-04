@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
-using System.Windows.Automation.Peers;
-using System.Windows.Automation.Provider;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using WinMon.Controls;
@@ -31,17 +31,24 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("The File and Tools menus do not expose their expected commands.");
 
         var tools = window.ToolsMenu;
-        var expand = (IExpandCollapseProvider)new MenuItemAutomationPeer(tools).GetPattern(PatternInterface.ExpandCollapse);
+        var expand =
+            (IExpandCollapseProvider)new MenuItemAutomationPeer(tools).GetPattern(PatternInterface.ExpandCollapse);
         expand.Expand();
         try
         {
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
-            if (tools.Template.FindName("PART_Popup", tools) is not Popup { IsOpen: true, Child: FrameworkElement popup } ||
+            if (tools.Template.FindName("PART_Popup", tools) is not Popup
+                {
+                    IsOpen: true, Child: FrameworkElement popup
+                } ||
                 !window.PerformanceTestsMenuItem.IsVisible)
                 throw new InvalidOperationException("The Tools submenu did not become visible.");
             await CaptureGalleryVisualAsync(popup, Path.Combine(output, "tools-menu.png"), 1, cancellationToken);
         }
-        finally { expand.Collapse(); }
+        finally
+        {
+            expand.Collapse();
+        }
     }
 
     private async Task CaptureFeatureTabHelpAsync(string output, CancellationToken cancellationToken)
@@ -62,7 +69,8 @@ internal sealed partial class WindowDiagnostics
                 tooltip.IsOpen = true;
                 await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
                 tooltip.UpdateLayout();
-                await CaptureGalleryVisualAsync(tooltip, Path.Combine(output, $"tab-help-{name}.png"), 1, cancellationToken);
+                await CaptureGalleryVisualAsync(tooltip, Path.Combine(output, $"tab-help-{name}.png"), 1,
+                    cancellationToken);
             }
             finally
             {
@@ -189,7 +197,8 @@ internal sealed partial class WindowDiagnostics
                 !copiedInfo.Contains(Strings.PhysicalDrives, StringComparison.Ordinal))
                 throw new InvalidOperationException("Copy did not export the loaded information.");
             await File.WriteAllTextAsync(Path.Combine(output, "copied-info.txt"), copiedInfo, cancellationToken);
-            await CaptureGalleryVisualAsync((FrameworkElement)info.Content, Path.Combine(output, "hardware-info.png"), 1,
+            await CaptureGalleryVisualAsync((FrameworkElement)info.Content, Path.Combine(output, "hardware-info.png"),
+                1,
                 cancellationToken);
             await CaptureFeatureHardwareSectionsAsync(info, output, cancellationToken);
             await CaptureFeatureInfoThemesAsync(info, output, cancellationToken);
@@ -200,7 +209,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private async Task CaptureFeatureHardwareSectionsAsync(HardwareInfoWindow info, string output, CancellationToken cancellationToken)
+    private async Task CaptureFeatureHardwareSectionsAsync(HardwareInfoWindow info, string output,
+        CancellationToken cancellationToken)
     {
         var hardwareScroll = info.HardwareScroll;
         var sections = info.Sections;
@@ -217,7 +227,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private async Task CaptureFeatureInfoThemesAsync(HardwareInfoWindow info, string output, CancellationToken cancellationToken)
+    private async Task CaptureFeatureInfoThemesAsync(HardwareInfoWindow info, string output,
+        CancellationToken cancellationToken)
     {
         var infoPreferences = window.Preferences;
         var about = new AboutWindow { Owner = window };
@@ -230,7 +241,8 @@ internal sealed partial class WindowDiagnostics
                 window.Preferences = infoPreferences with { Theme = theme };
                 window.ApplyTheme();
                 var suffix = theme.ToLowerInvariant();
-                await CaptureGalleryWindowAsync(info, Path.Combine(output, $"hardware-{suffix}.png"), cancellationToken);
+                await CaptureGalleryWindowAsync(info, Path.Combine(output, $"hardware-{suffix}.png"),
+                    cancellationToken);
                 await CaptureGalleryWindowAsync(about, Path.Combine(output, $"about-{suffix}.png"), cancellationToken);
             }
 
@@ -263,8 +275,10 @@ internal sealed partial class WindowDiagnostics
                 var panel = (StackPanel)topic.Tag;
                 var buttons = panel.Children.OfType<Button>().Concat(
                     panel.Children.OfType<WrapPanel>().SelectMany(actions => actions.Children.OfType<Button>()));
-                if (!buttons.Any() || buttons.Any(button => button.Tag is not string action || window.GuideTarget(action) is null))
-                    throw new InvalidOperationException($"Guide topic {((TextBlock)topic.Content).Text} has an invalid action.");
+                if (!buttons.Any() || buttons.Any(button =>
+                        button.Tag is not string action || window.GuideTarget(action) is null))
+                    throw new InvalidOperationException(
+                        $"Guide topic {((TextBlock)topic.Content).Text} has an invalid action.");
             }
 
             foreach (var theme in new[] { "Dark", "Light" })
@@ -289,7 +303,8 @@ internal sealed partial class WindowDiagnostics
             guide.UpdateLayout();
             if (!guide.CloseButton.IsVisible || Grid.GetRow(guide.GuideScroll) != 1 ||
                 guide.GuideScroll.ScrollableHeight <= 0 || guide.GuideTopics.ActualHeight <= 0)
-                throw new InvalidOperationException("Guide navigation and scrolling content must stack above Close at minimum size.");
+                throw new InvalidOperationException(
+                    "Guide navigation and scrolling content must stack above Close at minimum size.");
             await CaptureGalleryVisualAsync((FrameworkElement)guide.Content,
                 Path.Combine(output, "guide-minimum.png"), 1, cancellationToken);
         }
@@ -316,14 +331,16 @@ internal sealed partial class WindowDiagnostics
                     try
                     {
                         await CaptureGalleryVisualAsync((FrameworkElement)dialog.Content,
-                            Path.Combine(output, $"keyboard-shortcuts-{theme.ToLowerInvariant()}.png"), 1, cancellationToken);
+                            Path.Combine(output, $"keyboard-shortcuts-{theme.ToLowerInvariant()}.png"), 1,
+                            cancellationToken);
                         if (theme != "Light") return;
 
                         dialog.Width = dialog.MinWidth;
                         dialog.Height = dialog.MinHeight;
                         dialog.UpdateLayout();
                         if (!dialog.CloseButton.IsVisible || dialog.ShortcutScroll.ScrollableHeight <= 0)
-                            throw new InvalidOperationException("Keyboard shortcuts must scroll above Close at minimum size.");
+                            throw new InvalidOperationException(
+                                "Keyboard shortcuts must scroll above Close at minimum size.");
                         dialog.ShortcutScroll.ScrollToEnd();
                         await CaptureGalleryVisualAsync((FrameworkElement)dialog.Content,
                             Path.Combine(output, "keyboard-shortcuts-minimum.png"), 1, cancellationToken);
@@ -344,7 +361,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private async Task CaptureFeaturePalettesAsync(MonitorPreferences original, string output, CancellationToken cancellationToken)
+    private async Task CaptureFeaturePalettesAsync(MonitorPreferences original, string output,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -368,7 +386,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private async Task CaptureFeatureProcessMenuAsync(MonitorPreferences original, string output, CancellationToken cancellationToken)
+    private async Task CaptureFeatureProcessMenuAsync(MonitorPreferences original, string output,
+        CancellationToken cancellationToken)
     {
         var row = window.Processes.Rows.First(r => r.Visibility == Visibility.Visible);
         // Exercise menu creation without invoking the destructive command.
@@ -377,8 +396,11 @@ internal sealed partial class WindowDiagnostics
         var items = menu.Items.OfType<MenuItem>().ToArray();
         var item = items.Last();
         var priority = items.SingleOrDefault(i => Equals(i.Header, Strings.SetPriority));
-        var requiredActions = new[] { Strings.ProcessProperties + "…", Strings.CopyDetails,
-            Strings.ShowInConnections, Strings.ShowInUsage };
+        var requiredActions = new[]
+        {
+            Strings.ProcessProperties + "…", Strings.CopyDetails,
+            Strings.ShowInConnections, Strings.ShowInUsage
+        };
         if (requiredActions.Any(label => items.Count(i => Equals(i.Header, label)) != 1) ||
             priority?.Items.Count != ProcessPriorityChanger.Choices.Length ||
             items.Where(i => i != priority).Any(i => i.Icon is null) ||
@@ -390,7 +412,8 @@ internal sealed partial class WindowDiagnostics
             menu.IsOpen = true;
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
             menu.UpdateLayout();
-            await CaptureGalleryVisualAsync(menu, Path.Combine(output, "process-context-menu.png"), 1, cancellationToken);
+            await CaptureGalleryVisualAsync(menu, Path.Combine(output, "process-context-menu.png"), 1,
+                cancellationToken);
             var enabled = item.IsEnabled;
             try
             {
@@ -447,7 +470,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private async Task CaptureFeatureProcessDialogsAsync(MonitorPreferences original, string output, CancellationToken cancellationToken)
+    private async Task CaptureFeatureProcessDialogsAsync(MonitorPreferences original, string output,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -536,5 +560,4 @@ internal sealed partial class WindowDiagnostics
             window.ApplyTheme();
         }
     }
-
 }

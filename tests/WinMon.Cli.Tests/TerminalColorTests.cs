@@ -45,8 +45,11 @@ public sealed class TerminalColorTests
         });
         return;
 
-        void AssertColor(string rgb, string text) => Assert.That(colored,
-            Does.Match(Regex.Escape("\u001b[38;2;" + rgb + "m") + "[^\u001b]*" + Regex.Escape(text)));
+        void AssertColor(string rgb, string text)
+        {
+            Assert.That(colored,
+                Does.Match(Regex.Escape("\u001b[38;2;" + rgb + "m") + "[^\u001b]*" + Regex.Escape(text)));
+        }
     }
 
     [TestCase(ColorSystemSupport.Standard)]
@@ -62,14 +65,20 @@ public sealed class TerminalColorTests
     {
         var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 42, [], 0)
         {
-            Resources = new ResourceSample { TotalMemoryBytes = 32UL * 1024 * 1024 * 1024,
+            Resources = new ResourceSample
+            {
+                TotalMemoryBytes = 32UL * 1024 * 1024 * 1024,
                 UsedMemoryBytes = 16UL * 1024 * 1024 * 1024, GpuPercent = 76, DiskActivePercent = 10,
                 DiskName = "C:", NetworkName = "Ethernet", LinkBitsPerSecond = 1_000_000_000,
-                ReceiveBytesPerSecond = 12_800_000, SendBytesPerSecond = 1_400_000 }
+                ReceiveBytesPerSecond = 12_800_000, SendBytesPerSecond = 1_400_000
+            }
         };
         using var output = new StringWriter();
         var console = AnsiConsole.Create(new AnsiConsoleSettings
-        { Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.Yes, ColorSystem = colors });
+        {
+            Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.Yes, ColorSystem = colors
+        });
         console.Profile.Width = width;
         console.Write(TerminalCharts.Summary(sample, [sample], width, height, true));
         return output.ToString();
@@ -95,7 +104,7 @@ public sealed class TerminalColorTests
             Assert.That(Regex.Replace(colored, "\u001b\\[[0-9;]*m", ""),
                 Is.EqualTo(Regex.Replace(monochrome, "\u001b\\[[0-9;]*m", "")));
             Assert.That(Regex.Matches(monochrome, "\u001b\\[([0-9;]*)m")
-                .SelectMany(match => match.Groups[1].Value.Split(';')),
+                    .SelectMany(match => match.Groups[1].Value.Split(';')),
                 Has.None.Matches<string>(code => code is "31" or "32" or "33" or "36" or "38" or "48" or "96"));
             Assert.That(Plain(monochrome), Does.Contain("[Q] Quit").And.Contain("[?] Help")
                 .And.Contain("2 Memory").And.Contain("↓1 CPU").And.Contain("[red]literal"));
@@ -144,7 +153,11 @@ public sealed class TerminalColorTests
         var state = new InteractiveState(ProcessSort.Cpu, "");
         state.Handle(new ConsoleKeyInfo('?', ConsoleKey.Oem2, true, false, false), 5);
         using var output = new StringWriter();
-        var console = AnsiConsole.Create(new AnsiConsoleSettings { Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No });
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.No
+        });
         console.Profile.Width = 100;
         console.Write(InteractiveMonitor.BuildView(state, 0, 5, 100, 24));
         Assert.That(output.ToString().Split('\n').Length, Is.GreaterThan(8));
@@ -159,7 +172,8 @@ public sealed class TerminalColorTests
         Assert.That(text, Does.Contain($"↓{key} {label}"));
     }
 
-    private static string Render(ColorSystemSupport colors, TerminalTab tab = TerminalTab.Processes, char? sortKey = null)
+    private static string Render(ColorSystemSupport colors, TerminalTab tab = TerminalTab.Processes,
+        char? sortKey = null)
     {
         var state = new InteractiveState(ProcessSort.Cpu, "");
         state.Configure(0, false, false, tab);
@@ -168,11 +182,17 @@ public sealed class TerminalColorTests
             [new ProcessUsage(42, 1, "[red]literal", 10, 1024)], 0), null);
         using var output = new StringWriter();
         var console = AnsiConsole.Create(new AnsiConsoleSettings
-        { Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.Yes, ColorSystem = colors });
+        {
+            Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.Yes, ColorSystem = colors
+        });
         console.Profile.Width = 140;
         console.Write(InteractiveMonitor.BuildView(state, 0, 5, 140, 24));
         return output.ToString();
     }
 
-    private static string Plain(string text) => Regex.Replace(text, "\u001b\\[[0-9;]*m", "");
+    private static string Plain(string text)
+    {
+        return Regex.Replace(text, "\u001b\\[[0-9;]*m", "");
+    }
 }

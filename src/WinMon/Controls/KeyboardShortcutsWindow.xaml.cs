@@ -57,8 +57,12 @@ internal sealed partial class KeyboardShortcutsWindow : Window
         };
     }
 
-    private void OnClose(object sender, RoutedEventArgs e) => Close();
+    private void OnClose(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
 
     private sealed record ShortcutGroup(string Title, ShortcutRow[] Rows);
+
     private sealed record ShortcutRow(string Action, string Keys);
 }

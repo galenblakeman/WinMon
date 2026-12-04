@@ -19,5 +19,4 @@ internal static partial class UsageText
             ? bytes.ToString("N0", CultureInfo.CurrentCulture)
             : bytes.ToString("N1", CultureInfo.CurrentCulture)) + " " + units[unit];
     }
-
 }

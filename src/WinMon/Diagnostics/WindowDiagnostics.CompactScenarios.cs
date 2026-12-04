@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
+using System.Windows.Media;
 using MonCore.Monitoring;
 using WinMon.Controls;
 using WinMon.Monitoring;
@@ -95,7 +96,8 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException($"The compact gauges lost the formatted network rate: {networkValue}.");
     }
 
-    private static async Task CaptureCompactGaugeStylesAsync(MainWindow fixture, FrameworkElement visual, string output, CancellationToken cancellationToken)
+    private static async Task CaptureCompactGaugeStylesAsync(MainWindow fixture, FrameworkElement visual, string output,
+        CancellationToken cancellationToken)
     {
         foreach (var theme in new[] { "Dark", "Light" })
         {
@@ -131,7 +133,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private static async Task CaptureCompactThemeFinishesAsync(MainWindow fixture, FrameworkElement visual, string output, CancellationToken cancellationToken)
+    private static async Task CaptureCompactThemeFinishesAsync(MainWindow fixture, FrameworkElement visual,
+        string output, CancellationToken cancellationToken)
     {
         foreach (var theme in ThemeFinishes.Names)
         {
@@ -143,7 +146,8 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private static async Task CaptureCompactNativePeaksAsync(MainWindow fixture, FrameworkElement visual, string output, CancellationToken cancellationToken)
+    private static async Task CaptureCompactNativePeaksAsync(MainWindow fixture, FrameworkElement visual, string output,
+        CancellationToken cancellationToken)
     {
         foreach (var theme in new[] { "Dark", "Light" })
         foreach (var width in new[] { 1000d, 836d })
@@ -170,11 +174,14 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("Compact native peak label did not share Full-view details.");
             await CaptureVisualAsync(visual,
                 Path.Combine(output, $"gauges-native-{theme.ToLowerInvariant()}-{width}.png"), 1, cancellationToken);
-            if (width == 836) await CaptureCompactMemoryDetailsAsync(fixture, output, theme.ToLowerInvariant(), false, cancellationToken);
+            if (width == 836)
+                await CaptureCompactMemoryDetailsAsync(fixture, output, theme.ToLowerInvariant(), false,
+                    cancellationToken);
         }
     }
 
-    private static async Task CaptureCompactUnavailableReadingsAsync(MainWindow fixture, FrameworkElement visual, string output, CancellationToken cancellationToken)
+    private static async Task CaptureCompactUnavailableReadingsAsync(MainWindow fixture, FrameworkElement visual,
+        string output, CancellationToken cancellationToken)
     {
         fixture.Preferences = fixture.Preferences with
         {
@@ -193,7 +200,8 @@ internal sealed partial class WindowDiagnostics
         await CaptureCompactMemoryDetailsAsync(fixture, output, "unavailable-light", true, cancellationToken);
     }
 
-    private static async Task CaptureCompactTemperatureStatesAsync(MainWindow fixture, FrameworkElement visual, string output,
+    private static async Task CaptureCompactTemperatureStatesAsync(MainWindow fixture, FrameworkElement visual,
+        string output,
         CancellationToken cancellationToken)
     {
         var history = fixture.Session.History;
@@ -202,56 +210,74 @@ internal sealed partial class WindowDiagnostics
         var originalPreferences = fixture.Preferences;
         try
         {
-        var previous = fixture.Session.History.Samples[^1];
-        MonitorSample Add(int second, double? limit, GpuThermalReading? thermal, bool staleCpu = false)
-        {
-            var sample = new MonitorSample(previous.Timestamp.AddSeconds(second), 40, [], 0,
-                MonotonicTimestamp: previous.MonotonicTimestamp + Stopwatch.Frequency * second)
-            {
-                Resources = previous.Resources with
-                {
-                    CpuPerformanceLimitPercent = limit, CpuPerformanceLimitFlags = limit is null ? null : 2,
-                    CpuClockMhz = 4300, CpuTemperature = thermal is null ? null : CpuTemperatureFixture(staleCpu),
-                    GpuId = thermal?.AdapterId ?? "", GpuThermals = thermal is null ? [] : [thermal]
-                }
-            };
-            fixture.Session.History.Add(sample);
-            return sample;
-        }
+            var previous = fixture.Session.History.Samples[^1];
 
-        var normal = new GpuThermalReading("fixture/0", "Fixture GPU", 61, 900, 42, 83, 88);
-        Add(1, 100, normal);
-        foreach (var theme in new[] { "Dark", "Light" })
-        {
-            fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
-            fixture.ApplyTheme(); DrawCompactScenario(fixture, visual, 836);
-            await CaptureVisualAsync(visual, Path.Combine(output, $"temperature-compact-normal-{theme.ToLowerInvariant()}.png"), 1, cancellationToken);
-        }
-        Add(2, 62, normal with { TemperatureCelsius = 83 }); Add(3, 62, normal with { TemperatureCelsius = 83 });
-        foreach (var theme in new[] { "Dark", "Light" })
-        {
-            fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
-            fixture.ApplyTheme(); DrawCompactScenario(fixture, visual, 836);
-            await CaptureVisualAsync(visual, Path.Combine(output, $"temperature-compact-limited-{theme.ToLowerInvariant()}.png"), 1, cancellationToken);
-        }
-        Add(4, 100, normal, staleCpu: true);
-        foreach (var theme in new[] { "Dark", "Light" })
-        {
-            fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
-            fixture.ApplyTheme(); DrawCompactScenario(fixture, visual, 836);
-            await CaptureVisualAsync(visual, Path.Combine(output, $"temperature-compact-cpu-stale-{theme.ToLowerInvariant()}.png"), 1, cancellationToken);
-        }
-        Add(5, null, null);
-        fixture.HeldCpuTemperatureForFixture = CpuTemperatureFixture(false);
-        DrawCompactScenario(fixture, visual, 836);
-        await CaptureVisualAsync(visual, Path.Combine(output, "temperature-compact-cpu-held.png"), 1, cancellationToken);
-        fixture.HeldCpuTemperatureForFixture = default;
-        foreach (var theme in new[] { "Dark", "Light" })
-        {
-            fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
-            fixture.ApplyTheme(); DrawCompactScenario(fixture, visual, 836);
-            await CaptureVisualAsync(visual, Path.Combine(output, $"temperature-compact-no-sensor-{theme.ToLowerInvariant()}.png"), 1, cancellationToken);
-        }
+            MonitorSample Add(int second, double? limit, GpuThermalReading? thermal, bool staleCpu = false)
+            {
+                var sample = new MonitorSample(previous.Timestamp.AddSeconds(second), 40, [], 0,
+                    MonotonicTimestamp: previous.MonotonicTimestamp + Stopwatch.Frequency * second)
+                {
+                    Resources = previous.Resources with
+                    {
+                        CpuPerformanceLimitPercent = limit, CpuPerformanceLimitFlags = limit is null ? null : 2,
+                        CpuClockMhz = 4300, CpuTemperature = thermal is null ? null : CpuTemperatureFixture(staleCpu),
+                        GpuId = thermal?.AdapterId ?? "", GpuThermals = thermal is null ? [] : [thermal]
+                    }
+                };
+                fixture.Session.History.Add(sample);
+                return sample;
+            }
+
+            var normal = new GpuThermalReading("fixture/0", "Fixture GPU", 61, 900, 42, 83, 88);
+            Add(1, 100, normal);
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
+                fixture.ApplyTheme();
+                DrawCompactScenario(fixture, visual, 836);
+                await CaptureVisualAsync(visual,
+                    Path.Combine(output, $"temperature-compact-normal-{theme.ToLowerInvariant()}.png"), 1,
+                    cancellationToken);
+            }
+
+            Add(2, 62, normal with { TemperatureCelsius = 83 });
+            Add(3, 62, normal with { TemperatureCelsius = 83 });
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
+                fixture.ApplyTheme();
+                DrawCompactScenario(fixture, visual, 836);
+                await CaptureVisualAsync(visual,
+                    Path.Combine(output, $"temperature-compact-limited-{theme.ToLowerInvariant()}.png"), 1,
+                    cancellationToken);
+            }
+
+            Add(4, 100, normal, true);
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
+                fixture.ApplyTheme();
+                DrawCompactScenario(fixture, visual, 836);
+                await CaptureVisualAsync(visual,
+                    Path.Combine(output, $"temperature-compact-cpu-stale-{theme.ToLowerInvariant()}.png"), 1,
+                    cancellationToken);
+            }
+
+            Add(5, null, null);
+            fixture.HeldCpuTemperatureForFixture = CpuTemperatureFixture(false);
+            DrawCompactScenario(fixture, visual, 836);
+            await CaptureVisualAsync(visual, Path.Combine(output, "temperature-compact-cpu-held.png"), 1,
+                cancellationToken);
+            fixture.HeldCpuTemperatureForFixture = default;
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
+                fixture.ApplyTheme();
+                DrawCompactScenario(fixture, visual, 836);
+                await CaptureVisualAsync(visual,
+                    Path.Combine(output, $"temperature-compact-no-sensor-{theme.ToLowerInvariant()}.png"), 1,
+                    cancellationToken);
+            }
         }
         finally
         {
@@ -286,28 +312,38 @@ internal sealed partial class WindowDiagnostics
         visual.UpdateLayout();
     }
 
-    private static async Task CaptureCompactMemoryDetailsAsync(MainWindow fixture, string output, string name, bool unavailable, CancellationToken cancellationToken)
+    private static async Task CaptureCompactMemoryDetailsAsync(MainWindow fixture, string output, string name,
+        bool unavailable, CancellationToken cancellationToken)
     {
         fixture.OpenDetails(fixture.MemoryMetric);
         try
         {
             var details = (MetricDetails)fixture.MemoryMetric.ToolTip;
-            var labels = new[] { Strings.DetailPagingReads, Strings.DetailStandby, Strings.DetailModified,
-                Strings.DetailFree, Strings.DetailCompressionStore };
-            if (details.Rows.Count != 11 || !details.Rows.Skip(4).Take(5).Select(row => row.Label).SequenceEqual(labels) ||
+            var labels = new[]
+            {
+                Strings.DetailPagingReads, Strings.DetailStandby, Strings.DetailModified,
+                Strings.DetailFree, Strings.DetailCompressionStore
+            };
+            if (details.Rows.Count != 11 ||
+                !details.Rows.Skip(4).Take(5).Select(row => row.Label).SequenceEqual(labels) ||
                 details.Rows.Skip(4).Take(5).Any(row => row.Value == Strings.MissingReading != unavailable))
-                throw new InvalidOperationException("Memory pressure details lost their labels, values or unavailable state.");
+                throw new InvalidOperationException(
+                    "Memory pressure details lost their labels, values or unavailable state.");
             var surface = new Border
             {
                 Padding = new Thickness(12), Resources = fixture.Resources,
-                Background = (System.Windows.Media.Brush)fixture.FindResource("Surface"),
+                Background = (Brush)fixture.FindResource("Surface"),
                 Child = new ContentPresenter { Content = details }
             };
-            TextElement.SetForeground(surface, (System.Windows.Media.Brush)fixture.FindResource("Text"));
+            TextElement.SetForeground(surface, (Brush)fixture.FindResource("Text"));
             surface.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             surface.Arrange(new Rect(surface.DesiredSize));
-            await CaptureVisualAsync(surface, Path.Combine(output, $"memory-pressure-{name}.png"), 1, cancellationToken);
+            await CaptureVisualAsync(surface, Path.Combine(output, $"memory-pressure-{name}.png"), 1,
+                cancellationToken);
         }
-        finally { fixture.CloseDetails(fixture.MemoryMetric); }
+        finally
+        {
+            fixture.CloseDetails(fixture.MemoryMetric);
+        }
     }
 }

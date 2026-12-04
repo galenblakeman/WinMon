@@ -13,10 +13,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     private static readonly Func<string, CancellationToken, Task> RecoverArchiveDiagnostic = typeof(WindowDiagnostics)
         .GetMethod("ValidateArchiveRecoveryAsync", BindingFlags.Static | BindingFlags.NonPublic)!
         .CreateDelegate<Func<string, CancellationToken, Task>>();
-    private const string InvalidDiagnosticArchive = "{\"SchemaVersion\":2,\"TimeZoneId\":\"UTC\",\"Days\":[]}";
-    private const string ArchiveRecoverySuccess = "Invalid and oversized archives allowed recording; rejected loads and writes preserved existing files.";
 
-    [Test, Category("Integration")]
+    private const string InvalidDiagnosticArchive = "{\"SchemaVersion\":2,\"TimeZoneId\":\"UTC\",\"Days\":[]}";
+
+    private const string ArchiveRecoverySuccess =
+        "Invalid and oversized archives allowed recording; rejected loads and writes preserved existing files.";
+
+    [Test]
+    [Category("Integration")]
     public void ArchiveRecoveryRepeatsPreserveRejectedInputsAndReleaseAllFixtureLocks()
     {
         using var ui = new UpdateUi(_directory, true);
@@ -25,12 +29,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             InvokeArchiveRecovery(output);
             AssertArchiveRecoveryOutputs(output);
-            Assert.That(File.ReadAllText(Path.Combine(output, "archive-recovery-passed.txt")), Is.EqualTo(ArchiveRecoverySuccess));
+            Assert.That(File.ReadAllText(Path.Combine(output, "archive-recovery-passed.txt")),
+                Is.EqualTo(ArchiveRecoverySuccess));
             Assert.That(Directory.GetFiles(output, "*.tmp", SearchOption.AllDirectories), Is.Empty);
         }
     }
 
-    [Test, Category("Integration")]
+    [Test]
+    [Category("Integration")]
     public void ArchiveRecoveryPreCancellationPreservesExistingBytesAndDoesNotCreateLaterFixtures()
     {
         using var ui = new UpdateUi(_directory, true);
@@ -51,7 +57,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(File.Exists(Path.Combine(output, "archive-recovery-passed.txt")), Is.False);
     }
 
-    [TestCase("first-folder"), TestCase("first-file-locked"), TestCase("second-folder"), TestCase("final-marker")]
+    [TestCase("first-folder")]
+    [TestCase("first-file-locked")]
+    [TestCase("second-folder")]
+    [TestCase("final-marker")]
     [Category("Integration")]
     public void ArchiveRecoveryIoFailuresPreserveOwnedDataAndCloseEveryCreatedFixture(string failure)
     {
@@ -67,24 +76,32 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             "final-marker" => Path.Combine(output, "archive-recovery-passed.txt"),
             _ => throw new AssertionException("Unknown failure partition.")
         };
-        if (failure == "final-marker") Directory.CreateDirectory(blocked);
+        if (failure == "final-marker")
+        {
+            Directory.CreateDirectory(blocked);
+        }
         else
         {
             Directory.CreateDirectory(Path.GetDirectoryName(blocked)!);
             File.WriteAllText(blocked, "owned blocking data");
         }
-        using var locked = failure == "first-file-locked" ? new FileStream(blocked, FileMode.Open,
-            FileAccess.Read, FileShare.Read) : null;
+
+        using var locked = failure == "first-file-locked"
+            ? new FileStream(blocked, FileMode.Open,
+                FileAccess.Read, FileShare.Read)
+            : null;
 
         var error = Assert.Catch<Exception>(() => InvokeArchiveRecovery(output));
 
-        Assert.That(error, failure == "final-marker" ? Is.TypeOf<UnauthorizedAccessException>() : Is.TypeOf<IOException>());
+        Assert.That(error,
+            failure == "final-marker" ? Is.TypeOf<UnauthorizedAccessException>() : Is.TypeOf<IOException>());
         if (failure != "final-marker") Assert.That(File.ReadAllText(blocked), Is.EqualTo("owned blocking data"));
         if (failure is "first-folder" or "first-file-locked")
         {
             Assert.That(Directory.Exists(Path.Combine(output, "oversized-archive")), Is.False);
             Assert.That(File.Exists(initialStore.UsageArchivePath + ".lock"), Is.False);
         }
+
         if (failure == "second-folder") AssertRejectedDiagnosticArchive(output, false);
         if (failure == "final-marker")
         {
@@ -97,6 +114,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Directory.Exists(Path.Combine(output, "rejected-write")), Is.False);
             Assert.That(File.Exists(Path.Combine(output, "archive-recovery-passed.txt")), Is.False);
         }
+
         Assert.That(Directory.GetFiles(output, "*.tmp", SearchOption.AllDirectories), Is.Empty);
     }
 
@@ -110,13 +128,18 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(error!.ParamName, Is.EqualTo("path1"));
     }
 
-    private static PreferenceStore ArchiveDiagnosticStore(string output, string folder) =>
-        new(Path.Combine(output, folder, "settings.json"));
+    private static PreferenceStore ArchiveDiagnosticStore(string output, string folder)
+    {
+        return new PreferenceStore(Path.Combine(output, folder, "settings.json"));
+    }
 
     private static void InvokeArchiveRecovery(string output, CancellationToken token = default)
     {
         var before = Application.Current.Windows.Cast<Window>().ToArray();
-        try { FinishWindowCheck(RecoverArchiveDiagnostic(output, token)); }
+        try
+        {
+            FinishWindowCheck(RecoverArchiveDiagnostic(output, token));
+        }
         finally
         {
             var remaining = Application.Current.Windows.Cast<Window>().Except(before).ToArray();
@@ -133,9 +156,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var load = UsageArchive.LoadAsync(store.UsageArchivePath);
         FinishWindowCheck(load);
         var archive = load.GetAwaiter().GetResult();
-        Assert.That(archive.Export().Days, Is.Empty, "The rejected infinite GPU total must not replace the saved empty archive.");
+        Assert.That(archive.Export().Days, Is.Empty,
+            "The rejected infinite GPU total must not replace the saved empty archive.");
         using var archiveFile = File.Open(store.UsageArchivePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        using var writerLock = File.Open(store.UsageArchivePath + ".lock", FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        using var writerLock = File.Open(store.UsageArchivePath + ".lock", FileMode.Open, FileAccess.ReadWrite,
+            FileShare.None);
     }
 
     private static void AssertRejectedDiagnosticArchive(string output, bool oversized)
@@ -147,8 +172,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(bytes.LongLength, Is.EqualTo(UsageArchive.MaximumFileBytes + 1));
             Assert.That(bytes.All(value => value == 0), Is.True);
         }
-        else Assert.That(bytes, Is.EqualTo(Encoding.UTF8.GetBytes(InvalidDiagnosticArchive)));
+        else
+        {
+            Assert.That(bytes, Is.EqualTo(Encoding.UTF8.GetBytes(InvalidDiagnosticArchive)));
+        }
+
         using var archiveFile = File.Open(store.UsageArchivePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        using var writerLock = File.Open(store.UsageArchivePath + ".lock", FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        using var writerLock = File.Open(store.UsageArchivePath + ".lock", FileMode.Open, FileAccess.ReadWrite,
+            FileShare.None);
     }
 }

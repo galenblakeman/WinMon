@@ -17,12 +17,16 @@ public sealed class CpuTraceCharacterizationTests
 {
     private static readonly Color[] MetricColors =
         [Colors.Red, Colors.Lime, Colors.Blue, Colors.Yellow, Colors.Magenta, Colors.Cyan];
-    private static readonly string[] MetricKeys =
-        ["CpuChartAccent", "MemoryChartAccent", "DiskChartAccent", "NetworkChartAccent",
-            "GpuChartAccent", "SecondaryDiskChartAccent"];
 
-    private static MonitorSample Sample(int second, double value) =>
-        new(DateTimeOffset.UnixEpoch.AddSeconds(second), value, [], 0,
+    private static readonly string[] MetricKeys =
+    [
+        "CpuChartAccent", "MemoryChartAccent", "DiskChartAccent", "NetworkChartAccent",
+        "GpuChartAccent", "SecondaryDiskChartAccent"
+    ];
+
+    private static MonitorSample Sample(int second, double value)
+    {
+        return new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), value, [], 0,
             MonotonicTimestamp: Stopwatch.Frequency * (100 + second))
         {
             Resources = new ResourceSample
@@ -32,6 +36,7 @@ public sealed class CpuTraceCharacterizationTests
                 SendBytesPerSecond = 0, GpuPercent = value
             }
         };
+    }
 
     private static CpuGraph Graph(bool grid = true, int width = 240, int height = 160, int visible = 1,
         string? sparklineAccentKey = null)
@@ -43,6 +48,7 @@ public sealed class CpuTraceCharacterizationTests
             brush.Freeze();
             graph.Resources[MetricKeys[index]] = brush;
         }
+
         graph.Resources["PlotSurface"] = Brushes.White;
         graph.Resources["Accent"] = Brushes.Red;
         graph.Measure(new Size(width, height));
@@ -66,13 +72,17 @@ public sealed class CpuTraceCharacterizationTests
     {
         if (drawing is DrawingGroup group)
             foreach (var child in group.Children)
-                foreach (var leaf in Drawings(child)) yield return leaf;
+            foreach (var leaf in Drawings(child))
+                yield return leaf;
         else yield return drawing;
     }
 
-    private static GeometryDrawing[] Strokes(GeometryDrawing[] drawings, int metric = 0) => drawings
-        .Where(drawing => drawing.Brush is null && drawing.Pen?.Brush is SolidColorBrush brush &&
-            brush.Color == MetricColors[metric]).ToArray();
+    private static GeometryDrawing[] Strokes(GeometryDrawing[] drawings, int metric = 0)
+    {
+        return drawings
+            .Where(drawing => drawing.Brush is null && drawing.Pen?.Brush is SolidColorBrush brush &&
+                              brush.Color == MetricColors[metric]).ToArray();
+    }
 
     private static Point[] Points(GeometryDrawing drawing)
     {
@@ -100,7 +110,8 @@ public sealed class CpuTraceCharacterizationTests
     {
         var count = 0;
         for (var offset = 0; offset < pixels.Length; offset += 4)
-            if (pixels[offset + 2] > pixels[offset] + 80 && pixels[offset + 2] > pixels[offset + 1] + 80) count++;
+            if (pixels[offset + 2] > pixels[offset] + 80 && pixels[offset + 2] > pixels[offset + 1] + 80)
+                count++;
         return count;
     }
 
@@ -144,12 +155,13 @@ public sealed class CpuTraceCharacterizationTests
         Assert.That(RedPixels(rendered.Pixels), Is.GreaterThan(0));
         var inGap = 0;
         for (var y = (int)plot.Top + 2; y < (int)plot.Bottom - 2; y++)
-            for (var x = (int)(plot.Left + plot.Width * firstEnd) + 3; x < (int)(plot.Left + plot.Width * 0.9) - 3; x++)
-            {
-                var offset = (y * rendered.Width + x) * 4;
-                if (rendered.Pixels[offset + 2] > rendered.Pixels[offset] + 80 &&
-                    rendered.Pixels[offset + 2] > rendered.Pixels[offset + 1] + 80) inGap++;
-            }
+        for (var x = (int)(plot.Left + plot.Width * firstEnd) + 3; x < (int)(plot.Left + plot.Width * 0.9) - 3; x++)
+        {
+            var offset = (y * rendered.Width + x) * 4;
+            if (rendered.Pixels[offset + 2] > rendered.Pixels[offset] + 80 &&
+                rendered.Pixels[offset + 2] > rendered.Pixels[offset + 1] + 80) inGap++;
+        }
+
         Assert.That(inGap, Is.Zero);
     }
 
@@ -162,7 +174,8 @@ public sealed class CpuTraceCharacterizationTests
         var stroke = Strokes(rendered.Drawings).Single();
         AssertPoints(Points(stroke), new Point(99.75, 20), new Point(100, 28));
         Assert.That(stroke.Pen.Thickness, Is.EqualTo(1.2));
-        var fill = rendered.Drawings.Single(drawing => drawing.Brush is SolidColorBrush brush && brush.Color == Colors.Red);
+        var fill = rendered.Drawings.Single(drawing =>
+            drawing.Brush is SolidColorBrush brush && brush.Color == Colors.Red);
         Assert.That(fill.Brush.Opacity, Is.EqualTo(0.14));
         Assert.That(PathGeometry.CreateFromGeometry(fill.Geometry).Figures.Single().IsClosed, Is.True);
         var area = Points(fill);
@@ -182,7 +195,8 @@ public sealed class CpuTraceCharacterizationTests
         graph.SetData(samples, 600, null);
         var rendered = Render(graph);
         var stroke = Strokes(rendered.Drawings).Single();
-        Assert.That(PathGeometry.CreateFromGeometry(stroke.Geometry).Figures.SelectMany(figure => figure.Segments), Is.Empty);
+        Assert.That(PathGeometry.CreateFromGeometry(stroke.Geometry).Figures.SelectMany(figure => figure.Segments),
+            Is.Empty);
         Assert.That(RedPixels(rendered.Pixels), Is.Zero);
     }
 
@@ -194,7 +208,8 @@ public sealed class CpuTraceCharacterizationTests
         graph.SetData([sample], 10, null);
         var rendered = Render(graph);
         var dot = rendered.Drawings.Single(drawing => drawing.Geometry is EllipseGeometry &&
-            drawing.Brush is SolidColorBrush brush && brush.Color == Colors.Red);
+                                                      drawing.Brush is SolidColorBrush brush &&
+                                                      brush.Color == Colors.Red);
         Assert.That(((EllipseGeometry)dot.Geometry).Center, Is.EqualTo(new Point(100, 20)));
         Assert.That(RedPixels(rendered.Pixels), Is.GreaterThan(0));
         graph.SetData([sample with { TotalCpuPercent = null }], 10, null);
@@ -255,19 +270,21 @@ public sealed class CpuTraceCharacterizationTests
     {
         var count = 0;
         for (var y = (int)point.Y - 5; y <= (int)point.Y + 5; y++)
-            for (var x = (int)point.X - 5; x <= (int)point.X + 5; x++)
-            {
-                var offset = (y * rendered.Width + x) * 4;
-                // Gridless tiles are transparent; compare premultiplied channels at the rendered alpha.
-                var alpha = rendered.Pixels[offset + 3];
-                if (alpha > 30 && Math.Abs(rendered.Pixels[offset] - color.B * alpha / 255d) <= 2 &&
-                    Math.Abs(rendered.Pixels[offset + 1] - color.G * alpha / 255d) <= 2 &&
-                    Math.Abs(rendered.Pixels[offset + 2] - color.R * alpha / 255d) <= 2) count++;
-            }
+        for (var x = (int)point.X - 5; x <= (int)point.X + 5; x++)
+        {
+            var offset = (y * rendered.Width + x) * 4;
+            // Gridless tiles are transparent; compare premultiplied channels at the rendered alpha.
+            var alpha = rendered.Pixels[offset + 3];
+            if (alpha > 30 && Math.Abs(rendered.Pixels[offset] - color.B * alpha / 255d) <= 2 &&
+                Math.Abs(rendered.Pixels[offset + 1] - color.G * alpha / 255d) <= 2 &&
+                Math.Abs(rendered.Pixels[offset + 2] - color.R * alpha / 255d) <= 2) count++;
+        }
+
         Assert.That(count, Is.GreaterThan(0), "The retained geometry must also paint the expected color.");
     }
 
-    [Test, Combinatorial]
+    [Test]
+    [Combinatorial]
     public void TileTracesKeepEachMetricBrushAndItsFallback(
         [Values(0, 1, 2, 3, 4, 5)] int metric, [Values("brush", "absent", "wrong-type")] string resource)
     {
@@ -286,7 +303,8 @@ public sealed class CpuTraceCharacterizationTests
         AssertColorNear(rendered, middle, expected);
     }
 
-    [Test, Combinatorial]
+    [Test]
+    [Combinatorial]
     public void OverlaySelectionOutlinesKeepEachMetricBrushAndItsFallback(
         [Values(0, 1, 2, 3, 4, 5)] int metric, [Values("brush", "absent", "wrong-type")] string resource)
     {
@@ -295,7 +313,8 @@ public sealed class CpuTraceCharacterizationTests
         var selected = Sample(1, 50);
         graph.SetData([Sample(0, 25), selected, Sample(2, 75)], 10, selected);
         var rendered = Render(graph);
-        var marker = rendered.Drawings.Single(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null);
+        var marker =
+            rendered.Drawings.Single(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null);
         var ellipse = (EllipseGeometry)marker.Geometry;
         var plot = graph.PlotBounds;
         Assert.That(((SolidColorBrush)marker.Pen.Brush).Color, Is.EqualTo(expected));
@@ -330,12 +349,14 @@ public sealed class CpuTraceCharacterizationTests
         var selected = Sample(1, 50);
         MonitorSample[] samples = [Sample(0, 25), selected, Sample(2, 75)];
         graph.SetData(samples, 10, selected);
-        var original = Render(graph).Drawings.Single(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null);
+        var original = Render(graph).Drawings
+            .Single(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null);
         graph.Resources["CpuChartAccent"] = Brushes.Purple;
         graph.Resources["Raised"] = Brushes.White;
         graph.SetData(samples, 10, selected);
         var rendered = Render(graph);
-        var current = rendered.Drawings.Single(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null);
+        var current =
+            rendered.Drawings.Single(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null);
         Assert.That(((SolidColorBrush)current.Pen.Brush).Color, Is.EqualTo(Colors.Purple));
         Assert.That(((SolidColorBrush)current.Brush).Color, Is.EqualTo(Colors.White));
         Assert.That(((SolidColorBrush)original.Pen.Brush).Color, Is.EqualTo(Colors.Red));
@@ -377,11 +398,16 @@ public sealed class CpuTraceCharacterizationTests
         Assert.That(layers.Skip(washes).Select(drawing => ((SolidColorBrush)drawing.Pen.Brush).Color),
             Is.EqualTo(colors));
         var cursor = rendered.Drawings.Single(drawing => drawing.Geometry is LineGeometry &&
-            drawing.Pen.Thickness == 1 && drawing.Pen.Brush is SolidColorBrush { Color: var color } && color == Colors.White);
-        var outlines = rendered.Drawings.Where(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null).ToArray();
+                                                         drawing.Pen.Thickness == 1 &&
+                                                         drawing.Pen.Brush is SolidColorBrush { Color: var color } &&
+                                                         color == Colors.White);
+        var outlines = rendered.Drawings
+            .Where(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null).ToArray();
         Assert.That(outlines.Select(drawing => ((SolidColorBrush)drawing.Pen.Brush).Color), Is.EqualTo(colors));
-        Assert.That(Array.IndexOf(rendered.Drawings, layers[^1]), Is.LessThan(Array.IndexOf(rendered.Drawings, cursor)));
-        Assert.That(Array.IndexOf(rendered.Drawings, cursor), Is.LessThan(Array.IndexOf(rendered.Drawings, outlines[0])));
+        Assert.That(Array.IndexOf(rendered.Drawings, layers[^1]),
+            Is.LessThan(Array.IndexOf(rendered.Drawings, cursor)));
+        Assert.That(Array.IndexOf(rendered.Drawings, cursor),
+            Is.LessThan(Array.IndexOf(rendered.Drawings, outlines[0])));
         AssertColorNear(rendered, ((EllipseGeometry)outlines[^1].Geometry).Center, colors[^1]);
     }
 
@@ -393,7 +419,8 @@ public sealed class CpuTraceCharacterizationTests
     [TestCase("missing", true, false)]
     [TestCase("at-window", true, true)]
     [TestCase("latest", true, true)]
-    public void SelectionEligibilityKeepsCursorAndOutlineRulesAcrossRedraws(string kind, bool cursorExpected, bool outlineExpected)
+    public void SelectionEligibilityKeepsCursorAndOutlineRulesAcrossRedraws(string kind, bool cursorExpected,
+        bool outlineExpected)
     {
         var graph = Graph();
         graph.Resources["Muted"] = Brushes.White;
@@ -401,22 +428,28 @@ public sealed class CpuTraceCharacterizationTests
         MonitorSample[] normal = [Sample(0, 25), selected, Sample(2, 75)];
         graph.SetData(normal, 10, selected);
         var positive = Render(graph);
-        Assert.That(positive.Drawings.Count(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null), Is.EqualTo(1));
-        AssertColorNear(positive, ((EllipseGeometry)positive.Drawings.Single(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null).Geometry).Center, Colors.Red);
+        Assert.That(positive.Drawings.Count(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null),
+            Is.EqualTo(1));
+        AssertColorNear(positive,
+            ((EllipseGeometry)positive.Drawings
+                .Single(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null).Geometry).Center,
+            Colors.Red);
         var candidate = kind switch
         {
             "none" => null, "clone" => selected with { }, "outside" => Sample(-9, 50),
             "gap" => selected with { IsGap = true }, "missing" => selected with { TotalCpuPercent = null },
             "at-window" => Sample(-8, 50), "latest" => normal[^1], _ => selected
         };
-        MonitorSample[] history = kind is "outside" or "at-window" ? [candidate!, normal[0], normal[^1]]
+        var history = kind is "outside" or "at-window" ? [candidate!, normal[0], normal[^1]]
             : kind is "gap" or "missing" ? [normal[0], candidate!, normal[^1]] : normal;
         if (kind == "hidden") graph.VisibleMetrics = 0;
         graph.SetData(history, 10, candidate);
         var current = Render(graph);
-        var cursors = current.Drawings.Where(drawing => drawing.Geometry is LineGeometry && drawing.Pen.Thickness == 1 &&
+        var cursors = current.Drawings.Where(drawing =>
+            drawing.Geometry is LineGeometry && drawing.Pen.Thickness == 1 &&
             drawing.Pen.Brush is SolidColorBrush { Color: var color } && color == Colors.White).ToArray();
-        var outlines = current.Drawings.Where(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null).ToArray();
+        var outlines = current.Drawings.Where(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null)
+            .ToArray();
         Assert.That(cursors.Length, Is.EqualTo(cursorExpected ? 1 : 0));
         Assert.That(outlines.Length, Is.EqualTo(outlineExpected ? 1 : 0));
         if (outlineExpected)
@@ -425,9 +458,12 @@ public sealed class CpuTraceCharacterizationTests
             Assert.That(((EllipseGeometry)outlines.Single().Geometry).Center.X, Is.EqualTo(expectedX).Within(0.001));
             Assert.That(((SolidColorBrush)outlines.Single().Pen.Brush).Color, Is.EqualTo(Colors.Red));
         }
+
         graph.VisibleMetrics = 1;
         graph.SetData(normal, 10, selected);
-        Assert.That(Render(graph).Drawings.Count(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null), Is.EqualTo(1));
+        Assert.That(
+            Render(graph).Drawings.Count(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null),
+            Is.EqualTo(1));
     }
 
     [TestCase(ProcessSort.Cpu, 0, false)]
@@ -442,7 +478,8 @@ public sealed class CpuTraceCharacterizationTests
     [TestCase(ProcessSort.Gpu, 4, true)]
     [TestCase(ProcessSort.Threads, 0, true)]
     [TestCase(ProcessSort.Handles, 0, true)]
-    public void ProcessSparklinesKeepTheSortBrushAndExplicitAccentOverride(ProcessSort sort, int metric, bool overridden)
+    public void ProcessSparklinesKeepTheSortBrushAndExplicitAccentOverride(ProcessSort sort, int metric,
+        bool overridden)
     {
         var graph = Graph(false, sparklineAccentKey: overridden ? "OverrideTrace" : null);
         graph.Resources["OverrideTrace"] = Brushes.Orange;
@@ -451,7 +488,8 @@ public sealed class CpuTraceCharacterizationTests
         graph.SetProcessData(new ProcessGraphData(samples, [25, 50, 75], 100, sort), 10, process);
         var rendered = Render(graph);
         var stroke = rendered.Drawings.Single(drawing => drawing.Geometry is StreamGeometry && drawing.Brush is null);
-        Assert.That(((SolidColorBrush)stroke.Pen.Brush).Color, Is.EqualTo(overridden ? Colors.Orange : MetricColors[metric]));
+        Assert.That(((SolidColorBrush)stroke.Pen.Brush).Color,
+            Is.EqualTo(overridden ? Colors.Orange : MetricColors[metric]));
         AssertPoints(Points(stroke), new Point(192, 120), new Point(216, 80), new Point(240, 40));
         Assert.That(stroke.Pen.Thickness, Is.EqualTo(1.2));
         AssertColorNear(rendered, new Point(216, 80), overridden ? Colors.Orange : MetricColors[metric]);
