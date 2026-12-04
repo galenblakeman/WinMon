@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using MonCore.Monitoring;
 using WinMon.Controls;
@@ -143,6 +144,26 @@ internal sealed partial class WindowDiagnostics
             if (day.Apps.Count == 0 || view.ResetUsage.IsEnabled || day.Notice is null)
                 throw new InvalidOperationException("Daily Usage must show saved observations without enabling session reset.");
             await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-day-" + theme + ".png"), cancellationToken);
+            if (view.ArchivePicker is not { } picker)
+                throw new InvalidOperationException("Daily Usage date picker was not loaded.");
+            if (picker.Template.FindName("PART_Button", picker) is not Button)
+                throw new InvalidOperationException("Daily Usage calendar button was not created.");
+            picker.IsDropDownOpen = true;
+            try
+            {
+                if (picker.Template.FindName("PART_Popup", picker) is not Popup { Child: FrameworkElement calendarPopup })
+                    throw new InvalidOperationException("Daily Usage calendar popup was not created.");
+                await CaptureVisualAsync(calendarPopup, Path.Combine(output, "usage-calendar-" + theme + ".png"),
+                    1, cancellationToken);
+                if (calendarPopup is System.Windows.Controls.Calendar calendar)
+                {
+                    calendar.DisplayMode = CalendarMode.Year;
+                    await CaptureVisualAsync(calendarPopup, Path.Combine(output, "usage-calendar-years-" + theme + ".png"),
+                        1, cancellationToken);
+                    calendar.DisplayMode = CalendarMode.Month;
+                }
+            }
+            finally { picker.IsDropDownOpen = false; }
             view.ArchiveScope.SelectedIndex = 2;
             fixture.RefreshVisiblePresentation();
             if (fixture.CurrentUsageFrame().Apps.Sum(a => a.CpuTicks) <= day.Apps.Sum(a => a.CpuTicks))

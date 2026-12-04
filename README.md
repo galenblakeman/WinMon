@@ -13,6 +13,7 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 ## Live monitoring and history
 
 - **See what’s using your PC now.** Rank processes by resource use, pin apps you want to follow, and see which apps have open connections. Optional per-app traffic monitoring adds live send and receive rates. All-process rates warm up when an elevated WinMon session first widens collection to other Windows accounts.
+- **Review app activity by date.** In Usage, choose Day or 7 days and pick a date from the calendar. The date field and calendar follow the selected theme.
 - **Investigate a spike after it passes.** Open History to compare activity before, during and after a spike. Review matching Windows events, then save the incident to reopen or share. Find captures again in **History → Saved incidents**. Enable **Keep history across restarts** to checkpoint recent observations for recovery after an unexpected exit.
 - **Catch the next slowdown.** Set automatic captures for sustained spikes in system, app or service activity. Use 24-hour and 7-day trends to spot recurring peaks in readings such as commit utilization and paging reads.
 - **Attribute slow disk activity.** Opt in to a short volume trace on automatic disk incidents to see the issuing processes and attribution coverage in History. The trace requires the desktop app running as administrator.

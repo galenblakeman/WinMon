@@ -85,6 +85,7 @@ public partial class UsageView
     internal int ArchiveDays => ArchiveScope.SelectedIndex switch { 1 => 1, 2 => 7, _ => 0 };
     private DateTime? _archiveDate;
     private DatePicker? _archivePicker;
+    internal DatePicker? ArchivePicker => _archivePicker;
     private bool _refreshingArchiveCalendar;
     internal Func<DateTime> GetArchiveToday { get; set; } = () => DateTime.Today;
     internal DateTime ArchiveDate => _archiveDate ?? GetArchiveToday();
