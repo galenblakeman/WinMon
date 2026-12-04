@@ -60,7 +60,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(imageNames, Is.EquivalentTo(new[]
             {
                 "usage-from-processes", "usage-dark", "usage-light", "usage-show-exited", "usage-recorded-period",
-                "usage-day-Dark", "usage-day-Light", "usage-week-Dark", "usage-week-Light",
+                "usage-day-Dark", "usage-day-Light", "usage-calendar-Dark", "usage-calendar-Light",
+                "usage-calendar-years-Dark", "usage-calendar-years-Light", "usage-week-Dark", "usage-week-Light",
                 "usage-week-narrow-en", "usage-week-narrow-ru"
             }));
             foreach (var path in images)
