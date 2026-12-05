@@ -2726,4 +2726,8 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Autostartordner des aktuellen Benutzers</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Autostartordner aller Benutzer</value></data>
   <data name="StartupInventoryPartial" xml:space="preserve"><value>Einige Autostartorte konnten nicht gelesen werden. Die Liste ist unvollständig; paketierte Aufgaben, geplante Aufgaben und in Windows deaktivierte Einträge fehlen ebenfalls.</value></data>
+  <data name="StartupObservedLoad" xml:space="preserve"><value>Beobachtete Last</value></data>
+  <data name="StartupObserving" xml:space="preserve"><value>Die ersten 2 Minuten nach dem Öffnen von WinMon werden erfasst. Frühere Anmeldeaktivität liegt außerhalb dieser Messung.</value></data>
+  <data name="StartupObservedWindowFormat" xml:space="preserve"><value>{0:N0} s nach dem Öffnen von WinMon beobachtet · unvollständige Anmeldedaten; CPU-Zeit und Prozess-E/A (Datei, Netzwerk, Gerät) sind keine Startverzögerung.</value></data>
+  <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} s · E/A {1:N1} MB</value></data>
 </root>

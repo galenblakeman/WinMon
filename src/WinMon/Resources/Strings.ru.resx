@@ -2714,4 +2714,8 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="StartupFolderUser" xml:space="preserve"><value>Папка автозагрузки текущего пользователя</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Папка автозагрузки всех пользователей</value></data>
   <data name="StartupInventoryPartial" xml:space="preserve"><value>Некоторые места автозагрузки недоступны. Список неполон; задачи пакетных приложений, планировщика и отключённые в Windows записи также не включены.</value></data>
+  <data name="StartupObservedLoad" xml:space="preserve"><value>Наблюдаемая нагрузка</value></data>
+  <data name="StartupObserving" xml:space="preserve"><value>Сбор данных за первые 2 минуты после открытия WinMon. Более ранняя активность входа не наблюдается.</value></data>
+  <data name="StartupObservedWindowFormat" xml:space="preserve"><value>Наблюдалось {0:N0} с после открытия WinMon · неполное покрытие; время ЦП и ввод-вывод процесса (файлы, сеть, устройства) не равны задержке загрузки.</value></data>
+  <data name="StartupLoadFormat" xml:space="preserve"><value>ЦП {0:N1} с · ввод-вывод {1:N1} МБ</value></data>
 </root>

@@ -2714,4 +2714,8 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Folder Autostart bieżącego użytkownika</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Folder Autostart wszystkich użytkowników</value></data>
   <data name="StartupInventoryPartial" xml:space="preserve"><value>Nie można odczytać części lokalizacji autostartu. Lista jest niepełna; nie obejmuje też zadań pakietowych, zaplanowanych ani wpisów wyłączonych w Windows.</value></data>
+  <data name="StartupObservedLoad" xml:space="preserve"><value>Zaobserwowane obciążenie</value></data>
+  <data name="StartupObserving" xml:space="preserve"><value>Zbierane są dane z pierwszych 2 minut po otwarciu WinMon. Wcześniejsza aktywność logowania jest poza obserwacją.</value></data>
+  <data name="StartupObservedWindowFormat" xml:space="preserve"><value>Zaobserwowano {0:N0} s po otwarciu WinMon · częściowe pokrycie; CPU i I/O procesu (pliki, sieć, urządzenia) nie oznaczają opóźnienia rozruchu.</value></data>
+  <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} s · I/O {1:N1} MB</value></data>
 </root>

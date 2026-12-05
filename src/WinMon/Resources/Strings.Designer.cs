@@ -1459,8 +1459,12 @@ public static partial class Strings
     public static string StartupFolderUser => Get(nameof(StartupFolderUser));
     public static string StartupInventoryCoverage => Get(nameof(StartupInventoryCoverage));
     public static string StartupInventoryPartial => Get(nameof(StartupInventoryPartial));
+    public static string StartupLoadFormat => Get(nameof(StartupLoadFormat));
     public static string StartupManagedByPolicy => Get(nameof(StartupManagedByPolicy));
     public static string StartupNoEntries => Get(nameof(StartupNoEntries));
+    public static string StartupObservedLoad => Get(nameof(StartupObservedLoad));
+    public static string StartupObservedWindowFormat => Get(nameof(StartupObservedWindowFormat));
+    public static string StartupObserving => Get(nameof(StartupObserving));
     public static string StartupRefresh => Get(nameof(StartupRefresh));
     public static string StartupRegistered => Get(nameof(StartupRegistered));
     public static string StartupRegistryMachine => Get(nameof(StartupRegistryMachine));

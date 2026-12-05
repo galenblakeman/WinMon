@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Startup apps observed load (December 4, 2026)
+
+Compared Release builds of the startup-inventory commit (`8f2b2e9`) and the observed-load change with `WinMon.Performance --live-only --without-logging`. Each fresh process used 400 warm-up frames and seven batches of 60 synthetic frames. Eight pairs alternated order. Paired median timing ratios ranged from 0.80 to 1.25 and matched pixels and allocation within 0.7 byte per frame. The baseline alone later moved from roughly 3.7 to 4.7 ms per frame; four consecutive baseline and four current runs in that later band were 4.68–4.75 and 4.38–4.76 ms respectively. Timing variation prevents a precise effect estimate, while the unchanged allocation and pixels show no structural change to the measured live-frame path. Diagnostic benchmark windows do not subscribe to the new observer. This test excludes the one-time two-minute Usage snapshot, native collection and startup inventory reads. Raw JSON and the baseline source archive are in `artifacts/startup-load-performance/`.
+
 ## Startup apps activity tab (December 4, 2026)
 
 Compared the Release `HEAD` snapshot (`ba9e9a3e`) with the current Startup-apps UI using `WinMon.Performance --live-only --without-logging` on the interactive desktop. Each fresh process ran 400 warm-up frames and seven batches of 60 synthetic live frames with native collection disabled. Eight before/after process pairs alternated order; raw JSON and the baseline source archive are in `artifacts/startup-apps-performance/`.

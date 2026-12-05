@@ -2714,4 +2714,8 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="StartupFolderUser" xml:space="preserve"><value>현재 사용자 시작 폴더</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>모든 사용자 시작 폴더</value></data>
   <data name="StartupInventoryPartial" xml:space="preserve"><value>일부 시작 위치를 읽을 수 없습니다. 목록이 일부만 표시되며 패키지 작업, 예약 작업 및 Windows에서 사용 중지한 항목도 포함되지 않습니다.</value></data>
+  <data name="StartupObservedLoad" xml:space="preserve"><value>관측된 부하</value></data>
+  <data name="StartupObserving" xml:space="preserve"><value>WinMon을 연 후 처음 2분을 수집합니다. 그 이전의 로그인 활동은 관측되지 않습니다.</value></data>
+  <data name="StartupObservedWindowFormat" xml:space="preserve"><value>WinMon을 연 후 {0:N0}초 관측 · 로그인 범위 일부만 포함. CPU와 프로세스 I/O(파일, 네트워크, 장치)는 부팅 지연 시간이 아닙니다.</value></data>
+  <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1}초 · I/O {1:N1} MB</value></data>
 </root>

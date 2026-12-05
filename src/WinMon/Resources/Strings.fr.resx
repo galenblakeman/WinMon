@@ -2726,4 +2726,8 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Dossier de démarrage de l’utilisateur actuel</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Dossier de démarrage de tous les utilisateurs</value></data>
   <data name="StartupInventoryPartial" xml:space="preserve"><value>Certains emplacements de démarrage sont illisibles. La liste est partielle ; les tâches empaquetées, planifiées et les entrées désactivées par Windows sont également absentes.</value></data>
+  <data name="StartupObservedLoad" xml:space="preserve"><value>Charge observée</value></data>
+  <data name="StartupObserving" xml:space="preserve"><value>Collecte des 2 premières minutes après l’ouverture de WinMon. L’activité antérieure à l’ouverture n’est pas observée.</value></data>
+  <data name="StartupObservedWindowFormat" xml:space="preserve"><value>{0:N0} s observées après l’ouverture de WinMon · couverture partielle ; CPU et E/S du processus (fichiers, réseau, appareils) ne sont pas un délai de démarrage.</value></data>
+  <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} s · E/S {1:N1} Mo</value></data>
 </root>

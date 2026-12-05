@@ -8,6 +8,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using WinMon.Preferences;
 using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace WinMon.Diagnostics;
 
@@ -71,6 +72,11 @@ internal sealed partial class WindowDiagnostics
                     @"C:\Program Files\Example\sync.exe", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run")],
                 true,
                 (new DateTimeOffset(2026, 12, 4, 12, 0, 0, TimeSpan.Zero), TimeSpan.FromSeconds(34.2)));
+            window.StartupAppsView.UpdateLoad(new StartupLoad(
+                new DateTimeOffset(2026, 12, 4, 12, 0, 0, TimeSpan.Zero),
+                new DateTimeOffset(2026, 12, 4, 12, 2, 0, TimeSpan.Zero),
+                [new AppUsage("example", "sync", @"C:\Program Files\Example\sync.exe", "Example sync application", "",
+                    12_000_000, 3_400_000, null, 1, 0, true, null)]));
             window.UpdateLayout();
             await CaptureAsync(Path.Combine(output, "startup-apps-dark.png"), 1, cancellationToken);
             window.Preferences = window.Preferences with { Theme = "Light" };

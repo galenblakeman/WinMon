@@ -5,6 +5,7 @@ using System.Security;
 using System.Threading.Tasks;
 using System.Xml;
 using MonCore.Windows.Monitoring;
+using MonCore.Monitoring;
 using WinMon.Monitoring;
 
 namespace WinMon;
@@ -12,6 +13,21 @@ namespace WinMon;
 public partial class MainWindow
 {
     private bool _startupAppsLoading;
+    private StartupLoadCapture? _startupCapture;
+
+    private void InitializeStartupLoad()
+    {
+        if (_diagnosticMode) return;
+        _startupCapture = new StartupLoadCapture(() => Session.Usage.Apps);
+        Session.LiveSampleRecorded += CaptureStartupLoad;
+    }
+
+    private void CaptureStartupLoad(MonitorSample sample)
+    {
+        if (_diagnosticMode || IsClosing || _startupCapture?.Observe(Session.Usage.Since, sample.Timestamp) is not
+                { } load) return;
+        StartupAppsView.UpdateLoad(load);
+    }
 
     private async void RefreshStartupApps()
     {

@@ -15,6 +15,7 @@ public partial class StartupAppsView : UserControl
     private string _search = "";
     private (DateTimeOffset Timestamp, TimeSpan Duration)? _boot;
     private bool _inventoryComplete = true;
+    private StartupLoad? _load;
 
     internal event Action? RefreshRequested;
 
@@ -48,12 +49,22 @@ public partial class StartupAppsView : UserControl
         }
     }
 
+    internal void UpdateLoad(StartupLoad load)
+    {
+        _load = load;
+        Render();
+    }
+
     private void Render()
     {
         BootSummary.Text = _boot is { } boot
             ? Strings.Format(Strings.StartupBootFormat, boot.Duration.TotalSeconds, boot.Timestamp.ToLocalTime())
             : Strings.StartupBootUnavailable;
         Coverage.Text = _inventoryComplete ? Strings.StartupInventoryCoverage : Strings.StartupInventoryPartial;
+        ObservationSummary.Text = _load is { } observation
+            ? Strings.Format(Strings.StartupObservedWindowFormat,
+                (observation.Through - observation.Since).TotalSeconds)
+            : Strings.StartupObserving;
         RenderRows();
     }
 
@@ -62,7 +73,7 @@ public partial class StartupAppsView : UserControl
         var selected = (Rows.SelectedItem as DisplayEntry)?.Entry;
         Rows.ItemsSource = _entries.Where(entry => entry.Name.Contains(_search, StringComparison.CurrentCultureIgnoreCase) ||
                                                   entry.Command.Contains(_search, StringComparison.CurrentCultureIgnoreCase))
-            .Select(entry => new DisplayEntry(entry, Strings.StartupRegistered, entry.Source switch
+            .Select(entry => new DisplayEntry(entry, Strings.StartupRegistered, LoadText(entry), entry.Source switch
             {
                 StartupSource.UserRun => Strings.StartupRegistryUser,
                 StartupSource.MachineRun => Strings.StartupRegistryMachine,
@@ -74,6 +85,13 @@ public partial class StartupAppsView : UserControl
         if (Rows.Items.Count == 0) Details.Text = Strings.StartupNoEntries;
     }
 
+    private string LoadText(StartupEntry entry)
+    {
+        var app = _load is { } observation ? StartupLoadMatcher.Match(entry, observation.Apps) : null;
+        return app is null ? Strings.MissingReading :
+            Strings.Format(Strings.StartupLoadFormat, app.CpuTicks / 10_000_000d, app.IoBytes / 1_000_000d);
+    }
+
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         Details.Text = Rows.SelectedItem is DisplayEntry item
@@ -83,7 +101,7 @@ public partial class StartupAppsView : UserControl
 
     private void OnRefresh(object sender, RoutedEventArgs e) => RefreshRequested?.Invoke();
 
-    private sealed record DisplayEntry(StartupEntry Entry, string Status, string Source)
+    private sealed record DisplayEntry(StartupEntry Entry, string Status, string Load, string Source)
     {
         public string Name => Entry.Name;
     }

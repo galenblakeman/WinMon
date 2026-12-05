@@ -18,7 +18,7 @@
                     Click="OnRefresh" />
             <StackPanel>
                 <TextBlock x:Name="BootSummary" FontWeight="SemiBold" FontSize="13" />
-                <TextBlock Text="{Binding [StartupSignInUnavailable], Source={x:Static r:Strings.Text}}"
+                <TextBlock x:Name="ObservationSummary"
                            Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
             </StackPanel>
         </DockPanel>
@@ -27,12 +27,14 @@
         <Grid Grid.Row="2" Margin="4,0,18,4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="0.8*" />
+                <ColumnDefinition Width="1.5*" />
+                <ColumnDefinition Width="1.3*" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="{Binding [ProcessApplicationLabel], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
             <TextBlock Grid.Column="1" Text="{Binding [ServiceStatus], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
-            <TextBlock Grid.Column="2" Text="{Binding [StartupSource], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
+            <TextBlock Grid.Column="2" Text="{Binding [StartupObservedLoad], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
+            <TextBlock Grid.Column="3" Text="{Binding [StartupSource], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
         </Grid>
         <ListBox x:Name="Rows" Grid.Row="3" BorderThickness="0" Background="Transparent"
                  HorizontalContentAlignment="Stretch"
@@ -45,12 +47,14 @@
                     <Grid Margin="4,3" MinHeight="25">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="2*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="0.8*" />
+                            <ColumnDefinition Width="1.5*" />
+                            <ColumnDefinition Width="1.3*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Grid.Column="1" Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="2" Text="{Binding Source}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{Binding Load}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Load}" />
+                        <TextBlock Grid.Column="3" Text="{Binding Source}" TextTrimming="CharacterEllipsis" />
                     </Grid>
                 </DataTemplate>
             </ListBox.ItemTemplate>

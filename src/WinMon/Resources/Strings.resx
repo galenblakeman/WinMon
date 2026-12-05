@@ -2751,4 +2751,8 @@ Restoring throttling also failed: {1}</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Current user Startup folder</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>All users Startup folder</value></data>
   <data name="StartupInventoryPartial" xml:space="preserve"><value>Some startup locations could not be read. The list is partial; packaged tasks, scheduled tasks and Windows-disabled entries are also not included.</value></data>
+  <data name="StartupObservedLoad" xml:space="preserve"><value>Observed load</value></data>
+  <data name="StartupObserving" xml:space="preserve"><value>Collecting the first 2 minutes after WinMon opens. Earlier sign-in activity is outside this observation.</value></data>
+  <data name="StartupObservedWindowFormat" xml:space="preserve"><value>Observed {0:N0} s after WinMon opened · partial sign-in coverage; CPU and process I/O (file, network, device) are not boot delay.</value></data>
+  <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} s · I/O {1:N1} MB</value></data>
 </root>

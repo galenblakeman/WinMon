@@ -2714,4 +2714,8 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Pasta de inicialização do usuário atual</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Pasta de inicialização de todos os usuários</value></data>
   <data name="StartupInventoryPartial" xml:space="preserve"><value>Alguns locais de inicialização não puderam ser lidos. A lista é parcial; tarefas empacotadas, agendadas e entradas desativadas pelo Windows também não estão incluídas.</value></data>
+  <data name="StartupObservedLoad" xml:space="preserve"><value>Carga observada</value></data>
+  <data name="StartupObserving" xml:space="preserve"><value>Coletando os primeiros 2 minutos após abrir o WinMon. A atividade anterior de entrada fica fora da observação.</value></data>
+  <data name="StartupObservedWindowFormat" xml:space="preserve"><value>{0:N0} s observados após abrir o WinMon · cobertura parcial; CPU e E/S do processo (arquivos, rede e dispositivos) não são atraso no boot.</value></data>
+  <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} s · E/S {1:N1} MB</value></data>
 </root>

@@ -2714,4 +2714,8 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="StartupFolderUser" xml:space="preserve"><value>現在のユーザーのスタートアップ フォルダー</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>すべてのユーザーのスタートアップ フォルダー</value></data>
   <data name="StartupInventoryPartial" xml:space="preserve"><value>一部のスタートアップ場所を読み取れませんでした。一覧は一部のみです。パッケージ タスク、スケジュールされたタスク、Windows で無効化された項目も含みません。</value></data>
+  <data name="StartupObservedLoad" xml:space="preserve"><value>観測された負荷</value></data>
+  <data name="StartupObserving" xml:space="preserve"><value>WinMon 起動後の最初の 2 分間を収集中です。それ以前のサインイン動作は観測できません。</value></data>
+  <data name="StartupObservedWindowFormat" xml:space="preserve"><value>WinMon 起動後 {0:N0} 秒を観測 · サインインの一部のみ。CPU とプロセス I/O（ファイル、ネットワーク、デバイス）は起動遅延ではありません。</value></data>
+  <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} 秒 · I/O {1:N1} MB</value></data>
 </root>

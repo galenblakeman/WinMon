@@ -101,6 +101,7 @@ public partial class MainWindow
         FullGaugeDetails.DetailsHeightRequested += SetGaugeDetailsHeight;
         CompactGaugeDetails.DetailsHeightRequested += SetGaugeDetailsHeight;
         InitializeServices();
+        InitializeStartupLoad();
         InitializeUsage();
         Session.LiveSampleRecorded += RecordResourceTrend;
         InitializeConnections();
