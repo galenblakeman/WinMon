@@ -153,7 +153,7 @@ With WinMon MCP registered, ask the agent to use `read_incident_bundle` with the
 
 Click any preview to open the full-size image. The windows show illustrative identities and measurements. The process dashboard, History, chart and Compact views share one recording. Services, Usage and Connections use separate fixtures. Connections uses synthetic traffic. The captures include the Windows-composed caption buttons and use installed app icons where available.
 
-The dashboard and appearance examples were captured November 30, 2026, with **WinMon 5.4.0** on Windows build **26300.10075**, x64. The Store Preferences image comes from an unpackaged build with `StoreBuild=true`. The interrupted M-Lab example uses simulated traffic in the desktop network smoke.
+The dashboard, appearance, Services, Usage and Connections examples were captured December 5, 2026, with **WinMon 6.0.0** on Windows build **26300**, x64. The Store Preferences image comes from an unpackaged build with `StoreBuild=true`. The interrupted M-Lab example uses simulated traffic in the desktop network smoke and was not recaptured for 6.0.0.
 
 [Regenerate and verify the examples](REGENERATING.md).
 
