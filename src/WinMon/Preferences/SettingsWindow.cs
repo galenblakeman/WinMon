@@ -507,7 +507,7 @@ public sealed partial class SettingsWindow : Window
         var performanceStatus = getPerformanceRecordingStatus?.Invoke();
         var recording = performanceStatus?.State is PerformanceRecordingState.Starting or
             PerformanceRecordingState.Recording;
-        var checkBox = new CheckBox { Content = Strings.RecordPerformanceLog, IsChecked = recording };
+        var checkBox = CreateCheckBox(Strings.RecordPerformanceLog, recording);
         AutomationProperties.SetName(checkBox, Strings.RecordPerformanceLog);
         _performanceRecordingStatus.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         var openFolder = new Button { Content = Strings.OpenPerformanceLogsFolder, MinWidth = 120 };
