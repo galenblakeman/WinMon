@@ -409,6 +409,8 @@ public sealed partial class SettingsWindow : Window
         _networkProbesCheckBox = CreateCheckBox(Strings.NetworkProbesEnable, preferences.NetworkProbesEnabled);
         _networkProbeTargets = new TextBox
             { Text = string.Join(", ", preferences.NetworkProbeTargets), MaxLength = 768 };
+        _networkProbeTargets.SetResourceReference(BackgroundProperty, "Raised");
+        _networkProbeTargets.SetResourceReference(ForegroundProperty, "Text");
         _processNetworkMonitoringCheckBox = CreateCheckBox(Strings.NetworkProcessMonitoringEnabled,
             preferences.ProcessNetworkMonitoringEnabled);
         _cpuTemperatureMonitoringCheckBox = CreateCheckBox(Strings.SensorEnableHardware,
@@ -1278,7 +1280,7 @@ public sealed partial class SettingsWindow : Window
         page.Children.Add(DeviceField(Strings.NetworkInterfaceLabel, NetworkInterfaceSelector));
         page.Children.Add(Note(Strings.NetworkSelectionNote));
         page.Children.Add(_networkProbesCheckBox);
-        page.Children.Add(Field(Strings.NetworkProbeTargets, _networkProbeTargets));
+        page.Children.Add(DeviceField(Strings.NetworkProbeTargets, _networkProbeTargets));
         page.Children.Add(Note(Strings.NetworkProbesSettingsHelp));
         page.Children.Add(CreateHeading(Strings.GPU));
         page.Children.Add(DeviceField(Strings.GpuDeviceLabel, GpuSelector));
@@ -1459,7 +1461,7 @@ public sealed partial class SettingsWindow : Window
         };
     }
 
-    private static Grid DeviceField(string label, ComboBox control)
+    private static Grid DeviceField(string label, Control control)
     {
         var field = Field(label, control);
         field.ColumnDefinitions.Clear();
