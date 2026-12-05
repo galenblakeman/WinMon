@@ -204,7 +204,7 @@ public sealed class InvestigationCommandTests
             };
         }
 
-        using var source = new SequenceSource([At(0, 512 * 1024), At(1, 2 * 1024 * 1024), At(16, 0)]);
+        using var source = new SequenceSource([At(0, 512 * 1024), At(1, 2 * 1024 * 1024), At(17, 0)]);
         var record = await IncidentCommands.Collect(() => source,
             new CaptureRuleSetting(CaptureMetric.ApplicationMemory, true, 1, 1) { Target = "worker" },
             true, 10, false, CancellationToken.None);
