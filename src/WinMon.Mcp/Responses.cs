@@ -173,6 +173,7 @@ internal static class Responses
             ResourceTrendsResult trends when trends.Points.Length > 1 => TrimTrends(trends),
             IncidentBundleResult incident when incident.Points.Length > 0 || incident.Events.Length > 0 =>
                 TrimIncident(incident),
+            DetailedHistoryResult detailed when detailed.Points.Length > 0 => TrimDetailed(detailed),
             HistoryResult history => (
                 history with { Points = history.Points.TakeLast(history.Points.Length / 2).ToArray() },
                 history.Points.Length / 2),
@@ -223,6 +224,21 @@ internal static class Responses
                     MoreProcesses = point.MoreProcesses || point.Processes.Length > 0
                 }
             ]
+        }, 1);
+    }
+
+    private static (DetailedHistoryResult Data, int Count) TrimDetailed(DetailedHistoryResult source)
+    {
+        if (source.Points.Length > 1)
+        {
+            var points = source.Points.Take(Math.Max(1, source.Points.Length / 2)).ToArray();
+            return (source with { Points = points, NextOffset = source.Offset + points.Length }, points.Length);
+        }
+
+        var point = source.Points[0];
+        return (source with
+        {
+            Points = [point with { Processes = [], MoreProcesses = point.MoreProcesses || point.Processes.Length > 0 }]
         }, 1);
     }
 

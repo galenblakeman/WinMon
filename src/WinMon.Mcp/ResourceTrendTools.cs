@@ -42,9 +42,7 @@ internal sealed partial class DiagnosticTools
         if (!await _trendSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
         try
         {
-            var path = filePath ?? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "WinMon", "resource-trends.json.gz");
+            var path = filePath ?? DefaultTrendsPath();
             var archive = await ResourceTrendArchive.LoadAsync(path, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var result = ProjectTrendWindow(archive, metric, hours, start, end, cursor, limit);
@@ -146,6 +144,10 @@ internal sealed partial class DiagnosticTools
                char.IsAsciiLetter(path[0]) && path[1] == ':' && Path.IsPathFullyQualified(path) &&
                path.AsSpan(2).IndexOfAny(':', '\0') < 0;
     }
+
+    private static string DefaultTrendsPath() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "WinMon", "resource-trends.json.gz");
 }
 
 internal sealed record ResourceTrendPoint(

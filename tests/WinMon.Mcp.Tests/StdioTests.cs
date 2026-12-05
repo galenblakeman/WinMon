@@ -9,7 +9,7 @@ namespace WinMon.Mcp.Tests;
 public sealed class StdioTests
 {
     [Test]
-    public async Task RealServerInitializesDiscoversOnlyReadOnlyToolsAndInvokesSnapshotOverStdio()
+    public async Task RealServerInitializesDiscoversToolsAndInvokesSnapshotOverStdio()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
         var errors = new ConcurrentQueue<string>();
@@ -41,9 +41,13 @@ public sealed class StdioTests
             "get_performance_history",
             "list_capture_reports", "read_capture_report", "get_usage_history", "list_incident_bundles",
             "read_incident_bundle",
-            "get_resource_trends", "get_live_resource_health", "diagnose_system"
+            "get_resource_trends", "get_recorder_status", "get_resource_trend_summary", "get_detailed_history",
+            "get_live_resource_health", "diagnose_system", "record_incident"
         }));
-        Assert.That(tools.All(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint == true), Is.True);
+        Assert.That(tools.Where(tool => tool.Name != "record_incident")
+            .All(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint == true), Is.True);
+        Assert.That(tools.Single(tool => tool.Name == "record_incident").ProtocolTool.Annotations?.ReadOnlyHint,
+            Is.False);
         Assert.That(tools.All(tool => tool.ProtocolTool.OutputSchema is not null), Is.True);
         foreach (var name in new[] { "list_services", "get_usage", "get_performance_history" })
         {

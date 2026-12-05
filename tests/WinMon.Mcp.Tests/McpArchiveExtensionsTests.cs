@@ -1,0 +1,330 @@
+using System.Diagnostics;
+using System.Collections.Concurrent;
+using System.Text.Json;
+using ModelContextProtocol.Protocol;
+using MonCore.Monitoring;
+using NUnit.Framework;
+
+namespace WinMon.Mcp.Tests;
+
+[TestFixture]
+public sealed class McpArchiveExtensionsTests
+{
+    private static readonly DateTimeOffset Start = new(2026, 12, 4, 12, 0, 0, TimeSpan.Zero);
+    private string _folder = "";
+
+    [SetUp]
+    public void SetUp()
+    {
+        _folder = Directory.CreateTempSubdirectory("WinMonMcpArchiveExtensions-").FullName;
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        Directory.Delete(_folder, true);
+    }
+
+    [Test]
+    public async Task RecorderStatusReportsArchiveBoundsCoverageAndRecentObservation()
+    {
+        var file = await WriteTrends();
+        await using var owner = OfflineOwner(Start.AddMinutes(3));
+        var reply = Json(await new DiagnosticTools(owner).GetRecorderStatus(file));
+        var data = reply.GetProperty("data");
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("ok"));
+            Assert.That(data.GetProperty("retainedFirstMinuteUtc").GetDateTimeOffset(), Is.EqualTo(Start));
+            Assert.That(data.GetProperty("retainedLastMinuteUtc").GetDateTimeOffset(), Is.EqualTo(Start.AddMinutes(2)));
+            Assert.That(data.GetProperty("lastObservedMinuteUtc").GetDateTimeOffset(), Is.EqualTo(Start.AddMinutes(2)));
+            Assert.That(data.GetProperty("lastHourCpuCoverage").GetDouble(), Is.EqualTo(15d / 3600));
+            Assert.That(data.GetProperty("archiveLastWriteUtc").GetDateTimeOffset().Offset, Is.EqualTo(TimeSpan.Zero));
+            Assert.That(data.GetRawText(), Does.Not.Contain(_folder));
+        });
+    }
+
+    [Test]
+    public async Task RecorderStatusDistinguishesMissingAndInvalidArchives()
+    {
+        var file = Path.Combine(_folder, "missing.json.gz");
+        await using var owner = OfflineOwner();
+        var tools = new DiagnosticTools(owner);
+        Assert.That(Json(await tools.GetRecorderStatus(file)).GetProperty("status").GetString(),
+            Is.EqualTo("notObserved"));
+        await File.WriteAllTextAsync(file, "corrupt");
+        Assert.That(Json(await tools.GetRecorderStatus(file)).GetProperty("status").GetString(),
+            Is.EqualTo("unavailable"));
+        Assert.That((await tools.GetRecorderStatus("relative.json.gz")).IsError, Is.True);
+    }
+
+    [Test]
+    public async Task MultiMetricSummarySharesWindowAndRetainsPeakAndCoverage()
+    {
+        var file = await WriteTrends();
+        await using var owner = OfflineOwner();
+        var reply = Json(await new DiagnosticTools(owner).GetResourceTrendSummary(["Cpu", "MemoryPercent"], Start,
+            Start.AddHours(1), file));
+        var data = reply.GetProperty("data");
+        var metrics = data.GetProperty("metrics");
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("ok"));
+            Assert.That(data.GetProperty("sinceUtc").GetDateTimeOffset(), Is.EqualTo(Start));
+            Assert.That(data.GetProperty("untilUtc").GetDateTimeOffset(), Is.EqualTo(Start.AddHours(1)));
+            Assert.That(metrics.GetArrayLength(), Is.EqualTo(2));
+            Assert.That(metrics[0].GetProperty("metric").GetString(), Is.EqualTo("Cpu"));
+            Assert.That(metrics[0].GetProperty("observedSeconds").GetDouble(), Is.EqualTo(15));
+            Assert.That(metrics[0].GetProperty("weightedAverage").GetDouble(), Is.EqualTo(100d / 3).Within(.001));
+            Assert.That(metrics[0].GetProperty("peak").GetProperty("peak").GetDouble(), Is.EqualTo(70));
+            Assert.That(metrics[0].GetProperty("points").GetArrayLength(), Is.Zero);
+            Assert.That(metrics[1].GetProperty("weightedAverage").GetDouble(), Is.EqualTo(50));
+        });
+    }
+
+    [TestCase("duplicate")]
+    [TestCase("unknown")]
+    [TestCase("empty")]
+    public async Task TrendSummaryRejectsInvalidMetricSets(string kind)
+    {
+        string[] metrics = kind switch
+        {
+            "duplicate" => ["Cpu", "cpu"], "unknown" => ["unknown"], "empty" => [],
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        await using var owner = OfflineOwner();
+        var reply = await new DiagnosticTools(owner).GetResourceTrendSummary(metrics, Start, Start.AddHours(1));
+        Assert.That(reply.IsError, Is.True);
+        Assert.That(Json(reply).GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
+    }
+
+    [Test]
+    public async Task TrendSummaryRejectsMisalignedOrOverlongWindows()
+    {
+        await using var owner = OfflineOwner();
+        var tools = new DiagnosticTools(owner);
+        Assert.That((await tools.GetResourceTrendSummary(["Cpu"], Start.AddSeconds(1), Start.AddHours(1))).IsError,
+            Is.True);
+        Assert.That((await tools.GetResourceTrendSummary(["Cpu"], Start, Start.AddHours(169))).IsError, Is.True);
+    }
+
+    [Test]
+    public async Task DetailedHistoryPagesSavedSamplesWithoutDisclosingPaths()
+    {
+        var file = Path.Combine(_folder, "history.bin");
+        var samples = Enumerable.Range(0, 3).Select(index => Sample(Start.AddSeconds(index + 1), index + 1)).ToArray();
+        Assert.That(RestartHistory.SaveNormal(file, "test", samples, RestartClock.System), Is.True);
+        await using var owner = OfflineOwner();
+        var tools = new DiagnosticTools(owner);
+        var first = Json(await tools.GetDetailedHistory(Start, Start.AddSeconds(4), "Cpu", limit: 2, top: 1,
+            filePath: file));
+        var data = first.GetProperty("data");
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.GetProperty("status").GetString(), Is.EqualTo("ok"));
+            Assert.That(data.GetProperty("matchingObservations").GetInt32(), Is.EqualTo(3));
+            Assert.That(data.GetProperty("points").GetArrayLength(), Is.EqualTo(2));
+            Assert.That(data.GetProperty("nextOffset").GetInt32(), Is.EqualTo(2));
+            Assert.That(first.GetRawText(), Does.Not.Contain("private-secret"));
+        });
+        var second = Json(await tools.GetDetailedHistory(Start, Start.AddSeconds(4), "Cpu", offset: 2, filePath: file));
+        Assert.That(second.GetProperty("data").GetProperty("points")[0].GetProperty("index").GetInt32(), Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task DetailedHistoryRejectsUnsupportedMetricAndWindow()
+    {
+        await using var owner = OfflineOwner();
+        var tools = new DiagnosticTools(owner);
+        Assert.That((await tools.GetDetailedHistory(Start, Start.AddHours(2))).IsError, Is.True);
+        Assert.That((await tools.GetDetailedHistory(Start, Start.AddMinutes(1), "Process")).IsError, Is.True);
+        Assert.That((await tools.GetDetailedHistory(Start, Start.AddMinutes(1), filePath: "history.txt")).IsError,
+            Is.True);
+    }
+
+    [TestCase("relative.wmincident", "Cpu", 1, null, 1)]
+    [TestCase("C:\\temp\\capture.txt", "Cpu", 1, null, 1)]
+    [TestCase("C:\\temp\\capture.wmincident", "Process", 1, null, 1)]
+    [TestCase("C:\\temp\\capture.wmincident", "Cpu", 0, null, 1)]
+    [TestCase("C:\\temp\\capture.wmincident", "Cpu", 1, null, 2)]
+    [TestCase("C:\\temp\\capture.wmincident", "Cpu", 1, -1d, 1)]
+    public async Task RecordIncidentRejectsInvalidInput(string path, string metric, int duration, double? threshold,
+        int hold)
+    {
+        await using var owner = OfflineOwner();
+        var reply = await new DiagnosticTools(owner).RecordIncident(path, metric, duration, threshold, hold);
+        Assert.That(reply.IsError, Is.True);
+        Assert.That(Json(reply).GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
+    }
+
+    [Test]
+    public async Task RecordIncidentWritesBoundedBundleAndRedactsOutput()
+    {
+        await using var harness = await CaptureHarness.Create();
+        var file = Path.Combine(_folder, "capture.wmincident");
+        var pending = harness.Tools.RecordIncident(file, durationSeconds: 1);
+        await harness.Publish(80);
+        var reply = Json(await pending.WaitAsync(TimeSpan.FromSeconds(5)));
+        var data = reply.GetProperty("data");
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("ok"));
+            Assert.That(data.GetProperty("fileName").GetString(), Is.EqualTo("capture.wmincident"));
+            Assert.That(data.GetProperty("observationCount").GetInt32(), Is.EqualTo(1));
+            Assert.That(data.GetProperty("thresholdTriggered").GetBoolean(), Is.False);
+            Assert.That(reply.GetRawText(), Does.Not.Contain(_folder).And.Not.Contain("private-secret"));
+            Assert.That(File.Exists(file), Is.True);
+        });
+        var saved = IncidentRecording.Load(file);
+        Assert.That(saved.Observations, Has.Length.EqualTo(1));
+        Assert.That(saved.SelectedIndex, Is.Zero);
+    }
+
+    [TestCase(50d, "ok", true)]
+    [TestCase(90d, "notObserved", false)]
+    public async Task RecordIncidentRequiresSustainedThresholdBeforeWriting(double threshold, string status,
+        bool expectedFile)
+    {
+        await using var harness = await CaptureHarness.Create();
+        var file = Path.Combine(_folder, "threshold.wmincident");
+        var pending = harness.Tools.RecordIncident(file, durationSeconds: 1, threshold: threshold);
+        await harness.Publish(80);
+        var reply = Json(await pending.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo(status));
+        Assert.That(File.Exists(file), Is.EqualTo(expectedFile));
+        if (expectedFile)
+            Assert.That(IncidentRecording.Load(file).Trigger?.Threshold, Is.EqualTo(threshold));
+    }
+
+    [Test]
+    public async Task RecordIncidentDoesNotReplaceAnExistingFile()
+    {
+        var file = Path.Combine(_folder, "existing.wmincident");
+        await File.WriteAllTextAsync(file, "existing contents");
+        await using var owner = OfflineOwner();
+        var reply = Json(await new DiagnosticTools(owner).RecordIncident(file, durationSeconds: 1));
+        Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo("existing contents"));
+    }
+
+    private async Task<string> WriteTrends()
+    {
+        var file = Path.Combine(_folder, "resource-trends.json.gz");
+        var buckets = new[]
+        {
+            Bucket(Start, 70, 30), Bucket(Start.AddMinutes(1), 20, 50), Bucket(Start.AddMinutes(2), 10, 70)
+        };
+        await ResourceTrendArchive.SaveAsync(file, new ResourceTrendArchiveState(3, Start.AddMinutes(3), buckets));
+        return file;
+    }
+
+    private static ResourceTrendBucket Bucket(DateTimeOffset minute, double cpu, double memory)
+    {
+        return new ResourceTrendBucket(minute, new Dictionary<ResourceTrendMetric, ResourceTrendValue>
+        {
+            [ResourceTrendMetric.Cpu] = Value(cpu, minute),
+            [ResourceTrendMetric.MemoryPercent] = Value(memory, minute)
+        });
+    }
+
+    private static ResourceTrendValue Value(double value, DateTimeOffset minute)
+    {
+        return new(value * 5, 5, value, value, "private-device", ResourceTrendBreak.None)
+        {
+            DeviceId = "private-id", DeviceLabel = "private-label", PeakUtcTicks = minute.AddSeconds(5).UtcTicks
+        };
+    }
+
+    private static MonitorSample Sample(DateTimeOffset timestamp, int sequence)
+    {
+        var process = new ProcessUsage(42, 100, "worker", sequence) { ImagePath = @"C:\private-secret\app.exe" };
+        return new MonitorSample(timestamp, sequence, [process], 0, MonotonicTimestamp: sequence * Stopwatch.Frequency)
+        {
+            IntervalSeconds = 1,
+            Resources = new ResourceSample { UsedMemoryBytes = (ulong)sequence, TotalMemoryBytes = 100 }
+        };
+    }
+
+    private static SamplingOwner OfflineOwner(DateTimeOffset? now = null)
+    {
+        return new SamplingOwner(() => throw new AssertionException("Saved evidence must not start live sampling"),
+            now is null ? TimeProvider.System : new StaticClock(now.Value));
+    }
+
+    private static JsonElement Json(CallToolResult result) => result.StructuredContent!.Value;
+
+    private sealed class StaticClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class CaptureClock : TimeProvider
+    {
+        private readonly SamplingOwnerTests.ManualClock _inner = new();
+        public override long TimestampFrequency => _inner.TimestampFrequency;
+        public override long GetTimestamp() => _inner.GetTimestamp();
+        public override DateTimeOffset GetUtcNow() => Start.AddTicks(GetTimestamp());
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+            _inner.CreateTimer(callback, state, dueTime, period);
+        internal void Advance() => _inner.Advance(TimeSpan.FromSeconds(1));
+    }
+
+    private sealed class CaptureSource : IFrameSource
+    {
+        internal readonly BlockingCollection<CapturedFrame> Frames = [];
+        public CapturedFrame Capture(SamplingOptions options) => Frames.Take();
+        public void Reset() { }
+        public void Dispose() => Frames.Dispose();
+    }
+
+    private sealed class CaptureHarness : IAsyncDisposable
+    {
+        private readonly CaptureSource _source = new();
+        private readonly CaptureClock _clock = new();
+        private IAsyncDisposable? _lease;
+        internal SamplingOwner Owner { get; }
+        internal DiagnosticTools Tools { get; }
+
+        private CaptureHarness()
+        {
+            Owner = new SamplingOwner(() => _source, _clock, TimeSpan.FromTicks(1));
+            Tools = new DiagnosticTools(Owner);
+        }
+
+        internal static async Task<CaptureHarness> Create()
+        {
+            var result = new CaptureHarness();
+            result._lease = await result.Owner.AcquireAsync(default);
+            result._source.Frames.Add(Frame(Start, 10));
+            result._source.Frames.Add(Frame(Start, 10));
+            await result.Owner.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(5));
+            return result;
+        }
+
+        internal async Task Publish(double cpu)
+        {
+            var sequence = Owner.ReadAfter(0).Last().Sequence;
+            _clock.Advance();
+            _source.Frames.Add(Frame(Start.AddSeconds(1), cpu));
+            await Owner.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        private static CapturedFrame Frame(DateTimeOffset timestamp, double cpu)
+        {
+            return new CapturedFrame(new MonitorSample(timestamp, cpu,
+                [new ProcessUsage(42, 100, "private-secret", cpu) { ImagePath = @"C:\private-secret\app.exe" }], 0)
+            {
+                IntervalSeconds = 1, Resources = new ResourceSample()
+            });
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            var stop = Owner.StopAsync(default);
+            _source.Frames.CompleteAdding();
+            await stop.WaitAsync(TimeSpan.FromSeconds(5));
+            if (_lease is not null) await _lease.DisposeAsync();
+            await Owner.DisposeAsync();
+        }
+    }
+}

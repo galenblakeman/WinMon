@@ -56,11 +56,13 @@ try {
     $process.StandardInput.Flush()
     $tools = Invoke-McpRequest 2 'tools/list' @{}
     $names = @($tools.tools | ForEach-Object name)
-    if ((@($names | Sort-Object) -join ',') -cne 'diagnose_system,get_hardware_info,get_live_resource_health,get_network_connections,get_performance_history,get_process_details,get_process_network_traffic,get_resource_trends,get_system_snapshot,get_usage,get_usage_history,list_capture_reports,list_crashes,list_incident_bundles,list_processes,list_services,read_capture_report,read_incident_bundle,sample_performance') {
-        throw 'MCP tool discovery did not match the intended read-only tools.'
+    if ((@($names | Sort-Object) -join ',') -cne 'diagnose_system,get_detailed_history,get_hardware_info,get_live_resource_health,get_network_connections,get_performance_history,get_process_details,get_process_network_traffic,get_recorder_status,get_resource_trend_summary,get_resource_trends,get_system_snapshot,get_usage,get_usage_history,list_capture_reports,list_crashes,list_incident_bundles,list_processes,list_services,read_capture_report,read_incident_bundle,record_incident,sample_performance') {
+        throw 'MCP tool discovery did not match the intended tools.'
     }
     foreach ($tool in $tools.tools) {
-        if ($tool.annotations.readOnlyHint -ne $true -or !$tool.outputSchema) { throw 'MCP tool is missing its read-only annotation or output schema.' }
+        if ($tool.annotations.readOnlyHint -ne ($tool.name -ne 'record_incident') -or !$tool.outputSchema) {
+            throw 'MCP tool is missing its expected annotation or output schema.'
+        }
     }
     $snapshot = Invoke-McpRequest 3 'tools/call' @{ name = 'get_system_snapshot'; arguments = @{} }
     if ($snapshot.isError -eq $true -or $snapshot.structuredContent.schemaVersion -ne 1) { throw 'MCP snapshot response is invalid.' }
