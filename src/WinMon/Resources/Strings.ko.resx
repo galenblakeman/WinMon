@@ -2697,23 +2697,23 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="CliIncidentWatch" xml:space="preserve"><value>대화형 터미널 없이 임계값에 도달할 때마다 발생하는 인시던트를 감시합니다.</value></data>
   <data name="CliIncidentKeep" xml:space="preserve"><value>이 폴더에 보관할 최대 인시던트 파일 수입니다.</value></data>
   <data name="CliIncidentThreshold" xml:space="preserve"><value>선택한 지표의 단위로 지정하는 임계값입니다.</value></data>
+  <data name="StartupTab" xml:space="preserve"><value>시작</value></data>
+  <data name="StartupPartialLabel" xml:space="preserve"><value>일부</value></data>
+  <data name="StartupEnabled" xml:space="preserve"><value>사용</value></data>
+  <data name="StartupManageInWindows" xml:space="preserve"><value>Windows에서 변경</value></data>
   <data name="StartupApps" xml:space="preserve"><value>시작 앱</value></data>
-  <data name="StartupAppsHelp" xml:space="preserve"><value>등록된 시작 명령과 Windows가 보고한 최근 부팅 시간을 표시합니다.</value></data>
+  <data name="StartupAppsHelp" xml:space="preserve"><value>등록된 시작 앱과 상태를 표시합니다.</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>이름 또는 명령으로 시작 앱 검색</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>시작 앱 새로 고침</value></data>
-  <data name="StartupBootFormat" xml:space="preserve"><value>마지막 부팅: {0:N1}초 · {1:g}</value></data>
-  <data name="StartupBootUnavailable" xml:space="preserve"><value>Windows 부팅 시간을 사용할 수 없습니다.</value></data>
-  <data name="StartupSignInUnavailable" xml:space="preserve"><value>이 부팅의 로그인 부하는 기록되지 않았습니다. 등록 정보만으로 앱별 부팅 지연 시간을 알 수 없습니다.</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Run 항목과 시작 폴더를 표시합니다. 패키지 시작 작업, 예약 작업 및 Windows에서 사용 중지한 항목은 포함되지 않습니다.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Run 항목과 시작 폴더를 표시합니다. 패키지 시작 작업과 예약 작업은 포함되지 않습니다.</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>등록됨</value></data>
   <data name="StartupSource" xml:space="preserve"><value>시작 위치</value></data>
-  <data name="StartupNoEntries" xml:space="preserve"><value>일치하는 시작 항목이 없습니다.</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>명령: {0} · 위치: {1}</value></data>
   <data name="StartupRegistryUser" xml:space="preserve"><value>현재 사용자 Run 키</value></data>
   <data name="StartupRegistryMachine" xml:space="preserve"><value>모든 사용자 Run 키</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>현재 사용자 시작 폴더</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>모든 사용자 시작 폴더</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>일부 시작 위치를 읽을 수 없습니다. 목록이 일부만 표시되며 패키지 작업, 예약 작업 및 Windows에서 사용 중지한 항목도 포함되지 않습니다.</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>일부 시작 위치를 읽을 수 없습니다. 목록이 일부만 표시되며 패키지 작업과 예약 작업도 포함되지 않습니다.</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>관측된 부하</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>WinMon을 연 후 처음 2분을 수집합니다. 그 이전의 로그인 활동은 관측되지 않습니다.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>WinMon을 연 후 {0:N0}초 관측 · 로그인 범위 일부만 포함. CPU와 프로세스 I/O(파일, 네트워크, 장치)는 부팅 지연 시간이 아닙니다.</value></data>

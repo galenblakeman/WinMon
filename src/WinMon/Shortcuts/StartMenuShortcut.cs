@@ -11,6 +11,23 @@ namespace WinMon.Shortcuts;
 /// <summary>Clears the Explorer hotkey left by older WinMon versions, preserving the Start menu entry.</summary>
 internal static class StartMenuShortcut
 {
+    internal static string? ReadTarget(string shortcutPath)
+    {
+        if (!File.Exists(shortcutPath)) return null;
+        var link = (IShellLinkW)new ShellLink();
+        try
+        {
+            ((IPersistFile)link).Load(shortcutPath, 0);
+            var path = new StringBuilder(32768);
+            link.GetPath(path, path.Capacity, IntPtr.Zero, 0);
+            return path.Length == 0 ? null : path.ToString();
+        }
+        finally
+        {
+            Marshal.FinalReleaseComObject(link);
+        }
+    }
+
     public static void ClearHotkey()
     {
         ClearHotkey(Path.Combine(

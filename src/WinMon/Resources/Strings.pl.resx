@@ -2697,23 +2697,23 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="CliIncidentWatch" xml:space="preserve"><value>Monitoruje powtarzające się incydenty progowe bez interaktywnego terminala.</value></data>
   <data name="CliIncidentKeep" xml:space="preserve"><value>Maksymalna liczba plików incydentów przechowywanych w tym folderze.</value></data>
   <data name="CliIncidentThreshold" xml:space="preserve"><value>Próg w jednostkach wybranej metryki.</value></data>
+  <data name="StartupTab" xml:space="preserve"><value>Uruchamianie</value></data>
+  <data name="StartupPartialLabel" xml:space="preserve"><value>Częściowe</value></data>
+  <data name="StartupEnabled" xml:space="preserve"><value>Włączone</value></data>
+  <data name="StartupManageInWindows" xml:space="preserve"><value>Zmień w systemie Windows</value></data>
   <data name="StartupApps" xml:space="preserve"><value>Aplikacje startowe</value></data>
-  <data name="StartupAppsHelp" xml:space="preserve"><value>Pokaż zarejestrowane polecenia startowe i ostatni czas rozruchu zgłoszony przez Windows.</value></data>
+  <data name="StartupAppsHelp" xml:space="preserve"><value>Pokaż zarejestrowane aplikacje startowe i ich stan.</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>Szukaj według nazwy lub polecenia</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>Odśwież aplikacje startowe</value></data>
-  <data name="StartupBootFormat" xml:space="preserve"><value>Ostatni rozruch: {0:N1} s · {1:g}</value></data>
-  <data name="StartupBootUnavailable" xml:space="preserve"><value>Czas rozruchu niedostępny w Windows.</value></data>
-  <data name="StartupSignInUnavailable" xml:space="preserve"><value>Obciążenie podczas logowania nie zostało zapisane. Sama rejestracja nie pozwala określić sekund dodanych przez aplikację.</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Pokazuje wpisy Run i foldery Autostart. Nie obejmuje zadań aplikacji pakietowych, zadań zaplanowanych ani wpisów wyłączonych w Windows.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Pokazuje wpisy Run i foldery Autostart. Nie obejmuje zadań aplikacji pakietowych ani zadań zaplanowanych.</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>Zarejestrowana</value></data>
   <data name="StartupSource" xml:space="preserve"><value>Uruchamiana z</value></data>
-  <data name="StartupNoEntries" xml:space="preserve"><value>Brak pasujących wpisów.</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>Polecenie: {0} · Lokalizacja: {1}</value></data>
   <data name="StartupRegistryUser" xml:space="preserve"><value>Klucz Run bieżącego użytkownika</value></data>
   <data name="StartupRegistryMachine" xml:space="preserve"><value>Klucz Run wszystkich użytkowników</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Folder Autostart bieżącego użytkownika</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Folder Autostart wszystkich użytkowników</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>Nie można odczytać części lokalizacji autostartu. Lista jest niepełna; nie obejmuje też zadań pakietowych, zaplanowanych ani wpisów wyłączonych w Windows.</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>Nie można odczytać części lokalizacji autostartu. Lista jest niepełna; nie obejmuje też zadań pakietowych ani zaplanowanych.</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>Zaobserwowane obciążenie</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Zbierane są dane z pierwszych 2 minut po otwarciu WinMon. Wcześniejsza aktywność logowania jest poza obserwacją.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>Zaobserwowano {0:N0} s po otwarciu WinMon · częściowe pokrycie; CPU i I/O procesu (pliki, sieć, urządzenia) nie oznaczają opóźnienia rozruchu.</value></data>

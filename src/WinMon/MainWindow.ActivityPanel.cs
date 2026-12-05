@@ -60,6 +60,7 @@ public partial class MainWindow
 
     private void UpdateActivityTopAvailability()
     {
+        ActivityTopSelector.Visibility = StartupAppsTab.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
         // Processes and Connections use a fixed limit in Capture. Services and Usage still use the shared choice.
         var fixedCaptureLimit = SelectedSample is not null &&
                                 (ProcessesTab.IsChecked == true || ConnectionsTab.IsChecked == true);

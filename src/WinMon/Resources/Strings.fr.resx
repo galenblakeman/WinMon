@@ -2709,23 +2709,23 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="CliIncidentWatch" xml:space="preserve"><value>Surveille les incidents récurrents liés à un seuil sans terminal interactif.</value></data>
   <data name="CliIncidentKeep" xml:space="preserve"><value>Nombre maximal de fichiers d’incident à conserver dans ce dossier.</value></data>
   <data name="CliIncidentThreshold" xml:space="preserve"><value>Seuil dans l’unité de la mesure sélectionnée.</value></data>
+  <data name="StartupTab" xml:space="preserve"><value>Démarrage</value></data>
+  <data name="StartupPartialLabel" xml:space="preserve"><value>Partiel</value></data>
+  <data name="StartupEnabled" xml:space="preserve"><value>Activé</value></data>
+  <data name="StartupManageInWindows" xml:space="preserve"><value>Modifier dans Windows</value></data>
   <data name="StartupApps" xml:space="preserve"><value>Applications au démarrage</value></data>
-  <data name="StartupAppsHelp" xml:space="preserve"><value>Afficher les commandes de démarrage enregistrées et la dernière durée de démarrage signalée par Windows.</value></data>
+  <data name="StartupAppsHelp" xml:space="preserve"><value>Afficher les applications de démarrage enregistrées et leur état.</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>Rechercher par nom ou commande</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>Actualiser les applications au démarrage</value></data>
-  <data name="StartupBootFormat" xml:space="preserve"><value>Dernier démarrage : {0:N1} s · {1:g}</value></data>
-  <data name="StartupBootUnavailable" xml:space="preserve"><value>Durée de démarrage indisponible dans Windows.</value></data>
-  <data name="StartupSignInUnavailable" xml:space="preserve"><value>La charge à l’ouverture de session n’a pas été enregistrée. Les secondes ajoutées par application ne peuvent pas être déduites des inscriptions seules.</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Affiche les entrées Run et les dossiers de démarrage. Les tâches des applications empaquetées, les tâches planifiées et les entrées désactivées par Windows ne sont pas incluses.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Affiche les entrées Run et les dossiers de démarrage. Les tâches des applications empaquetées et les tâches planifiées ne sont pas incluses.</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>Inscrite</value></data>
   <data name="StartupSource" xml:space="preserve"><value>Lancée depuis</value></data>
-  <data name="StartupNoEntries" xml:space="preserve"><value>Aucune entrée correspondante.</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>Commande : {0} · Emplacement : {1}</value></data>
   <data name="StartupRegistryUser" xml:space="preserve"><value>Clé Run de l’utilisateur actuel</value></data>
   <data name="StartupRegistryMachine" xml:space="preserve"><value>Clé Run de tous les utilisateurs</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Dossier de démarrage de l’utilisateur actuel</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Dossier de démarrage de tous les utilisateurs</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>Certains emplacements de démarrage sont illisibles. La liste est partielle ; les tâches empaquetées, planifiées et les entrées désactivées par Windows sont également absentes.</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>Certains emplacements de démarrage sont illisibles. La liste est partielle ; les tâches empaquetées et planifiées sont également absentes.</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>Charge observée</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Collecte des 2 premières minutes après l’ouverture de WinMon. L’activité antérieure à l’ouverture n’est pas observée.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>{0:N0} s observées après l’ouverture de WinMon · couverture partielle ; CPU et E/S du processus (fichiers, réseau, appareils) ne sont pas un délai de démarrage.</value></data>

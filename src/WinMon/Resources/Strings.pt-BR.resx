@@ -2697,23 +2697,23 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="CliIncidentWatch" xml:space="preserve"><value>Monitora incidentes recorrentes de limite sem um terminal interativo.</value></data>
   <data name="CliIncidentKeep" xml:space="preserve"><value>Número máximo de arquivos de incidentes a manter nesta pasta.</value></data>
   <data name="CliIncidentThreshold" xml:space="preserve"><value>Limite nas unidades da métrica selecionada.</value></data>
+  <data name="StartupTab" xml:space="preserve"><value>Inicialização</value></data>
+  <data name="StartupPartialLabel" xml:space="preserve"><value>Parcial</value></data>
+  <data name="StartupEnabled" xml:space="preserve"><value>Ativado</value></data>
+  <data name="StartupManageInWindows" xml:space="preserve"><value>Alterar no Windows</value></data>
   <data name="StartupApps" xml:space="preserve"><value>Aplicativos de inicialização</value></data>
-  <data name="StartupAppsHelp" xml:space="preserve"><value>Mostra comandos de inicialização registrados e a duração do último boot informada pelo Windows.</value></data>
+  <data name="StartupAppsHelp" xml:space="preserve"><value>Mostrar os aplicativos de inicialização registrados e seus estados.</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>Buscar por nome ou comando</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>Atualizar aplicativos de inicialização</value></data>
-  <data name="StartupBootFormat" xml:space="preserve"><value>Último boot: {0:N1} s · {1:g}</value></data>
-  <data name="StartupBootUnavailable" xml:space="preserve"><value>Duração do boot indisponível no Windows.</value></data>
-  <data name="StartupSignInUnavailable" xml:space="preserve"><value>A carga de entrada não foi registrada neste boot. O registro sozinho não determina os segundos adicionados por aplicativo.</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Mostra entradas Run e pastas de inicialização. Tarefas de aplicativos empacotados, tarefas agendadas e entradas desativadas pelo Windows não estão incluídas.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Mostra entradas Run e pastas de inicialização. Tarefas de aplicativos empacotados e tarefas agendadas não estão incluídas.</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>Registrado</value></data>
   <data name="StartupSource" xml:space="preserve"><value>Iniciado por</value></data>
-  <data name="StartupNoEntries" xml:space="preserve"><value>Nenhuma entrada correspondente.</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>Comando: {0} · Local: {1}</value></data>
   <data name="StartupRegistryUser" xml:space="preserve"><value>Chave Run do usuário atual</value></data>
   <data name="StartupRegistryMachine" xml:space="preserve"><value>Chave Run de todos os usuários</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Pasta de inicialização do usuário atual</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Pasta de inicialização de todos os usuários</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>Alguns locais de inicialização não puderam ser lidos. A lista é parcial; tarefas empacotadas, agendadas e entradas desativadas pelo Windows também não estão incluídas.</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>Alguns locais de inicialização não puderam ser lidos. A lista é parcial; tarefas empacotadas e agendadas também não estão incluídas.</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>Carga observada</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Coletando os primeiros 2 minutos após abrir o WinMon. A atividade anterior de entrada fica fora da observação.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>{0:N0} s observados após abrir o WinMon · cobertura parcial; CPU e E/S do processo (arquivos, rede e dispositivos) não são atraso no boot.</value></data>

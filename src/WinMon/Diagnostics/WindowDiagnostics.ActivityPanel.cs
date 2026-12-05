@@ -67,11 +67,13 @@ internal sealed partial class WindowDiagnostics
             window.SetChartPanelCollapsed(true);
             window.Width = 1000;
             window.Height = 800;
-            window.StartupAppsView.Update(
-                [new StartupEntry("Example sync application", StartupSource.UserRun,
-                    @"C:\Program Files\Example\sync.exe", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run")],
-                true,
-                (new DateTimeOffset(2026, 12, 4, 12, 0, 0, TimeSpan.Zero), TimeSpan.FromSeconds(34.2)));
+            var startupEntries = new[]
+            {
+                new StartupEntry("Example sync application", StartupSource.UserRun,
+                    @"C:\Program Files\Example\sync.exe", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
+                    State: StartupState.Enabled)
+            };
+            window.StartupAppsView.Update(startupEntries, true);
             window.StartupAppsView.UpdateLoad(new StartupLoad(
                 new DateTimeOffset(2026, 12, 4, 12, 0, 0, TimeSpan.Zero),
                 new DateTimeOffset(2026, 12, 4, 12, 2, 0, TimeSpan.Zero),
@@ -81,11 +83,13 @@ internal sealed partial class WindowDiagnostics
             await CaptureAsync(Path.Combine(output, "startup-apps-dark.png"), 1, cancellationToken);
             window.Preferences = window.Preferences with { Theme = "Light" };
             window.ApplyTheme();
+            window.StartupAppsView.Update(startupEntries, false);
             window.Width = window.MinWidth;
             window.UpdateLayout();
             await CaptureAsync(Path.Combine(output, "startup-apps-light-minimum.png"), 1, cancellationToken);
             window.Preferences = window.Preferences with { Theme = original.Theme };
             window.ApplyTheme();
+            window.StartupAppsView.Update(startupEntries, true);
             window.SetChartPanelCollapsed(false);
 
             window.Width = 1000;

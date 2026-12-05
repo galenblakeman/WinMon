@@ -30,6 +30,10 @@ public partial class MainWindow
         ConnectionsTab.Checked += (_, _) => SelectActivityView();
         StartupAppsTab.Checked += (_, _) => SelectActivityView();
         StartupAppsView.RefreshRequested += RefreshStartupApps;
+        StartupAppsView.ManageRequested += OpenStartupSettings;
+        StartupAppsView.CopyRequested += CopyProcessDetails;
+        StartupAppsView.PropertiesRequested += (name, details) =>
+            new ServicePropertiesWindow(name, details, CopyProcessDetails) { Owner = this }.ShowDialog();
         foreach (var tab in new[] { ProcessesTab, ServicesTab, UsageTab, ConnectionsTab, StartupAppsTab })
             tab.Click += (_, _) => SetActivityPanelCollapsed(false);
         ServiceView.ProcessRequested += process =>
@@ -71,7 +75,6 @@ public partial class MainWindow
         UsageView.Visibility = UsageTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ConnectionView.Visibility = ConnectionsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         StartupAppsView.Visibility = StartupAppsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ActivityTopSelector.Visibility = StartupAppsTab.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
         Processes.SystemCounts.Visibility = ProcessesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ServiceView.ServiceCounts.Visibility =
             ServicesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;

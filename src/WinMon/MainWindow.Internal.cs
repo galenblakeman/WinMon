@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using WinMon.Controls;
+using WinMon.Monitoring;
 using WinMon.Preferences;
 using Forms = System.Windows.Forms;
 
@@ -17,6 +18,16 @@ namespace WinMon;
 /// </summary>
 public partial class MainWindow
 {
+    internal Func<StartupInventoryResult>? StartupInventoryReaderForFixture { get; set; }
+
+    internal Task RefreshStartupAppsForFixtureAsync() => RefreshStartupAppsAsync();
+
+    internal void ReturnFromStartupSettingsForFixture()
+    {
+        _startupSettingsOpened = true;
+        OnStartupSettingsReturned();
+    }
+
     /// <summary>Dispatch a diagnostic key with observed modifiers; the event binding retains native reads.</summary>
     internal void DispatchWindowKeyForFixture(KeyEventArgs e, ModifierKeys modifiers)
     {

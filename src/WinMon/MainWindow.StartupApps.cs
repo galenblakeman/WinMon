@@ -1,11 +1,11 @@
 using System;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Security;
 using System.Threading.Tasks;
-using System.Xml;
-using MonCore.Windows.Monitoring;
 using MonCore.Monitoring;
+using WinMon.Controls;
 using WinMon.Monitoring;
 
 namespace WinMon;
@@ -13,13 +13,36 @@ namespace WinMon;
 public partial class MainWindow
 {
     private bool _startupAppsLoading;
+    private bool _startupRefreshPending;
+    private bool _startupSettingsOpened;
     private StartupLoadCapture? _startupCapture;
 
     private void InitializeStartupLoad()
     {
+        Activated += (_, _) => OnStartupSettingsReturned();
         if (_diagnosticMode) return;
         _startupCapture = new StartupLoadCapture(() => Session.Usage.Apps);
         Session.LiveSampleRecorded += CaptureStartupLoad;
+    }
+
+    private void OpenStartupSettings()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:startupapps") { UseShellExecute = true })?.Dispose();
+            _startupSettingsOpened = true;
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
+        {
+            MessageDialog.ShowNotice(this, ex.Message, Strings.StartupManageInWindows);
+        }
+    }
+
+    private void OnStartupSettingsReturned()
+    {
+        if (!_startupSettingsOpened) return;
+        _startupSettingsOpened = false;
+        RefreshStartupApps();
     }
 
     private void CaptureStartupLoad(MonitorSample sample)
@@ -29,29 +52,36 @@ public partial class MainWindow
         StartupAppsView.UpdateLoad(load);
     }
 
-    private async void RefreshStartupApps()
+    private async void RefreshStartupApps() => await RefreshStartupAppsAsync();
+
+    private async Task RefreshStartupAppsAsync()
     {
-        if (_startupAppsLoading || IsClosing || _diagnosticMode) return;
+        if (IsClosing || (_diagnosticMode && StartupInventoryReaderForFixture is null)) return;
+        if (_startupAppsLoading)
+        {
+            _startupRefreshPending = true;
+            return;
+        }
         _startupAppsLoading = true;
         try
         {
-            var result = await Task.Run(() =>
+            do
             {
-                var inventory = StartupInventory.Read();
-                (DateTimeOffset Timestamp, TimeSpan Duration)? boot;
-                try { boot = new WindowsHistoryEventReader().ReadLatestBoot(Lifetime.Token); }
-                catch (Exception ex) when (ex is Win32Exception or InvalidDataException or UnauthorizedAccessException or SecurityException or XmlException)
-                { boot = null; }
-                return (inventory, boot);
-            }, Lifetime.Token);
-            if (!IsClosing) StartupAppsView.Update(result.inventory.Entries, result.inventory.Complete, result.boot);
-        }
-        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
-        {
-        }
-        catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException or SecurityException)
-        {
-            if (!IsClosing) StartupAppsView.Update([], false, null);
+                _startupRefreshPending = false;
+                try
+                {
+                    var inventory = await Task.Run(StartupInventoryReaderForFixture ?? StartupInventory.Read,
+                        Lifetime.Token);
+                    if (!IsClosing) StartupAppsView.Update(inventory.Entries, inventory.Complete);
+                }
+                catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
+                {
+                }
+                catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException or SecurityException)
+                {
+                    if (!IsClosing) StartupAppsView.Update([], false);
+                }
+            } while (_startupRefreshPending && !IsClosing && !Lifetime.IsCancellationRequested);
         }
         finally
         {

@@ -2697,23 +2697,23 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="CliIncidentWatch" xml:space="preserve"><value>无需交互式终端，持续监视由阈值触发的重复事件。</value></data>
   <data name="CliIncidentKeep" xml:space="preserve"><value>此文件夹中保留的事件文件的最大数量。</value></data>
   <data name="CliIncidentThreshold" xml:space="preserve"><value>以所选指标的单位指定的阈值。</value></data>
+  <data name="StartupTab" xml:space="preserve"><value>启动</value></data>
+  <data name="StartupPartialLabel" xml:space="preserve"><value>部分</value></data>
+  <data name="StartupEnabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="StartupManageInWindows" xml:space="preserve"><value>在 Windows 中更改</value></data>
   <data name="StartupApps" xml:space="preserve"><value>启动应用</value></data>
-  <data name="StartupAppsHelp" xml:space="preserve"><value>显示已注册的启动命令及 Windows 报告的最近一次启动时长。</value></data>
+  <data name="StartupAppsHelp" xml:space="preserve"><value>显示已注册的启动应用及其状态。</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>按名称或命令搜索启动应用</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>刷新启动应用</value></data>
-  <data name="StartupBootFormat" xml:space="preserve"><value>上次启动：{0:N1} 秒 · {1:g}</value></data>
-  <data name="StartupBootUnavailable" xml:space="preserve"><value>无法从 Windows 获取启动时长。</value></data>
-  <data name="StartupSignInUnavailable" xml:space="preserve"><value>未记录本次启动的登录负载。仅凭注册信息无法确定每个应用增加的启动秒数。</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>显示 Run 项和启动文件夹。不包含打包应用启动任务、计划任务及 Windows 已禁用的项目。</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>显示 Run 项和启动文件夹。不包含打包应用启动任务和计划任务。</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>已注册</value></data>
   <data name="StartupSource" xml:space="preserve"><value>启动来源</value></data>
-  <data name="StartupNoEntries" xml:space="preserve"><value>没有匹配的启动项。</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>命令：{0} · 位置：{1}</value></data>
   <data name="StartupRegistryUser" xml:space="preserve"><value>当前用户 Run 项</value></data>
   <data name="StartupRegistryMachine" xml:space="preserve"><value>所有用户 Run 项</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>当前用户启动文件夹</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>所有用户启动文件夹</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>部分启动位置无法读取。列表不完整；也不包含打包应用任务、计划任务和 Windows 已禁用的项目。</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>部分启动位置无法读取。列表不完整；也不包含打包应用任务和计划任务。</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>观测负载</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>正在收集打开 WinMon 后前 2 分钟的数据。此前的登录活动不在观测范围内。</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>打开 WinMon 后观测了 {0:N0} 秒 · 仅覆盖部分登录过程；CPU 和进程 I/O（文件、网络、设备）并非启动延迟。</value></data>

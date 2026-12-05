@@ -2697,23 +2697,23 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="CliIncidentWatch" xml:space="preserve"><value>Отслеживает повторяющиеся срабатывания порога без интерактивного терминала.</value></data>
   <data name="CliIncidentKeep" xml:space="preserve"><value>Максимальное число файлов инцидентов, хранимых в этой папке.</value></data>
   <data name="CliIncidentThreshold" xml:space="preserve"><value>Порог в единицах выбранной метрики.</value></data>
+  <data name="StartupTab" xml:space="preserve"><value>Автозагрузка</value></data>
+  <data name="StartupPartialLabel" xml:space="preserve"><value>Неполный</value></data>
+  <data name="StartupEnabled" xml:space="preserve"><value>Включено</value></data>
+  <data name="StartupManageInWindows" xml:space="preserve"><value>Изменить в Windows</value></data>
   <data name="StartupApps" xml:space="preserve"><value>Автозагрузка приложений</value></data>
-  <data name="StartupAppsHelp" xml:space="preserve"><value>Показать зарегистрированные команды автозагрузки и последнее время загрузки по данным Windows.</value></data>
+  <data name="StartupAppsHelp" xml:space="preserve"><value>Показать зарегистрированные приложения автозагрузки и их состояние.</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>Поиск по имени или команде</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>Обновить список автозагрузки</value></data>
-  <data name="StartupBootFormat" xml:space="preserve"><value>Последняя загрузка: {0:N1} с · {1:g}</value></data>
-  <data name="StartupBootUnavailable" xml:space="preserve"><value>Время загрузки Windows недоступно.</value></data>
-  <data name="StartupSignInUnavailable" xml:space="preserve"><value>Нагрузка при входе не записана. По одной регистрации нельзя определить задержку загрузки от отдельного приложения.</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Показаны записи Run и папки автозагрузки. Задачи пакетных приложений, задания планировщика и отключённые в Windows записи не включены.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Показаны записи Run и папки автозагрузки. Задачи пакетных приложений и задания планировщика не включены.</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>Зарегистрировано</value></data>
   <data name="StartupSource" xml:space="preserve"><value>Источник запуска</value></data>
-  <data name="StartupNoEntries" xml:space="preserve"><value>Подходящих записей нет.</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>Команда: {0} · Расположение: {1}</value></data>
   <data name="StartupRegistryUser" xml:space="preserve"><value>Ключ Run текущего пользователя</value></data>
   <data name="StartupRegistryMachine" xml:space="preserve"><value>Ключ Run всех пользователей</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Папка автозагрузки текущего пользователя</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Папка автозагрузки всех пользователей</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>Некоторые места автозагрузки недоступны. Список неполон; задачи пакетных приложений, планировщика и отключённые в Windows записи также не включены.</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>Некоторые места автозагрузки недоступны. Список неполон; задачи пакетных приложений и планировщика также не включены.</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>Наблюдаемая нагрузка</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Сбор данных за первые 2 минуты после открытия WinMon. Более ранняя активность входа не наблюдается.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>Наблюдалось {0:N0} с после открытия WinMon · неполное покрытие; время ЦП и ввод-вывод процесса (файлы, сеть, устройства) не равны задержке загрузки.</value></data>

@@ -872,7 +872,7 @@
                                         <RadioButton
                                             x:Name="StartupAppsTab"
                                             ToolTip="{Binding [StartupAppsHelp], Source={x:Static resources:Strings.Text}}"
-                                            Content="{Binding [StartupApps], Source={x:Static resources:Strings.Text}}"
+                                            Content="{Binding [StartupTab], Source={x:Static resources:Strings.Text}}"
                                             GroupName="ActivityView"
                                             Style="{StaticResource ActivityTab}" />
                                     </StackPanel>
