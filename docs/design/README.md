@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Separate user guides](USER-GUIDES.md) records the App, CLI and MCP documentation split and legacy-link migration.
+
 - [Startup apps and boot duration](STARTUP-APPS.md) covers the read-only registration inventory, Windows boot record and measurement limits.
 
 - [MCP archive review and bounded capture](MCP-ARCHIVE-AND-CAPTURE.md) covers recorder evidence, multi-metric summaries, saved detailed history, and explicit incident recording.

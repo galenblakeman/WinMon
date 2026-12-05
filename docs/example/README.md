@@ -1,6 +1,6 @@
 # WinMon examples
 
-[Download WinMon](https://github.com/galenblakeman/WinMon/releases/latest) · [Overview](../../README.md) · [User guide](../USER-GUIDE.md)
+[Download WinMon](https://github.com/galenblakeman/WinMon/releases/latest) · [Overview](../../README.md) · [WinMon App guide](../APP.md)
 
 - [Find what was busy during a CPU spike](#investigate)
 - [Record the next spike while you're away](#record-the-next-spike)
@@ -30,7 +30,7 @@
 
 Expand **Events** to see Windows events near the selected moment. Use **Crashes** to look for recurring failures on the timeline.
 
-If the spike is still on the main chart, [click it to inspect that moment](example_snapshot.png). Use **Pause view** in the chart footer to hold the latest observation, then choose **Resume live** to catch up. The gauges stay live. For an older spike, try **History → Longer trends**. Select the minute peak and use **Open detailed history** if it is still retained, or **Find saved incident** to look for an automatic recording that covers it. [History and retention details](../USER-GUIDE.md#catch-the-spikeeven-after-it-passes).
+If the spike is still on the main chart, [click it to inspect that moment](example_snapshot.png). Use **Pause view** in the chart footer to hold the latest observation, then choose **Resume live** to catch up. The gauges stay live. For an older spike, try **History → Longer trends**. Select the minute peak and use **Open detailed history** if it is still retained, or **Find saved incident** to look for an automatic recording that covers it. [History and retention details](../APP.md#catch-the-spikeeven-after-it-passes).
 
 ## Record the next spike
 
@@ -40,7 +40,7 @@ Set WinMon to save the evidence when Chrome gets busy while you're away.
 2. Under **Apps & services**, choose **Add rule**. Set **Target type** to **Executable** and **Metric** to **CPU**, enter `chrome.exe`, and set a threshold and duration. Choose **Add to list**, then **Save**. The rule measures CPU as a percentage of one logical processor and combines matching processes.
 3. After the rule fires, choose **History → Open incident…** and open the matching `.wmincident` file. History opens at the trigger so you can review the readings around it, even after it has rolled out of recent history.
 
-WinMon saves a text report alongside the incident. [Automatic capture settings and saved reports](../USER-GUIDE.md#automatic-captures).
+WinMon saves a text report alongside the incident. [Automatic capture settings and saved reports](../APP.md#automatic-captures).
 
 To catch sustained heat instead, configure a temperature rule under **Built-in triggers**. It uses a Celsius threshold and requires a reading from the chosen sensor. [Temperature trends and captures](../design/TEMPERATURE-HISTORY.md).
 
@@ -52,7 +52,7 @@ To catch sustained heat instead, configure a temperature rule under **Built-in t
 
 [![Connections showing WinMon's send rate, five-minute sent total, and the Properties button](example_connections.png)](example_connections.png)
 
-Choose [Focus: Network](example_focus_network.png) from the **Chart** menu to compare the selected adapter's download and upload over time. The per-app numbers in Connections cover all adapters. [Connection and traffic measurements](../USER-GUIDE.md#see-which-apps-have-network-connections).
+Choose [Focus: Network](example_focus_network.png) from the **Chart** menu to compare the selected adapter's download and upload over time. The per-app numbers in Connections cover all adapters. [Connection and traffic measurements](../APP.md#see-which-apps-have-network-connections).
 
 From a terminal, use `WinMon.Cli traffic --duration 20 --sort sent --top 10 --format json` to rank apps by observed bytes sent during a new collection. The report includes the monitoring service state and traffic coverage.
 
@@ -73,7 +73,7 @@ To investigate traffic from LocalSystem or another service account, run WinMon a
 
 [![Build Agent expanded with Workers enabled, showing the 4.5% CPU total and the three process readings](example_services.png)](example_services.png)
 
-Services sharing a host appear under a combined host total. [How WinMon identifies workers and reports shared hosts](../USER-GUIDE.md#follow-windows-services-and-their-workers).
+Services sharing a host appear under a combined host total. [How WinMon identifies workers and reports shared hosts](../APP.md#follow-windows-services-and-their-workers).
 
 ## See what used CPU after an app closed
 
@@ -82,7 +82,7 @@ Services sharing a host appear under a combined host total. [How WinMon identifi
 
 [![Session Usage ranked by CPU time with Example Setup at 0:02:38 and zero running processes](example_usage.png)](example_usage.png)
 
-Use **Day** or **7 days** for recorded activity across launches. Pick an ending date in the archive's time zone to compare the same days even if Windows has changed time zones. [Daily and weekly Usage](../USER-GUIDE.md#daily-and-weekly-usage).
+Use **Day** or **7 days** for recorded activity across launches. Pick an ending date in the archive's time zone to compare the same days even if Windows has changed time zones. [Daily and weekly Usage](../APP.md#daily-and-weekly-usage).
 
 ## Keep an app in view as rankings change
 
@@ -92,7 +92,7 @@ Use **Day** or **7 days** for recorded activity across launches. Pick an ending 
 
 [![Grouped Processes showing two Chrome processes in one row](example_grouped.png)](example_grouped.png)
 
-When you need a specific PID, switch to **Individual**. See [search with App only enabled](example_apps_only.png), [pins above the live rankings](example_pinned.png), or [Pinned only in Individual mode](example_pinned_only.png). [Search, filters, and pin behavior](../USER-GUIDE.md#find-the-process-you-need).
+When you need a specific PID, switch to **Individual**. See [search with App only enabled](example_apps_only.png), [pins above the live rankings](example_pinned.png), or [Pinned only in Individual mode](example_pinned_only.png). [Search, filters, and pin behavior](../APP.md#find-the-process-you-need).
 
 ## Keep live readings visible in less space
 
@@ -102,7 +102,7 @@ When you need a specific PID, switch to **Individual**. See [search with App onl
 
 [![Compact window with live readings, peak marks, the detail divider, and a Full button](example_compact.png)](example_compact.png)
 
-In Full view, use the [live dashboard](example_individual.png) to compare the current readings with recent history. Choose [Small multiples](example_small_multiples.png) to give each resource its own scale on a shared timeline. [Chart options](../USER-GUIDE.md#your-system-at-a-glance).
+In Full view, use the [live dashboard](example_individual.png) to compare the current readings with recent history. Choose [Small multiples](example_small_multiples.png) to give each resource its own scale on a shared timeline. [Chart options](../APP.md#your-system-at-a-glance).
 
 ## Show a cooling pump or fan under a meter
 
@@ -143,7 +143,7 @@ WinMon.Cli incident record slowdown.wmincident --duration 30
 WinMon.Cli incident inspect slowdown.wmincident --metric Cpu --peak
 ```
 
-Open the same file in the desktop app through **History → Open incident…**. To wait for a sustained spike and retain readings around the trigger, add a threshold to the recording command. [CLI investigation examples](../USER-GUIDE.md#investigate-and-export-from-the-cli).
+Open the same file in the desktop app through **History → Open incident…**. To wait for a sustained spike and retain readings around the trigger, add a threshold to the recording command. [CLI investigation examples](../CLI.md#investigate-and-export-from-the-cli).
 
 ## Investigate an incident with a coding agent
 
@@ -164,7 +164,7 @@ The dashboard and appearance examples were captured November 30, 2026, with **Wi
 <details>
 <summary>Show themes, palettes, and window variants</summary>
 
-Open **Preferences → Appearance → Theme and charts** to pick a theme and customize the chart palette. Turn on **Preview CPU Focus** to check the temperature trace against the CPU series. Switch to **Gauges** to preview a gauge style, then save. [Customize WinMon](../USER-GUIDE.md#make-it-yours).
+Open **Preferences → Appearance → Theme and charts** to pick a theme and customize the chart palette. Turn on **Preview CPU Focus** to check the temperature trace against the CPU series. Switch to **Gauges** to preview a gauge style, then save. [Customize WinMon](../APP.md#make-it-yours).
 
 [![Appearance settings previewing the Dark theme and Neon chart palette](example_settings.png)](example_settings.png)
 

@@ -4,7 +4,7 @@
 
 WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, network and GPU activity on one timeline, then look back at a spike to see which apps and services were active.
 
-[**Download WinMon 5.8.3**](https://github.com/galenblakeman/WinMon/releases/tag/v5.8.3) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
+[**Download WinMon 5.8.3**](https://github.com/galenblakeman/WinMon/releases/tag/v5.8.3) · [See it in action](docs/example/README.md) · [WinMon App guide](docs/APP.md) · [All guides](docs/USER-GUIDE.md)
 
 **Windows x64 · Signed installer or portable ZIP · No separate .NET installation**
 
@@ -31,13 +31,13 @@ The optional hardware sensor service reports CPU readings first. If a motherboar
 
 The Disk Speed Test compares repeated passes and lets you inspect individual results. The Network Speed Test keeps available M-Lab results when a connection drops and fits the Cloudflare chart to completed requests.
 
-Use the optional [performance log](docs/USER-GUIDE.md#record-winmon-performance) to investigate slow WinMon updates.
+Use the optional [performance log](docs/APP.md#record-winmon-performance) to investigate slow WinMon updates.
 
-[Explore layouts and themes](docs/example/README.md#appearance-examples) · [View platform requirements](docs/USER-GUIDE.md#platform-requirements)
+[Explore layouts and themes](docs/example/README.md#appearance-examples) · [View platform requirements](docs/APP.md#platform-requirements)
 
 ## Use WinMon from a terminal or coding agent
 
-- **WinMon CLI** gives you an interactive terminal dashboard, scriptable JSON reports, unattended incident capture and export from saved history archives. [CLI guide](docs/USER-GUIDE.md#command-line)
+- **WinMon CLI** gives you an interactive terminal dashboard, scriptable JSON reports, unattended incident capture and export from saved history archives. [CLI guide](docs/CLI.md)
 - **WinMon MCP** answers questions like “Why is my PC slow?” in Codex and Claude Code. It can summarize several saved trend metrics over one window, inspect recent detailed desktop history, and explicitly record a bounded incident. Historical diagnosis combines local performance readings and saved incidents, and checks Windows event logs when saved event coverage is incomplete. [MCP setup and diagnostic examples](docs/MCP.md)
 
 Both tools have their own installer and portable ZIP. [Download packages](https://github.com/galenblakeman/WinMon/releases/latest) · [Migrate from older bundled releases](docs/INSTALLER-MIGRATION.md)

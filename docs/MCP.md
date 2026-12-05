@@ -1,12 +1,18 @@
-# WinMon MCP setup and diagnostics
+# WinMon MCP guide
+
+[All guides](USER-GUIDE.md) · [WinMon App](APP.md) · [WinMon CLI](CLI.md)
 
 `WinMon.Mcp.exe` exposes local Windows performance readings to compatible coding agents over stdin/stdout. It runs as your user and requires no separate .NET installation in a published build. Its one recording tool writes only to an explicit new incident file; it has no process, service, installation or Settings mutation tools.
+
+## Install and update
 
 Use `WinMon-Mcp-<version>-Setup-x64.exe` or `WinMon-Mcp-<version>-win-x64.zip` from the release page. Desktop, CLI and Microsoft Store packages do not include the server. No desktop installation is required. Run `WinMon.Mcp.exe update check` to check for a newer release and `WinMon.Mcp.exe update install` to verify/download and launch the matching installer. Portable copies receive a verified ZIP for manual extraction after closing sessions. These are terminal commands, separate from the MCP diagnostic tools; no client session or service is terminated. See [migration from bundled releases](INSTALLER-MIGRATION.md).
 
 The installer offers two unchecked tasks: register with Codex for this user and register with Claude Code for this user. It uses installed clients and an absolute server path, never installs clients, and preserves conflicting entries for manual migration. Registration failures leave MCP installed and report manual recovery. Uninstall removes only unchanged installer-owned registrations; edited or manually created entries remain. Elevated uninstall skips client changes and reports manual cleanup. Custom client homes and project-specific configuration require manual registration. Restart client sessions after upgrades. The Claude plugin is an alternative; avoid enabling a duplicate direct registration.
 
 Setup records a pending registration before asking the client to create the entry. If an attempt ends before setup verifies ownership, repair and uninstall preserve any entry they find, including one with the default settings. Review that entry in the client and remove it manually if you want setup to register it again. Uninstall clears a pending record when the client confirms the entry is absent.
+
+See the [developer guide](DEVELOPMENT.md#mcp-build-and-verification) for source builds and verification.
 
 ## Register with Codex
 
@@ -140,32 +146,7 @@ Performance sampling begins after warm-up. Output buckets aggregate the underlyi
 
 Sampling reports starting/ending disk, adapter and GPU identifiers and `targetsChanged`. Metrics follow the existing automatic target selection on each capture; a changed target means the aggregate is not a fixed-device measurement. Long trends can be truncated to meet the response budget while keeping the full-window summary and its coverage.
 
-## Build and verify
-
-From the repository root with the pinned .NET 10 SDK and PowerShell:
-
-```powershell
-dotnet build src/WinMon.Mcp/WinMon.Mcp.csproj -c Release -m:1 -p:UseSharedCompilation=false
-dotnet test tests/WinMon.Mcp.Tests/WinMon.Mcp.Tests.csproj -c Release -m:1 -p:UseSharedCompilation=false
-dotnet publish src/WinMon.Mcp/WinMon.Mcp.csproj -c Release -r win-x64 -m:1 -p:UseSharedCompilation=false -o artifacts/mcp-publish
-./tools/Verify.ps1
-```
-
-The integration test uses the real SDK client to initialize a child server, discover tools and invoke a diagnostic tool. It runs from a temporary working directory. Set `WINMON_MCP_TEST_EXE` to test a separately published executable instead. Normal test runs exclude the explicit four-minute performance measurement.
-
-`./tools/Test-McpStdio.ps1 -Executable 'C:\Path\To\WinMon.Mcp.exe' -OutputDirectory artifacts/mcp-stdio` performs initialization, tool/schema discovery, a snapshot and graceful shutdown with PowerShell 7.4 alone. It redirects only the server child's `DOTNET_ROOT` to a nonexistent path. The package gate reuses this check; installer lifecycle validation runs it against the installed executable before and after repair, without requiring Codex, Claude or an SDK on that test machine.
-
-`./tools/Test-McpPackage.ps1 -PublishDirectory artifacts/mcp-publish -ValidatePlugin` copies only the executable into an external folder containing spaces, validates a real protocol session, and checks isolated Codex/Claude registrations and actual Claude/plugin connection health without modifying your user configuration. It requires those clients to be installed. The script also runs the SDK integration test; `-SkipSdkIntegration` omits only that repeat when a restricted testhost cannot connect. Source-free execution proves the published launch path here. Invalid child runtime-root variables are not proof of a .NET-free environment: a framework-dependent control also ran under those settings on this devbox. Native installer lifecycle acceptance has passed after WinMon was uninstalled. Testing on a Windows machine without .NET was explicitly waived by the user for this implementation and remains unverified.
-
-To reproduce the runtime measurement with installed `dotnet-counters` and `dotnet-gcdump` tools:
-
-```powershell
-$env:WINMON_MCP_TEST_EXE = "$PWD/artifacts/mcp-publish/WinMon.Mcp.exe"
-$env:WINMON_MCP_PERF_OUTPUT = "$PWD/artifacts/mcp-performance"
-dotnet test tests/WinMon.Mcp.Tests/WinMon.Mcp.Tests.csproj -c Release -m:1 -p:UseSharedCompilation=false --filter 'FullyQualifiedName~MeasurePublishedServer'
-```
-
-The explicit test takes about four minutes and measures idle collection, repeated snapshots, four concurrent 60-second samples and post-request retention. It writes per-process CPU/private memory, latency, result sizes, runtime heap/allocation counters and two retained-heap reports a minute apart. Heap collection is a diagnostic-only forced GC; the server does not force GC in normal operation. The test is excluded from ordinary verification.
+## Updates and migration
 
 Release packaging publishes/signs the server independently, creates its installer and portable archive, and emits a separate plugin archive. Use [the release procedure](../packaging/RELEASING.md) for signing and release preparation. Packaging itself does not change agent clients; registration is an explicit MCP installer task.
 

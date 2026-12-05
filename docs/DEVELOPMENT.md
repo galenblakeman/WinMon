@@ -12,7 +12,7 @@ Services persists `ServiceSortColumn` (CPU=0, memory=1, I/O=2, name=3), `Service
 
 [Back to WinMon](../README.md)
 
-Technical notes for the current code. The [README](../README.md) gives the product overview, the [user guide](USER-GUIDE.md) documents user-facing behaviour, the [performance history](PERFORMANCE-HISTORY.md) keeps dated measurements, and [design notes](design/README.md) record how each feature was planned and what landed. Commands assume the repository root as the working directory, in PowerShell 7.4 or later.
+Technical notes for the current code. The [README](../README.md) gives the product overview, the [App](APP.md), [CLI](CLI.md) and [MCP](MCP.md) guides document user-facing behaviour, the [performance history](PERFORMANCE-HISTORY.md) keeps dated measurements, and [design notes](design/README.md) record how each feature was planned and what landed. Commands assume the repository root as the working directory, in PowerShell 7.4 or later.
 
 ## Requirements
 
@@ -695,3 +695,30 @@ Fresh CLI settings (including after `settings reset`) default to Top 10 on all f
 
 
 The CLI compact summary (at least 24 terminal rows and fewer than 120 columns) uses five aligned ten-cell gauges in CPU, Memory, Disk, Network, GPU order, with inline supporting values. CPU includes clock speed and GPU includes used/total video memory or 3D. Network keeps download and upload rates ahead of the adapter name. Terminals below 24 rows retain the three-line numeric summary.
+
+## MCP build and verification
+
+From the repository root with the pinned .NET 10 SDK and PowerShell:
+
+```powershell
+dotnet build src/WinMon.Mcp/WinMon.Mcp.csproj -c Release -m:1 -p:UseSharedCompilation=false
+dotnet test tests/WinMon.Mcp.Tests/WinMon.Mcp.Tests.csproj -c Release -m:1 -p:UseSharedCompilation=false
+dotnet publish src/WinMon.Mcp/WinMon.Mcp.csproj -c Release -r win-x64 -m:1 -p:UseSharedCompilation=false -o artifacts/mcp-publish
+./tools/Verify.ps1
+```
+
+The integration test uses the real SDK client to initialize a child server, discover tools and invoke a diagnostic tool. It runs from a temporary working directory. Set `WINMON_MCP_TEST_EXE` to test a separately published executable instead. Normal test runs exclude the explicit four-minute performance measurement.
+
+`./tools/Test-McpStdio.ps1 -Executable 'C:\Path\To\WinMon.Mcp.exe' -OutputDirectory artifacts/mcp-stdio` performs initialization, tool/schema discovery, a snapshot and graceful shutdown with PowerShell 7.4 alone. It redirects only the server child's `DOTNET_ROOT` to a nonexistent path. The package gate reuses this check; installer lifecycle validation runs it against the installed executable before and after repair, without requiring Codex, Claude or an SDK on that test machine.
+
+`./tools/Test-McpPackage.ps1 -PublishDirectory artifacts/mcp-publish -ValidatePlugin` copies only the executable into an external folder containing spaces, validates a real protocol session, and checks isolated Codex/Claude registrations and actual Claude/plugin connection health without modifying your user configuration. It requires those clients to be installed. The script also runs the SDK integration test; `-SkipSdkIntegration` omits only that repeat when a restricted testhost cannot connect. Source-free execution proves the published launch path here. Invalid child runtime-root variables are not proof of a .NET-free environment: a framework-dependent control also ran under those settings on this devbox. Native installer lifecycle acceptance has passed after WinMon was uninstalled. Testing on a Windows machine without .NET was explicitly waived by the user for this implementation and remains unverified.
+
+To reproduce the runtime measurement with installed `dotnet-counters` and `dotnet-gcdump` tools:
+
+```powershell
+$env:WINMON_MCP_TEST_EXE = "$PWD/artifacts/mcp-publish/WinMon.Mcp.exe"
+$env:WINMON_MCP_PERF_OUTPUT = "$PWD/artifacts/mcp-performance"
+dotnet test tests/WinMon.Mcp.Tests/WinMon.Mcp.Tests.csproj -c Release -m:1 -p:UseSharedCompilation=false --filter 'FullyQualifiedName~MeasurePublishedServer'
+```
+
+The explicit test takes about four minutes and measures idle collection, repeated snapshots, four concurrent 60-second samples and post-request retention. It writes per-process CPU/private memory, latency, result sizes, runtime heap/allocation counters and two retained-heap reports a minute apart. Heap collection is a diagnostic-only forced GC; the server does not force GC in normal operation. The test is excluded from ordinary verification.
