@@ -58,6 +58,35 @@ public sealed class DiagnosticToolsTests
         return result.StructuredContent!.Value;
     }
 
+    [Test]
+    public async Task ConnectionProjectionRetainsUnixDomainAndMatchesFullLifetime()
+    {
+        var unix = Process(42, 100, "unix-owner", 1) with
+        {
+            LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds
+        };
+        var frame = Frame(unix) with
+        {
+            Connections = new NetworkConnectionsFrame(
+                [new NetworkConnection(42, 100, TransportProtocol.Udp,
+                    new IPEndPoint(IPAddress.Loopback, 5050))
+                    { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds }],
+                NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success)
+        };
+        await using var owner = new SamplingOwner(() => new Source(frame), TimeProvider.System,
+            TimeSpan.FromMilliseconds(5));
+
+        var result = Json(await new DiagnosticTools(owner).GetNetworkConnections(42, "100", "UnixMicroseconds"));
+        var connection = result.GetProperty("data").GetProperty("connections")[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("ok"));
+            Assert.That(connection.GetProperty("identity").GetProperty("domain").GetString(),
+                Is.EqualTo("UnixMicroseconds"));
+            Assert.That(connection.GetProperty("name").GetString(), Is.EqualTo("unix-owner"));
+        });
+    }
+
     private static HardwareInventorySnapshot Hardware(bool identifiers = true)
     {
         return new HardwareInventorySnapshot(1, DateTimeOffset.UtcNow,

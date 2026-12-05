@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MonCore.Monitoring;
+using MonCore.Headless;
 using MonCore.Windows.Monitoring;
 
 namespace WinMon.Mcp;
@@ -60,11 +61,11 @@ internal sealed partial class DiagnosticTools(
         await using var request = await owner.AcquireAsync(cancellationToken);
         var frame = await owner.CurrentAsync(cancellationToken);
         if (frame is null || !owner.IsFresh(frame)) return Responses.Result(Responses.Envelope(owner, frame, null));
-        var ranked = ProcessRanking.Rank([frame.Frame.Full], sort: metric, includeInactive: true);
-        var matches = ProcessSearch.Filter(ranked.Processes, filter).Take(limit + 1).ToArray();
-        var entries = matches.Take(limit).Select(ProcessMetrics.From).ToArray();
+        var selected = HeadlessQueries.ListProcesses([frame.Frame.Full], metric, filter, limit,
+            ProcessIdentityPolicy.Windows);
+        var entries = selected.Processes.Select(ProcessMetrics.From).ToArray();
         return Responses.Result(Responses.Envelope(owner, frame, entries, count: entries.Length,
-            truncated: matches.Length > limit));
+            truncated: selected.Truncated));
 
         // Keep request checks inline, as they were before extraction.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -107,7 +108,11 @@ internal sealed partial class DiagnosticTools(
         ProcessUsage? requestedProcess = null;
         if (pid is { } requested)
         {
-            requestedProcess = frame.Frame.Full.Processes.FirstOrDefault(p => p.ProcessId == requested);
+            var candidates = frame.Frame.Full.Processes.Where(p => p.ProcessId == requested).ToArray();
+            requestedProcess = expectedStartToken is null
+                ? candidates.FirstOrDefault()
+                : candidates.FirstOrDefault(p => IdentityStatus(p, expectedStartToken, expectedDomain) == "ok")
+                  ?? candidates.FirstOrDefault();
             var status = IdentityStatus(requestedProcess, expectedStartToken, expectedDomain);
             if (status != "ok") return Responses.Result(Responses.Envelope(owner, frame, null, status));
         }
@@ -115,7 +120,7 @@ internal sealed partial class DiagnosticTools(
         var connections = frame.Frame.Connections;
         var entries = (connections?.Connections ?? []).Where(c => pid is null || c.ProcessId == pid)
             .Where(c => requestedProcess is null ||
-                        (requestedProcess.LifetimeDomain == ProcessLifetimeDomain.WindowsFileTime &&
+                        (requestedProcess.LifetimeDomain == c.LifetimeDomain &&
                          c.ProcessCreationTicks == requestedProcess.CreationTicks))
             .Where(c => expectedStartToken is null ||
                         c.ProcessCreationTicks?.ToString(CultureInfo.InvariantCulture) == expectedStartToken)
@@ -125,10 +130,10 @@ internal sealed partial class DiagnosticTools(
                                                                              p.CreationTicks ==
                                                                              c.ProcessCreationTicks &&
                                                                              p.LifetimeDomain ==
-                                                                             ProcessLifetimeDomain.WindowsFileTime);
+                                                                             c.LifetimeDomain);
                 return new ConnectionObservation(c.ProcessId, c.ProcessCreationTicks is { } token
                         ? new ProcessIdentity(c.ProcessId, token.ToString(CultureInfo.InvariantCulture),
-                            "WindowsFileTime")
+                            c.LifetimeDomain.ToString())
                         : null,
                     process is null ? null : Responses.Text(process.Name), process?.Name.Length > 512,
                     c.Protocol.ToString(), c.State?.ToString(),

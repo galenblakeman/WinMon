@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsPackable>true</IsPackable>
+    <Version>0.1.0-preview.3</Version>
+    <PackageId>MonCore.Mcp</PackageId>
+    <Description>Portable MCP response serialization and size budgets for monitoring tools</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
+    <ProjectReference Include="../MonCore.Headless/MonCore.Headless.csproj" />
+  </ItemGroup>
+</Project>

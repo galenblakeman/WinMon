@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using MonCore.Monitoring;
+using MonCore.Headless;
 using Spectre.Console;
 using WinMon.Controls;
 using WinMon.Monitoring;
@@ -56,9 +57,8 @@ public sealed record SnapshotReport(
     {
         var sample = frame.Full;
         var resources = sample.Resources;
-        var ranked = ProcessRanking.Rank(history, sort: sort, includeInactive: true);
-        var filtered = ProcessSearch.Filter(ranked.Processes, filter);
-        var processes = (top == 0 ? filtered : filtered.Take(top))
+        var selected = HeadlessQueries.ListProcesses(history, sort, filter, top, ProcessIdentityPolicy.Windows);
+        var processes = selected.Processes
             .Select(p => new SnapshotProcess(p.ProcessId, p.Name, p.ObservedCpuPercent, p.WorkingSetBytes,
                 p.PrivateBytes, p.IoBytesPerSecond, p.GpuPercent, p.ThreadCount, p.HandleCount)).ToArray();
         return new SnapshotReport(1, machine, sample.Timestamp, sample.IntervalSeconds, sample.IsGap,

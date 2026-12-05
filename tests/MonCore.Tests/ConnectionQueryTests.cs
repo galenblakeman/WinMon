@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using MonCore.Monitoring;
 using NUnit.Framework;
 
@@ -18,6 +19,45 @@ public sealed class ConnectionQueryTests
     {
         return ConnectionQuery.Build(Endpoints, owners.Length == 0 ? [Owner] : owners, network, [], null,
             new ConnectionQueryOptions(NetworkEnabled: true)).Single();
+    }
+
+    [Test]
+    public void EndpointOwnersJoinByPidTokenAndDomain()
+    {
+        var windows = Owner;
+        var unix = Owner with { ImagePath = "/Applications/worker", LifetimeDomain =
+            ProcessLifetimeDomain.UnixMicroseconds };
+        var endpoints = new NetworkConnectionsFrame(
+        [
+            new NetworkConnection(42, 100, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, 5000)),
+            new NetworkConnection(42, 100, TransportProtocol.Udp, new IPEndPoint(IPAddress.Loopback, 5001))
+                { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds }
+        ], NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+
+        var rows = ConnectionQuery.Build(endpoints, [windows, unix], null, [], null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(rows, Has.Count.EqualTo(2));
+            Assert.That(rows.Single(row => row.Connections[0].Protocol == TransportProtocol.Tcp).Process,
+                Is.EqualTo(windows));
+            Assert.That(rows.Single(row => row.Connections[0].Protocol == TransportProtocol.Udp).Process,
+                Is.EqualTo(unix));
+        });
+    }
+
+    [Test]
+    public void WindowsEndpointSerializationKeepsLegacyShapeWhileUnixWritesDomain()
+    {
+        var windows = new NetworkConnection(42, 100, TransportProtocol.Udp,
+            new IPEndPoint(IPAddress.Loopback, 5050));
+        var unix = windows with { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds };
+        Assert.Multiple(() =>
+        {
+            Assert.That(JsonSerializer.Serialize(windows, InvestigationHistory.Json),
+                Does.Not.Contain("LifetimeDomain"));
+            Assert.That(JsonSerializer.Serialize(unix, InvestigationHistory.Json),
+                Does.Contain("\"LifetimeDomain\":1"));
+        });
     }
 
     [TestCase(-1d, 20d)]

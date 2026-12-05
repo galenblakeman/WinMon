@@ -59,6 +59,9 @@ public sealed record CapturedFrame(MonitorSample Full, ServiceFrame? Services = 
 {
     /// <summary>Endpoint observation taken in the same sampling pass, regardless of Connections tab visibility.</summary>
     public NetworkConnectionsFrame? Connections { get; init; }
+
+    /// <summary>Already-accounted source traffic; never rebase its rates or replace its owner metadata.</summary>
+    public ProcessNetworkFrame? ObservedNetwork { get; init; }
 }
 
 /// <summary>Reads one capture each tick on the sampling thread.</summary>
@@ -361,7 +364,8 @@ public sealed class MonitorSession(
         }
 
         Deliver(new Pending(observedAt, compacted, frame.Error, frame.Full, frame.Services, current.ProcessNetwork,
-            current.ProcessNetworkSessionId, frame.Connections), attempt.Generation, attempt.Id);
+            current.ProcessNetworkSessionId, frame.Connections, ObservedNetwork: frame.ObservedNetwork),
+            attempt.Generation, attempt.Id);
     }
 
     private static TimeSpan TimeUntilNext(Stopwatch clock, ref TimeSpan next, out bool scheduleReset)
@@ -715,6 +719,19 @@ public sealed class MonitorSession(
     {
         try
         {
+            if (pending.ObservedNetwork is { } sourceOwned)
+            {
+                if (_networkSessionId != Guid.Empty)
+                {
+                    _network.Reset();
+                    _networkOwners.Clear();
+                    _networkSessionId = Guid.Empty;
+                }
+
+                ProcessNetwork = sourceOwned;
+                return;
+            }
+
             if (_networkSessionId != pending.NetworkSessionId)
             {
                 _network.Reset();
@@ -859,7 +876,7 @@ public sealed class MonitorSession(
         for (var i = 0; i < endpoints.Count; i++)
             if (endpoints[i].ProcessCreationTicks is { } ticks)
                 identities.Add(new ProcessLifetimeIdentity(endpoints[i].ProcessId, ticks,
-                    ProcessLifetimeIdentity.WindowsFileTime));
+                    endpoints[i].LifetimeDomain));
         for (var i = 0; i < networkOwners.Count; i++) identities.Add(networkOwners[i].Identity);
     }
 
@@ -912,7 +929,8 @@ public sealed class MonitorSession(
         ProcessNetworkSnapshot? Network = null,
         Guid NetworkSessionId = default,
         NetworkConnectionsFrame? Connections = null,
-        DateTimeOffset FailedAt = default);
+        DateTimeOffset FailedAt = default,
+        ProcessNetworkFrame? ObservedNetwork = null);
 
     // Keep timing metadata outside the ordinary pending-frame allocation.
     private sealed record MeasuredPending : Pending

@@ -1,5 +1,25 @@
 # WinMon performance history
 
+## CLI snapshot projection during shared extraction (December 5, 2026)
+
+An artifact-only Release harness compared unchanged `HEAD` and the shared-query build. Each projected the same synthetic frame containing 850 processes into a top-ten `SnapshotReport`, after 400 warm-up calls, in seven batches of 100 calls. Median batch time was 0.329 ms per report before and 0.285 ms after; median thread allocation was 270,993 and 271,305 bytes per report. This probes ranking and report projection, not native capture, command parsing, JSON writing, or interactive watch. The 312-byte allocation increase is small relative to the report's total allocation, and this one pair does not establish a stable latency improvement. Harness and output are under `artifacts/shared-cli-mcp/cli-perf/`.
+
+## Shared CLI/MCP runtime preview, whole MCP process (December 5, 2026)
+
+Compared unchanged `HEAD` with the shared-runtime build using the same published MCP whole-server test, one run each on this Windows machine. Both runs passed. The test allows 10 seconds of warm-up and 20 seconds idle, then makes 40 snapshots paced 500 ms apart, four concurrent 60-second performance observations, and two 60-second retention periods with heap dumps. It records `dotnet-counters` allocation/GC data and process CPU/private bytes. This is a paired smoke and coarse regression check, not a throughput saturation test or a multi-run statistical result.
+
+| Measure | Baseline | Shared runtime |
+| --- | ---: | ---: |
+| 40 snapshot calls, median latency | 1.770 ms | 1.807 ms |
+| Snapshot phase CPU over about 21.5 s | 1906 ms | 1797 ms |
+| Four concurrent observations, phase CPU over about 60.6 s | 1484 ms | 1156 ms |
+| Steady retention CPU over 60 s | 625 ms | 641 ms |
+| Allocation rate, mean of 233 one-second counters | 329 KB/s | 333 KB/s |
+| Retained second heap dump, GC heap bytes | 9,321,207 | 9,032,041 |
+| Retained second process private bytes | 77,574,144 | 74,776,576 |
+
+The snapshot calls were deliberately paced and both runs returned 40 results; the benchmark does not establish maximum request throughput. The allocation difference is about 1.1%, while snapshot latency and steady CPU differences are small relative to variation in native observations. No clear regression appears in this single pair. The CLI watch loop, desktop UI and cross-platform native collection were not measured by this MCP harness. Raw `measurements.json`, counters, two `.gcdump` files and reports are under `artifacts/shared-cli-mcp/performance-baseline/` and `performance-current/`; the unchanged source archive is under `artifacts/shared-cli-mcp/baseline/`.
+
 ## Disk-trace ledger extraction rejected (December 4, 2026)
 
 An extraction of `DiskTraceLedger.Completed` attribution was reverted after a same-process Release benchmark with tiered compilation disabled. Four alternating baseline/current/current/baseline groups each processed two million matching issued/completed requests; all totals matched. Excluding the first warm-up group, baseline whole-loop times were 141.6–150.3 ms and extracted times 145.9–164.7 ms, with medians about 144.8 and 147.5 ms. The small repeated slowdown has no benefit on this hot ETW path. The harness and raw output are under `artifacts/coverage/crap-20261204/diskledger-perf/`. The separate `ProcessStarted` boundary tests remain.

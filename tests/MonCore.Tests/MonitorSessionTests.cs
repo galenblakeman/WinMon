@@ -14,6 +14,36 @@ public sealed class MonitorSessionTests
     private const int Processes = 60;
 
     [Test]
+    public async Task SourceOwnedTrafficKeepsRatesAndExecutableAttributionWithoutRebasing()
+    {
+        var unix = new ProcessUsage(42, 100, "worker", 1)
+            { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = "/Applications/worker" };
+        var observed = new ProcessNetworkFrame(123, 1_000_000, ProcessNetworkQuality.None,
+            [new ProcessNetworkReading(42, 100, 900, 300, 12.5, 4.5)])
+        {
+            Owners = [unix], CounterSessionId = Guid.NewGuid()
+        };
+        var options = new SamplingOptions
+        {
+            ProcessNetwork = Network(Guid.NewGuid(), 1, 999),
+            ProcessNetworkSessionId = Guid.NewGuid()
+        };
+        var harness = new Harness(options, captureOptions => Frame(1)(captureOptions) with
+            { ObservedNetwork = observed });
+
+        await harness.RunToEnd();
+        harness.Drain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.Session.ProcessNetwork, Is.SameAs(observed));
+            Assert.That(harness.Session.ProcessNetwork!.Processes[0].ReceiveBytesPerSecond, Is.EqualTo(12.5));
+            Assert.That(harness.Session.ProcessNetwork.Owners.Single().Identity.Domain,
+                Is.EqualTo(ProcessLifetimeDomain.UnixMicroseconds));
+        });
+    }
+
+    [Test]
     public async Task QueuedNetworkRatesUseCollectionTimeAndRejectAlreadyStaleSnapshots()
     {
         var generation = Guid.NewGuid();

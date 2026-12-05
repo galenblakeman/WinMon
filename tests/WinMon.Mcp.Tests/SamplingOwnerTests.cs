@@ -1,3 +1,4 @@
+using MonCore.Headless;
 using MonCore.Monitoring;
 using NUnit.Framework;
 

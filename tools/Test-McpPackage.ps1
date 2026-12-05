@@ -97,8 +97,13 @@ try {
         [Environment]::SetEnvironmentVariable('WINMON_MCP_TEST_EXE', $server, 'Process')
         Push-Location $root
         try {
-            dotnet test $TestProject -c Release -m:1 -p:UseSharedCompilation=false --no-build --filter 'FullyQualifiedName~StdioTests.RealServerInitializesDiscoversOnlyReadOnlyToolsAndInvokesSnapshotOverStdio' -- NUnit.ExplicitMode=None
+            dotnet test $TestProject -c Release -m:1 -p:UseSharedCompilation=false --no-build --filter 'FullyQualifiedName~StdioTests.RealServerInitializesDiscoversToolsAndInvokesSnapshotOverStdio' --logger 'trx;LogFileName=package-stdio.trx' --results-directory $evidence -- NUnit.ExplicitMode=None
             if ($LASTEXITCODE -ne 0) { throw 'Published MCP stdio validation failed.' }
+            [xml]$report = Get-Content -LiteralPath (Join-Path $evidence 'package-stdio.trx') -Raw
+            $counters = $report.TestRun.ResultSummary.Counters
+            if ($counters.executed -ne '1' -or $counters.passed -ne '1' -or $counters.failed -ne '0') {
+                throw 'Published MCP stdio validation did not execute exactly one passing test.'
+            }
         }
         finally { Pop-Location }
     }

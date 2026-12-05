@@ -22,6 +22,8 @@
     <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
     <ProjectReference Include="../MonCore/MonCore.csproj" />
+    <ProjectReference Include="../MonCore.Headless/MonCore.Headless.csproj" />
+    <ProjectReference Include="../MonCore.Mcp/MonCore.Mcp.csproj" />
     <ProjectReference Include="../MonCore.Windows/MonCore.Windows.csproj" />
     <Compile Include="../WinMon/Monitoring/CaptureReports.cs" Link="Monitoring/CaptureReports.cs" />
     <Compile Include="../WinMon.Cli/Resources.cs" Link="Resources/Strings.cs" />

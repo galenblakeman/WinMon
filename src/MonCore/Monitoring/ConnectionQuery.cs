@@ -352,7 +352,7 @@ public static class ConnectionQuery
             ProcessUsage? owner = null;
             if (connection.ProcessCreationTicks is { } created)
                 owners.TryGetValue(new ProcessLifetimeIdentity(connection.ProcessId, created,
-                    ProcessLifetimeIdentity.WindowsFileTime), out owner);
+                    connection.LifetimeDomain), out owner);
             string key;
             if (owner is { ImagePath.Length: > 0 })
             {

@@ -1,16 +1,22 @@
 using System.Net;
 using System.Net.NetworkInformation;
+using System.Text.Json.Serialization;
 
 namespace MonCore.Monitoring;
 
-/// <summary>One endpoint Windows associated with a process. It contains no transfer counters.</summary>
+/// <summary>One endpoint associated with a process. It contains no transfer counters.</summary>
 public sealed record NetworkConnection(
     int ProcessId,
     long? ProcessCreationTicks,
     TransportProtocol Protocol,
     IPEndPoint LocalEndpoint,
     IPEndPoint? RemoteEndpoint = null,
-    TcpState? State = null);
+    TcpState? State = null)
+{
+    /// <summary>The domain of the opaque start token; existing Windows callers retain their default.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ProcessLifetimeDomain LifetimeDomain { get; init; } = ProcessLifetimeDomain.WindowsFileTime;
+}
 
 /// <summary>The transport protocol represented by a <see cref="NetworkConnection"/>.</summary>
 public enum TransportProtocol

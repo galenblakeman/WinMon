@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
+using MonCore.Mcp;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 
@@ -118,7 +119,7 @@ internal sealed record HardwareResponse(
 
 internal static class Responses
 {
-    internal const int MaximumBytes = 256 * 1024;
+    internal const int MaximumBytes = McpResponseBudget.MaximumBytes;
     internal static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web);
 
     internal static string Text(string value)
@@ -143,23 +144,11 @@ internal static class Responses
 
     internal static CallToolResult Result(DiagnosticResponse response)
     {
-        var previousSize = int.MaxValue;
-        while (true)
+        return McpResponseBudget.Fit(response, current =>
         {
-            var element = JsonSerializer.SerializeToElement(response, Json);
-            var result = new CallToolResult
-            {
-                StructuredContent = element,
-                Content = [new TextContentBlock { Text = element.GetRawText() }],
-                IsError = response.Status is "invalidInput" or "busy" or "identityMismatch"
-            };
-            var size = JsonSerializer.SerializeToUtf8Bytes(result, Json).Length;
-            if (size <= MaximumBytes) return result;
-            if (size >= previousSize) return OversizedResult();
-            previousSize = size;
-            var trimmed = TrimDiagnosticData(response.Data);
-            response = response with { Data = trimmed.Data, ReturnedCount = trimmed.Count, Truncated = true };
-        }
+            var trimmed = TrimDiagnosticData(current.Data);
+            return current with { Data = trimmed.Data, ReturnedCount = trimmed.Count, Truncated = true };
+        }, current => current.Status is "invalidInput" or "busy" or "identityMismatch", Json);
     }
 
     internal static (object? Data, int Count) TrimDiagnosticData(object? data)
@@ -244,19 +233,11 @@ internal static class Responses
 
     internal static CallToolResult HardwareResult(HardwareResponse response)
     {
-        while (true)
+        return McpResponseBudget.Fit(response, current =>
         {
-            var element = JsonSerializer.SerializeToElement(response, Json);
-            var result = new CallToolResult
-            {
-                StructuredContent = element,
-                Content = [new TextContentBlock { Text = element.GetRawText() }],
-                IsError = response.Status == "busy"
-            };
-            if (JsonSerializer.SerializeToUtf8Bytes(result, Json).Length <= MaximumBytes) return result;
-            var trimmed = response.Data is null ? null : HardwareProjection.Trim(response.Data);
-            if (trimmed is null) return OversizedResult();
-            response = response with
+            var trimmed = current.Data is null ? null : HardwareProjection.Trim(current.Data);
+            if (trimmed is null) return null;
+            return current with
             {
                 Data = trimmed with
                 {
@@ -264,18 +245,9 @@ internal static class Responses
                     Status = trimmed.Status == "ok" ? "partial" : trimmed.Status
                 },
                 Truncated = true,
-                Status = response.Status == "ok" ? "partial" : response.Status
+                Status = current.Status == "ok" ? "partial" : current.Status
             };
-        }
-    }
-
-    private static CallToolResult OversizedResult()
-    {
-        return new CallToolResult
-        {
-            IsError = true,
-            Content = [new TextContentBlock { Text = "The diagnostic response could not fit within 256 KiB." }]
-        };
+        }, current => current.Status == "busy", Json);
     }
 
     private static CrashListResult Trim(CrashListResult source)
