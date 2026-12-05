@@ -264,6 +264,42 @@ public sealed class InstallerRegistrationCharacterizationTests
     }
 
     [Test]
+    public void UnregisterPreservesTheRecordWhenTheRequestedInstallPathDiffers()
+    {
+        var owned = new InstallerRegistrationRecord("codex", _target,
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Entry()))));
+        File.WriteAllText(_record, JsonSerializer.Serialize(new[] { owned }));
+        var calls = new List<(string, string[])>();
+        using var error = new StringWriter(CultureInfo.InvariantCulture);
+        var otherTarget = Path.Combine(_directory, "another installation.exe");
+        Assert.That(Registration(calls).Unregister("codex", otherTarget, error),
+            Is.EqualTo(InstallerRegistrationExitCode.Conflict));
+        Assert.That(calls, Is.Empty);
+        Assert.That(error.ToString(), Does.Contain("does not match this installation"));
+        Assert.That(JsonSerializer.Deserialize<InstallerRegistrationRecord[]>(File.ReadAllText(_record)),
+            Is.EqualTo(new[] { owned }));
+    }
+
+    [TestCase(false, "Failed")]
+    [TestCase(true, "ClientUnavailable")]
+    public void UnregisterPreservesOwnershipWhenClientRemovalFails(bool unavailable, string expected)
+    {
+        var entry = Entry();
+        var owned = new InstallerRegistrationRecord("codex", _target,
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(entry))));
+        File.WriteAllText(_record, JsonSerializer.Serialize(new[] { owned }));
+        var calls = new List<(string, string[])>();
+        using var error = new StringWriter(CultureInfo.InvariantCulture);
+        var result = Registration(calls, new ProcessResult(0, entry),
+            new ProcessResult(1, "remove failed", unavailable)).Unregister("codex", _target, error);
+        Assert.That(result.ToString(), Is.EqualTo(expected));
+        Assert.That(calls.Select(call => call.Item2[1]), Is.EqualTo(new[] { "get", "remove" }));
+        Assert.That(error.ToString(), Does.Contain(unavailable ? "not installed" : "could not be removed"));
+        Assert.That(JsonSerializer.Deserialize<InstallerRegistrationRecord[]>(File.ReadAllText(_record)),
+            Is.EqualTo(new[] { owned }));
+    }
+
+    [Test]
     public void OwnershipWriteFailurePreventsClientMutation()
     {
         Directory.CreateDirectory(_record);

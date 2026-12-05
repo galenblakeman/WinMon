@@ -40,7 +40,54 @@ public sealed class CaptureReportsTests
     }
 
     private static readonly DateTimeOffset Fired = new(2026, 10, 24, 14, 3, 12, TimeSpan.Zero);
+
+    private static readonly (CaptureMetric Metric, string Token)[] StoredFileTokens =
+    [
+        (CaptureMetric.Cpu, "cpu"), (CaptureMetric.Memory, "memory"),
+        (CaptureMetric.PrimaryDisk, "disk1"), (CaptureMetric.SecondaryDisk, "disk2"),
+        (CaptureMetric.Network, "network"), (CaptureMetric.Gpu, "gpu"),
+        (CaptureMetric.Process, "process"), (CaptureMetric.ApplicationCpu, "process"),
+        (CaptureMetric.ApplicationMemory, "memory"), (CaptureMetric.ApplicationNetwork, "network"),
+        (CaptureMetric.ServiceCpu, "process"), (CaptureMetric.ServiceMemory, "memory"),
+        (CaptureMetric.ServiceNetwork, "network"), (CaptureMetric.CpuTemperature, "cpu-temperature"),
+        (CaptureMetric.GpuTemperature, "gpu-temperature"),
+        (CaptureMetric.PrimaryDiskTemperature, "disk1-temperature"),
+        (CaptureMetric.SecondaryDiskTemperature, "disk2-temperature"),
+        (CaptureMetric.CpuPerformanceLimited, "cpu-limit"),
+        (CaptureMetric.GpuThermalLimited, "gpu-limit"),
+        (CaptureMetric.PrimaryDiskLatency, "disk1-latency"),
+        (CaptureMetric.SecondaryDiskLatency, "disk2-latency")
+    ];
     private string _folder = "";
+
+    [Test]
+    public void FileNameTokensRemainStableForEveryStoredCaptureMetric()
+    {
+        Assert.That(StoredFileTokens.Select(row => row.Metric), Is.EquivalentTo(Enum.GetValues<CaptureMetric>()));
+        foreach (var (metric, token) in StoredFileTokens)
+            Assert.That(CaptureReports.Token(metric), Is.EqualTo(token), metric.ToString());
+    }
+
+    [Test]
+    public void TargetedCaptureMetricNamesIdentifyApplicationAndServiceScope()
+    {
+        var sample = new ResourceSample();
+        Assert.Multiple(() =>
+        {
+            Assert.That(CaptureReportText.MetricName(CaptureMetric.ApplicationCpu, sample),
+                Is.EqualTo(Strings.CaptureAppCpu));
+            Assert.That(CaptureReportText.MetricName(CaptureMetric.ApplicationMemory, sample),
+                Is.EqualTo(Strings.CaptureAppMemory));
+            Assert.That(CaptureReportText.MetricName(CaptureMetric.ApplicationNetwork, sample),
+                Is.EqualTo(Strings.CaptureAppNetwork));
+            Assert.That(CaptureReportText.MetricName(CaptureMetric.ServiceCpu, sample),
+                Is.EqualTo(Strings.CaptureServiceCpu));
+            Assert.That(CaptureReportText.MetricName(CaptureMetric.ServiceMemory, sample),
+                Is.EqualTo(Strings.CaptureServiceMemory));
+            Assert.That(CaptureReportText.MetricName(CaptureMetric.ServiceNetwork, sample),
+                Is.EqualTo(Strings.CaptureServiceNetwork));
+        });
+    }
 
     [Test]
     public void NetworkValues_DisplayByteRatesForStoredMegabitValues()

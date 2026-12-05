@@ -28,7 +28,7 @@ internal static class StartupInventory
             entries.OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase).ToArray(), complete);
     }
 
-    private static bool ReadRun(RegistryKey hive, StartupSource source, List<StartupEntry> entries,
+    internal static bool ReadRun(RegistryKey hive, StartupSource source, List<StartupEntry> entries,
         string path = RunPath)
     {
         try

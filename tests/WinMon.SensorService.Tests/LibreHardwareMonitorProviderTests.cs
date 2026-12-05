@@ -10,6 +10,18 @@ namespace WinMon.SensorService.Tests;
 public sealed class LibreHardwareMonitorProviderTests
 {
     [Test]
+    public async Task PeripheralReadBeforeOpenIsEmptyAndCancellationStillWins()
+    {
+        await using var provider = new LibreHardwareMonitorProvider();
+        Assert.That(provider.ReadPeripherals(PeripheralCategory.Motherboard, CancellationToken.None),
+            Is.EqualTo(default(PeripheralSensorPass)));
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        Assert.That(() => provider.ReadPeripherals(PeripheralCategory.Gpu, cancellation.Token),
+            Throws.InstanceOf<OperationCanceledException>());
+    }
+
+    [Test]
     public async Task CpuRequiresExactlyOnePackageAndAnOpenProviderAtTheEntryPoint()
     {
         await using var provider = new LibreHardwareMonitorProvider();

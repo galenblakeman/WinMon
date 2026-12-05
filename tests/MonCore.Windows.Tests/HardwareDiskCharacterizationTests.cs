@@ -6,6 +6,21 @@ namespace MonCore.Windows.Tests;
 [TestFixture]
 public sealed class HardwareDiskCharacterizationTests
 {
+    [Test]
+    public void BusTypeNamesCoverEveryKnownStorageBusCode()
+    {
+        string[] names =
+        [
+            "SCSI", "ATAPI", "ATA", "IEEE1394", "SSA", "FibreChannel", "USB", "RAID",
+            "iSCSI", "SAS", "SATA", "SD", "MMC", "Virtual", "FileBackedVirtual",
+            "StorageSpaces", "NVMe"
+        ];
+        for (ulong code = 1; code <= (ulong)names.Length; code++)
+        {
+            var disk = new HardwareDisk(null, null, null, null, null, code, null, null);
+            Assert.That(disk.BusTypeName, Is.EqualTo(names[code - 1]), $"bus code {code}");
+        }
+    }
     private static readonly string[] Providers =
         ["Win32_DiskDrive", "MSFT_Disk", "MSFT_PhysicalDisk", "MSFT_Partition"];
 

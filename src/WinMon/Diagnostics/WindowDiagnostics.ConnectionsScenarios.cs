@@ -36,47 +36,7 @@ internal sealed partial class WindowDiagnostics
             view.TrafficPrompt.Visibility ==
             (NetworkSetupBroker.Supported ? Visibility.Visible : Visibility.Collapsed),
             "The setup strip must follow desktop service support.");
-        foreach (var theme in new[] { "Dark", "Light", "SmokedSapphire" })
-        {
-            fixture.Preferences = fixture.Preferences with { Theme = theme };
-            fixture.ApplyTheme();
-            await CaptureDiagnosticWindowAsync(fixture,
-                Path.Combine(output, $"connections-setup-{theme.ToLowerInvariant()}.png"), cancellationToken);
-            if (!NetworkSetupBroker.Supported) continue;
-            var button = view.EnableTrafficMonitoring;
-            VerifySetupBannerLayout(view.TrafficPrompt, button, view.DismissTrafficSetupButton);
-            RequireConnectionsScenario(ChartPalettes.ContrastRatio(((SolidColorBrush)button.Background).Color,
-                    ((SolidColorBrush)view.TrafficMonitoringLabel.Foreground).Color) >= 4.5,
-                "Setup button text must have readable contrast.");
-            var top = view.TrafficPrompt.TranslatePoint(new Point(), view).Y;
-            RequireConnectionsScenario(
-                top + view.TrafficPrompt.ActualHeight <= view.HeaderScroller.TranslatePoint(new Point(), view).Y,
-                "Setup strip must appear above the table header.");
-        }
-
-        var setupCulture = Strings.Culture;
-        try
-        {
-            Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
-            fixture.Width = 836;
-            await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-setup-german-narrow.png"),
-                cancellationToken);
-            if (NetworkSetupBroker.Supported)
-            {
-                var button = view.EnableTrafficMonitoring;
-                var origin = button.TranslatePoint(new Point(), view.TrafficPrompt);
-                RequireConnectionsScenario(origin.X >= 0 &&
-                                           origin.X + button.ActualWidth <= view.TrafficPrompt.ActualWidth &&
-                                           origin.Y + button.ActualHeight <= view.TrafficPrompt.ActualHeight,
-                    "Translated setup button must fit the minimum-width window.");
-                RequireConnectionsScenario(button.Focus() && button.IsKeyboardFocused,
-                    "Setup button must accept keyboard focus.");
-            }
-        }
-        finally
-        {
-            Strings.SetCulture(setupCulture);
-        }
+        await CaptureConnectionsSetupThemesAsync(fixture, view, output, cancellationToken);
 
         fixture.Width = 1200;
         fixture.Preferences = fixture.Preferences with { Theme = "Dark" };
@@ -121,6 +81,52 @@ internal sealed partial class WindowDiagnostics
         await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-narrow.png"), cancellationToken);
         fixture.Width = 1200;
         view.SelectConnectionForFixture(process.ProcessId, created);
+    }
+
+    private async Task CaptureConnectionsSetupThemesAsync(MainWindow fixture, ConnectionsView view, string output,
+        CancellationToken cancellationToken)
+    {
+        foreach (var theme in new[] { "Dark", "Light", "SmokedSapphire" })
+        {
+            fixture.Preferences = fixture.Preferences with { Theme = theme };
+            fixture.ApplyTheme();
+            await CaptureDiagnosticWindowAsync(fixture,
+                Path.Combine(output, $"connections-setup-{theme.ToLowerInvariant()}.png"), cancellationToken);
+            if (!NetworkSetupBroker.Supported) continue;
+            var button = view.EnableTrafficMonitoring;
+            VerifySetupBannerLayout(view.TrafficPrompt, button, view.DismissTrafficSetupButton);
+            RequireConnectionsScenario(ChartPalettes.ContrastRatio(((SolidColorBrush)button.Background).Color,
+                    ((SolidColorBrush)view.TrafficMonitoringLabel.Foreground).Color) >= 4.5,
+                "Setup button text must have readable contrast.");
+            var top = view.TrafficPrompt.TranslatePoint(new Point(), view).Y;
+            RequireConnectionsScenario(
+                top + view.TrafficPrompt.ActualHeight <= view.HeaderScroller.TranslatePoint(new Point(), view).Y,
+                "Setup strip must appear above the table header.");
+        }
+
+        var setupCulture = Strings.Culture;
+        try
+        {
+            Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
+            fixture.Width = 836;
+            await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-setup-german-narrow.png"),
+                cancellationToken);
+            if (NetworkSetupBroker.Supported)
+            {
+                var button = view.EnableTrafficMonitoring;
+                var origin = button.TranslatePoint(new Point(), view.TrafficPrompt);
+                RequireConnectionsScenario(origin.X >= 0 &&
+                                           origin.X + button.ActualWidth <= view.TrafficPrompt.ActualWidth &&
+                                           origin.Y + button.ActualHeight <= view.TrafficPrompt.ActualHeight,
+                    "Translated setup button must fit the minimum-width window.");
+                RequireConnectionsScenario(button.Focus() && button.IsKeyboardFocused,
+                    "Setup button must accept keyboard focus.");
+            }
+        }
+        finally
+        {
+            Strings.SetCulture(setupCulture);
+        }
     }
 
     private async Task CaptureConnectionsHistoryAsync(
@@ -289,38 +295,7 @@ internal sealed partial class WindowDiagnostics
             !view.SelectionDetail.Text.Contains('\n') && !view.SelectionDetail.Text.Contains('↓') &&
             !view.SelectionDetail.Text.Contains('↑'),
             "Selected executable traffic must be visible, not only copied.");
-        foreach (var theme in new[] { "Dark", "Light" })
-        {
-            fixture.Width = 1200;
-            fixture.Preferences = fixture.Preferences with { Theme = theme };
-            fixture.ApplyTheme();
-            fixture.RefreshVisiblePresentation();
-            await CaptureDiagnosticWindowAsync(fixture,
-                Path.Combine(output, $"connections-network-{theme.ToLowerInvariant()}.png"), cancellationToken);
-            var timingHelp = new ToolTip
-            {
-                Content = fixture.ConnectionView.ConnectionCounts.ToolTip,
-                PlacementTarget = fixture.ConnectionView.ConnectionCounts
-            };
-            try
-            {
-                timingHelp.IsOpen = true;
-                await fixture.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
-                timingHelp.UpdateLayout();
-                await CaptureVisualAsync(timingHelp,
-                    Path.Combine(output, $"connections-rate-help-{theme.ToLowerInvariant()}.png"), 1,
-                    cancellationToken);
-            }
-            finally
-            {
-                timingHelp.IsOpen = false;
-            }
-
-            RequireConnectionsScenario(Math.Abs(view.ActionBar.ActualHeight - view.ActionBar.MinHeight) < 1 &&
-                                       view.ActionBar.MinHeight == fixture.Processes.ProcessActions.MinHeight &&
-                                       view.ActionBar.MinHeight == fixture.ServiceView.ActionBar.MinHeight,
-                "Connections actions must use the same compact height as Processes and Services.");
-        }
+        await CaptureConnectionsTrafficThemesAsync(fixture, view, output, cancellationToken);
 
         fixture.Width = 836;
         await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-network-narrow.png"),
@@ -368,6 +343,43 @@ internal sealed partial class WindowDiagnostics
         finally
         {
             properties.Close();
+        }
+    }
+
+    private async Task CaptureConnectionsTrafficThemesAsync(MainWindow fixture, ConnectionsView view, string output,
+        CancellationToken cancellationToken)
+    {
+        foreach (var theme in new[] { "Dark", "Light" })
+        {
+            fixture.Width = 1200;
+            fixture.Preferences = fixture.Preferences with { Theme = theme };
+            fixture.ApplyTheme();
+            fixture.RefreshVisiblePresentation();
+            await CaptureDiagnosticWindowAsync(fixture,
+                Path.Combine(output, $"connections-network-{theme.ToLowerInvariant()}.png"), cancellationToken);
+            var timingHelp = new ToolTip
+            {
+                Content = fixture.ConnectionView.ConnectionCounts.ToolTip,
+                PlacementTarget = fixture.ConnectionView.ConnectionCounts
+            };
+            try
+            {
+                timingHelp.IsOpen = true;
+                await fixture.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
+                timingHelp.UpdateLayout();
+                await CaptureVisualAsync(timingHelp,
+                    Path.Combine(output, $"connections-rate-help-{theme.ToLowerInvariant()}.png"), 1,
+                    cancellationToken);
+            }
+            finally
+            {
+                timingHelp.IsOpen = false;
+            }
+
+            RequireConnectionsScenario(Math.Abs(view.ActionBar.ActualHeight - view.ActionBar.MinHeight) < 1 &&
+                                       view.ActionBar.MinHeight == fixture.Processes.ProcessActions.MinHeight &&
+                                       view.ActionBar.MinHeight == fixture.ServiceView.ActionBar.MinHeight,
+                "Connections actions must use the same compact height as Processes and Services.");
         }
     }
 

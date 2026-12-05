@@ -216,8 +216,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Window.RefreshVisiblePresentation();
             Strings.Text.PropertyChanged += LanguageChanged;
             Window.Dispatcher.UnhandledException += Unexpected;
+            // The full language walkthrough saves each choice and renders four PNGs on the UI thread.
             _watchdog = new DispatcherTimer(DispatcherPriority.Send, Window.Dispatcher)
-                { Interval = TimeSpan.FromSeconds(8) };
+                { Interval = TimeSpan.FromSeconds(20) };
             _watchdog.Tick += Abort;
             _watchdog.Start();
         }

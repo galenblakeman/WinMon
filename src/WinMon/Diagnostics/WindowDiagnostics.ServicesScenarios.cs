@@ -298,16 +298,27 @@ internal sealed partial class WindowDiagnostics
         FrameworkElement[] parts = [view.RankingControls, view.ServiceFilters];
         var bounds = parts.Select(p => p.TransformToAncestor(view).TransformBounds(new Rect(p.RenderSize)))
             .ToArray();
+        VerifyServicesFilterOrder(view, bounds[0]);
+        VerifyServicesPinAndToolbarBounds(view, bounds);
+        VerifyServicesIdentityAndActions(view);
+    }
+
+    private static void VerifyServicesFilterOrder(ServicesView view, Rect ranking)
+    {
         var worker = view.Workers.TransformToAncestor(view).TransformBounds(new Rect(view.Workers.RenderSize));
         var status = view.StatusFilter.TransformToAncestor(view)
             .TransformBounds(new Rect(view.StatusFilter.RenderSize));
         var pinnedOnly = view.PinnedOnlyCheckBox.TransformToAncestor(view)
             .TransformBounds(new Rect(view.PinnedOnlyCheckBox.RenderSize));
-        if ((Math.Abs(worker.Top + worker.Height / 2 - bounds[0].Top - bounds[0].Height / 2) < 1 &&
-             worker.Left < bounds[0].Right - 1) || pinnedOnly.Left < worker.Right - 1 ||
+        if ((Math.Abs(worker.Top + worker.Height / 2 - ranking.Top - ranking.Height / 2) < 1 &&
+             worker.Left < ranking.Right - 1) || pinnedOnly.Left < worker.Right - 1 ||
             status.Left < pinnedOnly.Right - 1)
             throw new InvalidOperationException(
                 "Service filters must follow ranking, Workers, Pinned only, Status order.");
+    }
+
+    private static void VerifyServicesPinAndToolbarBounds(ServicesView view, Rect[] bounds)
+    {
         var firstPin = ServicesScenarioPinButtons(view).First(button => button.IsVisible);
         var pinBounds = firstPin.TransformToAncestor(view).TransformBounds(new Rect(firstPin.RenderSize));
         if (pinBounds.Width < 20 || pinBounds.Left < 0 || pinBounds.Right > view.ActualWidth)
@@ -317,6 +328,10 @@ internal sealed partial class WindowDiagnostics
                 .Any(intersection => intersection is { IsEmpty: false, Width: > 1, Height: > 1 }))
             throw new InvalidOperationException(
                 "Service toolbar controls overlap or extend beyond the available width.");
+    }
+
+    private static void VerifyServicesIdentityAndActions(ServicesView view)
+    {
         var identity = view.SelectionIdentity.TransformToAncestor(view)
             .TransformBounds(new Rect(view.SelectionIdentity.RenderSize));
         var actions = view.ActionControls.TransformToAncestor(view)

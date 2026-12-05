@@ -162,7 +162,7 @@ internal static class Responses
         }
     }
 
-    private static (object? Data, int Count) TrimDiagnosticData(object? data)
+    internal static (object? Data, int Count) TrimDiagnosticData(object? data)
     {
         return data switch
         {
@@ -200,7 +200,7 @@ internal static class Responses
         return (source with { Points = points, NextBeforeUtc = points[0].MinuteUtc }, points.Length);
     }
 
-    private static (IncidentBundleResult Data, int Count) TrimIncident(IncidentBundleResult source)
+    internal static (IncidentBundleResult Data, int Count) TrimIncident(IncidentBundleResult source)
     {
         if (source.Points.Length > 1)
         {

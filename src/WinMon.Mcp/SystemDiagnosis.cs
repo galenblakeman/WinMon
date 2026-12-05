@@ -31,11 +31,7 @@ internal sealed partial class DiagnosticTools
         CancellationToken cancellationToken = default)
     {
         var now = owner.UtcNow;
-        if (symptom is not ("slow" or "freeze" or "crash") || application is null || application.Length > 256 ||
-            (incidentUtc is { } time && (time > now || time < now.AddDays(-90))) ||
-            (application.Length != 0 && symptom == "slow") ||
-            (incidentPath is not null && (!IsIncidentPath(incidentPath) || captureFolder is not null)) ||
-            (captureFolder is not null && (incidentUtc is null || !IsLocalDiagnosticPath(captureFolder))))
+        if (!ValidDiagnosisRequest(symptom, incidentUtc, application, incidentPath, captureFolder, now))
             return Invalid();
 
         if (!await _diagnosisSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
@@ -53,27 +49,47 @@ internal sealed partial class DiagnosticTools
             if (symptom == "crash" || (symptom == "freeze" && application.Length > 0))
                 return await DiagnoseRecurrenceAsync(symptom, now, application, includeNames, cancellationToken);
 
-            var capture = await ReadLiveDiagnosisAsync(cancellationToken);
-            var diagnosis =
-                SystemDiagnosis.Analyze(symptom, capture.Start, capture.End, capture.Samples, "liveSampling");
-            if (capture.Volume is { } volume && capture.VolumeProbe is { } volumeProbe)
-            {
-                var (latency, utc) = await volumeProbe;
-                diagnosis = diagnosis.WithLiveVolumeProbe(volume, latency, utc);
-            }
-
-            if (symptom == "freeze")
-                diagnosis = await AddWindowsContextAsync(diagnosis, application, cancellationToken);
-            return Responses.Result(new DiagnosticResponse(1, capture.End, DiagnosisStatus(diagnosis),
-                capture.Samples.Length > 0 ? "recentObservation" : "unavailable", 1,
-                capture.Samples.Length == 0 || capture.Samples.Any(sample => sample.IsGap),
-                capture.Samples.Select(sample => sample.UnavailableProcesses).DefaultIfEmpty().Max(),
-                null, diagnosis.ForSharing(includeNames), ReturnedCount: diagnosis.Measurements.Length));
+            return await DiagnoseLiveAsync(symptom, application, includeNames, cancellationToken);
         }
         finally
         {
             _diagnosisSlot.Release();
         }
+    }
+
+    private static bool ValidDiagnosisRequest(string symptom, DateTimeOffset? incidentUtc, string application,
+        string? incidentPath, string? captureFolder, DateTimeOffset now)
+    {
+        return (symptom is "slow" or "freeze" or "crash") && application is not null && application.Length <= 256 &&
+               (incidentUtc is not { } time || (time <= now && time >= now.AddDays(-90))) &&
+               (application.Length == 0 || symptom != "slow") &&
+               ValidDiagnosisPaths(incidentUtc, incidentPath, captureFolder);
+    }
+
+    private static bool ValidDiagnosisPaths(DateTimeOffset? incidentUtc, string? incidentPath, string? captureFolder)
+    {
+        return (incidentPath is null || (IsIncidentPath(incidentPath) && captureFolder is null)) &&
+               (captureFolder is null || (incidentUtc is not null && IsLocalDiagnosticPath(captureFolder)));
+    }
+
+    private async Task<CallToolResult> DiagnoseLiveAsync(string symptom, string application, bool includeNames,
+        CancellationToken cancellationToken)
+    {
+        var capture = await ReadLiveDiagnosisAsync(cancellationToken);
+        var diagnosis = SystemDiagnosis.Analyze(symptom, capture.Start, capture.End, capture.Samples, "liveSampling");
+        if (capture.Volume is { } volume && capture.VolumeProbe is { } volumeProbe)
+        {
+            var (latency, utc) = await volumeProbe;
+            diagnosis = diagnosis.WithLiveVolumeProbe(volume, latency, utc);
+        }
+
+        if (symptom == "freeze")
+            diagnosis = await AddWindowsContextAsync(diagnosis, application, cancellationToken);
+        return Responses.Result(new DiagnosticResponse(1, capture.End, DiagnosisStatus(diagnosis),
+            capture.Samples.Length > 0 ? "recentObservation" : "unavailable", 1,
+            capture.Samples.Length == 0 || capture.Samples.Any(sample => sample.IsGap),
+            capture.Samples.Select(sample => sample.UnavailableProcesses).DefaultIfEmpty().Max(),
+            null, diagnosis.ForSharing(includeNames), ReturnedCount: diagnosis.Measurements.Length));
     }
 
     private readonly SemaphoreSlim _diagnosisSlot = new(1, 1);
@@ -269,34 +285,51 @@ internal sealed record SystemDiagnosis(
             .ToArray();
         DiagnosisMeasurement[] measurements =
         [
-            Measure("cpu", "percent", 85, sample => sample.TotalCpuPercent, process => process.ObservedCpuPercent),
-            Measure(CommitMetric, "percent", CommitTriageThreshold,
+            MeasureObservation(usable, source, start, "cpu", "percent", 85, sample => sample.TotalCpuPercent,
+                process => process.ObservedCpuPercent),
+            MeasureObservation(usable, source, start, CommitMetric, "percent", CommitTriageThreshold,
                 sample => sample.Resources.GetCommitUtilizationPercent(),
                 process => process.PrivateBytes),
-            Measure("diskLatency", "milliseconds", DiskLatencyThreshold,
+            MeasureObservation(usable, source, start, "diskLatency", "milliseconds", DiskLatencyThreshold,
                 sample => sample.Resources.DiskResponseSeconds * 1000,
                 target: sample => sample.Resources.DiskName),
-            Measure("gpuEngine", "percent", 95, sample => sample.Resources.GpuPercent,
+            MeasureObservation(usable, source, start, "gpuEngine", "percent", 95, sample => sample.Resources.GpuPercent,
                 target: sample => sample.Resources.GpuName)
         ];
         if (includePagingReads)
             measurements =
             [
                 .. measurements,
-                Measure(PagingMetric, "readsPerSecond", null, sample => sample.Resources.PagingReadsPerSecond)
+                MeasureObservation(usable, source, start, PagingMetric, "readsPerSecond", null,
+                    sample => sample.Resources.PagingReadsPerSecond)
             ];
+        var coverage = AnalyzeCoverage(source, start, end, samples, usable.Length, measurements);
+        var displayed = AnalyzeTimeline(source, start, end, samples, includePagingReads);
+        var (verdict, summary, nextCheck) = Summarize(measurements);
+        return new(symptom, start.ToUniversalTime(), end.ToUniversalTime(), verdict, summary, nextCheck,
+            [coverage], measurements, [], [], Timeline: displayed);
+    }
+
+    private static DiagnosisSource AnalyzeCoverage(string source, DateTimeOffset start, DateTimeOffset end,
+        IReadOnlyList<MonitorSample> samples, int usableCount, DiagnosisMeasurement[] measurements)
+    {
         var usableMetrics = measurements.Count(measurement => measurement.ValidObservations > 0);
         var windowSeconds = (end - start).TotalSeconds;
         var gaps = samples.Count(sample => sample.IsGap && sample.Timestamp >= start && sample.Timestamp <= end);
         var complete = gaps == 0 && windowSeconds > 0 &&
                        measurements.All(row =>
                            row.ValidObservations > 0 && row.ObservedSeconds >= windowSeconds - .001);
-        var coverage = new DiagnosisSource(source,
+        return new DiagnosisSource(source,
             usableMetrics == 0 ? "notObserved" : complete ? "observed" : "partial",
-            usable.Length, gaps);
+            usableCount, gaps);
+    }
+
+    private static DiagnosisTimelinePoint[] AnalyzeTimeline(string source, DateTimeOffset start, DateTimeOffset end,
+        IReadOnlyList<MonitorSample> samples, bool includePagingReads)
+    {
         var timeline = samples.Where(sample => sample.Timestamp >= start && sample.Timestamp <= end)
             .OrderBy(sample => sample.Timestamp).ToArray();
-        var displayed = LimitTimeline(timeline)
+        return LimitTimeline(timeline)
             .Select(sample => new DiagnosisTimelinePoint(source, sample.Timestamp.ToUniversalTime(), sample.IsGap,
                 ValidTimelineValue(sample, sample.TotalCpuPercent),
                 ValidTimelineValue(sample, sample.Resources.GetCommitUtilizationPercent()),
@@ -304,29 +337,27 @@ internal sealed record SystemDiagnosis(
                 ValidTimelineValue(sample, sample.Resources.GpuPercent),
                 includePagingReads ? ValidTimelineValue(sample, sample.Resources.PagingReadsPerSecond) : null))
             .ToArray();
-        var (verdict, summary, nextCheck) = Summarize(measurements);
-        return new(symptom, start.ToUniversalTime(), end.ToUniversalTime(), verdict, summary, nextCheck,
-            [coverage], measurements, [], [], Timeline: displayed);
+    }
 
-        DiagnosisMeasurement Measure(string metric, string unit, double? threshold, Func<MonitorSample, double?> value,
-            Func<ProcessUsage, double?>? actor = null, Func<MonitorSample, string>? target = null)
-        {
-            var matches = usable.Select(sample => (Sample: sample, Value: value(sample)))
-                .Where(row => row.Value is { } reading && double.IsFinite(reading) && reading >= 0).ToArray();
-            var peak = matches.OrderByDescending(row => row.Value).FirstOrDefault();
-            var contributor = peak.Value >= threshold && actor is not null
-                ? peak.Sample.Processes.Select(process => (process.Name, Value: actor(process)))
-                    .Where(row => row.Value is { } reading && double.IsFinite(reading) && reading > 0)
-                    .OrderByDescending(row => row.Value).FirstOrDefault()
-                : default;
-            return new(source, metric, unit, peak.Value, peak.Sample?.Timestamp.ToUniversalTime(), matches.Length,
-                threshold is { } limit ? matches.Count(row => row.Value >= limit) : null, threshold,
-                contributor is { Name: { } name, Value: { } amount }
-                    ? new(DiagnosisLabel(name), amount, metric == CommitMetric ? "bytes" : unit)
-                    : null,
-                ObservedTime(matches.Select(row => row.Sample), start),
-                peak.Sample is not null && target is not null ? DiagnosisLabel(target(peak.Sample)) : null);
-        }
+    private static DiagnosisMeasurement MeasureObservation(MonitorSample[] usable, string source, DateTimeOffset start,
+        string metric, string unit, double? threshold, Func<MonitorSample, double?> value,
+        Func<ProcessUsage, double?>? actor = null, Func<MonitorSample, string>? target = null)
+    {
+        var matches = usable.Select(sample => (Sample: sample, Value: value(sample)))
+            .Where(row => row.Value is { } reading && double.IsFinite(reading) && reading >= 0).ToArray();
+        var peak = matches.OrderByDescending(row => row.Value).FirstOrDefault();
+        var contributor = peak.Value >= threshold && actor is not null
+            ? peak.Sample.Processes.Select(process => (process.Name, Value: actor(process)))
+                .Where(row => row.Value is { } reading && double.IsFinite(reading) && reading > 0)
+                .OrderByDescending(row => row.Value).FirstOrDefault()
+            : default;
+        return new(source, metric, unit, peak.Value, peak.Sample?.Timestamp.ToUniversalTime(), matches.Length,
+            threshold is { } limit ? matches.Count(row => row.Value >= limit) : null, threshold,
+            contributor is { Name: { } name, Value: { } amount }
+                ? new(DiagnosisLabel(name), amount, metric == CommitMetric ? "bytes" : unit)
+                : null,
+            ObservedTime(matches.Select(row => row.Sample), start),
+            peak.Sample is not null && target is not null ? DiagnosisLabel(target(peak.Sample)) : null);
     }
 
     internal SystemDiagnosis WithRecordedMeasurements(SystemDiagnosis saved)

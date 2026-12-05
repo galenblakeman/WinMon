@@ -2,7 +2,7 @@
   <CodeCoverage>
     <ModulePaths>
       <Include>
-        <ModulePath>.*[\\/](MonCore|MonCore\.Windows|WinMon|WinMon\.Cli|WinMon\.Mcp|WinMon\.NetworkService|WinMon\.NetworkSetup|WinMon\.NetworkProbe)\.dll$</ModulePath>
+        <ModulePath>.*[\\/](MonCore|MonCore\.Windows|WinMon|WinMon\.Cli|WinMon\.Mcp|WinMon\.NetworkService|WinMon\.NetworkSetup|WinMon\.NetworkProbe|WinMon\.SensorService|WinMon\.SensorSetup)\.dll$</ModulePath>
       </Include>
     </ModulePaths>
     <Attributes>

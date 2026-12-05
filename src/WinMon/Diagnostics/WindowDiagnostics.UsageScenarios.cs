@@ -16,6 +16,28 @@ internal sealed partial class WindowDiagnostics
     {
         fixture.Show();
         fixture.ActivityTopSelector.SelectedValue = 20;
+        NavigateFromProcessesToUsage(fixture);
+        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-from-processes.png"), cancellationToken);
+        fixture.UsageTab.IsChecked = true;
+        VerifyUsageCounts(fixture);
+        var view = fixture.UsageView;
+        view.Rows.SelectedItem = view.Rows.Items.Cast<UsageDisplayRow>().First();
+        var checks = new Dictionary<string, object>();
+        foreach (var theme in new[] { "Dark", "Light" })
+        {
+            fixture.Preferences = fixture.Preferences with { Theme = theme };
+            fixture.ApplyTheme();
+            fixture.RefreshVisiblePresentation();
+            await CaptureServiceWindowAsync(fixture,
+                Path.Combine(output, $"usage-{theme.ToLowerInvariant()}.png"), cancellationToken);
+        }
+
+        RecordUsageRankingChecks(fixture, view, checks);
+        return checks;
+    }
+
+    private static void NavigateFromProcessesToUsage(MainWindow fixture)
+    {
         var processTarget = fixture.Session.LatestFull!.Processes.First(process => process.AppName == "Google Chrome");
         fixture.Processes.ShowGroup(processTarget);
         fixture.RefreshVisiblePresentation();
@@ -29,8 +51,10 @@ internal sealed partial class WindowDiagnostics
                 App.ImagePath: var targetPath
             } || targetPath != processTarget.ImagePath)
             throw new InvalidOperationException("Process navigation must reveal the same executable in Usage.");
-        await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-from-processes.png"), cancellationToken);
-        fixture.UsageTab.IsChecked = true;
+    }
+
+    private static void VerifyUsageCounts(MainWindow fixture)
+    {
         var apps = fixture.Session.Usage.Apps;
         if (fixture.UsageView.UsageTotalValue.Text != MainWindow.CompactCount((uint)apps.Count) ||
             fixture.UsageView.UsageActiveValue.Text !=
@@ -38,18 +62,11 @@ internal sealed partial class WindowDiagnostics
             fixture.UsageView.UsageCounts.Visibility != Visibility.Visible ||
             fixture.Processes.SystemCounts.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("Usage tab did not show total and active app counts.");
-        var view = fixture.UsageView;
-        view.Rows.SelectedItem = view.Rows.Items.Cast<UsageDisplayRow>().First();
-        var checks = new Dictionary<string, object>();
-        foreach (var theme in new[] { "Dark", "Light" })
-        {
-            fixture.Preferences = fixture.Preferences with { Theme = theme };
-            fixture.ApplyTheme();
-            fixture.RefreshVisiblePresentation();
-            await CaptureServiceWindowAsync(fixture,
-                Path.Combine(output, $"usage-{theme.ToLowerInvariant()}.png"), cancellationToken);
-        }
+    }
 
+    private static void RecordUsageRankingChecks(MainWindow fixture, UsageView view,
+        Dictionary<string, object> checks)
+    {
         var rows = view.Rows.Items.Cast<UsageDisplayRow>().ToArray();
         if (rows.Length != 6 || rows[0].App?.AppName != "Google Chrome")
             throw new InvalidOperationException("Usage must list every app, Google Chrome first by CPU time.");
@@ -68,19 +85,13 @@ internal sealed partial class WindowDiagnostics
             fixture.Session.Usage.MachineBusyTicks, fixture.Session.Usage.NotAttributedCpuTicks,
             fixture.Session.Usage.Since, fixture.Session.LatestFull?.Timestamp, false), view.Settings, "");
 
-        return checks;
     }
 
     private static async Task CaptureUsageNavigationAsync(MainWindow fixture, string output,
         Dictionary<string, object> checks, CancellationToken cancellationToken)
     {
         var view = fixture.UsageView;
-        var setup = fixture.Session.Usage.Apps.Single(a => a.Name == "setup");
-        fixture.ShowUsageInProcesses(setup);
-        if (fixture.ProcessesTab.IsChecked != true || fixture.SelectedSample is not { } moment ||
-            setup.LastActive?.Matches(moment) != true || fixture.Processes.GroupedChip.IsChecked != true)
-            throw new InvalidOperationException(
-                "Show in Processes must open Capture at the exited app's last active sample, grouped.");
+        NavigateFromExitedUsage(fixture);
         await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-show-exited.png"), cancellationToken);
 
         var chrome = fixture.Session.Usage.Apps.Single(a => a.AppName == "Google Chrome");
@@ -94,6 +105,21 @@ internal sealed partial class WindowDiagnostics
         fixture.RefreshVisiblePresentation();
         var period = RecordUsagePeriodChecks(fixture, checks);
         await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-recorded-period.png"), cancellationToken);
+        VerifyPeriodNavigationAndRestoreLive(fixture, view, period);
+    }
+
+    private static void NavigateFromExitedUsage(MainWindow fixture)
+    {
+        var setup = fixture.Session.Usage.Apps.Single(a => a.Name == "setup");
+        fixture.ShowUsageInProcesses(setup);
+        if (fixture.ProcessesTab.IsChecked != true || fixture.SelectedSample is not { } moment ||
+            setup.LastActive?.Matches(moment) != true || fixture.Processes.GroupedChip.IsChecked != true)
+            throw new InvalidOperationException(
+                "Show in Processes must open Capture at the exited app's last active sample, grouped.");
+    }
+
+    private static void VerifyPeriodNavigationAndRestoreLive(MainWindow fixture, UsageView view, UsageFrame period)
+    {
         var selected = fixture.SelectedSample;
         fixture.ShowUsageInProcesses(period.Apps.Single(app => app.AppName == "Google Chrome"));
         if (!ReferenceEquals(fixture.SelectedSample, selected))
@@ -111,10 +137,7 @@ internal sealed partial class WindowDiagnostics
     {
         var view = fixture.UsageView;
         var period = fixture.CurrentUsageFrame();
-        if (!period.Capturing || period.Apps.Single(app => app.Name == "setup").Running != 1 ||
-            period.Latest != fixture.SelectedSample!.Timestamp || view.ResetUsage.IsEnabled ||
-            period.Apps.Sum(app => app.CpuTicks) >= fixture.Session.Usage.Apps.Sum(app => app.CpuTicks))
-            throw new InvalidOperationException("Capture Usage must show recorded period totals, not live totals.");
+        VerifyRecordedUsagePeriod(fixture, view, period);
         checks["PeriodReport"] = UsageText.Report(period, view.Settings, "");
         string? copiedCapture = null;
         fixture.CopySnapshot(text => copiedCapture = text);
@@ -125,6 +148,14 @@ internal sealed partial class WindowDiagnostics
             !fixture.HistoryCoverageDetails().Contains(Strings.Services, StringComparison.Ordinal))
             throw new InvalidOperationException("Capture coverage must describe the active period and other views.");
         return period;
+    }
+
+    private static void VerifyRecordedUsagePeriod(MainWindow fixture, UsageView view, UsageFrame period)
+    {
+        if (!period.Capturing || period.Apps.Single(app => app.Name == "setup").Running != 1 ||
+            period.Latest != fixture.SelectedSample!.Timestamp || view.ResetUsage.IsEnabled ||
+            period.Apps.Sum(app => app.CpuTicks) >= fixture.Session.Usage.Apps.Sum(app => app.CpuTicks))
+            throw new InvalidOperationException("Capture Usage must show recorded period totals, not live totals.");
     }
 
     private static async Task CaptureUsageArchiveScopesAsync(MainWindow fixture, string output,

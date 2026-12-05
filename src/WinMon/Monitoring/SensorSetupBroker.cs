@@ -62,6 +62,11 @@ internal sealed class SensorSetupBroker
     private static void ValidateRequest(string operation)
     {
         if (!IsAvailable) throw new InvalidOperationException("Signed sensor setup is unavailable.");
+        ValidateOperation(operation);
+    }
+
+    private static void ValidateOperation(string operation)
+    {
         if (operation is not ("install" or "remove"))
             throw new ArgumentException("Invalid setup operation.", nameof(operation));
     }

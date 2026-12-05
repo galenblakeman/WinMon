@@ -228,21 +228,7 @@ internal sealed partial class DiagnosticTools
                 return diagnosis with { Coverage = [.. diagnosis.Coverage, new(source, "unavailable", 0, 0)] };
             var archive = await ResourceTrendArchive.LoadAsync(path, token);
             var minutes = archive.GetBuckets(diagnosis.EndUtc, diagnosis.EndUtc - diagnosis.StartUtc);
-            var observed = diagnosis.Measurements.Where(row => row.Peak.HasValue).Select(row => row.Metric).ToHashSet();
-            var measurements = new List<DiagnosisMeasurement>();
-            foreach (var (metric, name, threshold) in DiagnosisTrendMetrics)
-            {
-                if (observed.Contains(name) || (!useAllTrendMetrics && !IsHistoricalMemoryMetric(name))) continue;
-                var points = minutes.Where(bucket =>
-                        bucket.Values.TryGetValue(metric, out var point) && point.Average.HasValue)
-                    .Select(bucket => bucket.Values[metric]).OrderByDescending(point => point.Maximum).ToArray();
-                if (points.Length == 0) continue;
-                var peak = points[0];
-                measurements.Add(new(source, name, TrendUnit(metric), peak.Maximum,
-                    peak.PeakUtcTicks is { } ticks ? new DateTimeOffset(ticks, TimeSpan.Zero) : null, points.Length,
-                    threshold is { } limit ? points.Count(point => point.Maximum >= limit) : null, threshold, null,
-                    points.Sum(point => point.ObservedSeconds), SystemDiagnosis.DiagnosisLabel(peak.DeviceLabel)));
-            }
+            var measurements = ProjectArchivedTrendMeasurements(diagnosis, minutes, useAllTrendMetrics);
 
             if (measurements.Count == 0)
                 return diagnosis with
@@ -285,6 +271,29 @@ internal sealed partial class DiagnosticTools
         {
             return diagnosis with { Coverage = [.. diagnosis.Coverage, new(source, "unavailable", 0, 0)] };
         }
+    }
+
+    private static List<DiagnosisMeasurement> ProjectArchivedTrendMeasurements(SystemDiagnosis diagnosis,
+        IReadOnlyList<ResourceTrendBucket> minutes, bool useAllTrendMetrics)
+    {
+        const string source = "desktopTrendMinutes";
+        var observed = diagnosis.Measurements.Where(row => row.Peak.HasValue).Select(row => row.Metric).ToHashSet();
+        var measurements = new List<DiagnosisMeasurement>();
+        foreach (var (metric, name, threshold) in DiagnosisTrendMetrics)
+        {
+            if (observed.Contains(name) || (!useAllTrendMetrics && !IsHistoricalMemoryMetric(name))) continue;
+            var points = minutes.Where(bucket =>
+                    bucket.Values.TryGetValue(metric, out var point) && point.Average.HasValue)
+                .Select(bucket => bucket.Values[metric]).OrderByDescending(point => point.Maximum).ToArray();
+            if (points.Length == 0) continue;
+            var peak = points[0];
+            measurements.Add(new(source, name, TrendUnit(metric), peak.Maximum,
+                peak.PeakUtcTicks is { } ticks ? new DateTimeOffset(ticks, TimeSpan.Zero) : null, points.Length,
+                threshold is { } limit ? points.Count(point => point.Maximum >= limit) : null, threshold, null,
+                points.Sum(point => point.ObservedSeconds), SystemDiagnosis.DiagnosisLabel(peak.DeviceLabel)));
+        }
+
+        return measurements;
     }
 
     private async Task<SystemDiagnosis> AddWindowsContextAsync(SystemDiagnosis diagnosis, string application,

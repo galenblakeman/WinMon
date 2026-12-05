@@ -76,6 +76,32 @@ public sealed class DiskTraceLedgerTests
         });
     }
 
+    [Test]
+    public void InvalidProcessNamesAreNotAdmittedToAttribution()
+    {
+        var ledger = new DiskTraceLedger(1, 0, 1000);
+        ledger.ProcessStarted(7, 1, "bad\nname.exe", At(1), true);
+        ledger.Issued(1, 7, 3, At(2), false);
+        ledger.Completed(1, 3, 1, 0, 10, At(3), 1, false);
+        var result = ledger.Finish("C:", Start, Start.AddSeconds(1), 0, false);
+        Assert.That(result.Processes, Is.Empty);
+        Assert.That(result.ObservedOperations, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void OwnerBudgetIsReportedWithoutAdmittingAnotherProcess()
+    {
+        var ledger = new DiskTraceLedger(1, 0, 1000);
+        for (var pid = 1; pid <= 8193; pid++)
+            ledger.ProcessStarted(pid, 1, "worker.exe", At(1), true);
+        ledger.Issued(1, 8193, 3, At(2), false);
+        ledger.Completed(1, 3, 1, 0, 10, At(3), 1, false);
+        var result = ledger.Finish("C:", Start, Start.AddSeconds(1), 0, false);
+        Assert.That(result.LimitsReached, Is.True);
+        Assert.That(result.Processes, Is.Empty);
+        Assert.That(result.ObservedOperations, Is.EqualTo(1));
+    }
+
     private static long At(int milliseconds)
     {
         return Stopwatch.Frequency * milliseconds / 1000;

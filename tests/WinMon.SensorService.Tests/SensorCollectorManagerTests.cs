@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Threading.Channels;
+using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
@@ -9,6 +10,28 @@ namespace WinMon.SensorService.Tests;
 public sealed class SensorCollectorManagerTests
 {
     private const string User = "S-1-5-21-1-2-3-1001";
+
+    [Test]
+    public async Task PeripheralReadPublishesFansAndSensorsAfterCpu()
+    {
+        var fan = new HardwareFanReading("CPU Fan", 1200, true);
+        var sensor = new HardwareSensorReading(HardwareSensorKind.BoardTemperature, "board", "Board", 42,
+            Stopwatch.GetTimestamp());
+        var provider = new FakeProvider { PeripheralResult = new([fan], [sensor]) };
+        await using var worker = new SensorCollectorWorker(provider, TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(2));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        while (worker.Snapshot.Revision == 0)
+            await Task.Delay(10, timeout.Token);
+
+        var snapshot = worker.Snapshot;
+        Assert.Multiple(() =>
+        {
+            Assert.That(snapshot.CpuTemperature, Is.Not.Null);
+            Assert.That(snapshot.Fans, Is.EqualTo(new[] { fan }));
+            Assert.That(snapshot.Sensors, Is.EqualTo(new[] { sensor }));
+            Assert.That(snapshot.Revision, Is.EqualTo(1));
+        });
+    }
 
     [TestCase(2)]
     [TestCase(3)]
@@ -493,6 +516,7 @@ public sealed class SensorCollectorManagerTests
         internal Exception? OpenFailure;
         internal Exception? CloseFailure;
         internal Action<PeripheralCategory>? OnPeripheral;
+        internal PeripheralSensorPass PeripheralResult;
 
         internal readonly TaskCompletionSource PeripheralCancelled =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -533,7 +557,7 @@ public sealed class SensorCollectorManagerTests
         {
             using var registration = token.Register(() => PeripheralCancelled.TrySetResult());
             OnPeripheral?.Invoke(category);
-            return default;
+            return category == PeripheralCategory.Motherboard ? PeripheralResult : default;
         }
 
         public ValueTask DisposeAsync()

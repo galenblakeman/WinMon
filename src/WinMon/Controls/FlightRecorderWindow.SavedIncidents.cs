@@ -179,7 +179,7 @@ internal partial class FlightRecorderWindow
         }
     }
 
-    private static bool IsSavedIncidentReadError(Exception ex)
+    internal static bool IsSavedIncidentReadError(Exception ex)
     {
         return ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException
             or ArgumentException or NotSupportedException or OverflowException;

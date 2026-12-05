@@ -40,12 +40,7 @@ internal sealed partial class DiagnosticTools
     {
         var start = startUtc.ToUniversalTime();
         var end = endUtc.ToUniversalTime();
-        if (metric is null || !Enum.GetNames<CaptureMetric>().Contains(metric, StringComparer.OrdinalIgnoreCase) ||
-            !Enum.TryParse<CaptureMetric>(metric, true, out var selected) ||
-            !HistoricalResourceMetrics.Contains(selected) || end <= start || end - start > TimeSpan.FromHours(1) ||
-            offset is < 0 or > 3600 || limit is < 1 or > 30 || top is < 1 or > 5 ||
-            (filePath is not null && (!IsLocalDiagnosticPath(filePath) ||
-                                      !Path.GetExtension(filePath).Equals(".bin", StringComparison.OrdinalIgnoreCase))))
+        if (!ValidDetailedHistoryRequest(start, end, metric, offset, limit, top, filePath, out var selected))
             return Invalid();
 
         if (!await _detailedHistorySlot.WaitAsync(0, cancellationToken)) return Historical("busy");
@@ -79,6 +74,18 @@ internal sealed partial class DiagnosticTools
         {
             _detailedHistorySlot.Release();
         }
+    }
+
+    private static bool ValidDetailedHistoryRequest(DateTimeOffset start, DateTimeOffset end, string metric,
+        int offset, int limit, int top, string? filePath, out CaptureMetric selected)
+    {
+        selected = default;
+        return metric is not null && Enum.GetNames<CaptureMetric>().Contains(metric, StringComparer.OrdinalIgnoreCase) &&
+               Enum.TryParse(metric, true, out selected) && HistoricalResourceMetrics.Contains(selected) &&
+               end > start && end - start <= TimeSpan.FromHours(1) && offset is >= 0 and <= 3600 &&
+               limit is >= 1 and <= 30 && top is >= 1 and <= 5 &&
+               (filePath is null || (IsLocalDiagnosticPath(filePath) &&
+                                     Path.GetExtension(filePath).Equals(".bin", StringComparison.OrdinalIgnoreCase)));
     }
 }
 

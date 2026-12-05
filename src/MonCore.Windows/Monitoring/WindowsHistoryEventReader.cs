@@ -17,6 +17,7 @@ public sealed class WindowsHistoryEventReader
     /// <summary>Latest Windows Diagnostics-Performance boot record, when the channel is available.</summary>
     public (DateTimeOffset Timestamp, TimeSpan Duration)? ReadLatestBoot(CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         const string queryText = "<QueryList><Query Id=\"0\" Path=\"Microsoft-Windows-Diagnostics-Performance/Operational\">" +
                                  "<Select Path=\"Microsoft-Windows-Diagnostics-Performance/Operational\">" +
                                  "*[System[Provider[@Name='Microsoft-Windows-Diagnostics-Performance'] and (EventID=100)]]" +

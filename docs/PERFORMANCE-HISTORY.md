@@ -1,5 +1,31 @@
 # WinMon performance history
 
+## Disk-trace ledger extraction rejected (December 4, 2026)
+
+An extraction of `DiskTraceLedger.Completed` attribution was reverted after a same-process Release benchmark with tiered compilation disabled. Four alternating baseline/current/current/baseline groups each processed two million matching issued/completed requests; all totals matched. Excluding the first warm-up group, baseline whole-loop times were 141.6–150.3 ms and extracted times 145.9–164.7 ms, with medians about 144.8 and 147.5 ms. The small repeated slowdown has no benefit on this hot ETW path. The harness and raw output are under `artifacts/coverage/crap-20261204/diskledger-perf/`. The separate `ProcessStarted` boundary tests remain.
+
+## MCP diagnosis and archive extraction (December 4, 2026)
+
+Compared the unchanged `HEAD` Release test assembly with the current Release assembly using the same `SystemDiagnosisTests` selection and `dotnet vstest` process. Two baseline/current/current/baseline pairs passed; baseline whole-process times were 3.972–4.039 seconds and current 3.938–3.946 seconds. These coarse, overlapping process timings show no measured regression from extracting diagnosis and archive decisions, but do not isolate individual tool latency or allocation. The baseline assembly is under `artifacts/crap-baseline-20261204/artifacts/baseline-build/`; the current assembly is under `artifacts/verify/build/`.
+
+The unchanged three-case incident-recording selection passed in both Release assemblies. One baseline/current/current/baseline process pair took 1.068–1.104 seconds baseline and 1.063–1.084 seconds current. This is a coarse check of the `RecordIncident` extraction, with overlapping times and no claim about per-observation cost.
+
+## Connections setup diagnostic extraction (December 4, 2026)
+
+The interactive Release connections smoke rendered 23 images before and after extracting its theme and locale setup checks. Whole-process smoke duration was 26.288 seconds before and 26.155 seconds after; the after build also passed the same 23-render smoke under coverage in 26.628 seconds. These single runs detect no large regression but are too few to estimate a small timing difference. Outputs are in `artifacts/verify/20261204-220931-614-desktop/`, `artifacts/verify/20261204-221057-215-desktop/`, and `artifacts/verify/20261204-221206-490-desktop/`.
+
+The subsequent traffic-theme extraction kept the same 23 renders. Its non-instrumented smoke took 26.100 seconds versus 26.155 seconds immediately before extraction; an instrumented smoke also passed in 26.667 seconds. The single non-instrumented pair shows no large regression. Outputs are in `artifacts/verify/20261204-221350-020-desktop/` and `artifacts/verify/20261204-221524-727-desktop/`.
+
+## Disk-trace validation extraction (December 4, 2026)
+
+Compared unchanged `HEAD` and current `IncidentDiskTrace.Valid` source in one Release .NET 10 harness using the same valid one-process trace. After the first warm-up pair, eight alternating baseline/current/current/baseline pairs each called the validator one million times and consumed its result. Baseline whole-loop times were 39.86–45.00 ms and current 32.84–37.12 ms; medians were about 40.3 and 34.1 ms. The current validator was faster in every paired measurement. This microbenchmark excludes archive deserialization, invalid traces, and UI work. Harness and raw output are under `artifacts/coverage/crap-20261204/validator-perf/`.
+
+## CRAP remediation diagnostic smoke timing (December 4, 2026)
+
+Compared the unchanged `HEAD` Release build with the diagnostic-extraction build on the same interactive desktop. Two runs of each build per mode alternated baseline/current/current/baseline; all exited successfully. Feature took 25.20–25.43 seconds baseline versus 24.85–24.91 seconds current. Search took 9.46–9.51 versus 9.45–9.53 seconds. Services took 15.10–15.39 versus 15.29–15.50 seconds. The Services ranges overlap; these whole-process smoke timings do not isolate individual helper costs or establish a per-frame result. The baseline source archive and run outputs are under `artifacts/crap-baseline-20261204/` and `artifacts/coverage/crap-20261204/`.
+
+The unchanged 28-case MCP diagnosis and trend-summary test selection passed in both Release builds. Two alternating runs took 4.49–4.54 seconds baseline and 4.46–4.54 seconds current for the whole test process. These overlapping ranges are a coarse regression check; they do not isolate `Analyze` or `GetResourceTrendSummary` latency or allocation.
+
 ## Startup apps observed load (December 4, 2026)
 
 Compared Release builds of the startup-inventory commit (`8f2b2e9`) and the observed-load change with `WinMon.Performance --live-only --without-logging`. Each fresh process used 400 warm-up frames and seven batches of 60 synthetic frames. Eight pairs alternated order. Paired median timing ratios ranged from 0.80 to 1.25 and matched pixels and allocation within 0.7 byte per frame. The baseline alone later moved from roughly 3.7 to 4.7 ms per frame; four consecutive baseline and four current runs in that later band were 4.68–4.75 and 4.38–4.76 ms respectively. Timing variation prevents a precise effect estimate, while the unchanged allocation and pixels show no structural change to the measured live-frame path. Diagnostic benchmark windows do not subscribe to the new observer. This test excludes the one-time two-minute Usage snapshot, native collection and startup inventory reads. Raw JSON and the baseline source archive are in `artifacts/startup-load-performance/`.

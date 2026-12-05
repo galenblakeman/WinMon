@@ -57,6 +57,15 @@ public partial class MainWindow
             StartupAppsTab.IsChecked == true ? 4 : 0
         };
         if (!_restoringActivityTab) SetActivityPanelCollapsed(false);
+        UpdateActivityViewVisibility();
+        UpdateActivityTopAvailability();
+        ApplyActivitySearch();
+        RefreshPresentation();
+        if (StartupAppsTab.IsChecked == true) RefreshStartupApps();
+    }
+
+    private void UpdateActivityViewVisibility()
+    {
         Processes.Visibility = ProcessesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ServiceView.Visibility = ServicesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         UsageView.Visibility = UsageTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -69,10 +78,6 @@ public partial class MainWindow
         UsageView.UsageCounts.Visibility = UsageTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ConnectionView.ConnectionCounts.Visibility =
             ConnectionsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        UpdateActivityTopAvailability();
-        ApplyActivitySearch();
-        RefreshPresentation();
-        if (StartupAppsTab.IsChecked == true) RefreshStartupApps();
     }
 
     internal void RestoreActivityTab()

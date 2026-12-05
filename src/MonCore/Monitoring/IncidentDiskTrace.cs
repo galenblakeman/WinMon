@@ -48,33 +48,60 @@ public sealed record IncidentDiskTrace(
 
     internal bool Valid()
     {
-        if (!IsDriveLetter(Volume) || !Enum.IsDefined(Status) || Processes is not { Length: <= MaximumRows } ||
-            ObservedOperations is < 0 or > MaximumEvents || BoundaryOperations < 0 ||
-            BoundaryOperations > MaximumEvents - ObservedOperations || ObservedBytes < ObservedOperations ||
-            ObservedBytes > (long)ObservedOperations * int.MaxValue || EventsLost is < 0 or > uint.MaxValue ||
-            (EventsLost > 0 && Processes.Length > 0)) return false;
+        if (!ValidTotals()) return false;
         if (Status is not (IncidentDiskTraceStatus.Recorded or IncidentDiskTraceStatus.Shortened))
-            return StartUtc is null && EndUtc is null && ObservedOperations == 0 && ObservedBytes == 0 &&
-                   BoundaryOperations == 0 && EventsLost == 0 && !LimitsReached && Processes.Length == 0;
-        if (StartUtc is not { Offset.Ticks: 0 } start || EndUtc is not { Offset.Ticks: 0 } end ||
-            end < start || end - start > TimeSpan.FromSeconds(Seconds + 1)) return false;
+            return ValidMissingTrace();
+        return ValidWindow() && ValidProcesses();
+    }
 
+    private bool ValidMissingTrace()
+    {
+        return StartUtc is null && EndUtc is null && ObservedOperations == 0 && ObservedBytes == 0 &&
+               BoundaryOperations == 0 && EventsLost == 0 && !LimitsReached && Processes.Length == 0;
+    }
+
+    private bool ValidWindow()
+    {
+        return StartUtc is { Offset.Ticks: 0 } start && EndUtc is { Offset.Ticks: 0 } end &&
+               end >= start && end - start <= TimeSpan.FromSeconds(Seconds + 1);
+    }
+
+    private bool ValidTotals()
+    {
+        return IsDriveLetter(Volume) && Enum.IsDefined(Status) && Processes is { Length: <= MaximumRows } &&
+            ObservedOperations is >= 0 and <= MaximumEvents && BoundaryOperations >= 0 &&
+            BoundaryOperations <= MaximumEvents - ObservedOperations && ObservedBytes >= ObservedOperations &&
+            ObservedBytes <= (long)ObservedOperations * int.MaxValue && EventsLost is >= 0 and <= uint.MaxValue &&
+            (EventsLost == 0 || Processes.Length == 0);
+    }
+
+    private bool ValidProcesses()
+    {
         var identities = new HashSet<(int, long)>();
         var operations = 0L;
         var bytes = 0L;
         foreach (var process in Processes)
         {
-            if (process is null || process.ProcessId <= 0 || process.Lifetime <= 0 ||
-                process.Name is not { Length: > 0 and <= 260 } ||
-                process.Name.Any(value => char.IsControl(value) || value is '/' or '\\' or ':') ||
-                process.Operations is <= 0 or > MaximumEvents || process.ReadBytes < 0 || process.WriteBytes < 0 ||
-                process.ReadBytes > ObservedBytes || process.WriteBytes > ObservedBytes ||
-                process.ReadBytes + process.WriteBytes < process.Operations ||
+            if (!ValidProcessIdentity(process) || !ValidProcessTotals(process) ||
                 !identities.Add((process.ProcessId, process.Lifetime))) return false;
             operations += process.Operations;
             bytes += process.ReadBytes + process.WriteBytes;
         }
 
         return operations <= ObservedOperations && bytes <= ObservedBytes;
+    }
+
+    private static bool ValidProcessIdentity(IncidentDiskProcess? process)
+    {
+        return process is { ProcessId: > 0, Lifetime: > 0, Name.Length: > 0 and <= 260 } &&
+               !process.Name.Any(value => char.IsControl(value) || value is '/' or '\\' or ':');
+    }
+
+    private bool ValidProcessTotals(IncidentDiskProcess process)
+    {
+        return process.Operations is > 0 and <= MaximumEvents && process.ReadBytes >= 0 &&
+               process.WriteBytes >= 0 && process.ReadBytes <= ObservedBytes &&
+               process.WriteBytes <= ObservedBytes &&
+               process.ReadBytes + process.WriteBytes >= process.Operations;
     }
 }

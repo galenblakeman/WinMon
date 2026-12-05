@@ -109,6 +109,19 @@ public sealed class McpArchiveExtensionsTests
     }
 
     [Test]
+    public async Task TrendSummaryReportsUnavailableForCorruptArchive()
+    {
+        var file = Path.Combine(_folder, "corrupt-trends.bin");
+        await File.WriteAllTextAsync(file, "corrupt");
+        await using var owner = OfflineOwner();
+
+        var reply = Json(await new DiagnosticTools(owner).GetResourceTrendSummary(["Cpu"], Start,
+            Start.AddHours(1), file));
+
+        Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+    }
+
+    [Test]
     public async Task DetailedHistoryPagesSavedSamplesWithoutDisclosingPaths()
     {
         var file = Path.Combine(_folder, "history.bin");
@@ -206,6 +219,49 @@ public sealed class McpArchiveExtensionsTests
         Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
         Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo("existing contents"));
     }
+
+    [Test]
+    public async Task RecordIncidentRejectsAConcurrentRecordingWithoutReplacingTheFirst()
+    {
+        await using var harness = await CaptureHarness.Create();
+        var firstFile = Path.Combine(_folder, "first.wmincident");
+        var first = harness.Tools.RecordIncident(firstFile, durationSeconds: 1);
+        var second = Json(await harness.Tools.RecordIncident(Path.Combine(_folder, "second.wmincident"),
+            durationSeconds: 1));
+        Assert.That(second.GetProperty("status").GetString(), Is.EqualTo("busy"));
+        await harness.Publish(80);
+        Assert.That(Json(await first.WaitAsync(TimeSpan.FromSeconds(5))).GetProperty("status").GetString(),
+            Is.EqualTo("ok"));
+        Assert.That(File.Exists(firstFile), Is.True);
+    }
+
+    [Test]
+    public async Task RecordIncidentDeadlineLeavesNoPartialFile()
+    {
+        await using var harness = await CaptureHarness.Create();
+        var file = Path.Combine(_folder, "timed-out.wmincident");
+        var pending = harness.Tools.RecordIncident(file, durationSeconds: 1);
+        harness.AdvanceClock();
+        harness.AdvanceClock();
+        harness.AdvanceClock();
+        var result = Json(await pending.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("incomplete"));
+        Assert.That(File.Exists(file), Is.False);
+    }
+
+    [Test]
+    public async Task RecordIncidentDoesNotReplaceFileCreatedDuringRecording()
+    {
+        await using var harness = await CaptureHarness.Create();
+        var file = Path.Combine(_folder, "raced.wmincident");
+        var pending = harness.Tools.RecordIncident(file, durationSeconds: 1);
+        await File.WriteAllTextAsync(file, "foreign contents");
+        await harness.Publish(80);
+        var result = Json(await pending.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo("foreign contents"));
+    }
+
 
     private async Task<string> WriteTrends()
     {
@@ -308,6 +364,9 @@ public sealed class McpArchiveExtensionsTests
             _source.Frames.Add(Frame(Start.AddSeconds(1), cpu));
             await Owner.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
         }
+
+        internal void AdvanceClock() => _clock.Advance();
+
 
         private static CapturedFrame Frame(DateTimeOffset timestamp, double cpu)
         {

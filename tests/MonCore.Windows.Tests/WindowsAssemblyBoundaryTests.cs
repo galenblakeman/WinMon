@@ -60,4 +60,13 @@ public sealed class WindowsAssemblyBoundaryTests
             Assert.That(performance.ServiceTreeTicks, Is.GreaterThanOrEqualTo(0));
         });
     }
+
+    [Test]
+    [Category("Integration")]
+    public void WindowsFrameSource_AdmitsAnExplicitLoopbackLatencyProbe()
+    {
+        using var source = new WindowsFrameSource();
+        var frame = source.Capture(new SamplingOptions { NetworkProbeTargets = ["127.0.0.1"] });
+        Assert.That(frame.Full, Is.Not.Null);
+    }
 }

@@ -136,6 +136,29 @@ public sealed class SensorSetupBrokerTests
             Assert.ThrowsAsync<InvalidOperationException>(async () => await task());
     }
 
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("Install")]
+    [TestCase("uninstall")]
+    public void UnsupportedOperationIsRejectedBeforeSetup(string? operation)
+    {
+        var validate = typeof(SensorSetupBroker)
+            .GetMethod("ValidateOperation", BindingFlags.Static | BindingFlags.NonPublic)!
+            .CreateDelegate<Action<string>>();
+        var error = Assert.Throws<ArgumentException>(() => validate(operation!));
+        Assert.That(error!.ParamName, Is.EqualTo("operation"));
+    }
+
+    [TestCase("install")]
+    [TestCase("remove")]
+    public void SupportedOperationPassesValidation(string operation)
+    {
+        var validate = typeof(SensorSetupBroker)
+            .GetMethod("ValidateOperation", BindingFlags.Static | BindingFlags.NonPublic)!
+            .CreateDelegate<Action<string>>();
+        Assert.DoesNotThrow(() => validate(operation));
+    }
+
     [Test]
     public void CancelledExtractionLeavesNoFilesInItsOwnedDirectory()
     {

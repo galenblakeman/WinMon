@@ -61,6 +61,15 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         window.UpdateLayout();
         await CaptureAsync(Path.Combine(outputDirectory, "process-search-wide.png"), 1, cancellationToken);
         window.Width = originalWidth;
+        await CaptureSearchSortChecksAsync(outputDirectory, cancellationToken);
+
+        window.Processes.ProcessSortSelector.SelectedIndex = (int)ProcessSort.Cpu;
+        await File.WriteAllTextAsync(Path.Combine(outputDirectory, "search-passed.txt"),
+            "Native search filtering, clear, count sorting and header checks passed.", cancellationToken);
+    }
+
+    private async Task CaptureSearchSortChecksAsync(string outputDirectory, CancellationToken cancellationToken)
+    {
         foreach (var (sort, header) in new[]
                  {
                      (ProcessSort.Threads, window.Processes.ThreadsHeader),
@@ -85,10 +94,6 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 window.Processes.ProcessSortSelector.SelectedIndex != (int)sort)
                 throw new InvalidOperationException($"Clicking the {sort} heading did not update the dropdown.");
         }
-
-        window.Processes.ProcessSortSelector.SelectedIndex = (int)ProcessSort.Cpu;
-        await File.WriteAllTextAsync(Path.Combine(outputDirectory, "search-passed.txt"),
-            "Native search filtering, clear, count sorting and header checks passed.", cancellationToken);
     }
 
     /// <summary>Record whole-process CPU, memory and GC cost of live monitoring, after a warm-up that fills the compact history.</summary>
@@ -397,72 +402,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         {
             window.Processes.SelectProcess(process, false);
             window.UpdateLayout();
-            // The process toolbar shows the machine's counts alongside the list controls.
-            if (new[]
-                {
-                    window.Processes.ProcessCountValue, window.Processes.ThreadCountValue,
-                    window.Processes.HandleCountValue
-                }.Any(v =>
-                    v.Text.Length == 0 || v.Text == Strings.MissingReading) ||
-                window.Processes.SystemCounts.ToolTip is not string counts || !counts.Contains(Strings.Handles))
-                throw new InvalidOperationException(
-                    "The activity toolbar did not show process, thread and handle counts.");
-            // A failed live pass must clear live counts, but not the retained moment being inspected.
-            var selected = window.SelectedSample;
-            var error = window.ShownSamplingError;
-            try
-            {
-                var sample = window.Session.History.Latest!;
-                var expected = MainWindow.CompactCount(sample.Resources.ProcessCount);
-                window.SelectedSample = sample;
-                window.ShownSamplingError = SamplingError.ReadingsUnavailable;
-                window.RefreshVisiblePresentation();
-                if (window.Processes.ProcessCountValue.Text != expected)
-                    throw new InvalidOperationException(
-                        "A live sampling failure cleared the inspected sample's counts.");
-                window.SelectedSample = null;
-                window.RefreshVisiblePresentation();
-                if (window.Processes.ProcessCountValue.Text != Strings.MissingReading)
-                    throw new InvalidOperationException("A live sampling failure left stale live counts visible.");
-            }
-            finally
-            {
-                window.SelectedSample = selected;
-                window.ShownSamplingError = error;
-                window.RefreshVisiblePresentation();
-            }
-
-            var open = drawer.ActualHeight;
-            var bar = window.Processes.ProcessActions;
-            var hide = Descendants(bar).OfType<Button>().Single(b => b.Command == ActionDrawer.CollapseCommand);
-            var hideBounds = hide.TransformToAncestor(bar).TransformBounds(new Rect(hide.RenderSize));
-            if (!hide.IsEnabled || hideBounds.Right > bar.ActualWidth || hideBounds.Bottom > bar.ActualHeight)
-                throw new InvalidOperationException(
-                    $"The hide chevron is not usable inside the action bar: {hideBounds}.");
-            await CaptureAsync(Path.Combine(output, "action-drawer-open.png"), 1, cancellationToken);
-            ActionDrawer.CollapseCommand.Execute(null, hide);
-            await WaitForActionDrawerMotionAsync(drawer, cancellationToken);
-            window.UpdateLayout();
-            if (!window.Preferences.ProcessActionsHidden || !window.ServiceView.ActionsHidden ||
-                !window.UsageView.ActionsHidden || drawer.Peek.Visibility != Visibility.Visible ||
-                drawer.PeekTitle != process.Name || drawer.ActualHeight > open - 20)
-                throw new InvalidOperationException(
-                    $"The chevron did not collapse the action bar to its strip: {drawer.ActualHeight} of {open}.");
-            foreach (var theme in new[] { "Dark", "Light" })
-            {
-                window.Preferences = window.Preferences with { Theme = theme };
-                window.ApplyTheme();
-                await CaptureAsync(Path.Combine(output, $"action-drawer-collapsed-{theme.ToLowerInvariant()}.png"), 1,
-                    cancellationToken);
-            }
-
-            drawer.ShowButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            await WaitForActionDrawerMotionAsync(drawer, cancellationToken);
-            window.UpdateLayout();
-            if (window.Preferences.ProcessActionsHidden || window.ServiceView.ActionsHidden ||
-                drawer.Peek.Visibility == Visibility.Visible || Math.Abs(drawer.ActualHeight - open) > 0.5)
-                throw new InvalidOperationException(
-                    $"Show actions did not restore the action bar: {drawer.ActualHeight} of {open}.");
+            VerifyActionDrawerCounts();
+            await CaptureActionDrawerTransitionsAsync(drawer, process.Name, output, cancellationToken);
         }
         finally
         {
@@ -472,6 +413,36 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 window.UsageView.ActionsHidden = original.ProcessActionsHidden;
         }
 
+    }
+
+    private async Task CaptureActionDrawerTransitionsAsync(ActionDrawer drawer, string processName, string output,
+        CancellationToken cancellationToken)
+    {
+        var open = drawer.ActualHeight;
+        var bar = window.Processes.ProcessActions;
+        var hide = Descendants(bar).OfType<Button>().Single(b => b.Command == ActionDrawer.CollapseCommand);
+        var hideBounds = hide.TransformToAncestor(bar).TransformBounds(new Rect(hide.RenderSize));
+        if (!hide.IsEnabled || hideBounds.Right > bar.ActualWidth || hideBounds.Bottom > bar.ActualHeight)
+            throw new InvalidOperationException(
+                $"The hide chevron is not usable inside the action bar: {hideBounds}.");
+        await CaptureAsync(Path.Combine(output, "action-drawer-open.png"), 1, cancellationToken);
+        ActionDrawer.CollapseCommand.Execute(null, hide);
+        await WaitForActionDrawerMotionAsync(drawer, cancellationToken);
+        window.UpdateLayout();
+        VerifyCollapsedActionDrawer(drawer, processName, open);
+        foreach (var theme in new[] { "Dark", "Light" })
+        {
+            window.Preferences = window.Preferences with { Theme = theme };
+            window.ApplyTheme();
+            await CaptureAsync(Path.Combine(output, $"action-drawer-collapsed-{theme.ToLowerInvariant()}.png"), 1,
+                cancellationToken);
+        }
+
+        drawer.ShowButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        await WaitForActionDrawerMotionAsync(drawer, cancellationToken);
+        window.UpdateLayout();
+        VerifyExpandedActionDrawer(drawer, open);
+
         static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
         {
             foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
@@ -479,6 +450,60 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 yield return child;
                 foreach (var nested in Descendants(child)) yield return nested;
             }
+        }
+    }
+
+    private void VerifyCollapsedActionDrawer(ActionDrawer drawer, string processName, double open)
+    {
+        if (!window.Preferences.ProcessActionsHidden || !window.ServiceView.ActionsHidden ||
+            !window.UsageView.ActionsHidden || drawer.Peek.Visibility != Visibility.Visible ||
+            drawer.PeekTitle != processName || drawer.ActualHeight > open - 20)
+            throw new InvalidOperationException(
+                $"The chevron did not collapse the action bar to its strip: {drawer.ActualHeight} of {open}.");
+    }
+
+    private void VerifyExpandedActionDrawer(ActionDrawer drawer, double open)
+    {
+        if (window.Preferences.ProcessActionsHidden || window.ServiceView.ActionsHidden ||
+            drawer.Peek.Visibility == Visibility.Visible || Math.Abs(drawer.ActualHeight - open) > 0.5)
+            throw new InvalidOperationException(
+                $"Show actions did not restore the action bar: {drawer.ActualHeight} of {open}.");
+    }
+
+    private void VerifyActionDrawerCounts()
+    {
+        // The process toolbar shows the machine's counts alongside the list controls.
+        if (new[]
+            {
+                window.Processes.ProcessCountValue, window.Processes.ThreadCountValue,
+                window.Processes.HandleCountValue
+            }.Any(v => v.Text.Length == 0 || v.Text == Strings.MissingReading) ||
+            window.Processes.SystemCounts.ToolTip is not string counts || !counts.Contains(Strings.Handles))
+            throw new InvalidOperationException(
+                "The activity toolbar did not show process, thread and handle counts.");
+        // A failed live pass must clear live counts, but not the retained moment being inspected.
+        var selected = window.SelectedSample;
+        var error = window.ShownSamplingError;
+        try
+        {
+            var sample = window.Session.History.Latest!;
+            var expected = MainWindow.CompactCount(sample.Resources.ProcessCount);
+            window.SelectedSample = sample;
+            window.ShownSamplingError = SamplingError.ReadingsUnavailable;
+            window.RefreshVisiblePresentation();
+            if (window.Processes.ProcessCountValue.Text != expected)
+                throw new InvalidOperationException(
+                    "A live sampling failure cleared the inspected sample's counts.");
+            window.SelectedSample = null;
+            window.RefreshVisiblePresentation();
+            if (window.Processes.ProcessCountValue.Text != Strings.MissingReading)
+                throw new InvalidOperationException("A live sampling failure left stale live counts visible.");
+        }
+        finally
+        {
+            window.SelectedSample = selected;
+            window.ShownSamplingError = error;
+            window.RefreshVisiblePresentation();
         }
     }
 
@@ -801,19 +826,9 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
     {
         var handle = new WindowInteropHelper(window).Handle;
         var titlePoint = window.ViewTitle.TranslatePoint(new Point(20, window.ViewTitle.ActualHeight / 2), window);
-        if (Hit(titlePoint) != 2)
+        if (HitTitleBar(handle, titlePoint) != 2)
             throw new InvalidOperationException("The title must drag the window.");
-        foreach (var action in new Control[] { window.FileMenu, window.ViewMenu, window.ToolsMenu, window.HelpMenu })
-        {
-            var label = ((MenuItem)action).Header;
-            var point = action.TranslatePoint(new Point(action.ActualWidth / 2, action.ActualHeight / 2), window);
-            if (Hit(point) != 1 || !window.TitleBarArea.IsAncestorOf(action))
-                throw new InvalidOperationException($"{label} must receive client input in the title bar.");
-            var bounds = action.TransformToAncestor(window.TitleBarArea).TransformBounds(new Rect(action.RenderSize));
-            if (bounds.Top < 0 || bounds.Bottom > window.TitleBarArea.ActualHeight ||
-                bounds.Right > window.TitleBarArea.ActualWidth || action.ActualHeight < 28)
-                throw new InvalidOperationException($"{label} does not fit fully inside the title bar.");
-        }
+        ValidateTitleBarMenus(handle);
 
         var titleRight = window.ViewTitle
             .TranslatePoint(new Point(window.ViewTitle.ActualWidth, 0), window.TitleBarArea).X;
@@ -821,21 +836,35 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         if (fileLeft < titleRight || fileLeft - titleRight > 16)
             throw new InvalidOperationException("File must follow the version in the title bar.");
         ValidateLocalizedTitleBarActions(Strings.Culture?.Name ?? "en");
-        if (Hit(new Point(2, window.ActualHeight / 2)) != 10)
+        if (HitTitleBar(handle, new Point(2, window.ActualHeight / 2)) != 10)
             throw new InvalidOperationException("The integrated title bar lost the left resize border.");
-        if (Hit(new Point(window.ActualWidth - 116, 16)) != 8 || Hit(new Point(window.ActualWidth - 70, 16)) != 9 ||
-            Hit(new Point(window.ActualWidth - 24, 16)) != 20)
+        if (HitTitleBar(handle, new Point(window.ActualWidth - 116, 16)) != 8 ||
+            HitTitleBar(handle, new Point(window.ActualWidth - 70, 16)) != 9 ||
+            HitTitleBar(handle, new Point(window.ActualWidth - 24, 16)) != 20)
             throw new InvalidOperationException(
                 "Native Minimize, Maximize and Close caption buttons must remain available.");
+    }
 
-        return;
-
-        int Hit(Point point)
+    private void ValidateTitleBarMenus(IntPtr handle)
+    {
+        foreach (var action in new Control[] { window.FileMenu, window.ViewMenu, window.ToolsMenu, window.HelpMenu })
         {
-            var screen = window.PointToScreen(point);
-            var coordinates = ((uint)(int)screen.X & 0xffff) | ((long)((int)screen.Y & 0xffff) << 16);
-            return (int)SendMessageW(handle, 0x0084, IntPtr.Zero, new IntPtr(coordinates)); // WM_NCHITTEST
+            var label = ((MenuItem)action).Header;
+            var point = action.TranslatePoint(new Point(action.ActualWidth / 2, action.ActualHeight / 2), window);
+            if (HitTitleBar(handle, point) != 1 || !window.TitleBarArea.IsAncestorOf(action))
+                throw new InvalidOperationException($"{label} must receive client input in the title bar.");
+            var bounds = action.TransformToAncestor(window.TitleBarArea).TransformBounds(new Rect(action.RenderSize));
+            if (bounds.Top < 0 || bounds.Bottom > window.TitleBarArea.ActualHeight ||
+                bounds.Right > window.TitleBarArea.ActualWidth || action.ActualHeight < 28)
+                throw new InvalidOperationException($"{label} does not fit fully inside the title bar.");
         }
+    }
+
+    private int HitTitleBar(IntPtr handle, Point point)
+    {
+        var screen = window.PointToScreen(point);
+        var coordinates = ((uint)(int)screen.X & 0xffff) | ((long)((int)screen.Y & 0xffff) << 16);
+        return (int)SendMessageW(handle, 0x0084, IntPtr.Zero, new IntPtr(coordinates)); // WM_NCHITTEST
     }
 
     private void CaptureWindowFrame(string path)

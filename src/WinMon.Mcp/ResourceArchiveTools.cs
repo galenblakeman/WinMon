@@ -68,12 +68,7 @@ internal sealed partial class DiagnosticTools
         var start = startUtc.ToUniversalTime();
         var end = endUtc.ToUniversalTime();
         var hours = (end - start).TotalHours;
-        if (metrics is not { Length: >= 1 and <= 16 } ||
-            metrics.Any(metric => metric is null || !TrendMetrics.Contains(metric, StringComparer.OrdinalIgnoreCase)) ||
-            metrics.Distinct(StringComparer.OrdinalIgnoreCase).Count() != metrics.Length ||
-            start.UtcTicks % TimeSpan.TicksPerMinute != 0 || end.UtcTicks % TimeSpan.TicksPerMinute != 0 ||
-            hours is < 1 or > 168 || hours != Math.Truncate(hours) ||
-            (filePath is not null && !IsLocalDiagnosticPath(filePath))) return Invalid();
+        if (!ValidTrendSummaryRequest(metrics, start, end, hours, filePath)) return Invalid();
 
         if (!await _trendSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
         try
@@ -97,6 +92,17 @@ internal sealed partial class DiagnosticTools
         {
             _trendSlot.Release();
         }
+    }
+
+    private static bool ValidTrendSummaryRequest(string[] metrics, DateTimeOffset start, DateTimeOffset end,
+        double hours, string? filePath)
+    {
+        return metrics is { Length: >= 1 and <= 16 } &&
+               !metrics.Any(metric => metric is null || !TrendMetrics.Contains(metric, StringComparer.OrdinalIgnoreCase)) &&
+               metrics.Distinct(StringComparer.OrdinalIgnoreCase).Count() == metrics.Length &&
+               start.UtcTicks % TimeSpan.TicksPerMinute == 0 && end.UtcTicks % TimeSpan.TicksPerMinute == 0 &&
+               hours is >= 1 and <= 168 && hours == Math.Truncate(hours) &&
+               (filePath is null || IsLocalDiagnosticPath(filePath));
     }
 }
 

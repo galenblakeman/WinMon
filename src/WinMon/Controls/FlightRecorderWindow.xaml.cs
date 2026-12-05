@@ -772,7 +772,7 @@ internal partial class FlightRecorderWindow : Window
             : "";
     }
 
-    private static double? TrendSampleValue(MonitorSample sample, ResourceTrendMetric metric)
+    internal static double? TrendSampleValue(MonitorSample sample, ResourceTrendMetric metric)
     {
         return metric switch
         {
