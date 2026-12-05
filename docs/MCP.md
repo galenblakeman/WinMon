@@ -6,7 +6,7 @@
 
 ## Install and update
 
-Use `WinMon-Mcp-<version>-Setup-x64.exe` or `WinMon-Mcp-<version>-win-x64.zip` from the release page. Desktop, CLI and Microsoft Store packages do not include the server. No desktop installation is required. Run `WinMon.Mcp.exe update check` to check for a newer release and `WinMon.Mcp.exe update install` to verify/download and launch the matching installer. Portable copies receive a verified ZIP for manual extraction after closing sessions. These are terminal commands, separate from the MCP diagnostic tools; no client session or service is terminated. See [migration from bundled releases](INSTALLER-MIGRATION.md).
+Download `WinMon-Mcp-<version>-Setup-x64.exe` or `WinMon-Mcp-<version>-win-x64.zip` from the [latest WinMon release](https://github.com/galenblakeman/WinMon/releases/latest). Desktop, CLI and Microsoft Store packages do not include the server. No desktop installation is required. Run `WinMon.Mcp.exe update check` to check for a newer release and `WinMon.Mcp.exe update install` to verify/download and launch the matching installer. Portable copies receive a verified ZIP for manual extraction after closing sessions. These are terminal commands, separate from the MCP diagnostic tools; no client session or service is terminated. See [migration from bundled releases](INSTALLER-MIGRATION.md).
 
 The installer offers two unchecked tasks: register with Codex for this user and register with Claude Code for this user. It uses installed clients and an absolute server path, never installs clients, and preserves conflicting entries for manual migration. Registration failures leave MCP installed and report manual recovery. Uninstall removes only unchanged installer-owned registrations; edited or manually created entries remain. Elevated uninstall skips client changes and reports manual cleanup. Custom client homes and project-specific configuration require manual registration. Restart client sessions after upgrades. The Claude plugin is an alternative; avoid enabling a duplicate direct registration.
 
@@ -58,6 +58,14 @@ Install the standalone MCP package, opt in to registration for your client, then
 | “Use WinMon. Why does this app keep crashing or hanging?” | Matching structured Windows Application log entries over 30 days, grouped by failure signature. WinMon checks available resource and event evidence near the most recent event in the leading group. |
 
 The same questions work with manual registration. Ask the agent to cite the timestamp and reading behind its conclusion. If it cannot determine the cause, have it report what was observed and the next check supplied by WinMon.
+
+### Choose evidence for an investigation
+
+1. **Check the current slowdown.** Ask the live question above, or use `diagnose_system` with `symptom: slow`. Check the observation time, coverage and leading contributor before drawing a conclusion.
+2. **Check an earlier spike.** Give the agent the local time and UTC offset. `diagnose_system` can compare retained MCP samples, desktop captures and saved trends. If the desktop saved detailed history, use `get_detailed_history` for process contributors; use `get_resource_trend_summary` for broader resource context. Missing coverage means the cause may remain unknown.
+3. **Keep or inspect a recording.** For a new incident, agree on a new absolute local file path before using `record_incident`. For an existing `.wmincident` file, use `read_incident_bundle` to inspect its recorded observations, then `diagnose_system` with `incidentPath` for a diagnosis. Review the file before sharing it; it can contain process names and paths.
+
+The [tool catalog](#available-tools) gives parameter limits and result details for each step.
 
 The live result uses initial triage thresholds of 85% machine CPU, 90% commit use, 50 ms selected-volume response time and 95% busiest GPU engine. A single crossing is an observation. The response counts elevated readings. If the shared collector lacks latency, WinMon tries a separate bounded response-time probe for the selected or Windows system volume. Near a historical timestamp, overlapping desktop minutes can supply separate physical memory use, commit utilization and paging reads. Historical diagnosis fills missing commit or paging from the archive when available and labels those rows with their minute source and coverage. A minute peak may fall outside the requested time. Paging is reported in reads per second as context without a triage threshold.
 

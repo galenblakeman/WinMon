@@ -6,7 +6,7 @@
 
 ## Install and update
 
-The Windows terminal app, `WinMon.Cli`, uses Spectre.Console and System.CommandLine and has its own installer and portable ZIP. Neither desktop nor Microsoft Store packages include it. See [migration from bundled releases](INSTALLER-MIGRATION.md).
+Download the WinMon CLI installer or portable ZIP from the [latest WinMon release](https://github.com/galenblakeman/WinMon/releases/latest). The Windows terminal app, `WinMon.Cli`, uses Spectre.Console and System.CommandLine; neither desktop nor Microsoft Store packages include it. See [migration from bundled releases](INSTALLER-MIGRATION.md).
 
 Run `WinMon.Cli update check` to check for a newer stable release. `WinMon.Cli update install` verifies and downloads the matching signed update metadata/payload; an installed copy starts its own installer and exits. Portable copies download a verified ZIP and print its path for extraction after closing sessions. Neither command updates desktop, MCP or the shared network service, and there are no background update checks.
 
@@ -63,7 +63,7 @@ With at least 120 columns and 24 rows, the resource summary shows five panels in
 
 Interactive output uses UTF-8 so gauges and sparklines render as Unicode even when the shell starts with a legacy Windows code page. The CLI restores the original output encoding on exit; redirected output keeps its inherited encoding. Use a font with Unicode block characters, such as Cascadia Mono or Consolas.
 
-The CLI header includes its build version (for example, `WinMon 4.1.0`). Keyboard shortcut hints and their brackets use bright cyan (`#00D8DB`), including sort digits and active-tab keys. Summary accents use orange CPU, blue memory, yellow disk, orchid network and turquoise GPU. The selected table row is highlighted across its full width. Values, gauge bars and resource histories share the corresponding color in every layout. `--no-color` and `NO_COLOR` keep the same readable text without resource colors.
+The CLI header includes its build version. Keyboard shortcut hints and their brackets use bright cyan (`#00D8DB`), including sort digits and active-tab keys. Summary accents use orange CPU, blue memory, yellow disk, orchid network and turquoise GPU. The selected table row is highlighted across its full width. Values, gauge bars and resource histories share the corresponding color in every layout. `--no-color` and `NO_COLOR` keep the same readable text without resource colors.
 
 Toggles show their state after the label (`[✓]`/`[ ]`, or `[x]`/`[ ]` without Unicode). The Memory history zooms to the range it covered in the last 60 seconds and its caption gives that range. A dark-blue highlight (`#264F78`) with light text marks the active tab and selected row; an arrow marks the active sort column. Enabled/live states are green (`#3FB950`), pins and paused/incomplete states gold (`#D29922`), and failures red (`#FF7B72`). Text labels, brackets, arrows and row markers preserve meaning with `--no-color` or `NO_COLOR`. Normal text/background use the terminal defaults; the accent palette targets dark terminals, and Spectre adapts colors to the terminal's supported color depth.
 
