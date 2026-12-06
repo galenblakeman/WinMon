@@ -17,13 +17,16 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
     internal SamplingOwner(Func<IFrameSource> createSource, TimeProvider clock, TimeSpan? interval = null,
         Func<NetworkTrafficClient>? createTraffic = null, TimeSpan? idleTimeout = null)
     {
-        _runtime = new HeadlessRuntime(createSource, ProcessIdentityPolicy.Windows, clock, interval,
-            () => new WindowsTraffic((createTraffic ?? (() => new NetworkTrafficClient()))()), idleTimeout);
+        var platform = new WindowsHeadlessCollectorProvider(createSource, createTraffic);
+        _runtime = new HeadlessRuntime(platform.CreateSource, platform.IdentityPolicy, clock, interval,
+            platform.CreateTraffic, idleTimeout);
     }
 
     public Task StartAsync(CancellationToken cancellationToken) => _runtime.StartAsync(cancellationToken);
     public Task StopAsync(CancellationToken cancellationToken) => _runtime.StopAsync(cancellationToken);
     public ValueTask DisposeAsync() => _runtime.DisposeAsync();
+
+    internal HeadlessRuntime Runtime => _runtime;
 
     internal Task<IAsyncDisposable> AcquireAsync(CancellationToken cancellationToken) =>
         _runtime.AcquireAsync(cancellationToken);
@@ -44,28 +47,4 @@ internal sealed class SamplingOwner : IHostedService, IAsyncDisposable
     internal string TrafficState => _runtime.TrafficState;
     internal void EnableTraffic() => _runtime.EnableTraffic();
 
-    private sealed class WindowsTraffic(NetworkTrafficClient client) : IHeadlessTraffic
-    {
-        public HeadlessTrafficSample Sample
-        {
-            get
-            {
-                var sample = client.Sample;
-                return new HeadlessTrafficSample(sample.SessionId, sample.Snapshot, sample.State switch
-                {
-                    NetworkTrafficState.NotStarted => "NotStarted",
-                    NetworkTrafficState.Connecting => "Connecting",
-                    NetworkTrafficState.WarmingUp => "WarmingUp",
-                    NetworkTrafficState.Active => "Active",
-                    NetworkTrafficState.Incomplete => "Incomplete",
-                    NetworkTrafficState.Unavailable => "Unavailable",
-                    NetworkTrafficState.UpdateRequired => "UpdateRequired",
-                    _ => sample.State.ToString()
-                });
-            }
-        }
-
-        public Task Run(CancellationToken cancellationToken) => client.Run(cancellationToken);
-        public ValueTask DisposeAsync() => client.DisposeAsync();
-    }
 }

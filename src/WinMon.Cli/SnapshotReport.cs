@@ -144,11 +144,7 @@ public sealed record SnapshotReport(
     }
 
     // Terminal control characters in process names and native error messages must never execute.
-    public static string SafeText(string value)
-    {
-        return string.Concat(value.Where(c => !char.IsControl(c) &&
-                                              CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.Format));
-    }
+    public static string SafeText(string value) => TerminalText.SafeText(value);
 
     public static string Percent(double? value)
     {

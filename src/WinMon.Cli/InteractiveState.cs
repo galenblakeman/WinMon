@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using MonCore.Monitoring;
+using MonCore.Terminal;
 using MonCore.Windows.Monitoring;
 
 namespace WinMon.Cli;
@@ -359,11 +360,8 @@ public sealed class InteractiveState
 
     private void SelectVisibleRow(TerminalRow[] rows, int pageSize)
     {
-        if (!rows.Any(row => row.Key == Active.SelectedKey)) Active.SelectedKey = rows.FirstOrDefault()?.Key;
-        ClampOffset(rows.Length, pageSize);
-        var selected = Array.FindIndex(rows, row => row.Key == Active.SelectedKey);
-        if (selected < Active.Offset) Active.Offset = Math.Max(0, selected);
-        if (selected >= Active.Offset + pageSize) Active.Offset = selected - pageSize + 1;
+        (Active.SelectedKey, Active.Offset) = TerminalNavigation.Reconcile(rows,
+            Active.SelectedKey, Active.Offset, pageSize);
     }
 
     public void ClampOffset(int count, int pageSize)
@@ -788,15 +786,7 @@ public sealed class InteractiveState
 
     private void Move(int delta, int pageSize)
     {
-        if (Active.Rows.Count == 0)
-        {
-            Active.Offset = Math.Max(0, Offset + delta);
-            return;
-        }
-
-        var index = Active.Rows.ToList().FindIndex(row => row.Key == Active.SelectedKey);
-        index = Math.Clamp(index + delta, 0, Active.Rows.Count - 1);
-        Active.SelectedKey = Active.Rows[index].Key;
-        Active.Offset = Math.Clamp(Offset, Math.Max(0, index - pageSize + 1), index);
+        (Active.SelectedKey, Active.Offset) = TerminalNavigation.Move(Active.Rows,
+            Active.SelectedKey, Active.Offset, pageSize, delta);
     }
 }

@@ -11,7 +11,7 @@ public sealed record ProcessQueryResult(
     IReadOnlyList<ProcessUsage> Processes,
     bool Truncated);
 
-public static class HeadlessQueries
+public static partial class HeadlessQueries
 {
     public static ProcessQueryResult ListProcesses(IReadOnlyList<MonitorSample> history, ProcessSort sort,
         string filter, int limit, ProcessIdentityPolicy identityPolicy, bool grouped = false)

@@ -1,5 +1,27 @@
 # WinMon performance history
 
+## Portable terminal sparkline extraction (December 5, 2026)
+
+A same-process Release harness compared the pre-extraction sparkline body copied from `TerminalCharts` with `MonCore.Terminal.TerminalChartPrimitives.Sparkline` on the same 60-point, 80-column synthetic history. Tiered compilation was disabled after an initial run showed a mid-run optimization transition. Seven alternating 10,000-call pairs, following 2,000 warm-up calls per variant, had median times of 0.818 and 0.839 microseconds per call and identical 1,480-byte thread allocation. The 0.021-microsecond difference is small relative to the run's variation; the Windows CLI's chart characterization suite also passed. This isolates the rendering algorithm and cross-assembly call, not interactive terminal I/O or native sampling. Harness and raw results are under `artifacts/shared-cli-mcp/chart-perf/`.
+
+## Completed shared CLI/MCP extraction (December 5, 2026)
+
+Compared the saved unchanged-source MCP baseline with the published WinMon 6.0.2 server using the same explicit whole-server test. Each run warmed for 10 seconds, observed 20 seconds idle, made 40 snapshots paced 500 ms apart, ran four concurrent 60-second performance requests, then held two 60-second retention periods with heap dumps. Both runs passed; `dotnet-counters` exited successfully. The snapshot phase is paced throughput, not a saturation limit. The baseline is the pre-extraction source saved under `artifacts/shared-cli-mcp/baseline/`; raw final data are under `artifacts/shared-cli-mcp/performance-final/`.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| 40 snapshot calls, median latency | 1.770 ms | 1.690 ms |
+| Snapshot throughput, paced | 1.87/s | 1.86/s |
+| Snapshot phase CPU | 1,906 ms | 2,016 ms |
+| Four concurrent observations, phase CPU | 1,484 ms | 1,063 ms |
+| 20-second idle phase CPU | 15.6 ms | 0 ms |
+| Steady retention phase CPU | 625 ms | 484 ms |
+| Mean one-second allocation rate | 329 KB/s | 335 KB/s |
+| Second retained GC heap | 9,321,207 B | 9,188,265 B |
+| Second retained process private bytes | 77,574,144 B | 78,319,616 B |
+
+The allocation change is about 1.8% and retained private memory about 1%; native sampling and machine load varied, so this single pair does not establish a small CPU or latency effect. There is no unexplained large regression in the measured phases. The same 850-process synthetic CLI snapshot projection harness measured 0.329 ms and 270,993 bytes per report before extraction versus 0.268 ms and 271,305 bytes after. Its 312-byte allocation increase excludes native capture and terminal rendering; raw harness output is under `artifacts/shared-cli-mcp/cli-perf/`. The interactive watch and desktop UI were not measured by these harnesses.
+
 ## CLI snapshot projection during shared extraction (December 5, 2026)
 
 An artifact-only Release harness compared unchanged `HEAD` and the shared-query build. Each projected the same synthetic frame containing 850 processes into a top-ten `SnapshotReport`, after 400 warm-up calls, in seven batches of 100 calls. Median batch time was 0.329 ms per report before and 0.285 ms after; median thread allocation was 270,993 and 271,305 bytes per report. This probes ranking and report projection, not native capture, command parsing, JSON writing, or interactive watch. The 312-byte allocation increase is small relative to the report's total allocation, and this one pair does not establish a stable latency improvement. Harness and output are under `artifacts/shared-cli-mcp/cli-perf/`.

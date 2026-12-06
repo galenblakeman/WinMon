@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>true</IsPackable>
-    <Version>0.1.0-preview.3</Version>
+    <Version>0.1.0-preview.4</Version>
     <PackageId>MonCore.Mcp</PackageId>
     <Description>Portable MCP response serialization and size budgets for monitoring tools</Description>
   </PropertyGroup>

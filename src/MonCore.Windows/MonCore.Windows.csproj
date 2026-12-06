@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MonCore/MonCore.csproj" />
+    <ProjectReference Include="../MonCore.Headless/MonCore.Headless.csproj" />
     <PackageReference Include="System.Management" Version="10.0.15" />
     <EmbeddedResource Include="../WinMon/Updates/update-public-key.pem" Link="Monitoring/network-setup-public-key.pem" LogicalName="WinMon.NetworkSetupPublicKey" />
   </ItemGroup>

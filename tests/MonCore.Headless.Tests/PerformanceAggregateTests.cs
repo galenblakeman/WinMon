@@ -1,7 +1,8 @@
+using MonCore.Headless;
 using MonCore.Monitoring;
 using NUnit.Framework;
 
-namespace WinMon.Mcp.Tests;
+namespace MonCore.Headless.Tests;
 
 [TestFixture]
 public sealed class PerformanceAggregateTests

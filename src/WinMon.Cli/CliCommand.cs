@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
+using MonCore.Headless;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using Spectre.Console;
@@ -33,6 +34,8 @@ public static class CliCommand
         output ??= Console.Out;
         error ??= Console.Error;
         settingsStore ??= new CliSettingsStore();
+        var platform = new WindowsHeadlessCollectorProvider(createSource);
+        var hardwareProvider = new WindowsHardwareInventoryProvider(readHardware);
         var top = CreateTopOption(10);
         var sort = new Option<string>("--sort") { Description = Strings.CliSort, DefaultValueFactory = _ => "cpu" };
         sort.AcceptOnlyFromAmong("cpu", "memory", "gpu", "io", "threads", "handles");
@@ -44,11 +47,8 @@ public static class CliCommand
         var snapshot = new Command("snapshot", Strings.CliSnapshot) { top, sort, filter, format, noColor };
         ReportCommand.SetAction(snapshot, error, async (result, token) =>
         {
-            using var source = (createSource ?? (() => new WindowsFrameSource()))();
-            source.Capture(new SamplingOptions());
-            await Task.Delay(TimeSpan.FromSeconds(1), samplingClock, token);
-            var frame = source.Capture(new SamplingOptions());
-            token.ThrowIfCancellationRequested();
+            var frame = (await HeadlessCapture.CollectAsync(platform.CreateSource,
+                platform.IdentityPolicy, 1, samplingClock, token))[1];
             var report = SnapshotReport.Create(frame, Environment.MachineName, result.GetValue(top),
                 Enum.Parse<ProcessSort>(result.GetValue(sort)!, true), result.GetValue(filter) ?? "");
             if (result.GetValue(format) == "json")
@@ -81,8 +81,8 @@ public static class CliCommand
         var hardware = new Command("hardware", Strings.CliHardware) { hardwareFormat, hardwareNoColor, identifiers };
         ReportCommand.SetAction(hardware, error, async (result, token) =>
         {
-            var reader = readHardware ?? WindowsHardwareInventory.Read;
-            var inventory = await Task.Run(() => reader(result.GetValue(identifiers), token), token);
+            var inventory = await hardwareProvider.ReadAsync(
+                new HardwareInventoryRequest(result.GetValue(identifiers)), token);
             token.ThrowIfCancellationRequested();
             if (result.GetValue(hardwareFormat) == "json")
             {
@@ -163,7 +163,7 @@ public static class CliCommand
                 state.RestorePreferences(saved);
                 state.Active.Filter = state.Active.Draft = result.GetValue(watchFilter) ?? "";
                 if (runWatch is not null) return runWatch(state, result.GetValue(noSave));
-                var exit = InteractiveMonitor.Run(console, createSource ?? (() => new WindowsFrameSource()),
+                var exit = InteractiveMonitor.Run(console, platform.CreateSource,
                     state.Active.Top, state.Sort, state.Filter, token,
                     initialState: state, settingsStore: settingsStore, noSave: result.GetValue(noSave),
                     keepHistory: result.GetValue(keepHistory), recordTrends: result.GetValue(recordTrends));
@@ -182,13 +182,13 @@ public static class CliCommand
             snapshot, hardware, watch, NetworkCommands.Create(output, error, runNetwork),
             SettingsCommands.Create(settingsStore, output, error),
             CreateUpdateCommand(output, error, runUpdate),
-            ActivityCommands.Create("services", createSource, output, error, samplingClock),
-            ActivityCommands.Create("connections", createSource, output, error, samplingClock),
-            ActivityCommands.Create("usage", createSource, output, error, samplingClock),
+            ActivityCommands.Create("services", platform.CreateSource, output, error, samplingClock),
+            ActivityCommands.Create("connections", platform.CreateSource, output, error, samplingClock),
+            ActivityCommands.Create("usage", platform.CreateSource, output, error, samplingClock),
             UsageArchiveCommand.Create(output, error),
-            IncidentCommands.Create(createSource ?? (() => new WindowsFrameSource()), output, error),
+            IncidentCommands.Create(platform.CreateSource, output, error),
             HistoryCommands.Create(output, error, samplingClock),
-            TrafficCommand.Create(createSource ?? (() => new WindowsFrameSource()), output, error),
+            TrafficCommand.Create(platform.CreateSource, output, error),
             CrashCommand.Create(output, error, readCrashes)
         };
     }

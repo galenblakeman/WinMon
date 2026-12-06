@@ -25,11 +25,11 @@ internal sealed partial class DiagnosticTools(
     private readonly SemaphoreSlim _samplingSlots = new(4, 4);
     private readonly SemaphoreSlim _hardwareSlot = new(1, 1);
 
-    private readonly Func<bool, CancellationToken, HardwareInventorySnapshot> _readHardware =
-        readHardware ?? WindowsHardwareInventory.Read;
+    private readonly IHardwareInventoryProvider<HardwareInventorySnapshot> _hardwareProvider =
+        new WindowsHardwareInventoryProvider(readHardware);
 
-    private readonly Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult> _readCrashes =
-        readCrashes ?? new WindowsHistoryEventReader().ReadCrashes;
+    private readonly IHistoricalEvidenceProvider<CrashEventResult> _crashProvider =
+        new WindowsCrashEvidenceProvider(readCrashes);
 
     [McpServerTool(Name = "get_system_snapshot", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]
@@ -87,9 +87,11 @@ internal sealed partial class DiagnosticTools(
         if (!ValidIdentity(pid, expectedStartToken, expectedDomain)) return Invalid();
         await using var request = await owner.AcquireAsync(cancellationToken);
         var frame = await owner.CurrentAsync(cancellationToken);
-        var process = frame?.Frame.Full.Processes.FirstOrDefault(p => p.ProcessId == pid);
-        var status = IdentityStatus(process, expectedStartToken, expectedDomain);
-        var response = Responses.Envelope(owner, frame, status == "ok" ? ProcessMetrics.From(process!) : null);
+        var detail = frame is null ? null : HeadlessQueries.GetProcessDetails(frame.Frame.Full, pid,
+            ExpectedIdentity(pid, expectedStartToken, expectedDomain));
+        var status = QueryStatus(detail?.Status ?? LifetimeQueryStatus.NotObserved);
+        var response = Responses.Envelope(owner, frame,
+            detail?.Status == LifetimeQueryStatus.Ok ? ProcessMetrics.From(detail.Process!) : null);
         return Responses.Result(response.Status == "ok" ? response with { Status = status } : response);
     }
 
@@ -105,32 +107,14 @@ internal sealed partial class DiagnosticTools(
         await using var request = await owner.AcquireAsync(cancellationToken);
         var frame = await owner.CurrentAsync(cancellationToken);
         if (frame is null || !owner.IsFresh(frame)) return Responses.Result(Responses.Envelope(owner, frame, null));
-        ProcessUsage? requestedProcess = null;
-        if (pid is { } requested)
-        {
-            var candidates = frame.Frame.Full.Processes.Where(p => p.ProcessId == requested).ToArray();
-            requestedProcess = expectedStartToken is null
-                ? candidates.FirstOrDefault()
-                : candidates.FirstOrDefault(p => IdentityStatus(p, expectedStartToken, expectedDomain) == "ok")
-                  ?? candidates.FirstOrDefault();
-            var status = IdentityStatus(requestedProcess, expectedStartToken, expectedDomain);
-            if (status != "ok") return Responses.Result(Responses.Envelope(owner, frame, null, status));
-        }
-
-        var connections = frame.Frame.Connections;
-        var entries = (connections?.Connections ?? []).Where(c => pid is null || c.ProcessId == pid)
-            .Where(c => requestedProcess is null ||
-                        (requestedProcess.LifetimeDomain == c.LifetimeDomain &&
-                         c.ProcessCreationTicks == requestedProcess.CreationTicks))
-            .Where(c => expectedStartToken is null ||
-                        c.ProcessCreationTicks?.ToString(CultureInfo.InvariantCulture) == expectedStartToken)
-            .Take(limit + 1).Select(c =>
+        var query = HeadlessQueries.GetConnections(frame.Frame, pid,
+            pid is { } requested ? ExpectedIdentity(requested, expectedStartToken, expectedDomain) : null, limit);
+        if (query.Status != LifetimeQueryStatus.Ok)
+            return Responses.Result(Responses.Envelope(owner, frame, null, QueryStatus(query.Status)));
+        var entries = query.Connections.Select(entry =>
             {
-                var process = frame.Frame.Full.Processes.FirstOrDefault(p => p.ProcessId == c.ProcessId &&
-                                                                             p.CreationTicks ==
-                                                                             c.ProcessCreationTicks &&
-                                                                             p.LifetimeDomain ==
-                                                                             c.LifetimeDomain);
+                var c = entry.Connection;
+                var process = entry.Owner;
                 return new ConnectionObservation(c.ProcessId, c.ProcessCreationTicks is { } token
                         ? new ProcessIdentity(c.ProcessId, token.ToString(CultureInfo.InvariantCulture),
                             c.LifetimeDomain.ToString())
@@ -142,12 +126,10 @@ internal sealed partial class DiagnosticTools(
                     includeEndpoints ? c.RemoteEndpoint?.Address.ToString() : null,
                     includeEndpoints ? c.RemoteEndpoint?.Port : null);
             }).ToArray();
-        var data = new ConnectionResult(connections?.Ipv4, connections?.Ipv6,
-            connections?.Available ?? false, connections?.PartiallyAvailable ?? false,
-            includeEndpoints, entries.Take(limit).ToArray());
+        var data = new ConnectionResult(query.Ipv4, query.Ipv6,
+            query.Available, query.PartiallyAvailable, includeEndpoints, entries);
         return Responses.Result(Responses.Envelope(owner, frame, data,
-            connections?.Available == true ? "ok" : "unavailable", Math.Min(entries.Length, limit),
-            entries.Length > limit));
+            query.Available ? "ok" : "unavailable", entries.Length, query.Truncated));
 
         // Keep request checks inline, as they were before extraction.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -172,7 +154,7 @@ internal sealed partial class DiagnosticTools(
         if (!await _hardwareSlot.WaitAsync(0, cancellationToken))
             return Responses.HardwareResult(new HardwareResponse(1, owner.UtcNow, "busy", false, null));
 
-        var worker = Task.Run(() => _readHardware(includeIdentifiers, cancellationToken));
+        var worker = _hardwareProvider.ReadAsync(new HardwareInventoryRequest(includeIdentifiers), cancellationToken);
         _ = worker.ContinueWith(completed =>
         {
             _ = completed.Exception;
@@ -217,6 +199,19 @@ internal sealed partial class DiagnosticTools(
             ? "ok"
             : "identityMismatch";
     }
+
+    private static ProcessLifetimeIdentity? ExpectedIdentity(int pid, string? token, string? domain)
+    {
+        return token is null ? null : new ProcessLifetimeIdentity(pid,
+            long.Parse(token, CultureInfo.InvariantCulture), Enum.Parse<ProcessLifetimeDomain>(domain!));
+    }
+
+    private static string QueryStatus(LifetimeQueryStatus status) => status switch
+    {
+        LifetimeQueryStatus.Ok => "ok",
+        LifetimeQueryStatus.NotObserved => "notObserved",
+        _ => "identityMismatch"
+    };
 }
 
 internal sealed record ConnectionObservation(

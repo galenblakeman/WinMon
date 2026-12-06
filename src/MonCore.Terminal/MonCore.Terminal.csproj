@@ -5,12 +5,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>true</IsPackable>
-    <Version>0.1.0-preview.3</Version>
+    <Version>0.1.0-preview.4</Version>
     <PackageId>MonCore.Terminal</PackageId>
     <Description>Portable terminal presentation primitives for monitoring frontends</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
+    <PackageReference Include="System.CommandLine" Version="2.0.15" />
     <ProjectReference Include="../MonCore.Headless/MonCore.Headless.csproj" />
   </ItemGroup>
 </Project>

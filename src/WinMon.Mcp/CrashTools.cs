@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using MonCore.Headless;
 using MonCore.Monitoring;
 
 namespace WinMon.Mcp;
@@ -24,8 +25,8 @@ internal sealed partial class DiagnosticTools
         try
         {
             var now = owner.UtcNow;
-            var result = await Task.Run(() => _readCrashes(now.AddDays(-days), now, cancellationToken),
-                cancellationToken);
+            var result = await _crashProvider.ReadAsync(
+                new HistoricalEvidenceRequest(now.AddDays(-days), now), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var groups = CrashGroups.Build(result.Events).Where(group =>
                     group.Key.Application.Contains(filter, StringComparison.OrdinalIgnoreCase))

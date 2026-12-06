@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using MonCore.Mcp;
@@ -6,99 +5,6 @@ using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 
 namespace WinMon.Mcp;
-
-internal sealed record ProcessIdentity(int Pid, string StartToken, string Domain)
-{
-    internal static ProcessIdentity From(ProcessUsage process)
-    {
-        return new ProcessIdentity(process.ProcessId,
-            process.CreationTicks.ToString(CultureInfo.InvariantCulture), process.LifetimeDomain.ToString());
-    }
-}
-
-internal sealed record ProcessMetrics(
-    ProcessIdentity Identity,
-    string Name,
-    bool NameTruncated,
-    double? CpuPercent,
-    ulong? WorkingSetBytes,
-    ulong? PrivateBytes,
-    double? IoBytesPerSecond,
-    double? GpuPercent,
-    long? Threads,
-    long? Handles)
-{
-    public Dictionary<string, bool> MetricAvailability => new()
-    {
-        ["cpuPercent"] = CpuPercent is not null, ["workingSetBytes"] = WorkingSetBytes is not null,
-        ["privateBytes"] = PrivateBytes is not null, ["ioBytesPerSecond"] = IoBytesPerSecond is not null,
-        ["gpuPercent"] = GpuPercent is not null, ["threads"] = Threads is not null, ["handles"] = Handles is not null
-    };
-
-    internal static ProcessMetrics From(ProcessUsage process)
-    {
-        return new ProcessMetrics(ProcessIdentity.From(process),
-            Responses.Text(process.Name), process.Name.Length > 512, process.ObservedCpuPercent,
-            process.WorkingSetBytes, process.PrivateBytes, process.IoBytesPerSecond,
-            process.GpuPercent, process.ThreadCount, process.HandleCount);
-    }
-}
-
-internal sealed record SystemMetrics(
-    double? CpuPercent,
-    ulong? MemoryUsedBytes,
-    ulong? MemoryTotalBytes,
-    double? MemoryPercent,
-    double? GpuPercent,
-    string GpuId,
-    string GpuName,
-    string GpuEngine,
-    string DiskName,
-    double? DiskActivePercent,
-    double? DiskReadBytesPerSecond,
-    double? DiskWriteBytesPerSecond,
-    string NetworkId,
-    string NetworkName,
-    double? ReceiveBytesPerSecond,
-    double? SendBytesPerSecond,
-    bool MetadataTruncated)
-{
-    public Dictionary<string, bool> MetricAvailability => new()
-    {
-        ["cpuPercent"] = CpuPercent is not null, ["memoryUsedBytes"] = MemoryUsedBytes is not null,
-        ["memoryTotalBytes"] = MemoryTotalBytes is not null, ["memoryPercent"] = MemoryPercent is not null,
-        ["gpuPercent"] = GpuPercent is not null, ["diskActivePercent"] = DiskActivePercent is not null,
-        ["diskReadBytesPerSecond"] = DiskReadBytesPerSecond is not null,
-        ["diskWriteBytesPerSecond"] = DiskWriteBytesPerSecond is not null,
-        ["receiveBytesPerSecond"] = ReceiveBytesPerSecond is not null,
-        ["sendBytesPerSecond"] = SendBytesPerSecond is not null
-    };
-
-    internal static SystemMetrics From(MonitorSample sample)
-    {
-        var r = sample.Resources;
-        string[] metadata = [r.GpuId, r.GpuName, r.GpuEngine, r.DiskName, r.NetworkId, r.NetworkName];
-        return new(sample.TotalCpuPercent, r.UsedMemoryBytes, r.TotalMemoryBytes, r.MemoryPercent,
-            r.GpuPercent, Responses.Text(r.GpuId), Responses.Text(r.GpuName), Responses.Text(r.GpuEngine),
-            Responses.Text(r.DiskName),
-            r.DiskActivePercent, r.DiskReadBytesPerSecond, r.DiskWriteBytesPerSecond,
-            Responses.Text(r.NetworkId), Responses.Text(r.NetworkName), r.ReceiveBytesPerSecond,
-            r.SendBytesPerSecond, metadata.Any(value => value.Length > 512));
-    }
-}
-
-internal sealed record DiagnosticResponse(
-    int SchemaVersion,
-    DateTimeOffset TimestampUtc,
-    string Status,
-    string Freshness,
-    double CollectionIntervalSeconds,
-    bool IsGap,
-    int UnavailableProcesses,
-    string? CollectionError,
-    object? Data,
-    bool Truncated = false,
-    int ReturnedCount = 0);
 
 internal sealed record HardwareResponse(
     int SchemaVersion,
@@ -122,24 +28,16 @@ internal static class Responses
     internal const int MaximumBytes = McpResponseBudget.MaximumBytes;
     internal static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web);
 
-    internal static string Text(string value)
-    {
-        var end = Math.Min(value.Length, 512);
-        if (end < value.Length && end > 0 && char.IsHighSurrogate(value[end - 1])) end--;
-        return string.Concat(value.AsSpan(0, end).ToString().Where(c => !char.IsControl(c)));
-    }
+    internal static string Text(string value) => McpText.Safe(value);
 
     internal static DiagnosticResponse Envelope(SamplingOwner owner, PublishedFrame? published,
         object? data, string status = "ok", int count = 0, bool truncated = false, bool allowHistorical = false)
     {
-        var sample = published?.Frame.Full;
-        var fresh = published is not null && owner.IsFresh(published);
-        return new(1, (sample?.Timestamp ?? owner.UtcNow).ToUniversalTime(),
-            !fresh && !allowHistorical && status == "ok" ? "unavailable" : status,
-            published is null ? "unavailable" : fresh ? "current" : "stale",
-            sample?.IntervalSeconds ?? 0, sample?.IsGap ?? true,
-            sample?.UnavailableProcesses ?? 0, published?.Frame.Error?.ToString(),
-            fresh || allowHistorical ? data : null, truncated, fresh || allowHistorical ? count : 0);
+        var envelope = McpObservationEnvelope.Create(published, owner.UtcNow,
+            published is not null && owner.IsFresh(published), data, status, count, truncated, allowHistorical);
+        return new DiagnosticResponse(1, envelope.TimestampUtc, envelope.Status, envelope.Freshness,
+            envelope.CollectionIntervalSeconds, envelope.IsGap, envelope.UnavailableProcesses,
+            envelope.CollectionError, envelope.Data, envelope.Truncated, envelope.ReturnedCount);
     }
 
     internal static CallToolResult Result(DiagnosticResponse response)

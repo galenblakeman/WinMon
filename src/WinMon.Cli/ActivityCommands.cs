@@ -1,8 +1,9 @@
 using System.CommandLine;
 using System.Text.Json;
+using MonCore.Headless;
 using MonCore.Monitoring;
+using MonCore.Terminal;
 using MonCore.Windows.Monitoring;
-using Spectre.Console;
 
 namespace WinMon.Cli;
 
@@ -11,6 +12,7 @@ internal static class ActivityCommands
     internal static Command Create(string name, Func<IFrameSource>? createSource, TextWriter output, TextWriter error,
         TimeProvider samplingClock)
     {
+        var platform = new WindowsHeadlessCollectorProvider(createSource);
         var format = new Option<string>("--format")
             { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
         format.AcceptOnlyFromAmong("table", "json");
@@ -49,15 +51,11 @@ internal static class ActivityCommands
         });
         ReportCommand.SetAction(command, error, async (result, token) =>
         {
-            using var source = (createSource ?? (() => new WindowsFrameSource()))();
-            var samples = new ActivitySamples(name, source.Capture(new SamplingOptions()).Full.Timestamp);
-            for (var i = 0; i < result.GetValue(duration); i++)
-            {
-                await Task.Delay(TimeSpan.FromSeconds(1), samplingClock, token);
-                samples.Add(source.Capture(new SamplingOptions()));
-            }
-
-            token.ThrowIfCancellationRequested();
+            var frames = await HeadlessCapture.CollectAsync(
+                platform.CreateSource, platform.IdentityPolicy,
+                result.GetValue(duration), samplingClock, token);
+            var samples = new ActivitySamples(name, frames[0].Full.Timestamp);
+            foreach (var frame in frames.Skip(1)) samples.Add(frame);
             var report = ActivityReport.Create(samples, Array.IndexOf(sorts, result.GetValue(sort)),
                 result.GetValue(filter)!, result.GetValue(top));
             if (result.GetValue(format) == "json")
@@ -70,20 +68,6 @@ internal static class ActivityCommands
 
     internal static void Render(TerminalTable report, TextWriter output, bool noColor)
     {
-        var redirected = Console.IsOutputRedirected || !ReferenceEquals(output, Console.Out);
-        var console = AnsiConsole.Create(new AnsiConsoleSettings
-        {
-            Out = new AnsiConsoleOutput(output), Ansi = redirected ? AnsiSupport.No : AnsiSupport.Detect,
-            ColorSystem = noColor || Environment.GetEnvironmentVariable("NO_COLOR") is not null
-                ? ColorSystemSupport.NoColors
-                : ColorSystemSupport.Detect,
-            Interactive = InteractionSupport.No
-        });
-        var table = new Table();
-        foreach (var column in report.Columns) table.AddColumn(Markup.Escape(SnapshotReport.SafeText(column)));
-        foreach (var row in report.Rows)
-            table.AddRow(row.Cells.Select(cell => Markup.Escape(SnapshotReport.SafeText(cell))).ToArray());
-        console.Write(table);
-        console.WriteLine(SnapshotReport.SafeText(report.Note));
+        TerminalTableRenderer.Render(report, output, noColor);
     }
 }

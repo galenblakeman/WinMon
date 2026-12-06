@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using MonCore.Headless;
 using MonCore.Monitoring;
+using MonCore.Terminal;
 using MonCore.Windows.Monitoring;
 using Spectre.Console;
 using Spectre.Console.Rendering;
@@ -30,20 +32,11 @@ public static class InteractiveMonitor
             ? new CliSettingsSession(settingsStore, state, () => state.SettingsSaveFailed = true)
             : null;
         var retention = state.RetentionOptions();
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var stopToken = stop.Token;
-        NetworkTrafficClient? traffic = null;
-
-        SamplingOptions Options()
-        {
-            var sample = Volatile.Read(ref traffic)?.Sample;
-            return Volatile.Read(ref retention) with
-            {
-                ProcessNetwork = sample?.Snapshot, ProcessNetworkSessionId = sample?.SessionId ?? Guid.Empty
-            };
-        }
-
-        var session = new MonitorSession(createSource, Options, deliveries.Enqueue, retainUsageHistory: true);
+        var platform = new WindowsHeadlessCollectorProvider(createSource);
+        var runtime = new HeadlessWatchRuntime(platform.CreateSource, platform.IdentityPolicy,
+            () => Volatile.Read(ref retention), deliveries.Enqueue, token, platform.CreateTraffic);
+        var stopToken = runtime.StopToken;
+        var session = runtime.Session;
         Task<HardwareInventorySnapshot>? hardwareTask = null;
 
         void StartHardwareRead()
@@ -61,68 +54,50 @@ public static class InteractiveMonitor
                 keepHistory, recordTrends)
             : null;
         session.Recorded += () => state.ObserveSession(session);
-        traffic = state.NetworkEnabled ? new NetworkTrafficClient() : null;
-        var trafficTask = traffic?.Run(stopToken) ?? Task.CompletedTask;
-        var sampling = session.Run(stopToken);
+        runtime.Start(state.NetworkEnabled);
         try
         {
-            console.AlternateScreen(() => console.Live(new Text(Strings.CliWarmingUp))
-                .AutoClear(true).Overflow(VerticalOverflow.Crop).Cropping(VerticalOverflowCropping.Bottom)
-                .Start(context =>
+            TerminalLiveLoop.Run(console, new Text(Strings.CliWarmingUp), token, () => state.Quit,
+                _ =>
                 {
-                    var size = (Width: 0, Height: 0);
-                    var dirty = true;
-                    while (!token.IsCancellationRequested && !state.Quit)
+                    var dirty = CompleteHardwareRead(state, ref hardwareTask);
+                    var hardwareRefresh = state.TakeHardwareRefreshRequest();
+                    if (state.Tab == TerminalTab.Hardware && (!state.HardwareReadAttempted || hardwareRefresh))
                     {
-                        if (CompleteHardwareRead(state, ref hardwareTask)) dirty = true;
-                        var hardwareRefresh = state.TakeHardwareRefreshRequest();
-                        if (state.Tab == TerminalTab.Hardware && (!state.HardwareReadAttempted || hardwareRefresh))
-                        {
-                            StartHardwareRead();
-                            dirty = true;
-                        }
-
-                        if (Deliver(deliveries, state)) dirty = true;
-                        var currentSize = (console.Profile.Width, console.Profile.Height);
-                        if (size != currentSize)
-                        {
-                            size = currentSize;
-                            dirty = true;
-                        }
-
-                        if (UpdateTrafficStatus(state, traffic)) dirty = true;
-                        if (HandleInput(console, state, size, stopToken, ref traffic, ref trafficTask, preferences))
-                            dirty = true;
-                        var settingsFailed = state.SettingsSaveFailed;
-                        preferences?.Flush();
-                        if (settingsFailed != state.SettingsSaveFailed) dirty = true;
-                        if (state.Quit) break;
-                        if (dirty)
-                        {
-                            context.UpdateTarget(BuildView(state, state.Active.Top,
-                                PageSize(state, size.Width, size.Height), size.Width, size.Height,
-                                console.Profile.Capabilities.Unicode));
-                            Volatile.Write(ref retention, state.RetentionOptions());
-                            dirty = false;
-                        }
-
-                        token.WaitHandle.WaitOne(50);
+                        StartHardwareRead();
+                        dirty = true;
                     }
-                }));
+                    if (Deliver(deliveries, state)) dirty = true;
+                    if (UpdateTrafficStatus(state, runtime)) dirty = true;
+                    return dirty;
+                },
+                (key, size) => HandleInput(key, state, size, runtime, preferences),
+                () =>
+                {
+                    var settingsFailed = state.SettingsSaveFailed;
+                    preferences?.Flush();
+                    return settingsFailed != state.SettingsSaveFailed;
+                },
+                size =>
+                {
+                    var view = BuildView(state, state.Active.Top,
+                        PageSize(state, size.Width, size.Height), size.Width, size.Height,
+                        console.Profile.Capabilities.Unicode);
+                    Volatile.Write(ref retention, state.RetentionOptions());
+                    return view;
+                });
         }
         finally
         {
             preferences?.Flush(true);
-            session.Close();
-            stop.Cancel();
             try
             {
-                Task.WhenAll(sampling, trafficTask).GetAwaiter().GetResult();
+                runtime.StopAsync().GetAwaiter().GetResult();
             }
             finally
             {
-                traffic?.DisposeAsync().AsTask().GetAwaiter().GetResult();
                 recording?.Save(session);
+                runtime.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
         }
 
@@ -174,53 +149,36 @@ public static class InteractiveMonitor
         return !state.Paused;
     }
 
-    private static bool UpdateTrafficStatus(InteractiveState state, NetworkTrafficClient? traffic)
+    private static bool UpdateTrafficStatus(InteractiveState state, HeadlessWatchRuntime runtime)
     {
-        if (traffic is null || state.LiveNetworkStatus == traffic.Sample.State) return false;
-        state.NetworkStatus = traffic.Sample.State;
+        if (runtime.TrafficSample is not { } traffic) return false;
+        var status = traffic.State switch
+        {
+            "Connecting" => NetworkTrafficState.Connecting,
+            "WarmingUp" => NetworkTrafficState.WarmingUp,
+            "Active" => NetworkTrafficState.Active,
+            "Incomplete" => NetworkTrafficState.Incomplete,
+            "Unavailable" => NetworkTrafficState.Unavailable,
+            "UpdateRequired" => NetworkTrafficState.UpdateRequired,
+            _ => NetworkTrafficState.NotStarted
+        };
+        if (state.LiveNetworkStatus == status) return false;
+        state.NetworkStatus = status;
         return !state.Paused;
     }
 
-    private static bool HandleInput(IAnsiConsole console, InteractiveState state, (int Width, int Height) size,
-        CancellationToken stopToken, ref NetworkTrafficClient? traffic, ref Task trafficTask,
+    private static bool HandleInput(ConsoleKeyInfo? key, InteractiveState state, (int Width, int Height) size,
+        HeadlessWatchRuntime runtime,
         CliSettingsSession? preferences)
     {
-        var handled = false;
-        for (var i = 0; i < 32 && !state.Quit && console.Input.IsKeyAvailable(); i++)
+        if (key is { } pressed) state.Handle(pressed, PageSize(state, size.Width, size.Height));
+        if (state.NetworkEnabled != runtime.TrafficSample.HasValue)
         {
-            if (console.Input.ReadKey(true) is { } key) state.Handle(key, PageSize(state, size.Width, size.Height));
-            if (state.NetworkEnabled != traffic is not null)
-                SwitchTraffic(state, stopToken, ref traffic, ref trafficTask);
-            preferences?.Observe();
-            handled = true;
+            runtime.SwitchTraffic(state.NetworkEnabled);
+            state.NetworkStatus = NetworkTrafficState.NotStarted;
         }
-
-        return handled;
-    }
-
-    private static void SwitchTraffic(InteractiveState state, CancellationToken stopToken,
-        ref NetworkTrafficClient? traffic,
-        ref Task trafficTask)
-    {
-        var previous = Interlocked.Exchange(ref traffic, null);
-        if (previous is not null)
-        {
-            previous.DisposeAsync().AsTask().GetAwaiter().GetResult();
-            trafficTask.GetAwaiter().GetResult();
-        }
-
-        if (state.NetworkEnabled)
-        {
-            var next = new NetworkTrafficClient();
-            trafficTask = next.Run(stopToken);
-            Volatile.Write(ref traffic, next);
-        }
-        else
-        {
-            trafficTask = Task.CompletedTask;
-        }
-
-        state.NetworkStatus = NetworkTrafficState.NotStarted;
+        preferences?.Observe();
+        return true;
     }
 
     public static TerminalTable Query(InteractiveState state)

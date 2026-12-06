@@ -2,7 +2,7 @@
 
 - [Third-party licenses in About](THIRD-PARTY-LICENSES.md) records the license list, build variants and link behavior.
 
-- [Shared CLI and MCP libraries](SHARED-CLI-MCP.md) reconciles the WinMon-first extraction and records package/API handoff, verification and remaining work.
+- [Shared CLI and MCP libraries](SHARED-CLI-MCP.md) records the WinMon-first extraction, package/API handoff, verification and later Mac integration scope.
 
 - [Separate user guides](USER-GUIDES.md) records the App, CLI and MCP documentation split and legacy-link migration.
 

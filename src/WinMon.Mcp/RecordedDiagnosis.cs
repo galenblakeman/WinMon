@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
+using MonCore.Headless;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 
@@ -351,7 +352,7 @@ internal sealed partial class DiagnosticTools
         CancellationToken token)
     {
         var start = now.AddDays(-30);
-        var result = await Task.Run(() => _readCrashes(start, now, token), token);
+        var result = await _crashProvider.ReadAsync(new HistoricalEvidenceRequest(start, now), token);
         token.ThrowIfCancellationRequested();
         var groups = CrashGroups.Build(result.Events).Where(group =>
             (symptom != "freeze" || group.Key.Kind == CrashKind.Hang) &&

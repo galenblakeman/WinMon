@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
+using MonCore.Headless;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using Spectre.Console;
@@ -12,6 +13,7 @@ internal static class CrashCommand
     internal static Command Create(TextWriter output, TextWriter error,
         Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes)
     {
+        var provider = new WindowsCrashEvidenceProvider(readCrashes);
         var days = new Option<int>("--days") { Description = Strings.CliCrashDays, DefaultValueFactory = _ => 30 };
         var filter = new Option<string>("--filter") { Description = Strings.CliFilter, DefaultValueFactory = _ => "" };
         var format = new Option<string>("--format")
@@ -29,8 +31,8 @@ internal static class CrashCommand
         ReportCommand.SetAction(command, error, async (result, cancellationToken) =>
         {
             var now = DateTimeOffset.UtcNow;
-            var crashes = await Task.Run(() => (readCrashes ?? new WindowsHistoryEventReader().ReadCrashes)(
-                now.AddDays(-result.GetValue(days)), now, cancellationToken), cancellationToken);
+            var crashes = await provider.ReadAsync(
+                new HistoricalEvidenceRequest(now.AddDays(-result.GetValue(days)), now), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var report = CrashReport.Create(result.GetValue(days), result.GetValue(filter)!, crashes);
             if (result.GetValue(format) == "json")

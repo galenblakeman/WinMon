@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using MonCore.Headless;
 using MonCore.Monitoring;
 
 namespace WinMon.Mcp;
@@ -71,19 +72,15 @@ internal sealed partial class DiagnosticTools
         var usage = owner.ReadUsage();
         var current = usage?.Frame;
         if (usage is null) return Responses.Result(Responses.Envelope(owner, null, null));
-        // Filter only public names: private paths must not become a search oracle.
-        var apps = usage.Apps.Where(a => filter.Length == 0 ||
-                                         a.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-                                         a.AppName.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToArray();
-        var entries = UsageQuery
-            .Select(apps, metric, "", false, limit + 1, a => a.AppName.Length > 0 ? a.AppName : a.Name)
+        var selected = HeadlessQueries.GetUsage(usage, metric, filter, limit);
+        var entries = selected.Apps
             .Select(a => new UsageEntry(Responses.Text(a.Name), Responses.Text(a.AppName),
                 a.Name.Length > 512 || a.AppName.Length > 512,
                 a.CpuTicks, a.IoBytes, a.GpuSeconds, a.Lifetimes, a.Running, a.LastActive?.Timestamp.ToUniversalTime()))
             .ToArray();
         return Responses.Result(Responses.Envelope(owner, current,
-            new UsageResult(usage.Since.ToUniversalTime(), usage.MachineBusyTicks, entries.Take(limit).ToArray()),
-            count: Math.Min(entries.Length, limit), truncated: entries.Length > limit));
+            new UsageResult(selected.SinceUtc, selected.MachineBusyTicks, entries),
+            count: entries.Length, truncated: selected.Truncated));
     }
 
     [McpServerTool(Name = "get_performance_history", ReadOnly = true, Destructive = false, OpenWorld = false,
@@ -103,21 +100,20 @@ internal sealed partial class DiagnosticTools
         var all = owner.ReadAfter(0);
         var end = (endUtc ?? owner.UtcNow).ToUniversalTime();
         if (end < DateTimeOffset.MinValue.AddSeconds(seconds)) return Task.FromResult(Invalid());
-        var start = end.AddSeconds(-seconds);
-        var frames = all.Where(f => f.Frame.Full.Timestamp > start && f.Frame.Full.Timestamp <= end).ToArray();
         var metric = Enum.Parse<ProcessSort>(sort, true);
-        var points = frames.Select(f => new HistoryPoint(f.Frame.Full.Timestamp.ToUniversalTime(),
-            f.Frame.Full.IntervalSeconds,
-            f.Frame.Full.IsGap, f.Frame.Error?.ToString(), SystemMetrics.From(f.Frame.Full),
-            (pid is null
-                ? ProcessRanking.Rank([f.Frame.Full], sort: metric, includeInactive: true).Processes.Take(top)
-                : f.Frame.Full.Processes.Where(p => p.ProcessId == pid &&
-                                                    IdentityStatus(p, expectedStartToken, expectedDomain) == "ok"))
-            .Select(ProcessMetrics.From).ToArray())).ToArray();
-        var result = new HistoryResult(start, end, all.FirstOrDefault()?.Frame.Full.Timestamp,
-            all.LastOrDefault()?.Frame.Full.Timestamp, points);
-        return Task.FromResult(Responses.Result(Responses.Envelope(owner, frames.LastOrDefault(), result,
-            frames.Length == 0 || (pid is not null && !points.Any(p => p.Processes.Length > 0)) ? "notObserved" : "ok",
+        var target = pid is { } processId ? ExpectedIdentity(processId, expectedStartToken, expectedDomain) : null;
+        var selected = HeadlessQueries.ReadPerformanceHistory(all, end, seconds, metric, top,
+            ProcessIdentityPolicy.Windows, target);
+        var points = selected.Points.Select(point => new HistoryPoint(
+            point.Publication.Frame.Full.Timestamp.ToUniversalTime(),
+            point.Publication.Frame.Full.IntervalSeconds, point.Publication.Frame.Full.IsGap,
+            point.Publication.Frame.Error?.ToString(), SystemMetrics.From(point.Publication.Frame.Full),
+            point.Processes.Select(ProcessMetrics.From).ToArray())).ToArray();
+        var result = new HistoryResult(selected.RequestedStartUtc, selected.RequestedEndUtc,
+            selected.RetainedStartUtc, selected.RetainedEndUtc, points);
+        return Task.FromResult(Responses.Result(Responses.Envelope(owner,
+            selected.Points.LastOrDefault()?.Publication, result,
+            selected.Points.Count == 0 || !selected.TargetObserved ? "notObserved" : "ok",
             points.Length, allowHistorical: true)));
 
         static bool InvalidOptions(int seconds, int top, string sort)

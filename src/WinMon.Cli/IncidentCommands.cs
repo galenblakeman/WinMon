@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Diagnostics;
 using System.Globalization;
+using MonCore.Headless;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 
@@ -26,7 +27,7 @@ internal static class IncidentCommands
         var command = new Command("inspect", Strings.FlightRecorderOpen) { file, format, metric, index, peak };
         ReportCommand.SetAction(command, error, async (result, token) =>
         {
-            var recording = IncidentRecording.Load(result.GetValue(file)!);
+            var recording = await new SavedIncidentFileProvider().ReadAsync(result.GetValue(file)!, token);
             var selectedMetric = result.GetValue(metric) ?? recording.Metric;
             if (!IsResourceMetric(selectedMetric))
                 throw new ArgumentException(Strings.FlightRecorderResource, "--metric");

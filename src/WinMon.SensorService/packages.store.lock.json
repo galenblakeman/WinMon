@@ -195,10 +195,17 @@
       "moncore": {
         "type": "Project"
       },
+      "moncore.headless": {
+        "type": "Project",
+        "dependencies": {
+          "MonCore": "[3.4.1-macos.4, )"
+        }
+      },
       "moncore.windows": {
         "type": "Project",
         "dependencies": {
-          "MonCore": "[3.4.1-macos.1, )",
+          "MonCore": "[3.4.1-macos.4, )",
+          "MonCore.Headless": "[0.1.0-preview.4, )",
           "System.Management": "[10.0.15, )"
         }
       }

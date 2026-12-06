@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
+using MonCore.Terminal;
 
 namespace WinMon.Cli;
 
@@ -14,44 +15,20 @@ internal static class ReportCommand
 
     internal static Option<string> Format()
     {
-        var option = new Option<string>("--format")
-            { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
-        option.AcceptOnlyFromAmong("table", "json");
-        return option;
+        return TerminalCommandSupport.Format(Strings.CliFormat);
     }
 
     internal static Option<int> Count(string name, string description, int fallback, int minimum, int maximum)
     {
-        var option = new Option<int>(name) { Description = description, DefaultValueFactory = _ => fallback };
-        option.Validators.Add(result =>
-        {
-            if (int.TryParse(result.Tokens.LastOrDefault()?.Value, out var value) &&
-                (value < minimum || value > maximum))
-                result.AddError($"{name}: {minimum}–{maximum}");
-        });
-        return option;
+        return TerminalCommandSupport.Count(name, description, fallback, minimum, maximum);
     }
 
     internal static void SetAction(Command command, TextWriter error,
         Func<ParseResult, CancellationToken, Task<int>> action)
     {
-        command.SetAction(async (result, token) =>
-        {
-            try
-            {
-                return await action(result, token);
-            }
-            catch (OperationCanceledException) when (token.IsCancellationRequested)
-            {
-                return 130;
-            }
-            catch (Exception ex)
-            {
-                await error.WriteLineAsync(string.Format(CultureInfo.CurrentCulture, Strings.CliFailed,
-                    SnapshotReport.SafeText(ex.Message)));
-                return 1;
-            }
-        });
+        TerminalCommandSupport.SetAction(command, error, action,
+            ex => string.Format(CultureInfo.CurrentCulture, Strings.CliFailed,
+                SnapshotReport.SafeText(ex.Message)));
     }
 
     internal static Task Json(TextWriter output, object value)
