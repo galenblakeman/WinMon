@@ -157,8 +157,7 @@ public sealed record ConnectionTrafficTotals(
 
     private static ProcessLifetimeIdentity Identity(ProcessNetworkReading reading)
     {
-        return new ProcessLifetimeIdentity(reading.ProcessId, reading.CreationTicks,
-            ProcessLifetimeIdentity.WindowsFileTime);
+        return reading.Identity;
     }
 
     public (long Received, long Sent) Sum(IEnumerable<ProcessLifetimeIdentity>? identities = null)

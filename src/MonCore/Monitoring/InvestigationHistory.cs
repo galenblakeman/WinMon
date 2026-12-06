@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 namespace MonCore.Monitoring;
 
 /// <summary>Immutable aligned observations saved with resource history; never resumes live traffic counters.</summary>
-public sealed class InvestigationHistory
+public sealed partial class InvestigationHistory
 {
     internal sealed record Frame(
         SampleKey Key,
@@ -130,20 +130,28 @@ public sealed class InvestigationHistory
             (capture.Connections, capture.Owners, capture.Network);
     }
 
-    internal InvestigationHistory Align(IReadOnlyList<MonitorSample> samples)
+    internal InvestigationHistory Align(IReadOnlyList<MonitorSample> samples) => Rebase(samples);
+
+    /// <summary>Align a frozen archive to restored resource keys. Ambiguous wall-time matches stay unavailable.</summary>
+    public InvestigationHistory Rebase(IReadOnlyList<MonitorSample> samples,
+        IReadOnlyDictionary<SampleKey, SampleKey>? originalToNew = null)
     {
         var byTime = _frames.Values.ToLookup(frame => frame.Key.Timestamp);
+        var byNew = originalToNew?.GroupBy(pair => pair.Value)
+            .ToDictionary(group => group.Key, group => group.Select(pair => pair.Key).Take(2).ToArray());
         return new InvestigationHistory(samples.Select(sample =>
         {
-            // Normal restart may rebase the monotonic clock, including after reboot. Wall time is unchanged.
-            var original = Find(sample) ?? byTime[sample.Timestamp].FirstOrDefault();
             var key = SampleKey.Of(sample);
-            return original is null
-                ? new Frame(key, null, false, null, null, null, null)
-                : original with
-                {
-                    Key = key, Usage = original.Usage is { } usage ? usage with { Key = key } : null
-                };
+            Frame? original;
+            if (byNew is not null)
+                original = byNew.TryGetValue(key, out var old) && old.Length == 1 ? _frames.GetValueOrDefault(old[0]) : null;
+            else
+            {
+                var candidates = byTime[sample.Timestamp].Take(2).ToArray();
+                original = Find(sample) ?? (candidates.Length == 1 ? candidates[0] : null);
+            }
+            return original is null ? new Frame(key, null, false, null, null, null, null)
+                : original with { Key = key, Usage = original.Usage is { } usage ? usage with { Key = key } : null };
         }));
     }
 

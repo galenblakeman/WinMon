@@ -115,11 +115,12 @@ public sealed class ConnectionCsvCharacterizationTests
     }
 
     [Test]
-    public void ExistingTupleLookupCanBorrowMetadataAcrossLifetimeDomains()
+    public void OwnerLookupNeverBorrowsMetadataAcrossLifetimeDomains()
     {
         Write(Capture(owner: Owner with { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds }));
-
-        AssertText(Timestamp + @",true,false,42,100,worker,C:\app.exe,Tcp,127.0.0.1,0,::1,65535,Established");
+        var lines = File.ReadAllLines(Pathname);
+        Assert.That(lines[0], Does.EndWith(",lifetime_domain,observation_incomplete,unavailable_processes,unavailable_sockets,limit_reached"));
+        Assert.That(lines[1], Is.EqualTo(Timestamp + ",true,false,42,100,,,Tcp,127.0.0.1,0,::1,65535,Established,WindowsFileTime,false,0,0,false"));
     }
 
     [Test]

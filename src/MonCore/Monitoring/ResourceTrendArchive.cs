@@ -446,6 +446,8 @@ public sealed class ResourceTrendArchive
         return metric switch
         {
             CaptureMetric.CpuTemperature => resources.CpuTemperature?.SensorName ?? "",
+            CaptureMetric.PrimaryDiskTemperature => resources.DiskName,
+            CaptureMetric.SecondaryDiskTemperature => resources.SecondaryDiskName,
             CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => resources.GpuName,
             _ => identity
         };

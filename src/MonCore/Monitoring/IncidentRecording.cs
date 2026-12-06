@@ -134,7 +134,7 @@ public sealed record IncidentRecording(
 
     private static bool HasDuplicateTrafficLifetimes(ProcessNetworkFrame? network)
     {
-        return network?.Processes.Select(p => (p.ProcessId, p.CreationTicks)).Distinct().Count() !=
+        return network?.Processes.Select(p => (p.Identity, p.ImagePath, p.ExecutableUuid)).Distinct().Count() !=
                network?.Processes.Count;
     }
 

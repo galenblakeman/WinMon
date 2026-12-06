@@ -4,7 +4,11 @@ namespace MonCore.Monitoring;
 
 public sealed record UsageArchiveDay(DateOnly Day, UsageLedgerState Totals, double ObservedSeconds);
 
-public sealed record UsageArchiveState(int SchemaVersion, string TimeZoneId, UsageArchiveDay[] Days);
+public sealed record UsageArchiveState(int SchemaVersion, string TimeZoneId, UsageArchiveDay[] Days)
+{
+    public string IdentityPolicyId { get; init; } = ProcessIdentityPolicy.Windows.Id;
+    public string? LifetimeEpoch { get; init; }
+}
 
 /// <summary>35 local calendar days of observed usage; missing monitoring time is never filled in.</summary>
 public sealed class UsageArchive
@@ -13,15 +17,20 @@ public sealed class UsageArchive
     public const long MaximumFileBytes = 32 * 1024 * 1024;
     private readonly SortedDictionary<DateOnly, (UsageLedger Ledger, double Seconds)> _days = [];
     private readonly TimeZoneInfo _zone;
+    private readonly ProcessIdentityPolicy _identityPolicy;
+    private readonly string? _lifetimeEpoch;
     public string TimeZoneId => _zone.Id;
 
     /// <summary>The first and last retained calendar dates, or two nulls when empty.</summary>
     public (DateOnly? First, DateOnly? Last) RetainedDates =>
         _days.Count == 0 ? (null, null) : (_days.Keys.First(), _days.Keys.Last());
 
-    public UsageArchive(TimeZoneInfo? zone = null)
+    public UsageArchive(TimeZoneInfo? zone = null, ProcessIdentityPolicy? identityPolicy = null, string? lifetimeEpoch = null)
     {
         _zone = zone ?? TimeZoneInfo.Local;
+        _identityPolicy = identityPolicy ?? ProcessIdentityPolicy.Windows;
+        if (!ValidEpoch(lifetimeEpoch)) throw new ArgumentException("Invalid lifetime epoch.", nameof(lifetimeEpoch));
+        _lifetimeEpoch = lifetimeEpoch;
     }
 
     /// <summary>The archive's calendar date for an instant, independent of the computer's current time zone.</summary>
@@ -57,7 +66,7 @@ public sealed class UsageArchive
     private void AccumulateDay(MonitorSample sample, DateOnly date, DateTimeOffset start, DateTimeOffset until,
         double seconds)
     {
-        if (!_days.TryGetValue(date, out var day)) day = (new UsageLedger(start), 0);
+        if (!_days.TryGetValue(date, out var day)) day = (new UsageLedger(start, _identityPolicy), 0);
         day.Ledger.Add(sample with
         {
             Timestamp = until, IntervalSeconds = seconds,
@@ -76,7 +85,7 @@ public sealed class UsageArchive
     public (UsagePeriod Period, double ObservedSeconds) Query(DateOnly first, DateOnly last)
     {
         var days = _days.Where(p => p.Key >= first && p.Key <= last).Select(p => p.Value).ToArray();
-        var apps = days.SelectMany(d => d.Ledger.Apps).GroupBy(a => a.Key, ProcessIdentityPolicy.Windows.Comparer)
+        var apps = days.SelectMany(d => d.Ledger.Apps).GroupBy(a => a.Key, _identityPolicy.Comparer)
             .Select(group =>
             {
                 var latest = group.Last();
@@ -110,17 +119,21 @@ public sealed class UsageArchive
     public UsageArchiveState Export()
     {
         return new UsageArchiveState(1, _zone.Id,
-            _days.Select(p => new UsageArchiveDay(p.Key, p.Value.Ledger.Export(), p.Value.Seconds)).ToArray());
+            _days.Select(p => new UsageArchiveDay(p.Key, p.Value.Ledger.Export(), p.Value.Seconds)).ToArray())
+        { IdentityPolicyId = _identityPolicy.Id, LifetimeEpoch = _lifetimeEpoch };
     }
 
-    public static UsageArchive Restore(UsageArchiveState state)
+    public static UsageArchive Restore(UsageArchiveState state, ProcessIdentityPolicy? identityPolicy = null, string? lifetimeEpoch = null)
     {
         Validate(state);
-        var archive = new UsageArchive(TimeZoneInfo.FindSystemTimeZoneById(state.TimeZoneId));
+        var policy = identityPolicy ?? ProcessIdentityPolicy.Windows;
+        if (state.IdentityPolicyId != policy.Id) throw new InvalidDataException("Usage identity policy mismatch.");
+        var archive = new UsageArchive(TimeZoneInfo.FindSystemTimeZoneById(state.TimeZoneId), policy, lifetimeEpoch ?? state.LifetimeEpoch);
+        var changedEpoch = lifetimeEpoch is not null && lifetimeEpoch != state.LifetimeEpoch;
         foreach (var day in state.Days)
         {
-            var ledger = new UsageLedger(day.Totals.Since);
-            ledger.Restore(day.Totals);
+            var ledger = new UsageLedger(day.Totals.Since, policy);
+            ledger.Restore(changedEpoch ? day.Totals with { Lifetimes = [] } : day.Totals);
             archive._days.Add(day.Day, (ledger, day.ObservedSeconds));
         }
 
@@ -129,11 +142,16 @@ public sealed class UsageArchive
 
     private static void Validate(UsageArchiveState state)
     {
-        if (state.SchemaVersion != 1 || !ValidDates(state.Days))
+        if (state.SchemaVersion != 1 || !ValidDates(state.Days) || !ValidEpoch(state.LifetimeEpoch))
             throw new InvalidDataException("Invalid usage archive.");
+        var policy = state.IdentityPolicyId == ProcessIdentityPolicy.Windows.Id ? ProcessIdentityPolicy.Windows
+            : state.IdentityPolicyId == ProcessIdentityPolicy.ExactPaths.Id ? ProcessIdentityPolicy.ExactPaths
+            : throw new InvalidDataException("Unknown usage identity policy.");
         foreach (var day in state.Days)
-            ValidateDay(day);
+            ValidateDay(day, policy);
     }
+
+    private static bool ValidEpoch(string? epoch) => epoch is null || epoch.Length is > 0 and <= 256 && !epoch.Any(char.IsControl);
 
     private static bool ValidDates(UsageArchiveDay[]? days)
     {
@@ -141,14 +159,14 @@ public sealed class UsageArchive
                !days.Any(day => day is null) && days.Select(day => day.Day).Distinct().Count() == days.Length;
     }
 
-    private static void ValidateDay(UsageArchiveDay day)
+    private static void ValidateDay(UsageArchiveDay day, ProcessIdentityPolicy policy)
     {
         ValidateDayMetadata(day);
         var totals = day.Totals;
         if (totals.Apps.Any(a => !ValidApp(a)) ||
-            totals.Apps.Select(a => a.Key).Distinct(ProcessIdentityPolicy.Windows.Comparer).Count() !=
+            totals.Apps.Select(a => a.Key).Distinct(policy.Comparer).Count() !=
             totals.Apps.Count ||
-            totals.IdentityPolicyId != ProcessIdentityPolicy.Windows.Id ||
+            totals.IdentityPolicyId != policy.Id ||
             totals.Lifetimes.Any(l =>
                 l.ProcessId < 0 || l.CreationTicks < 0 || l.Absences < 0 || (uint)l.App >= (uint)totals.Apps.Count))
             throw new InvalidDataException("Invalid usage totals.");
@@ -202,14 +220,15 @@ public sealed class UsageArchive
         return LoadAsync(path, false, token);
     }
 
-    public static async Task<UsageArchive> LoadAsync(string path, bool requireExisting, CancellationToken token)
+    public static async Task<UsageArchive> LoadAsync(string path, bool requireExisting, CancellationToken token,
+        ProcessIdentityPolicy? identityPolicy = null, string? lifetimeEpoch = null)
     {
-        if (!requireExisting && !File.Exists(path)) return new UsageArchive();
+        if (!requireExisting && !File.Exists(path)) return new UsageArchive(identityPolicy: identityPolicy, lifetimeEpoch: lifetimeEpoch);
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
             4096, FileOptions.Asynchronous);
         if (stream.Length > MaximumFileBytes) throw new InvalidDataException("Usage archive is too large.");
         return Restore(await JsonSerializer.DeserializeAsync<UsageArchiveState>(stream, cancellationToken: token)
-                       ?? throw new InvalidDataException("Empty usage archive."));
+                       ?? throw new InvalidDataException("Empty usage archive."), identityPolicy, lifetimeEpoch);
     }
 
     public static async Task SaveAsync(string path, UsageArchiveState state, CancellationToken token = default)
@@ -227,6 +246,8 @@ public sealed class UsageArchive
                 writer.WriteStartObject();
                 writer.WriteNumber(nameof(state.SchemaVersion), state.SchemaVersion);
                 writer.WriteString(nameof(state.TimeZoneId), state.TimeZoneId);
+                writer.WriteString(nameof(state.IdentityPolicyId), state.IdentityPolicyId);
+                if (state.LifetimeEpoch is not null) writer.WriteString(nameof(state.LifetimeEpoch), state.LifetimeEpoch);
                 writer.WriteStartArray(nameof(state.Days));
                 while (days.TryPop(out var day))
                 {

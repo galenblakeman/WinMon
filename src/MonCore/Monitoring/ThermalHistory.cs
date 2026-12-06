@@ -16,18 +16,24 @@ public sealed record ThermalHistory(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? GpuGraphicsClockMhz { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DiskTemperatureReading? DiskSensor { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DiskTemperatureReading? SecondaryDiskSensor { get; init; }
+
     public static ThermalHistory From(ResourceSample r)
     {
         return new ThermalHistory(r.CpuTemperature, r.CpuPerformanceLimitPercent,
                 r.CpuPerformanceLimitFlags, r.ThermalZones?.ToArray()!, r.GpuThermals?.ToArray()!,
                 r.DiskTemperatureCelsius, r.SecondaryDiskTemperatureCelsius)
-            { GpuGraphicsClockMhz = r.GpuGraphicsClockMhz };
+            { GpuGraphicsClockMhz = r.GpuGraphicsClockMhz, DiskSensor = r.DiskTemperature, SecondaryDiskSensor = r.SecondaryDiskTemperature };
     }
 
     public ResourceSample Apply(ResourceSample r)
     {
         return r with
         {
+            DiskTemperature = DiskSensor, SecondaryDiskTemperature = SecondaryDiskSensor,
             CpuTemperature = Cpu, CpuPerformanceLimitPercent = CpuLimit, CpuPerformanceLimitFlags = CpuLimitFlags,
             ThermalZones = Zones, GpuThermals = Gpus, DiskTemperatureCelsius = Disk,
             SecondaryDiskTemperatureCelsius = SecondaryDisk,
@@ -62,7 +68,7 @@ public sealed record ThermalHistory(
 
     public bool Valid()
     {
-        return ValidScalars() && ValidCpu(Cpu) && ValidZones(Zones) && ValidGpus(Gpus);
+        return ValidScalars() && ValidDisk(DiskSensor, Disk) && ValidDisk(SecondaryDiskSensor, SecondaryDisk) && ValidCpu(Cpu) && ValidZones(Zones) && ValidGpus(Gpus);
     }
 
     private bool ValidScalars()
@@ -70,6 +76,10 @@ public sealed record ThermalHistory(
         return Temperature(Disk) && Temperature(SecondaryDisk) && Nonnegative(GpuGraphicsClockMhz) &&
                (CpuLimit is null || CpuLimit is >= 0 and <= 100);
     }
+
+    private static bool ValidDisk(DiskTemperatureReading? reading, double? scalar) => reading is null ||
+        reading.Generation != Guid.Empty && Name(reading.DeviceId) && Name(reading.SensorId) && Name(reading.Source) &&
+        IsTemperature(reading.Celsius) && scalar == reading.Celsius;
 
     private static bool ValidCpu(CpuTemperatureReading? cpu)
     {
@@ -96,6 +106,8 @@ public sealed record ThermalHistory(
         return gpus is { Length: <= 64 } &&
                (gpus.Length == 0 || (gpus.All(g =>
                                          g is not null && Name(g.AdapterId) && GpuName(g.Name) &&
+                                         (g.SensorGeneration is null || g.SensorGeneration != Guid.Empty) &&
+                                         (g.SensorId is null || Name(g.SensorId)) && (g.Source is null || Name(g.Source)) &&
                                          ValidGpuReadings(g)) &&
                                      gpus.Select(g => g.AdapterId).Distinct(StringComparer.Ordinal).Count() ==
                                      gpus.Length));
@@ -129,7 +141,7 @@ public sealed record ThermalHistory(
         return NoCpuReadings(resources) && resources.ThermalZones is { Count: 0 } &&
                resources.GpuThermals is { Count: 0 } &&
                resources.DiskTemperatureCelsius is null && resources.SecondaryDiskTemperatureCelsius is null &&
-               resources.GpuGraphicsClockMhz is null;
+               resources.GpuGraphicsClockMhz is null && resources.DiskTemperature is null && resources.SecondaryDiskTemperature is null;
     }
 
     private static bool NoCpuReadings(ResourceSample resources)
@@ -185,9 +197,10 @@ public static class ThermalMetrics
             CaptureMetric.CpuTemperature => r.CpuTemperature is { } cpu
                 ? $"{cpu.Generation}/{cpu.HardwareId}/{cpu.SensorId}"
                 : "",
-            CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => r.GpuId,
-            CaptureMetric.PrimaryDiskTemperature => r.DiskName,
-            CaptureMetric.SecondaryDiskTemperature => r.SecondaryDiskName,
+            CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => Gpu(r) is { SensorGeneration: { } generation, SensorId: { } sensor }
+                ? $"{r.GpuId}/{generation}/{sensor}" : r.GpuId,
+            CaptureMetric.PrimaryDiskTemperature => r.DiskTemperature is { } disk ? $"{disk.Generation}/{disk.DeviceId}/{disk.SensorId}" : r.DiskName,
+            CaptureMetric.SecondaryDiskTemperature => r.SecondaryDiskTemperature is { } second ? $"{second.Generation}/{second.DeviceId}/{second.SensorId}" : r.SecondaryDiskName,
             _ => ""
         };
     }

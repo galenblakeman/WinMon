@@ -91,7 +91,9 @@ public sealed class MonitorSession(
     Action<Action> post,
     TimeSpan? interval = null,
     ProcessIdentityPolicy? identityPolicy = null,
-    bool retainUsageHistory = false)
+    bool retainUsageHistory = false,
+    bool retainConnectionHistory = true,
+    bool retainConnectionProcessSamples = true)
 {
     internal MonitorSession(Func<IFrameSource> createSource, Func<SamplingOptions> options, Action<Action> post,
         TimeSpan interval, Func<long> getTimestamp) : this(createSource, options, post, interval)
@@ -143,7 +145,7 @@ public sealed class MonitorSession(
     public ServiceHistory Services { get; } = new();
 
     /// <summary>Connection observations aligned with resource history for Capture mode.</summary>
-    public ConnectionHistory Connections { get; } = new();
+    public ConnectionHistory Connections { get; } = new(retainProcessSamples: retainConnectionProcessSamples);
 
     /// <summary>Per-app totals since WinMon started, from every live full sample.</summary>
     public UsageLedger Usage { get; } = new(DateTimeOffset.Now, identityPolicy);
@@ -239,7 +241,7 @@ public sealed class MonitorSession(
             if (retainUsageHistory) UsageHistory.Add(full);
         }
 
-        if (full is not null || connections is not null || network is not null)
+        if (retainConnectionHistory && (full is not null || connections is not null || network is not null))
         {
             Connections.Resize(History.Capacity);
             Connections.Add(compacted, connections, ConnectionOwners(connections, full, network), network);
@@ -792,8 +794,7 @@ public sealed class MonitorSession(
         retained.Clear();
         var readings = frame.Processes;
         for (var i = 0; i < readings.Count; i++)
-            retained.Add(new ProcessLifetimeIdentity(readings[i].ProcessId, readings[i].CreationTicks,
-                ProcessLifetimeIdentity.WindowsFileTime));
+            retained.Add(readings[i].Identity);
         var flows = frame.Flows;
         for (var i = 0; i < flows.Count; i++)
             retained.Add(new ProcessLifetimeIdentity(flows[i].ProcessId, flows[i].CreationTicks,
@@ -827,6 +828,7 @@ public sealed class MonitorSession(
         for (var i = 0; i < processes.Count; i++)
         {
             var process = processes[i];
+            // The optional Windows service cache is separate from source-owned native frames.
             if (process.LifetimeDomain != ProcessLifetimeIdentity.WindowsFileTime) continue;
             if (!TryRememberNetworkOwner(process, now)) capacityExceeded = true;
         }
@@ -904,7 +906,7 @@ public sealed class MonitorSession(
         return new ProcessUsage(process.ProcessId, process.CreationTicks,
             process.Name, 0)
         {
-            LifetimeDomain = process.LifetimeDomain, ImagePath = process.ImagePath,
+            LifetimeDomain = process.LifetimeDomain, StartedAtUtc = process.StartedAtUtc, ImagePath = process.ImagePath,
             AppName = process.AppName, ProductName = process.ProductName, Publisher = process.Publisher,
             HasAppWindow = process.HasAppWindow, HasHadAppWindow = process.HasHadAppWindow
         };
@@ -913,7 +915,7 @@ public sealed class MonitorSession(
     /// <summary>Compares the fields <see cref="ConnectionOwner"/> copies; keep the two in step.</summary>
     private static bool SameConnectionOwner(ProcessUsage owner, ProcessUsage process)
     {
-        return owner.Identity == process.Identity && owner.Name == process.Name &&
+        return owner.Identity == process.Identity && owner.StartedAtUtc == process.StartedAtUtc && owner.Name == process.Name &&
                owner.ImagePath == process.ImagePath && owner.AppName == process.AppName &&
                owner.ProductName == process.ProductName && owner.Publisher == process.Publisher &&
                owner.HasAppWindow == process.HasAppWindow && owner.HasHadAppWindow == process.HasHadAppWindow;

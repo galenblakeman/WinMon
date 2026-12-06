@@ -19,14 +19,16 @@ public sealed class ConnectionHistory
     private readonly int _entryBudget;
     private int _entries;
 
-    public ConnectionHistory(int capacity = 600, int entryBudget = 100_000)
+    public ConnectionHistory(int capacity = 600, int entryBudget = 100_000, bool retainProcessSamples = true)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(entryBudget, 1);
+        RetainProcessSamples = retainProcessSamples;
         Capacity = capacity;
         _entryBudget = entryBudget;
     }
 
+    public bool RetainProcessSamples { get; }
     public int Capacity { get; private set; }
     public bool WasMemoryLimited { get; private set; }
     public ConnectionCapture? Latest { get; private set; }
@@ -74,7 +76,10 @@ public sealed class ConnectionHistory
             count = 0;
         }
 
-        Latest = new ConnectionCapture(sample, connections, owners, network);
+        // Native monotonic captures resolve by timestamp, so they need no process-frame reference.
+        var retained = !RetainProcessSamples && sample.MonotonicTimestamp > 0
+            ? sample with { Processes = [] } : sample;
+        Latest = new ConnectionCapture(retained, connections, owners, network);
         _captures.Enqueue(Latest);
         _entries += count;
         Trim(sample);

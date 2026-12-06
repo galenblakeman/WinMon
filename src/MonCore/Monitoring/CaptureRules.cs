@@ -131,8 +131,11 @@ public sealed record CaptureFired(
 /// stayed below the threshold minus a margin for its duration (hysteresis), and fires again only after the cooldown,
 /// so a value hovering at the threshold does not fire repeatedly. See docs/design/AUTO-CAPTURE.md.
 /// </remarks>
-public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSpan cooldown, int logicalProcessors)
+public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSpan cooldown, int logicalProcessors,
+    ProcessIdentityPolicy? identityPolicy = null,
+    Func<CaptureRuleSetting, MonitorSample, ProcessNetworkFrame?, double?>? scopedValue = null)
 {
+    private readonly ProcessIdentityPolicy _identityPolicy = identityPolicy ?? ProcessIdentityPolicy.Windows;
     private readonly RuleState[] _rules =
         [.. rules.Where(rule => rule.Enabled).Select(rule => new RuleState(rule.Normalized()))];
 
@@ -202,6 +205,8 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
     private double? ScopedValue(CaptureRuleSetting rule, MonitorSample full, ServiceFrame? services,
         ProcessNetworkFrame? network)
     {
+        // Adapters can evaluate scoped resources using native memory and job semantics.
+        if (scopedValue is not null) return scopedValue(rule, full, network);
         var processes = ScopedProcesses(rule, full, services);
         if (processes.Count == 0) return null;
         if (rule.IsMemory) return ScopedMemory(processes);
@@ -223,7 +228,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             : null;
     }
 
-    private static IReadOnlyList<ProcessUsage> ScopedProcesses(CaptureRuleSetting rule, MonitorSample full,
+    private IReadOnlyList<ProcessUsage> ScopedProcesses(CaptureRuleSetting rule, MonitorSample full,
         ServiceFrame? services)
     {
         if (rule.Target.Length == 0) return [];
@@ -237,14 +242,26 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             return group.Processes;
         }
 
-        var qualified = Path.IsPathFullyQualified(rule.Target);
+        var windows = _identityPolicy.Id == ProcessIdentityPolicy.Windows.Id;
+        var qualified = Path.IsPathFullyQualified(rule.Target) ||
+            (windows ? rule.Target.Contains('\\') || rule.Target.Contains(':') : rule.Target.StartsWith('/'));
         return full.Processes.Where(p => qualified
-            ? string.Equals(p.ImagePath, rule.Target, StringComparison.OrdinalIgnoreCase)
-            : string.Equals(p.Name, rule.Target, StringComparison.OrdinalIgnoreCase) ||
-              MemoryExtensions.Equals(Path.GetFileName(p.ImagePath.AsSpan()), rule.Target.AsSpan(),
-                  StringComparison.OrdinalIgnoreCase) ||
-              MemoryExtensions.Equals(Path.GetFileNameWithoutExtension(p.ImagePath.AsSpan()), rule.Target.AsSpan(),
-                  StringComparison.OrdinalIgnoreCase)).ToArray();
+            ? _identityPolicy.Comparer.Equals(p.ImagePath, rule.Target)
+            : windows
+                ? string.Equals(p.Name, rule.Target, StringComparison.OrdinalIgnoreCase) ||
+                  MemoryExtensions.Equals(Path.GetFileName(p.ImagePath.AsSpan()), rule.Target.AsSpan(),
+                      StringComparison.OrdinalIgnoreCase) ||
+                  MemoryExtensions.Equals(Path.GetFileNameWithoutExtension(p.ImagePath.AsSpan()), rule.Target.AsSpan(),
+                      StringComparison.OrdinalIgnoreCase)
+                : MatchesPortableName(p, rule.Target)).ToArray();
+    }
+
+    private bool MatchesPortableName(ProcessUsage process, string target)
+    {
+        var path = process.ImagePath;
+        var name = path[(path.LastIndexOf('/') + 1)..];
+        return _identityPolicy.Comparer.Equals(process.Name, target) ||
+               _identityPolicy.Comparer.Equals(name, target);
     }
 
     private static double? NetworkValue(IReadOnlyList<ProcessUsage> processes, ProcessNetworkFrame? network)
@@ -255,9 +272,8 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         double receive = 0, send = 0;
         foreach (var process in processes)
         {
-            if (process.LifetimeDomain != ProcessLifetimeDomain.WindowsFileTime) return null;
             var reading = network.Processes.FirstOrDefault(p =>
-                p.ProcessId == process.ProcessId && p.CreationTicks == process.CreationTicks);
+                p.Identity == process.Identity && (p.ImagePath is null || p.ImagePath == process.ImagePath));
             if (reading?.ReceiveBytesPerSecond is not { } rx || reading.SendBytesPerSecond is not { } tx) return null;
             receive += rx;
             send += tx;

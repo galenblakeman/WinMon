@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Portable capture target reconciliation (December 6, 2026)
+
+An isolated Release harness compared unchanged `HEAD` MonCore with the reconciled core on the Windows scoped-capture path. Each observation contained 850 processes with the same application name; each build warmed 500 observations, then four alternating runs measured seven batches of 500 observations each. Tiered compilation was disabled. Median time across 28 batches was 10.60 microseconds per observation before and 10.49 after; managed thread allocation was 7,008 bytes per observation in both builds. The targeted Windows path retains span-based filename comparisons. This measures rule evaluation only, excluding native collection, UI work and archive I/O. The 0.11-microsecond difference is within run variation; no allocation or material time regression appeared. Harness and raw results are under `artifacts/portable-perf/`.
+
 ## Portable terminal sparkline extraction (December 5, 2026)
 
 A same-process Release harness compared the pre-extraction sparkline body copied from `TerminalCharts` with `MonCore.Terminal.TerminalChartPrimitives.Sparkline` on the same 60-point, 80-column synthetic history. Tiered compilation was disabled after an initial run showed a mid-run optimization transition. Seven alternating 10,000-call pairs, following 2,000 warm-up calls per variant, had median times of 0.818 and 0.839 microseconds per call and identical 1,480-byte thread allocation. The 0.021-microsecond difference is small relative to the run's variation; the Windows CLI's chart characterization suite also passed. This isolates the rendering algorithm and cross-assembly call, not interactive terminal I/O or native sampling. Harness and raw results are under `artifacts/shared-cli-mcp/chart-perf/`.

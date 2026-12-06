@@ -696,7 +696,7 @@ public sealed class RestartHistoryTests
         return Settable(typeof(ResourceSample)).Where(property => property.Name is not
             (nameof(ResourceSample.CpuPerformanceLimitPercent) or nameof(ResourceSample.CpuPerformanceLimitFlags)
             or nameof(ResourceSample.ThermalZones) or nameof(ResourceSample.GpuThermals)
-            or nameof(ResourceSample.CpuTemperature)
+            or nameof(ResourceSample.CpuTemperature) or nameof(ResourceSample.DiskTemperature) or nameof(ResourceSample.SecondaryDiskTemperature)
             or nameof(ResourceSample.HardwareFans) or nameof(ResourceSample.DiskTemperatureCelsius)
             or nameof(ResourceSample.SecondaryDiskTemperatureCelsius) or nameof(ResourceSample.GpuDeviceInstanceId)
             or nameof(ResourceSample.NetworkProbe)));

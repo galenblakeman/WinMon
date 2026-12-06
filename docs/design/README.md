@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Portable MonCore reconciliation](PORTABLE-MONCORE-RECONCILIATION.md) inventories MacMon's patch against the current shared core and records the package handoff.
+
 - [Third-party licenses in About](THIRD-PARTY-LICENSES.md) records the license list, build variants and link behavior.
 
 - [Shared CLI and MCP libraries](SHARED-CLI-MCP.md) records the WinMon-first extraction, package/API handoff, verification and later Mac integration scope.

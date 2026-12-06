@@ -208,50 +208,35 @@ public static class CsvExport
 
     private static void WriteConnections(TextWriter writer, IReadOnlyList<ConnectionCapture> captures)
     {
-        Row(writer, "timestamp_utc", "ipv4_available", "ipv6_available", "pid", "creation_ticks",
-            "name", "image_path", "protocol", "local_address", "local_port", "remote_address", "remote_port",
-            "tcp_state");
-        foreach (var capture in captures) WriteConnectionCapture(writer, capture);
-    }
-
-    private static void WriteConnectionCapture(TextWriter writer, ConnectionCapture capture)
-    {
-        var (sample, frame, processOwners, _) = capture;
-        if (frame is null || !frame.Available || frame.Connections.Count == 0)
+        var portable = captures.Any(capture => capture.Connections?.LifetimeDomain != ProcessLifetimeIdentity.WindowsFileTime && capture.Connections is not null ||
+            capture.Connections is { Available: true, Connections.Count: > 0 } && capture.Owners.Any(owner => owner.LifetimeDomain != ProcessLifetimeIdentity.WindowsFileTime));
+        string[] columns = ["timestamp_utc", "ipv4_available", "ipv6_available", "pid", "creation_ticks",
+            "name", "image_path", "protocol", "local_address", "local_port", "remote_address", "remote_port", "tcp_state"];
+        Row(writer, portable ? [.. columns, "lifetime_domain", "observation_incomplete", "unavailable_processes", "unavailable_sockets", "limit_reached"] : columns);
+        foreach (var (sample, frame, owners, _) in captures)
         {
-            WriteEmptyConnectionRow(writer, sample.Timestamp, frame);
-            return;
+            void Write(string?[] fields, ProcessLifetimeDomain? domain)
+            {
+                Row(writer, portable ? [.. fields, domain?.ToString(), Bool(frame?.Incomplete ?? true),
+                    Number(frame?.UnavailableProcesses), Number(frame?.UnavailableSockets), Bool(frame?.LimitReached ?? false)] : fields);
+            }
+            if (frame is null || !frame.Available || frame.Connections.Count == 0)
+            {
+                Write([Utc(sample.Timestamp), Bool(frame?.Ipv4.Available ?? false), Bool(frame?.Ipv6.Available ?? false),
+                    null, null, null, null, null, null, null, null, null, null], frame?.LifetimeDomain);
+                continue;
+            }
+            var byIdentity = owners.ToDictionary(owner => owner.Identity);
+            foreach (var connection in frame.Connections)
+            {
+                var owner = connection.Identity is { } identity ? byIdentity.GetValueOrDefault(identity) : null;
+                Write([Utc(sample.Timestamp), Bool(frame.Ipv4.Available), Bool(frame.Ipv6.Available),
+                    Number(connection.ProcessId), Number(connection.ProcessCreationTicks), Safe(owner?.Name ?? ""), Safe(owner?.ImagePath ?? ""),
+                    connection.Protocol.ToString(), Safe(connection.LocalEndpoint.Address.ToString()), Number(connection.LocalEndpoint.Port),
+                    Safe(connection.RemoteEndpoint?.Address.ToString() ?? ""), Number(connection.RemoteEndpoint?.Port), connection.State?.ToString()], connection.LifetimeDomain);
+            }
         }
-
-        var owners = processOwners.ToDictionary(owner => (owner.ProcessId, owner.CreationTicks));
-        foreach (var connection in frame.Connections)
-        {
-            var owner = connection.ProcessCreationTicks is { } created
-                ? owners.GetValueOrDefault((connection.ProcessId, created))
-                : null;
-            WriteConnectionRow(writer, sample.Timestamp, frame, connection, owner);
-        }
     }
-
-    private static void WriteEmptyConnectionRow(TextWriter writer, DateTimeOffset timestamp,
-        NetworkConnectionsFrame? frame)
-    {
-        Row(writer, Utc(timestamp), Bool(frame?.Ipv4.Available ?? false),
-            Bool(frame?.Ipv6.Available ?? false), null, null, null, null, null, null, null, null, null, null);
-    }
-
-    private static void WriteConnectionRow(TextWriter writer, DateTimeOffset timestamp,
-        NetworkConnectionsFrame frame, NetworkConnection connection, ProcessUsage? owner)
-    {
-        var (name, path) = OwnerText(owner);
-        Row(writer, Utc(timestamp), Bool(frame.Ipv4.Available), Bool(frame.Ipv6.Available),
-            Number(connection.ProcessId), Number(connection.ProcessCreationTicks), name, path,
-            connection.Protocol.ToString(),
-            Safe(connection.LocalEndpoint.Address.ToString()), Number(connection.LocalEndpoint.Port),
-            Safe(connection.RemoteEndpoint?.Address.ToString() ?? ""),
-            Number(connection.RemoteEndpoint?.Port), connection.State?.ToString());
-    }
-
     private static void WriteNetworkTraffic(TextWriter writer, IReadOnlyList<ConnectionCapture> captures)
     {
         Row(writer, "timestamp_utc", "quality_flags", "pid", "creation_ticks", "name", "image_path",

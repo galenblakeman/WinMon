@@ -16,6 +16,9 @@ public sealed record NetworkConnection(
     /// <summary>The domain of the opaque start token; existing Windows callers retain their default.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public ProcessLifetimeDomain LifetimeDomain { get; init; } = ProcessLifetimeDomain.WindowsFileTime;
+    [JsonIgnore]
+    public ProcessLifetimeIdentity? Identity => ProcessCreationTicks is { } token
+        ? new(ProcessId, token, LifetimeDomain) : null;
 }
 
 /// <summary>The transport protocol represented by a <see cref="NetworkConnection"/>.</summary>
@@ -37,6 +40,13 @@ public sealed record NetworkConnectionsFrame(
     NetworkAddressFamilyStatus Ipv4,
     NetworkAddressFamilyStatus Ipv6)
 {
+    public ProcessLifetimeDomain LifetimeDomain { get; init; } = ProcessLifetimeIdentity.WindowsFileTime;
+    /// <summary>Unrebased local Stopwatch timestamp of observation completion; zero when unavailable.</summary>
+    public long ObservedMonotonicTimestamp { get; init; }
+    public bool Incomplete { get; init; }
+    public int UnavailableProcesses { get; init; }
+    public int UnavailableSockets { get; init; }
+    public bool LimitReached { get; init; }
     public bool Available => Ipv4.Available || Ipv6.Available;
-    public bool PartiallyAvailable => Available && (!Ipv4.Available || !Ipv6.Available);
+    public bool PartiallyAvailable => Available && (!Ipv4.Available || !Ipv6.Available || Incomplete || LimitReached);
 }

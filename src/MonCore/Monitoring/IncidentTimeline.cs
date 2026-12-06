@@ -33,7 +33,7 @@ public static class IncidentTimeline
         var resource = windows.Select(window => Mean(window.Select(sample => CaptureRules.Value(metric, sample))))
             .ToArray();
         var processes = windows.Select(window => ThermalMetrics.IsThermal(metric)
-            ? new Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)>()
+            ? new Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)>()
             : ProcessMeans(window, metric, traffic)).ToArray();
         return new(resource[0], resource[1], resource[2], CompareProcesses(processes));
     }
@@ -53,7 +53,7 @@ public static class IncidentTimeline
     }
 
     private static ProcessComparison[] CompareProcesses(
-        Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)>[] processes)
+        Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)>[] processes)
     {
         return processes.SelectMany(window => window.Keys).Distinct()
             .Select(identity => CompareProcess(processes, identity))
@@ -64,8 +64,8 @@ public static class IncidentTimeline
     }
 
     private static ProcessComparison CompareProcess(
-        Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)>[] processes,
-        ProcessLifetimeIdentity identity)
+        Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)>[] processes,
+        (ProcessLifetimeIdentity Lifetime, string Path) identity)
     {
         var before = processes[0].GetValueOrDefault(identity);
         var during = processes[1].GetValueOrDefault(identity);
@@ -75,7 +75,7 @@ public static class IncidentTimeline
             after.Reading ?? new Reading(null, 0));
     }
 
-    private static Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)> ProcessMeans(
+    private static Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)> ProcessMeans(
         IReadOnlyList<MonitorSample> window, CaptureMetric metric,
         IReadOnlyDictionary<SampleKey, ConnectionCapture>? traffic)
     {
@@ -84,21 +84,24 @@ public static class IncidentTimeline
             : ScalarProcessMeans(window, metric);
     }
 
-    private static Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)> ScalarProcessMeans(
+    private static (ProcessLifetimeIdentity Lifetime, string Path) ProcessKey(ProcessUsage process) =>
+        (process.Identity, process.LifetimeDomain == ProcessLifetimeDomain.WindowsFileTime ? "" : process.ImagePath);
+
+    private static Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)> ScalarProcessMeans(
         IReadOnlyList<MonitorSample> window, CaptureMetric metric)
     {
         return window.SelectMany(sample => sample.Processes)
-            .Where(process => process.CreationTicks > 0).GroupBy(process => process.Identity)
+            .Where(process => process.CreationTicks > 0).GroupBy(ProcessKey)
             .ToDictionary(group => group.Key,
                 group => (group.Last(), Mean(group.Select(process => ProcessValue(process, metric)))));
     }
 
-    private static Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)> NetworkProcessMeans(
+    private static Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)> NetworkProcessMeans(
         IReadOnlyList<MonitorSample> window, IReadOnlyDictionary<SampleKey, ConnectionCapture>? traffic)
     {
         return window.SelectMany(sample =>
                 NetworkProcessValues(sample, traffic?.GetValueOrDefault(SampleKey.Of(sample))))
-            .Where(row => row.Process.CreationTicks > 0).GroupBy(row => row.Process.Identity)
+            .Where(row => row.Process.CreationTicks > 0).GroupBy(row => ProcessKey(row.Process))
             .ToDictionary(group => group.Key, group => (group.Last().Process, Mean(group.Select(row => row.Value))));
     }
 
@@ -164,6 +167,8 @@ public static class IncidentTimeline
     {
         traffic = MatchingTraffic(sample, traffic);
         var frame = traffic?.Network;
+        if (frame is { ObservationSessionId: var session } && session != Guid.Empty)
+            return NativeNetworkProcessValues(sample, traffic!, frame);
         var readings = IndexNetworkReadings(frame);
         var valid = CanUseNetworkReadings(sample, frame);
         var observed = sample.Processes.Concat(traffic?.Owners ?? []).ToArray();
@@ -172,6 +177,28 @@ public static class IncidentTimeline
         return IncludeTrafficOnlyOwners(frame, observed, known)
             .DistinctBy(process => process.Identity).Select(process => new ProcessReading(process,
                 valid ? NetworkRate(process, frame!, readings) : null));
+    }
+
+    private static IEnumerable<ProcessReading> NativeNetworkProcessValues(MonitorSample sample,
+        ConnectionCapture traffic, ProcessNetworkFrame frame)
+    {
+        var valid = CanUseNetworkReadings(sample, frame);
+        var owners = sample.Processes.Concat(traffic.Owners).Concat(frame.Owners)
+            .DistinctBy(process => (process.Identity, process.ImagePath));
+        var readings = frame.Processes.ToLookup(reading => (reading.Identity, reading.ImagePath));
+        foreach (var owner in owners)
+        {
+            var matching = readings[(owner.Identity, owner.ImagePath)]
+                .Where(reading => reading.IsCurrent != false).ToArray();
+            double? rate = null;
+            if (valid && matching.Length > 0)
+            {
+                var rates = matching.Select(SumNetworkRates).ToArray();
+                if (rates.All(value => value.HasValue) && double.IsFinite(rates.Sum(value => value!.Value)))
+                    rate = rates.Sum(value => value!.Value);
+            }
+            yield return new ProcessReading(owner, rate);
+        }
     }
 
     private static ConnectionCapture? MatchingTraffic(MonitorSample sample, ConnectionCapture? traffic)
@@ -200,8 +227,7 @@ public static class IncidentTimeline
         ProcessNetworkFrame? frame)
     {
         return (frame?.Processes ?? []).ToDictionary(reading =>
-            new ProcessLifetimeIdentity(reading.ProcessId, reading.CreationTicks,
-                ProcessLifetimeIdentity.WindowsFileTime));
+            reading.Identity);
     }
 
     // Incomplete session totals can coexist with recovered, validated window rates.

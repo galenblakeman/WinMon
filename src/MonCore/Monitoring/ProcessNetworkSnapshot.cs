@@ -42,14 +42,31 @@ public enum ProcessNetworkIncompleteReason
     ClockDiscontinuity = 128
 }
 
-/// <summary>Cumulative observed bytes and event-time rates for one Windows process lifetime.</summary>
+/// <summary>Cumulative observed bytes and event-time rates for one process lifetime.</summary>
 public sealed record ProcessNetworkReading(
     int ProcessId,
     long CreationTicks,
     long ReceivedBytes,
     long SentBytes,
     double? ReceiveBytesPerSecond,
-    double? SendBytesPerSecond);
+    double? SendBytesPerSecond)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ProcessLifetimeDomain LifetimeDomain { get; init; } = ProcessLifetimeIdentity.WindowsFileTime;
+    [JsonIgnore]
+    public ProcessLifetimeIdentity Identity => new(ProcessId, CreationTicks, LifetimeDomain);
+    /// <summary>Optional attribution path captured by a native adapter; null uses legacy lifetime-only ownership.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string? ImagePath { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public Guid ExecutableUuid { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool? IsCurrent { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public long? IntervalReceivedBytes { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public long? IntervalSentBytes { get; init; }
+}
 
 /// <summary>Observed traffic for one process lifetime and endpoint pair. Addresses include the port.</summary>
 public sealed record ProcessNetworkFlowReading(

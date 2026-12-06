@@ -13,6 +13,12 @@ public sealed record ProcessNetworkFrame(
     ProcessNetworkQuality Quality,
     IReadOnlyList<ProcessNetworkReading> Processes)
 {
+    /// <summary>Source-owned session identity; counters cannot be differenced across sessions.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public Guid ObservationSessionId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ProcessNetworkIncompleteReason IncompleteReasons { get; init; }
+
     /// <summary>Identifies the client counter session. Empty denotes a frame recorded without a session ID.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public Guid CounterSessionId { get; init; }
@@ -215,8 +221,7 @@ public sealed class ProcessNetworkSession
                 continue;
             }
 
-            var identity = new ProcessLifetimeIdentity(reading.ProcessId, reading.CreationTicks,
-                ProcessLifetimeIdentity.WindowsFileTime);
+            var identity = reading.Identity;
             currentIdentities.Add(identity);
             var lifetime = GetProcessLifetime(identity);
             if (lifetime is null)
@@ -228,8 +233,7 @@ public sealed class ProcessNetworkSession
 
             ObserveProcessCounters(lifetime, reading, snapshot.TimestampQpc, ref quality);
 
-            var adjusted = new ProcessNetworkReading(reading.ProcessId, reading.CreationTicks,
-                lifetime.Received, lifetime.Sent, reading.ReceiveBytesPerSecond, reading.SendBytesPerSecond);
+            var adjusted = reading with { ReceivedBytes = lifetime.Received, SentBytes = lifetime.Sent };
             _lastReadings[identity] = adjusted;
             readings.Add(adjusted);
         }
@@ -353,8 +357,7 @@ public sealed class ProcessNetworkSession
         quality = PublishedProcessQuality(quality, stale, freshWindow, warmingUp, forceNoRates);
         var (flowRatesAvailable, adjustedFlowQuality) = FlowRateState(snapshot, flowQuality, ratesAvailable, stale);
         return new ProcessNetworkFrame(snapshot.TimestampQpc, snapshot.Frequency, quality,
-            readings.Select(reading => ratesAvailable && currentLifetimes.Contains(new ProcessLifetimeIdentity(
-                reading.ProcessId, reading.CreationTicks, ProcessLifetimeIdentity.WindowsFileTime))
+            readings.Select(reading => ratesAvailable && currentLifetimes.Contains(reading.Identity)
                 ? reading
                 : reading with
                 {
@@ -424,8 +427,7 @@ public sealed class ProcessNetworkSession
     private static IReadOnlySet<ProcessLifetimeIdentity> SnapshotIdentities(ProcessNetworkSnapshot snapshot)
     {
         return snapshot.Processes.Where(reading => reading is { ProcessId: > 0, CreationTicks: > 0 })
-            .Select(reading => new ProcessLifetimeIdentity(reading.ProcessId, reading.CreationTicks,
-                ProcessLifetimeIdentity.WindowsFileTime)).ToHashSet();
+            .Select(reading => reading.Identity).ToHashSet();
     }
 
     private IReadOnlyList<ProcessNetworkFlowReading> AddFlows(ProcessNetworkSnapshot snapshot,

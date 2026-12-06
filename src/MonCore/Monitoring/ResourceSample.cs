@@ -7,6 +7,8 @@ public sealed record ResourceSample
 {
     public CpuTemperatureReading? CpuTemperature { get; init; }
     public IReadOnlyList<HardwareFanReading> HardwareFans { get; init; } = [];
+    public DiskTemperatureReading? DiskTemperature { get; init; }
+    public DiskTemperatureReading? SecondaryDiskTemperature { get; init; }
     public double? DiskTemperatureCelsius { get; init; }
     public double? SecondaryDiskTemperatureCelsius { get; init; }
     public double? CpuPerformanceLimitPercent { get; init; }
@@ -96,6 +98,8 @@ public sealed record ResourceSample
             ? Math.Clamp(Math.Max(rx, tx) * 800d / LinkBitsPerSecond.Value, 0, 100)
             : null;
 }
+/// <summary>Read-only physical storage temperature with acquisition identity. No live clocks are restored.</summary>
+public sealed record DiskTemperatureReading(Guid Generation, string DeviceId, string SensorId, string Source, double Celsius);
 
 /// <summary>An ACPI thermal-zone reading. This is a system sensor, not a CPU die temperature.</summary>
 public sealed record ThermalZoneReading(string Name, double Celsius, bool Unchanging);
@@ -118,7 +122,13 @@ public sealed record GpuThermalReading(
     double? FanRpm,
     double? PowerPercent,
     double? WarningCelsius,
-    double? MaxCelsius);
+    double? MaxCelsius)
+{
+    /// <summary>Optional acquisition identity; absent for legacy driver readings.</summary>
+    public Guid? SensorGeneration { get; init; }
+    public string? SensorId { get; init; }
+    public string? Source { get; init; }
+}
 
 /// <summary>Validate cumulative counters before turning them into rates.</summary>
 public static class ResourceRates
