@@ -89,6 +89,12 @@ internal static class Responses
 
     internal static (IncidentBundleResult Data, int Count) TrimIncident(IncidentBundleResult source)
     {
+        if (source.DiskTrace is { Processes.Length: > 0 } trace)
+        {
+            var processes = trace.Processes.Take(trace.Processes.Length / 2).ToArray();
+            return (source with { DiskTrace = trace with { Processes = processes } }, source.Points.Length);
+        }
+
         if (source.Points.Length > 1)
         {
             var points = source.Points.Take(source.Points.Length / 2).ToArray();

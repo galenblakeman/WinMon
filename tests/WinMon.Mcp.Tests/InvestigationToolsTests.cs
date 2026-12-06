@@ -43,6 +43,9 @@ public sealed class InvestigationToolsTests
             [new(sample, network, [process], [process], []), new(later, null, [], null, null)], CaptureMetric.Network,
             0)
         {
+            DiskTrace = new IncidentDiskTrace("C:", IncidentDiskTraceStatus.Shortened, Start,
+                Start.AddSeconds(1), 2, 500, 1, 0, false,
+                [new IncidentDiskProcess(42, 123, "worker", 1, 100, 100)]),
             WindowsEvents = new IncidentEventResult(
                 [
                     new(Start, "Example", 42, IncidentEventLevel.Warning, "secret event message", 42, 123),
@@ -79,6 +82,12 @@ public sealed class InvestigationToolsTests
             Assert.That(data.GetProperty("events")[0].GetProperty("observationIndex").GetInt32(), Is.Zero);
             Assert.That(data.GetProperty("eventSourceLimitReached").GetBoolean(), Is.True);
             Assert.That(data.GetProperty("eventCoverage")[1].GetProperty("status").GetString(), Is.EqualTo("TimedOut"));
+            var trace = data.GetProperty("diskTrace");
+            Assert.That(trace.GetProperty("status").GetString(), Is.EqualTo("Shortened"));
+            Assert.That(trace.GetProperty("observedBytes").GetInt64(), Is.EqualTo(500));
+            Assert.That(trace.GetProperty("boundaryOperations").GetInt32(), Is.EqualTo(1));
+            Assert.That(trace.GetProperty("processes")[0].GetProperty("startToken").GetString(), Is.EqualTo("123"));
+            Assert.That(trace.GetProperty("processes")[0].GetProperty("readBytes").GetInt64(), Is.EqualTo(100));
         });
         var second = Json(await tools.ReadIncidentBundle(file, 1, eventOffset: 1)).GetProperty("data");
         Assert.Multiple(() =>
@@ -106,6 +115,45 @@ public sealed class InvestigationToolsTests
         var result = Json(await tools.ReadIncidentBundle(file));
         Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
         Assert.That(result.GetRawText(), Does.Not.Contain("secret"));
+    }
+
+    [Test]
+    public async Task ComparesSavedIncidentReadingsAndReportsMissingCoverage()
+    {
+        var first = Path.Combine(_folder, "first.wmincident");
+        var second = Path.Combine(_folder, "second.wmincident");
+        SaveCpuIncident(first, [40, 60]);
+        SaveCpuIncident(second, [null, 100]);
+        await using var owner = OfflineOwner();
+        var tools = new DiagnosticTools(owner);
+
+        var reply = Json(await tools.CompareIncidentBundles(first, second));
+        var data = reply.GetProperty("data");
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("ok"));
+            Assert.That(data.GetProperty("metric").GetString(), Is.EqualTo("Cpu"));
+            Assert.That(data.GetProperty("first").GetProperty("average").GetDouble(), Is.EqualTo(50));
+            Assert.That(data.GetProperty("second").GetProperty("peak").GetDouble(), Is.EqualTo(100));
+            Assert.That(data.GetProperty("second").GetProperty("gapCount").GetInt32(), Is.EqualTo(1));
+            Assert.That(data.GetProperty("second").GetProperty("observedCount").GetInt32(), Is.EqualTo(1));
+            Assert.That(data.GetProperty("averageChange").GetDouble(), Is.EqualTo(50));
+            Assert.That(data.GetProperty("peakChange").GetDouble(), Is.EqualTo(40));
+            Assert.That(data.GetProperty("first").GetProperty("during").GetProperty("observations").GetInt32(),
+                Is.EqualTo(2));
+            Assert.That(reply.GetRawText(), Does.Not.Contain(_folder));
+        });
+        Assert.That((await tools.CompareIncidentBundles(first, first)).IsError, Is.True);
+    }
+
+    private static void SaveCpuIncident(string file, double?[] values)
+    {
+        var observations = values.Select((value, index) => new IncidentObservation(
+            new MonitorSample(Start.AddSeconds(index), value, [], 0, value is null,
+                MonotonicTimestamp: (index + 1) * Stopwatch.Frequency)
+            { IntervalSeconds = 1 }, null, [], null, null)).ToArray();
+        new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations,
+            CaptureMetric.Cpu, 0).Save(file);
     }
 
     [Test]

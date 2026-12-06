@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using ModelContextProtocol.Client;
+using MonCore.Monitoring;
 using NUnit.Framework;
 
 namespace WinMon.Mcp.Tests;
@@ -40,14 +42,16 @@ public sealed class StdioTests
             "get_process_network_traffic", "get_hardware_info", "list_crashes", "list_services", "get_usage",
             "get_performance_history",
             "list_capture_reports", "read_capture_report", "get_usage_history", "list_incident_bundles",
-            "read_incident_bundle",
+            "read_incident_bundle", "compare_incident_bundles",
             "get_resource_trends", "get_recorder_status", "get_resource_trend_summary", "get_detailed_history",
-            "get_live_resource_health", "diagnose_system", "record_incident"
+            "get_live_resource_health", "diagnose_system", "record_incident",
+            "start_incident_watch", "get_incident_watch_status", "stop_incident_watch"
         }));
-        Assert.That(tools.Where(tool => tool.Name != "record_incident")
+        Assert.That(tools.Where(tool => tool.Name is not ("record_incident" or "start_incident_watch" or
+            "stop_incident_watch"))
             .All(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint == true), Is.True);
-        Assert.That(tools.Single(tool => tool.Name == "record_incident").ProtocolTool.Annotations?.ReadOnlyHint,
-            Is.False);
+        foreach (var name in new[] { "record_incident", "start_incident_watch", "stop_incident_watch" })
+            Assert.That(tools.Single(tool => tool.Name == name).ProtocolTool.Annotations?.ReadOnlyHint, Is.False);
         Assert.That(tools.All(tool => tool.ProtocolTool.OutputSchema is not null), Is.True);
         foreach (var name in new[] { "list_services", "get_usage", "get_performance_history" })
         {
@@ -132,5 +136,72 @@ public sealed class StdioTests
             Assert.That(traffic.StructuredContent.Value.GetRawText(),
                 Does.Not.Contain("localEndpoint").And.Not.Contain("imagePath"));
         });
+
+        var folder = Directory.CreateTempSubdirectory("WinMonMcpStdioIncidents-").FullName;
+        try
+        {
+            var start = new DateTimeOffset(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
+            var first = Path.Combine(folder, "first.wmincident");
+            var second = Path.Combine(folder, "second.wmincident");
+            SaveIncident(first, start, 40, 60, true);
+            SaveIncident(second, start.AddMinutes(1), 80, 100, false);
+            var read = await client.CallToolAsync("read_incident_bundle", new Dictionary<string, object?>
+            {
+                ["filePath"] = first
+            }, cancellationToken: timeout.Token);
+            Assert.Multiple(() =>
+            {
+                Assert.That(read.IsError, Is.Not.True);
+                Assert.That(read.StructuredContent!.Value.GetProperty("data").GetProperty("diskTrace")
+                    .GetProperty("processes")[0].GetProperty("readBytes").GetInt64(), Is.EqualTo(60));
+            });
+            var comparison = await client.CallToolAsync("compare_incident_bundles",
+                new Dictionary<string, object?> { ["firstPath"] = first, ["secondPath"] = second },
+                cancellationToken: timeout.Token);
+            Assert.Multiple(() =>
+            {
+                Assert.That(comparison.IsError, Is.Not.True);
+                Assert.That(comparison.StructuredContent!.Value.GetProperty("data")
+                    .GetProperty("averageChange").GetDouble(), Is.EqualTo(40));
+                Assert.That(comparison.StructuredContent.Value.GetRawText(), Does.Not.Contain(folder));
+            });
+            var watch = await client.CallToolAsync("start_incident_watch", new Dictionary<string, object?>
+            {
+                ["folder"] = folder, ["metric"] = "Cpu", ["threshold"] = 100,
+                ["holdSeconds"] = 1, ["maximumSeconds"] = 30, ["maxCaptures"] = 1
+            }, cancellationToken: timeout.Token);
+            Assert.That(watch.IsError, Is.Not.True);
+            Assert.That(watch.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("ok"));
+            var stopped = await client.CallToolAsync("stop_incident_watch", cancellationToken: timeout.Token);
+            Assert.Multiple(() =>
+            {
+                Assert.That(stopped.IsError, Is.Not.True);
+                Assert.That(stopped.StructuredContent!.Value.GetProperty("data").GetProperty("status").GetString(),
+                    Is.AnyOf("stopped", "unavailable"));
+                Assert.That(Directory.GetFiles(folder, "WinMon-Mcp-*.wmincident"), Is.Empty);
+            });
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    private static void SaveIncident(string file, DateTimeOffset start, double first, double second,
+        bool includeDiskTrace)
+    {
+        var observations = new[] { first, second }.Select((cpu, index) =>
+            new IncidentObservation(new MonitorSample(start.AddSeconds(index), cpu, [], 0,
+                MonotonicTimestamp: (index + 1) * Stopwatch.Frequency) { IntervalSeconds = 1 },
+                null, [], null, null)).ToArray();
+        var recording = new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
+            observations, CaptureMetric.Cpu, 0)
+        {
+            DiskTrace = includeDiskTrace
+                ? new IncidentDiskTrace("C:", IncidentDiskTraceStatus.Recorded, start, start.AddSeconds(1),
+                    1, 100, 0, 0, false, [new IncidentDiskProcess(123, 1, "worker", 1, 60, 40)])
+                : null
+        };
+        recording.Save(file);
     }
 }

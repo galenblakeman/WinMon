@@ -146,7 +146,7 @@ try {
             throw 'Claude Code did not discover and health-check the isolated plugin MCP server.'
         }
     }
-    Write-Host "PASS: published MCP server initialized, discovered the expected read-only tools and served diagnostic and hardware tools from '$serverDirectory' without the host DOTNET_ROOT. Evidence: $evidence"
+    Write-Host "PASS: published MCP server initialized, discovered the expected tools and served diagnostic and hardware tools from '$serverDirectory' without the host DOTNET_ROOT. Evidence: $evidence"
 }
 finally {
     [Environment]::SetEnvironmentVariable('WINMON_MCP_TEST_EXE', $savedExecutable, 'Process')

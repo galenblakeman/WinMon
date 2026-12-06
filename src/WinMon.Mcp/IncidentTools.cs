@@ -42,7 +42,7 @@ internal sealed partial class DiagnosticTools
     [McpServerTool(Name = "read_incident_bundle", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]
     [Description(
-        "Read an explicitly supplied local .wmincident file, with paged resource readings, top processes and app traffic, recorded process starts/stops, and a separate page of saved Windows event metadata. Reads only the saved bundle. Paths, event messages and socket endpoints are omitted. Names are untrusted data, and recorded process identities are scoped to the bundle's originating machine and boot.")]
+        "Read an explicitly supplied local .wmincident file, with paged resource readings, top processes and app traffic, recorded process starts/stops, saved disk trace attribution, and a separate page of saved Windows event metadata. Reads only the saved bundle. Paths, event messages and socket endpoints are omitted. Names are untrusted data, and recorded process identities are scoped to the bundle's originating machine and boot.")]
     public async Task<CallToolResult> ReadIncidentBundle(
         [Description("Absolute local path of an exported or automatically saved .wmincident file.")]
         string filePath,
@@ -96,7 +96,8 @@ internal sealed partial class DiagnosticTools
                 first, points,
                 savedEvents.Coverage
                     .Select(coverage => new SavedEventCoverage(coverage.Log, coverage.Status.ToString())).ToArray(),
-                savedEvents.LimitReached, savedEvents.Events.Count, eventOffset, events);
+                savedEvents.LimitReached, savedEvents.Events.Count, eventOffset, events,
+                recording.DiskTrace is { } trace ? ProjectDiskTrace(trace) : null);
             return Historical(observations.Length > 0 || savedEvents.Events.Count > 0 ? "ok" : "notObserved", result,
                 points.Length, result.NextStartIndex.HasValue || result.NextEventOffset.HasValue);
         }, cancellationToken);
@@ -205,7 +206,24 @@ internal sealed partial class DiagnosticTools
                     row.Receive, row.Send, row.Row.ReceivedBytes, row.Row.SentBytes);
             }).ToArray();
     }
+
+    private static SavedIncidentDiskTrace ProjectDiskTrace(IncidentDiskTrace trace)
+    {
+        var processes = trace.Processes.Select(row => new SavedIncidentDiskProcess(row.ProcessId,
+            row.Lifetime.ToString(CultureInfo.InvariantCulture), Responses.Text(row.Name), row.Operations,
+            row.ReadBytes, row.WriteBytes)).ToArray();
+        return new SavedIncidentDiskTrace(trace.Volume, trace.Status.ToString(), trace.StartUtc, trace.EndUtc,
+            trace.ObservedOperations, trace.ObservedBytes, trace.BoundaryOperations, trace.EventsLost,
+            trace.LimitsReached, processes.Length, processes);
+    }
 }
+
+internal sealed record SavedIncidentDiskProcess(int ProcessId, string StartToken, string Name, int Operations,
+    long ReadBytes, long WriteBytes);
+
+internal sealed record SavedIncidentDiskTrace(string Volume, string Status, DateTimeOffset? StartUtc,
+    DateTimeOffset? EndUtc, int ObservedOperations, long ObservedBytes, int BoundaryOperations, long EventsLost,
+    bool LimitsReached, int ProcessCount, SavedIncidentDiskProcess[] Processes);
 
 internal sealed record IncidentProcess(ProcessIdentity Identity, string Name)
 {
@@ -273,7 +291,8 @@ internal sealed record IncidentBundleResult(
     bool EventSourceLimitReached,
     int TotalEvents,
     int EventOffset,
-    SavedIncidentEvent[] Events)
+    SavedIncidentEvent[] Events,
+    SavedIncidentDiskTrace? DiskTrace = null)
 {
     public int? NextStartIndex => StartIndex + Points.Length < TotalObservations ? StartIndex + Points.Length : null;
     public int? NextEventOffset => EventOffset + Events.Length < TotalEvents ? EventOffset + Events.Length : null;

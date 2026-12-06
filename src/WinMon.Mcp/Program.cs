@@ -65,10 +65,12 @@ var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
-builder.Services.AddSingleton<SamplingOwner>();
-builder.Services.AddSingleton<DiagnosticTools>();
+var samplingOwner = new SamplingOwner();
+var diagnosticTools = new DiagnosticTools(samplingOwner);
+builder.Services.AddSingleton(samplingOwner);
+builder.Services.AddSingleton(diagnosticTools);
 builder.Services.AddHostedService(services => services.GetRequiredService<SamplingOwner>());
-builder.Services.AddMcpServer().WithStdioServerTransport().WithTools<DiagnosticTools>();
+builder.Services.AddMcpServer().WithStdioServerTransport().WithTools(diagnosticTools);
 await builder.Build().RunAsync();
 
 static InstallerRegistrationExitCode RunInstallerRegistration(string[] args)

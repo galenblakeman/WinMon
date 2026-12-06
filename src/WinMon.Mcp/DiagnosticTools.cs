@@ -20,7 +20,7 @@ internal sealed partial class DiagnosticTools(
     Func<string, CancellationToken, Task<double?>>? readVolumeTemperature = null,
     Func<CancellationToken, Task<ISensorTemperatureConnection>>? connectSensors = null,
     string? diagnosisDataDirectory = null,
-    Func<DateTimeOffset, DateTimeOffset, CancellationToken, IncidentEventResult>? readDiagnosisEvents = null)
+    Func<DateTimeOffset, DateTimeOffset, CancellationToken, IncidentEventResult>? readDiagnosisEvents = null) : IAsyncDisposable
 {
     private readonly SemaphoreSlim _samplingSlots = new(4, 4);
     private readonly SemaphoreSlim _hardwareSlot = new(1, 1);
