@@ -5,7 +5,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>true</IsPackable>
-    <Version>6.0.2-macos.2</Version>
     <PackageId>MonCore</PackageId>
     <Description>Portable monitoring models, history, ranking and sampling orchestration</Description>
   </PropertyGroup>

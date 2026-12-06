@@ -506,7 +506,7 @@ The service updates every two seconds while leased, closes after a two-second gr
 
 ## Performance
 
-Portable MonCore package `6.0.2-macos.1` includes exact-path process identity, source-owned native traffic, compact investigation archives, and sensor acquisition identity for MacMon. Windows keeps its FILETIME lifetime defaults and existing network wire size by omitting default optional metadata. The patch inventory and remaining macOS validation are in [portable MonCore reconciliation](design/PORTABLE-MONCORE-RECONCILIATION.md).
+Portable MonCore inherits version `6.0.2` from `Directory.Build.props`. It includes exact-path process identity, source-owned native traffic, compact investigation archives, and sensor acquisition identity for MacMon. Windows keeps its FILETIME lifetime defaults and existing network wire size by omitting default optional metadata. The package handoff history is in [portable MonCore reconciliation](design/PORTABLE-MONCORE-RECONCILIATION.md).
 
 MonCore's portable grouped rankings distinguish an executable replacement within the same process lifetime, retaining earlier activity under the old executable and current memory/counts under the replacement. Individual rankings still follow the process lifetime. Independent process readings can feed usage when system CPU is unavailable; retained Usage periods report incomplete CPU coverage. Overflow usage lifetimes retain their actual executable key across snapshots, separately from the shared Other apps row. Missing executable keys in older portable snapshots establish a baseline on their next observation without recounting overflow lifetimes. Connection rate warm-up and counter-reset suppression apply per flow; stream interruptions still suppress all affected rates.
 
