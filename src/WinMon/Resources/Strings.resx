@@ -2755,4 +2755,13 @@ Restoring throttling also failed: {1}</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Collecting the first 2 minutes after WinMon opens. Earlier sign-in activity is outside this observation.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>Observed {0:N0} s after WinMon opened · partial sign-in coverage; CPU and process I/O (file, network, device) are not boot delay.</value></data>
   <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} s · I/O {1:N1} MB</value></data>
+  <data name="ThirdPartyLicenses" xml:space="preserve"><value>Third-party licenses</value></data>
+  <data name="ThirdPartyLicensesDescription" xml:space="preserve"><value>Components used by WinMon retain their own licenses.</value></data>
+  <data name="MicrosoftComponents" xml:space="preserve"><value>Microsoft components</value></data>
+  <data name="OptionalSensorService" xml:space="preserve"><value>Optional sensor service</value></data>
+  <data name="ViewLicense" xml:space="preserve"><value>View license</value></data>
+  <data name="ViewLicenseFor" xml:space="preserve"><value>View license for {0}</value></data>
+  <data name="PackageTerms" xml:space="preserve"><value>Package terms</value></data>
+  <data name="ViewTerms" xml:space="preserve"><value>View terms</value></data>
+  <data name="ViewTermsFor" xml:space="preserve"><value>View terms for {0}</value></data>
 </root>

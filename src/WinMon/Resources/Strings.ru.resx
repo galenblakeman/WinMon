@@ -2718,4 +2718,13 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="StartupObserving" xml:space="preserve"><value>Сбор данных за первые 2 минуты после открытия WinMon. Более ранняя активность входа не наблюдается.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>Наблюдалось {0:N0} с после открытия WinMon · неполное покрытие; время ЦП и ввод-вывод процесса (файлы, сеть, устройства) не равны задержке загрузки.</value></data>
   <data name="StartupLoadFormat" xml:space="preserve"><value>ЦП {0:N1} с · ввод-вывод {1:N1} МБ</value></data>
+  <data name="ThirdPartyLicenses" xml:space="preserve"><value>Лицензии сторонних компонентов</value></data>
+  <data name="ThirdPartyLicensesDescription" xml:space="preserve"><value>Компоненты, используемые WinMon, сохраняют собственные лицензии.</value></data>
+  <data name="MicrosoftComponents" xml:space="preserve"><value>Компоненты Microsoft</value></data>
+  <data name="OptionalSensorService" xml:space="preserve"><value>Дополнительная служба датчиков</value></data>
+  <data name="ViewLicense" xml:space="preserve"><value>Просмотреть лицензию</value></data>
+  <data name="ViewLicenseFor" xml:space="preserve"><value>Просмотреть лицензию для {0}</value></data>
+  <data name="PackageTerms" xml:space="preserve"><value>Условия пакета</value></data>
+  <data name="ViewTerms" xml:space="preserve"><value>Просмотреть условия</value></data>
+  <data name="ViewTermsFor" xml:space="preserve"><value>Просмотреть условия для {0}</value></data>
 </root>

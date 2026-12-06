@@ -2730,4 +2730,13 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Se recopilan los primeros 2 minutos tras abrir WinMon. La actividad de inicio de sesión anterior queda fuera de la observación.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>{0:N0} s observados tras abrir WinMon · cobertura parcial; la CPU y la E/S del proceso (archivos, red y dispositivos) no son demora de arranque.</value></data>
   <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} s · E/S {1:N1} MB</value></data>
+  <data name="ThirdPartyLicenses" xml:space="preserve"><value>Licencias de terceros</value></data>
+  <data name="ThirdPartyLicensesDescription" xml:space="preserve"><value>Los componentes que usa WinMon conservan sus propias licencias.</value></data>
+  <data name="MicrosoftComponents" xml:space="preserve"><value>Componentes de Microsoft</value></data>
+  <data name="OptionalSensorService" xml:space="preserve"><value>Servicio de sensores opcional</value></data>
+  <data name="ViewLicense" xml:space="preserve"><value>Ver licencia</value></data>
+  <data name="ViewLicenseFor" xml:space="preserve"><value>Ver licencia de {0}</value></data>
+  <data name="PackageTerms" xml:space="preserve"><value>Condiciones del paquete</value></data>
+  <data name="ViewTerms" xml:space="preserve"><value>Ver condiciones</value></data>
+  <data name="ViewTermsFor" xml:space="preserve"><value>Ver condiciones de {0}</value></data>
 </root>

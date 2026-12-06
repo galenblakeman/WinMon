@@ -45,6 +45,13 @@
                             </WrapPanel>
                         </StackPanel>
                     </Border>
+                    <TextBlock Margin="0,20,0,0" TextWrapping="Wrap">
+                        <Hyperlink x:Name="ThirdPartyLicensesLink" Foreground="{DynamicResource Accent}"
+                                   Click="OnThirdPartyLicenses"
+                                   AutomationProperties.Name="{Binding [ThirdPartyLicenses], Source={x:Static r:Strings.Text}}">
+                            <Run Text="{Binding [ThirdPartyLicenses], Source={x:Static r:Strings.Text}, Mode=OneWay}" />
+                        </Hyperlink>
+                    </TextBlock>
                     <Button x:Name="OpenLogsButton" HorizontalAlignment="Left" Margin="0,20,0,0"
                             Click="OnOpenLogs"
                             ToolTip="{Binding [OpenLogsFolderHelp], Source={x:Static r:Strings.Text}}"

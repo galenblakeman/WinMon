@@ -2718,4 +2718,13 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Zbierane są dane z pierwszych 2 minut po otwarciu WinMon. Wcześniejsza aktywność logowania jest poza obserwacją.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>Zaobserwowano {0:N0} s po otwarciu WinMon · częściowe pokrycie; CPU i I/O procesu (pliki, sieć, urządzenia) nie oznaczają opóźnienia rozruchu.</value></data>
   <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} s · I/O {1:N1} MB</value></data>
+  <data name="ThirdPartyLicenses" xml:space="preserve"><value>Licencje firm trzecich</value></data>
+  <data name="ThirdPartyLicensesDescription" xml:space="preserve"><value>Składniki używane przez WinMon zachowują własne licencje.</value></data>
+  <data name="MicrosoftComponents" xml:space="preserve"><value>Składniki Microsoft</value></data>
+  <data name="OptionalSensorService" xml:space="preserve"><value>Opcjonalna usługa czujników</value></data>
+  <data name="ViewLicense" xml:space="preserve"><value>Wyświetl licencję</value></data>
+  <data name="ViewLicenseFor" xml:space="preserve"><value>Wyświetl licencję dla {0}</value></data>
+  <data name="PackageTerms" xml:space="preserve"><value>Warunki pakietu</value></data>
+  <data name="ViewTerms" xml:space="preserve"><value>Wyświetl warunki</value></data>
+  <data name="ViewTermsFor" xml:space="preserve"><value>Wyświetl warunki dla {0}</value></data>
 </root>

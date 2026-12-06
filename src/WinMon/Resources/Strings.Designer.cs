@@ -947,6 +947,7 @@ public static partial class Strings
     public static string MenuView => Get(nameof(MenuView));
     public static string MHzWindowsReported => Get(nameof(MHzWindowsReported));
     public static string MiB => Get(nameof(MiB));
+    public static string MicrosoftComponents => Get(nameof(MicrosoftComponents));
     public static string Min => Get(nameof(Min));
     public static string MinAgo => Get(nameof(MinAgo));
     public static string MinimizeToTheNotificationArea => Get(nameof(MinimizeToTheNotificationArea));
@@ -1038,10 +1039,12 @@ public static partial class Strings
     public static string OpenLogsFolderHelp => Get(nameof(OpenLogsFolderHelp));
     public static string OpenPerformanceLogsFolder => Get(nameof(OpenPerformanceLogsFolder));
     public static string OpenPerformanceLogsFolderFailed => Get(nameof(OpenPerformanceLogsFolderFailed));
+    public static string OptionalSensorService => Get(nameof(OptionalSensorService));
     public static string OtherExecutables => Get(nameof(OtherExecutables));
     public static string OtherOfTotalCPUCombinedAveragedOver5Seconds => Get(nameof(OtherOfTotalCPUCombinedAveragedOver5Seconds));
     public static string OtherProcesses => Get(nameof(OtherProcesses));
     public static string OutsideChartRangeTopReadoutsStayLive => Get(nameof(OutsideChartRangeTopReadoutsStayLive));
+    public static string PackageTerms => Get(nameof(PackageTerms));
     public static string PaletteArcade => Get(nameof(PaletteArcade));
     public static string PaletteArcadeDescription => Get(nameof(PaletteArcadeDescription));
     public static string PaletteBotanical => Get(nameof(PaletteBotanical));
@@ -1574,6 +1577,8 @@ public static partial class Strings
     public static string ThermalLimit => Get(nameof(ThermalLimit));
     public static string ThermalTrendPeaks => Get(nameof(ThermalTrendPeaks));
     public static string TheWindowsKeyIsReservedForWindowsShortcuts => Get(nameof(TheWindowsKeyIsReservedForWindowsShortcuts));
+    public static string ThirdPartyLicenses => Get(nameof(ThirdPartyLicenses));
+    public static string ThirdPartyLicensesDescription => Get(nameof(ThirdPartyLicensesDescription));
     public static string ThisProcessCannotBeEndedFromWinMon => Get(nameof(ThisProcessCannotBeEndedFromWinMon));
     public static string ThisProcessHasAlreadyExited => Get(nameof(ThisProcessHasAlreadyExited));
     public static string ThisProcessHasAlreadyExitedOrIsNoLongerAvailable => Get(nameof(ThisProcessHasAlreadyExitedOrIsNoLongerAvailable));
@@ -1669,7 +1674,11 @@ public static partial class Strings
     public static string Value30Minutes => Get(nameof(Value30Minutes));
     public static string Value60Minutes => Get(nameof(Value60Minutes));
     public static string VersionPlusCPUMemoryGraphicsVolumesAndNetworkHardware => Get(nameof(VersionPlusCPUMemoryGraphicsVolumesAndNetworkHardware));
+    public static string ViewLicense => Get(nameof(ViewLicense));
+    public static string ViewLicenseFor => Get(nameof(ViewLicenseFor));
     public static string ViewServiceProcess => Get(nameof(ViewServiceProcess));
+    public static string ViewTerms => Get(nameof(ViewTerms));
+    public static string ViewTermsFor => Get(nameof(ViewTermsFor));
     public static string Virtual => Get(nameof(Virtual));
     public static string VirtualBus => Get(nameof(VirtualBus));
     public static string VirtualizationEnabledInFirmwareWindowsReported => Get(nameof(VirtualizationEnabledInFirmwareWindowsReported));

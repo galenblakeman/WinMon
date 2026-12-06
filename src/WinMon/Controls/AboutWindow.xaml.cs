@@ -90,6 +90,11 @@ internal sealed partial class AboutWindow : Window
         Close();
     }
 
+    private void OnThirdPartyLicenses(object sender, RoutedEventArgs e)
+    {
+        new ThirdPartyLicensesWindow { Owner = this }.ShowDialog();
+    }
+
     private void OnOpenLogs(object sender, RoutedEventArgs e)
     {
         try

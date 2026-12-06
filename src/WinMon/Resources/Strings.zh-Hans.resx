@@ -2718,4 +2718,13 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="StartupObserving" xml:space="preserve"><value>正在收集打开 WinMon 后前 2 分钟的数据。此前的登录活动不在观测范围内。</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>打开 WinMon 后观测了 {0:N0} 秒 · 仅覆盖部分登录过程；CPU 和进程 I/O（文件、网络、设备）并非启动延迟。</value></data>
   <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} 秒 · I/O {1:N1} MB</value></data>
+  <data name="ThirdPartyLicenses" xml:space="preserve"><value>第三方许可</value></data>
+  <data name="ThirdPartyLicensesDescription" xml:space="preserve"><value>WinMon 使用的组件均保留各自的许可证。</value></data>
+  <data name="MicrosoftComponents" xml:space="preserve"><value>Microsoft 组件</value></data>
+  <data name="OptionalSensorService" xml:space="preserve"><value>可选传感器服务</value></data>
+  <data name="ViewLicense" xml:space="preserve"><value>查看许可证</value></data>
+  <data name="ViewLicenseFor" xml:space="preserve"><value>查看 {0} 的许可证</value></data>
+  <data name="PackageTerms" xml:space="preserve"><value>软件包条款</value></data>
+  <data name="ViewTerms" xml:space="preserve"><value>查看条款</value></data>
+  <data name="ViewTermsFor" xml:space="preserve"><value>查看 {0} 的条款</value></data>
 </root>

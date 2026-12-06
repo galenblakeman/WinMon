@@ -43,3 +43,5 @@ Use the optional [performance log](docs/APP.md#record-winmon-performance) to inv
 Both tools have their own installer and portable ZIP. [Download packages](https://github.com/galenblakeman/WinMon/releases/latest) · [Migrate from older bundled releases](docs/INSTALLER-MIGRATION.md)
 
 [Build from source](docs/DEVELOPMENT.md#build-and-test) · [Privacy](docs/PRIVACY.md) · [Report an issue](https://github.com/galenblakeman/WinMon/issues) · [MIT License](LICENSE)
+
+Help → About WinMon links to a list of third-party licenses for the desktop app and optional sensor service.

@@ -2718,4 +2718,13 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="StartupObserving" xml:space="preserve"><value>WinMon 起動後の最初の 2 分間を収集中です。それ以前のサインイン動作は観測できません。</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>WinMon 起動後 {0:N0} 秒を観測 · サインインの一部のみ。CPU とプロセス I/O（ファイル、ネットワーク、デバイス）は起動遅延ではありません。</value></data>
   <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} 秒 · I/O {1:N1} MB</value></data>
+  <data name="ThirdPartyLicenses" xml:space="preserve"><value>サードパーティーのライセンス</value></data>
+  <data name="ThirdPartyLicensesDescription" xml:space="preserve"><value>WinMon が使用するコンポーネントには、それぞれのライセンスが適用されます。</value></data>
+  <data name="MicrosoftComponents" xml:space="preserve"><value>Microsoft のコンポーネント</value></data>
+  <data name="OptionalSensorService" xml:space="preserve"><value>オプションのセンサーサービス</value></data>
+  <data name="ViewLicense" xml:space="preserve"><value>ライセンスを表示</value></data>
+  <data name="ViewLicenseFor" xml:space="preserve"><value>{0} のライセンスを表示</value></data>
+  <data name="PackageTerms" xml:space="preserve"><value>パッケージの利用条件</value></data>
+  <data name="ViewTerms" xml:space="preserve"><value>利用条件を表示</value></data>
+  <data name="ViewTermsFor" xml:space="preserve"><value>{0} の利用条件を表示</value></data>
 </root>

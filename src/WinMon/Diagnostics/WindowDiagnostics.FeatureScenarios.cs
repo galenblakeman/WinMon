@@ -232,9 +232,11 @@ internal sealed partial class WindowDiagnostics
     {
         var infoPreferences = window.Preferences;
         var about = new AboutWindow { Owner = window };
+        var licenses = new ThirdPartyLicensesWindow { Owner = window };
         try
         {
             about.Show();
+            licenses.Show();
             about.SetUpdateState(Strings.Format(Strings.UpdateAvailable, "99.0.0"), true);
             foreach (var theme in new[] { "Dark", "Light" })
             {
@@ -244,17 +246,24 @@ internal sealed partial class WindowDiagnostics
                 await CaptureGalleryWindowAsync(info, Path.Combine(output, $"hardware-{suffix}.png"),
                     cancellationToken);
                 await CaptureGalleryWindowAsync(about, Path.Combine(output, $"about-{suffix}.png"), cancellationToken);
+                await CaptureGalleryWindowAsync(licenses, Path.Combine(output, $"licenses-{suffix}.png"),
+                    cancellationToken);
             }
 
             info.Width = info.MinWidth;
             info.Height = info.MinHeight;
             about.Width = about.MinWidth;
             about.Height = about.MinHeight;
+            licenses.Width = licenses.MinWidth;
+            licenses.Height = licenses.MinHeight;
             await CaptureGalleryWindowAsync(info, Path.Combine(output, "hardware-minimum.png"), cancellationToken);
             await CaptureGalleryWindowAsync(about, Path.Combine(output, "about-minimum.png"), cancellationToken);
+            await CaptureGalleryWindowAsync(licenses, Path.Combine(output, "licenses-minimum.png"),
+                cancellationToken);
         }
         finally
         {
+            licenses.Close();
             about.Close();
             window.Preferences = infoPreferences;
             window.ApplyTheme();

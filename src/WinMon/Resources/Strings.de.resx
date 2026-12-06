@@ -2730,4 +2730,13 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Die ersten 2 Minuten nach dem Öffnen von WinMon werden erfasst. Frühere Anmeldeaktivität liegt außerhalb dieser Messung.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>{0:N0} s nach dem Öffnen von WinMon beobachtet · unvollständige Anmeldedaten; CPU-Zeit und Prozess-E/A (Datei, Netzwerk, Gerät) sind keine Startverzögerung.</value></data>
   <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1} s · E/A {1:N1} MB</value></data>
+  <data name="ThirdPartyLicenses" xml:space="preserve"><value>Lizenzen von Drittanbietern</value></data>
+  <data name="ThirdPartyLicensesDescription" xml:space="preserve"><value>Von WinMon verwendete Komponenten behalten ihre eigenen Lizenzen.</value></data>
+  <data name="MicrosoftComponents" xml:space="preserve"><value>Microsoft-Komponenten</value></data>
+  <data name="OptionalSensorService" xml:space="preserve"><value>Optionaler Sensordienst</value></data>
+  <data name="ViewLicense" xml:space="preserve"><value>Lizenz anzeigen</value></data>
+  <data name="ViewLicenseFor" xml:space="preserve"><value>Lizenz für {0} anzeigen</value></data>
+  <data name="PackageTerms" xml:space="preserve"><value>Paketbedingungen</value></data>
+  <data name="ViewTerms" xml:space="preserve"><value>Bedingungen anzeigen</value></data>
+  <data name="ViewTermsFor" xml:space="preserve"><value>Bedingungen für {0} anzeigen</value></data>
 </root>

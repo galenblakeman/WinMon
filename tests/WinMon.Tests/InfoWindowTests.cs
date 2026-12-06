@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
 using NUnit.Framework;
@@ -73,12 +74,49 @@ public sealed class InfoWindowTests
                 Assert.That(about.OpenLogsButton.ToolTip, Is.EqualTo(Strings.OpenLogsFolderHelp));
                 Assert.That(about.LicenseText.Text, Does.Contain(AppInfo.Copyright).And.Contain(AppInfo.License));
                 Assert.That(about.RepositoryLink.NavigateUri.AbsoluteUri, Is.EqualTo(AppInfo.RepositoryUrl));
+                Assert.That(about.ThirdPartyLicensesLink.Inlines.OfType<Run>().Single().Text,
+                    Is.EqualTo(Strings.ThirdPartyLicenses));
             });
         }
         finally
         {
             about.Close();
             hardware.Close();
+        }
+    }
+
+    [Test]
+    public void ThirdPartyLicenses_ShowResolvedComponentsForThisBuild()
+    {
+        var window = new ThirdPartyLicensesWindow();
+        try
+        {
+            Assert.That(window.Title, Is.EqualTo(Strings.ThirdPartyLicenses));
+            Assert.That(window.MicrosoftSection.IsExpanded, Is.False);
+            Assert.That(window.MicrosoftSection.Header, Is.EqualTo(Strings.MicrosoftComponents));
+            var desktop = window.DesktopItems.Items.OfType<ThirdPartyLicense>().ToArray();
+            Assert.That(desktop.Select(item => item.Name), Does.Contain("System.Management"));
+            Assert.That(desktop, Has.All.Matches<ThirdPartyLicense>(item =>
+                !string.IsNullOrWhiteSpace(item.Version) && item.LicenseUri.Scheme == Uri.UriSchemeHttps));
+#if WINMON_STORE
+            Assert.That(window.SensorSection.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(desktop.Select(item => item.Name), Does.Not.Contain("Microsoft.Diagnostics.Tracing.TraceEvent"));
+#else
+            Assert.That(window.SensorSection.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(desktop.Single(item => item.Name == "Microsoft.Diagnostics.Tracing.TraceEvent").Version,
+                Is.EqualTo("3.2.8"));
+            var sensor = window.SensorItems.Items.OfType<ThirdPartyLicense>().ToArray();
+            Assert.That(sensor.Single(item => item.Name == "LibreHardwareMonitorLib").License,
+                Is.EqualTo("MPL-2.0"));
+            Assert.That(sensor.Single(item => item.Name == "PawnIO.Modules").License,
+                Is.EqualTo("LGPL-2.1"));
+            Assert.That(sensor.Single(item => item.Name == "PawnIO installer").LinkText,
+                Is.EqualTo(Strings.ViewTerms));
+#endif
+        }
+        finally
+        {
+            window.Close();
         }
     }
 

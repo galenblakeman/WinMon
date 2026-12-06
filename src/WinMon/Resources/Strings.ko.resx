@@ -2718,4 +2718,13 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="StartupObserving" xml:space="preserve"><value>WinMon을 연 후 처음 2분을 수집합니다. 그 이전의 로그인 활동은 관측되지 않습니다.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>WinMon을 연 후 {0:N0}초 관측 · 로그인 범위 일부만 포함. CPU와 프로세스 I/O(파일, 네트워크, 장치)는 부팅 지연 시간이 아닙니다.</value></data>
   <data name="StartupLoadFormat" xml:space="preserve"><value>CPU {0:N1}초 · I/O {1:N1} MB</value></data>
+  <data name="ThirdPartyLicenses" xml:space="preserve"><value>타사 라이선스</value></data>
+  <data name="ThirdPartyLicensesDescription" xml:space="preserve"><value>WinMon에서 사용하는 구성 요소에는 각각의 라이선스가 적용됩니다.</value></data>
+  <data name="MicrosoftComponents" xml:space="preserve"><value>Microsoft 구성 요소</value></data>
+  <data name="OptionalSensorService" xml:space="preserve"><value>선택적 센서 서비스</value></data>
+  <data name="ViewLicense" xml:space="preserve"><value>라이선스 보기</value></data>
+  <data name="ViewLicenseFor" xml:space="preserve"><value>{0} 라이선스 보기</value></data>
+  <data name="PackageTerms" xml:space="preserve"><value>패키지 약관</value></data>
+  <data name="ViewTerms" xml:space="preserve"><value>약관 보기</value></data>
+  <data name="ViewTermsFor" xml:space="preserve"><value>{0} 약관 보기</value></data>
 </root>
