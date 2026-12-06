@@ -18,7 +18,7 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 - **Investigate a spike after it passes.** Open History to compare activity before, during and after a spike. Review matching Windows events, then save the incident to reopen or share. Find captures again in **History → Saved incidents**. Enable **Keep history across restarts** to checkpoint recent observations for recovery after an unexpected exit.
 - **Catch the next slowdown.** Set automatic captures for sustained spikes in system, app or service activity. Use 24-hour and 7-day trends to spot recurring peaks in readings such as commit utilization and paging reads.
 - **Attribute slow disk activity.** Opt in to a short volume trace on automatic disk incidents to see the issuing processes and attribution coverage in History. The trace requires the desktop app running as administrator.
-- **Investigate intermittent network lag.** Enable latency probes for your own targets and compare round-trip times and timeouts with traffic in History.
+- **Investigate intermittent network lag.** Enable latency probes for your own targets and compare round-trip times and timeouts with traffic in History. The empty target field shows `8.8.8.8` as an example; enter a target to enable probing.
 - **Keep evidence across sign-out.** WinMon attempts to finish pending automatic incidents with the samples collected so far when Windows signs out.
 
 ![WinMon History comparing process activity around a CPU spike](docs/example/example_history.png)

@@ -1,6 +1,6 @@
 # Network latency probes
 
-Desktop Preferences accepts up to three distinct hostnames or IP addresses under **Monitored devices → Network**. Recording starts only with the explicit checkbox enabled. The collector uses Windows ICMP echo with a one-second reply deadline and at least five seconds between starts across all targets. It rotates the targets and allows one outstanding operation. A settings change discards a pending result from the previous configuration. The probe runs outside the sampling thread. Windows chooses the outgoing route.
+Desktop Preferences accepts up to three distinct hostnames or IP addresses under **Monitored devices → Network**. The empty target field shows `8.8.8.8` as a visual example without saving it as a target. Recording starts only with the explicit checkbox enabled. The collector uses Windows ICMP echo with a one-second reply deadline and at least five seconds between starts across all targets. It rotates the targets and allows one outstanding operation. A settings change discards a pending result from the previous configuration. The probe runs outside the sampling thread. Windows chooses the outgoing route.
 
 Each completed outcome joins one resource sample. A successful reply includes round-trip milliseconds. A reply deadline produces a timeout. DNS failures, unreachable destinations and other unsuccessful results are unavailable. Detailed History displays the most recent probe within five seconds of the selected network sample, with its observation time. Timeout markers link to their observations.
 

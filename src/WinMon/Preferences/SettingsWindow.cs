@@ -1280,7 +1280,7 @@ public sealed partial class SettingsWindow : Window
         page.Children.Add(DeviceField(Strings.NetworkInterfaceLabel, NetworkInterfaceSelector));
         page.Children.Add(Note(Strings.NetworkSelectionNote));
         page.Children.Add(_networkProbesCheckBox);
-        page.Children.Add(DeviceField(Strings.NetworkProbeTargets, _networkProbeTargets));
+        page.Children.Add(DeviceField(Strings.NetworkProbeTargets, _networkProbeTargets, "8.8.8.8"));
         page.Children.Add(Note(Strings.NetworkProbesSettingsHelp));
         page.Children.Add(CreateHeading(Strings.GPU));
         page.Children.Add(DeviceField(Strings.GpuDeviceLabel, GpuSelector));
@@ -1461,7 +1461,7 @@ public sealed partial class SettingsWindow : Window
         };
     }
 
-    private static Grid DeviceField(string label, Control control)
+    private static Grid DeviceField(string label, Control control, string? emptyHint = null)
     {
         var field = Field(label, control);
         field.ColumnDefinitions.Clear();
@@ -1470,6 +1470,27 @@ public sealed partial class SettingsWindow : Window
         ((TextBlock)field.Children[0]).Margin = new Thickness(0, 0, 0, 4);
         Grid.SetColumn(control, 0);
         Grid.SetRow(control, 1);
+        if (emptyHint is not null && control is TextBox textBox)
+        {
+            field.Children.Remove(control);
+            Grid.SetRow(control, 0);
+            var input = new Grid();
+            input.Children.Add(control);
+            var hint = new TextBlock
+            {
+                Text = emptyHint,
+                Margin = new Thickness(5, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                IsHitTestVisible = false,
+                Visibility = textBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed
+            };
+            hint.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+            input.Children.Add(hint);
+            textBox.TextChanged += (_, _) =>
+                hint.Visibility = textBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            Grid.SetRow(input, 1);
+            field.Children.Add(input);
+        }
         return field;
     }
 
