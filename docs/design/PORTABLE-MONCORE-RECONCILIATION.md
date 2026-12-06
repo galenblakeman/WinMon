@@ -20,3 +20,17 @@ The patch was applied hunk by hunk. Rejected hunks were compared with current be
 ## Landed and departure from design
 
 The portable metadata and archive behavior landed in `src/MonCore/Monitoring` with tests in `tests/MonCore.Tests`. Windows capture matching retains its span-based filename checks, and Windows wire serialization omits default portable fields. MacMon's Release solution build and locked restore pass on Windows; its Darwin collector and native test suite need macOS. Its legacy patch/bootstrap remain until those tests pass against the new package on macOS.
+
+## macOS executable-name follow-up (December 6, 2026)
+
+The first native portable suite found that `worker.exe` did not match
+`C:\apps\worker.exe` under the Windows identity policy on macOS. The matcher now
+handles Windows separators independently of the host, preserving span-based
+comparison and the native Windows fast path. Four regression cases cover
+backslash/forward-slash paths, extensionless names and case-insensitive targets.
+MonCore 6.0.2-macos.2 identifies these changed bytes. The portable suite passed
+1,624 tests using MacMon's SDK 10.0.401; WinMon's 10.0.402 SDK is not installed on
+this Mac. Full Windows Verify.ps1, Store and Windows UI checks were not run here.
+See the performance log for the measured Unix compatibility cost and remaining
+Windows measurement. This follow-up landed in CaptureRules and its scoped tests;
+no Mac adapter matching semantics changed.

@@ -1,5 +1,17 @@
 # WinMon performance history
 
+## Windows capture names on macOS (December 6, 2026)
+
+On Apple Silicon, .NET SDK 10.0.401 Release, 850 synthetic Windows-path processes,
+median of seven 10,000-observation batches after 10,000 warmups: the last-name
+match changed from 8.87 to 14.42 microseconds/observation; an absent `.exe` target
+changed from 7.47 to 11.86. Allocations remained 192 and 160 bytes/observation.
+Unix now parses Windows backslashes rather than comparing the whole path, which
+explains the extra work. Mac adapters use their exact-path policy/delegate, not
+this Windows compatibility branch. Windows keeps its original host-native span
+parser through an OS-constant branch; Windows runtime performance remains to be
+measured. Local harness/results: MacMon `artifacts/handoff/perf*`.
+
 ## Portable capture target reconciliation (December 6, 2026)
 
 An isolated Release harness compared unchanged `HEAD` MonCore with the reconciled core on the Windows scoped-capture path. Each observation contained 850 processes with the same application name; each build warmed 500 observations, then four alternating runs measured seven batches of 500 observations each. Tiered compilation was disabled. Median time across 28 batches was 10.60 microseconds per observation before and 10.49 after; managed thread allocation was 7,008 bytes per observation in both builds. The targeted Windows path retains span-based filename comparisons. This measures rule evaluation only, excluding native collection, UI work and archive I/O. The 0.11-microsecond difference is within run variation; no allocation or material time regression appeared. Harness and raw results are under `artifacts/portable-perf/`.

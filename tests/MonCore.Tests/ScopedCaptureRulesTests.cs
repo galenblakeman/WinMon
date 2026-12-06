@@ -36,6 +36,19 @@ public sealed class ScopedCaptureRulesTests
                 Process(1, 1, "worker"))), Is.Empty);
     }
 
+    [TestCase(@"C:\apps\worker.exe", "WORKER.exe")]
+    [TestCase(@"C:\apps\worker.exe", "worker")]
+    [TestCase("C:/apps/worker.exe", "WORKER.exe")]
+    [TestCase("C:/apps/worker.exe", "worker")]
+    public void WindowsExecutableTargetsUseWindowsSeparatorsOnEveryHost(string path, string target)
+    {
+        var rules = new CaptureRules([
+            new CaptureRuleSetting(CaptureMetric.ApplicationCpu, true, 10, 1) { Target = target }
+        ], TimeSpan.Zero, 4);
+        var process = Process(1, 1, "different-display-name") with { ImagePath = path };
+        Assert.That(rules.Observe(Frame(1, process)).Single().PeakValue, Is.EqualTo(80));
+    }
+
     [Test]
     public void ServiceRulesRejectSharedHostsAndUnalignedServiceObservations()
     {

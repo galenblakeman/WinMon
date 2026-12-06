@@ -249,11 +249,19 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             ? _identityPolicy.Comparer.Equals(p.ImagePath, rule.Target)
             : windows
                 ? string.Equals(p.Name, rule.Target, StringComparison.OrdinalIgnoreCase) ||
-                  MemoryExtensions.Equals(Path.GetFileName(p.ImagePath.AsSpan()), rule.Target.AsSpan(),
+                  MemoryExtensions.Equals(WindowsFileName(p.ImagePath), rule.Target.AsSpan(),
                       StringComparison.OrdinalIgnoreCase) ||
-                  MemoryExtensions.Equals(Path.GetFileNameWithoutExtension(p.ImagePath.AsSpan()), rule.Target.AsSpan(),
+                  MemoryExtensions.Equals(Path.GetFileNameWithoutExtension(WindowsFileName(p.ImagePath)), rule.Target.AsSpan(),
                       StringComparison.OrdinalIgnoreCase)
                 : MatchesPortableName(p, rule.Target)).ToArray();
+    }
+
+    // Windows identities must interpret backslashes even on Unix test/archive hosts.
+    private static ReadOnlySpan<char> WindowsFileName(string path)
+    {
+        return OperatingSystem.IsWindows()
+            ? Path.GetFileName(path.AsSpan())
+            : Path.GetFileName(path.AsSpan()[(path.LastIndexOf('\\') + 1)..]);
     }
 
     private bool MatchesPortableName(ProcessUsage process, string target)

@@ -726,3 +726,8 @@ dotnet test tests/WinMon.Mcp.Tests/WinMon.Mcp.Tests.csproj -c Release -m:1 -p:Us
 ```
 
 The explicit test takes about four minutes and measures idle collection, repeated snapshots, four concurrent 60-second samples and post-request retention. It writes per-process CPU/private memory, latency, result sizes, runtime heap/allocation counters and two retained-heap reports a minute apart. Heap collection is a diagnostic-only forced GC; the server does not force GC in normal operation. The test is excluded from ordinary verification.
+
+Portable MonCore tests can be invoked from the MacMon checkout with its pinned
+SDK against the absolute WinMon test project path. Windows executable-name
+matching also runs on Unix hosts; see the December 6 portability follow-up in
+[the reconciliation note](design/PORTABLE-MONCORE-RECONCILIATION.md).
