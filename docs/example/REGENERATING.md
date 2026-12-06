@@ -51,6 +51,12 @@ After inspecting the complete, native-composed windows, copy:
 
 Keep live, unavailable, partial, translated and narrow diagnostic captures as verification evidence in artifacts. They are not the main feature examples. If Windows denies foreground activation, diagnostics may emit `*-content.png` and `content-capture-notes.txt`; those omit native caption proof and must not replace gallery files.
 
+## CLI terminal screenshots
+
+The CLI images in the [README](../../README.md) and [CLI guide](../CLI.md) are manual captures of `WinMon.Cli watch` in Windows Terminal. Use the build identified in the image caption, an English terminal, a dark solid background, 100% terminal opacity and a window at least 120 columns by 24 rows for the five-panel layout. Wait for live resource readings before capturing the terminal window. Select the documented tab and check that no other window overlaps the capture.
+
+Save the Processes and Connections captures here as `example_cli_processes.png` and `example_cli_connections.png`. For the Connections example, select the 300-second period and note whether the warning reports incomplete readings. Check the visible build version, tab, resource panels, process names and measurements against each caption before replacing an image. Review any machine name or process names that would become public. Update the capture version and date in the CLI guide when regenerating either image.
+
 ## Review before publishing
 
 - All windows must be complete and unobstructed, with no failure file or content-only substitute.

@@ -45,6 +45,10 @@ Release publishing defaults to a self-contained Windows x64 single executable, w
 | **F4** | **Usage** | CPU time, cumulative I/O, GPU time, process lifetimes and last activity; search and App only. Share uses the same total-machine busy-time denominator as the desktop. |
 | **F5** | **Hardware** | Seven hardware sections with summaries and full device details. R refreshes on demand; no process sorting, filtering, Top or pins. |
 
+![WinMon CLI watch in the Processes tab, with live CPU, memory, disk, network and GPU panels above the ranked table](example/example_cli_processes.png)
+
+This live Windows Terminal capture shows WinMon CLI 6.0.2 on December 6, 2026. Process names and readings reflect the capture machine.
+
 Use **1–6** to sort; each sortable column heading shows its digit. Use **/** to edit the current tab's filter (Enter applies; Esc cancels or clears), **Up/Down/Page/Home/End** to select rows, and **Left/Right** to reveal additional columns. Numeric watch-table columns align to the right. The filter line appears only while a filter is being edited or is set. A column-navigation hint appears on the status line when columns are hidden. The first column takes the spare width, grouped processes show their member count (for example `×12`; Enter lists the PIDs), and the status line and key hints stay at the bottom of the terminal. The active tab has a `>` marker, including without color. The selected sort metric is brought into view automatically. **Enter** opens details; arrows/Page keys scroll, Left/Right pan long lines, and Esc returns. Each tab retains its own controls and selection.
 
 **G** toggles process grouping, **A** App only, **T** cycles Top 5/10/15/20/50/All, **P** pins/unpins the selected application/service and **N** toggles Pinned only. Pins with a known executable path follow that executable across restarts, including its current PIDs in individual view; service pins use service names. Rows without a stable path remain session-only pins. A reused PID belonging to another executable cannot inherit a saved pin. In Services, **S** cycles status and **W** includes/excludes workers. In Connections, **R** cycles traffic periods: since start, 1 minute, 5 minutes and 30 minutes. **?** opens the full key guide.
@@ -88,6 +92,10 @@ The terminal requires ANSI support and at least 80 columns by 20 rows. Narrow la
 ## Network traffic monitoring
 
 Endpoint lists work without the optional traffic service. Network monitoring is enabled by default unless saved settings disable it. Use `--network=false` to disable it for one launch, or `settings set --network=true` to enable a previously disabled preference. Monitoring subscribes to an already-installed, authenticated local service and can start that installed service; it never installs, repairs or removes it. Outages retry every five seconds and a protocol mismatch requests an update. Missing or incomplete rates are not shown as zero. Without traffic collection, Connections falls back to TCP ordering while retaining the chosen sort preference.
+
+![WinMon CLI Connections tab showing grouped process traffic, endpoint counts and an incomplete-readings warning](example/example_cli_connections.png)
+
+This live WinMon CLI 6.0.2 capture from December 6, 2026 shows the 300-second traffic period. The warning marks incomplete per-process network readings; dashes in the table are unavailable values, not zero traffic.
 
 Connections rows group the same executable's processes, matching the desktop. Traffic stays in Connections. Use `WinMon.Cli network start` to start and check an installed service. If it is missing, incompatible or not authorized for your account, explicitly run `WinMon.Cli network install` to install/repair, authorize the requesting account, start and verify it through the desktop's signed setup flow and administrator approval. Then run `WinMon.Cli watch --tab connections`. Setup requires a CLI build containing the signed service bundle; source builds without it explain how to enable monitoring through desktop WinMon. Store builds cannot run these service-management commands. Monitoring never triggers installation automatically, and setup does not save a desktop preference.
 
