@@ -34,3 +34,9 @@ this Mac. Full Windows Verify.ps1, Store and Windows UI checks were not run here
 See the performance log for the measured Unix compatibility cost and remaining
 Windows measurement. This follow-up landed in CaptureRules and its scoped tests;
 no Mac adapter matching semantics changed.
+
+## Package version (December 6, 2026)
+
+The `-macos.N` versions above are no longer built. MonCore now inherits `6.0.2` from
+`Directory.Build.props`; the handoff package `MonCore 6.0.2`, built from 8d28221d,
+has the same code as `6.0.2-macos.2`.
