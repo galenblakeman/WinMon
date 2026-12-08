@@ -193,6 +193,7 @@ public partial class MainWindow
         ApplyActivityTopCount(_preferences.TopProcessCount);
         ServiceView.RestoreFilters(_preferences.ServiceSortColumn, _preferences.ServiceStatusFilter,
             _preferences.ServiceIncludeWorkers);
+        StartupAppsView.RestoreStatusFilter(_preferences.StartupStatusFilter);
         _preferences = _preferences with { ServiceSortColumn = ServiceView.SortColumn };
         ServiceView.RestorePins(_preferences.PinnedServices);
         ServiceView.PinnedOnly = _preferences.ServicePinnedOnly;

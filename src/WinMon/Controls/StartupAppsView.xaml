@@ -8,6 +8,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -24,7 +25,14 @@
                            Foreground="{DynamicResource Muted}"><Run x:Name="StartupPartialValue" Foreground="{DynamicResource Text}" /><Run Text="{Binding [ActivityTotal], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="StartupTotalValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [StartupEnabled], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="StartupEnabledValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [Disabled], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="StartupDisabledValue" Foreground="{DynamicResource Text}" /><Run Text="  ·  " /><Run Text="{Binding [Unknown], Source={x:Static r:Strings.Text}, Mode=OneWay}" /><Run Text=" " /><Run x:Name="StartupUnknownValue" Foreground="{DynamicResource Text}" /></TextBlock>
             </DockPanel>
         </Border>
-        <Grid Grid.Row="1" Margin="12,4,26,4">
+        <StackPanel Grid.Row="1" Margin="12,0,12,8" Orientation="Horizontal">
+            <TextBlock VerticalAlignment="Center" Margin="0,0,6,0"
+                       Text="{Binding [ServiceStatus], Source={x:Static r:Strings.Text}}" />
+            <ComboBox x:Name="StatusFilter" MinWidth="120" MinHeight="28" Padding="8,3,24,3"
+                      AutomationProperties.Name="{Binding [ServiceStatus], Source={x:Static r:Strings.Text}}"
+                      SelectionChanged="OnStatusFilterChanged" />
+        </StackPanel>
+        <Grid Grid.Row="2" Margin="12,4,26,4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*" />
                 <ColumnDefinition Width="0.8*" />
@@ -36,7 +44,7 @@
             <TextBlock Grid.Column="2" Text="{Binding [StartupObservedLoad], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
             <TextBlock Grid.Column="3" Text="{Binding [StartupSource], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
         </Grid>
-        <ListBox x:Name="Rows" Grid.Row="2" Margin="8,0,8,0" BorderThickness="0" Background="Transparent"
+        <ListBox x:Name="Rows" Grid.Row="3" Margin="8,0,8,0" BorderThickness="0" Background="Transparent"
                  Padding="0" Foreground="{DynamicResource Text}"
                  HorizontalContentAlignment="Stretch"
                  AutomationProperties.Name="{Binding [StartupApps], Source={x:Static r:Strings.Text}}"
@@ -97,7 +105,7 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <local:ActionDrawer x:Name="ActionsDrawer" Grid.Row="3" Margin="8,0,8,0">
+        <local:ActionDrawer x:Name="ActionsDrawer" Grid.Row="4" Margin="8,0,8,0">
             <Border x:Name="ActionBar" MinHeight="54" Background="{DynamicResource SectionHeaderSurface}"
                     BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4">
                 <Grid>

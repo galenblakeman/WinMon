@@ -77,6 +77,9 @@ public sealed record MonitorPreferences
     /// <summary>Services status filter: all, running, or stopped.</summary>
     public int ServiceStatusFilter { get; init; }
 
+    /// <summary>Startup status filter: all, enabled, disabled, or unknown.</summary>
+    public int StartupStatusFilter { get; init; }
+
     public bool ServiceIncludeWorkers { get; init; } = true;
 
     /// <summary>SCM service names pinned independently of their current host process.</summary>

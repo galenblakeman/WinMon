@@ -28,3 +28,5 @@ Startup rows now use the activity lists' selection border, accent, keyboard focu
 The later compact-layout update removed the summary and command/location strips. Refresh later moved to the subheader, with matching status counts opposite it; the row menu keeps only item actions. Startup no longer reads the Windows boot event.
 
 The review fixes queue a follow-up inventory read after returning from Windows Settings, label partial counts visibly, update the tab help text, test shortcut metadata on the worker path, and remove unused boot-summary strings. Refresh remains only in the subheader; the row menu contains item actions.
+
+The later Status filter adds All, Enabled, Disabled and Unknown below the subheader. It combines with shared search and updates the visible-entry counts without rereading startup locations. Filtering clears a selection when its row disappears, avoiding an unintended action on another row. The choice persists through `MonitorPreferences`; an invalid saved choice falls back to All. The filter uses the existing localized status labels, and the partial-inventory marker remains visible when filtering.

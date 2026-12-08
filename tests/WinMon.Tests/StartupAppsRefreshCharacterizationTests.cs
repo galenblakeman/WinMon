@@ -68,4 +68,44 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(ui.Window.StartupAppsView.StartupCounts.ToolTip, Is.Null);
         });
     }
+
+    [Test]
+    public void StartupStatusFilterCombinesWithSearchAndCountsVisibleRows()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var view = ui.Window.StartupAppsView;
+        view.Update(
+        [
+            new StartupEntry("Alpha", StartupSource.UserRun, "alpha.exe", "Run", State: StartupState.Enabled),
+            new StartupEntry("Beta", StartupSource.UserRun, "beta.exe", "Run", State: StartupState.Disabled),
+            new StartupEntry("Gamma", StartupSource.UserRun, "gamma.exe", "Run", State: StartupState.Unknown)
+        ], true);
+
+        view.StatusFilter.SelectedIndex = 2;
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.Rows.Items.Count, Is.EqualTo(1));
+            Assert.That(view.StartupTotalValue.Text, Is.EqualTo("1"));
+            Assert.That(view.StartupDisabledValue.Text, Is.EqualTo("1"));
+            Assert.That(ui.Window.Preferences.StartupStatusFilter, Is.EqualTo(2));
+            Assert.That(view.Rows.SelectedItem, Is.Null);
+        });
+
+        view.SearchText = "Alpha";
+        Assert.That(view.Rows.Items.Count, Is.Zero);
+        Assert.That(view.Rows.SelectedItem, Is.Null);
+        view.StatusFilter.SelectedIndex = 0;
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.Rows.Items.Count, Is.EqualTo(1));
+            Assert.That(view.StartupEnabledValue.Text, Is.EqualTo("1"));
+        });
+        view.SearchText = "";
+        view.StatusFilter.SelectedIndex = 1;
+        Assert.That(view.Rows.Items.Count, Is.EqualTo(1));
+        Assert.That(view.StartupEnabledValue.Text, Is.EqualTo("1"));
+        view.StatusFilter.SelectedIndex = 3;
+        Assert.That(view.Rows.Items.Count, Is.EqualTo(1));
+        Assert.That(view.StartupUnknownValue.Text, Is.EqualTo("1"));
+    }
 }

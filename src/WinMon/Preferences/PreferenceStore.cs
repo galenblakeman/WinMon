@@ -211,6 +211,7 @@ public sealed class PreferenceStore
             TopServiceCount = NormalizeTopCount(preferences.TopServiceCount, 20),
             ServiceSortColumn = NormalizeServiceSort(preferences.ServiceSortColumn, preferences.TopServiceCount),
             ServiceStatusFilter = NormalizeColumn(preferences.ServiceStatusFilter, 2),
+            StartupStatusFilter = NormalizeColumn(preferences.StartupStatusFilter, 3),
             TopUsageCount = NormalizeTopCount(preferences.TopUsageCount, 20),
             UsageSortColumn = NormalizeColumn(preferences.UsageSortColumn, 4),
             TopConnectionCount = NormalizeTopCount(preferences.TopConnectionCount, 10),

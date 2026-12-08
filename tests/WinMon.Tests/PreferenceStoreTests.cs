@@ -151,6 +151,18 @@ public sealed class PreferenceStoreTests
         });
     }
 
+    [TestCase(0, 0)]
+    [TestCase(3, 3)]
+    [TestCase(99, 0)]
+    [Category("Integration")]
+    public async Task StartupStatusFilterRoundTripsAndNormalizesInvalidValues(int saved, int expected)
+    {
+        var store = new PreferenceStore(settingsPath);
+        await store.SaveAsync(new MonitorPreferences { StartupStatusFilter = saved });
+        var loaded = await new PreferenceStore(settingsPath).LoadAsync();
+        Assert.That(loaded.StartupStatusFilter, Is.EqualTo(expected));
+    }
+
     [Test]
     [Category("Integration")]
     public async Task ServicePinsRoundTripAndNormalizeNullsBlanksAndCaseDuplicates()

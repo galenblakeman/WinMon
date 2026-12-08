@@ -20,22 +20,66 @@ public partial class StartupAppsView : UserControl
     private bool _inventoryComplete = true;
     private StartupLoad? _load;
     private DisplayEntry? _contextRow;
+    private bool _restoringFilter;
 
     internal event Action? RefreshRequested;
     internal event Action<string>? CopyRequested;
     internal event Action<string, string>? PropertiesRequested;
     internal event Action? ManageRequested;
+    internal event Action<int>? StatusFilterChanged;
 
     public StartupAppsView()
     {
         InitializeComponent();
+        RefreshFilterLabels();
         Rows.ContextMenu = new ContextMenu();
         Loaded += (_, _) => Strings.Text.PropertyChanged += OnLanguageChanged;
         Unloaded += (_, _) => Strings.Text.PropertyChanged -= OnLanguageChanged;
         Render();
     }
 
-    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e) => Render();
+    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        RefreshFilterLabels();
+        Render();
+    }
+
+    internal void RestoreStatusFilter(int index)
+    {
+        _restoringFilter = true;
+        try
+        {
+            StatusFilter.SelectedIndex = index is >= 0 and <= 3 ? index : 0;
+        }
+        finally
+        {
+            _restoringFilter = false;
+        }
+        RenderRows();
+    }
+
+    private void RefreshFilterLabels()
+    {
+        var selected = StatusFilter.SelectedIndex;
+        _restoringFilter = true;
+        try
+        {
+            StatusFilter.ItemsSource = new[] { Strings.AllServiceStatuses, Strings.StartupEnabled,
+                Strings.Disabled, Strings.Unknown };
+            StatusFilter.SelectedIndex = selected is >= 0 and <= 3 ? selected : 0;
+        }
+        finally
+        {
+            _restoringFilter = false;
+        }
+    }
+
+    private void OnStatusFilterChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_restoringFilter || StatusFilter.SelectedIndex < 0) return;
+        RenderRows(selectFirst: false);
+        StatusFilterChanged?.Invoke(StatusFilter.SelectedIndex);
+    }
 
     internal void Update(IReadOnlyList<StartupEntry> entries, bool inventoryComplete)
     {
@@ -65,13 +109,19 @@ public partial class StartupAppsView : UserControl
         RenderRows();
     }
 
-    private void RenderRows()
+    private void RenderRows(bool selectFirst = true)
     {
         var selected = (Rows.SelectedItem as DisplayEntry)?.Entry;
-        var entries = _entries.Where(entry => entry.Name.Contains(_search, StringComparison.CurrentCultureIgnoreCase) ||
+        var entries = _entries.Where(entry => (StatusFilter.SelectedIndex switch
+            {
+                1 => entry.State == StartupState.Enabled,
+                2 => entry.State == StartupState.Disabled,
+                3 => entry.State == StartupState.Unknown,
+                _ => true
+            }) && (entry.Name.Contains(_search, StringComparison.CurrentCultureIgnoreCase) ||
                                                   entry.DisplayName.Contains(_search, StringComparison.CurrentCultureIgnoreCase) ||
                                                   entry.Publisher.Contains(_search, StringComparison.CurrentCultureIgnoreCase) ||
-                                                  entry.Command.Contains(_search, StringComparison.CurrentCultureIgnoreCase))
+                                                  entry.Command.Contains(_search, StringComparison.CurrentCultureIgnoreCase)))
             .OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
         Rows.ItemsSource = entries
             .Select(entry => new DisplayEntry(entry, StateText(entry.State), LoadText(entry), entry.Source switch
@@ -81,10 +131,10 @@ public partial class StartupAppsView : UserControl
                 StartupSource.UserFolder => Strings.StartupFolderUser,
                 _ => Strings.StartupFolderMachine
             })).ToArray();
-        Rows.SelectedItem = Rows.Items.Cast<DisplayEntry>().FirstOrDefault(item => selected is not null &&
+        var retainedSelection = Rows.Items.Cast<DisplayEntry>().FirstOrDefault(item => selected is not null &&
             item.Entry.Source == selected.Source && item.Entry.Name == selected.Name &&
-            item.Entry.Location == selected.Location)
-                            ?? Rows.Items.Cast<DisplayEntry>().FirstOrDefault();
+            item.Entry.Location == selected.Location);
+        Rows.SelectedItem = retainedSelection ?? (selectFirst ? Rows.Items.Cast<DisplayEntry>().FirstOrDefault() : null);
         var observationSummary = _load is { } observation
             ? Strings.Format(Strings.StartupObservedWindowFormat,
                 (observation.Through - observation.Since).TotalSeconds)

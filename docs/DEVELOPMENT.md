@@ -10,6 +10,8 @@ ReSharper uses the shared `WinMon.sln.DotSettings` syntax policy and dictionary.
 
 Services persists `ServiceSortColumn` (CPU=0, memory=1, I/O=2, name=3), `ServiceStatusFilter` (all=0, running=1, stopped=2) and `ServiceIncludeWorkers`. Missing keys retain CPU/all/workers enabled. Name sort is valid only with Top set to All (0). Startup restores these controls after Top, suppressing change events while restoring; user filter changes update the immutable preferences saved through the normal exit path.
 
+Startup persists `StartupStatusFilter` (all=0, enabled=1, disabled=2, unknown=3). Invalid values load as All. The view filters its in-memory inventory together with shared search; its counts reflect visible entries. Restoring the choice suppresses change events, and user changes use the normal exit-save path.
+
 [Back to WinMon](../README.md)
 
 Technical notes for the current code. The [README](../README.md) gives the product overview, the [App](APP.md), [CLI](CLI.md) and [MCP](MCP.md) guides document user-facing behaviour, the [performance history](PERFORMANCE-HISTORY.md) keeps dated measurements, and [design notes](design/README.md) record how each feature was planned and what landed. Commands assume the repository root as the working directory, in PowerShell 7.4 or later.

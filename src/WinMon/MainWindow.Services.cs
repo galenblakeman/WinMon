@@ -30,6 +30,8 @@ public partial class MainWindow
         ConnectionsTab.Checked += (_, _) => SelectActivityView();
         StartupAppsTab.Checked += (_, _) => SelectActivityView();
         StartupAppsView.RefreshRequested += RefreshStartupApps;
+        StartupAppsView.StatusFilterChanged += index =>
+            _preferences = _preferences with { StartupStatusFilter = index };
         StartupAppsView.ManageRequested += OpenStartupSettings;
         StartupAppsView.CopyRequested += CopyProcessDetails;
         StartupAppsView.PropertiesRequested += (name, details) =>
