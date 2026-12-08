@@ -21,6 +21,12 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 - **Investigate intermittent network lag.** Enable latency probes for your own targets and compare round-trip times and timeouts with traffic in History. The empty target field shows `8.8.8.8` as an example; enter a target to enable probing.
 - **Keep evidence across sign-out.** WinMon attempts to finish pending automatic incidents with the samples collected so far when Windows signs out.
 
+Choose **Small multiples** to compare resources on aligned timelines, each with its own scale. Choose **Focus: Network** to see receive and send separately for the selected adapter.
+
+| Small multiples | Focus: Network |
+| --- | --- |
+| [![Aligned resource charts](docs/example/example_small_multiples.png)](docs/example/example_small_multiples.png) | [![Network receive and send history](docs/example/example_focus_network.png)](docs/example/example_focus_network.png) |
+
 ![WinMon History comparing process activity around a CPU spike](docs/example/example_history.png)
 
 ## Make it yours
