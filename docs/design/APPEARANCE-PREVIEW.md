@@ -26,3 +26,5 @@ Later refinement: the preview now uses separate chart and readout shades. Chart 
 The chart is shorter to keep the six readouts within the existing Settings dialog.
 
 The Gauges tab draws its preview over the Settings page and uses the applied appearance to keep its readouts legible. Theme & Charts previews the pending appearance on its own surface.
+
+In Theme & Charts, Preview CPU Focus shows only the CPU usage trace and its temperature trace. The overview preview still shows the available resource series.

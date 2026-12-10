@@ -80,7 +80,7 @@ public sealed partial class AppearancePreview : UserControl
     private void UpdateChart(string palette, bool cpuFocus, TemperatureUnit unit, bool showChart, bool showGauges)
     {
         Chart.UseSeriesPatterns = palette == "Colorblind";
-        Chart.VisibleMetrics = cpuFocus && showGauges ? 1 : palette == ChartPalettes.Custom ? 63 : 31;
+        Chart.VisibleMetrics = cpuFocus ? 1 : palette == ChartPalettes.Custom ? 63 : 31;
         Chart.UseSparseTimeLabels = cpuFocus;
         GaugeGrid.Visibility = showGauges ? Visibility.Visible : Visibility.Collapsed;
         Chart.Visibility = showChart ? Visibility.Visible : Visibility.Collapsed;
