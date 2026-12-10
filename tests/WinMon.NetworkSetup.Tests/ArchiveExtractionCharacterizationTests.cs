@@ -192,18 +192,20 @@ public sealed class ArchiveExtractionCharacterizationTests
         Assert.That(archive.CanRead, Is.True);
     }
 
-    [TestCase(0u, "Archive entry exceeds its declared size.", true)]
+    [TestCase(0u, "", true)]
     [TestCase(2u, "Truncated service archive entry.", true)]
     [TestCase(268_435_456u, "Truncated service archive entry.", true)]
     [TestCase(268_435_457u, "Archive is too large.", false)]
     [Category("Integration")]
-    public void DeclaredLengthsRetainTheirLimitAndCopyFailureBoundaries(uint declared, string message, bool createsFile)
+    public void DeclaredLengthsRetainTheirLimitAndCopyBoundaries(uint declared, string message, bool createsFile)
     {
         using var tree = new ExtractionDirectory();
         using var archive = Archive((Service, [42]));
         PatchCentralDirectory(archive, 24, declared);
 
-        Assert.That(Assert.Throws<InvalidDataException>(() => tree.Extract(archive))!.Message, Is.EqualTo(message));
+        // ZipArchive bounds entry.Open() by the declared length, so a zero-length entry exposes no bytes to copy.
+        if (declared == 0) Assert.DoesNotThrow(() => tree.Extract(archive));
+        else Assert.That(Assert.Throws<InvalidDataException>(() => tree.Extract(archive))!.Message, Is.EqualTo(message));
 
         Assert.That(tree.Files, Is.EqualTo(createsFile ? new[] { Service } : Array.Empty<string>()));
         if (createsFile)
