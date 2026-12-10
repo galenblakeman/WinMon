@@ -22,12 +22,12 @@
                 x:Name="GaugeGrid"
                 Columns="3"
                 Rows="2">
-                <controls:MetricReadout x:Name="CpuReadout" Margin="7,4" />
-                <controls:MetricReadout x:Name="MemoryReadout" Margin="7,4" />
-                <controls:MetricReadout x:Name="DiskReadout" Margin="7,4" />
-                <controls:MetricReadout x:Name="NetworkReadout" Margin="7,4" />
-                <controls:MetricReadout x:Name="GpuReadout" Margin="7,4" />
-                <controls:MetricReadout x:Name="SecondaryDiskReadout" Margin="7,4" />
+                <controls:MetricReadout x:Name="CpuReadout" Margin="9,4" ShowSeriesToggle="False" />
+                <controls:MetricReadout x:Name="MemoryReadout" Margin="9,4" ShowSeriesToggle="False" />
+                <controls:MetricReadout x:Name="DiskReadout" Margin="9,4" ShowSeriesToggle="False" />
+                <controls:MetricReadout x:Name="NetworkReadout" Margin="9,4" ShowSeriesToggle="False" />
+                <controls:MetricReadout x:Name="GpuReadout" Margin="9,4" ShowSeriesToggle="False" />
+                <controls:MetricReadout x:Name="SecondaryDiskReadout" Margin="9,4" ShowSeriesToggle="False" />
             </UniformGrid>
             <controls:CpuGraph
                 x:Name="Chart"
