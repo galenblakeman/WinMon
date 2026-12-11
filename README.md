@@ -10,6 +10,10 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 
 ![WinMon dashboard showing live resource gauges, an activity spike and ranked processes](docs/example/example_individual.png)
 
+## Other platforms
+
+[MacMon for macOS](https://github.com/galenblakeman/MacMon) · [LnxMon for Linux](https://github.com/galenblakeman/LnxMon)
+
 ## Live monitoring and history
 
 - **See what’s using your PC now.** Rank processes by resource use, pin apps you want to follow, and see which apps have open connections. Optional per-app traffic monitoring adds live send and receive rates. All-process rates warm up when an elevated WinMon session first widens collection to other Windows accounts.
