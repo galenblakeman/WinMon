@@ -10,6 +10,7 @@ internal sealed class CollectionRecentRecorder
     private readonly string _path;
     private readonly TimeProvider _clock;
     private readonly long _offset;
+    private readonly bool _rejected;
     private Task _write = Task.CompletedTask;
     private long? _lastWrite;
     private bool _dirty;
@@ -21,9 +22,32 @@ internal sealed class CollectionRecentRecorder
     {
         _path = path;
         _clock = clock;
-        var restored = RestartHistory.ReadNormal(path, RestartClock.System, clock.GetUtcNow(),
-            RecentResourceHistory.RetentionSeconds, consume: false);
-        if (restored is not { } history) return;
+        // The session holds the exclusive writer lock, so abandoned write temporaries can be removed.
+        var restored = RestartHistory.ReadNormalCheckpoint(path, RestartClock.System, clock.GetUtcNow(),
+            RecentResourceHistory.RetentionSeconds);
+        if (restored is not { } history)
+        {
+            // An expired valid snapshot may be replaced; a rejected one must survive until explicit clear.
+            if (File.Exists(path))
+            {
+                try
+                {
+                    using var stream = File.OpenRead(path);
+                    var contents = RestartHistory.ReadNormalArchive(stream, RestartClock.System);
+                    _rejected = contents is not { Samples.Count: > 0 } ||
+                        (clock.GetUtcNow() - contents.Samples[^1].Timestamp).TotalSeconds <
+                        RecentResourceHistory.RetentionSeconds;
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException
+                                                 or OverflowException)
+                {
+                    _rejected = true;
+                    Trace.TraceWarning("Background recent history could not be validated: {0}", error);
+                }
+            }
+            _checkpointFailed = _rejected;
+            return;
+        }
         _offset = history.LiveOffset;
         foreach (var sample in history.Samples) _history.Add(sample);
     }
@@ -48,6 +72,7 @@ internal sealed class CollectionRecentRecorder
 
     private void QueueWrite()
     {
+        if (_rejected) return;
         var snapshot = _history.Samples;
         _lastWrite = _clock.GetTimestamp();
         _dirty = false;

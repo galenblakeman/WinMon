@@ -54,6 +54,96 @@ public sealed class CollectionRecentRecorderTests
     }
 
     [Test]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task RejectedSnapshotSurvivesRecordingFlushAndRestart(bool unknownVersion)
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMon.RecentRejected-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "recent.bin");
+            if (unknownVersion)
+            {
+                Assert.That(RestartHistory.SaveNormal(path, "test", [Reading(DateTimeOffset.UtcNow)],
+                    RestartClock.System), Is.True);
+                using var stream = File.OpenWrite(path);
+                stream.Position = 4;
+                using var writer = new BinaryWriter(stream);
+                writer.Write(RestartHistory.FormatVersion + 1);
+            }
+            else File.WriteAllText(path, "rejected history");
+            var original = File.ReadAllBytes(path);
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                var recorder = new CollectionRecentRecorder(path, TimeProvider.System);
+                recorder.Record(Reading(DateTimeOffset.UtcNow));
+                Assert.That(async () => await recorder.FlushAsync(), Throws.TypeOf<IOException>());
+                Assert.That(recorder.CheckpointFailed, Is.True);
+                Assert.That(File.ReadAllBytes(path), Is.EqualTo(original));
+            }
+            File.Delete(path); // Explicit clear permits the next service session to record again.
+            var cleared = new CollectionRecentRecorder(path, TimeProvider.System);
+            cleared.Record(Reading(DateTimeOffset.UtcNow));
+            await cleared.FlushAsync();
+            Assert.That(cleared.CheckpointFailed, Is.False);
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Test]
+    public async Task ExpiredValidSnapshotCanBeReplaced()
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMon.RecentExpired-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "recent.bin");
+            Assert.That(RestartHistory.SaveNormal(path, "test", [Reading(DateTimeOffset.UtcNow.AddHours(-2))],
+                RestartClock.System), Is.True);
+            var recorder = new CollectionRecentRecorder(path, TimeProvider.System);
+            var latest = Reading(DateTimeOffset.UtcNow);
+            recorder.Record(latest);
+            await recorder.FlushAsync();
+            var restored = RestartHistory.ReadNormal(path, RestartClock.System, DateTimeOffset.UtcNow, 3600, false);
+            Assert.That(restored!.Value.Samples.Select(sample => sample.Timestamp), Is.EqualTo(new[] { latest.Timestamp }));
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Test]
+    public async Task StartupCleansOnlyAbandonedTemporariesAndKeepsTheCheckpoint()
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMon.RecentTemporary-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "recent.bin");
+            Assert.That(RestartHistory.SaveNormal(path, "test", [Reading(DateTimeOffset.UtcNow)],
+                RestartClock.System), Is.True);
+            var original = File.ReadAllBytes(path);
+            var abandoned = Path.Combine(folder.FullName, ".recent.bin.abandoned.tmp");
+            var active = Path.Combine(folder.FullName, ".recent.bin.active.tmp");
+            var unrelated = Path.Combine(folder.FullName, ".other.bin.abandoned.tmp");
+            File.WriteAllText(abandoned, "interrupted write");
+            File.WriteAllText(unrelated, "another writer");
+            using (File.Open(active, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+            {
+                var recorder = new CollectionRecentRecorder(path, TimeProvider.System);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(File.Exists(abandoned), Is.False);
+                    Assert.That(File.Exists(active), Is.True);
+                    Assert.That(File.Exists(unrelated), Is.True);
+                    Assert.That(File.ReadAllBytes(path), Is.EqualTo(original));
+                });
+                await recorder.FlushAsync();
+            }
+        }
+        finally { folder.Delete(true); }
+    }
+
+    private static MonitorSample Reading(DateTimeOffset time) =>
+        new(time, 40, [], 0, false, Stopwatch.GetTimestamp()) { IntervalSeconds = 2 };
+
+    [Test]
     public async Task FailedCheckpointReportsFailureAndCanRecoverOnALaterWrite()
     {
         var folder = Directory.CreateTempSubdirectory("WinMon.RecentFailure-");

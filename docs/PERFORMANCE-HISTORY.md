@@ -1,5 +1,11 @@
 # WinMon performance history
 
+## Collection audit recorder corrections (December 12, 2026)
+
+Four alternating before/after process pairs replayed 1,800 two-second observations through `CollectionRecorder`, representing one hour of machine CPU readings. Each process warmed up 20 replays and measured 30; the harness checked 61 saves, 450 health updates and 60 minute buckets. With tiered compilation disabled to remove tier-transition noise, the median of process medians was 2.587 ms before and 2.399 ms after. Allocation was unchanged at 3,408,656 bytes per replay. Per-process timing ranges overlap (1.859–2.798 ms before, 1.644–2.666 ms after); this does not establish a speed improvement or a timing regression. Earlier tiered runs varied substantially during concurrent verification builds.
+
+The harness uses completed in-memory checkpoint tasks and excludes serialization, disk I/O, native sampling, startup recovery and WPF. Pending checkpoints now intentionally allow health publication, verified separately by a controlled pending-task regression. Rejected-file validation and temporary cleanup occur only on service startup. Sources, captured baseline and raw results are under `artifacts/ponytail-collection-audit/`, with the final four pairs in `perf/results-tiering-disabled.json`.
+
 ## Startup background history catch-up (December 12, 2026)
 
 Four alternating before/after pairs merged a one-hour, 1,800-observation service fixture with 60 desktop observations, after 2,000 warm-up merges of each path. Median elapsed time per merge moved from 0.128 to 0.175 ms; allocation moved from 667,008 to 697,688 bytes, with 1,830 retained observations in both paths. The extra source tracking and observed-interval checks cost about 0.047 ms and 30,680 bytes per merge in this fixture. Catch-up adds one bounded read and merge after startup, without changing the sampler or checkpoint cadence. This is an on-demand startup cost, not recurring per-frame work. Measurements exclude disk reading and WPF rendering. Raw sources and results are under `artifacts/startup-catchup-perf/`.

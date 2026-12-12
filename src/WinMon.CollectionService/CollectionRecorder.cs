@@ -30,10 +30,8 @@ internal sealed class CollectionRecorder(
     internal void Record(MonitorSample sample)
     {
         AddReading(sample);
-        if (_checkpoint is { IsCompleted: false }) return;
-
-        ObserveCompletedCheckpoint();
-        if (_dirty && Due(_lastCheckpoint, TimeSpan.FromMinutes(1)))
+        if (_checkpoint is { IsCompleted: true }) ObserveCompletedCheckpoint();
+        if (_checkpoint is null && _dirty && Due(_lastCheckpoint, TimeSpan.FromMinutes(1)))
         {
             _checkpoint = save(archive.Snapshot());
             _lastCheckpoint = clock.GetTimestamp();

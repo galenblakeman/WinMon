@@ -117,7 +117,7 @@ public sealed class CollectionRecorderTests
         Assert.Multiple(() =>
         {
             Assert.That(f.Saves, Has.Count.EqualTo(1));
-            Assert.That(f.Health, Has.Count.EqualTo(1));
+            Assert.That(f.Health, Has.Count.EqualTo(2));
         });
 
         f.Write = () => Task.CompletedTask;
@@ -128,6 +128,28 @@ public sealed class CollectionRecorderTests
 
         Assert.That(f.Saves.Select(s => s.EndUtc),
             Is.EqualTo(new[] { Clock.Start.AddSeconds(2), latest.Timestamp }));
+    }
+
+    [Test]
+    public async Task PendingCheckpointDoesNotBlockHealthOrStartAnotherWrite()
+    {
+        var f = new Fixture();
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Write = () => pending.Task;
+        f.Recorder.Record(f.Sample());
+        var latest = f.Sample(40);
+        f.Recorder.Record(latest);
+        Assert.Multiple(() =>
+        {
+            Assert.That(f.Saves, Has.Count.EqualTo(1));
+            Assert.That(f.Health[^1], Is.EqualTo((latest.Timestamp, false)));
+        });
+        pending.SetException(new IOException("Slow checkpoint failed."));
+        f.Write = () => Task.CompletedTask;
+        f.Recorder.Record(f.Sample(8));
+        Assert.That(f.Health[^1].Failed, Is.True);
+        await f.Recorder.FlushAsync();
+        Assert.That(f.Saves[^1].EndUtc, Is.EqualTo(Clock.Start.AddSeconds(50)));
     }
 
     [Test]
