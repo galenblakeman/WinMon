@@ -115,7 +115,8 @@ public sealed class UsageLedger(DateTimeOffset since, ProcessIdentityPolicy? ide
     /// <summary>Whether a sample's process list describes the machine, rather than a baseline or gap.</summary>
     public static bool IsValid(MonitorSample sample)
     {
-        return sample is { IsGap: false } && (sample.TotalCpuPercent is not null || sample.IndependentProcessReadings);
+        return sample is { IsGap: false, ResourceOnly: false } &&
+               (sample.TotalCpuPercent is not null || sample.IndependentProcessReadings);
     }
 
     /// <summary>Add one live, uncompacted sample. Invalid samples change nothing.</summary>

@@ -10,7 +10,10 @@ internal interface ICollectionSampleSource : IDisposable
 
 internal static class CollectionArchiveSession
 {
-    internal readonly record struct Paths(string WriterLock, string Health, string Archive);
+    internal readonly record struct Paths(string WriterLock, string Health, string Archive)
+    {
+        internal string RecentHistory => Path.Combine(Path.GetDirectoryName(Archive)!, "recent-history.bin");
+    }
 
     internal static async Task RunAsync(Paths paths, Func<ICollectionSampleSource> createSamples,
         TimeProvider clock, CancellationToken token, Func<CancellationToken, ValueTask<bool>>? waitForTick = null)
@@ -18,19 +21,29 @@ internal static class CollectionArchiveSession
         using var writer = new FileStream(paths.WriterLock, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         File.Delete(paths.Health);
         var archive = await ResourceTrendArchive.LoadAsync(paths.Archive, token).ConfigureAwait(false);
+        var recent = new CollectionRecentRecorder(paths.RecentHistory, clock);
         var sampler = createSamples();
         using var timer = waitForTick is null ? new PeriodicTimer(TimeSpan.FromSeconds(2)) : null;
         var recorder = new CollectionRecorder(archive, clock,
             snapshot => Task.Run(() => ResourceTrendArchive.SaveAsync(paths.Archive, snapshot)),
-            (sample, failed) => WriteHealth(paths.Health, sample, failed));
+            (sample, failed) => WriteHealth(paths.Health, sample, failed || recent.CheckpointFailed));
         try
         {
-            await recorder.RunAsync(waitForTick ?? timer!.WaitForNextTickAsync, sampler.Read, token).ConfigureAwait(false);
+            await recorder.RunAsync(waitForTick ?? timer!.WaitForNextTickAsync, () =>
+            {
+                var sample = sampler.Read();
+                if (sample is not null) recent.Record(sample);
+                return sample;
+            }, token).ConfigureAwait(false);
         }
         finally
         {
-            sampler.Dispose();
-            await recorder.FlushAsync().ConfigureAwait(false);
+            try
+            {
+                sampler.Dispose();
+                await recorder.FlushAsync().ConfigureAwait(false);
+            }
+            finally { await recent.FlushAsync().ConfigureAwait(false); }
         }
     }
 

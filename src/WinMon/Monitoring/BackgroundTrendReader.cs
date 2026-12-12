@@ -5,6 +5,18 @@ namespace WinMon.Monitoring;
 
 internal static class BackgroundTrendReader
 {
+    internal static bool Supported
+    {
+        get
+        {
+#if WINMON_STORE
+            return false;
+#else
+            return true;
+#endif
+        }
+    }
+
     internal static async Task ConfigureSourceAsync(Func<bool> available,
         Func<Task<BackgroundCollectionController.State>> readState, Func<bool> stillCurrent,
         Func<bool> archiveExists, Action<bool> configure)

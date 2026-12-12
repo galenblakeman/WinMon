@@ -17,6 +17,9 @@ public sealed record MonitorSample(
     bool IsGap = false,
     long MonotonicTimestamp = 0)
 {
+    /// <summary>Machine resources only; an empty process list does not establish process absence.</summary>
+    public bool ResourceOnly { get; init; }
+
     /// <summary>Process observations remain useful when system CPU is unavailable; opt-in preserves Windows semantics.</summary>
     public bool IndependentProcessReadings { get; init; }
 

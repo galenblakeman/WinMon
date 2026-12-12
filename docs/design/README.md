@@ -1,6 +1,7 @@
 # WinMon design assets
 
 - [Background collection](BACKGROUND-COLLECTION.md) describes continuous machine resource trends.
+- [Recent background resource history](RECENT-BACKGROUND-HISTORY.md) describes rolling service checkpoints and startup chart backfill.
 
 - [Portable MonCore reconciliation](PORTABLE-MONCORE-RECONCILIATION.md) inventories MacMon's patch against the current shared core and records the package handoff.
 

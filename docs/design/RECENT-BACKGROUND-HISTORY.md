@@ -1,0 +1,17 @@
+# Recent background resource history
+
+Keep recent resource charts populated when WinMon opens after a period of background collection, without adding process inventory collection to the service.
+
+The collector retains one hour at its existing two-second cadence, covering the desktop's maximum recent-history retention. A separate bounded, atomic `recent-history.bin` checkpoint uses the existing restart-history framing and serialization. Checkpoint about every eight seconds and flush on clean shutdown. Keep the existing seven-day minute archive and its cadence unchanged. Protect the new file with the machine data directory's existing service-write and explicit-user-read ACLs. Clearing background history removes both files under the existing writer lock.
+
+Read the service snapshot at startup before live sampling. Merge missing resource intervals with restored desktop observations, favoring desktop data on overlap, preserving their investigation keys, and trimming to the user's retention. Rebase machine observations to the current history clock. Do not interpolate through sleep, restarts, missing counters, or unsafe clock corrections. Do not replay restored data into Usage or long-term trends.
+
+Resource-only provenance must survive desktop checkpoints and incident exports. Such observations cannot establish process absence or lifecycle changes. Reading a protected installed snapshot does not require provisioning capability: allow non-Store desktop builds to read it while retaining signed-helper requirements for setup actions.
+
+Validation covers chronological merge, overlap, retention, early boot, clock corrections, format compatibility, resource-only accounting, disk checkpoint recovery, final flush and writer ownership. Measure checkpoint overhead and render a mixed background/desktop recording. Run full desktop and Store verification and the capture/chart smoke modes.
+
+## Landed and departures
+
+Implemented in `RecentResourceHistory`, `CollectionRecentRecorder`, and the desktop startup/history paths. History format 7 adds resource-only provenance and retains versions 1–6. The service owns a separate recent snapshot; its minute archive format and cadence are unchanged. The collector's resources retain their existing scope: no process, connection, temperature or fan sampling was added. A clock correction that makes a cross-source join ambiguous suppresses that startup's machine backfill rather than guessing. A crash may lose the tail since the last completed checkpoint. The implementation restores recent resources only at startup; it does not continuously stream service history into an already-running desktop.
+
+Validation was narrowed to focused tests at the user's request: 254 portable history/session/lifecycle tests, 29 collector tests, 67 setup tests, 153 desktop tests, and 83 Store tests passed. The focused History render preserves a real gap and shows unavailable process attribution; its PNG was inspected. Chart smoke passed 14 renders. An earlier broad capture run exceeded its time budget, and complete desktop/Store suites were not completed. The unsigned local SCM service was updated with history retained; the Debug app's startup log confirmed 75 real resource-only observations restored before live sampling. The [performance record](../PERFORMANCE-HISTORY.md#rolling-background-resource-history-december-12-2026) describes measured checkpoint cost and its limits.

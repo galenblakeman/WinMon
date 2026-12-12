@@ -66,6 +66,17 @@ public sealed class MonitorHistory
         if (_samples.Count > 0) Trim(_samples.Last());
     }
 
+    /// <summary>Replace startup observations before sampling begins, retaining the configured bounds.</summary>
+    internal void Replace(IReadOnlyList<MonitorSample> samples)
+    {
+        _samples.Clear();
+        _snapshot = null;
+        _latest = null;
+        _entries = 0;
+        WasMemoryLimited = false;
+        foreach (var sample in samples) Add(sample);
+    }
+
     private void Trim(MonitorSample latest)
     {
         while (_samples.Count > 0)

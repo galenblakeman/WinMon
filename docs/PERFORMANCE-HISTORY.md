@@ -1,5 +1,11 @@
 # WinMon performance history
 
+## Rolling background resource history (December 12, 2026)
+
+Four alternating fresh-process pairs replayed 1,800 two-second resource observations (one simulated hour) through the unchanged archive session and the session with recent checkpoints. Median elapsed time was 83.11 ms before and 101.16 ms after. Managed allocation was about 5.03 MB before and 18.09 MB after; the recent snapshot was about 25.4 KB. This accelerated replay coalesces background writes while a prior write is pending and measures collection/checkpoint plumbing, not real-time sampling or continuous service CPU.
+
+Ten additional full 1,800-sample checkpoints took a median 5.86 ms, ranging from 4.61 to 7.32 ms on this machine. The new work runs off the sampling thread about every eight seconds; the minute archive cadence is unchanged. Its additional serialization/allocation and disk writes are expected costs of retaining recent readings. No process inventory was added. These synthetic figures do not establish performance before sign-in or on slower disks. Harness sources, alternating measurements, and checkpoint measurements are under `artifacts/recent-history-perf/`.
+
 ## Background collection sampler refactor (December 12, 2026)
 
 Four alternating before/after pairs reused the Release sampling harness. Each process warmed up for six observations and measured 18 readings per path, for 72 readings per build and path. Median desktop capture moved from 7.999 to 7.885 ms and median background capture from 1.486 to 1.546 ms. Desktop managed allocation was 144,508 and 144,540 bytes per reading. Background allocation stayed at 32,008 bytes per reading, with zero process records. Per-run background medians overlapped at 1.426–1.531 ms before and 1.499–1.655 ms after. The timing difference varied across pairs, including a faster candidate in the last pair. This interactive measurement excludes SCM startup and steady-state service CPU. Raw results are under `artifacts/crap-goal/sample-before/` and `artifacts/crap-goal/sample-after/`.

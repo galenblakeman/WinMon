@@ -9,5 +9,6 @@ public static partial class BackgroundCollection
     public static string ArchivePath => Path.Combine(DataDirectory, "resource-trends.json.gz");
     public static string WriterLockPath => Path.Combine(DataDirectory, "writer.lock");
     public static string HealthPath => Path.Combine(DataDirectory, "health.txt");
+    public static string RecentHistoryPath => Path.Combine(DataDirectory, "recent-history.bin");
 
 }

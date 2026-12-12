@@ -18,9 +18,30 @@ public partial class MainWindow
     private async void ConfigureBackgroundTrendSource(FlightRecorderWindow? recorder)
     {
         if (recorder is null) return;
-        await BackgroundTrendReader.ConfigureSourceAsync(() => !_diagnosticMode && NetworkSetupBroker.CollectionAvailable,
+        await BackgroundTrendReader.ConfigureSourceAsync(() => !_diagnosticMode && BackgroundTrendReader.Supported,
             static () => Task.Run(BackgroundCollectionController.ReadState), () => _flightRecorder == recorder,
             static () => File.Exists(BackgroundCollection.ArchivePath), recorder.ConfigureTrendSources);
+    }
+
+    private async Task RestoreBackgroundRecentHistoryAsync()
+    {
+        if (_diagnosticMode || !BackgroundTrendReader.Supported) return;
+        try
+        {
+            var now = DateTimeOffset.Now;
+            var machine = await Task.Run(() => RestartHistory.ReadNormal(BackgroundCollection.RecentHistoryPath,
+                RestartClock.System, now, _preferences.RetentionSeconds, consume: false), Lifetime.Token);
+            if (machine is not { } history) return;
+            var merged = RecentResourceHistory.Merge(Session.History.Samples, history.Samples,
+                RestartClock.System, DateTimeOffset.Now, _preferences.RetentionSeconds, Session.HistoryClockOffset);
+            Session.ReplaceRestoredHistory(merged.Samples, merged.LiveOffset);
+            System.Diagnostics.Trace.TraceInformation("Startup.BackgroundHistoryRestored samples={0} resourceOnly={1}",
+                merged.Samples.Count, merged.Samples.Count(sample => sample.ResourceOnly));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or OverflowException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Background recent history restore failed: {0}", ex.Message);
+        }
     }
 
     private Task ReadBackgroundTrendsAsync(FlightRecorderWindow recorder, long generation) =>

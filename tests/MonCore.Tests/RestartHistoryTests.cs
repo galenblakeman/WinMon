@@ -519,6 +519,32 @@ public sealed class RestartHistoryTests
             Is.EqualTo(new[] { new NetworkProbeReading("router.example", NetworkProbeOutcome.Reply, 23) }));
     }
 
+    [Test]
+    public void ResourceOnlyProvenanceSurvivesNormalCheckpointsAndReadOnlyReadersLeaveTheFileIntact()
+    {
+        var samples = Samples(5);
+        samples[1] = samples[1] with { ResourceOnly = true, Processes = [] };
+        var path = Path.Combine(_directory, RestartHistory.NormalFileName);
+        Assert.That(RestartHistory.SaveNormal(path, "test", samples, Fixed()), Is.True);
+        var restored = RestartHistory.ReadNormal(path, Later(10), Anchor.AddSeconds(10), 600, consume: false);
+        Assert.Multiple(() =>
+        {
+            Assert.That(restored, Is.Not.Null);
+            Assert.That(restored!.Value.Samples[1].ResourceOnly, Is.True);
+            Assert.That(restored.Value.Samples[0].ResourceOnly, Is.False);
+            Assert.That(File.Exists(path), Is.True);
+        });
+    }
+
+    [Test]
+    public void Fixture_FormatVersion7RetainsResourceOnlyProvenance()
+    {
+        var path = Path.Combine(_directory, RestartHistory.FileName);
+        File.Copy(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "restart-history-v7.bin"), path);
+        var restored = RestartHistory.Read(path, Token, Later(10));
+        Assert.That(restored!.Samples[0].ResourceOnly, Is.True);
+    }
+
     // Regenerates the checked-in fixture. Run it only when deliberately introducing a new format version.
     [Test]
     [Explicit("Writes the format fixture into the source tree.")]
@@ -531,6 +557,8 @@ public sealed class RestartHistoryTests
         var samples = Samples(75);
         samples[0] = samples[0] with
         {
+            ResourceOnly = true,
+            Processes = [],
             Resources = samples[0].Resources with
             {
                 NetworkProbe = new("router.example", NetworkProbeOutcome.Reply, 23)

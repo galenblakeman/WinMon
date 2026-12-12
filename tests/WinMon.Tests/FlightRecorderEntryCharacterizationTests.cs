@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
+using WinMon.Diagnostics;
 using WinMon.Resources;
 
 namespace WinMon.Tests;
@@ -75,6 +76,19 @@ public sealed class FlightRecorderEntryCharacterizationTests
     public void DiagnosticWindowSkipsUpdatingTheInstalledBackgroundService()
     {
         Assert.That(_window.RefreshBackgroundServiceAfterUpdateAsync().IsCompletedSuccessfully, Is.True);
+    }
+
+    [Test]
+    public void RecentResourceBackfillRendersWithoutProcessAttributionAndKeepsTheClosedPeriodGap()
+    {
+        var output = System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "recent-backfill-render");
+        System.IO.Directory.CreateDirectory(output);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        Run(() => new WindowDiagnostics(_window) { CaptureNativeGalleryImages = false }
+            .CaptureRecentBackfillAsync(_window, output, timeout.Token));
+        var image = System.IO.Path.Combine(output, "flight-recorder-recent-backfill-content.png");
+        Assert.That(System.IO.File.Exists(image), Is.True);
+        TestContext.AddTestAttachment(image, "Resource-only background history joined to desktop history across a gap.");
     }
 
     [Test]

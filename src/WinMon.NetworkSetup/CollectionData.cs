@@ -82,6 +82,7 @@ internal static class CollectionData
             FileAccess.ReadWrite, FileShare.None);
         File.Delete(BackgroundCollection.ArchivePath);
         File.Delete(BackgroundCollection.HealthPath);
+        File.Delete(BackgroundCollection.RecentHistoryPath);
     }
 
     private static void RejectReparse(FileSystemInfo item)

@@ -50,7 +50,7 @@ public static class RestartHistory
     public const string FileName = "restart-history.bin";
     public const string NormalFileName = "history.bin";
     private const string NormalToken = "normal-exit";
-    public const int FormatVersion = 6;
+    public const int FormatVersion = 7;
     public const int ChunkSamples = 60;
     private const int MaximumLogicalProcessors = 64;
     public static readonly TimeSpan Budget = TimeSpan.FromSeconds(1.5);
@@ -655,6 +655,7 @@ public static class RestartHistory
         writer.Write(sample.CompactedProcesses);
         writer.Write(sample.IntervalSeconds);
         writer.Write(sample.IntervalCpuTicks);
+        writer.Write(sample.ResourceOnly);
         writer.Write(sample.LogicalProcessorPercents is not null);
         if (sample.LogicalProcessorPercents is { } logicalProcessorPercents)
         {
@@ -704,6 +705,7 @@ public static class RestartHistory
         var compacted = reader.ReadInt32();
         var intervalSeconds = reader.ReadDouble();
         var intervalCpuTicks = reader.ReadInt64();
+        var resourceOnly = version >= 7 && reader.ReadBoolean();
         var logicalProcessorPercents = ReadLogicalProcessors(reader, version);
         var resources = ReadResources(reader, version);
         var processes = new ProcessUsage[Count(reader)];
@@ -746,6 +748,7 @@ public static class RestartHistory
             CompactedProcesses = compacted,
             IntervalSeconds = intervalSeconds,
             IntervalCpuTicks = intervalCpuTicks,
+            ResourceOnly = resourceOnly,
             LogicalProcessorPercents = logicalProcessorPercents
         };
     }

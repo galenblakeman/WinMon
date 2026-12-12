@@ -15,6 +15,7 @@ public sealed class CollectionArchiveSessionTests
         var reads = 0;
         var waits = 0;
         var disposed = false;
+        var stamp = System.Diagnostics.Stopwatch.GetTimestamp();
         await CollectionArchiveSession.RunAsync(fixture.Paths, () =>
         {
             Assert.That(File.Exists(fixture.Paths.Health), Is.False);
@@ -22,15 +23,21 @@ public sealed class CollectionArchiveSessionTests
             {
                 Assert.That(() => File.Open(fixture.Paths.WriterLock, FileMode.Open, FileAccess.ReadWrite,
                     FileShare.None).Dispose(), Throws.TypeOf<IOException>());
-                return new MonitorSample(start.AddSeconds(++reads * 2), 40, [], 0) { IntervalSeconds = 2 };
+                return new MonitorSample(start.AddSeconds(++reads * 2), 40, [], 0, false,
+                    stamp + reads * 2 * System.Diagnostics.Stopwatch.Frequency) { IntervalSeconds = 2 };
             }, () => disposed = true);
         }, TimeProvider.System, CancellationToken.None, _ => ValueTask.FromResult(++waits <= 2));
 
         var archive = await ResourceTrendArchive.LoadAsync(fixture.Paths.Archive);
+        using var recentFile = File.OpenRead(fixture.Paths.RecentHistory);
+        var recent = RestartHistory.ReadNormalArchive(recentFile, RestartClock.System);
         using var unlocked = File.Open(fixture.Paths.WriterLock, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         Assert.Multiple(() =>
         {
             Assert.That(disposed, Is.True);
+            Assert.That(recent!.Samples, Has.Count.EqualTo(2));
+            Assert.That(recent.Samples.All(sample => sample.ResourceOnly && sample.Processes.Count == 0), Is.True);
+            Assert.That(recent.Samples[^1].Timestamp, Is.EqualTo(start.AddSeconds(4)));
             Assert.That(archive.Snapshot().EndUtc, Is.EqualTo(start.AddSeconds(4)));
             Assert.That(archive.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].ObservedSeconds),
                 Is.EqualTo(4));

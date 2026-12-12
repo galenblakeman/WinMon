@@ -221,6 +221,18 @@ public sealed class MonitorSession(
         _historyClockOffset = offset;
     }
 
+    /// <summary>Offset shared by restored observations and subsequent live samples.</summary>
+    public long HistoryClockOffset => _historyClockOffset;
+
+    /// <summary>Install a merged startup recording without feeding Usage, live events, or trend archives.</summary>
+    public void ReplaceRestoredHistory(IReadOnlyList<MonitorSample> samples, long liveOffset)
+    {
+        History.Replace(samples);
+        SetHistoryClockOffset(liveOffset);
+        Latest = History.Latest;
+        LatestFull = null;
+    }
+
     /// <summary>Record a frame as a drain would, without raising <see cref="Recorded"/>.</summary>
     /// <remarks>
     /// Only a frame with its full sample feeds <see cref="Usage"/>: live frames carry one, while samples restored
@@ -235,7 +247,7 @@ public sealed class MonitorSession(
         Services.Resize(History.Capacity);
         if (services is not null) Services.Add(services);
         if (retainUsageHistory) UsageHistory.Resize(History.Capacity);
-        if (full is not null)
+        if (full is { ResourceOnly: false })
         {
             Usage.Add(full);
             if (retainUsageHistory) UsageHistory.Add(full);

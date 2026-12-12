@@ -160,6 +160,7 @@ public partial class MainWindow
             {
                 if (UpdateRuntime.RestartHistory is null) await RestoreNormalHistoryAsync();
                 else RestartHistory.DeleteNormal(_preferenceStore.NormalHistoryPath);
+                await RestoreBackgroundRecentHistoryAsync();
             }
 
             Lifetime.Token.ThrowIfCancellationRequested();

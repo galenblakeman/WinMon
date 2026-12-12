@@ -31,6 +31,7 @@ public sealed class WindowsResourceTrendSampler : IDisposable
         return _resources.Sample(sample with
         {
             IsGap = gap,
+            ResourceOnly = true,
             MonotonicTimestamp = now,
             IntervalSeconds = gap ? 0 : elapsed
         }, includeGpuDeviceIdentity: true, trendsOnly: true);

@@ -138,7 +138,8 @@ public sealed class RestartHistoryReadTests
     [TestCase(4, true)]
     [TestCase(5, true)]
     [TestCase(6, true)]
-    [TestCase(7, false)]
+    [TestCase(7, true)]
+    [TestCase(8, false)]
     public void Read_HeaderVersionLimitsAreInclusive(int version, bool accepted)
     {
         var data = FileData();

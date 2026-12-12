@@ -79,6 +79,7 @@ internal sealed partial class WindowDiagnostics
         }
 
         VerifyHistorySidebarPreference(fixture);
+        await CaptureRecentBackfillAsync(fixture, output, cancellationToken);
 
         await CaptureHangOnlyFlightRecorderAsync(fixture, output, cancellationToken);
         await CaptureEmptyFlightRecorderAsync(fixture, output, cancellationToken);

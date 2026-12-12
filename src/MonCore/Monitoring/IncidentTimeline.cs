@@ -292,7 +292,8 @@ public static class IncidentTimeline
     private static bool CompleteProcessLists(MonitorSample before, MonitorSample after)
     {
         return !before.IsGap && !after.IsGap && before.CompactedProcesses == 0 && after.CompactedProcesses == 0 &&
-               before.UnavailableProcesses == 0 && after.UnavailableProcesses == 0;
+               before.UnavailableProcesses == 0 && after.UnavailableProcesses == 0 &&
+               !before.ResourceOnly && !after.ResourceOnly;
     }
 
     private static bool HaveKnownLifetimes(MonitorSample before, MonitorSample after)
@@ -358,7 +359,7 @@ public static class IncidentTimeline
     private static bool AdjacentInventories(MonitorSample before, MonitorSample after)
     {
         return !before.IsGap && !after.IsGap && before.UnavailableProcesses == 0 && after.UnavailableProcesses == 0 &&
-               Connected(before, after);
+               !before.ResourceOnly && !after.ResourceOnly && Connected(before, after);
     }
 
     private static bool TryGetValidInventory(Dictionary<SampleKey, UsageHistory.Frame> frames, MonitorSample sample,

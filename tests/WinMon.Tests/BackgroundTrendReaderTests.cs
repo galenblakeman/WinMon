@@ -8,6 +8,15 @@ namespace WinMon.Tests;
 
 public sealed class BackgroundTrendReaderTests
 {
+    [Test]
+    public void MachineHistoryReadingIsAvailableWithoutASetupBundleOnlyOutsideTheStore()
+    {
+#if WINMON_STORE
+        Assert.That(BackgroundTrendReader.Supported, Is.False);
+#else
+        Assert.That(BackgroundTrendReader.Supported, Is.True);
+#endif
+    }
     private static readonly DateTimeOffset Now = new(2026, 12, 12, 12, 0, 0, TimeSpan.Zero);
 
     [TestCase(false, true, true, true, true, null)]
