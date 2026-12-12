@@ -65,9 +65,8 @@ Weitere CPU-Daten sind unter Windows nicht verfügbar.</value>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Mittelwert der letzten 5 Sekunden. Windows erfasst die Prozess-CPU in Schritten von 15,6 ms; einzelne Sekunden zeigen daher oft null.</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>Board-Version: {0}
-Seriennummer: {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>Board-Version: {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>Stärkste Engine je Intervall, gemittelt über lesbare Intervalle der letzten 5 Sekunden.
@@ -2754,4 +2753,10 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>Für diesen Zeitraum sind keine Hintergrundmessungen verfügbar.</value></data>
   <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>Zuletzt gespeicherte Messung: {0}</value></data>
   <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>Den Dienst für die Hintergrunderfassung entfernen? Ja entfernt den Dienst und löscht seinen Verlauf. Nein entfernt den Dienst und behält den Verlauf.</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>Erweiterte GPU-Optionen</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>GPU-Last</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>Automatische Abfolge</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>Shader</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>Geometrie</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>Texturen</value></data>
 </root>

@@ -54,6 +54,14 @@ internal partial class StressTestView : PerformanceTestPage
         Durations.ItemsSource = new[] { 1, 3, 5, 10, 15, 30 }
             .Select(minutes => new Choice(minutes * 60, Strings.Format(Strings.StressMinutes, minutes))).ToArray();
         Durations.SelectedIndex = 0;
+        GpuWorkloads.ItemsSource = new[]
+        {
+            new Choice((int)WindowsStressPhase.Automatic, Strings.StressGpuAutomatic),
+            new Choice((int)WindowsStressPhase.Shader, Strings.StressGpuShader),
+            new Choice((int)WindowsStressPhase.Geometry, Strings.StressGpuGeometry),
+            new Choice((int)WindowsStressPhase.Texture, Strings.StressGpuTexture)
+        };
+        GpuWorkloads.SelectedIndex = 0;
         var unit = preferences.TemperatureUnit == TemperatureUnit.Fahrenheit ? "°F" : "°C";
         CpuLimitLabel.Text = Strings.Format(Strings.StressLimitLabel, Strings.CPU, unit);
         GpuLimitLabel.Text = Strings.Format(Strings.StressLimitLabel, Strings.GPU, unit);
@@ -68,6 +76,16 @@ internal partial class StressTestView : PerformanceTestPage
         _previewTimer.Tick += ShowPreview;
         Loaded += OnLoaded;
     }
+
+    private WindowsStressPhase GpuWorkload => (WindowsStressPhase)((Choice)GpuWorkloads.SelectedItem).Value;
+
+    private static string PhaseName(WindowsStressPhase phase) => phase switch
+    {
+        WindowsStressPhase.Shader => Strings.StressGpuShader,
+        WindowsStressPhase.Geometry => Strings.StressGpuGeometry,
+        WindowsStressPhase.Texture => Strings.StressGpuTexture,
+        _ => Strings.StressGpuAutomatic
+    };
 
     private bool UsesCpu => GpuMode.IsChecked != true;
     private bool UsesGpu => CpuMode.IsChecked != true;
@@ -196,6 +214,8 @@ internal partial class StressTestView : PerformanceTestPage
         GpuPreviewPanel.Visibility = AdapterField.Visibility = GpuLimitField.Visibility = GpuLabel.Visibility =
             GpuUsage.Visibility =
                 GpuTemperature.Visibility = GpuPeak.Visibility = UsesGpu ? Visibility.Visible : Visibility.Collapsed;
+        GpuAdvanced.Visibility = GpuPhaseLabel.Visibility = UsesGpu ? Visibility.Visible : Visibility.Collapsed;
+        GpuPhaseLabel.Text = UsesGpu ? PhaseName(GpuWorkload) : "";
         CpuPreviewPanel.Visibility = UsesGpu ? Visibility.Collapsed : Visibility.Visible;
         PreviewLabel.Text = UsesGpu ? Strings.StressGpuPreview : Strings.ChartLogicalProcessors;
         UtilizationHeader.Text = Strings.StressUtilization;
@@ -229,6 +249,7 @@ internal partial class StressTestView : PerformanceTestPage
 
         if (!TryReadLimits()) return;
 
+        var workload = GpuWorkload;
         var workers = UsesCpu ? Environment.ProcessorCount : 0;
         var adapter = UsesGpu ? Adapter?.Adapter : null;
         _duration = ((Choice)Durations.SelectedItem).Value;
@@ -260,7 +281,8 @@ internal partial class StressTestView : PerformanceTestPage
                 Action<byte[]> preview = frame => Interlocked.Exchange(ref _previewFrame, frame);
                 Action<StressWork> record = sample => work = sample;
                 return supervise is null
-                    ? StressWorker.SuperviseAsync(workers, _duration, adapter, ready, preview, record, run.Token)
+                    ? StressWorker.SuperviseAsync(workers, _duration, adapter, ready, preview, record, run.Token,
+                        workload: workload)
                     : supervise(workers, _duration, adapter, ready, preview, record, run.Token);
             });
         }
@@ -330,7 +352,11 @@ internal partial class StressTestView : PerformanceTestPage
         var workload = BothMode.IsChecked == true ? Strings.StressBoth : UsesGpu ? Strings.GPU : Strings.CPU;
         var lines = new List<string>
             { AppInfo.ToolResultTitle(Strings.StressTitle), Status.Text, $"{Strings.StressWorkload}\t{workload}" };
-        if (UsesGpu && Adapter is { } adapter) lines.Add($"{Strings.GPU}\t{adapter.Name}");
+        if (UsesGpu && Adapter is { } adapter)
+        {
+            lines.Add($"{Strings.GPU}\t{adapter.Name}");
+            lines.Add($"{Strings.StressGpuWorkload}\t{PhaseName(GpuWorkload)}");
+        }
 
         lines.Add($"{Strings.StressWorkload}\t{Strings.StressPeakUtilization}\t{Strings.StressPeakTemperature}");
         if (UsesCpu) lines.Add($"{Strings.CPU}\t{CpuUsage.Text}\t{CpuPeak.Text}");
@@ -480,7 +506,16 @@ internal partial class StressTestView : PerformanceTestPage
             ? Strings.StressThroughput
             : Strings.StressPartialThroughput, StressWork.Version);
         if (cpu) CpuThroughput.Text = Strings.Format(Strings.StressCpuThroughput, work.CpuMillionsPerMinute);
-        if (gpu) GpuThroughput.Text = Strings.Format(Strings.StressGpuThroughput, work.GpuBillionsPerMinute);
+        if (gpu)
+        {
+            GpuThroughput.Text = work.Phases is { } phases
+                ? string.Join(Environment.NewLine, phases.Where(phase => phase.MeasurementTicks > 0)
+                    .Select(phase => $"{PhaseName(phase.Phase)}" +
+                        (phase.Phase == WindowsStressPhase.Texture && work.TextureBytes > 0
+                            ? $" ({Strings.Format(Strings.MiB, work.TextureBytes / (1024d * 1024))})" : "") +
+                        $" — {Strings.Format(Strings.StressGpuThroughput, phase.BillionsPerMinute)}"))
+                : Strings.Format(Strings.StressGpuThroughput, work.GpuBillionsPerMinute);
+        }
     }
 
     private void ShowPreview(object? sender, EventArgs e)
@@ -512,6 +547,8 @@ internal partial class StressTestView : PerformanceTestPage
     private void UpdateRunningStatus()
     {
         var elapsed = _elapsed.Elapsed;
+        if (UsesGpu)
+            GpuPhaseLabel.Text = PhaseName(StressWorker.PhaseAt(elapsed.TotalSeconds, _duration, GpuWorkload));
         var phase = UsesCpu && Environment.ProcessorCount > 1 && elapsed < StressWorker.RampDuration(_duration)
             ? Strings.StressRamping
             : Strings.StressRunning;

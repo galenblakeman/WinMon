@@ -65,9 +65,8 @@ Windows から追加の CPU 仕様を取得できません。</value>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>直近 5 秒の平均です。Windows はプロセスの CPU 時間を 15.6 ms 刻みで計測するため、1 秒単位ではゼロになることがあります。</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>ボードバージョン: {0}
-シリアル番号: {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>ボードバージョン: {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>各区間で最も負荷の高いエンジンを、直近 5 秒の読み取り可能な区間で平均します。
@@ -2742,4 +2741,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>この期間のバックグラウンド測定はありません。</value></data>
   <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>最後に保存した測定: {0}</value></data>
   <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>バックグラウンド収集サービスを削除しますか？「はい」はサービスと履歴を削除し、「いいえ」は履歴を保持してサービスだけを削除します。</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>GPU の詳細設定</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>GPU 負荷</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>自動シーケンス</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>シェーダー</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>ジオメトリ</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>テクスチャ</value></data>
 </root>

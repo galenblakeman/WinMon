@@ -8,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using WinMon.Controls;
+using WinMon.Monitoring;
 
 namespace WinMon;
 
@@ -161,17 +162,43 @@ public partial class MainWindow
     {
         var resource = retained.Resources;
         SnapshotCpu.Text = Percent(retained.TotalCpuPercent);
+        var cpuClock = GaugeReadoutText.CpuClock(resource.CpuClockMhz);
+        var cpuTemperature = GaugeReadoutText.Temperature(resource.CpuTemperature?.Celsius, _preferences.TemperatureUnit);
+        SnapshotCpuDetail.Text = cpuClock == Strings.Unavailable
+            ? SnapshotDetailOrBlank(cpuTemperature)
+            : cpuTemperature == Strings.Unavailable
+                ? cpuClock
+                : Strings.Format(Strings.GaugeCpuTemperaturePair, cpuClock, cpuTemperature);
         SnapshotMemory.Text = Percent(resource.MemoryPercent);
+        SnapshotMemoryDetail.Text = SnapshotDetailOrBlank(
+            GaugeReadoutText.Memory(resource.UsedMemoryBytes, resource.TotalMemoryBytes));
         SnapshotGpu.Text = Percent(resource.GpuPercent);
+        SnapshotGpuDetail.Text = SnapshotDetailOrBlank(GaugeReadoutText.GpuDetail(resource.GpuGraphicsClockMhz,
+            PairedGpuThermal(resource)?.TemperatureCelsius, _preferences.TemperatureUnit));
         SnapshotDiskName.Text = resource.DiskName.Length == 0
             ? Strings.Disk
             : Strings.Format(Strings.DiskLabel, resource.DiskName);
         SnapshotDisk.Text = Percent(resource.DiskActivePercent);
+        SnapshotDiskDetail.Text = SnapshotRate(resource.DiskBytesPerSecond) ?? "";
         SnapshotSecondaryDiskName.Text = Strings.Format(Strings.DiskLabel, resource.SecondaryDiskName);
         SnapshotDisk2.Text = Percent(resource.SecondaryDiskActivePercent);
+        SnapshotDisk2Detail.Text = SnapshotRate(resource.SecondaryDiskBytesPerSecond) ?? "";
         SnapshotSecondaryDisk.Visibility =
             resource.SecondaryDiskName.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        SnapshotNetwork.Text = Rate(resource);
+        SnapshotNetwork.Text = SnapshotRate(resource.ReceiveBytesPerSecond) is { } receive
+            ? $"↓ {receive}"
+            : Strings.MissingReading;
+        SnapshotNetworkDetail.Text = SnapshotRate(resource.SendBytesPerSecond) is { } send ? $"↑ {send}" : "";
+    }
+
+    private static string SnapshotDetailOrBlank(string detail)
+    {
+        return detail == Strings.Unavailable ? "" : detail;
+    }
+
+    private static string? SnapshotRate(double? bytesPerSecond)
+    {
+        return bytesPerSecond * 8 is >= 0 and { } bits && double.IsFinite(bits) ? RateText.Format(bits) : null;
     }
 
     private void OnSnapshotChartSizeChanged(object sender, SizeChangedEventArgs e)
@@ -187,8 +214,8 @@ public partial class MainWindow
             SnapshotNote.Text = OverallGraph.SelectionInPlot
                 ? Strings.IntervalReadingsTopReadoutsStayLive
                 : Strings.OutsideChartRangeTopReadoutsStayLive;
-        var bounds = SnapshotPlacement.Calculate(plot, OverallGraph.SelectionAnchor,
-            new Size(320, CaptureBanner.Visibility == Visibility.Visible ? 250 : 216));
+        var height = CaptureBanner.Visibility == Visibility.Visible ? 206 : 172;
+        var bounds = SnapshotPlacement.Calculate(plot, OverallGraph.SelectionAnchor, new Size(344, height));
         SnapshotPanel.Width = bounds.Width;
         SnapshotPanel.Height = bounds.Height;
         Canvas.SetLeft(SnapshotPanel, bounds.Left);

@@ -65,9 +65,8 @@
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>最近 5 秒的平均值。Windows 以 15.6 毫秒为单位计算进程 CPU 时间，因此单秒读数经常为零。</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>主板版本：{0}
-序列号：{1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>主板版本：{0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>每个间隔中最繁忙的引擎，取最近 5 秒内可读间隔的平均值。
@@ -2742,4 +2741,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>此时间段内没有后台读数。</value></data>
   <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>上次保存的读数：{0}</value></data>
   <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>要移除后台收集服务吗？选择“是”将移除服务并删除历史记录，选择“否”将移除服务并保留历史记录。</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>高级 GPU 选项</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>GPU 负载</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>自动序列</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>着色器</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>几何</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>纹理</value></data>
 </root>

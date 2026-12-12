@@ -65,9 +65,8 @@ Dodatkowe dane CPU są niedostępne w Windows.</value>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Średnia z ostatnich 5 sekund. Windows mierzy czas CPU procesu co 15,6 ms, więc pojedyncze sekundy często pokazują zero.</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>Wersja płyty: {0}
-Numer seryjny: {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>Wersja płyty: {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>Najbardziej obciążony silnik w każdym przedziale, średnia z czytelnych przedziałów ostatnich 5 sekund.
@@ -2742,4 +2741,10 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>Brak pomiarów w tle w tym okresie.</value></data>
   <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>Ostatni zapisany odczyt: {0}</value></data>
   <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>Usunąć usługę zbierania w tle? Wybierz Tak, aby usunąć usługę i jej historię, lub Nie, aby usunąć usługę i zachować historię.</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>Zaawansowane opcje GPU</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>Obciążenie GPU</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>Sekwencja automatyczna</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>Shader</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>Geometria</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>Tekstury</value></data>
 </root>

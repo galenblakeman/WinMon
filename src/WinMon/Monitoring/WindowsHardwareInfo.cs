@@ -102,7 +102,7 @@ internal static class WindowsHardwareInfo
                 string.Join("\n\n",
                     data.Items.Select(x =>
                         Strings.Format(Strings.ManufacturerModel, Text(x.Manufacturer), Text(x.Product)) +
-                        Strings.Format(Strings.BoardVersionSerialNumber, Text(x.Version), Text(x.SerialNumber)))));
+                        Strings.Format(Strings.BoardVersion, Text(x.Version)))));
     }
 
     private static Section Memory(HardwareSection<HardwareMemory> section)

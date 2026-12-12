@@ -1004,6 +1004,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                     UsedMemoryBytes = (ulong)((0.62 + 0.003 * Math.Sin(i)) * 32 * 1_073_741_824),
                     // Focus breakdowns: kernel share, memory composition and commit, disk I/O and GPU memory.
                     CpuKernelPercent = 3 + 9 * pulse,
+                    CpuClockMhz = 3600 + 600 * pulse,
                     ModifiedBytes = 640UL * 1_048_576, StandbyBytes = 9UL * 1_073_741_824,
                     FreeBytes = (ulong)((0.38 - 0.003 * Math.Sin(i)) * 32 * 1_073_741_824) - 9UL * 1_073_741_824,
                     CommittedBytes = (ulong)((24 + 6 * pulse) * 1_073_741_824), CommitLimitBytes = 48UL * 1_073_741_824,
@@ -1022,6 +1023,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                     DiskBytesPerSecond = 84_000_000,
                     NetworkId = "fixture", NetworkName = "Ethernet", LinkBitsPerSecond = 1_000_000_000,
                     GpuId = "illustrative-adapter/0", GpuEngine = "3D",
+                    GpuGraphicsClockMhz = 1500 + 360 * pulse,
                     GpuThermals = [new("illustrative-adapter/0", "GPU", 52 + 13 * pulse, null, null, null, null)],
                     GpuPercent = 43 + 3 * Math.Sin(i * 0.3) + 28 * pulse,
                     ReceiveBytesPerSecond = (2 + 2 * Math.Abs(Math.Sin(i * 0.8)) + 38 * pulse) / 100 * 125_000_000,

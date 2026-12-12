@@ -65,9 +65,8 @@ Additional CPU specifications unavailable from Windows.</value>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Average over the last 5 seconds. Windows counts process CPU in 15.6 ms ticks, so single seconds often read zero.</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>Board version: {0}
-Serial number: {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>Board version: {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>Busiest engine per interval, averaged over readable intervals in the last 5 seconds.
@@ -2779,4 +2778,10 @@ Restoring throttling also failed: {1}</value></data>
   <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>No background readings are available for this period.</value></data>
   <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>Last saved reading: {0}</value></data>
   <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>Remove the background collection service? Choose Yes to remove it and delete its history, or No to remove it and keep its history.</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>Advanced GPU options</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>GPU workload</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>Automatic sequence</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>Shader</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>Geometry</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>Textures</value></data>
 </root>

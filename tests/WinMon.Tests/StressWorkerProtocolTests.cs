@@ -8,6 +8,54 @@ namespace WinMon.Tests;
 
 public sealed class StressWorkerProtocolTests
 {
+    [TestCase(0, WindowsStressPhase.Shader)]
+    [TestCase(5, WindowsStressPhase.Shader)]
+    [TestCase(10, WindowsStressPhase.Geometry)]
+    [TestCase(15, WindowsStressPhase.Texture)]
+    public void AutomaticPhasesCoverEqualPostRampIntervals(double elapsed, WindowsStressPhase expected)
+    {
+        Assert.That(StressWorker.PhaseAt(elapsed, 20, WindowsStressPhase.Automatic), Is.EqualTo(expected));
+        var ticks = TimeSpan.FromSeconds(Math.Max(0, elapsed - 5)).Ticks;
+        var durations = Enumerable.Range(0, 3).Select(index =>
+            StressWorker.PhaseTicks(ticks, 20, WindowsStressPhase.Automatic, (WindowsStressPhase)index)).ToArray();
+        Assert.That(durations.Sum(), Is.EqualTo(ticks));
+        Assert.That(durations.All(value => value is >= 0 and <= 5 * TimeSpan.TicksPerSecond), Is.True);
+    }
+
+    [Test]
+    public void PhaseDurationsPreserveStopwatchRoundingAndSinglePhaseIntervals()
+    {
+        var ticks = (TimeSpan.FromSeconds(1) - StressWorker.RampDuration(1)).Ticks + 1;
+        Assert.That(Enumerable.Range(0, 3).Sum(index =>
+            StressWorker.PhaseTicks(ticks, 1, WindowsStressPhase.Automatic, (WindowsStressPhase)index)),
+            Is.EqualTo(ticks));
+        Assert.That(StressWorker.PhaseTicks(ticks, 1, WindowsStressPhase.Geometry, WindowsStressPhase.Geometry),
+            Is.EqualTo(ticks));
+        Assert.That(StressWorker.PhaseTicks(ticks, 1, WindowsStressPhase.Geometry, WindowsStressPhase.Shader), Is.Zero);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PhaseTelemetryValidatesAndPublishesSeparateScores(bool invalid)
+    {
+        using var payload = new MemoryStream();
+        payload.WriteByte(4);
+        WriteScore(payload, 30, 0, 600);
+        WriteScore(payload, 10, 100, 10);
+        WriteScore(payload, 200, 10, invalid ? -300 : 300);
+        payload.Write(new byte[8]);
+        payload.Position = 0;
+        var scores = new List<StressWork>();
+        Assert.That(await StressWorker.ReadTelemetryAsync(payload, new byte[1], true, _ => Assert.Fail(), scores.Add,
+            default), Is.True);
+        Assert.That(scores, Has.Count.EqualTo(invalid ? 0 : 1));
+        if (!invalid)
+        {
+            Assert.That(scores[0].Phases!.Select(phase => phase.Pixels), Is.EqualTo(new long[] { 100, 200, 300 }));
+            Assert.That(scores[0].Phases!.Select(phase => phase.MeasurementTicks), Is.EqualTo(new long[] { 10, 10, 10 }));
+        }
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task TelemetryRequiresCompletePacketsAndAnEnabledPreview(bool acceptPreview)

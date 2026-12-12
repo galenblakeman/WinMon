@@ -3,14 +3,13 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
+using WinMon.Preferences;
 
 namespace WinMon.Monitoring;
 
 /// <summary>Owns optional CPU-sensor service polling; capture reads only its cached validated observation.</summary>
 internal sealed class CpuTemperatureClient : IAsyncDisposable
 {
-    private const int MaximumHeldMisses = 2;
-    private static readonly TimeSpan DisplayHoldLimit = TimeSpan.FromSeconds(8);
     private readonly Func<CancellationToken, Task<ISensorTemperatureConnection>> _connect;
     private readonly Func<string, Func<CancellationToken, Task>, CancellationToken, Task> _setup;
     private readonly Func<bool> _canSetup;
@@ -68,6 +67,13 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
         ? SensorSnapshotValidation.GetFreshFans(Volatile.Read(ref _published)?.Snapshot, Stopwatch.GetTimestamp())
         : [];
 
+    internal double? GetDisplayFanRpm(FanChannelPreference? choice, long now)
+    {
+        var published = _enabled ? Volatile.Read(ref _published) : null;
+        return published is null ? null :
+            SensorDisplayHold.FanRpm(published.Snapshot, published.PreviousFanSamples, choice, now);
+    }
+
     internal double? PackageWatts => _enabled
         ? SensorSnapshotValidation.GetFreshCpuPackageWatts(Volatile.Read(ref _published)?.Snapshot,
             Stopwatch.GetTimestamp())
@@ -96,8 +102,7 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
             return (fresh, fresh);
         if (published?.LastGood is not { } last || last.ReadAt > now) return default;
 
-        var age = Stopwatch.GetElapsedTime(last.ReadAt, now);
-        return (null, age < DisplayHoldLimit ? last.Reading : null);
+        return (null, SensorDisplayHold.WithinHold(last.ReadAt, now) ? last.Reading : null);
     }
 
     internal event Action<SensorMonitoringState>? StateChanged;
@@ -393,7 +398,9 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
             last = new(fresh, snapshot.CpuTemperature!.LastReadAt, snapshot.Sequence);
         else if (!CanHoldReading(snapshot, last, now))
             last = null;
-        Volatile.Write(ref _published, new(snapshot, last));
+        var previousFans = SensorDisplayHold.PreviousFanSamples(snapshot, previous?.Snapshot,
+            previous?.PreviousFanSamples);
+        Volatile.Write(ref _published, new(snapshot, last, previousFans));
         return true;
     }
 
@@ -402,7 +409,7 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
     {
         return last is not null && snapshot.Quality == SensorServiceQuality.Partial && snapshot.UpdatedAt <= now &&
                last.Reading.Generation == snapshot.Generation &&
-               snapshot.Sequence - last.Sequence <= MaximumHeldMisses &&
+               snapshot.Sequence - last.Sequence <= SensorDisplayHold.MaximumMisses &&
                (snapshot.CpuTemperature is not { } sensor ||
                 (sensor.HardwareId == last.Reading.HardwareId && sensor.SensorId == last.Reading.SensorId));
     }
@@ -508,7 +515,8 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
         }
     }
 
-    private sealed record PublishedTemperature(SensorSnapshot Snapshot, LastGoodTemperature? LastGood);
+    private sealed record PublishedTemperature(SensorSnapshot Snapshot, LastGoodTemperature? LastGood,
+        SensorSnapshot[] PreviousFanSamples);
 
     private sealed record LastGoodTemperature(CpuTemperatureReading Reading, long ReadAt, long Sequence);
 }

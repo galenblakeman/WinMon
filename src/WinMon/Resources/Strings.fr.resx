@@ -65,9 +65,8 @@ Windows ne fournit pas d’autres caractéristiques du processeur.</value>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Moyenne sur les 5 dernières secondes. Windows mesure le temps CPU par pas de 15,6 ms ; une seconde isolée affiche donc souvent zéro.</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>Version de la carte : {0}
-Numéro de série : {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>Version de la carte : {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>Moteur le plus sollicité par intervalle, moyenné sur les intervalles lisibles des 5 dernières secondes.
@@ -2754,4 +2753,10 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>Aucune mesure en arrière-plan n’est disponible pour cette période.</value></data>
   <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>Dernière mesure enregistrée : {0}</value></data>
   <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>Supprimer le service de collecte en arrière-plan ? Choisissez Oui pour le supprimer et effacer son historique, ou Non pour conserver son historique.</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>Options GPU avancées</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>Charge GPU</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>Séquence automatique</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>Ombrage</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>Géométrie</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>Textures</value></data>
 </root>

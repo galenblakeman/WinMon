@@ -65,9 +65,8 @@
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Среднее за последние 5 секунд. Windows считает время CPU процесса с шагом 15,6 мс, поэтому отдельные секунды часто дают ноль.</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>Версия платы: {0}
-Серийный номер: {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>Версия платы: {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>Самый занятый движок за интервал, среднее по доступным интервалам за последние 5 секунд.
@@ -2742,4 +2741,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>За этот период фоновых измерений нет.</value></data>
   <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>Последнее сохранённое измерение: {0}</value></data>
   <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>Удалить службу фонового сбора? Выберите «Да», чтобы удалить службу и её историю, или «Нет», чтобы удалить службу и сохранить историю.</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>Дополнительные параметры GPU</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>Нагрузка GPU</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>Автоматическая последовательность</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>Шейдеры</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>Геометрия</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>Текстуры</value></data>
 </root>

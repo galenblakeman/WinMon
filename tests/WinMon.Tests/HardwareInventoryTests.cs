@@ -41,6 +41,21 @@ public sealed class HardwareInventoryTests
     }
 
     [Test]
+    public void FormatMotherboardOmitsSerialNumberFromReport()
+    {
+        var inventory = Snapshot() with
+        {
+            Motherboard = new("ok", false, [],
+                new HardwareMotherboards([new("Example Maker", "Example Board", "Rev A", "example-serial")]))
+        };
+
+        var section = WindowsHardwareInfo.Format(inventory).Single(x => x.Name == "Motherboard");
+
+        Assert.That(section.Details, Does.Contain("Example Maker").And.Contain("Example Board")
+            .And.Contain("Rev A").And.Not.Contain("example-serial").And.Not.Contain("Serial number"));
+    }
+
+    [Test]
     public void FormatMemoryShowsModuleCountSlotsTypeAndReportedSpeed()
     {
         var memory = new HardwareMemory(32 * GiB, 31 * GiB, 2, 4,

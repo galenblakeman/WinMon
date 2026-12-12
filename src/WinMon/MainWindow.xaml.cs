@@ -104,6 +104,7 @@ public partial class MainWindow
         InitializeStartupLoad();
         InitializeUsage();
         Session.LiveSampleRecorded += RecordResourceTrend;
+        Session.LiveSampleRecorded += ObserveGpuFan;
         InitializeConnections();
         InitializeCaptures();
         InitializeProcesses();
@@ -542,11 +543,6 @@ public partial class MainWindow
     internal static string Percent(double? value)
     {
         return value is { } number ? Strings.Format(Strings.PercentOneDecimal, number) : Strings.MissingReading;
-    }
-
-    private static string Rate(ResourceSample resources)
-    {
-        return CpuGraph.NetworkBitsPerSecond(resources) is { } bits ? RateText.Format(bits) : Strings.MissingReading;
     }
 
     internal void OnPin(object sender, RoutedEventArgs e)
