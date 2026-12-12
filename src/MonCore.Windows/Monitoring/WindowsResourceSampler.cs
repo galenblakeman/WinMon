@@ -90,18 +90,21 @@ internal sealed class WindowsResourceSampler : IDisposable
     public MonitorSample Sample(MonitorSample cpu, string? primaryDrive = null, string? secondaryDrive = null,
         string? networkInterfaceId = null, CpuTemperatureReading? cpuTemperature = null,
         IReadOnlyList<HardwareFanReading>? hardwareFans = null, bool includeDiskTemperatures = false,
-        string? gpuDeviceId = null, bool includeGpuDeviceIdentity = false)
+        string? gpuDeviceId = null, bool includeGpuDeviceIdentity = false, bool trendsOnly = false)
     {
         var reset = cpu.IsGap;
         if (reset) Reset();
         var pressure = _memoryPressure.Read();
+        var (clock, limit, flags, thermalZones) = trendsOnly
+            ? (null, null, null, Array.Empty<ThermalZoneReading>())
+            : ReadProcessorDetails(pressure, cpu.TotalCpuPercent, reset);
         var result = new ResourceSample
         {
-            CpuClockMhz = _cpuClock.ReadMhz(pressure.ProcessorPerformancePercent),
+            CpuClockMhz = clock,
             CpuKernelPercent = cpu.Resources.CpuKernelPercent,
-            CpuPerformanceLimitPercent = pressure.ProcessorPerformanceLimitPercent,
-            CpuPerformanceLimitFlags = pressure.ProcessorPerformanceLimitFlags,
-            ThermalZones = _thermalZones.Read(pressure.ThermalZones, cpu.TotalCpuPercent, reset),
+            CpuPerformanceLimitPercent = limit,
+            CpuPerformanceLimitFlags = flags,
+            ThermalZones = thermalZones,
             CpuTemperature = cpuTemperature,
             HardwareFans = hardwareFans ?? []
         };
@@ -162,11 +165,17 @@ internal sealed class WindowsResourceSampler : IDisposable
             _networkChoices = null;
         }
 
-        var sampled = _gpu.Sample(cpu with { Resources = result }, reset, gpuDeviceId, includeGpuDeviceIdentity);
+        var sampled = _gpu.Sample(cpu with { Resources = result }, reset, gpuDeviceId, includeGpuDeviceIdentity,
+            trendsOnly);
         if (HasTemperatureReading(result, sampled.Resources))
             Volatile.Write(ref _hasTemperature, true);
         return sampled;
     }
+
+    private (double?, double?, uint?, IReadOnlyList<ThermalZoneReading>) ReadProcessorDetails(
+        MemoryPressureReading pressure, double? cpuPercent, bool reset) =>
+        (_cpuClock.ReadMhz(pressure.ProcessorPerformancePercent), pressure.ProcessorPerformanceLimitPercent,
+            pressure.ProcessorPerformanceLimitFlags, _thermalZones.Read(pressure.ThermalZones, cpuPercent, reset));
 
     private static bool HasTemperatureReading(ResourceSample resources, ResourceSample sampledResources)
     {

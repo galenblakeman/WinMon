@@ -2727,4 +2727,19 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="PackageTerms" xml:space="preserve"><value>Termos do pacote</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>Ver termos</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Ver termos de {0}</value></data>
+  <data name="BackgroundCollectionTitle" xml:space="preserve"><value>Coleta em segundo plano</value></data>
+  <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Coletar tendências de recursos quando o WinMon estiver fechado</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Um serviço do Windows registra tendências de recursos por sete dias, inclusive após sair da conta. É necessária a aprovação de um administrador.</value></data>
+  <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>A coleta em segundo plano está disponível na instalação assinada para desktop.</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Iniciando a coleta em segundo plano.</value></data>
+  <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>A coleta em segundo plano requer atenção. Verifique o serviço ou tente repará-lo.</value></data>
+  <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Última leitura: {0}</value></data>
+  <data name="BackgroundCollectionClear" xml:space="preserve"><value>Limpar histórico em segundo plano</value></data>
+  <data name="BackgroundCollectionConfirmClear" xml:space="preserve"><value>Excluir o histórico de recursos coletados em segundo plano neste computador?</value></data>
+  <data name="BackgroundCollectionSource" xml:space="preserve"><value>Origem do histórico</value></data>
+  <data name="BackgroundCollectionDesktop" xml:space="preserve"><value>Histórico de sessões do WinMon</value></data>
+  <data name="BackgroundCollectionMachine" xml:space="preserve"><value>Este computador</value></data>
+  <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>Não há leituras em segundo plano para este período.</value></data>
+  <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>Última leitura salva: {0}</value></data>
+  <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>Remover o serviço de coleta em segundo plano? Escolha Sim para removê-lo e excluir o histórico ou Não para removê-lo e manter o histórico.</value></data>
 </root>

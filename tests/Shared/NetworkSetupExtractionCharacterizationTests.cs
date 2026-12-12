@@ -13,8 +13,8 @@ namespace WinMon.Tests;
 public sealed class NetworkSetupExtractionCharacterizationTests
 {
     private static readonly Action<string, CancellationToken> Extract = typeof(NetworkSetupBroker)
-        .GetMethod("Extract", BindingFlags.NonPublic | BindingFlags.Static)!
-        .CreateDelegate<Action<string, CancellationToken>>();
+        .GetMethod("Extract", BindingFlags.NonPublic | BindingFlags.Instance)!
+        .CreateDelegate<Action<string, CancellationToken>>(new NetworkSetupBroker());
 
     private static readonly (string Resource, string File)[] Assets =
     [

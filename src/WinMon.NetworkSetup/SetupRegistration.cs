@@ -6,7 +6,9 @@ namespace WinMon.NetworkSetup;
 
 internal static class SetupRegistration
 {
-#if SENSOR_SETUP
+#if COLLECTION_SETUP
+    private const string KeyName = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinMonCollection";
+#elif SENSOR_SETUP
     private const string KeyName = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinMonSensorMonitor";
 #else
     private const string KeyName = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinMonNetworkMonitor";
@@ -41,7 +43,9 @@ internal static class SetupRegistration
     {
         using var key = CreateKey();
         key.SetValue("DisplayName",
-#if SENSOR_SETUP
+#if COLLECTION_SETUP
+            "WinMon Background Collection");
+#elif SENSOR_SETUP
             "WinMon CPU Temperature Service");
 #else
             "WinMon Network Monitoring Service");

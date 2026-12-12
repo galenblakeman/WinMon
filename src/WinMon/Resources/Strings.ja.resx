@@ -2727,4 +2727,19 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="PackageTerms" xml:space="preserve"><value>パッケージの利用条件</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>利用条件を表示</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>{0} の利用条件を表示</value></data>
+  <data name="BackgroundCollectionTitle" xml:space="preserve"><value>バックグラウンド収集</value></data>
+  <data name="BackgroundCollectionEnable" xml:space="preserve"><value>WinMon を閉じている間もリソースの傾向を収集する</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Windows サービスが、サインアウト後も含めてリソースの傾向を 7 日間記録します。管理者の承認が必要です。</value></data>
+  <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>バックグラウンド収集は、署名付きのデスクトップ版で利用できます。</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>バックグラウンド収集を開始しています。</value></data>
+  <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>バックグラウンド収集に問題があります。サービスを確認するか、修復してください。</value></data>
+  <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>最終測定: {0}</value></data>
+  <data name="BackgroundCollectionClear" xml:space="preserve"><value>バックグラウンド履歴を消去</value></data>
+  <data name="BackgroundCollectionConfirmClear" xml:space="preserve"><value>このコンピューターのバックグラウンドリソース履歴を削除しますか？</value></data>
+  <data name="BackgroundCollectionSource" xml:space="preserve"><value>履歴のソース</value></data>
+  <data name="BackgroundCollectionDesktop" xml:space="preserve"><value>WinMon のセッション履歴</value></data>
+  <data name="BackgroundCollectionMachine" xml:space="preserve"><value>このコンピューター</value></data>
+  <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>この期間のバックグラウンド測定はありません。</value></data>
+  <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>最後に保存した測定: {0}</value></data>
+  <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>バックグラウンド収集サービスを削除しますか？「はい」はサービスと履歴を削除し、「いいえ」は履歴を保持してサービスだけを削除します。</value></data>
 </root>

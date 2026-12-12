@@ -250,6 +250,30 @@ internal partial class FlightRecorderWindow : Window
         UpdateTrendPresentation();
     }
 
+    internal bool ShowsMachineTrends => TrendSource.SelectedIndex == 1;
+    internal event Action? TrendSourceChanged;
+
+    internal void ConfigureTrendSources(bool defaultToMachine)
+    {
+        if (TrendSource.Visibility == Visibility.Visible) return;
+        TrendSource.Visibility = Visibility.Visible;
+        TrendSource.ItemsSource = new[] { Strings.BackgroundCollectionDesktop, Strings.BackgroundCollectionMachine };
+        TrendSource.SelectedIndex = defaultToMachine ? 1 : 0;
+    }
+
+    private void OnTrendSourceChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (TrendSourceChanged is { } refresh)
+        {
+            UpdateTrends(null, "");
+            refresh();
+        }
+        else
+        {
+            UpdateTrendPresentation();
+        }
+    }
+
     internal void Select(int index)
     {
         _index = _samples.Length == 0 ? -1 : Math.Clamp(index, 0, _samples.Length - 1);
@@ -459,10 +483,12 @@ internal partial class FlightRecorderWindow : Window
                 : Strings.FlightRecorderTrendPeakLegend;
         if (_trends is null)
         {
-            TrendCoverage.Text = _trendNotice ?? Strings.FlightRecorderTrendEmpty;
+            _trendBuckets = [];
+            TrendCoverage.Text = _trendNotice ?? TrendEmptyText;
             TrendSelection.Text = "";
             ShowTrendProbes(null);
             TrendPrevious.IsEnabled = TrendNext.IsEnabled = OpenTrendDetail.IsEnabled = false;
+            OpenTrendDetail.Content = Strings.FlightRecorderOpenDetailed;
             TrendGraph.SetData([], SelectedTrendMetric, DateTimeOffset.UtcNow - SelectedTrendRange,
                 DateTimeOffset.UtcNow, null);
             return;
@@ -497,7 +523,7 @@ internal partial class FlightRecorderWindow : Window
                 bucket.Values.TryGetValue(SelectedTrendMetric, out var value) && value.Average is not null)
             .Sum(bucket => bucket.Values[SelectedTrendMetric].ObservedSeconds);
         var coverage = _trendBuckets.Length == 0
-            ? Strings.FlightRecorderTrendEmpty
+            ? TrendEmptyText
             : Strings.Format(Strings.FlightRecorderTrendCoverage, start.ToLocalTime(), end.ToLocalTime(),
                 "≈" + Math.Min(SelectedTrendRange.TotalMinutes, observed / 60)
                     .ToString("N1", CultureInfo.CurrentCulture),
@@ -508,6 +534,9 @@ internal partial class FlightRecorderWindow : Window
         if (_trendSelection is null && _trendBuckets.Length > 0) TrendGraph.Select(_trendBuckets.Length - 1);
         else UpdateTrendSelection();
     }
+
+    private string TrendEmptyText => ShowsMachineTrends
+        ? Strings.BackgroundCollectionNoReadings : Strings.FlightRecorderTrendEmpty;
 
     private void SelectTrend(ResourceTrendBucket bucket)
     {
@@ -531,7 +560,7 @@ internal partial class FlightRecorderWindow : Window
         TrendPrevious.IsEnabled = index > 0;
         TrendNext.IsEnabled = index >= 0 && index < _trendBuckets.Length - 1;
         var hasDetail = NearestDetailedSample(bucket) is not null;
-        var canLookUp = CaptureFolder is not null && KnownPeak(bucket) is not null;
+        var canLookUp = !ShowsMachineTrends && CaptureFolder is not null && KnownPeak(bucket) is not null;
         OpenTrendDetail.Content = !hasDetail && canLookUp
             ? Strings.FlightRecorderTrendFindIncident
             : Strings.FlightRecorderOpenDetailed;
@@ -647,15 +676,32 @@ internal partial class FlightRecorderWindow : Window
     private MonitorSample? NearestDetailedSample(ResourceTrendBucket bucket)
     {
         if (_openedRecording) return null;
-        if (KnownPeak(bucket) is { } peak)
+        var metric = SelectedTrendMetric;
+        var machine = ShowsMachineTrends;
+        var archived = machine ? bucket.Values.GetValueOrDefault(metric) : null;
+        if (machine && archived is null) return null;
+        if (!machine && KnownPeak(bucket) is { } peak)
             return _samples.FirstOrDefault(sample => IsTrendPeak(sample, peak.Metric, peak.Value));
         var end = bucket.StartUtc.AddMinutes(1);
         return _samples.Where(sample => !sample.IsGap && sample.Timestamp >= bucket.StartUtc &&
                                         sample.Timestamp < end &&
-                                        (TrendSampleValue(sample, SelectedTrendMetric) is not null ||
-                                         (SelectedTrendMetric == ResourceTrendMetric.Receive &&
-                                          sample.Resources.SendBytesPerSecond is not null)))
+                                        (TrendSampleValue(sample, metric) is not null ||
+                                         (metric == ResourceTrendMetric.Receive &&
+                                          sample.Resources.SendBytesPerSecond is not null)) &&
+                                        (archived is null || MatchesTrendDevice(sample.Resources, metric, archived.DeviceId)))
             .MinBy(sample => Math.Abs((sample.Timestamp.ToUniversalTime() - bucket.StartUtc.AddSeconds(30)).Ticks));
+    }
+
+    internal static bool MatchesTrendDevice(ResourceSample resources, ResourceTrendMetric metric, string deviceId)
+    {
+        var device = metric switch
+        {
+            ResourceTrendMetric.PrimaryDiskActive or ResourceTrendMetric.PrimaryDiskLatency => resources.DiskName,
+            ResourceTrendMetric.Receive => resources.NetworkId,
+            ResourceTrendMetric.Gpu => resources.GpuId,
+            _ => ""
+        };
+        return string.Equals(device, deviceId, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsTrendPeak(MonitorSample sample, ResourceTrendMetric metric, ResourceTrendValue peak)

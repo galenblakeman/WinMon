@@ -35,6 +35,8 @@ Choose **Small multiples** to compare resources on aligned timelines, each with 
 
 ## Make it yours
 
+- **Background collection** is optional in the signed desktop installation. Enable it in Settings to record seven days of machine resource trends while WinMon is closed or you are signed out. View them under **History → Longer trends → This computer**. Setup requires administrator approval. Disabling collection retains readings within the seven day window. Use **Clear background history** in Settings to delete them.
+
 Keep live gauges in an always-on-top Compact view, or customize the full dashboard with themes and named chart palettes you can import and export. In Appearance → Theme & Charts, Preview CPU Focus shows CPU usage and temperature alone. Check hardware temperatures where supported, stress-test your CPU or GPU, and benchmark memory, disk and internet speeds from **Tools → Performance Tests…**. The window runs one test at a time and keeps the active test's status and Stop button visible as you switch pages. **F5** starts or stops the current test. While a test runs, the taskbar button shows progress and Windows stays awake. A test that ends while you are on another page is marked **Finished** in the sidebar until you open it. If a test is slow to stop after **Stop and close**, closing the window again closes it at once.
 
 The optional hardware sensor service reports CPU readings first. If a motherboard or GPU sensor times out and the service can recover safely, CPU monitoring resumes while that category stays unavailable until the service restarts.

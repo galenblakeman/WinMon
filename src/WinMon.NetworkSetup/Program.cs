@@ -64,43 +64,19 @@ internal static class Program
             HandleInheritability.None);
         await pipe.ConnectAsync(timeout.Token).ConfigureAwait(false);
         using var requester = PipeRequesterIdentity.FromServer(pipe);
-        var request = await NetworkSetupWire
-            .ReadAsync(pipe, NetworkSetupWireJsonContext.Default.NetworkSetupRequest, timeout.Token)
-            .ConfigureAwait(false);
-        if (request.Version != NetworkSetupWire.Version || !invocation.MatchesToken(request.Token) ||
-            request.Operation is not ("install" or "remove"))
-            throw new UnauthorizedAccessException("Invalid setup request.");
-        requester.VerifyStillSameProcess();
-#if SENSOR_SETUP
-        if (request.Operation == "install") timeout.CancelAfter(TimeSpan.FromMinutes(3));
-#endif
-        try
-        {
-            await using var transaction = await SetupService
-                .BeginAsync(request.Operation, requester.Sid, package, timeout.Token, host
-#if SENSOR_SETUP
-                    , ReportPawnIoPendingAsync
-#endif
-                ).ConfigureAwait(false);
-            await CommitOnAcknowledgmentAsync(pipe, requester, transaction, timeout.Token).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            var failure = SetupFailure.From(exception);
-            using var replyTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-            try
-            {
-                await NetworkSetupWire.WriteAsync(pipe,
-                    new NetworkSetupReply(NetworkSetupWire.Version, "failed", failure.Phase, failure.ErrorCode),
-                    NetworkSetupWireJsonContext.Default.NetworkSetupReply, replyTimeout.Token).ConfigureAwait(false);
-            }
-            // A failed best-effort reply must not replace the original setup exception.
-            // ReSharper disable once EmptyGeneralCatchClause
-            catch (Exception)
-            {
-            }
+        await ExchangeSetupRequestAsync(pipe, invocation, requester.VerifyStillSameProcess, BeginAsync,
+            timeout.Token).ConfigureAwait(false);
 
-            throw;
+        Task<SetupTransaction> BeginAsync(string operation)
+        {
+#if SENSOR_SETUP
+            if (operation == "install") timeout.CancelAfter(TimeSpan.FromMinutes(3));
+#endif
+            return SetupService.BeginAsync(operation, requester.Sid, package, timeout.Token, host
+#if SENSOR_SETUP
+                , ReportPawnIoPendingAsync
+#endif
+            );
         }
 #if SENSOR_SETUP
         async Task ReportPawnIoPendingAsync()
@@ -113,7 +89,50 @@ internal static class Program
 #endif
     }
 
-    private static async Task CommitOnAcknowledgmentAsync(Stream pipe, PipeRequesterIdentity requester,
+    internal static async Task ExchangeSetupRequestAsync(Stream pipe, SetupArguments invocation, Action verifyRequester,
+        Func<string, Task<SetupTransaction>> begin, CancellationToken token)
+    {
+        var request = await NetworkSetupWire.ReadAsync(pipe, NetworkSetupWireJsonContext.Default.NetworkSetupRequest,
+            token).ConfigureAwait(false);
+        ValidateSetupRequest(invocation, request);
+        verifyRequester();
+        try
+        {
+            await using var transaction = await begin(request.Operation).ConfigureAwait(false);
+            await CommitOnAcknowledgmentAsync(pipe, verifyRequester, transaction, token).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            await TryReportSetupFailureAsync(pipe, exception).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private static void ValidateSetupRequest(SetupArguments invocation, NetworkSetupRequest request)
+    {
+        if (request.Version != NetworkSetupWire.Version || !invocation.MatchesToken(request.Token) ||
+            !SetupService.SupportsOperation(request.Operation))
+            throw new UnauthorizedAccessException("Invalid setup request.");
+    }
+
+    private static async Task TryReportSetupFailureAsync(Stream pipe, Exception exception)
+    {
+        var failure = SetupFailure.From(exception);
+        using var replyTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        try
+        {
+            await NetworkSetupWire.WriteAsync(pipe,
+                new NetworkSetupReply(NetworkSetupWire.Version, "failed", failure.Phase, failure.ErrorCode),
+                NetworkSetupWireJsonContext.Default.NetworkSetupReply, replyTimeout.Token).ConfigureAwait(false);
+        }
+        // A failed best-effort reply must not replace the original setup exception.
+        // ReSharper disable once EmptyGeneralCatchClause
+        catch (Exception)
+        {
+        }
+    }
+
+    private static async Task CommitOnAcknowledgmentAsync(Stream pipe, Action verifyRequester,
         SetupTransaction transaction, CancellationToken token)
     {
         await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupReply(NetworkSetupWire.Version, "ready"),
@@ -121,14 +140,14 @@ internal static class Program
         var commit = await NetworkSetupWire
             .ReadAsync(pipe, NetworkSetupWireJsonContext.Default.NetworkSetupCommit, token)
             .ConfigureAwait(false);
-        requester.VerifyStillSameProcess();
+        verifyRequester();
         if (commit.Version != NetworkSetupWire.Version || !commit.Commit) throw new OperationCanceledException();
         await transaction.CommitAsync(token).ConfigureAwait(false);
         await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupReply(NetworkSetupWire.Version, "complete"),
             NetworkSetupWireJsonContext.Default.NetworkSetupReply, token).ConfigureAwait(false);
     }
 
-    private static NetworkSetupPackage OpenOwnPackage()
+    internal static NetworkSetupPackage OpenOwnPackage()
     {
         var directory = SetupPaths.RequireOwnDirectory();
         var path = Path.GetFullPath(Environment.ProcessPath ??
@@ -137,7 +156,9 @@ internal static class Program
                 StringComparison.OrdinalIgnoreCase))
             throw new UnauthorizedAccessException("Untrusted setup executable name.");
         return NetworkSetupPackage.Open(directory, typeof(Program).Assembly.GetName().Version!.ToString(3),
-#if SENSOR_SETUP
+#if COLLECTION_SETUP
+            ProtectedServiceEndpoints.CollectionPackage);
+#elif SENSOR_SETUP
             ProtectedServiceEndpoints.SensorPackage);
 #else
             ProtectedServiceEndpoints.NetworkPackage);

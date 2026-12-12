@@ -11,6 +11,9 @@ namespace WinMon.Monitoring;
 
 internal sealed class NetworkSetupBroker
 {
+    private readonly bool _collection;
+    internal NetworkSetupBroker(bool collection = false) => _collection = collection;
+
     private static readonly Version MinimumInstalledVersion = new(5, 8, 2);
 
     private static readonly (string Resource, string File)[] Assets =
@@ -27,10 +30,24 @@ internal sealed class NetworkSetupBroker
         "registration", "unknown"
     };
 
+    private static readonly (string Resource, string File)[] CollectionAssets =
+    [
+        ("WinMon.CollectionSetup.exe", "WinMon.CollectionSetup.exe"),
+        ("WinMon.CollectionSetup.Service.zip", "collection-service.zip"),
+        ("WinMon.CollectionSetup.Manifest.json", "collection-service-manifest.json"),
+        ("WinMon.CollectionSetup.Manifest.sig", "collection-service-manifest.sig")
+    ];
+
     private static readonly HashSet<string> Operations = new(StringComparer.Ordinal) { "install", "remove" };
+    private static readonly HashSet<string> CollectionOperations = new(StringComparer.Ordinal)
+        { "install", "disable", "clear", "remove", "remove-and-clear" };
 
     internal static bool IsAvailable => Supported && Assets.All(asset =>
         typeof(NetworkSetupBroker).Assembly.GetManifestResourceInfo(asset.Resource) is not null);
+
+    internal static bool CollectionAvailable => Supported &&
+        !File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.flag")) &&
+        CollectionAssets.All(asset => typeof(NetworkSetupBroker).Assembly.GetManifestResourceInfo(asset.Resource) is not null);
 
     /// <summary>The installed service predates this app, so setup would replace it with the bundled version.</summary>
     internal static bool ServiceOutdated => IsAvailable &&
@@ -66,13 +83,14 @@ internal sealed class NetworkSetupBroker
         await RunSetupSessionAsync(operation, verify, token).ConfigureAwait(false);
     }
 
-    private static async Task RunSetupSessionAsync(string operation, Func<CancellationToken, Task> verify,
+    private async Task RunSetupSessionAsync(string operation, Func<CancellationToken, Task> verify,
         CancellationToken token)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(90));
-        var root = Path.Combine(Path.GetTempPath(), "WinMon.NetworkSetup." + Guid.NewGuid().ToString("N"));
-        var pipeName = "WinMon.NetworkSetup." + Guid.NewGuid().ToString("N");
+        var prefix = (_collection ? ProtectedServiceEndpoints.Collection : ProtectedServiceEndpoints.Network).SetupPipePrefix;
+        var root = Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N"));
+        var pipeName = prefix + Guid.NewGuid().ToString("N");
         var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         await using var pipe = NetworkSetupPipe.Create(pipeName);
         Process? process = null;
@@ -107,10 +125,22 @@ internal sealed class NetworkSetupBroker
         if (operation == "install") ValidateLoggingDirectories();
     }
 
-    private static void ValidateRequest(string operation)
+    private void ValidateRequest(string operation)
     {
+        if (_collection)
+        {
+            ValidateCollectionRequest(operation, CollectionAvailable);
+            return;
+        }
         EnsureBundleAvailable();
         EnsureValidOperation(operation);
+    }
+
+    internal static void ValidateCollectionRequest(string operation, bool bundleAvailable)
+    {
+        if (!bundleAvailable) throw new InvalidOperationException("Signed collection setup is unavailable.");
+        if (!CollectionOperations.Contains(operation))
+            throw new ArgumentException("Invalid collection setup operation.", nameof(operation));
     }
 
     private static void EnsureBundleAvailable()
@@ -126,11 +156,13 @@ internal sealed class NetworkSetupBroker
             throw new ArgumentException("Invalid setup operation.", nameof(operation));
     }
 
-    private static async Task<NetworkSetupPackage> OpenPackageAsync(string root, CancellationToken token)
+    private async Task<NetworkSetupPackage> OpenPackageAsync(string root, CancellationToken token)
     {
         await Task.Run(() => Extract(root, token), token).ConfigureAwait(false);
         var version = typeof(NetworkSetupBroker).Assembly.GetName().Version!.ToString(3);
-        return await Task.Run(() => NetworkSetupPackage.Open(root, version), token).ConfigureAwait(false);
+        return await Task.Run(() => NetworkSetupPackage.Open(root, version,
+            _collection ? ProtectedServiceEndpoints.CollectionPackage : ProtectedServiceEndpoints.NetworkPackage),
+            token).ConfigureAwait(false);
     }
 
     private static ProcessStartInfo CreateStartInfo(string helperPath, string root, string pipeName, string nonce)
@@ -250,7 +282,7 @@ internal sealed class NetworkSetupBroker
         return phase is not null && FailurePhases.Contains(phase);
     }
 
-    private static void Extract(string root, CancellationToken token)
+    private void Extract(string root, CancellationToken token)
     {
         using var identity = WindowsIdentity.GetCurrent();
         var sid = identity.User ?? throw new UnauthorizedAccessException("Missing requester identity.");
@@ -265,7 +297,7 @@ internal sealed class NetworkSetupBroker
                 InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None,
                 AccessControlType.Allow));
         FileSystemAclExtensions.CreateDirectory(security, root);
-        foreach (var asset in Assets)
+        foreach (var asset in _collection ? CollectionAssets : Assets)
         {
             token.ThrowIfCancellationRequested();
             using var source = typeof(NetworkSetupBroker).Assembly.GetManifestResourceStream(asset.Resource)

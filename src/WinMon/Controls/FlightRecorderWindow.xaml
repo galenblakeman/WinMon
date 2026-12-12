@@ -311,6 +311,9 @@
                 <RowDefinition Height="*" MinHeight="160"/><RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <WrapPanel Margin="0,0,0,8">
+                <ComboBox x:Name="TrendSource" Width="172" Margin="0,0,8,0" Visibility="Collapsed"
+                          SelectionChanged="OnTrendSourceChanged"
+                          AutomationProperties.Name="{Binding [BackgroundCollectionSource], Source={x:Static r:Strings.Text}}"/>
                 <ComboBox x:Name="TrendRange" Width="160" Margin="0,0,8,0" SelectionChanged="OnTrendRangeChanged"
                           AutomationProperties.Name="{Binding [FlightRecorderTrendRange], Source={x:Static r:Strings.Text}}"/>
                 <ComboBox x:Name="TrendMetric" Width="225" SelectionChanged="OnTrendMetricChanged"

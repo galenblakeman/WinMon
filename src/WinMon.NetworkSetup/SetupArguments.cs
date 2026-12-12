@@ -8,8 +8,10 @@ internal sealed record SetupArguments(string? PipeName, byte[]? Token, bool Unin
     {
         if (args.Length == 1 && string.Equals(args[0], "--uninstall", StringComparison.Ordinal))
             return new SetupArguments(null, null, true, null);
+#if !COLLECTION_SETUP
         if (args.Length == 2 && string.Equals(args[0], "--revoke-user", StringComparison.Ordinal))
             return new SetupArguments(null, null, false, AuthorizationPolicy.ValidateSid(args[1]));
+#endif
         if (args.Length != 4 || !string.Equals(args[0], "--pipe", StringComparison.Ordinal) ||
             !string.Equals(args[2], "--token", StringComparison.Ordinal) || !IsPipeName(args[1]))
             throw new ArgumentException("Invalid setup invocation.");
@@ -29,7 +31,9 @@ internal sealed record SetupArguments(string? PipeName, byte[]? Token, bool Unin
 
     private static bool IsPipeName(string value)
     {
-#if SENSOR_SETUP
+#if COLLECTION_SETUP
+        const string prefix = "WinMon.CollectionSetup.";
+#elif SENSOR_SETUP
         const string prefix = "WinMon.SensorSetup.";
 #else
         const string prefix = "WinMon.NetworkSetup.";

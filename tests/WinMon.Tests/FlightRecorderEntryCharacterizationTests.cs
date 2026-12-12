@@ -72,6 +72,12 @@ public sealed class FlightRecorderEntryCharacterizationTests
     }
 
     [Test]
+    public void DiagnosticWindowSkipsUpdatingTheInstalledBackgroundService()
+    {
+        Assert.That(_window.RefreshBackgroundServiceAfterUpdateAsync().IsCompletedSuccessfully, Is.True);
+    }
+
+    [Test]
     public void SaveButtonOpensAnOwnedRecorderDialogAndCancellingPreservesTheSelection()
     {
         Record(1, 15);

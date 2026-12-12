@@ -2727,4 +2727,19 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="PackageTerms" xml:space="preserve"><value>Условия пакета</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>Просмотреть условия</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Просмотреть условия для {0}</value></data>
+  <data name="BackgroundCollectionTitle" xml:space="preserve"><value>Фоновый сбор</value></data>
+  <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Собирать данные о ресурсах, когда WinMon закрыт</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Служба Windows хранит данные об использовании ресурсов за семь дней и продолжает сбор после выхода из системы. Требуется разрешение администратора.</value></data>
+  <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>Фоновый сбор доступен в подписанной настольной версии.</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Запускается фоновый сбор.</value></data>
+  <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>Фоновый сбор требует внимания. Проверьте или восстановите службу.</value></data>
+  <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Последнее измерение: {0}</value></data>
+  <data name="BackgroundCollectionClear" xml:space="preserve"><value>Очистить историю фонового сбора</value></data>
+  <data name="BackgroundCollectionConfirmClear" xml:space="preserve"><value>Удалить историю фонового сбора ресурсов на этом компьютере?</value></data>
+  <data name="BackgroundCollectionSource" xml:space="preserve"><value>Источник истории</value></data>
+  <data name="BackgroundCollectionDesktop" xml:space="preserve"><value>История сеансов WinMon</value></data>
+  <data name="BackgroundCollectionMachine" xml:space="preserve"><value>Этот компьютер</value></data>
+  <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>За этот период фоновых измерений нет.</value></data>
+  <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>Последнее сохранённое измерение: {0}</value></data>
+  <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>Удалить службу фонового сбора? Выберите «Да», чтобы удалить службу и её историю, или «Нет», чтобы удалить службу и сохранить историю.</value></data>
 </root>

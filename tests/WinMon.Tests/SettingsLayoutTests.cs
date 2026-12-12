@@ -156,7 +156,7 @@ public sealed class SettingsLayoutTests
             {
                 SettingsSection.General, SettingsSection.Appearance, SettingsSection.Devices,
                 SettingsSection.Monitoring, SettingsSection.HardwareSensors, SettingsSection.ProcessTraffic,
-                SettingsSection.AutomaticCaptures
+                SettingsSection.BackgroundCollection, SettingsSection.AutomaticCaptures
             };
             if (UpdatePolicy.GitHubUpdatesEnabled) expected.Add(SettingsSection.Updates);
             var shown = Enumerable.Range(0, window.Navigation.Items.Count).Select(index =>

@@ -198,7 +198,12 @@ public partial class MainWindow
     private void RefreshResourceTrends()
     {
         ObserveResourceTrendWrite();
-        _flightRecorder?.UpdateTrends(_resourceTrends.Snapshot(DateTimeOffset.UtcNow), ResourceTrendNotice);
+        var generation = ++_backgroundTrendGeneration;
+        if (_flightRecorder is not { } recorder) return;
+        if (recorder.ShowsMachineTrends)
+            _ = ReadBackgroundTrendsAsync(recorder, generation);
+        else
+            recorder.UpdateTrends(_resourceTrends.Snapshot(DateTimeOffset.UtcNow), ResourceTrendNotice);
     }
 
     internal Func<Task, TimeSpan, bool>? WaitForResourceTrendSessionEnd { get; set; }

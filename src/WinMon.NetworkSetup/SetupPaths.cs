@@ -2,7 +2,11 @@ namespace WinMon.NetworkSetup;
 
 internal static class SetupPaths
 {
-#if SENSOR_SETUP
+#if COLLECTION_SETUP
+    internal const string ServiceName = "WinMonCollection";
+    internal const string ServiceExecutableName = "WinMon.CollectionService.exe";
+    internal const string SetupExecutableName = "WinMon.CollectionSetup.exe";
+#elif SENSOR_SETUP
     internal const string ServiceName = "WinMonSensorMonitor";
     internal const string ServiceExecutableName = "WinMon.SensorService.exe";
     internal const string SetupExecutableName = "WinMon.SensorSetup.exe";
@@ -15,7 +19,9 @@ internal static class SetupPaths
 
     internal static string InstallDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinMon",
-#if SENSOR_SETUP
+#if COLLECTION_SETUP
+            "Collection");
+#elif SENSOR_SETUP
             "SensorMonitor");
 #else
             "NetworkMonitor");

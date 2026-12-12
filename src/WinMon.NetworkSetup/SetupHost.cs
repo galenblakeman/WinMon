@@ -15,6 +15,15 @@ internal sealed class SetupHost
         PawnIoInstaller.EnsureInstalledAsync;
 #endif
     internal Action EnsureOwnedOrAbsent { get; init; } = NativeService.EnsureOwnedOrAbsent;
+#if COLLECTION_SETUP
+    internal Func<string, IReadOnlyCollection<string>> ReadCollectionUsers { get; init; } =
+        SetupService.ReadCollectionUsers;
+    internal Action<bool> SetCollectionAutomatic { get; init; } = NativeService.SetAutomatic;
+    internal Action ClearCollectionData { get; init; } = CollectionData.Clear;
+    internal Func<IReadOnlyCollection<string>, Action> ProvisionCollectionData { get; init; } = CollectionData.Provision;
+    internal Func<SetupHost, string, NetworkSetupPackage, bool, string, IReadOnlyCollection<string>> StageCollection
+    { get; init; } = SetupService.PrepareStaging;
+#endif
     internal Func<NativeService.ServiceState> CaptureState { get; init; } = NativeService.CaptureState;
     internal Action<CancellationToken> StopOwnedIfRunning { get; init; } = NativeService.StopOwnedIfRunning;
     internal Action<IReadOnlyCollection<string>> CreateOrUpdateOwned { get; init; } = NativeService.CreateOrUpdateOwned;

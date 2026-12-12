@@ -2739,4 +2739,19 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="PackageTerms" xml:space="preserve"><value>Condiciones del paquete</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>Ver condiciones</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Ver condiciones de {0}</value></data>
+  <data name="BackgroundCollectionTitle" xml:space="preserve"><value>Recopilación en segundo plano</value></data>
+  <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Recopilar tendencias de recursos cuando WinMon esté cerrado</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Un servicio de Windows registra las tendencias de recursos durante siete días, incluso tras cerrar sesión. Se requiere aprobación de un administrador.</value></data>
+  <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>La recopilación en segundo plano está disponible en la instalación de escritorio firmada.</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Se está iniciando la recopilación en segundo plano.</value></data>
+  <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>La recopilación en segundo plano requiere atención. Comprueba el servicio o selecciona Reparar.</value></data>
+  <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Última lectura: {0}</value></data>
+  <data name="BackgroundCollectionClear" xml:space="preserve"><value>Borrar historial en segundo plano</value></data>
+  <data name="BackgroundCollectionConfirmClear" xml:space="preserve"><value>¿Borrar el historial de recursos en segundo plano de este equipo?</value></data>
+  <data name="BackgroundCollectionSource" xml:space="preserve"><value>Origen del historial</value></data>
+  <data name="BackgroundCollectionDesktop" xml:space="preserve"><value>Historial de sesiones de WinMon</value></data>
+  <data name="BackgroundCollectionMachine" xml:space="preserve"><value>Este equipo</value></data>
+  <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>No hay lecturas en segundo plano para este período.</value></data>
+  <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>Última lectura guardada: {0}</value></data>
+  <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>¿Quitar el servicio de recopilación en segundo plano? Elige Sí para quitarlo y borrar su historial, o No para quitarlo y conservar su historial.</value></data>
 </root>

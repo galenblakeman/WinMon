@@ -77,6 +77,7 @@ $mcpPublish = Join-Path $work 'mcp-publish'
 $assets = Join-Path $work 'assets'
 $networkServiceBundle = Join-Path $work 'network-service-bundle'
 $sensorServiceBundle = Join-Path $work 'sensor-service-bundle'
+$collectionServiceBundle = Join-Path $work 'collection-service-bundle'
 $pawnIoInstaller = Join-Path $work 'PawnIO_setup.exe'
 $pawnIoPin = Get-Content -LiteralPath (Join-Path $root 'packaging/PawnIO.json') -Raw | ConvertFrom-Json
 New-Item -ItemType Directory -Path $assets -Force | Out-Null
@@ -86,11 +87,16 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Release tests failed.' }
     if ($CodeSign) {
         & (Join-Path $PSScriptRoot 'New-NetworkServicePackage.ps1') -Version $version -UpdateSigningKeyPath $UpdateSigningKeyPath -OutputDirectory $networkServiceBundle @signingParameters
+        & (Join-Path $PSScriptRoot 'New-NetworkServicePackage.ps1') -Collection -Version $version -UpdateSigningKeyPath $UpdateSigningKeyPath -OutputDirectory $collectionServiceBundle @signingParameters
         & (Join-Path $PSScriptRoot 'Get-PawnIoInstaller.ps1') -OutputPath $pawnIoInstaller
         & (Join-Path $PSScriptRoot 'New-SensorServicePackage.ps1') -Version $version -UpdateSigningKeyPath $UpdateSigningKeyPath -OutputDirectory $sensorServiceBundle -PawnIoInstaller $pawnIoInstaller @signingParameters
     }
     $publishArguments = @('publish', 'src/WinMon/WinMon.csproj', '-c', 'Release', '-r', 'win-x64', '-m:1', '-p:UseSharedCompilation=false', "--artifacts-path=$work/build", '-o', $publish)
-    if ($CodeSign) { $publishArguments += "-p:NetworkServiceBundleDirectory=$networkServiceBundle"; $publishArguments += "-p:SensorServiceBundleDirectory=$sensorServiceBundle" }
+    if ($CodeSign) {
+        $publishArguments += "-p:NetworkServiceBundleDirectory=$networkServiceBundle"
+        $publishArguments += "-p:SensorServiceBundleDirectory=$sensorServiceBundle"
+        $publishArguments += "-p:CollectionServiceBundleDirectory=$collectionServiceBundle"
+    }
     dotnet @publishArguments
     if ($LASTEXITCODE -ne 0) { throw 'Release publish failed.' }
     $cliPublishArguments = @('publish', 'src/WinMon.Cli/WinMon.Cli.csproj', '-c', 'Release', '-r', 'win-x64', '-m:1', '-p:UseSharedCompilation=false', "--artifacts-path=$work/build", '-o', $cliPublish)

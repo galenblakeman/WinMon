@@ -12,12 +12,23 @@ internal static partial class NativeService
 {
     private const uint AllAccess = 0xF01FF;
 
+#if COLLECTION_SETUP
+    private const string Account = MonCore.Windows.Monitoring.BackgroundCollection.ServiceAccount;
+    internal sealed record ServiceState(bool Exists, bool WasRunning, byte[]? SecurityDescriptor, uint StartType = 3);
+#else
+    private const string Account = "LocalSystem";
     internal sealed record ServiceState(bool Exists, bool WasRunning, byte[]? SecurityDescriptor);
+#endif
 
     internal static bool ConfigurationMatches(uint serviceType, uint startType, string? account, string? binaryPath)
     {
-        return serviceType == 0x10 && startType == 3 &&
-               string.Equals(account, "LocalSystem", StringComparison.OrdinalIgnoreCase) &&
+        return serviceType == 0x10 &&
+#if COLLECTION_SETUP
+               startType is 2 or 3 or 4 &&
+#else
+               startType == 3 &&
+#endif
+               string.Equals(account, Account, StringComparison.OrdinalIgnoreCase) &&
                string.Equals(binaryPath, $"\"{SetupPaths.ServiceExecutable}\"", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -30,7 +41,11 @@ internal static partial class NativeService
 
     private static ServiceState ReadOwnedState(SafeScHandle service)
     {
-        return new(true, WasRunning(Status(service).State), QuerySecurity(service));
+        return new(true, WasRunning(Status(service).State), QuerySecurity(service)
+#if COLLECTION_SETUP
+            , ReadExactConfiguration(service)
+#endif
+        );
     }
 
     internal static bool WasRunning(uint state)
@@ -67,12 +82,15 @@ internal static partial class NativeService
     private static void CreateOwned(SafeScHandle scm, IReadOnlyCollection<string> users)
     {
         using var created = CreateService(scm, SetupPaths.ServiceName, SetupPaths.ServiceName,
-            AllAccess, 0x10, 3, 1, $"\"{SetupPaths.ServiceExecutable}\"", null, IntPtr.Zero, null, "LocalSystem", null);
+            AllAccess, 0x10, 3, 1, $"\"{SetupPaths.ServiceExecutable}\"", null, IntPtr.Zero, null, Account, null);
         if (created.IsInvalid) Throw();
         try
         {
             SetAdministratorsOwner(created);
             ApplyServicePermissions(created, users);
+#if COLLECTION_SETUP
+            ConfigureRecovery(created);
+#endif
         }
         catch
         {
@@ -143,6 +161,9 @@ internal static partial class NativeService
         }
 
         RestorePermissions(state.SecurityDescriptor);
+#if COLLECTION_SETUP
+        SetStartType(state.StartType);
+#endif
         if (state.WasRunning) StartAndVerify(token);
         else StopOwnedIfRunning(token);
     }
@@ -224,23 +245,76 @@ internal static partial class NativeService
 
     private static void EnsureExactConfiguration(SafeScHandle service)
     {
-        QueryServiceConfig(service, IntPtr.Zero, 0, out var bytes);
+        _ = ReadExactConfiguration(service);
+    }
+
+    internal static uint ReadExactConfiguration(SafeScHandle service) =>
+        ReadCheckedConfiguration((IntPtr buffer, uint size, out uint needed) =>
+            QueryServiceConfig(service, buffer, size, out needed));
+
+    internal delegate bool ConfigurationQuery(IntPtr buffer, uint size, out uint needed);
+
+    internal static uint ReadCheckedConfiguration(ConfigurationQuery query)
+    {
+        query(IntPtr.Zero, 0, out var bytes);
         if (bytes is 0 or > 8192) throw new InvalidDataException("Invalid service configuration size.");
         var memory = Marshal.AllocHGlobal((int)bytes);
         try
         {
-            if (!QueryServiceConfig(service, memory, bytes, out _)) Throw();
-            var config = Marshal.PtrToStructure<QueryServiceConfigData>(memory);
-            if (!ConfigurationMatches(config.ServiceType, config.StartType,
-                    Marshal.PtrToStringUni(config.ServiceStartName), Marshal.PtrToStringUni(config.BinaryPathName)) ||
-                (config.Dependencies != IntPtr.Zero && Marshal.ReadInt16(config.Dependencies) != 0))
-                throw new UnauthorizedAccessException("Service name belongs to a different configuration.");
+            if (!query(memory, bytes, out _)) Throw();
+            return ValidateConfiguration(Marshal.PtrToStructure<QueryServiceConfigData>(memory));
         }
         finally
         {
             Marshal.FreeHGlobal(memory);
         }
     }
+
+    private static uint ValidateConfiguration(QueryServiceConfigData config)
+    {
+        if (!ConfigurationMatches(config.ServiceType, config.StartType,
+                Marshal.PtrToStringUni(config.ServiceStartName), Marshal.PtrToStringUni(config.BinaryPathName)) ||
+            HasDependencies(config.Dependencies))
+            throw new UnauthorizedAccessException("Service name belongs to a different configuration.");
+        return config.StartType;
+    }
+
+    private static bool HasDependencies(IntPtr dependencies) =>
+        dependencies != IntPtr.Zero && Marshal.ReadInt16(dependencies) != 0;
+
+#if COLLECTION_SETUP
+    internal static void SetAutomatic(bool enabled) => SetStartType(enabled ? 2u : 4u);
+
+    private static void SetStartType(uint type)
+    {
+        using var scm = Manager();
+        using var service = OpenOwned(scm) ?? throw new InvalidOperationException("Service is missing.");
+        if (!ChangeServiceConfig(service, uint.MaxValue, type, uint.MaxValue, null, null, IntPtr.Zero,
+                null, null, null, null)) Throw();
+    }
+
+    private static unsafe void ConfigureRecovery(SafeScHandle service)
+    {
+        // Two delayed restarts, then leave the service stopped until repaired.
+        var actions = stackalloc uint[] { 1, 15_000, 1, 60_000, 0, 0 };
+        var recovery = new FailureActions(86_400, IntPtr.Zero, IntPtr.Zero, 3, (IntPtr)actions);
+        if (!ChangeServiceConfig2(service, 2, (IntPtr)(&recovery))) Throw();
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct FailureActions(uint ResetPeriod, IntPtr RebootMessage, IntPtr Command,
+        uint Count, IntPtr Actions);
+
+    [DllImport("advapi32.dll", EntryPoint = "ChangeServiceConfigW", SetLastError = true, CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ChangeServiceConfig(SafeScHandle service, uint type, uint start, uint error,
+        string? path, string? loadGroup, IntPtr tag, string? dependencies, string? account, string? password,
+        string? displayName);
+
+    [DllImport("advapi32.dll", EntryPoint = "ChangeServiceConfig2W", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ChangeServiceConfig2(SafeScHandle service, uint level, IntPtr info);
+#endif
 
     private static ServiceStatusProcess Status(SafeScHandle service)
     {

@@ -166,6 +166,27 @@ public sealed class GpuThermalLifetimeTests
     }
 
     [Test]
+    public void TrendSample_RecordsTheBusiestGpuWithoutOpeningThermalHandles()
+    {
+        var api = new FakeApi();
+        using var sampler = new WindowsGpuSampler(new WindowsGpuThermals(api, () => 1),
+            () => 0, () => [new("pid_7_luid_0x00000000_0x0000002a_phys_1_eng_0_engtype_3D", 30)],
+            () => [new WindowsGpuDevice("chosen", "Test GPU", "0x00000000_0x0000002a/1")]);
+        var sample = new MonitorSample(DateTimeOffset.UnixEpoch, null, [], 0);
+
+        sampler.Sample(sample, false, includeGpuDeviceIdentity: true, trendsOnly: true);
+        var trend = sampler.Sample(sample, false, includeGpuDeviceIdentity: true, trendsOnly: true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(trend.Resources.GpuPercent, Is.EqualTo(30));
+            Assert.That(trend.Resources.GpuName, Is.EqualTo("Test GPU"));
+            Assert.That(trend.Resources.GpuThermals, Is.Empty);
+            Assert.That(api.EnumerationCalls, Is.Zero);
+        });
+    }
+
+    [Test]
     public void StressMetrics_WarmsUpThenFiltersAdapterEngineAndWorker()
     {
         var api = new FakeApi();

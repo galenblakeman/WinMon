@@ -38,6 +38,7 @@ public partial class MainWindow
             HistoryEventsRatio = ratio
         };
         recorder.UpdateTrends(_resourceTrends.Snapshot(DateTimeOffset.UtcNow), ResourceTrendNotice);
+        if (!_diagnosticMode) recorder.TrendSourceChanged += RefreshResourceTrends;
         recorder.SaveStarted += write => ExportWrites.Add(write);
         recorder.SaveFinished += write => ExportWrites.Remove(write);
         recorder.RefreshRequested += (_, _) =>
@@ -50,5 +51,6 @@ public partial class MainWindow
         recorder.Closed += (_, _) => _flightRecorder = null;
         _flightRecorder = recorder;
         recorder.Show();
+        ConfigureBackgroundTrendSource(recorder);
     }
 }

@@ -2739,4 +2739,19 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="PackageTerms" xml:space="preserve"><value>Conditions du paquet</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>Voir les conditions</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Voir les conditions de {0}</value></data>
+  <data name="BackgroundCollectionTitle" xml:space="preserve"><value>Collecte en arrière-plan</value></data>
+  <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Collecter les tendances de ressources lorsque WinMon est fermé</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Un service Windows enregistre les tendances des ressources pendant sept jours, même après la déconnexion. Une autorisation administrateur est nécessaire.</value></data>
+  <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>La collecte en arrière-plan est disponible dans la version de bureau signée.</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>La collecte en arrière-plan démarre.</value></data>
+  <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>La collecte en arrière-plan nécessite votre attention. Vérifiez le service ou essayez de le réparer.</value></data>
+  <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Dernière mesure : {0}</value></data>
+  <data name="BackgroundCollectionClear" xml:space="preserve"><value>Effacer l’historique en arrière-plan</value></data>
+  <data name="BackgroundCollectionConfirmClear" xml:space="preserve"><value>Supprimer l’historique des ressources en arrière-plan de cet ordinateur ?</value></data>
+  <data name="BackgroundCollectionSource" xml:space="preserve"><value>Source de l’historique</value></data>
+  <data name="BackgroundCollectionDesktop" xml:space="preserve"><value>Historique des sessions WinMon</value></data>
+  <data name="BackgroundCollectionMachine" xml:space="preserve"><value>Cet ordinateur</value></data>
+  <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>Aucune mesure en arrière-plan n’est disponible pour cette période.</value></data>
+  <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>Dernière mesure enregistrée : {0}</value></data>
+  <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>Supprimer le service de collecte en arrière-plan ? Choisissez Oui pour le supprimer et effacer son historique, ou Non pour conserver son historique.</value></data>
 </root>

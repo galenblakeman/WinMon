@@ -15,6 +15,15 @@ internal static class SetupService
 {
     internal static bool RestartRequired { get; private set; }
 
+    internal static bool SupportsOperation(string operation)
+    {
+#if COLLECTION_SETUP
+        return operation is "install" or "remove" or "remove-and-clear" or "disable" or "clear";
+#else
+        return operation is "install" or "remove";
+#endif
+    }
+
     internal static async Task<SetupTransaction> BeginAsync(string operation, string requesterSid,
         NetworkSetupPackage package, CancellationToken token, SetupHost? host = null
 #if SENSOR_SETUP
@@ -22,25 +31,17 @@ internal static class SetupService
 #endif
     )
     {
-        if (operation is not ("install" or "remove")) throw new InvalidDataException("Unsupported setup operation.");
+        if (!SupportsOperation(operation)) throw new InvalidDataException("Unsupported setup operation.");
         host ??= new SetupHost();
         host.PrepareParent();
         var lease = await host.AcquireLock(host.InstallDirectory, token).ConfigureAwait(false);
         try
         {
-            host.EnsureOwnedOrAbsent();
-            if (operation == "install")
-                await PrepareInstallAsync(host, token
+            return await BeginOwnedOperationAsync(operation, requesterSid, package, token, host, lease
 #if SENSOR_SETUP
-                    , reportPawnIoPending
+                , reportPawnIoPending
 #endif
-                ).ConfigureAwait(false);
-            var state = host.CaptureState();
-            if (operation == "remove") return PrepareRemoval(state, lease, host);
-
-            var complete = IsInstallationComplete(host.InstallDirectory, state.Exists);
-            var registration = host.CaptureRegistration();
-            return Install(requesterSid, package, state, registration, lease, token, !complete, host);
+            ).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -52,6 +53,43 @@ internal static class SetupService
             lease.Dispose();
             throw SetupFailure.Wrap("prepare", exception);
         }
+    }
+
+    private static async Task<SetupTransaction> BeginOwnedOperationAsync(string operation, string requesterSid,
+        NetworkSetupPackage package, CancellationToken token, SetupHost host, IDisposable lease
+#if SENSOR_SETUP
+        , Func<Task>? reportPawnIoPending
+#endif
+    )
+    {
+        host.EnsureOwnedOrAbsent();
+        if (operation != "install")
+            return PrepareExistingOperation(operation, requesterSid, host, lease, token);
+
+        await PrepareInstallAsync(host, token
+#if SENSOR_SETUP
+            , reportPawnIoPending
+#endif
+        ).ConfigureAwait(false);
+        var state = host.CaptureState();
+        var complete = IsInstallationComplete(host.InstallDirectory, state.Exists);
+        var registration = host.CaptureRegistration();
+        return Install(requesterSid, package, state, registration, lease, token, !complete, host);
+    }
+
+    private static SetupTransaction PrepareExistingOperation(string operation, string requesterSid, SetupHost host,
+        IDisposable lease, CancellationToken token)
+    {
+        var state = host.CaptureState();
+#if COLLECTION_SETUP
+        if (operation is "disable" or "clear")
+            return PrepareCollectionMaintenance(operation, requesterSid, state, lease, host, token);
+
+        RequireCollectionUser(host, requesterSid);
+        return PrepareRemoval(state, lease, host, operation == "remove-and-clear");
+#else
+        return PrepareRemoval(state, lease, host);
+#endif
     }
 
 #if SENSOR_SETUP
@@ -80,6 +118,56 @@ internal static class SetupService
         if (serviceExists) throw new UnauthorizedAccessException("Missing owned service installation.");
         return true;
     }
+
+#if COLLECTION_SETUP
+    private static SetupTransaction PrepareCollectionMaintenance(string operation, string requesterSid,
+        NativeService.ServiceState state, IDisposable lease, SetupHost host, CancellationToken token)
+    {
+        if (!state.Exists) throw new InvalidOperationException("Collection service is missing.");
+        RequireCollectionUser(host, requesterSid);
+        return SetupTransaction.Start(() => { }, () => { }, () =>
+        {
+            if (operation == "disable")
+            {
+                try
+                {
+                    host.SetCollectionAutomatic(false);
+                    host.StopOwnedIfRunning(token);
+                }
+                catch
+                {
+                    host.RestoreService(state, CancellationToken.None);
+                    throw;
+                }
+                return;
+            }
+
+            host.SetCollectionAutomatic(false);
+            try
+            {
+                host.StopOwnedIfRunning(token);
+                host.ClearCollectionData();
+            }
+            finally
+            {
+                host.RestoreService(state with { WasRunning = state.WasRunning || state.StartType == 2 },
+                    CancellationToken.None);
+            }
+        }, lease);
+    }
+
+    private static void RequireCollectionUser(SetupHost host, string requesterSid)
+    {
+        if (!host.ReadCollectionUsers(host.InstallDirectory).Contains(requesterSid))
+            throw new UnauthorizedAccessException("The requesting account is not provisioned.");
+    }
+
+    internal static IReadOnlyCollection<string> ReadCollectionUsers(string directory)
+    {
+        InstalledFiles.Validate(directory);
+        return AuthorizationPolicy.Load(Path.Combine(directory, SetupPaths.PolicyFileName));
+    }
+#endif
 
     internal static async Task RemoveAsync(CancellationToken token, SetupHost? host = null)
     {
@@ -165,14 +253,25 @@ internal static class SetupService
         var stopped = false;
         var serviceChanged = false;
         var registrationChanged = false;
+#if COLLECTION_SETUP
+        Action? restoreCollectionAccess = null;
+#endif
 
         void Rollback()
         {
             if (serviceChanged) host.StopOwnedIfRunning(CancellationToken.None);
             RollbackInstallFiles(host.InstallDirectory, backedUp ? backup : null, stage, swapped, () =>
             {
+#if COLLECTION_SETUP
+                try { restoreCollectionAccess?.Invoke(); }
+                finally
+                {
+#endif
                 if (stopped || serviceChanged) host.RestoreService(state, CancellationToken.None);
                 if (registrationChanged) host.RestoreRegistration(registration);
+#if COLLECTION_SETUP
+                }
+#endif
             });
         }
 
@@ -192,6 +291,10 @@ internal static class SetupService
         {
             serviceChanged = true;
             SetupFailure.At("service", () => host.CreateOrUpdateOwned(users));
+#if COLLECTION_SETUP
+            SetupFailure.At("protect", () => restoreCollectionAccess = host.ProvisionCollectionData(users));
+            SetupFailure.At("service", () => host.SetCollectionAutomatic(true));
+#endif
             ProvisionLogs(host, sid);
             SetupFailure.At("service", () => host.StartAndVerify(token));
             registrationChanged = true;
@@ -201,7 +304,12 @@ internal static class SetupService
         return SetupTransaction.Start(() =>
         {
             token.ThrowIfCancellationRequested();
-            var users = PrepareStaging(host, stage, package, existing, sid);
+            var users =
+#if COLLECTION_SETUP
+                host.StageCollection(host, stage, package, existing, sid);
+#else
+                PrepareStaging(host, stage, package, existing, sid);
+#endif
             token.ThrowIfCancellationRequested();
             // Mark before the native call: it can stop successfully and then throw while waiting for status.
             stopped = true;
@@ -218,7 +326,7 @@ internal static class SetupService
         }, lease);
     }
 
-    private static IReadOnlyCollection<string> PrepareStaging(SetupHost host, string stage, NetworkSetupPackage package,
+    internal static IReadOnlyCollection<string> PrepareStaging(SetupHost host, string stage, NetworkSetupPackage package,
         bool existing, string sid)
     {
         IReadOnlyCollection<string> users = [];
@@ -259,7 +367,11 @@ internal static class SetupService
         }
     }
 
-    private static SetupTransaction PrepareRemoval(NativeService.ServiceState state, IDisposable? lease, SetupHost host)
+    private static SetupTransaction PrepareRemoval(NativeService.ServiceState state, IDisposable? lease, SetupHost host
+#if COLLECTION_SETUP
+        , bool clearHistory = false
+#endif
+    )
     {
         var pending = PendingSwapPath(host.InstallDirectory);
         var root = FindRemovalRoot(host.InstallDirectory, pending, state.Exists);
@@ -269,11 +381,31 @@ internal static class SetupService
         // No mutation until the requesting client acknowledges the all-users removal.
         return SetupTransaction.Start(() => { }, () => { }, () =>
         {
+#if COLLECTION_SETUP
+            if (state.Exists && clearHistory) ClearHistoryForRemoval(state, host);
+#endif
             host.StopAndDeleteOwned(CancellationToken.None);
             if (hasExtraBackup) QuarantinePendingSwap(host.InstallDirectory);
             RetireRemovedFiles(root, host);
         }, lease);
     }
+
+#if COLLECTION_SETUP
+    internal static void ClearHistoryForRemoval(NativeService.ServiceState state, SetupHost host)
+    {
+        host.SetCollectionAutomatic(false);
+        try
+        {
+            host.StopOwnedIfRunning(CancellationToken.None);
+            host.ClearCollectionData();
+        }
+        catch
+        {
+            host.RestoreService(state, CancellationToken.None);
+            throw;
+        }
+    }
+#endif
 
     private static bool ValidateRemovalFiles(string directory, string pending, string? root)
     {
@@ -322,7 +454,9 @@ internal static class SetupService
     private static string SiblingPath(string installDirectory, string suffix)
     {
         return Path.Combine(Path.GetDirectoryName(installDirectory)!,
-#if SENSOR_SETUP
+#if COLLECTION_SETUP
+            $".Collection-{suffix}");
+#elif SENSOR_SETUP
             $".SensorMonitor-{suffix}");
 #else
             $".NetworkMonitor-{suffix}");
@@ -377,7 +511,9 @@ internal static class SetupService
     internal static async Task<IDisposable> AcquireLockAsync(string installDirectory, CancellationToken token)
     {
         var path = Path.Combine(Path.GetDirectoryName(installDirectory)!,
-#if SENSOR_SETUP
+#if COLLECTION_SETUP
+            ".collection-setup.lock");
+#elif SENSOR_SETUP
             ".sensor-setup.lock");
 #else
             ".network-setup.lock");

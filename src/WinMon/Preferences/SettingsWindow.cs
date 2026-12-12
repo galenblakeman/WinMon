@@ -32,6 +32,7 @@ internal enum SettingsSection
     Monitoring,
     HardwareSensors,
     ProcessTraffic,
+    BackgroundCollection,
     AutomaticCaptures,
     Updates
 }
@@ -537,6 +538,8 @@ public sealed partial class SettingsWindow : Window
             CreateHardwareSensorsPage()));
         _pages.Add((SettingsSection.ProcessTraffic, Strings.SettingsProcessTraffic, NetworkIcon,
             CreateProcessTrafficPage()));
+        _pages.Add((SettingsSection.BackgroundCollection, Strings.BackgroundCollectionTitle, ButtonIcon.History,
+            CreateBackgroundCollectionPage()));
         _pages.Add((SettingsSection.AutomaticCaptures, Strings.AutoCaptureHeading, Capture, CreateCapturePage()));
         // Store builds update through the Store, so they have no Updates section.
         if (UpdatePolicy.GitHubUpdatesEnabled)
@@ -545,6 +548,7 @@ public sealed partial class SettingsWindow : Window
         foreach (var page in _pages) _navigation.Items.Add(CreateNavItem(page.Section, page.Label, page.Icon));
         ShowCpuTemperatureMonitoringStatus(_cpuTemperatureMonitoringState);
         ShowNetworkMonitoringStatus(_networkMonitoringState);
+        SetNavigationStatus(SettingsSection.BackgroundCollection, Strings.Unavailable);
         _navigation.SelectionChanged += (_, _) =>
         {
             if (_navigation.SelectedIndex < 0) return;
@@ -1064,7 +1068,7 @@ public sealed partial class SettingsWindow : Window
         content.Children.Add(path);
         var item = new ListBoxItem { Content = content };
         path.SetBinding(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = item });
-        if (section is SettingsSection.HardwareSensors or SettingsSection.ProcessTraffic
+        if (section is SettingsSection.HardwareSensors or SettingsSection.ProcessTraffic or SettingsSection.BackgroundCollection
             or SettingsSection.AutomaticCaptures)
         {
             var status = new TextBlock
@@ -1566,7 +1570,7 @@ public sealed partial class SettingsWindow : Window
 
     internal async Task SaveAsync()
     {
-        if (_networkMonitoringBusy || _cpuTemperatureMonitoringBusy) return;
+        if (ServiceSaveInProgress) return;
         var primary = (PrimaryDriveSelector.SelectedItem as DriveChoice)?.Name;
         var secondary = (SecondaryDriveSelector.SelectedItem as DriveChoice)?.Name;
         if (primary is null || primary == secondary)
@@ -1615,6 +1619,9 @@ public sealed partial class SettingsWindow : Window
         DialogResult = true;
     }
 
+    private bool ServiceSaveInProgress => _networkMonitoringBusy || _cpuTemperatureMonitoringBusy ||
+                                          _backgroundCollectionBusy;
+
     private async Task<bool> ApplyServiceChangesAsync(bool processNetworkMonitoringEnabled,
         bool cpuTemperatureMonitoringEnabled)
     {
@@ -1624,7 +1631,7 @@ public sealed partial class SettingsWindow : Window
         var sensorsApplied = cpuTemperatureMonitoringEnabled == _cpuTemperatureMonitoringEnabledAtOpen ||
                              await ChangeCpuTemperatureMonitoringAsync(cpuTemperatureMonitoringEnabled);
         if (_serviceSaveCancelled || !sensorsApplied) return false;
-        if (networkApplied) return true;
+        if (networkApplied) return await SaveBackgroundCollectionAsync();
 
         ShowSection(SettingsSection.ProcessTraffic);
         _processNetworkMonitoringCheckBox.Focus();

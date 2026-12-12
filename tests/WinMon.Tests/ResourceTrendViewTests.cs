@@ -124,6 +124,53 @@ public sealed class ResourceTrendViewTests
         }
     }
 
+    [TestCase(ResourceTrendMetric.PrimaryDiskActive, "c:", true)]
+    [TestCase(ResourceTrendMetric.PrimaryDiskLatency, "C:", true)]
+    [TestCase(ResourceTrendMetric.PrimaryDiskActive, "", false)]
+    [TestCase(ResourceTrendMetric.Receive, "net", true)]
+    [TestCase(ResourceTrendMetric.Receive, "different", false)]
+    [TestCase(ResourceTrendMetric.Gpu, "gpu", true)]
+    [TestCase(ResourceTrendMetric.Cpu, "", true)]
+    [TestCase(ResourceTrendMetric.Cpu, "unexpected", false)]
+    public void MachineTrendRequiresTheIdentityForItsOwnResource(ResourceTrendMetric metric,
+        string archivedDevice, bool expected)
+    {
+        var resources = new ResourceSample { DiskName = "C:", NetworkId = "NET", GpuId = "GPU" };
+        Assert.That(FlightRecorderWindow.MatchesTrendDevice(resources, metric, archivedDevice), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void MachineDiskTrendOpensMatchingDeviceEvenWhenAnotherDiskIsCloser()
+    {
+        var end = Minute(DateTimeOffset.UtcNow);
+        var near = Sample(end.AddSeconds(-30), false, 40) with
+        {
+            Resources = new ResourceSample { DiskName = "D:", DiskActivePercent = 80 }
+        };
+        var match = Sample(end.AddSeconds(-25), false, 30) with
+        {
+            Resources = new ResourceSample { DiskName = "C:", DiskActivePercent = 30 }
+        };
+        var minute = end.AddMinutes(-1);
+        var window = new FlightRecorderWindow([near, match]);
+        try
+        {
+            Show(window);
+            window.ConfigureTrendSources(defaultToMachine: true);
+            var disk = new ResourceTrendValue(1800, 60, 30, 30, "c:", ResourceTrendBreak.None)
+                { DeviceId = "c:" };
+            window.UpdateTrends(new(3, end, [new ResourceTrendBucket(minute,
+                new Dictionary<ResourceTrendMetric, ResourceTrendValue> { [ResourceTrendMetric.PrimaryDiskActive] = disk })]));
+            window.HistoryMode.SelectedIndex = 1;
+            window.TrendMetric.SelectedItem = Strings.FlightRecorderTrendPrimaryDisk;
+            window.SelectTrendMinuteForFixture(minute);
+            Assert.That(window.OpenTrendDetail.IsEnabled, Is.True);
+            window.OpenTrendDetail.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.That(window.Selection, Is.SameAs(match));
+        }
+        finally { window.Close(); }
+    }
+
     [Test]
     public void TrendDetailLink_IsDisabledForAnOpenedIncident()
     {

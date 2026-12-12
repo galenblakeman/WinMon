@@ -6,7 +6,9 @@ namespace WinMon.NetworkSetup;
 internal static class InstalledFiles
 {
     internal const string FileName = "installed-files.json";
-#if SENSOR_SETUP
+#if COLLECTION_SETUP
+    private const string Owner = "WinMonCollection.v1";
+#elif SENSOR_SETUP
     private const string Owner = "WinMonSensorMonitor.v1";
 #else
     private const string Owner = "WinMonNetworkMonitor.v1";

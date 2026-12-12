@@ -2764,4 +2764,19 @@ Restoring throttling also failed: {1}</value></data>
   <data name="PackageTerms" xml:space="preserve"><value>Package terms</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>View terms</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>View terms for {0}</value></data>
+  <data name="BackgroundCollectionTitle" xml:space="preserve"><value>Background collection</value></data>
+  <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Collect resource trends when WinMon is closed</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>A Windows service records machine resource trends for seven days, including after sign-out. Administrator approval is required.</value></data>
+  <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>Background collection is available in the signed desktop installation.</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Background collection is starting.</value></data>
+  <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>Background collection needs attention. Check the service or try Repair.</value></data>
+  <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Last reading: {0}</value></data>
+  <data name="BackgroundCollectionClear" xml:space="preserve"><value>Clear background history</value></data>
+  <data name="BackgroundCollectionConfirmClear" xml:space="preserve"><value>Delete background resource history for this computer?</value></data>
+  <data name="BackgroundCollectionSource" xml:space="preserve"><value>History source</value></data>
+  <data name="BackgroundCollectionDesktop" xml:space="preserve"><value>WinMon session history</value></data>
+  <data name="BackgroundCollectionMachine" xml:space="preserve"><value>This computer</value></data>
+  <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>No background readings are available for this period.</value></data>
+  <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>Last saved reading: {0}</value></data>
+  <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>Remove the background collection service? Choose Yes to remove it and delete its history, or No to remove it and keep its history.</value></data>
 </root>

@@ -174,6 +174,7 @@ public partial class MainWindow
             InitializeUpdates();
             InitializeNetworkMonitoring();
             InitializeCpuTemperatureMonitoring();
+            _ = RefreshBackgroundServiceAfterUpdateAsync();
         }
         catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
         {
@@ -983,6 +984,7 @@ public partial class MainWindow
             Processes.RankingEnabled = false;
             _settingsWriteTask = ApplyPreferencesAsync(result, dialog.ResetChartPreferencesRequested);
             await _settingsWriteTask;
+            ConfigureBackgroundTrendSource(_flightRecorder);
             if (dialog.PerformanceRecordingRequested is { } performanceRecordingRequested &&
                 !(performanceRecordingRequested
                     ? await _performanceRecorder.StartAsync()
@@ -1053,6 +1055,8 @@ public partial class MainWindow
             () => (_cpuTemperature?.Fans ?? [], _cpuTemperature?.HardwareSensors ?? []));
         ObserveNetworkMonitoring(dialog);
         ObserveCpuTemperatureMonitoring(dialog);
+        dialog.ConfigureBackgroundCollection(!_diagnosticMode);
+        dialog.BackgroundCollectionCleared += RefreshResourceTrends;
         dialog.ClearResourceTrendsRequested += ClearResourceTrendsAsync;
         dialog.OpenPerformanceLogsRequested += OpenPerformanceLogsFolder;
         if (captureTarget is { } capture) dialog.ShowCaptureRuleEditor(capture.IsService, capture.Target);

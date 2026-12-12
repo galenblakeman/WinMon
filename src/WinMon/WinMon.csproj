@@ -69,7 +69,18 @@
   <ItemGroup>
     <ProjectReference Include="../MonCore/MonCore.csproj" />
     <ProjectReference Include="../MonCore.Windows/MonCore.Windows.csproj" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.15" />
   </ItemGroup>
+  <ItemGroup Condition="'$(CollectionServiceBundleDirectory)' != '' And '$(StoreBuild)' != 'true'">
+    <EmbeddedResource Include="$(CollectionServiceBundleDirectory)\WinMon.CollectionSetup.exe" LogicalName="WinMon.CollectionSetup.exe" />
+    <EmbeddedResource Include="$(CollectionServiceBundleDirectory)\collection-service.zip" LogicalName="WinMon.CollectionSetup.Service.zip" />
+    <EmbeddedResource Include="$(CollectionServiceBundleDirectory)\collection-service-manifest.json" LogicalName="WinMon.CollectionSetup.Manifest.json" />
+    <EmbeddedResource Include="$(CollectionServiceBundleDirectory)\collection-service-manifest.sig" LogicalName="WinMon.CollectionSetup.Manifest.sig" />
+  </ItemGroup>
+  <Target Name="ValidateCollectionServiceBundle" BeforeTargets="PrepareResources" Condition="'$(CollectionServiceBundleDirectory)' != ''">
+    <Error Condition="'$(StoreBuild)' == 'true'" Text="Microsoft Store builds cannot include the collection service setup bundle." />
+    <Error Condition="!Exists('$(CollectionServiceBundleDirectory)\WinMon.CollectionSetup.exe') Or !Exists('$(CollectionServiceBundleDirectory)\collection-service.zip') Or !Exists('$(CollectionServiceBundleDirectory)\collection-service-manifest.json') Or !Exists('$(CollectionServiceBundleDirectory)\collection-service-manifest.sig')" Text="Collection service bundle is incomplete." />
+  </Target>
   <ItemGroup Condition="'$(StoreBuild)' != 'true'">
     <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.2.8" />
   </ItemGroup>

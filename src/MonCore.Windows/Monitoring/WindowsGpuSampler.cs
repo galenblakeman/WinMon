@@ -58,10 +58,11 @@ internal sealed class WindowsGpuSampler : IDisposable
     }
 
     public MonitorSample Sample(MonitorSample sample, bool reset, string? deviceId = null,
-        bool includeGpuDeviceIdentity = false)
+        bool includeGpuDeviceIdentity = false, bool trendsOnly = false)
     {
         if (reset) Reset();
-        sample = sample with { Resources = sample.Resources with { GpuThermals = _thermals.Read() } };
+        if (!trendsOnly)
+            sample = sample with { Resources = sample.Resources with { GpuThermals = _thermals.Read() } };
         try
         {
             Check(_collectEngineData());
@@ -87,6 +88,7 @@ internal sealed class WindowsGpuSampler : IDisposable
             var busiest = deviceId is not null && device is null
                 ? null
                 : _aggregation.Busiest(readings, device?.Adapter);
+            if (trendsOnly) return AttachTrendResources(sample, busiest, device);
             var perProcess = _aggregation.ByProcess(readings);
             return sample with
             {
@@ -100,6 +102,21 @@ internal sealed class WindowsGpuSampler : IDisposable
             ResetEngineQuery();
             return sample;
         }
+    }
+
+    private MonitorSample AttachTrendResources(MonitorSample sample, GpuUsage? busiest, WindowsGpuDevice? device)
+    {
+        if (busiest is null) return sample;
+        var adapter = device ?? WindowsGpuDevices.FindByAdapter(_devices, busiest.Adapter);
+        return sample with
+        {
+            Resources = sample.Resources with
+            {
+                GpuPercent = busiest.Percent,
+                GpuId = busiest.Adapter,
+                GpuName = adapter?.Name ?? ""
+            }
+        };
     }
 
     private ResourceSample AttachGpuResources(ResourceSample resources, GpuUsage? busiest, WindowsGpuDevice? device,

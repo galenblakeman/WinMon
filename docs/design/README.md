@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Background collection](BACKGROUND-COLLECTION.md) describes continuous machine resource trends.
+
 - [Portable MonCore reconciliation](PORTABLE-MONCORE-RECONCILIATION.md) inventories MacMon's patch against the current shared core and records the package handoff.
 
 - [Third-party licenses in About](THIRD-PARTY-LICENSES.md) records the license list, build variants and link behavior.

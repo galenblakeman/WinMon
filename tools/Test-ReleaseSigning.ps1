@@ -7,7 +7,7 @@ Set-StrictMode -Version Latest
 $root = Split-Path $PSScriptRoot -Parent
 $run = Join-Path $root "artifacts/signing-validation/$([guid]::NewGuid().ToString('N'))"
 $fixture = Join-Path $run 'fixture'
-foreach ($directory in @('tools', 'src/WinMon/Updates', 'src/WinMon/Resources', 'src/WinMon.NetworkService', 'src/WinMon.NetworkSetup', 'src/WinMon.SensorService', 'src/WinMon.SensorSetup', 'packaging', 'plugins/claude-code')) {
+foreach ($directory in @('tools', 'src/WinMon/Updates', 'src/WinMon/Resources', 'src/WinMon.NetworkService', 'src/WinMon.NetworkSetup', 'src/WinMon.SensorService', 'src/WinMon.SensorSetup', 'src/WinMon.CollectionService', 'src/WinMon.CollectionSetup', 'packaging', 'plugins/claude-code')) {
     New-Item -ItemType Directory -Path (Join-Path $fixture $directory) -Force | Out-Null
 }
 Copy-Item -LiteralPath (Join-Path $root 'plugins/claude-code/winmon') -Destination (Join-Path $fixture 'plugins/claude-code') -Recurse
@@ -132,6 +132,12 @@ function dotnet {
         elseif ($args[1] -like '*WinMon.SensorService*') {
             [IO.File]::WriteAllText((Join-Path $output 'WinMon.SensorService.exe'), 'SENSOR-SERVICE')
         }
+        elseif ($args[1] -like '*WinMon.CollectionService*') {
+            [IO.File]::WriteAllText((Join-Path $output 'WinMon.CollectionService.exe'), 'COLLECTION-SERVICE')
+        }
+        elseif ($args[1] -like '*WinMon.CollectionSetup*') {
+            [IO.File]::WriteAllText((Join-Path $output 'WinMon.CollectionSetup.exe'), 'COLLECTION-SETUP')
+        }
         elseif ($args[1] -like '*WinMon.SensorSetup*') {
             $pawnIoArgument = $args | Where-Object { $_ -like '-p:PawnIoInstaller=*' }
             if (!$pawnIoArgument -or (Get-FileHash -LiteralPath ($pawnIoArgument -replace '^-p:PawnIoInstaller=')).Hash -ine $pawnIoPin.sha256) {
@@ -182,7 +188,7 @@ function Get-AuthenticodeSignature {
         $certificate | Add-Member ScriptMethod GetNameInfo { param($Type, $Issuer) 'Other Publisher' } -Force
     }
     [pscustomobject]@{
-        Status = $(if ($testState.Mode -eq 'invalid' -or ($testState.Mode -eq 'installer-invalid' -and $testState.Calls -eq 10)) { 'HashMismatch' } else { 'Valid' })
+        Status = $(if ($testState.Mode -eq 'invalid' -or ($testState.Mode -eq 'installer-invalid' -and $testState.Calls -eq 12)) { 'HashMismatch' } else { 'Valid' })
         StatusMessage = 'Simulated Authenticode result'
         SignerCertificate = $certificate
         TimeStamperCertificate = $(if ($testState.Mode -ne 'no-timestamp') { [pscustomobject]@{ Subject = 'CN=Test TSA' } })
@@ -221,7 +227,7 @@ finally {
     }
     $testState.Mode = 'valid'
 }
-if ($testState.Calls -ne 10) { throw 'Expected exactly ten signing calls, including both service bundles.' }
+if ($testState.Calls -ne 12) { throw 'Expected exactly twelve signing calls, including all three service bundles.' }
 Expand-Archive (Join-Path $output 'WinMon-9.8.7-win-x64.zip') (Join-Path $run 'portable')
 if ((Get-Content (Join-Path $run 'portable/WinMon.exe') -Raw) -cne 'APPLICATION:SIGNED') { throw 'Portable executable was not signed.' }
 if ((Get-Content (Join-Path $run 'portable/WinMon.Cli.exe') -Raw) -cne 'CLI:SIGNED') { throw 'Legacy desktop update archive is missing the signed CLI.' }

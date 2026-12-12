@@ -2727,4 +2727,19 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="PackageTerms" xml:space="preserve"><value>Warunki pakietu</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>Wyświetl warunki</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Wyświetl warunki dla {0}</value></data>
+  <data name="BackgroundCollectionTitle" xml:space="preserve"><value>Zbieranie w tle</value></data>
+  <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Zbieraj dane o zasobach, gdy WinMon jest zamknięty</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Usługa systemu Windows rejestruje trendy wykorzystania zasobów przez siedem dni, także po wylogowaniu. Wymagana jest zgoda administratora.</value></data>
+  <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>Zbieranie w tle jest dostępne w podpisanej instalacji klasycznej.</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Uruchamianie zbierania w tle.</value></data>
+  <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>Zbieranie w tle wymaga uwagi. Sprawdź usługę lub wybierz opcję Napraw.</value></data>
+  <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Ostatni odczyt: {0}</value></data>
+  <data name="BackgroundCollectionClear" xml:space="preserve"><value>Wyczyść historię zbieraną w tle</value></data>
+  <data name="BackgroundCollectionConfirmClear" xml:space="preserve"><value>Usunąć historię zasobów zbieraną w tle na tym komputerze?</value></data>
+  <data name="BackgroundCollectionSource" xml:space="preserve"><value>Źródło historii</value></data>
+  <data name="BackgroundCollectionDesktop" xml:space="preserve"><value>Historia sesji WinMon</value></data>
+  <data name="BackgroundCollectionMachine" xml:space="preserve"><value>Ten komputer</value></data>
+  <data name="BackgroundCollectionNoReadings" xml:space="preserve"><value>Brak pomiarów w tle w tym okresie.</value></data>
+  <data name="BackgroundCollectionSnapshot" xml:space="preserve"><value>Ostatni zapisany odczyt: {0}</value></data>
+  <data name="BackgroundCollectionConfirmRemove" xml:space="preserve"><value>Usunąć usługę zbierania w tle? Wybierz Tak, aby usunąć usługę i jej historię, lub Nie, aby usunąć usługę i zachować historię.</value></data>
 </root>

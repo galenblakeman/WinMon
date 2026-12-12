@@ -332,6 +332,7 @@ internal sealed partial class WindowDiagnostics
                 recorder.UpdateLayout();
                 if (!recorder.TrendSelection.Text.Contains(" ms", StringComparison.Ordinal))
                     throw new InvalidOperationException("Disk response trend must show milliseconds.");
+                VerifyMachineTrendCapture(recorder, theme, width);
                 await CaptureGalleryWindowAsync(recorder,
                     Path.Combine(output,
                         $"flight-recorder-trends-disk-latency-{theme.ToLowerInvariant()}-{width:0}.png"),
@@ -353,6 +354,16 @@ internal sealed partial class WindowDiagnostics
             recorder.TrendMetric.SelectedIndex = 0;
             recorder.HistoryMode.SelectedIndex = 0;
         }
+    }
+
+    private static void VerifyMachineTrendCapture(FlightRecorderWindow recorder, string theme, double width)
+    {
+        if (theme != "Light" || width != 620) return;
+        recorder.ConfigureTrendSources(defaultToMachine: true);
+        recorder.UpdateLayout();
+        if (!recorder.ShowsMachineTrends || !recorder.TrendSource.IsVisible ||
+            !recorder.TrendSelection.Text.Contains(" ms", StringComparison.Ordinal))
+            throw new InvalidOperationException("History must render the selected machine trend.");
     }
 
     private async Task CaptureEmptyFlightRecorderAsync(MainWindow fixture, string output,

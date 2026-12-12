@@ -1,5 +1,15 @@
 # WinMon performance history
 
+## Background collection sampler refactor (December 12, 2026)
+
+Four alternating before/after pairs reused the Release sampling harness. Each process warmed up for six observations and measured 18 readings per path, for 72 readings per build and path. Median desktop capture moved from 7.999 to 7.885 ms and median background capture from 1.486 to 1.546 ms. Desktop managed allocation was 144,508 and 144,540 bytes per reading. Background allocation stayed at 32,008 bytes per reading, with zero process records. Per-run background medians overlapped at 1.426–1.531 ms before and 1.499–1.655 ms after. The timing difference varied across pairs, including a faster candidate in the last pair. This interactive measurement excludes SCM startup and steady-state service CPU. Raw results are under `artifacts/crap-goal/sample-before/` and `artifacts/crap-goal/sample-after/`.
+
+## Background resource sampling (December 12, 2026)
+
+On the Windows development machine in Release, the existing desktop frame source took a median of 9.726 ms and allocated 162,680 bytes per observation. The new resource trend sampler took 1.895 ms and allocated 31,408 bytes. The harness alternated capture order in one process every 500 ms, discarded six warm-up pairs, and measured 18 pairs. The resource sampler returned CPU, memory, disk, network and GPU in all 18 measured observations and retained zero process records. Its partial minute checkpoint used 833 bytes and reloaded successfully.
+
+This measures per-reading wall time and managed allocation under the interactive account. It excludes continuous service CPU and working set, live desktop contention at the two second service cadence, and counter availability before sign-in. Raw results and the local harness are under `artifacts/collection-perf/`.
+
 ## Windows capture names on macOS (December 6, 2026)
 
 On Apple Silicon, .NET SDK 10.0.401 Release, 850 synthetic Windows-path processes,
