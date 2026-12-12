@@ -65,9 +65,8 @@ Windows ne fournit pas d’autres caractéristiques du processeur.</value>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Moyenne sur les 5 dernières secondes. Windows mesure le temps CPU par pas de 15,6 ms ; une seconde isolée affiche donc souvent zéro.</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>Version de la carte : {0}
-Numéro de série : {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>Version de la carte : {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>Moteur le plus sollicité par intervalle, moyenné sur les intervalles lisibles des 5 dernières secondes.

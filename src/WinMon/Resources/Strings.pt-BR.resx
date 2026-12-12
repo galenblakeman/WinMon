@@ -65,9 +65,8 @@ Especificações adicionais da CPU indisponíveis no Windows.</value>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Média dos últimos 5 segundos. O Windows conta o tempo de CPU em intervalos de 15,6 ms, por isso segundos isolados costumam indicar zero.</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>Versão da placa: {0}
-Número de série: {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>Versão da placa: {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>Mecanismo mais ocupado por intervalo, com média dos intervalos legíveis dos últimos 5 segundos.

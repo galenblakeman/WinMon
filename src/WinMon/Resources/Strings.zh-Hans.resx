@@ -65,9 +65,8 @@
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>最近 5 秒的平均值。Windows 以 15.6 毫秒为单位计算进程 CPU 时间，因此单秒读数经常为零。</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>主板版本：{0}
-序列号：{1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>主板版本：{0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>每个间隔中最繁忙的引擎，取最近 5 秒内可读间隔的平均值。

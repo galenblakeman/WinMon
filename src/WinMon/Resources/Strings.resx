@@ -65,9 +65,8 @@ Additional CPU specifications unavailable from Windows.</value>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Average over the last 5 seconds. Windows counts process CPU in 15.6 ms ticks, so single seconds often read zero.</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>Board version: {0}
-Serial number: {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>Board version: {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>Busiest engine per interval, averaged over readable intervals in the last 5 seconds.

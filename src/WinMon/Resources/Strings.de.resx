@@ -65,9 +65,8 @@ Weitere CPU-Daten sind unter Windows nicht verfügbar.</value>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Mittelwert der letzten 5 Sekunden. Windows erfasst die Prozess-CPU in Schritten von 15,6 ms; einzelne Sekunden zeigen daher oft null.</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>Board-Version: {0}
-Seriennummer: {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>Board-Version: {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>Stärkste Engine je Intervall, gemittelt über lesbare Intervalle der letzten 5 Sekunden.

@@ -65,9 +65,8 @@ Windows에서 추가 CPU 사양을 가져올 수 없습니다.</value>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>최근 5초 평균입니다. Windows는 프로세스 CPU 시간을 15.6ms 단위로 계산하므로 1초 단위에서는 0으로 표시되는 경우가 많습니다.</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>보드 버전: {0}
-일련 번호: {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>보드 버전: {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>각 구간에서 사용량이 가장 많은 엔진을 최근 5초 동안 읽을 수 있었던 구간으로 평균합니다.

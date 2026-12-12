@@ -95,7 +95,7 @@ public static partial class Strings
     public static string AvailableForLiveIndividualProcessesEndingAProcessCanLose => Get(nameof(AvailableForLiveIndividualProcessesEndingAProcessCanLose));
     public static string AvailableForLiveProcesses => Get(nameof(AvailableForLiveProcesses));
     public static string AverageOverTheLast5SecondsWindowsCountsProcessCPU => Get(nameof(AverageOverTheLast5SecondsWindowsCountsProcessCPU));
-    public static string BoardVersionSerialNumber => Get(nameof(BoardVersionSerialNumber));
+    public static string BoardVersion => Get(nameof(BoardVersion));
     public static string BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe => Get(nameof(BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe));
     public static string BusiestGPU => Get(nameof(BusiestGPU));
     public static string BusiestGPUEnginePerProcessAveragedOverReadableIntervalsIn => Get(nameof(BusiestGPUEnginePerProcessAveragedOverReadableIntervalsIn));

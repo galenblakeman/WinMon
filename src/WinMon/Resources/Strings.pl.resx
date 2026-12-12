@@ -65,9 +65,8 @@ Dodatkowe dane CPU są niedostępne w Windows.</value>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Średnia z ostatnich 5 sekund. Windows mierzy czas CPU procesu co 15,6 ms, więc pojedyncze sekundy często pokazują zero.</value>
   </data>
-  <data name="BoardVersionSerialNumber" xml:space="preserve">
-    <value>Wersja płyty: {0}
-Numer seryjny: {1}</value>
+  <data name="BoardVersion" xml:space="preserve">
+    <value>Wersja płyty: {0}</value>
   </data>
   <data name="BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe" xml:space="preserve">
     <value>Najbardziej obciążony silnik w każdym przedziale, średnia z czytelnych przedziałów ostatnich 5 sekund.
