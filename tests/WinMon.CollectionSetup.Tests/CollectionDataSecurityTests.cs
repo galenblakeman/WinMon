@@ -126,4 +126,26 @@ public sealed class CollectionDataSecurityTests
         security.SetSecurityDescriptorSddlForm($"O:{owner}D:P{rules}");
         return security;
     }
+
+    [Test]
+    public void DirectoryValidationRefreshesMetadataCachedBeforeAclBasedCreation()
+    {
+        var parent = Directory.CreateTempSubdirectory("WinMon.CollectionFreshAcl-");
+        var directory = new DirectoryInfo(Path.Combine(parent.FullName, "collection"));
+        try
+        {
+            Assert.That(directory.Exists, Is.False);
+            using var identity = WindowsIdentity.GetCurrent();
+            var access = new DirectorySecurity();
+            access.SetOwner(identity.User!);
+            access.AddAccessRule(new FileSystemAccessRule(identity.User!, FileSystemRights.FullControl,
+                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None,
+                AccessControlType.Allow));
+            directory.Create(access);
+            Assert.That(Directory.Exists(directory.FullName), Is.True);
+            Assert.That(() => CollectionData.ValidateDirectory(directory, ServiceSid,
+                _ => Descriptor("BA", $"(A;;FA;;;BA)(A;;FW;;;{Service})", false)), Throws.Nothing);
+        }
+        finally { parent.Delete(true); }
+    }
 }

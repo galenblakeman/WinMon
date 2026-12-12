@@ -87,6 +87,8 @@ internal static class CollectionData
 
     private static void RejectReparse(FileSystemInfo item)
     {
+        // ACL-based creation does not invalidate metadata cached by the earlier Exists check.
+        item.Refresh();
         if ((item.Attributes & FileAttributes.ReparsePoint) != 0)
             throw new UnauthorizedAccessException("Unexpected collection data path.");
     }
