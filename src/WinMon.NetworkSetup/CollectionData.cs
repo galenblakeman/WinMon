@@ -13,8 +13,10 @@ internal static class CollectionData
     private const FileSystemRights WriteRights = FileSystemRights.Write | FileSystemRights.Delete |
         FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.TakeOwnership |
         FileSystemRights.ChangePermissions;
-    private static SecurityIdentifier ServiceSid =>
-        (SecurityIdentifier)new NTAccount(BackgroundCollection.ServiceAccount).Translate(typeof(SecurityIdentifier));
+    // Windows derives this SID from the fixed WinMonCollection service name. Name lookup
+    // requires an installed service, but retained history must also be clearable after deletion.
+    internal static readonly SecurityIdentifier ServiceSid =
+        new("S-1-5-80-3664829891-3209951180-783559282-1858867247-265989227");
 
     internal static Action Provision(IReadOnlyCollection<string> users)
     {
@@ -77,12 +79,35 @@ internal static class CollectionData
     internal static void Clear()
     {
         var directory = new DirectoryInfo(BackgroundCollection.DataDirectory);
-        ValidateDirectory(directory, ServiceSid);
-        using var writer = new FileStream(BackgroundCollection.WriterLockPath, FileMode.OpenOrCreate,
+        Clear(directory, () => ValidateDirectory(directory, ServiceSid));
+    }
+
+    internal static void Clear(DirectoryInfo directory, Action validate)
+    {
+        try { _ = File.GetAttributes(directory.FullName); }
+        catch (DirectoryNotFoundException) { return; }
+        catch (FileNotFoundException) { return; }
+        validate();
+        using var writer = new FileStream(Path.Combine(directory.FullName, "writer.lock"), FileMode.OpenOrCreate,
             FileAccess.ReadWrite, FileShare.None);
-        File.Delete(BackgroundCollection.ArchivePath);
-        File.Delete(BackgroundCollection.HealthPath);
-        File.Delete(BackgroundCollection.RecentHistoryPath);
+        foreach (var file in directory.EnumerateFiles())
+            if (IsHistoryFile(file.Name)) file.Delete();
+    }
+
+    private static bool IsHistoryFile(string name) =>
+        name.Equals("resource-trends.json.gz", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("health.txt", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("recent-history.bin", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("health.txt.tmp", StringComparison.OrdinalIgnoreCase) ||
+        IsTemporarySnapshot(name, "resource-trends.json.gz.") ||
+        IsTemporarySnapshot(name, ".recent-history.bin.");
+
+    private static bool IsTemporarySnapshot(string name, string prefix)
+    {
+        return name.Length == prefix.Length + 32 + 4 &&
+               name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
+               name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) &&
+               Guid.TryParseExact(name.AsSpan(prefix.Length, 32), "N", out _);
     }
 
     private static void RejectReparse(FileSystemInfo item)

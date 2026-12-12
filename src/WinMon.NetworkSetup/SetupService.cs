@@ -382,7 +382,7 @@ internal static class SetupService
         return SetupTransaction.Start(() => { }, () => { }, () =>
         {
 #if COLLECTION_SETUP
-            if (state.Exists && clearHistory) ClearHistoryForRemoval(state, host);
+            if (clearHistory) ClearHistoryForRemoval(state, host);
 #endif
             host.StopAndDeleteOwned(CancellationToken.None);
             if (hasExtraBackup) QuarantinePendingSwap(host.InstallDirectory);
@@ -393,6 +393,11 @@ internal static class SetupService
 #if COLLECTION_SETUP
     internal static void ClearHistoryForRemoval(NativeService.ServiceState state, SetupHost host)
     {
+        if (!state.Exists)
+        {
+            host.ClearCollectionData();
+            return;
+        }
         host.SetCollectionAutomatic(false);
         try
         {

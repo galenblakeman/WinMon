@@ -144,8 +144,9 @@ public sealed class SetupBeginTests
 
     [TestCase("remove", false)]
     [TestCase("remove", true)]
+    [TestCase("remove-and-clear", false)]
     [TestCase("remove-and-clear", true)]
-    public async Task RemovingStaleRegistrationWaitsForCommitAndLeavesHistoryIntact(string operation, bool commit)
+    public async Task RemovingStaleRegistrationWaitsForCommitAndHonorsHistoryChoice(string operation, bool commit)
     {
         var fixture = new Fixture { State = new(false, false, null), AllowRemoval = true };
         await using (var transaction = await fixture.BeginAsync(operation))
@@ -153,9 +154,26 @@ public sealed class SetupBeginTests
             Assert.That(fixture.Calls, Is.EqualTo(new[] { "parent", "lock", "owned", "state", "policy", "registration" }));
             if (commit) await transaction.CommitAsync(CancellationToken.None);
         }
-        Assert.That(fixture.Calls.Skip(6), Is.EqualTo(commit
-            ? new[] { "delete-service", "remove-registration", "release" }
-            : new[] { "release" }));
+        var expected = new List<string>();
+        if (commit)
+        {
+            if (operation == "remove-and-clear") expected.Add("clear");
+            expected.AddRange(["delete-service", "remove-registration"]);
+        }
+        expected.Add("release");
+        Assert.That(fixture.Calls.Skip(6), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task MissingServiceClearFailureDoesNotRemoveInstallationOrRestoreAMissingService()
+    {
+        var error = new IOException("history is locked");
+        var fixture = new Fixture { State = new(false, false, null), AllowRemoval = true, ClearError = error };
+        await using var transaction = await fixture.BeginAsync("remove-and-clear");
+        Assert.That(Assert.ThrowsAsync<IOException>(() => transaction.CommitAsync(CancellationToken.None)),
+            Is.SameAs(error));
+        await transaction.DisposeAsync();
+        Assert.That(fixture.Calls.Skip(6), Is.EqualTo(new[] { "clear", "release" }));
     }
 
     [TestCase(false)]
