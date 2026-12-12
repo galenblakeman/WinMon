@@ -18,6 +18,8 @@ namespace WinMon;
 /// </summary>
 public partial class MainWindow
 {
+    internal Task BackgroundRecentCatchupTask => _backgroundRecentCatchup;
+
     internal Func<StartupInventoryResult>? StartupInventoryReaderForFixture { get; set; }
 
     internal Task RefreshStartupAppsForFixtureAsync() => RefreshStartupAppsAsync();

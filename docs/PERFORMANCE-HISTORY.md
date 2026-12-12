@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Startup background history catch-up (December 12, 2026)
+
+Four alternating before/after pairs merged a one-hour, 1,800-observation service fixture with 60 desktop observations, after 2,000 warm-up merges of each path. Median elapsed time per merge moved from 0.128 to 0.175 ms; allocation moved from 667,008 to 697,688 bytes, with 1,830 retained observations in both paths. The extra source tracking and observed-interval checks cost about 0.047 ms and 30,680 bytes per merge in this fixture. Catch-up adds one bounded read and merge after startup, without changing the sampler or checkpoint cadence. This is an on-demand startup cost, not recurring per-frame work. Measurements exclude disk reading and WPF rendering. Raw sources and results are under `artifacts/startup-catchup-perf/`.
+
 ## History parity layout (December 12, 2026)
 
 Four alternating baseline/candidate pairs used the existing Release `WinMon.Performance --history-layout-only` harness on SDK 10.0.405: 400 warm-up frames, seven batches of 60 selections/layout/renders per process. Baseline source was `7bf5b484`; the candidate includes the uncommitted History parity fixes. Each build uses the same 600-observation synthetic history and fixture hardware/process data. The baseline was exported into an isolated scratch source tree; the working checkout was not reset.

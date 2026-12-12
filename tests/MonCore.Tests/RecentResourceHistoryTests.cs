@@ -92,4 +92,52 @@ public sealed class RecentResourceHistoryTests
             Assert.That(SampleKey.Of(merged.Samples[^1]), Is.EqualTo(SampleKey.Of(desktop)));
         });
     }
+
+    [Test]
+    public void CatchupReplacesTheDesktopWarmupGapWithObservedServiceReadingsWithoutReplayingLiveState()
+    {
+        var session = new MonitorSession(() => throw new InvalidOperationException(), () => new(), action => action());
+        var older = Sample(-12, true);
+        session.Record(older);
+        session.Record(Sample(-10, true));
+        var baseline = Sample(-2) with { IsGap = true, IntervalSeconds = 0, TotalCpuPercent = null };
+        session.Record(baseline);
+        var live = Sample(-1, interval: 1) with { IntervalCpuTicks = 1000 };
+        session.Record(live, live);
+        var usage = System.Text.Json.JsonSerializer.Serialize(session.Usage.Export());
+        session.LiveSampleRecorded += _ => Assert.Fail("Catch-up must not publish historical observations as live.");
+        session.Recorded += () => Assert.Fail("Catch-up must not impersonate a sampling drain.");
+
+        var imported = session.BackfillResourceHistory(
+            [Sample(-8, true), Sample(-6, true), Sample(-4, true), Sample(-2, true), Sample(1, true)], Clock, Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(imported, Is.EqualTo(4));
+            Assert.That(session.History.Samples.Select(s => (s.Timestamp - Now).TotalSeconds),
+                Is.EqualTo(new[] { -12d, -10, -8, -6, -4, -2, -1 }));
+            Assert.That(session.History.Samples.Any(s => s.IsGap), Is.False);
+            Assert.That(session.History.Samples[0], Is.SameAs(older));
+            Assert.That(session.Latest, Is.SameAs(live));
+            Assert.That(session.LatestFull, Is.SameAs(live));
+            Assert.That(session.HistoryClockOffset, Is.Zero);
+            Assert.That(System.Text.Json.JsonSerializer.Serialize(session.Usage.Export()), Is.EqualTo(usage));
+        });
+    }
+
+    [Test]
+    public void CatchupKeepsRealServiceGapsAndDoesNotChangeClosedSessions()
+    {
+        var baseline = Sample(-6) with { IsGap = true, IntervalSeconds = 0 };
+        var machineGap = Sample(-6, true) with { IsGap = true, IntervalSeconds = 0 };
+        var merged = RecentResourceHistory.Merge([baseline, Sample(-1, interval: 1)],
+            [Sample(-8, true), machineGap, Sample(-4, true)], Clock, Now, 600);
+        Assert.That(merged.Samples.Any(s => s.IsGap && s.Timestamp == machineGap.Timestamp), Is.True);
+
+        var session = new MonitorSession(() => throw new InvalidOperationException(), () => new(), action => action());
+        session.Record(Sample(-1));
+        session.Close();
+        Assert.That(session.BackfillResourceHistory([Sample(-2, true)], Clock, Now), Is.Zero);
+        Assert.That(session.History.Samples, Has.Count.EqualTo(1));
+    }
 }

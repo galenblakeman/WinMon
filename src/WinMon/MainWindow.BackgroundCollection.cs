@@ -9,6 +9,8 @@ namespace WinMon;
 public partial class MainWindow
 {
     private long _backgroundTrendGeneration;
+    private DateTimeOffset _backgroundRecentRestoreEnd;
+    private Task _backgroundRecentCatchup = Task.CompletedTask;
 
     internal Task RefreshBackgroundServiceAfterUpdateAsync() =>
         BackgroundCollectionController.RefreshAfterUpdateAsync(_diagnosticMode,
@@ -37,11 +39,37 @@ public partial class MainWindow
             Session.ReplaceRestoredHistory(merged.Samples, merged.LiveOffset);
             System.Diagnostics.Trace.TraceInformation("Startup.BackgroundHistoryRestored samples={0} resourceOnly={1}",
                 merged.Samples.Count, merged.Samples.Count(sample => sample.ResourceOnly));
+            _backgroundRecentRestoreEnd = history.Samples[^1].Timestamp;
+            Session.LiveSampleRecorded += QueueBackgroundRecentCatchup;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or OverflowException)
         {
             System.Diagnostics.Trace.TraceWarning("Background recent history restore failed: {0}", ex.Message);
         }
+    }
+
+    private void QueueBackgroundRecentCatchup(MonitorSample sample)
+    {
+        if (sample.IsGap || sample.IntervalSeconds <= 0) return;
+        Session.LiveSampleRecorded -= QueueBackgroundRecentCatchup;
+        _backgroundRecentCatchup = BackgroundRecentCatchup.RunAsync(_backgroundRecentRestoreEnd, sample.Timestamp,
+            ReadBackgroundRecentSamplesAsync, token => Task.Delay(BackgroundRecentCatchup.Delay, token),
+            () => !IsClosing, samples =>
+            {
+                var imported = Session.BackfillResourceHistory(samples, RestartClock.System, DateTimeOffset.Now);
+                if (imported == 0) return;
+                if (SelectedSample is not null && !Session.History.Samples.Any(s => ReferenceEquals(s, SelectedSample)))
+                    SelectedSample = null;
+                RefreshPresentation();
+                System.Diagnostics.Trace.TraceInformation("Startup.BackgroundHistoryCaughtUp samples={0}", imported);
+            }, Lifetime.Token);
+    }
+
+    private async Task<IReadOnlyList<MonitorSample>> ReadBackgroundRecentSamplesAsync(CancellationToken token)
+    {
+        var restored = await Task.Run(() => RestartHistory.ReadNormal(BackgroundCollection.RecentHistoryPath,
+            RestartClock.System, DateTimeOffset.Now, _preferences.RetentionSeconds, consume: false), token);
+        return restored?.Samples ?? [];
     }
 
     private Task ReadBackgroundTrendsAsync(FlightRecorderWindow recorder, long generation) =>

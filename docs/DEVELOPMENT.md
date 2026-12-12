@@ -520,6 +520,8 @@ Before live sampling starts, non-Store desktop startup reads that machine checkp
 
 History format 7 persists `ResourceOnly` and continues reading versions 1–6. The marker also prevents a resource-only empty process list from establishing process absence. The `capture` smoke includes `flight-recorder-recent-backfill.png`, joining a machine resource recording to richer desktop history with a real gap between them.
 
+The service's recent snapshot can lag startup by eight seconds. After the first valid desktop observation, startup schedules one catch-up read ten seconds later, bounded to observations after the initially restored checkpoint and no later than that first valid desktop observation. `BackfillResourceHistory` replaces history only; it preserves the running clock offset, latest/full live sample, Usage and live events. A desktop warm-up gap can be replaced only by an actual non-gap service interval covering its timestamp. Existing observations keep their keys, and missing or failed service checkpoints leave genuine gaps. The startup handler removes itself after scheduling; this adds no ongoing service polling. Focused rendering saves `startup-catchup-before.png` and `startup-catchup-after.png` in the desktop test output.
+
 ## Performance
 
 Portable MonCore inherits version `6.0.2` from `Directory.Build.props`. It includes exact-path process identity, source-owned native traffic, compact investigation archives, and sensor acquisition identity for MacMon. Windows keeps its FILETIME lifetime defaults and existing network wire size by omitting default optional metadata. The package handoff history is in [portable MonCore reconciliation](design/PORTABLE-MONCORE-RECONCILIATION.md).

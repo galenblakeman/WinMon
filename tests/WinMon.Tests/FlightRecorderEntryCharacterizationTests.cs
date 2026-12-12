@@ -92,6 +92,59 @@ public sealed class FlightRecorderEntryCharacterizationTests
     }
 
     [Test]
+    public void StartupCatchupRenderReplacesOnlyTheObservedWarmupGap()
+    {
+        var now = DateTimeOffset.Now;
+        var stamp = Stopwatch.GetTimestamp();
+        MonitorSample Sample(int seconds, bool machine) => new(now.AddSeconds(seconds), 25 + Math.Abs(seconds % 20),
+            machine ? [] : [new ProcessUsage(123, 123, "desktop-worker", 5)], 0, false,
+            stamp + seconds * Stopwatch.Frequency)
+            { IntervalSeconds = machine ? 2 : 1, ResourceOnly = machine };
+        var session = new MonitorSession(() => throw new InvalidOperationException(), () => new(), action => action());
+        for (var second = -120; second <= -12; second += 2) session.Record(Sample(second, true));
+        session.Record(Sample(-2, false) with { IsGap = true, IntervalSeconds = 0, TotalCpuPercent = null });
+        session.Record(Sample(-1, false));
+        var latest = Sample(0, false);
+        session.Record(latest, latest);
+        var recorder = new FlightRecorderWindow(session.History.Samples) { Owner = _window, Width = 1100, Height = 760 };
+        try
+        {
+            recorder.Show();
+            Render("before");
+            var imported = session.BackfillResourceHistory(
+                Enumerable.Range(0, 5).Select(i => Sample(-10 + i * 2, true)).ToArray(), RestartClock.System, now);
+            recorder.Update(session.History.Samples);
+            recorder.Select(session.History.Samples.ToList().FindIndex(s => s.Timestamp == now.AddSeconds(-4)));
+            Render("after");
+            Assert.Multiple(() =>
+            {
+                Assert.That(imported, Is.EqualTo(5));
+                Assert.That(recorder.Selection, Is.Not.Null);
+                Assert.That(recorder.Selection!.ResourceOnly, Is.True);
+                Assert.That(recorder.Processes.Items.Count, Is.Zero);
+                Assert.That(session.History.Samples.Any(s => s.IsGap), Is.False);
+                Assert.That(session.LatestFull, Is.SameAs(latest));
+            });
+        }
+        finally { recorder.Close(); }
+
+        void Render(string stage)
+        {
+            recorder.UpdateLayout();
+            recorder.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+            var content = (FrameworkElement)recorder.Content;
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(content.ActualWidth),
+                (int)Math.Ceiling(content.ActualHeight), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            bitmap.Render(content);
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            var path = System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, $"startup-catchup-{stage}.png");
+            using (var file = System.IO.File.Create(path)) encoder.Save(file);
+            TestContext.AddTestAttachment(path, "Startup checkpoint handoff " + stage);
+        }
+    }
+
+    [Test]
     public void SaveButtonOpensAnOwnedRecorderDialogAndCancellingPreservesTheSelection()
     {
         Record(1, 15);

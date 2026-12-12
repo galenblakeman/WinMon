@@ -233,6 +233,19 @@ public sealed class MonitorSession(
         LatestFull = null;
     }
 
+    /// <summary>Fill historical resource intervals without replaying live state or changing the running clock.</summary>
+    public int BackfillResourceHistory(IReadOnlyList<MonitorSample> samples, RestartClock clock, DateTimeOffset now)
+    {
+        if (_closed || Latest is null || samples.Count == 0) return 0;
+        var existing = History.Samples;
+        var retained = new HashSet<MonitorSample>(existing, ReferenceEqualityComparer.Instance);
+        var historical = samples.Where(sample => sample.Timestamp <= Latest.Timestamp).ToArray();
+        var merged = RecentResourceHistory.Merge(existing, historical, clock, now, History.Capacity, _historyClockOffset);
+        var imported = merged.Samples.Count(sample => sample.ResourceOnly && !retained.Contains(sample));
+        if (imported > 0) History.Replace(merged.Samples);
+        return imported;
+    }
+
     /// <summary>Record a frame as a drain would, without raising <see cref="Recorded"/>.</summary>
     /// <remarks>
     /// Only a frame with its full sample feeds <see cref="Usage"/>: live frames carry one, while samples restored

@@ -17,10 +17,14 @@ public static class RecentResourceHistory
         var live = checked(clock.Timestamp() + offset);
         // A wall-clock correction cannot safely join observations from separate sources. Keep desktop order.
         if (ClockChanged(desktop) || ClockChanged(machine)) return (desktop.Where(Eligible).ToArray(), offset);
-        var desktopSamples = desktop.Where(Eligible).OrderBy(s => s.Timestamp).ToArray();
+        var machineSamples = machine.Where(Eligible).OrderBy(s => s.Timestamp).ToArray();
+        var observedMachine = machineSamples.Where(s => !s.IsGap && s.IntervalSeconds > 0).ToArray();
+        var desktopSamples = desktop.Where(Eligible)
+            .Where(s => !s.IsGap || !Covered(s.Timestamp, observedMachine)).OrderBy(s => s.Timestamp).ToArray();
+        var retainedDesktop = new HashSet<MonitorSample>(desktopSamples, ReferenceEqualityComparer.Instance);
         var merged = new List<MonitorSample>(desktopSamples);
         var index = 0;
-        foreach (var sample in machine.Where(Eligible).OrderBy(s => s.Timestamp))
+        foreach (var sample in machineSamples)
         {
             var start = sample.Timestamp.AddSeconds(-Math.Clamp(sample.IntervalSeconds, 0, 5));
             while (index < desktopSamples.Length && desktopSamples[index].Timestamp <= start) index++;
@@ -38,7 +42,7 @@ public static class RecentResourceHistory
         foreach (var sample in merged.OrderBy(s => s.Timestamp).DistinctBy(s => s.Timestamp))
         {
             // Desktop keys also identify saved investigation frames. Preserve their clock and fields.
-            if (!sample.ResourceOnly)
+            if (retainedDesktop.Contains(sample))
             {
                 var prior = result.Count > 0 ? result[^1] : null;
                 result.Add(prior is not null && (sample.Timestamp - prior.Timestamp).TotalSeconds > 5
@@ -71,5 +75,19 @@ public static class RecentResourceHistory
             }
             return false;
         }
+    }
+
+    private static bool Covered(DateTimeOffset timestamp, MonitorSample[] observations)
+    {
+        var lower = 0;
+        var upper = observations.Length;
+        while (lower < upper)
+        {
+            var middle = lower + (upper - lower) / 2;
+            if (observations[middle].Timestamp < timestamp) lower = middle + 1;
+            else upper = middle;
+        }
+        return lower < observations.Length &&
+               timestamp >= observations[lower].Timestamp.AddSeconds(-observations[lower].IntervalSeconds);
     }
 }
