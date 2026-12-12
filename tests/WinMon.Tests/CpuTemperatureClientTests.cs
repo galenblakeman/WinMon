@@ -401,6 +401,69 @@ public sealed class CpuTemperatureClientTests
     }
 
     [Test]
+    public async Task FanDisplay_HoldsMissingChannelsAcrossRevisionsAndTwoMisses()
+    {
+        var baseline = Complete(Guid.NewGuid(), 1);
+        var board = new FanChannelPreference(null, "board/fan/1", "CPU fan");
+        var gpu = new FanChannelPreference("gpu", "fan/1", "GPU fan");
+        var first = baseline with
+        {
+            Fans = [new("CPU fan", 0, true) { SensorId = board.SensorId }],
+            Sensors = [new(HardwareSensorKind.GpuFan, gpu.Source, gpu.Name, 1400, baseline.UpdatedAt)
+                { SensorId = gpu.SensorId }]
+        };
+        var miss = baseline with { Sequence = 2 };
+        var connection = new FakeConnection(first, miss, miss with { Revision = 1 }, miss with { Sequence = 3 },
+            miss with { Sequence = 4 });
+        var delay = new ControlledDelay();
+        await using var client = Client(_ => Task.FromResult<ISensorTemperatureConnection>(connection), delay);
+        await client.ChangeAsync(true, CancellationToken.None);
+
+        for (var pass = 0; pass < 3; pass++)
+        {
+            delay.ReleaseNext();
+            await delay.WaitForPendingAsync();
+            var now = first.UpdatedAt + 7 * Stopwatch.Frequency;
+            Assert.Multiple(() =>
+            {
+                Assert.That(client.Fans, Is.Empty);
+                Assert.That(client.HardwareSensors, Is.Empty);
+                Assert.That(client.GetDisplayFanRpm(null, now), Is.Zero);
+                Assert.That(client.GetDisplayFanRpm(board, now), Is.Zero);
+                Assert.That(client.GetDisplayFanRpm(gpu, now), Is.EqualTo(1400));
+                Assert.That(client.GetDisplayFanRpm(gpu with { SensorId = "other" }, now), Is.Null);
+                Assert.That(client.GetDisplayFanRpm(gpu, now + Stopwatch.Frequency), Is.Null);
+            });
+        }
+
+        delay.ReleaseNext();
+        await delay.WaitForPendingAsync();
+        Assert.That(client.GetDisplayFanRpm(board, Stopwatch.GetTimestamp()), Is.Null);
+        Assert.That(client.GetDisplayFanRpm(gpu, Stopwatch.GetTimestamp()), Is.Null);
+    }
+
+    [Test]
+    public void AutomaticGpuFanDisplay_ClearsOnThirdMissExpiryAndAdapterChange()
+    {
+        var display = new GpuFanDisplay();
+        var now = DateTimeOffset.UtcNow;
+        display.Observe("adapter", 0, now);
+        display.Observe("adapter", null, now.AddSeconds(1));
+        display.Observe("adapter", null, now.AddSeconds(2));
+        Assert.That(display.Read("adapter", now.AddSeconds(7)), Is.Zero);
+        Assert.That(display.Read("adapter", now.AddSeconds(8)), Is.Null);
+
+        display.Observe("adapter", null, now.AddSeconds(3));
+        Assert.That(display.Read("adapter", now.AddSeconds(3)), Is.Null);
+
+        display.Observe("adapter", 900, now.AddSeconds(4));
+        Assert.That(display.Read("adapter", now.AddSeconds(4)), Is.EqualTo(900));
+        display.Observe("other", null, now.AddSeconds(5));
+        Assert.That(display.Read("other", now.AddSeconds(5)), Is.Null);
+        Assert.That(display.Read("adapter", now.AddSeconds(5)), Is.Null);
+    }
+
+    [Test]
     public async Task Poll_AcceptsAnNvmeRemovalWithinTheSameCpuPass()
     {
         var first = Complete(Guid.NewGuid(), 1) with

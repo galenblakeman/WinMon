@@ -139,7 +139,7 @@ internal sealed class WindowsGpuThermals(WindowsGpuThermals.IApi? api = null, Fu
 
     internal static double? Fan(uint rpm, uint? maximum)
     {
-        return rpm != 0 || maximum is > 0 ? rpm : null;
+        return rpm <= 30000 && (rpm != 0 || maximum is > 0) ? rpm : null;
     }
 
     private string? ReadAdapterName(uint handle)

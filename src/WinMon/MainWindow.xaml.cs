@@ -104,6 +104,7 @@ public partial class MainWindow
         InitializeStartupLoad();
         InitializeUsage();
         Session.LiveSampleRecorded += RecordResourceTrend;
+        Session.LiveSampleRecorded += ObserveGpuFan;
         InitializeConnections();
         InitializeCaptures();
         InitializeProcesses();

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using MonCore.Monitoring;
 using WinMon.Controls;
 using WinMon.Monitoring;
@@ -8,6 +9,14 @@ namespace WinMon;
 
 public partial class MainWindow
 {
+    private readonly GpuFanDisplay _gpuFanDisplay = new();
+
+    private void ObserveGpuFan(MonitorSample sample)
+    {
+        var resource = sample.Resources;
+        _gpuFanDisplay.Observe(resource.GpuId, PairedGpuThermal(resource)?.FanRpm, sample.Timestamp);
+    }
+
     private void SetGaugeDetailsHeight(double height, bool settled)
     {
         var opening = FullGaugeDetails.DetailsHeight == 0 && height > 0;
@@ -27,22 +36,17 @@ public partial class MainWindow
         var gpuFan = sensors && resource?.GpuDeviceInstanceId is { } deviceId
             ? _preferences.GpuFanChannels.GetValueOrDefault(deviceId)
             : null;
-        var boardFans = resource is not null && sensors &&
-                        (_preferences.CpuFanChannel is not null || gpuFan is { Source: null })
-            ? (_diagnosticMode ? resource.HardwareFans : _cpuTemperature?.Fans) ?? []
-            : [];
-        strip.Update(CpuGaugeDetails(resource, sensors, boardFans), MemoryGaugeDetails(resource),
+        strip.Update(CpuGaugeDetails(resource, sensors), MemoryGaugeDetails(resource),
             PrimaryDiskGaugeDetails(resource), SecondaryDiskGaugeDetails(resource), NetworkGaugeDetails(resource),
-            GpuGaugeDetails(resource, gpuThermal, sensors, gpuFan, boardFans));
+            GpuGaugeDetails(resource, gpuThermal, sensors, gpuFan));
     }
 
-    private GaugeDetailsStrip.Column CpuGaugeDetails(ResourceSample? resource, bool sensors,
-        IReadOnlyList<HardwareFanReading> boardFans)
+    private GaugeDetailsStrip.Column CpuGaugeDetails(ResourceSample? resource, bool sensors)
     {
         var watts = sensors ? CpuPackageWatts(resource) : null;
         return new(
             sensors
-                ? CpuFanDetails(resource, boardFans)
+                ? CpuFanDetails(resource)
                 : new(Strings.GaugeDetailsProcesses, CompactCount(resource?.ProcessCount)),
             sensors
                 ? new(Strings.DetailPower, watts is { } power ? F("{0:0} W", power) : Dash,
@@ -88,35 +92,42 @@ public partial class MainWindow
     }
 
     private GaugeDetailsStrip.Column GpuGaugeDetails(ResourceSample? resource, GpuThermalReading? gpuThermal,
-        bool sensors, FanChannelPreference? gpuFan, IReadOnlyList<HardwareFanReading> boardFans)
+        bool sensors, FanChannelPreference? gpuFan)
     {
         GaugeDetailsStrip.Reading vram = new(Strings.GaugeDetailsVram,
             PairBytes(resource?.GpuMemoryUsedBytes, resource?.GpuMemoryTotalBytes), Strings.DetailDedicatedMemory);
         GaugeDetailsStrip.Reading shared = new(Strings.GaugeDetailsShared, Bytes(resource?.GpuSharedMemoryUsedBytes),
             Strings.DetailSharedMemory);
         return sensors
-            ? new(GpuFanDetails(gpuThermal, gpuFan, boardFans), vram, shared)
+            ? new(GpuFanDetails(resource, gpuThermal, gpuFan), vram, shared)
             : new(vram, shared,
                 new(Strings.GaugeDetailsEngine, ReadingOrDash(resource?.GpuEngine), Strings.DetailBusiestEngine));
     }
 
-    private GaugeDetailsStrip.Reading CpuFanDetails(ResourceSample? resource,
-        IReadOnlyList<HardwareFanReading> boardFans)
+    private GaugeDetailsStrip.Reading CpuFanDetails(ResourceSample? resource)
     {
-        return _preferences.CpuFanChannel is { } choice
-            ? SelectedFanDetails(choice, choice.FindRpm(boardFans, []))
-            : new(Strings.GaugeDetailsFan, FanSpeed(resource?.HardwareFans.FirstOrDefault(fan => fan.IsCpu)?.Rpm),
-                Strings.DetailCpuFans);
+        var choice = _preferences.CpuFanChannel;
+        var rpm = ServiceFanRpm(resource, choice);
+        return choice is not null
+            ? SelectedFanDetails(choice, rpm)
+            : new(Strings.GaugeDetailsFan, FanSpeed(rpm), Strings.DetailCpuFans);
     }
 
-    private GaugeDetailsStrip.Reading GpuFanDetails(GpuThermalReading? thermal, FanChannelPreference? choice,
-        IReadOnlyList<HardwareFanReading> boardFans)
+    private GaugeDetailsStrip.Reading GpuFanDetails(ResourceSample? resource, GpuThermalReading? thermal,
+        FanChannelPreference? choice)
     {
-        if (choice is null) return new(Strings.GaugeDetailsFan, FanSpeed(thermal?.FanRpm), Strings.DetailFanSpeed);
-        var rpm = choice.Source is null
-            ? choice.FindRpm(boardFans, [])
-            : choice.FindRpm([], _diagnosticMode ? HardwareSensorsForFixture : _cpuTemperature?.HardwareSensors ?? []);
-        return SelectedFanDetails(choice, rpm);
+        if (choice is not null) return SelectedFanDetails(choice, ServiceFanRpm(resource, choice));
+        var rpm = _diagnosticMode ? thermal?.FanRpm : _gpuFanDisplay.Read(resource?.GpuId, DateTimeOffset.UtcNow);
+        return new(Strings.GaugeDetailsFan, FanSpeed(rpm), Strings.DetailFanSpeed);
+    }
+
+    private double? ServiceFanRpm(ResourceSample? resource, FanChannelPreference? choice)
+    {
+        if (resource is null) return null;
+        if (!_diagnosticMode) return _cpuTemperature?.GetDisplayFanRpm(choice, Stopwatch.GetTimestamp());
+        return choice is not null
+            ? choice.FindRpm(resource.HardwareFans, HardwareSensorsForFixture)
+            : resource.HardwareFans.FirstOrDefault(fan => fan.IsCpu)?.Rpm;
     }
 
     private static GaugeDetailsStrip.Reading SelectedFanDetails(FanChannelPreference choice, double? rpm)
