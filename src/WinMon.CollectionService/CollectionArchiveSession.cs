@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using MonCore.Monitoring;
 
 namespace WinMon.CollectionService;
@@ -25,7 +26,7 @@ internal static class CollectionArchiveSession
         var sampler = createSamples();
         using var timer = waitForTick is null ? new PeriodicTimer(TimeSpan.FromSeconds(2)) : null;
         var recorder = new CollectionRecorder(archive, clock,
-            snapshot => Task.Run(() => ResourceTrendArchive.SaveAsync(paths.Archive, snapshot)),
+            snapshot => Task.Run(() => ResourceTrendArchive.SaveAsync(paths.Archive, snapshot, CompressionLevel.Fastest)),
             (sample, failed) => WriteHealth(paths.Health, sample, failed || recent.CheckpointFailed));
         try
         {

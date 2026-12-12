@@ -363,25 +363,29 @@ public sealed class ResourceTrendArchive
         }
     }
 
-    public static async Task SaveAsync(string path, ResourceTrendArchiveState state, CancellationToken token = default)
+    public static Task SaveAsync(string path, ResourceTrendArchiveState state, CancellationToken token = default) =>
+        SaveAsync(path, state, CompressionLevel.SmallestSize, token);
+
+    /// <summary>Save with a caller-selected compression cost, retaining the same format and size limits.</summary>
+    public static async Task SaveAsync(string path, ResourceTrendArchiveState state, CompressionLevel compressionLevel,
+        CancellationToken token = default)
     {
         Validate(state);
-        var json = JsonSerializer.SerializeToUtf8Bytes(state);
-        if (json.LongLength > MaximumDecodedBytes)
-            throw new InvalidDataException("Resource trend archive expands too large.");
-        using var output = new MemoryStream();
-        await using (var compressed = new GZipStream(output, CompressionLevel.SmallestSize, true))
-        {
-            await compressed.WriteAsync(json, token);
-        }
-
-        var bytes = output.ToArray();
-        if (bytes.LongLength > MaximumFileBytes) throw new InvalidDataException("Resource trend archive is too large.");
+        token.ThrowIfCancellationRequested();
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            await File.WriteAllBytesAsync(temporary, bytes, token);
+            await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                4096, FileOptions.Asynchronous))
+            using (var encoded = new BoundedWriteStream(output, MaximumFileBytes,
+                "Resource trend archive is too large."))
+            {
+                await using var compressed = new GZipStream(encoded, compressionLevel, true);
+                using var decoded = new BoundedWriteStream(compressed, MaximumDecodedBytes,
+                    "Resource trend archive expands too large.");
+                await JsonSerializer.SerializeAsync(decoded, state, cancellationToken: token).ConfigureAwait(false);
+            }
             token.ThrowIfCancellationRequested();
             File.Move(temporary, path, true);
         }

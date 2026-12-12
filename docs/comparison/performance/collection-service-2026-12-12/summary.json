@@ -1,0 +1,290 @@
+{
+  "Date": "2026-12-12",
+  "Sdk": "10.0.405",
+  "Target": "net10.0-windows",
+  "Baseline": "Working snapshot with collection audit fixes (63658f85), before checkpoint optimizations",
+  "Fixtures": {
+    "RecentCheckpointsPerRun": 60,
+    "RecentObservations": 1800,
+    "CheckpointRunsPerVariant": 4,
+    "MinuteBuckets": 10080,
+    "WeekCheckpointsPerRun": 8,
+    "NativeSecondsPerVariant": 70
+  },
+  "CheckpointAggregates": [
+    {
+      "Variant": "before",
+      "Kind": "recent",
+      "MedianOfRunMedianMilliseconds": 9.011175,
+      "MedianAllocatedBytes": 2125160
+    },
+    {
+      "Variant": "before",
+      "Kind": "week",
+      "MedianOfRunMedianMilliseconds": 326.777625,
+      "MedianAllocatedBytes": 50150544
+    },
+    {
+      "Variant": "after",
+      "Kind": "recent",
+      "MedianOfRunMedianMilliseconds": 7.0687999999999995,
+      "MedianAllocatedBytes": 278512
+    },
+    {
+      "Variant": "after",
+      "Kind": "week",
+      "MedianOfRunMedianMilliseconds": 140.921975,
+      "MedianAllocatedBytes": 22721066
+    }
+  ],
+  "Native": [
+    {
+      "Variant": "before",
+      "WallMilliseconds": 70359.91,
+      "CpuMilliseconds": 2265.625,
+      "AllocatedBytes": 454273216,
+      "FinalWorkingSetBytes": 438599680,
+      "Samples": 34,
+      "MedianSampleMilliseconds": 2.0580499999999997,
+      "MedianSampleAllocatedBytes": 32608,
+      "AllResourcesAvailable": true,
+      "ProcessRecords": 0.0,
+      "ArchiveBytes": 1466434,
+      "RecentBytes": 98513
+    },
+    {
+      "Variant": "after",
+      "WallMilliseconds": 70159.3741,
+      "CpuMilliseconds": 1546.875,
+      "AllocatedBytes": 221091304,
+      "FinalWorkingSetBytes": 222027776,
+      "Samples": 34,
+      "MedianSampleMilliseconds": 2.23825,
+      "MedianSampleAllocatedBytes": 32608,
+      "AllResourcesAvailable": true,
+      "ProcessRecords": 0.0,
+      "ArchiveBytes": 2343336,
+      "RecentBytes": 98460
+    }
+  ],
+  "Runs": [
+    {
+      "Pair": 1,
+      "Variant": "before",
+      "WallMilliseconds": 2660.2179,
+      "CpuMilliseconds": 2765.625,
+      "AllocatedBytes": 670154344,
+      "WorkingSetBytes": 492617728,
+      "ArchiveBytes": 1510193,
+      "RecentBytes": 92222,
+      "Costs": [
+        {
+          "Kind": "recent",
+          "Count": 60,
+          "MedianMilliseconds": 8.76575,
+          "MedianAllocatedBytes": 2125160
+        },
+        {
+          "Kind": "week",
+          "Count": 8,
+          "MedianMilliseconds": 242.86759999999998,
+          "MedianAllocatedBytes": 51018624
+        }
+      ]
+    },
+    {
+      "Pair": 1,
+      "Variant": "after",
+      "WallMilliseconds": 1784.3575,
+      "CpuMilliseconds": 2046.875,
+      "AllocatedBytes": 198760920,
+      "WorkingSetBytes": 175337472,
+      "ArchiveBytes": 2341595,
+      "RecentBytes": 92186,
+      "Costs": [
+        {
+          "Kind": "recent",
+          "Count": 60,
+          "MedianMilliseconds": 6.986599999999999,
+          "MedianAllocatedBytes": 278512
+        },
+        {
+          "Kind": "week",
+          "Count": 8,
+          "MedianMilliseconds": 143.64345,
+          "MedianAllocatedBytes": 22721032
+        }
+      ]
+    },
+    {
+      "Pair": 2,
+      "Variant": "before",
+      "WallMilliseconds": 3419.053,
+      "CpuMilliseconds": 3359.375,
+      "AllocatedBytes": 663192208,
+      "WorkingSetBytes": 474263552,
+      "ArchiveBytes": 1466305,
+      "RecentBytes": 92223,
+      "Costs": [
+        {
+          "Kind": "recent",
+          "Count": 60,
+          "MedianMilliseconds": 9.1367,
+          "MedianAllocatedBytes": 2125160
+        },
+        {
+          "Kind": "week",
+          "Count": 8,
+          "MedianMilliseconds": 332.95635,
+          "MedianAllocatedBytes": 50150560
+        }
+      ]
+    },
+    {
+      "Pair": 2,
+      "Variant": "after",
+      "WallMilliseconds": 1812.8153,
+      "CpuMilliseconds": 2109.375,
+      "AllocatedBytes": 198767192,
+      "WorkingSetBytes": 174960640,
+      "ArchiveBytes": 2341760,
+      "RecentBytes": 92154,
+      "Costs": [
+        {
+          "Kind": "recent",
+          "Count": 60,
+          "MedianMilliseconds": 7.37535,
+          "MedianAllocatedBytes": 278512
+        },
+        {
+          "Kind": "week",
+          "Count": 8,
+          "MedianMilliseconds": 139.598,
+          "MedianAllocatedBytes": 22721100
+        }
+      ]
+    },
+    {
+      "Pair": 3,
+      "Variant": "before",
+      "WallMilliseconds": 3372.3025,
+      "CpuMilliseconds": 3421.875,
+      "AllocatedBytes": 663185120,
+      "WorkingSetBytes": 481452032,
+      "ArchiveBytes": 1466276,
+      "RecentBytes": 92236,
+      "Costs": [
+        {
+          "Kind": "recent",
+          "Count": 60,
+          "MedianMilliseconds": 9.05275,
+          "MedianAllocatedBytes": 2125160
+        },
+        {
+          "Kind": "week",
+          "Count": 8,
+          "MedianMilliseconds": 327.21855,
+          "MedianAllocatedBytes": 50150528
+        }
+      ]
+    },
+    {
+      "Pair": 3,
+      "Variant": "after",
+      "WallMilliseconds": 1573.4197,
+      "CpuMilliseconds": 1906.25,
+      "AllocatedBytes": 198892520,
+      "WorkingSetBytes": 175067136,
+      "ArchiveBytes": 2342771,
+      "RecentBytes": 92205,
+      "Costs": [
+        {
+          "Kind": "recent",
+          "Count": 60,
+          "MedianMilliseconds": 6.96485,
+          "MedianAllocatedBytes": 278512
+        },
+        {
+          "Kind": "week",
+          "Count": 8,
+          "MedianMilliseconds": 131.7385,
+          "MedianAllocatedBytes": 22725048
+        }
+      ]
+    },
+    {
+      "Pair": 4,
+      "Variant": "before",
+      "WallMilliseconds": 3351.4051,
+      "CpuMilliseconds": 3453.125,
+      "AllocatedBytes": 663180264,
+      "WorkingSetBytes": 471961600,
+      "ArchiveBytes": 1465775,
+      "RecentBytes": 92181,
+      "Costs": [
+        {
+          "Kind": "recent",
+          "Count": 60,
+          "MedianMilliseconds": 8.9696,
+          "MedianAllocatedBytes": 2125152
+        },
+        {
+          "Kind": "week",
+          "Count": 8,
+          "MedianMilliseconds": 326.3367,
+          "MedianAllocatedBytes": 50150040
+        }
+      ]
+    },
+    {
+      "Pair": 4,
+      "Variant": "after",
+      "WallMilliseconds": 1716.6594,
+      "CpuMilliseconds": 1953.125,
+      "AllocatedBytes": 198669448,
+      "WorkingSetBytes": 175034368,
+      "ArchiveBytes": 2341999,
+      "RecentBytes": 92216,
+      "Costs": [
+        {
+          "Kind": "recent",
+          "Count": 60,
+          "MedianMilliseconds": 7.151,
+          "MedianAllocatedBytes": 278536
+        },
+        {
+          "Kind": "week",
+          "Count": 8,
+          "MedianMilliseconds": 142.24595,
+          "MedianAllocatedBytes": 22720788
+        }
+      ]
+    }
+  ],
+  "SupplementalDefaultCompression": [
+    {
+      "Run": 1,
+      "MedianWeekMilliseconds": 344.64425,
+      "MedianWeekAllocatedBytes": 22418112,
+      "CpuMilliseconds": 3531.25,
+      "WallMilliseconds": 3248.0329,
+      "ArchiveBytes": 1466602
+    },
+    {
+      "Run": 2,
+      "MedianWeekMilliseconds": 349.84159999999997,
+      "MedianWeekAllocatedBytes": 22417592,
+      "CpuMilliseconds": 3437.5,
+      "WallMilliseconds": 3323.0355,
+      "ArchiveBytes": 1466660
+    },
+    {
+      "Run": 3,
+      "MedianWeekMilliseconds": 341.48875,
+      "MedianWeekAllocatedBytes": 22421680,
+      "CpuMilliseconds": 3390.625,
+      "WallMilliseconds": 3199.5199,
+      "ArchiveBytes": 1465821
+    }
+  ]
+}

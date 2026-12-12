@@ -129,9 +129,12 @@ public static class RestartHistory
         var header = Header(token, appVersion, clock);
         stream.Write(header);
         using var buffer = new MemoryStream();
+        // Resource-only chunks carry no process inventory and need far less staging space.
+        var compressionBufferBytes = samples.Count > 0 && samples.All(sample => sample.ResourceOnly)
+            ? 4096 : CompressionBufferBytes;
         TryWriteChunk(stream, buffer, LedgerChunk, writer => WriteUsage(writer, usage));
         var chunks = 1 + WriteSampleChunks(stream, buffer, samples, clock, start, maxBytes, investigation,
-            keepNewestThatFit);
+            keepNewestThatFit, compressionBufferBytes);
 
         Span<byte> trailer = stackalloc byte[TrailerLength];
         TrailerMagic.CopyTo(trailer);
@@ -144,7 +147,8 @@ public static class RestartHistory
     }
 
     private static int WriteSampleChunks(Stream stream, MemoryStream buffer, IReadOnlyList<MonitorSample> samples,
-        RestartClock clock, long start, long maxBytes, InvestigationHistory? investigation, bool keepNewestThatFit)
+        RestartClock clock, long start, long maxBytes, InvestigationHistory? investigation, bool keepNewestThatFit,
+        int compressionBufferBytes)
     {
         var chunks = 0;
         for (var end = samples.Count;
@@ -154,7 +158,7 @@ public static class RestartHistory
             var first = Math.Max(0, end - ChunkSamples);
             var last = end;
             if (!TryWriteSampleChunk(stream, buffer, SampleChunk, writer => WriteSamples(writer, samples, first, last),
-                    maxBytes, keepNewestThatFit)) break;
+                    maxBytes, keepNewestThatFit, compressionBufferBytes)) break;
             chunks++;
             if (investigation is not null && clock.SecondsSince(start) < StopChunksAfterSeconds &&
                 TryWriteSampleChunk(stream, buffer, InvestigationChunk,
@@ -169,10 +173,10 @@ public static class RestartHistory
     }
 
     private static bool TryWriteSampleChunk(Stream stream, MemoryStream buffer, byte kind, Action<BinaryWriter> write,
-        long maxBytes, bool keepNewestThatFit)
+        long maxBytes, bool keepNewestThatFit, int compressionBufferBytes = CompressionBufferBytes)
     {
         var written = TryWriteChunk(stream, buffer, kind, write,
-            keepNewestThatFit ? Math.Max(TrailerLength, maxBytes) - TrailerLength : null);
+            keepNewestThatFit ? Math.Max(TrailerLength, maxBytes) - TrailerLength : null, compressionBufferBytes);
         if (!keepNewestThatFit) CheckSavedSize(stream, maxBytes);
         return written;
     }
@@ -564,11 +568,11 @@ public static class RestartHistory
     private const int CompressionBufferBytes = 64 * 1024;
 
     private static bool TryWriteChunk(Stream stream, MemoryStream buffer, byte kind, Action<BinaryWriter> body,
-        long? maximumEnd = null)
+        long? maximumEnd = null, int compressionBufferBytes = CompressionBufferBytes)
     {
         buffer.SetLength(0);
         using (var deflate = new DeflateStream(buffer, CompressionLevel.Fastest, true))
-        using (var buffered = new BufferedStream(deflate, CompressionBufferBytes))
+        using (var buffered = new BufferedStream(deflate, compressionBufferBytes))
         using (var writer = new BinaryWriter(buffered, Encoding.UTF8, true))
         {
             body(writer);
