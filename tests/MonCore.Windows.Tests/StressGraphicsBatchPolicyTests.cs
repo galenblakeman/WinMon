@@ -11,6 +11,21 @@ namespace MonCore.Windows.Tests;
 public sealed class StressGraphicsBatchPolicyTests
 {
     [Test]
+    public void RetiredWorkKeepsItsSubmittedPhaseAcrossTransitions()
+    {
+        using var fixture = new FakeGraphics();
+        fixture.Graphics.DrawBatch(default, phase: WindowsStressPhase.Geometry);
+        fixture.Graphics.DrawBatch(default, phase: WindowsStressPhase.Texture);
+        fixture.Graphics.DrawBatch(default);
+        fixture.Graphics.DrawBatch(default);
+        fixture.Graphics.DrawBatch(default, phase: WindowsStressPhase.Texture);
+        Assert.That(fixture.Graphics.CompletedPhasePixels(WindowsStressPhase.Geometry), Is.EqualTo(8L * 1536 * 864));
+        Assert.That(fixture.Graphics.CompletedPhasePixels(WindowsStressPhase.Texture), Is.Zero);
+        fixture.Graphics.DrawBatch(default);
+        Assert.That(fixture.Graphics.CompletedPhasePixels(WindowsStressPhase.Texture), Is.EqualTo(8L * 1536 * 864));
+    }
+
+    [Test]
     [Category("Integration")]
     public void WithStressAdapter_RejectsAnUnknownAdapterWithoutCallingTheWorkload()
     {

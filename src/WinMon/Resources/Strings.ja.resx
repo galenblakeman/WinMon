@@ -2726,4 +2726,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="PackageTerms" xml:space="preserve"><value>パッケージの利用条件</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>利用条件を表示</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>{0} の利用条件を表示</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>GPU の詳細設定</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>GPU 負荷</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>自動シーケンス</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>シェーダー</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>ジオメトリ</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>テクスチャ</value></data>
 </root>

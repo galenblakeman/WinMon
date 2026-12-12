@@ -2738,4 +2738,10 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="PackageTerms" xml:space="preserve"><value>Condiciones del paquete</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>Ver condiciones</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Ver condiciones de {0}</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>Opciones avanzadas de GPU</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>Carga de GPU</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>Secuencia automática</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>Sombreado</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>Geometría</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>Texturas</value></data>
 </root>

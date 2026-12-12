@@ -2726,4 +2726,10 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="PackageTerms" xml:space="preserve"><value>Warunki pakietu</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>Wyświetl warunki</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Wyświetl warunki dla {0}</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>Zaawansowane opcje GPU</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>Obciążenie GPU</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>Sekwencja automatyczna</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>Shader</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>Geometria</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>Tekstury</value></data>
 </root>

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Windows;
+using MonCore.Windows.Monitoring;
 using WinMon.Controls;
 using WinMon.Diagnostics;
 using WinMon.Preferences;
@@ -86,6 +87,7 @@ internal partial class StressTestView
             throw new InvalidOperationException("The interrupted CPU run did not report partial throughput.");
 
         var gpuResults = new List<string>();
+        await CaptureGpuSequenceSmokeAsync(directory, token);
         if (Adapter is { } selected)
         {
             const int gpuSeconds = 16;
@@ -113,6 +115,9 @@ internal partial class StressTestView
                     mode == BothMode != CpuThroughput.IsVisible)
                     throw new InvalidOperationException(
                         $"The completed run did not show the expected throughput on {selected.Name}.");
+                if (_resultWork.Phases is not { Length: 3 } phases ||
+                    phases.Any(phase => phase.MeasurementTicks <= 0 || phase.Pixels <= 0))
+                    throw new InvalidOperationException("The automatic GPU run did not measure all three phases.");
                 if (GpuPreview.Source is null || PreviewPlaceholder.Visibility != Visibility.Collapsed)
                     throw new InvalidOperationException("The completed run did not retain the last preview frame.");
 
@@ -142,6 +147,42 @@ internal partial class StressTestView
                 "Stop terminated the workload."
             }.Concat(gpuResults)),
             token);
+    }
+
+    private async Task CaptureGpuSequenceSmokeAsync(string directory, CancellationToken token)
+    {
+        // Exercise configuration and results on verification hosts without a hardware adapter.
+        var devices = ((IEnumerable<WindowsGpuDevice>)Adapters.ItemsSource).ToArray();
+        SetAdapters([new WindowsGpuDevice("smoke", "GPU sequence preview", "smoke/0")]);
+        GpuMode.IsChecked = true;
+        GpuAdvanced.IsExpanded = true;
+        GpuWorkloads.SelectedIndex = 0;
+        await CaptureSmokeAsync("stress-gpu-options-light", directory, token);
+        GpuPhaseLabel.Text = PhaseName(WindowsStressPhase.Geometry);
+        var ticks = TimeSpan.TicksPerSecond * 5;
+        var work = new StressWork(ticks * 3, 0, 6_000_000_000)
+        {
+            TextureBytes = 64 * 1024 * 1024,
+            Phases = [new(WindowsStressPhase.Shader, ticks, 1_000_000_000),
+                new(WindowsStressPhase.Geometry, ticks, 2_000_000_000),
+                new(WindowsStressPhase.Texture, ticks, 3_000_000_000)]
+        };
+        PublishResult(null, StressOutcome.Completed, work);
+        if (!GpuThroughput.Text.Contains(Strings.Format(Strings.MiB, 64d), StringComparison.Ordinal))
+            throw new InvalidOperationException("The texture result did not format its memory size.");
+        if (_resultText is null || !work.Phases.All(phase =>
+                _resultText.Contains(PhaseName(phase.Phase), StringComparison.Ordinal)))
+            throw new InvalidOperationException("Copied GPU results omitted a phase.");
+        await CaptureSmokeAsync("stress-gpu-phases-light", directory, token);
+        ApplySmokeTheme("Dark");
+        await CaptureSmokeAsync("stress-gpu-phases-dark", directory, token);
+        GpuWorkloads.SelectedIndex = 2;
+        if (_resultText is not null || GpuPhaseLabel.Text != Strings.StressGpuGeometry)
+            throw new InvalidOperationException("Changing the GPU workload did not reset the result.");
+        GpuWorkloads.SelectedIndex = 0;
+        GpuAdvanced.IsExpanded = false;
+        SetAdapters(devices);
+        ApplySmokeTheme("Light");
     }
 
     private void CheckCpuTemperatureHold()

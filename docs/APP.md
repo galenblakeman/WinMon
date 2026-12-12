@@ -353,6 +353,8 @@ Choose **CPU + GPU**, **CPU**, or **GPU**, then select a graphics adapter if nee
 
 The results show CPU throughput in millions of arithmetic iterations per minute and GPU throughput in billions of workload pixels per minute. Scores use completed work measured after ramp-up and normalized to one minute. Compare runs with the same workload mode and score version, shown in the results table. An interrupted run can show partial throughput if enough work was recorded to produce a sample.
 
+GPU tests automatically run shader, geometry, and texture phases for equal portions of the time after warm-up. The preview identifies the current phase. Expand **Advanced GPU options** to run a single workload. Results and **Copy result** report each measured phase separately, including the texture working-set size. Compare scores for the same phase, working-set size, workload mode, and score version.
+
 GPU workloads render offscreen on the selected adapter. The chart shows sampled utilization of that adapter's 3D engines.
 
 The window uses the saved WinMon appearance and temperature unit. If the appearance is **System**, the window follows Windows light and dark mode. CPU temperature needs the optional hardware sensor service. GPU temperature depends on the selected device and driver.

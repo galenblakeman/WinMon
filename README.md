@@ -38,6 +38,8 @@ Choose **Small multiples** to compare resources on aligned timelines, each with 
 
 Keep live gauges in an always-on-top Compact view, or customize the full dashboard with themes and named chart palettes you can import and export. In Appearance → Theme & Charts, Preview CPU Focus shows CPU usage and temperature alone. Check hardware temperatures where supported, stress-test your CPU or GPU, and benchmark memory, disk and internet speeds from **Tools → Performance Tests…**. The window runs one test at a time and keeps the active test's status and Stop button visible as you switch pages. **F5** starts or stops the current test. While a test runs, the taskbar button shows progress and Windows stays awake. A test that ends while you are on another page is marked **Finished** in the sidebar until you open it. If a test is slow to stop after **Stop and close**, closing the window again closes it at once.
 
+GPU stress tests automatically progress through shader, geometry, and texture workloads. Advanced GPU options select an individual workload, and results include separate throughput for each measured phase.
+
 The optional hardware sensor service reports CPU readings first. If a motherboard or GPU sensor times out and the service can recover safely, CPU monitoring resumes while that category stays unavailable until the service restarts.
 
 Expanded CPU and GPU gauges keep the last valid fan speed through two missed readings, for up to eight seconds from the last reading.

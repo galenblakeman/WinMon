@@ -20,7 +20,9 @@ internal enum StressOutcome
 
 internal sealed record StressWork(long MeasurementTicks, long CpuIterations, long GpuPixels)
 {
-    internal const int Version = 1;
+    internal const int Version = 2;
+    internal StressPhaseWork[]? Phases { get; init; }
+    internal long TextureBytes { get; init; }
     internal double CpuMillionsPerMinute => PerMinute(CpuIterations, 1_000_000);
     internal double GpuBillionsPerMinute => PerMinute(GpuPixels, 1_000_000_000);
 
@@ -28,6 +30,11 @@ internal sealed record StressWork(long MeasurementTicks, long CpuIterations, lon
     {
         return work / scale * TimeSpan.TicksPerMinute / MeasurementTicks;
     }
+}
+
+internal sealed record StressPhaseWork(WindowsStressPhase Phase, long MeasurementTicks, long Pixels)
+{
+    internal double BillionsPerMinute => Pixels / 1_000_000_000d * TimeSpan.TicksPerMinute / MeasurementTicks;
 }
 
 internal static class StressWorker
@@ -38,7 +45,9 @@ internal static class StressWorker
     private const byte ReadySignal = 1;
     private const byte PreviewPacket = 2;
     private const byte WorkPacket = 3;
+    private const byte PhaseWorkPacket = 4;
     private const int WorkBytes = 3 * sizeof(long);
+    private const int PhaseWorkBytes = WorkBytes + 7 * sizeof(long);
     private const int CpuBatch = 16384;
     private static readonly TimeSpan WorkInterval = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan PreviewInterval = TimeSpan.FromMilliseconds(125);
@@ -54,7 +63,7 @@ internal static class StressWorker
 
     internal static async Task<StressOutcome> SuperviseAsync(int workers, int seconds, string? adapter,
         Action<int> ready, Action<byte[]> preview, Action<StressWork> work, CancellationToken token,
-        Func<ProcessStartInfo, Process?>? launch = null)
+        Func<ProcessStartInfo, Process?>? launch = null, WindowsStressPhase workload = WindowsStressPhase.Automatic)
     {
         using var job = new WindowsStressJob();
         var start = LaunchInfo(Argument);
@@ -64,6 +73,7 @@ internal static class StressWorker
         start.ArgumentList.Add(workers.ToString(CultureInfo.InvariantCulture));
         start.ArgumentList.Add(seconds.ToString(CultureInfo.InvariantCulture));
         start.ArgumentList.Add(adapter ?? "-");
+        start.ArgumentList.Add(((int)workload).ToString(CultureInfo.InvariantCulture));
         using var child = (launch is null ? Process.Start(start) : launch(start))
                           ?? throw new InvalidOperationException("The workload process did not start.");
         try
@@ -132,6 +142,7 @@ internal static class StressWorker
             {
                 PreviewPacket when acceptPreview => WindowsStressGraphics.PreviewBytes,
                 WorkPacket => WorkBytes,
+                PhaseWorkPacket => PhaseWorkBytes,
                 _ => 0
             };
             if (size == 0) return false;
@@ -149,6 +160,23 @@ internal static class StressWorker
         var score = new StressWork(BinaryPrimitives.ReadInt64LittleEndian(payload),
             BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(8)),
             BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(16)));
+        if (payload.Length == PhaseWorkBytes)
+        {
+            var phases = new StressPhaseWork[3];
+            for (var index = 0; index < phases.Length; index++)
+            {
+                var offset = WorkBytes + index * 16;
+                var ticks = BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(offset));
+                var pixels = BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(offset + 8));
+                if (ticks < 0 || ticks > score.MeasurementTicks || pixels < 0 || (ticks == 0 && pixels > 0)) return;
+                phases[index] = new StressPhaseWork((WindowsStressPhase)index, ticks, pixels);
+            }
+            if (phases.Sum(phase => (decimal)phase.Pixels) != score.GpuPixels ||
+                phases.Sum(phase => (decimal)phase.MeasurementTicks) != score.MeasurementTicks) return;
+            var textureBytes = BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(72));
+            if (textureBytes is not (0 or 4 * 1024 * 1024 or 16 * 1024 * 1024 or 64 * 1024 * 1024)) return;
+            score = score with { Phases = phases, TextureBytes = textureBytes };
+        }
         if (score is { MeasurementTicks: > 0, CpuIterations: >= 0, GpuPixels: >= 0 }) work(score);
     }
 
@@ -167,6 +195,14 @@ internal static class StressWorker
 
     internal static int Run(string[] arguments, TextReader? input = null, Stream? output = null)
     {
+        var workload = WindowsStressPhase.Automatic;
+        if (arguments.Length == 5)
+        {
+            if (!int.TryParse(arguments[4], NumberStyles.None, CultureInfo.InvariantCulture, out var mode) ||
+                mode < 0 || mode > (int)WindowsStressPhase.Automatic) return 87;
+            workload = (WindowsStressPhase)mode;
+            arguments = arguments[..4];
+        }
         if (arguments is not [Argument, var workerText, var durationText, var adapterText] ||
             !int.TryParse(workerText, NumberStyles.None, CultureInfo.InvariantCulture, out var workers) ||
             !int.TryParse(durationText, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds))
@@ -182,7 +218,7 @@ internal static class StressWorker
         if (adapter is not null)
             try
             {
-                graphics = new WindowsStressGraphics(adapter);
+                graphics = new WindowsStressGraphics(adapter, workload);
             }
             catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException
                                            or DllNotFoundException)
@@ -192,11 +228,12 @@ internal static class StressWorker
 
         using (graphics)
         {
-            return RunWorkload(workers, seconds, graphics, output);
+            return RunWorkload(workers, seconds, graphics, output, workload);
         }
     }
 
-    private static int RunWorkload(int workers, int seconds, WindowsStressGraphics? graphics, Stream? outputStream)
+    private static int RunWorkload(int workers, int seconds, WindowsStressGraphics? graphics, Stream? outputStream,
+        WindowsStressPhase workload)
     {
         using (var duration = new CancellationTokenSource())
         {
@@ -248,7 +285,8 @@ internal static class StressWorker
                                 packets.Writer.TryWrite(new WorkerPacket(PreviewPacket, frame));
                         }
 
-                        graphics.DrawBatch(duration.Token, measureFrom, measureUntil);
+                        graphics.DrawBatch(duration.Token, measureFrom, measureUntil,
+                            PhaseAt(elapsed.TotalSeconds, seconds, workload));
                     }
                     else
                     {
@@ -278,16 +316,46 @@ internal static class StressWorker
             WorkerPacket WorkAt(long timestamp)
             {
                 var ticks = Stopwatch.GetElapsedTime(measureFrom, Math.Min(timestamp, measureUntil)).Ticks;
-                var payload = new byte[WorkBytes];
+                var payload = new byte[graphics is null ? WorkBytes : PhaseWorkBytes];
                 long iterations = 0;
                 for (var i = 0; i < cpu.Count; i++)
                     iterations += Volatile.Read(ref counters[i].Iterations);
                 BinaryPrimitives.WriteInt64LittleEndian(payload, ticks);
                 BinaryPrimitives.WriteInt64LittleEndian(payload.AsSpan(8), iterations);
                 BinaryPrimitives.WriteInt64LittleEndian(payload.AsSpan(16), graphics?.CompletedPixels ?? 0);
-                return new WorkerPacket(WorkPacket, payload);
+                if (graphics is not null)
+                {
+                    BinaryPrimitives.WriteInt64LittleEndian(payload.AsSpan(72), graphics.TextureBytes);
+                    for (var index = 0; index < 3; index++)
+                    {
+                        var phase = (WindowsStressPhase)index;
+                        var phaseTicks = PhaseTicks(ticks, seconds, workload, phase);
+                        var offset = WorkBytes + index * 16;
+                        BinaryPrimitives.WriteInt64LittleEndian(payload.AsSpan(offset), phaseTicks);
+                        BinaryPrimitives.WriteInt64LittleEndian(payload.AsSpan(offset + 8), graphics.CompletedPhasePixels(phase));
+                    }
+                }
+                return new WorkerPacket(graphics is null ? WorkPacket : PhaseWorkPacket, payload);
             }
         }
+    }
+
+    internal static WindowsStressPhase PhaseAt(double elapsedSeconds, int seconds, WindowsStressPhase workload)
+    {
+        if (workload != WindowsStressPhase.Automatic) return workload;
+        var ramp = RampDuration(seconds).TotalSeconds;
+        return (WindowsStressPhase)Math.Clamp((int)((elapsedSeconds - ramp) * 3 / (seconds - ramp)), 0, 2);
+    }
+
+    internal static long PhaseTicks(long measuredTicks, int seconds, WindowsStressPhase workload, WindowsStressPhase phase)
+    {
+        if (workload != WindowsStressPhase.Automatic) return workload == phase ? measuredTicks : 0;
+        var total = (TimeSpan.FromSeconds(seconds) - RampDuration(seconds)).Ticks;
+        var start = total * (int)phase / 3;
+        var end = total * ((int)phase + 1) / 3;
+        // Stopwatch conversion can round the full interval one tick beyond TimeSpan arithmetic.
+        if (phase == WindowsStressPhase.Texture) end = Math.Max(end, measuredTicks);
+        return Math.Clamp(measuredTicks - start, 0, end - start);
     }
 
     internal static TimeSpan RampDuration(int seconds)

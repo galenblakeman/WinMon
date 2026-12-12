@@ -2726,4 +2726,10 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="PackageTerms" xml:space="preserve"><value>패키지 약관</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>약관 보기</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>{0} 약관 보기</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>고급 GPU 옵션</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>GPU 부하</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>자동 순서</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>셰이더</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>지오메트리</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>텍스처</value></data>
 </root>

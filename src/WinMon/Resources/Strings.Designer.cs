@@ -1492,11 +1492,17 @@ public static partial class Strings
     public static string StressEndStatus => Get(nameof(StressEndStatus));
     public static string StressFailed => Get(nameof(StressFailed));
     public static string StressGpu3D => Get(nameof(StressGpu3D));
+    public static string StressGpuAdvanced => Get(nameof(StressGpuAdvanced));
+    public static string StressGpuAutomatic => Get(nameof(StressGpuAutomatic));
+    public static string StressGpuGeometry => Get(nameof(StressGpuGeometry));
     public static string StressGpuLost => Get(nameof(StressGpuLost));
     public static string StressGpuPreview => Get(nameof(StressGpuPreview));
     public static string StressGpuPreviewIdle => Get(nameof(StressGpuPreviewIdle));
+    public static string StressGpuShader => Get(nameof(StressGpuShader));
+    public static string StressGpuTexture => Get(nameof(StressGpuTexture));
     public static string StressGpuThroughput => Get(nameof(StressGpuThroughput));
     public static string StressGpuUnavailable => Get(nameof(StressGpuUnavailable));
+    public static string StressGpuWorkload => Get(nameof(StressGpuWorkload));
     public static string StressInvalidLimit => Get(nameof(StressInvalidLimit));
     public static string StressLaunchFailed => Get(nameof(StressLaunchFailed));
     public static string StressLimitLabel => Get(nameof(StressLimitLabel));

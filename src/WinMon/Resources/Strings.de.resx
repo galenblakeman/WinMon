@@ -2738,4 +2738,10 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="PackageTerms" xml:space="preserve"><value>Paketbedingungen</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>Bedingungen anzeigen</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Bedingungen für {0} anzeigen</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>Erweiterte GPU-Optionen</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>GPU-Last</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>Automatische Abfolge</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>Shader</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>Geometrie</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>Texturen</value></data>
 </root>

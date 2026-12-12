@@ -1,5 +1,13 @@
 # WinMon performance history
 
+## Automatic GPU workload phases (December 12, 2026)
+
+Three alternating pairs of fresh Release processes on .NET SDK 10.0.405 compared the existing shader renderer with the extended renderer using Direct3D 11 WARP. Twelve submitted batches retired 63,700,992 nominal target pixels in every shader run. Median elapsed time was 493.65 ms before and 491.54 ms after, with ranges of 493.06–510.60 ms and 491.13–510.56 ms. These overlapping software timings show no material shader regression in this sample.
+
+The new geometry and texture phases completed twelve-batch runs in medians of 194.78 ms and 236.16 ms. Adaptive submission retired 69,009,408 nominal target pixels in each of those runs. All phases produced 589,824-byte preview frames after staging copies completed. Work differs between phases, so their timings describe different workloads.
+
+The diagnostic harness uses copies of the production renderer with WARP device selection and a fixed 64 MiB texture working set. It bypasses hardware adapter discovery and DXGI budget selection. The production workload uses hardware adapters and sizes its texture against the startup local memory budget. No compatible hardware adapter was exposed on this verification host, so physical utilization, temperatures, memory-budget selection, and sustained hardware throughput remain unverified. Focused stress and resource tests passed, and the stress smoke rendered setup and per-phase results in both themes using synthetic GPU results. Harness sources and raw measurements are in `artifacts/gpu-sequence/`, including `final-measurements.txt`.
+
 ## Windows capture names on macOS (December 6, 2026)
 
 On Apple Silicon, .NET SDK 10.0.401 Release, 850 synthetic Windows-path processes,

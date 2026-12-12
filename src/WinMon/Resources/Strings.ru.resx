@@ -2726,4 +2726,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="PackageTerms" xml:space="preserve"><value>Условия пакета</value></data>
   <data name="ViewTerms" xml:space="preserve"><value>Просмотреть условия</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Просмотреть условия для {0}</value></data>
+  <data name="StressGpuAdvanced" xml:space="preserve"><value>Дополнительные параметры GPU</value></data>
+  <data name="StressGpuWorkload" xml:space="preserve"><value>Нагрузка GPU</value></data>
+  <data name="StressGpuAutomatic" xml:space="preserve"><value>Автоматическая последовательность</value></data>
+  <data name="StressGpuShader" xml:space="preserve"><value>Шейдеры</value></data>
+  <data name="StressGpuGeometry" xml:space="preserve"><value>Геометрия</value></data>
+  <data name="StressGpuTexture" xml:space="preserve"><value>Текстуры</value></data>
 </root>

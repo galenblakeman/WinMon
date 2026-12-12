@@ -22,6 +22,9 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
     private readonly Batch[] _batches = new Batch[MaxQueuedBatches];
     private nint _device, _context, _texture, _target, _vertex, _pixel, _staging, _scene;
     private nint _fence, _fenceContext;
+    private nint _geometryVertex, _geometryPixel, _texturePixel, _workTexture, _workView;
+    private long[]? _phasePixels;
+    private int _textureSize = 4096;
     private AutoResetEvent? _batchCompleted;
     private WaitHandle[]? _batchWait;
     private ulong _submitted;
@@ -32,6 +35,10 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
 
     /// <summary>Work retired from the queue within the configured measurement window.</summary>
     public long CompletedPixels => _completedPixels;
+
+    public long TextureBytes => _workTexture == 0 ? 0 : (long)_textureSize * _textureSize * 4;
+
+    public long CompletedPhasePixels(WindowsStressPhase phase) => _phasePixels?[(int)phase] ?? 0;
 
     /// <summary>Check for a hardware adapter with a feature level that can run both workload shaders.</summary>
     public static bool SupportsAdapter(string adapterId)
@@ -55,7 +62,7 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         return supported;
     }
 
-    public WindowsStressGraphics(string adapterId)
+    public WindowsStressGraphics(string adapterId, WindowsStressPhase workload = WindowsStressPhase.Shader)
     {
         try
         {
@@ -92,6 +99,15 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
             _target = handle;
             _vertex = CreateShader(12, "vs", "vs_4_0");
             _pixel = CreateShader(15, "ps", "ps_4_0");
+            if (workload != WindowsStressPhase.Shader)
+            {
+                handle = _scene;
+                ((delegate* unmanaged[Stdcall]<nint, uint, uint, nint*, void>)Slot(_context, 7))(_context, 0, 1, &handle);
+                _geometryVertex = CreateShader(12, "geometryVs", "vs_4_0");
+                _geometryPixel = CreateShader(15, "geometryPs", "ps_4_0");
+                _texturePixel = CreateShader(15, "texturePs", "ps_4_0");
+                if (workload != WindowsStressPhase.Geometry) CreateWorkTexture(adapterId);
+            }
             if (!TryCreateFence()) CreateBatchQueries();
 
             handle = _target;
@@ -167,7 +183,8 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         return (left & right) + (((left ^ right) & 0xfefefefe) >> 1);
     }
 
-    public void DrawBatch(CancellationToken token, long measureFrom = 0, long measureUntil = long.MaxValue)
+    public void DrawBatch(CancellationToken token, long measureFrom = 0, long measureUntil = long.MaxValue,
+        WindowsStressPhase phase = WindowsStressPhase.Shader)
     {
         // Recycle only the oldest completed slot, keeping later draws in flight.
         var oldest = _batches[_nextQuery];
@@ -188,11 +205,27 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
 
         var submittedAt = Stopwatch.GetTimestamp();
         if (_queuedBatches == MaxQueuedBatches && oldest.SubmittedAt >= measureFrom && submittedAt <= measureUntil)
-            _completedPixels += (long)oldest.Draws * Width * Height;
+        {
+            var pixels = (long)oldest.Draws * Width * Height;
+            _completedPixels += pixels;
+            (_phasePixels ??= new long[3])[(int)oldest.Phase] += pixels;
+        }
+        if (_geometryVertex != 0)
+        {
+            var vertex = phase == WindowsStressPhase.Geometry ? _geometryVertex : _vertex;
+            var pixel = phase switch
+            {
+                WindowsStressPhase.Geometry => _geometryPixel,
+                WindowsStressPhase.Texture => _texturePixel,
+                _ => _pixel
+            };
+            ((delegate* unmanaged[Stdcall]<nint, nint, nint, uint, void>)Slot(_context, 11))(_context, vertex, 0, 0);
+            ((delegate* unmanaged[Stdcall]<nint, nint, nint, uint, void>)Slot(_context, 9))(_context, pixel, 0, 0);
+        }
         var draw = (delegate* unmanaged[Stdcall]<nint, uint, uint, void>)Slot(_context, 13);
         var draws = 0;
         for (; draws < _drawsPerBatch && !token.IsCancellationRequested; draws++)
-            draw(_context, 3, 0);
+            draw(_context, phase == WindowsStressPhase.Geometry ? 256u * 144 * 6 : 3u, 0);
 
         if (_fence == 0)
             ((delegate* unmanaged[Stdcall]<nint, nint, void>)Slot(_context, 28))(_context, _batchQueries[_nextQuery]);
@@ -200,7 +233,7 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
             Check(((delegate* unmanaged[Stdcall]<nint, nint, ulong, int>)Slot(_fenceContext, 147))(
                 _fenceContext, _fence, ++_submitted)); // ID3D11DeviceContext4::Signal
         ((delegate* unmanaged[Stdcall]<nint, void>)Slot(_context, 111))(_context);
-        _batches[_nextQuery] = new Batch(_submitted, submittedAt, draws);
+        _batches[_nextQuery] = new Batch(_submitted, submittedAt, draws) { Phase = phase };
         _queuedBatches = Math.Min(_queuedBatches + 1, MaxQueuedBatches);
         _nextQuery = (_nextQuery + 1) % MaxQueuedBatches;
     }
@@ -284,6 +317,65 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         }
     }
 
+    private void CreateWorkTexture(string adapterId)
+    {
+        // Reserve at most one eighth of the remaining local budget, capped at 64 MiB.
+        WindowsGpuMemory.WithStressAdapter(adapterId, adapter =>
+        {
+            var id = new Guid("645967A4-1392-4310-A798-8053CE3E93FD"); // IDXGIAdapter3
+            if (Marshal.QueryInterface(adapter, in id, out var adapter3) < 0)
+            {
+                _textureSize = 1024;
+                return;
+            }
+            try
+            {
+                var query = (delegate* unmanaged[Stdcall]<nint, uint, uint, MemoryBudget*, int>)Slot(adapter3, 14);
+                MemoryBudget budget;
+                Check(query(adapter3, 0, 0, &budget));
+                var available = budget.Budget > budget.CurrentUsage ? budget.Budget - budget.CurrentUsage : 0;
+                while (_textureSize > 1024 && (ulong)_textureSize * (ulong)_textureSize * 4 > available / 8)
+                    _textureSize /= 2;
+                if (available < 32 * 1024 * 1024) throw new InvalidOperationException("Insufficient GPU memory budget.");
+            }
+            finally { Marshal.Release(adapter3); }
+        });
+        var pixels = new uint[_textureSize * _textureSize];
+        uint value = 0x12345678;
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            value = unchecked(value * 1664525 + 1013904223);
+            pixels[i] = value | 0xff000000;
+        }
+        fixed (uint* data = pixels)
+        {
+            var initial = new SubresourceData((nint)data, (uint)_textureSize * 4, 0);
+            var description = new TextureDescription
+            {
+                Width = (uint)_textureSize, Height = (uint)_textureSize, MipLevels = 1, ArraySize = 1,
+                Format = 28, SampleCount = 1, Usage = 1, BindFlags = 8
+            };
+            nint texture = 0;
+            Check(((delegate* unmanaged[Stdcall]<nint, TextureDescription*, SubresourceData*, nint*, int>)Slot(_device, 5))(
+                _device, &description, &initial, &texture));
+            _workTexture = texture;
+        }
+        nint view = 0;
+        Check(((delegate* unmanaged[Stdcall]<nint, nint, nint, nint*, int>)Slot(_device, 7))(
+            _device, _workTexture, 0, &view));
+        _workView = view;
+        ((delegate* unmanaged[Stdcall]<nint, uint, uint, nint*, void>)Slot(_context, 8))(_context, 0, 1, &view);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MemoryBudget
+    {
+        public ulong Budget, CurrentUsage, AvailableForReservation, CurrentReservation;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct SubresourceData(nint Data, uint RowPitch, uint SlicePitch);
+
     private nint CreateShader(int slot, string entry, string profile)
     {
         var source = Encoding.ASCII.GetBytes(Shader);
@@ -334,6 +426,11 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         _batchCompleted?.Dispose();
         foreach (ref var query in _batchQueries.AsSpan())
             Release(ref query);
+        Release(ref _geometryVertex);
+        Release(ref _geometryPixel);
+        Release(ref _texturePixel);
+        Release(ref _workView);
+        Release(ref _workTexture);
         Release(ref _pixel);
         Release(ref _scene);
         Release(ref _staging);
@@ -345,6 +442,39 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
 
     private const string Shader = """
                                   cbuffer Scene : register(b0) { float seconds; };
+                                  Texture2D<float4> workTexture : register(t0);
+
+                                  float4 geometryVs(uint vertex : SV_VertexID) : SV_Position
+                                  {
+                                      uint cell = vertex / 6;
+                                      uint corner = vertex % 6;
+                                      float2 offset = corner == 0 ? float2(0, 0) :
+                                          corner == 1 || corner == 3 ? float2(1, 0) :
+                                          corner == 2 || corner == 5 ? float2(0, 1) : float2(1, 1);
+                                      float2 uv = (float2(cell % 256, cell / 256) + offset) / float2(256, 144);
+                                      float wave = sin(uv.x * 45 + seconds) * cos(uv.y * 36 + seconds);
+                                      return float4(uv.x * 2 - 1, 1 - uv.y * 2 + wave * 0.006, 0.5, 1);
+                                  }
+
+                                  float4 geometryPs(float4 position : SV_Position) : SV_Target
+                                  {
+                                      float light = 0.5 + 0.5 * sin(position.x * 0.025 + seconds) * cos(position.y * 0.025);
+                                      return float4(float3(0.04, 0.6, 0.65) * light, 1);
+                                  }
+
+                                  float4 texturePs(float4 position : SV_Position) : SV_Target
+                                  {
+                                      uint width, height;
+                                      workTexture.GetDimensions(width, height);
+                                      uint2 coord = uint2(position.xy) + uint(seconds * 127);
+                                      float3 color = 0;
+                                      [unroll] for (uint i = 0; i < 16; ++i)
+                                      {
+                                          coord = (coord * uint2(1664525, 22695477) + uint2(1013904223, 1)) & (width - 1);
+                                          color += workTexture.Load(int3(coord, 0)).rgb;
+                                      }
+                                      return float4(color / 16, 1);
+                                  }
 
                                   float4 vs(uint vertex : SV_VertexID) : SV_Position
                                   {
@@ -429,7 +559,10 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct MappedTexture(nint Data, uint RowPitch, uint DepthPitch);
 
-    private readonly record struct Batch(ulong Signal, long SubmittedAt, int Draws);
+    private readonly record struct Batch(ulong Signal, long SubmittedAt, int Draws)
+    {
+        public WindowsStressPhase Phase { get; init; }
+    }
 
     [LibraryImport("d3d11.dll", EntryPoint = "D3D11CreateDevice")]
     private static partial int CreateDevice(nint adapter, int driverType, nint software, uint flags,
