@@ -11,8 +11,9 @@ internal sealed partial class WindowDiagnostics
         CancellationToken cancellationToken)
     {
         var now = DateTimeOffset.Now;
-        var clock = RestartClock.System;
-        var stamp = clock.Timestamp();
+        // A synthetic six-minute recording must not depend on the CI runner's uptime.
+        var stamp = 1200L * Stopwatch.Frequency;
+        var clock = new RestartClock(() => stamp, () => 1_200_000, Stopwatch.Frequency);
         var machine = Enumerable.Range(0, 135).Select(index =>
             new MonitorSample(now.AddSeconds(-360 + index * 2), 25 + index % 40, [], 0, false,
                 stamp + (-360 + index * 2) * Stopwatch.Frequency)
