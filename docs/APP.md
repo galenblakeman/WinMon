@@ -215,6 +215,8 @@ Choose **Pause view** at the left of the chart footer to hold the chart and acti
 
 ![WinMon historical capture showing interval resource readings and the process table at the selected time](example/example_snapshot.png)
 
+The **Reviewing** card shows recorded details beneath the main readings. CPU and GPU show clock speed and temperature, memory shows used and total RAM, and disks show throughput. Network shows receive above send. If an interval has only one of the clock or temperature readings, the card shows that reading on its own.
+
 Press **F8** anywhere in the dashboard to pause or resume. Use **Left / Right** on the chart to step through samples or **Home** to jump to the oldest visible sample. Choose **Resume live** in the chart footer or capture card, or press **End** on the chart or **Escape** to resume live updates in the chart and activity pane.
 
 **Copy capture** copies the selected moment’s resource summary, displayed process rows and recorded connection groups as plain text. Capture mode groups processes by executable and limits each section to 10 apps; a triggering app outside the top 10 stays included. Connection details include up to five connections per app, ranked by receive + send rate, with omitted counts. Paths and app traffic totals for the selected period are included, with coverage warnings. Pins do not add extra capture rows. Live Top and grouping choices return when leaving Capture mode. Search and ranking choices still apply. Reports include timestamp/time zone, measurement scope, units, unavailable readings and coverage notes. When Services or Usage is active, the report also appends that view using its current filters and Top selection. Services include host/worker scope and shared-host attribution; Usage includes its selected period and coverage. Copying keeps the capture open; expired samples cannot be copied and missing connection history is never replaced by live endpoints.
@@ -315,6 +317,8 @@ After sleep or a display change, WinMon waits three seconds for monitors to reco
 Choose **Windows display language** or select English, Simplified Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish or Korean in Preferences. Language changes apply when you save.
 
 **Tools → Hardware Info** opens a dedicated dialog with CPU, motherboard, RAM, graphics adapters, physical drives, local volumes and network adapters in expandable sections. Collapsed headers show a short summary on the right; expand them for the full details. Refresh the snapshot or copy the complete report, including collapsed details, for troubleshooting. Monitoring continues while Hardware Info is open.
+
+The desktop motherboard report shows the manufacturer, model and board version.
 
 **Help → About WinMon** opens a separate dialog. It shows the installed version, copyright, MIT license and GitHub source link. **Third-party licenses** opens a scrollable list of the optional sensor service components, with Microsoft packages in a collapsed section. Store builds show the Microsoft section only. Each license link opens the corresponding license or package terms in a browser. Installer and portable builds share the existing update checker: **Check for updates** reports the result here, and **Update now** appears when an update is available. Updating closes About and uses the main window’s existing download, cancel and restart flow. Microsoft Store builds show that updates are Store-managed and offer no GitHub update actions.
 

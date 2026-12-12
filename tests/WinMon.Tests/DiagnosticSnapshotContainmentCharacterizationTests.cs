@@ -1,13 +1,75 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Diagnostics;
+using WinMon.Preferences;
 
 namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
+    [Test]
+    public void ReviewingSecondaryReadingsUseOnlyTheSelectedInterval()
+    {
+        using var fixture = new UpdateUi(_directory, true);
+        var window = fixture.Window;
+        window.Preferences = window.Preferences with { TemperatureUnit = TemperatureUnit.Fahrenheit };
+        var resource = new ResourceSample
+        {
+            CpuClockMhz = 4200,
+            CpuTemperature = new(Guid.NewGuid(), "cpu", "CPU", "package", "Package", 58, "fixture"),
+            UsedMemoryBytes = 9_126_805_504, TotalMemoryBytes = 34_359_738_368,
+            GpuId = "selected", GpuGraphicsClockMhz = 420,
+            GpuThermals = [new("other", "Other GPU", 90, null, null, null, null),
+                new("selected", "Selected GPU", 46, null, null, null, null)],
+            DiskName = "C:", DiskBytesPerSecond = 1_200_000,
+            SecondaryDiskName = "D:", SecondaryDiskBytesPerSecond = 84_000,
+            ReceiveBytesPerSecond = 2_040, SendBytesPerSecond = 3_100
+        };
+        var selected = new MonitorSample(DateTimeOffset.UtcNow, 10.2, [], 0) { Resources = resource };
+        var partial = selected with
+        {
+            Timestamp = selected.Timestamp.AddSeconds(1),
+            Resources = new ResourceSample { CpuTemperature = resource.CpuTemperature, DiskBytesPerSecond = 0 }
+        };
+        var live = selected with
+        {
+            Timestamp = selected.Timestamp.AddSeconds(2),
+            Resources = new ResourceSample { CpuClockMhz = 5100 }
+        };
+        window.Session.Record(selected);
+        window.Session.Record(partial);
+        window.Session.Record(live);
+        window.SelectedSample = selected;
+        window.RefreshVisiblePresentation();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(window.SnapshotCpuDetail.Text, Is.EqualTo("4.20 GHz · 136 °F"));
+            Assert.That(window.SnapshotMemoryDetail.Text, Is.EqualTo("8.5 / 32 GiB"));
+            Assert.That(window.SnapshotGpuDetail.Text, Is.EqualTo("420 MHz · 115 °F"));
+            Assert.That(window.SnapshotDiskDetail.Text, Is.EqualTo("1.2 MB/s"));
+            Assert.That(window.SnapshotDisk2Detail.Text, Is.EqualTo("84 KB/s"));
+            Assert.That(window.SnapshotNetwork.Text, Is.EqualTo("↓ 2.04 KB/s"));
+            Assert.That(window.SnapshotNetworkDetail.Text, Is.EqualTo("↑ 3.1 KB/s"));
+        });
+
+        window.SelectedSample = partial;
+        window.RefreshVisiblePresentation();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(window.SnapshotCpuDetail.Text, Is.EqualTo("136 °F"));
+            Assert.That(window.SnapshotDiskDetail.Text, Is.EqualTo("0 KB/s"));
+            Assert.That(window.SnapshotMemoryDetail.Text, Is.Empty);
+            Assert.That(window.SnapshotGpuDetail.Text, Is.Empty);
+            Assert.That(window.SnapshotDisk2Detail.Text, Is.Empty);
+            Assert.That(window.SnapshotNetworkDetail.Text, Is.Empty);
+        });
+    }
+
     [Test]
     public void SnapshotDiagnosticAcceptsContainedActionsWithoutChangingGeometry()
     {

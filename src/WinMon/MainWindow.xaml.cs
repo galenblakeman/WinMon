@@ -544,11 +544,6 @@ public partial class MainWindow
         return value is { } number ? Strings.Format(Strings.PercentOneDecimal, number) : Strings.MissingReading;
     }
 
-    private static string Rate(ResourceSample resources)
-    {
-        return CpuGraph.NetworkBitsPerSecond(resources) is { } bits ? RateText.Format(bits) : Strings.MissingReading;
-    }
-
     internal void OnPin(object sender, RoutedEventArgs e)
     {
         Topmost = !Topmost;
