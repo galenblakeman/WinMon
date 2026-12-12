@@ -54,6 +54,9 @@ public static class ButtonIcon
     public static Geometry History { get; } =
         Create("M 2,6 A 6,6 0 1 1 2.5,11 M 2,2 L 2,6 L 6,6 M 8,4 L 8,8 L 11,10");
 
+    public static Geometry BackgroundCollection { get; } =
+        Create("M 2,4 C 2,1 14,1 14,4 C 14,7 2,7 2,4 L 2,12 C 2,15 14,15 14,12 L 14,4 M 4,9 L 6,9 L 7,7 L 9,12 L 10,9 L 12,9");
+
     public static Geometry Pin { get; } =
         Create("M 5,2 L 11,2 M 6,2 L 6,6 L 3,9 L 3,10 L 13,10 L 13,9 L 10,6 L 10,2 M 8,10 L 8,15");
 

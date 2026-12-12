@@ -538,7 +538,7 @@ public sealed partial class SettingsWindow : Window
             CreateHardwareSensorsPage()));
         _pages.Add((SettingsSection.ProcessTraffic, Strings.SettingsProcessTraffic, NetworkIcon,
             CreateProcessTrafficPage()));
-        _pages.Add((SettingsSection.BackgroundCollection, Strings.BackgroundCollectionTitle, ButtonIcon.History,
+        _pages.Add((SettingsSection.BackgroundCollection, Strings.BackgroundCollectionTitle, ButtonIcon.BackgroundCollection,
             CreateBackgroundCollectionPage()));
         _pages.Add((SettingsSection.AutomaticCaptures, Strings.AutoCaptureHeading, Capture, CreateCapturePage()));
         // Store builds update through the Store, so they have no Updates section.
