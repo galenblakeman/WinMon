@@ -289,7 +289,8 @@ internal partial class FlightRecorderWindow : Window
             ? ResourceChartType.Temperature
             : ResourceChartType.Overlay;
         Graph.TemperatureUnit = TemperatureUnit;
-        Graph.SetData(_samples, seconds, sample);
+        // Detailed History is a frozen snapshot, including the right edge of its timeline.
+        Graph.SetResourceData(_samples, seconds, sample, _samples.LastOrDefault());
         ShowSelectedProbe(sample);
         if (sample is null)
         {

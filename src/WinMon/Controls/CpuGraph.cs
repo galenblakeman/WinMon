@@ -390,6 +390,9 @@ public sealed partial class CpuGraph : FrameworkElement
 
     private void DrawSelectedTimestamp(DrawingContext dc, Rect plot, Brush line, Brush muted)
     {
+        // Frozen History already labels its axis with clock times and shows the selected time below it.
+        // A second timestamp at the marker would overwrite the absolute axis ticks at either edge.
+        if (_heldEndTime is not null && !IsDashboardChart) return;
         if (!ShowGrid || _process is not null || _selected is null ||
             !_samples.Any(s => ReferenceEquals(s, _selected)) ||
             Moment(_selected) < _end - _seconds) return;

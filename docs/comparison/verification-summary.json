@@ -1,0 +1,115 @@
+{
+  "run": "20261212-143602-671-desktop",
+  "totals": {
+    "total": 13190,
+    "executed": 13145,
+    "passed": 13145,
+    "failed": 0,
+    "notExecuted": 45
+  },
+  "projects": [
+    {
+      "project": "MonCore.Headless.Tests",
+      "total": 39,
+      "executed": 39,
+      "passed": 39,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    {
+      "project": "MonCore.Tests",
+      "total": 1635,
+      "executed": 1633,
+      "passed": 1633,
+      "failed": 0,
+      "notExecuted": 2
+    },
+    {
+      "project": "MonCore.Windows.Tests",
+      "total": 1071,
+      "executed": 1068,
+      "passed": 1068,
+      "failed": 0,
+      "notExecuted": 3
+    },
+    {
+      "project": "WinMon.Cli.Tests",
+      "total": 1584,
+      "executed": 1583,
+      "passed": 1583,
+      "failed": 0,
+      "notExecuted": 1
+    },
+    {
+      "project": "WinMon.CollectionSetup.Tests",
+      "total": 67,
+      "executed": 67,
+      "passed": 67,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    {
+      "project": "WinMon.Mcp.Tests",
+      "total": 1374,
+      "executed": 1371,
+      "passed": 1371,
+      "failed": 0,
+      "notExecuted": 3
+    },
+    {
+      "project": "WinMon.NetworkProbe.Tests",
+      "total": 73,
+      "executed": 72,
+      "passed": 72,
+      "failed": 0,
+      "notExecuted": 1
+    },
+    {
+      "project": "WinMon.NetworkService.Tests",
+      "total": 401,
+      "executed": 399,
+      "passed": 399,
+      "failed": 0,
+      "notExecuted": 2
+    },
+    {
+      "project": "WinMon.NetworkSetup.Tests",
+      "total": 362,
+      "executed": 336,
+      "passed": 336,
+      "failed": 0,
+      "notExecuted": 26
+    },
+    {
+      "project": "WinMon.SensorService.Tests",
+      "total": 67,
+      "executed": 67,
+      "passed": 67,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    {
+      "project": "WinMon.SensorSetup.Tests",
+      "total": 341,
+      "executed": 335,
+      "passed": 335,
+      "failed": 0,
+      "notExecuted": 6
+    },
+    {
+      "project": "WinMon.Tests",
+      "total": 6176,
+      "executed": 6175,
+      "passed": 6175,
+      "failed": 0,
+      "notExecuted": 1
+    }
+  ],
+  "smokePngFiles": {
+    "feature": 145,
+    "snapshot": 72,
+    "search": 9,
+    "capture": 96
+  },
+  "notExecutedSource": "Individual UnitTestResult outcomes; the adapter aggregate notExecuted counter reports zero."
+}

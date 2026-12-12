@@ -397,6 +397,7 @@ public sealed class ProcessRow : Grid
         SetColumn(_gpu, 3);
         Children.Add(_memory);
         SetColumn(_memory, 4);
+        _io.Margin = new Thickness(0, 0, 8, 0);
         Children.Add(_io);
         SetColumn(_io, 5);
         Children.Add(_threads);

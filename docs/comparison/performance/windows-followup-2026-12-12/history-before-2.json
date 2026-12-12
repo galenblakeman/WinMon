@@ -1,0 +1,9 @@
+{
+  "Name": "history-selection-layout-render",
+  "WarmupFrames": 400,
+  "Batches": 7,
+  "FramesPerBatch": 60,
+  "MedianMilliseconds": 14.245968333333334,
+  "MedianAllocatedBytes": 2665013.3333333335,
+  "Limitation": "Synthetic History selection, layout and WPF content render; excludes native collection and compositor."
+}

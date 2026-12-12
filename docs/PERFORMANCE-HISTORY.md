@@ -1,5 +1,13 @@
 # WinMon performance history
 
+## History parity layout (December 12, 2026)
+
+Four alternating baseline/candidate pairs used the existing Release `WinMon.Performance --history-layout-only` harness on SDK 10.0.405: 400 warm-up frames, seven batches of 60 selections/layout/renders per process. Baseline source was `7bf5b484`; the candidate includes the uncommitted History parity fixes. Each build uses the same 600-observation synthetic history and fixture hardware/process data. The baseline was exported into an isolated scratch source tree; the working checkout was not reset.
+
+Median-of-run medians moved from **14.262 ms** to **14.445 ms** per frame (**+1.28%**). Per-run medians overlapped: **13.529–14.357 ms** before and **14.221–14.941 ms** after. Median managed allocation moved from **2,663,327** to **2,657,200 bytes/frame** (**−0.23%**). The candidate renders wrapped/scrollable evidence and absolute frozen-axis clock labels. This small interactive sample does not establish a material timing regression; it does not certify compositor time, native collection, steady-state CPU or other hardware. The harness measures its default History view, not every selected-moment scroll position. Screenshot hashes are expected to differ because the text layout and labels intentionally changed.
+
+[Raw measurements and summary](comparison/performance/windows-followup-2026-12-12/summary.json) retain all eight per-run JSON results beside the summary. The [dated follow-up](comparison/native-windows-followup-2026-12-12.md) records functional verification and screenshot scope.
+
 ## Rolling background resource history (December 12, 2026)
 
 Four alternating fresh-process pairs replayed 1,800 two-second resource observations (one simulated hour) through the unchanged archive session and the session with recent checkpoints. Median elapsed time was 83.11 ms before and 101.16 ms after. Managed allocation was about 5.03 MB before and 18.09 MB after; the recent snapshot was about 25.4 KB. This accelerated replay coalesces background writes while a prior write is pending and measures collection/checkpoint plumbing, not real-time sampling or continuous service CPU.

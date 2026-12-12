@@ -1,0 +1,18 @@
+{
+  "before": {
+    "Runs": 4,
+    "MedianMilliseconds": 14.262280833333334,
+    "MinMilliseconds": 13.529291666666667,
+    "MaxMilliseconds": 14.357218333333332,
+    "MedianAllocatedBytes": 2663326.8
+  },
+  "after": {
+    "Runs": 4,
+    "MedianMilliseconds": 14.445288333333332,
+    "MinMilliseconds": 14.220744999999999,
+    "MaxMilliseconds": 14.940671666666667,
+    "MedianAllocatedBytes": 2657200.1333333333
+  },
+  "TimeChangePercent": 1.2831573164109766,
+  "AllocationChangePercent": -0.23003811123241125
+}

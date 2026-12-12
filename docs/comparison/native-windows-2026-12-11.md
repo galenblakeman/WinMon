@@ -1,5 +1,7 @@
 # Native Windows comparison · December 11, 2026
 
+Follow-up status: see the [December 12 follow-up](native-windows-followup-2026-12-12.md) and [cross-platform status index](README.md). Findings and verification below describe the original run.
+
 WinMon saved and reopened a live CPU spike and the built CLI reproduced its selected observation in a JSON export. The Windows build passed. The full verification command exited 1 with 179 desktop test failures. Its first capture-gallery run timed out, and the isolated gallery retry passed. LnxMon ran with live Linux counters under WSLg. MacMon could be compared from the local source and documentation only.
 
 ## Environment and version drift
