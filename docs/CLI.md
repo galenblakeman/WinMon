@@ -61,7 +61,7 @@ Press **B** in any watch tab to enable or disable network traffic monitoring. Th
 
 In `watch`, use **[** and **]** to move one retained observation, or **Alt+Left/Right** to move 60. Sampling continues while you inspect the selected moment. **Space** returns to Live. Historical Processes, Services and Connections follow the selected timestamp. Missing observations appear as unavailable. Historical Usage comes from uncompacted interval history ending at that timestamp. **U** cycles 60, 300 and 1,800 seconds. The note shows the actual period bounds and partial coverage. Memory budgets can shorten this recording independently of the resource chart. Press **?** to see these keys in Help.
 
-The live header shows local wall-clock time after **LIVE**, updating on each redraw. When paused, the header shows the selected historical observation time instead. The screenshots above retain their original capture versions.
+When the terminal is wide enough, the live header shows local wall-clock time after **LIVE**, updating on each redraw. Pausing hides the live clock; history navigation shows the selected observation time. The screenshots above retain their original capture versions.
 
 ## Terminal layout and appearance
 
