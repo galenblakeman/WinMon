@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 using MonCore.Monitoring;
 using NUnit.Framework;
 
@@ -54,6 +55,7 @@ public sealed class ResourceTrendCheckpointTests
             await ResourceTrendArchive.SaveAsync(normal, state);
             await ResourceTrendArchive.SaveAsync(fast, state, CompressionLevel.Fastest);
             Assert.That(await Decode(fast), Is.EqualTo(await Decode(normal)));
+            Assert.That(await Decode(fast), Is.EqualTo(JsonSerializer.Serialize(state)));
             var restored = (await ResourceTrendArchive.LoadAsync(fast)).Snapshot();
             Assert.That(restored.Buckets, Has.Length.EqualTo(state.Buckets.Length));
             Assert.That(restored.Buckets[^1].Values[ResourceTrendMetric.Receive],

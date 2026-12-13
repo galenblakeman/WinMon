@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Collections.ObjectModel;
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -384,7 +385,7 @@ public sealed class ResourceTrendArchive
                 await using var compressed = new GZipStream(encoded, compressionLevel, true);
                 using var decoded = new BoundedWriteStream(compressed, MaximumDecodedBytes,
                     "Resource trend archive expands too large.");
-                await JsonSerializer.SerializeAsync(decoded, state, cancellationToken: token).ConfigureAwait(false);
+                await ResourceTrendJson.WriteAsync(decoded, state, token).ConfigureAwait(false);
             }
             token.ThrowIfCancellationRequested();
             File.Move(temporary, path, true);
@@ -542,6 +543,7 @@ public sealed class ResourceTrendArchive
             bucket.StartUtc.UtcTicks <= prior ||
             bucket.Values is null || bucket.Values.Count > MetricCount)
             throw new InvalidDataException("Invalid resource trend bucket.");
+        if (ResourceTrendSnapshotEncoding.IsValidated(bucket)) return;
         foreach (var pair in bucket.Values)
             ValidateValue(pair.Key, pair.Value, bucket.StartUtc.UtcTicks);
         if (bucket.NetworkProbes is { } probes && (probes.Length > NetworkProbeMinute.MaximumTargetsPerMinute ||
@@ -550,6 +552,7 @@ public sealed class ResourceTrendArchive
                                                        .Distinct(StringComparer.OrdinalIgnoreCase).Count() !=
                                                    probes.Length))
             throw new InvalidDataException("Invalid network probe trends.");
+        ResourceTrendSnapshotEncoding.MarkValidated(bucket);
     }
 
     private static void ValidateValue(ResourceTrendMetric metric, ResourceTrendValue value, long minute)
@@ -612,6 +615,7 @@ public sealed class ResourceTrendArchive
 
     private sealed class MutableBucket(DateTimeOffset startUtc)
     {
+        private ResourceTrendBucket? _snapshot;
         private readonly long _startTicks = startUtc.UtcTicks;
         public DateTimeOffset StartUtc => new(_startTicks, TimeSpan.Zero);
         private readonly MetricValue[] _values = new MetricValue[MetricCount];
@@ -624,6 +628,7 @@ public sealed class ResourceTrendArchive
             ref var total = ref _values[(int)metric];
             seconds = Math.Min(seconds, 60 - total.Seconds);
             if (seconds <= 0) return;
+            _snapshot = null;
             if (total.Seconds > 0 && total.Device != device) SetBreak(ref total, ResourceTrendBreak.ResourceChanged);
             AddExtrema(ref total, reading, observedAt);
             total.WeightedSum += reading * seconds;
@@ -658,6 +663,7 @@ public sealed class ResourceTrendArchive
 
         public void Restore(ResourceTrendMetric metric, ResourceTrendValue value, int device)
         {
+            _snapshot = null;
             _values[(int)metric] = new MetricValue
             {
                 WeightedSum = value.WeightedSum, Seconds = value.ObservedSeconds, Minimum = value.Minimum,
@@ -669,7 +675,8 @@ public sealed class ResourceTrendArchive
 
         public ResourceTrendBucket Freeze(IReadOnlyList<DeviceInfo> devices)
         {
-            var values = new Dictionary<ResourceTrendMetric, ResourceTrendValue>();
+            if (_snapshot is { } snapshot) return snapshot;
+            var values = new Dictionary<ResourceTrendMetric, ResourceTrendValue>(System.Numerics.BitOperations.PopCount(_present));
             for (var index = 0; index < _values.Length; index++)
             {
                 if ((_present & (1 << index)) == 0) continue;
@@ -685,17 +692,29 @@ public sealed class ResourceTrendArchive
                 });
             }
 
-            return new ResourceTrendBucket(StartUtc, values) { NetworkProbes = _probes?.Values.ToArray() };
+            var result = new ResourceTrendBucket(StartUtc, new ReadOnlyDictionary<ResourceTrendMetric, ResourceTrendValue>(values))
+                { NetworkProbes = _probes?.Values.ToArray() };
+            // Probe arrays are caller-owned snapshots; never share those mutable arrays between snapshots.
+            if (_probes is null)
+            {
+                ResourceTrendSnapshotEncoding.RegisterImmutable(result);
+                _snapshot = result;
+            }
+            return result;
         }
 
         public void RestoreProbes(NetworkProbeMinute[]? probes)
         {
             if (probes is { Length: > 0 })
+            {
+                _snapshot = null;
                 _probes = probes.ToDictionary(probe => probe.Target, StringComparer.OrdinalIgnoreCase);
+            }
         }
 
         public void AddProbe(NetworkProbeReading reading)
         {
+            _snapshot = null;
             _probes ??= new(StringComparer.OrdinalIgnoreCase);
             if (!_probes.TryGetValue(reading.Target, out var minute))
             {
@@ -709,6 +728,7 @@ public sealed class ResourceTrendArchive
 
         public void MarkBreak(ResourceTrendBreak reason)
         {
+            _snapshot = null;
             for (var index = 0; index < _values.Length; index++)
                 if ((_present & (1 << index)) != 0)
                     SetBreak(ref _values[index], reason);
@@ -716,6 +736,7 @@ public sealed class ResourceTrendArchive
 
         public void MarkMetricBreak(ResourceTrendMetric metric, ResourceTrendBreak reason)
         {
+            _snapshot = null;
             if ((_present & (1 << (int)metric)) != 0) SetBreak(ref _values[(int)metric], reason);
         }
 

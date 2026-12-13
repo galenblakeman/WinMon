@@ -1,0 +1,182 @@
+{
+  "BaselineCommit": "deaf7858",
+  "TargetReduction": 0.25,
+  "GeneratedUtc": "2026-12-13T01:22:00.3525267+00:00",
+  "Runs": [
+    {
+      "Name": "pair-1-baseline",
+      "Variant": "baseline-clean",
+      "Account": "NT SERVICE\\WinMonCollection",
+      "Sid": "S-1-5-80-3664829891-3209951180-783559282-1858867247-265989227",
+      "SessionId": 0,
+      "WallSeconds": 900.1442483,
+      "CpuMilliseconds": 6515.625,
+      "CpuMillisecondsPerSecond": 7.238423188622623,
+      "AllocatedBytes": 554150656,
+      "AllocatedBytesPerSecond": 615624.281382191,
+      "FinalWorkingSetBytes": 99942400,
+      "Samples": 449,
+      "Gaps": 1,
+      "ProcessRecords": 0.0,
+      "ResourceCoverage": {
+        "Cpu": 448,
+        "Memory": 449,
+        "Disk": 0,
+        "Network": 448,
+        "Gpu": 0
+      },
+      "Validation": {
+        "Directory": "D:\\Projects\\WinMon\\artifacts\\collection-service-loop\\service-runs\\clean-pair-1-baseline",
+        "RecentSamples": 1795,
+        "ResourceOnly": true,
+        "Ordered": true,
+        "RecentRetainedSeconds": 3599.3323821,
+        "RecentGaps": 1,
+        "MinuteBuckets": 10081,
+        "MinuteSpanSeconds": 604824.4964533,
+        "MaximumObservedSeconds": 60,
+        "Health": "2026-12-12T18:35:24.4964533-06:00|False",
+        "RecentBytes": 141327,
+        "MinuteBytes": 2466340,
+        "RecentValid": true,
+        "MinutesValid": true
+      }
+    },
+    {
+      "Name": "pair-1-candidate",
+      "Variant": "candidate-encoded-clean",
+      "Account": "NT SERVICE\\WinMonCollection",
+      "Sid": "S-1-5-80-3664829891-3209951180-783559282-1858867247-265989227",
+      "SessionId": 0,
+      "WallSeconds": 900.0964031,
+      "CpuMilliseconds": 4859.375,
+      "CpuMillisecondsPerSecond": 5.398727273283113,
+      "AllocatedBytes": 242981224,
+      "AllocatedBytesPerSecond": 269950.2221797069,
+      "FinalWorkingSetBytes": 97525760,
+      "Samples": 449,
+      "Gaps": 1,
+      "ProcessRecords": 0.0,
+      "ResourceCoverage": {
+        "Cpu": 448,
+        "Memory": 449,
+        "Disk": 0,
+        "Network": 448,
+        "Gpu": 0
+      },
+      "Validation": {
+        "Directory": "D:\\Projects\\WinMon\\artifacts\\collection-service-loop\\service-runs\\clean-pair-1-candidate",
+        "RecentSamples": 1795,
+        "ResourceOnly": true,
+        "Ordered": true,
+        "RecentRetainedSeconds": 3599.5236577,
+        "RecentGaps": 1,
+        "MinuteBuckets": 10081,
+        "MinuteSpanSeconds": 604836.3022789,
+        "MaximumObservedSeconds": 60,
+        "Health": "2026-12-12T18:50:34.3166795-06:00|False",
+        "RecentBytes": 144253,
+        "MinuteBytes": 2467269,
+        "RecentValid": true,
+        "MinutesValid": true
+      }
+    },
+    {
+      "Name": "pair-2-candidate",
+      "Variant": "candidate-encoded-clean",
+      "Account": "NT SERVICE\\WinMonCollection",
+      "Sid": "S-1-5-80-3664829891-3209951180-783559282-1858867247-265989227",
+      "SessionId": 0,
+      "WallSeconds": 900.0903118,
+      "CpuMilliseconds": 4687.5,
+      "CpuMillisecondsPerSecond": 5.207810748041428,
+      "AllocatedBytes": 242579112,
+      "AllocatedBytesPerSecond": 269505.302767775,
+      "FinalWorkingSetBytes": 100364288,
+      "Samples": 449,
+      "Gaps": 1,
+      "ProcessRecords": 0.0,
+      "ResourceCoverage": {
+        "Cpu": 448,
+        "Memory": 449,
+        "Disk": 0,
+        "Network": 448,
+        "Gpu": 0
+      },
+      "Validation": {
+        "Directory": "D:\\Projects\\WinMon\\artifacts\\collection-service-loop\\service-runs\\clean-pair-2-candidate",
+        "RecentSamples": 1795,
+        "ResourceOnly": true,
+        "Ordered": true,
+        "RecentRetainedSeconds": 3599.5733311,
+        "RecentGaps": 1,
+        "MinuteBuckets": 10081,
+        "MinuteSpanSeconds": 604848.0895777,
+        "MaximumObservedSeconds": 60,
+        "Health": "2026-12-12T19:05:44.0973744-06:00|False",
+        "RecentBytes": 144085,
+        "MinuteBytes": 2466719,
+        "RecentValid": true,
+        "MinutesValid": true
+      }
+    },
+    {
+      "Name": "pair-2-baseline",
+      "Variant": "baseline-clean",
+      "Account": "NT SERVICE\\WinMonCollection",
+      "Sid": "S-1-5-80-3664829891-3209951180-783559282-1858867247-265989227",
+      "SessionId": 0,
+      "WallSeconds": 900.1626559,
+      "CpuMilliseconds": 6484.375,
+      "CpuMillisecondsPerSecond": 7.203559220657512,
+      "AllocatedBytes": 554926768,
+      "AllocatedBytesPerSecond": 616473.883206334,
+      "FinalWorkingSetBytes": 104087552,
+      "Samples": 449,
+      "Gaps": 1,
+      "ProcessRecords": 0.0,
+      "ResourceCoverage": {
+        "Cpu": 448,
+        "Memory": 449,
+        "Disk": 0,
+        "Network": 448,
+        "Gpu": 0
+      },
+      "Validation": {
+        "Directory": "D:\\Projects\\WinMon\\artifacts\\collection-service-loop\\service-runs\\clean-pair-2-baseline",
+        "RecentSamples": 1795,
+        "ResourceOnly": true,
+        "Ordered": true,
+        "RecentRetainedSeconds": 3599.3788982,
+        "RecentGaps": 1,
+        "MinuteBuckets": 10080,
+        "MinuteSpanSeconds": 604859.6837223,
+        "MaximumObservedSeconds": 60,
+        "Health": "2026-12-12T19:20:55.6916768-06:00|False",
+        "RecentBytes": 143434,
+        "MinuteBytes": 2467926,
+        "RecentValid": true,
+        "MinutesValid": true
+      }
+    }
+  ],
+  "Pairs": [
+    {
+      "Pair": 1,
+      "CpuReduction": 0.25415699903138445,
+      "AllocationReduction": 0.561501665311806,
+      "CoveragePreserved": true,
+      "SamplingPreserved": true,
+      "TargetMet": true
+    },
+    {
+      "Pair": 2,
+      "CpuReduction": 0.2770503318544135,
+      "AllocationReduction": 0.5628277042880476,
+      "CoveragePreserved": true,
+      "SamplingPreserved": true,
+      "TargetMet": true
+    }
+  ],
+  "BothPairsMeetTarget": true
+}
