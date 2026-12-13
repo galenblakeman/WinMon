@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
+using NUnit.Framework;
 using Spectre.Console;
 
 namespace WinMon.Cli.Tests;
@@ -222,9 +223,11 @@ public sealed class PreparedInteractiveView : IDisposable
     {
         var lines = Render().Split('\n');
         var separator = Case.Unicode ? " · " : " | ";
+        var status = State.Paused ? WinMon.Resources.Strings.CliPaused : WinMon.Resources.Strings.CliLive;
+        var hasClock = !State.Paused && Case.Width >= status.Length + 9;
         var prefix = TerminalText.Fit(
             TerminalChrome.ProductName + separator + SnapshotReport.SafeText(Environment.MachineName) + separator,
-            Math.Max(0, Case.Width - 12));
+            Math.Max(0, Case.Width - Math.Max(12, status.Length + (hasClock ? 9 : 0))));
         if (prefix.Length > 0)
         {
             if (!lines[0].Contains(prefix, StringComparison.Ordinal))
@@ -232,6 +235,12 @@ public sealed class PreparedInteractiveView : IDisposable
             lines[0] = lines[0].Replace(prefix, "<VERSION-AND-MACHINE>", StringComparison.Ordinal);
         }
 
+        if (hasClock)
+        {
+            Assert.That(Plain(lines[0]), Does.Match(@"LIVE \d{2}:\d{2}:\d{2}$"));
+            lines[0] = Regex.Replace(lines[0], @"(?<=LIVE)(?:\x1b\[[0-9;]*m)* \d{2}:\d{2}:\d{2}(?:\x1b\[[0-9;]*m)*$",
+                lines[0].Contains('\u001b') ? "\u001b[0m" : "");
+        }
         return new ViewSnapshot(lines, StateFingerprint());
     }
 

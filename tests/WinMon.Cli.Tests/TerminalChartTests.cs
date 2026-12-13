@@ -418,7 +418,8 @@ public sealed class TerminalChartTests
         var live = Render(state, 120, 36);
         state.Handle(new ConsoleKeyInfo(' ', ConsoleKey.Spacebar, false, false, false), 10);
         var before = Render(state, 120, 36);
-        Assert.That(before.Replace("PAUSED", "LIVE", StringComparison.Ordinal), Is.EqualTo(live));
+        Assert.That(before.Replace("PAUSED", "LIVE", StringComparison.Ordinal),
+            Is.EqualTo(Regex.Replace(live, @"(?<=LIVE) \d{2}:\d{2}:\d{2}", "")));
         state.Observe(Sample(61, 99), null, [.. state.DisplayedSamples, Sample(61, 99)]);
         Assert.That(Render(state, 120, 36), Is.EqualTo(before));
         state.Handle(new ConsoleKeyInfo(' ', ConsoleKey.Spacebar, false, false, false), 10);

@@ -293,12 +293,16 @@ public static class InteractiveMonitor
 
     private static Paragraph BuildHeader(InteractiveState state, int width, string separator)
     {
+        var status = state.Paused ? Strings.CliPaused : Strings.CliLive;
+        var time = state.Paused || width < status.Length + 9
+            ? "" : " " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         return new Paragraph(
                 TerminalText.Fit(
                     $"{TerminalChrome.ProductName}{separator}{SafeText(Environment.MachineName)}{separator}",
-                    Math.Max(0, width - 12)), TerminalChrome.Accent)
-            .Append(state.Paused ? Strings.CliPaused : Strings.CliLive,
-                new Style(state.Paused ? TerminalChrome.Gold : TerminalChrome.Green, decoration: Decoration.Bold));
+                    Math.Max(0, width - Math.Max(12, status.Length + time.Length))), TerminalChrome.Accent)
+            .Append(status,
+                new Style(state.Paused ? TerminalChrome.Gold : TerminalChrome.Green, decoration: Decoration.Bold))
+            .Append(time, TerminalChrome.Accent);
     }
 
     private static IRenderable BuildDetailsView(InteractiveState state, TerminalTabState settings, int width,

@@ -757,3 +757,5 @@ Portable MonCore tests can be invoked from the MacMon checkout with its pinned
 SDK against the absolute WinMon test project path. Windows executable-name
 matching also runs on Unix hosts; see the December 6 portability follow-up in
 [the reconciliation note](design/PORTABLE-MONCORE-RECONCILIATION.md).
+
+The CLI live header appends local time in HH:mm:ss format after LIVE on each render; paused headers retain PAUSED without a clock.

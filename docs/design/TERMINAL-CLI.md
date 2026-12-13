@@ -106,3 +106,8 @@ November 10 compact-summary follow-up: terminals with at least 24 rows below the
 November 10 release-CI follow-up: Spectre.Console applies environment enrichers after the requested console settings. Disable those enrichers for redirected snapshots and explicit no-color output so GitHub Actions cannot re-enable styling. Rendering fixtures disable enrichment to preserve their requested ANSI and color capabilities on every runner.
 
 November 10 wide-layout follow-up. Five panels now appear at 120 columns and 24 rows. Narrower terminals with at least 24 rows use the five inline gauges, and shorter terminals use the three-line numeric summary.
+
+December 12 header-clock follow-up: the live CLI header shows local time in HH:mm:ss format immediately after LIVE, refreshing with the view. The header reserves space for the status and clock before truncating the product/machine prefix. Paused headers keep the existing PAUSED indicator. Implemented in InteractiveMonitor.BuildHeader.
+
+Validation: Debug CLI build completed without warnings; all 1,583 CLI tests passed outside the sandbox, and a native terminal run confirmed that the LIVE clock advances. The focused rendering gate passed 258 tests. Full repository verification encountered Windows integration failures in the restricted environment; no CLI PNG smoke mode is available.
+The full restricted run was stopped after repeated integration failures and no further output from the desktop suite; it did not complete successfully.
