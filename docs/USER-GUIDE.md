@@ -11,6 +11,12 @@ Choose the product you use. Each has a separate installer and update path.
 
 [Download WinMon](../README.md) · [Migration from bundled releases](INSTALLER-MIGRATION.md) · [Examples](example/README.md)
 
+## In version 6.1.0
+
+- [Collect history while the desktop is closed](APP.md#background-collection), then [try the background-history example](example/README.md#review-activity-while-winmon-was-closed).
+- [Review a selected chart interval](APP.md#inspect-recent-history) and [test GPU performance](APP.md#stress-test).
+- [Use the CLI live clock and historical navigation](CLI.md#interactive-monitor).
+
 ## Previous guide links
 
 These links keep section bookmarks from the former combined guide usable.

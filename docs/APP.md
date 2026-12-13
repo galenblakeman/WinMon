@@ -199,6 +199,16 @@ Select **Primary disk · Average response** or **Second disk · Average response
 
 WinMon records trends only while it runs, including minimized to the tray. Sleep, closed-app time and unavailable resources leave gaps; averages can hide brief spikes. Device and clock changes are marked rather than joined into a misleading line. Preferences → History → **Keep 7 days of resource trends** controls new recording. Turning it off keeps existing data; **Clear resource trends** removes this archive after confirmation without resetting Usage totals. The archive contains resource averages and device labels, and is stored beside settings (beside the executable in portable mode). It installs no service and cannot backfill earlier days.
 
+### Background collection
+
+In the signed desktop installation, open **Preferences → Background collection**, select **Collect resource trends when WinMon is closed**, and save. Setup requires administrator approval. The optional Windows service records seven days of machine resource trends, including after sign-out, and one hour of recent resource readings at two-second resolution. Microsoft Store builds do not offer this service.
+
+Open **History → Longer trends** and set **History source** to **This computer** to review its readings. On startup, WinMon also fills missing periods in recent charts from the service, up to your selected retention and the service's one-hour limit. A catch-up read shortly after sampling starts recovers trailing checkpoint readings. Existing desktop observations take precedence where they overlap.
+
+Background samples contain machine resource readings only. They cannot identify processes, reconstruct Usage totals or list connections. Unsupported counters, sleep and interrupted collection remain gaps. Check the last reading and service status in Preferences if history is missing; use **Repair** when the service needs attention.
+
+Disabling collection retains recorded history within its retention windows. **Clear background history** deletes both trend and recent history, including temporary snapshots from interrupted writes. Removal offers a choice to keep or delete history. If a recent-history file is rejected, it is preserved and a save error is reported; clear background history to allow recording to resume.
+
 ### Inspect recent history
 
 In Full view, choose **History** at the upper right of the chart or **View → History**. Choose a resource and **Find peak**, or click the timeline to inspect a moment. Open **Compare periods** to see what changed around that selection.

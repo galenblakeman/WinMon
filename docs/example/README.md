@@ -3,6 +3,7 @@
 [Download WinMon](https://github.com/galenblakeman/WinMon/releases/latest) · [Overview](../../README.md) · [WinMon App guide](../APP.md)
 
 - [Find what was busy during a CPU spike](#investigate)
+- [Review activity while WinMon was closed](#review-activity-while-winmon-was-closed)
 - [Record the next spike while you're away](#record-the-next-spike)
 - [Find which app is sending data](#find-which-app-is-sending-data)
 - [Compare RAM use with committed memory](#compare-ram-use-with-committed-memory)
@@ -31,6 +32,14 @@
 Expand **Events** to see Windows events near the selected moment. Use **Crashes** to look for recurring failures on the timeline.
 
 If the spike is still on the main chart, [click it to inspect that moment](example_snapshot.png). Use **Pause view** in the chart footer to hold the latest observation, then choose **Resume live** to catch up. The gauges stay live. For an older spike, try **History → Longer trends**. Select the minute peak and use **Open detailed history** if it is still retained, or **Find saved incident** to look for an automatic recording that covers it. [History and retention details](../APP.md#catch-the-spikeeven-after-it-passes).
+
+## Review activity while WinMon was closed
+
+1. In the signed desktop installation, open **Preferences → Background collection**, enable **Collect resource trends when WinMon is closed**, and save. Approve administrator setup when prompted.
+2. Close WinMon and leave the computer awake while the activity you want to observe runs. Reopen WinMon afterward.
+3. Open **History → Longer trends**, choose **This computer** as the history source, and select a recorded minute to inspect resource readings and coverage. Recent charts also recover missing service readings from up to the last hour, bounded by your history retention.
+
+These readings can show when the computer was busy, but contain no process attribution. To identify an app, keep the desktop running and [record an automatic incident](#record-the-next-spike). [Setup, clearing and limits](../APP.md#background-collection).
 
 ## Record the next spike
 
