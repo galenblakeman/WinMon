@@ -134,8 +134,8 @@ internal static class SetupService
             {
                 try
                 {
-                    host.SetCollectionAutomatic(false);
-                    host.StopOwnedIfRunning(token);
+                    SetupFailure.At("service", () => host.SetCollectionAutomatic(false));
+                    SetupFailure.At("stop", () => host.StopOwnedIfRunning(token));
                 }
                 catch
                 {

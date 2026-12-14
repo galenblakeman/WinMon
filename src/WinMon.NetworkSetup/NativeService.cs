@@ -369,14 +369,39 @@ internal static partial class NativeService
     }
 
     internal static SafeProcessHandle OpenProcessForExit(uint processId)
+        => OpenProcessForExitWithRetry(processId, static id =>
+        {
+            var handle = OpenProcess(0x100000, 0, id);
+            return (handle, Marshal.GetLastPInvokeError());
+        }, ProcessWaitPrivilege.Enable);
+
+    internal static SafeProcessHandle OpenProcessForExitWithRetry(uint processId,
+        Func<uint, (SafeProcessHandle Handle, int Error)> open, Func<IDisposable> enablePrivilege)
     {
         if (processId == 0) throw new InvalidOperationException("Service process ID is unavailable.");
         // SYNCHRONIZE only: setup observes exit and never terminates the process.
-        var process = OpenProcess(0x100000, 0, processId);
+        var (process, error) = open(processId);
         if (!process.IsInvalid) return process;
-        var error = Marshal.GetLastWin32Error();
         process.Dispose();
-        throw new Win32Exception(error);
+        if (error != 5) throw new Win32Exception(error);
+
+        // A service account's process DACL can deny even an elevated administrator.
+        // Enable only the existing privilege, only for this handle acquisition.
+        SafeProcessHandle? retried = null;
+        try
+        {
+            using (enablePrivilege())
+            {
+                (retried, error) = open(processId);
+                if (retried.IsInvalid) throw new Win32Exception(error);
+            }
+            return retried;
+        }
+        catch
+        {
+            retried?.Dispose();
+            throw;
+        }
     }
 
     internal static void WaitForProcessExit(SafeProcessHandle process, TimeSpan timeout, CancellationToken token)
