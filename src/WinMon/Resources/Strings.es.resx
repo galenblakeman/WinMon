@@ -2742,7 +2742,7 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Recopilar tendencias de recursos cuando WinMon esté cerrado</value></data>
   <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Un servicio de Windows registra las tendencias de recursos durante siete días, incluso tras cerrar sesión. Se requiere aprobación de un administrador.</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>La recopilación en segundo plano está disponible en la instalación de escritorio firmada.</value></data>
-  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Recopilación en segundo plano: Iniciando…</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Se está iniciando la recopilación en segundo plano.</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>La recopilación en segundo plano requiere atención. Comprueba el servicio o selecciona Reparar.</value></data>
   <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Última lectura: {0}</value></data>
   <data name="BackgroundCollectionClear" xml:space="preserve"><value>Borrar historial en segundo plano</value></data>
@@ -2764,6 +2764,6 @@ También falló la restauración de la limitación: {1}</value></data>
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Etapa de instalación: {0}
 Error: {1} (0x{2:X8})</value></data>
-  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Recopilación en segundo plano: Aplicando cambios…</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Aplicando cambios a la recopilación en segundo plano…</value></data>
   <data name="Saving" xml:space="preserve"><value>Guardando…</value></data>
 </root>

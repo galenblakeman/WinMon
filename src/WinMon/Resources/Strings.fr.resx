@@ -2742,7 +2742,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Collecter les tendances de ressources lorsque WinMon est fermé</value></data>
   <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Un service Windows enregistre les tendances des ressources pendant sept jours, même après la déconnexion. Une autorisation administrateur est nécessaire.</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>La collecte en arrière-plan est disponible dans la version de bureau signée.</value></data>
-  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Collecte en arrière-plan: Démarrage…</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>La collecte en arrière-plan démarre.</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>La collecte en arrière-plan nécessite votre attention. Vérifiez le service ou essayez de le réparer.</value></data>
   <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Dernière mesure : {0}</value></data>
   <data name="BackgroundCollectionClear" xml:space="preserve"><value>Effacer l’historique en arrière-plan</value></data>
@@ -2764,6 +2764,6 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Étape d’installation : {0}
 Erreur : {1} (0x{2:X8})</value></data>
-  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Collecte en arrière-plan: Application des modifications…</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Application des modifications de la collecte en arrière-plan…</value></data>
   <data name="Saving" xml:space="preserve"><value>Enregistrement…</value></data>
 </root>

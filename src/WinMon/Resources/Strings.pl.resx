@@ -2730,7 +2730,7 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Zbieraj dane o zasobach, gdy WinMon jest zamknięty</value></data>
   <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Usługa systemu Windows rejestruje trendy wykorzystania zasobów przez siedem dni, także po wylogowaniu. Wymagana jest zgoda administratora.</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>Zbieranie w tle jest dostępne w podpisanej instalacji klasycznej.</value></data>
-  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Zbieranie w tle: Uruchamianie…</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Uruchamianie zbierania w tle.</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>Zbieranie w tle wymaga uwagi. Sprawdź usługę lub wybierz opcję Napraw.</value></data>
   <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Ostatni odczyt: {0}</value></data>
   <data name="BackgroundCollectionClear" xml:space="preserve"><value>Wyczyść historię zbieraną w tle</value></data>
@@ -2752,6 +2752,6 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Etap instalacji: {0}
 Błąd: {1} (0x{2:X8})</value></data>
-  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Zbieranie w tle: Stosowanie zmian…</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Stosowanie zmian zbierania danych w tle…</value></data>
   <data name="Saving" xml:space="preserve"><value>Zapisywanie…</value></data>
 </root>

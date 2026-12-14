@@ -2767,7 +2767,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Collect resource trends when WinMon is closed</value></data>
   <data name="BackgroundCollectionHelp" xml:space="preserve"><value>A Windows service records machine resource trends for seven days, including after sign-out. Administrator approval is required.</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>Background collection is available in the signed desktop installation.</value></data>
-  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Background collection: Starting…</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Background collection is starting.</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>Background collection needs attention. Check the service or try Repair.</value></data>
   <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Last reading: {0}</value></data>
   <data name="BackgroundCollectionClear" xml:space="preserve"><value>Clear background history</value></data>
@@ -2789,6 +2789,6 @@ Restoring throttling also failed: {1}</value></data>
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Setup stage: {0}
 Error: {1} (0x{2:X8})</value></data>
-  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Background collection: Applying changes…</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Applying background collection changes…</value></data>
   <data name="Saving" xml:space="preserve"><value>Saving…</value></data>
 </root>
