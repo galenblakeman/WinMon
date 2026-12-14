@@ -135,8 +135,9 @@ public sealed class SetupBeginTests
         var fixture = new Fixture { StopError = original };
         await using (var transaction = await fixture.BeginAsync("disable"))
         {
-            Assert.That(Assert.ThrowsAsync<IOException>(() => transaction.CommitAsync(CancellationToken.None)),
-                Is.SameAs(original));
+            var error = Assert.ThrowsAsync<SetupFailure>(() => transaction.CommitAsync(CancellationToken.None))!;
+            Assert.That(error.Phase, Is.EqualTo("stop"));
+            Assert.That(error.InnerException, Is.SameAs(original));
         }
         Assert.That(fixture.Calls.Skip(5),
             Is.EqualTo(new[] { "automatic:False", "stop", "restore:True:2", "release" }));

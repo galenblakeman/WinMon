@@ -2777,6 +2777,8 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Collecte en arrière-plan: Enregistrer l’historique des ressources lorsque WinMon est fermé</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>La collecte en arrière-plan installe un service qui démarre avec Windows et continue après la déconnexion. Il enregistre les ressources sans noms de processus ni activité par application. Gérez-le dans Paramètres &gt; Collecte en arrière-plan.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon a été installé, mais la collecte en arrière-plan n’a pas pu être activée. Réessayez dans Paramètres &gt; Collecte en arrière-plan.</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Application des modifications de la collecte en arrière-plan…</value></data>
+  <data name="Saving" xml:space="preserve"><value>Enregistrement…</value></data>
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Trafic par processus: Surveiller le trafic réseau par processus</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>L’installation des fonctions de surveillance sélectionnées nécessite l’approbation d’un administrateur.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>PawnIO est installé si nécessaire pour les capteurs matériels.</value></data>

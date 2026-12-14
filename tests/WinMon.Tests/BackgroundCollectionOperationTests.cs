@@ -26,6 +26,7 @@ public sealed class BackgroundCollectionOperationTests
     }
 
     [TestCase("install", false)]
+    [TestCase("enable", false)]
     [TestCase("disable", false)]
     [TestCase("clear", true)]
     [TestCase("remove", true)]
@@ -42,6 +43,7 @@ public sealed class BackgroundCollectionOperationTests
                 Assert.That(request, Is.EqualTo(operation));
                 Assert.That(token.CanBeCanceled, Is.True);
                 Assert.That(window.SaveButton.IsEnabled, Is.False);
+                Assert.That(window.SaveButton.Content, Is.EqualTo(Strings.Saving));
                 Assert.That(window.Section, Is.EqualTo(SettingsSection.BackgroundCollection));
                 return Task.CompletedTask;
             }, UnexpectedFailure);
@@ -50,6 +52,7 @@ public sealed class BackgroundCollectionOperationTests
                 Assert.That(result, Is.True);
                 Assert.That(notifications, Is.EqualTo(changesHistory ? 1 : 0));
                 Assert.That(window.SaveButton.IsEnabled, Is.True);
+                Assert.That(window.SaveButton.Content, Is.EqualTo(Strings.Save));
             });
         }
         finally { window.Close(); }
@@ -113,6 +116,29 @@ public sealed class BackgroundCollectionOperationTests
     }
 
     private static SettingsWindow NewWindow() => new(new MonitorPreferences(), () => []);
+
+    [Test]
+    public async Task SavingTheEnabledChoiceUsesEnableRatherThanRepair()
+    {
+        var window = NewWindow();
+        try
+        {
+            window.ApplyCollectionStatus(new(new(true, false, false, false, false), null, false, false), false);
+            window.BackgroundCollectionCheckBox.IsChecked = true;
+            string? requested = null;
+            Assert.That(await window.SaveBackgroundCollectionAsync(true, async (operation, _) =>
+            {
+                requested = operation;
+                Assert.That(window.SaveButton.Content, Is.EqualTo(Strings.Saving));
+                Assert.That(window.BackgroundCollectionStatusText, Is.EqualTo(Strings.BackgroundCollectionStarting));
+                await window.RefreshCollectionStatusAsync(true,
+                    () => Task.FromResult(new BackgroundCollectionStatus(default, null, false, false)));
+                Assert.That(window.BackgroundCollectionStatusText, Is.EqualTo(Strings.BackgroundCollectionStarting));
+            }, UnexpectedFailure), Is.True);
+            Assert.That(requested, Is.EqualTo("enable"));
+        }
+        finally { window.Close(); }
+    }
 
     [Test]
     public async Task FailedDisableKeepsTheUncheckedDraftAndRetrySendsDisableAgain()

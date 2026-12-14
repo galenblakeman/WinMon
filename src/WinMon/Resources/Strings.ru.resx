@@ -2765,6 +2765,8 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Фоновый сбор: Собирать историю ресурсов при закрытом WinMon</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Фоновый сбор устанавливает службу, которая запускается вместе с Windows и работает после выхода из системы. Записываются показатели ресурсов без имён процессов и активности приложений. Управление: Настройки &gt; Фоновый сбор.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon установлен, но включить фоновый сбор не удалось. Повторите попытку в разделе Настройки &gt; Фоновый сбор.</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Применение изменений фонового сбора данных…</value></data>
+  <data name="Saving" xml:space="preserve"><value>Сохранение…</value></data>
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Трафик процессов: Отслеживать сетевой трафик по процессам</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Для установки выбранных функций мониторинга требуется разрешение администратора.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>При необходимости для датчиков оборудования устанавливается PawnIO.</value></data>

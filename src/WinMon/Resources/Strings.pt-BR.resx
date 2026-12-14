@@ -2765,6 +2765,8 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Coleta em segundo plano: Coletar histórico de recursos com o WinMon fechado</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>A coleta em segundo plano instala um serviço que inicia com o Windows e continua após sair da conta. Registra leituras de recursos sem nomes de processos ou atividade por aplicativo. Gerencie em Configurações &gt; Coleta em segundo plano.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>O WinMon foi instalado, mas não foi possível ativar a coleta em segundo plano. Tente novamente em Configurações &gt; Coleta em segundo plano.</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Aplicando alterações à coleta em segundo plano…</value></data>
+  <data name="Saving" xml:space="preserve"><value>Salvando…</value></data>
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Tráfego por processo: Monitorar tráfego de rede por processo</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Os recursos de monitoramento selecionados exigem aprovação do administrador para instalar.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>O PawnIO é instalado se necessário para os sensores de hardware.</value></data>

@@ -2802,6 +2802,8 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Background collection: Collect resource history when WinMon is closed</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Background collection installs a Windows service that starts with Windows and continues after sign-out. It records resource readings, without process names or per-app activity. Manage it in Settings &gt; Background collection.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon was installed, but background collection could not be enabled. You can try again in Settings &gt; Background collection.</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Applying background collection changes…</value></data>
+  <data name="Saving" xml:space="preserve"><value>Saving…</value></data>
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Process traffic: Monitor network traffic by process</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Selected monitoring features require administrator approval to install.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>PawnIO is installed if needed for hardware sensors.</value></data>

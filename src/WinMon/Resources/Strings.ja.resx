@@ -2765,6 +2765,8 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>バックグラウンド収集: WinMon を閉じている間もリソース履歴を収集</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>バックグラウンド収集は Windows と共に起動し、サインアウト後も動作するサービスをインストールします。プロセス名やアプリごとの動作を含まず、リソースの測定値を記録します。設定 &gt; バックグラウンド収集で管理できます。</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon はインストールされましたが、バックグラウンド収集を有効にできませんでした。設定 &gt; バックグラウンド収集で再試行できます。</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>バックグラウンド収集の変更を適用しています…</value></data>
+  <data name="Saving" xml:space="preserve"><value>保存中…</value></data>
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>プロセス別通信: プロセスごとにネットワーク トラフィックを監視する</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>選択した監視機能のインストールには管理者の承認が必要です。</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>ハードウェアセンサーに必要な場合は PawnIO をインストールします。</value></data>

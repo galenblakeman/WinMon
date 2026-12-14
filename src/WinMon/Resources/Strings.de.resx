@@ -2777,6 +2777,8 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Hintergrunderfassung: Ressourcenverlauf bei geschlossenem WinMon erfassen</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Die Hintergrunderfassung installiert einen Windows-Dienst, der mit Windows startet und nach der Abmeldung weiterläuft. Er erfasst Ressourcenwerte ohne Prozessnamen oder App-Aktivitäten. Verwaltung unter Einstellungen &gt; Hintergrunderfassung.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon wurde installiert, aber die Hintergrunderfassung konnte nicht aktiviert werden. Versuchen Sie es erneut unter Einstellungen &gt; Hintergrunderfassung.</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Änderungen an der Hintergrundaufzeichnung werden angewendet…</value></data>
+  <data name="Saving" xml:space="preserve"><value>Speichern…</value></data>
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Prozessverkehr: Netzwerkverkehr nach Prozess überwachen</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Die Installation ausgewählter Überwachungsfunktionen erfordert die Zustimmung eines Administrators.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>Für Hardwaresensoren wird PawnIO bei Bedarf installiert.</value></data>

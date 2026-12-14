@@ -37,7 +37,7 @@ internal sealed class CollectionRecorder(
             _lastCheckpoint = clock.GetTimestamp();
             _dirty = false;
         }
-        if (Due(_lastHealth, TimeSpan.FromSeconds(8)))
+        if (_lastSample != DateTimeOffset.MinValue && Due(_lastHealth, TimeSpan.FromSeconds(8)))
         {
             writeHealth(_lastSample, _checkpointFailed);
             _lastHealth = clock.GetTimestamp();

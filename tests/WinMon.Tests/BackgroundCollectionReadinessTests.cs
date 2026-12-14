@@ -6,10 +6,11 @@ namespace WinMon.Tests;
 public sealed class BackgroundCollectionReadinessTests
 {
     [TestCase("install", true)]
+    [TestCase("enable", true)]
     [TestCase("disable", false)]
     [TestCase("clear", false)]
     [TestCase("remove-and-clear", false)]
-    public async Task OnlyInstallChecksForReadiness(string operation, bool shouldVerify)
+    public async Task InstallAndEnableCheckForReadiness(string operation, bool shouldVerify)
     {
         var verified = false;
         await BackgroundCollectionController.VerificationFor(operation,

@@ -31,7 +31,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 .CaptureBackgroundCollectionSettingsAsync(settings, output, token));
             Assert.That(settings.BackgroundCollectionCheckBox.IsChecked, Is.False);
             Assert.That(scope.DispatcherError, Is.Null);
-            foreach (var name in new[] { "feature-background-collection-pending-disable.png",
+            foreach (var name in new[] { "feature-background-collection-starting.png", "feature-background-collection-pending-disable.png",
                          "feature-background-collection-error.png" })
             {
                 using var stream = File.OpenRead(Path.Combine(output, name));

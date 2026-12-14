@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.AccessControl;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using MonCore.Windows.Monitoring;
 
@@ -18,7 +19,7 @@ internal static class SetupService
     internal static bool SupportsOperation(string operation)
     {
 #if COLLECTION_SETUP
-        return operation is "install" or "remove" or "remove-and-clear" or "disable" or "clear" or
+        return operation is "install" or "enable" or "remove" or "remove-and-clear" or "disable" or "clear" or
             "uninstall" or "uninstall-and-clear";
 #else
         return operation is "install" or "remove";
@@ -64,7 +65,11 @@ internal static class SetupService
     )
     {
         host.EnsureOwnedOrAbsent();
-        if (operation != "install")
+        if (operation != "install"
+#if COLLECTION_SETUP
+            && operation != "enable"
+#endif
+           )
             return PrepareExistingOperation(operation, requesterSid, host, lease, token);
 
         await PrepareInstallAsync(host, token
@@ -75,6 +80,12 @@ internal static class SetupService
         var state = host.CaptureState();
         var complete = IsInstallationComplete(host.InstallDirectory, state.Exists);
         var registration = host.CaptureRegistration();
+#if COLLECTION_SETUP
+        if (operation == "enable" && state.Exists && complete &&
+            CollectionPackageMatches(host.InstallDirectory, package.Manifest.Helper.Sha256) &&
+            host.ReadCollectionUsers(host.InstallDirectory).Contains(requesterSid))
+            return EnableExistingCollection(state, lease, host, token);
+#endif
         return Install(requesterSid, package, state, registration, lease, token, !complete, host);
     }
 
@@ -126,6 +137,19 @@ internal static class SetupService
     }
 
 #if COLLECTION_SETUP
+    internal static bool CollectionPackageMatches(string directory, string expectedHelperHash)
+    {
+        using var helper = File.OpenRead(Path.Combine(directory, SetupPaths.SetupExecutableName));
+        return Convert.ToHexString(SHA256.HashData(helper)).Equals(expectedHelperHash, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static SetupTransaction EnableExistingCollection(NativeService.ServiceState state, IDisposable lease,
+        SetupHost host, CancellationToken token) => SetupTransaction.Start(() =>
+        {
+            SetupFailure.At("service", () => host.SetCollectionAutomatic(true));
+            SetupFailure.At("service", () => host.StartAndVerify(token));
+        }, () => host.RestoreService(state, CancellationToken.None), () => { }, lease);
+
     private static SetupTransaction PrepareCollectionMaintenance(string operation, string requesterSid,
         NativeService.ServiceState state, IDisposable lease, SetupHost host, CancellationToken token)
     {
@@ -137,8 +161,8 @@ internal static class SetupService
             {
                 try
                 {
-                    host.SetCollectionAutomatic(false);
-                    host.StopOwnedIfRunning(token);
+                    SetupFailure.At("service", () => host.SetCollectionAutomatic(false));
+                    SetupFailure.At("stop", () => host.StopOwnedIfRunning(token));
                 }
                 catch
                 {
