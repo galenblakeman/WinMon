@@ -2730,7 +2730,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Собирать данные о ресурсах, когда WinMon закрыт</value></data>
   <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Служба Windows хранит данные об использовании ресурсов за семь дней и продолжает сбор после выхода из системы. Требуется разрешение администратора.</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>Фоновый сбор доступен в подписанной настольной версии.</value></data>
-  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Запускается фоновый сбор.</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Фоновый сбор: Запуск…</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>Фоновый сбор требует внимания. Проверьте или восстановите службу.</value></data>
   <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Последнее измерение: {0}</value></data>
   <data name="BackgroundCollectionClear" xml:space="preserve"><value>Очистить историю фонового сбора</value></data>
@@ -2752,4 +2752,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Этап установки: {0}
 Ошибка: {1} (0x{2:X8})</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Фоновый сбор: Применение изменений…</value></data>
+  <data name="Saving" xml:space="preserve"><value>Сохранение…</value></data>
 </root>

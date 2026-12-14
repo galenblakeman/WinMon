@@ -2730,7 +2730,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Coletar tendências de recursos quando o WinMon estiver fechado</value></data>
   <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Um serviço do Windows registra tendências de recursos por sete dias, inclusive após sair da conta. É necessária a aprovação de um administrador.</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>A coleta em segundo plano está disponível na instalação assinada para desktop.</value></data>
-  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Iniciando a coleta em segundo plano.</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Coleta em segundo plano: Iniciando…</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>A coleta em segundo plano requer atenção. Verifique o serviço ou tente repará-lo.</value></data>
   <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Última leitura: {0}</value></data>
   <data name="BackgroundCollectionClear" xml:space="preserve"><value>Limpar histórico em segundo plano</value></data>
@@ -2752,4 +2752,6 @@ A restauração da limitação também falhou: {1}</value></data>
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Etapa da instalação: {0}
 Erro: {1} (0x{2:X8})</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Coleta em segundo plano: Aplicando alterações…</value></data>
+  <data name="Saving" xml:space="preserve"><value>Salvando…</value></data>
 </root>

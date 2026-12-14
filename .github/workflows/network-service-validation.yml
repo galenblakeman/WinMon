@@ -30,6 +30,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Process wait regressions failed.' }
           dotnet test tests/WinMon.CollectionSetup.Tests/WinMon.CollectionSetup.Tests.csproj -c Release -m:1 -p:UseSharedCompilation=false --artifacts-path $build --filter 'FullyQualifiedName~SetupBeginTests|FullyQualifiedName~CollectionInstallTransactionTests' --logger 'trx;LogFileName=collection-disable.trx' --results-directory $results
           if ($LASTEXITCODE -ne 0) { throw 'Collector disable regressions failed.' }
+          dotnet test tests/MonCore.Windows.Tests/MonCore.Windows.Tests.csproj -c Release -m:1 -p:UseSharedCompilation=false --artifacts-path $build --filter 'FullyQualifiedName~CollectionRecorderTests|FullyQualifiedName~CollectionArchiveSessionTests' --logger 'trx;LogFileName=collection-startup.trx' --results-directory $results
+          if ($LASTEXITCODE -ne 0) { throw 'Collector health regressions failed.' }
+          dotnet test tests/WinMon.CollectionSetup.Tests/WinMon.CollectionSetup.Tests.csproj -c Release -m:1 -p:UseSharedCompilation=false --artifacts-path $build --no-build --filter 'FullyQualifiedName~LegacyCollectionRecoveryTests' --logger 'trx;LogFileName=collection-enable.trx' --results-directory $results
+          if ($LASTEXITCODE -ne 0) { throw 'Collector enable/recovery regressions failed.' }
       - name: Install pinned Artifact Signing module
         run: Install-Module ArtifactSigning -RequiredVersion 0.1.20 -Repository PSGallery -Scope CurrentUser -Force
       - name: Build and sign collector test package

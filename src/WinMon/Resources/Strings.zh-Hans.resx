@@ -2730,7 +2730,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>关闭 WinMon 后继续收集资源趋势</value></data>
   <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Windows 服务会记录七天的资源趋势，注销后仍会继续收集。需要管理员批准。</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>已签名的桌面安装版提供后台收集功能。</value></data>
-  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>正在启动后台收集。</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>后台收集：正在启动…</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>后台收集遇到问题。请检查服务或尝试修复。</value></data>
   <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>上次读数：{0}</value></data>
   <data name="BackgroundCollectionClear" xml:space="preserve"><value>清除后台历史记录</value></data>
@@ -2752,4 +2752,6 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>安装阶段：{0}
 错误：{1} (0x{2:X8})</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>后台收集：正在应用更改…</value></data>
+  <data name="Saving" xml:space="preserve"><value>正在保存…</value></data>
 </root>

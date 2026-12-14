@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Reflection;
+using System.Security.Cryptography;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.NetworkSetup;
@@ -40,6 +41,60 @@ public sealed class LegacyCollectionRecoveryTests
             Assert.That(fixture.Restored, Is.True);
             Assert.That(InstalledFiles.IsLegacyCollection(fixture.Install), Is.True);
         }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task EnablingTheSamePackageSkipsReplacementAndRollsBackIfNotAcknowledged(bool commit)
+    {
+        using var fixture = new Installation();
+        await fixture.InstallAndDisableAsync();
+        var stages = fixture.Stages;
+        var stops = fixture.Stops;
+        await using (var transaction = await fixture.BeginAsync("enable"))
+        {
+            Assert.That(fixture.Running, Is.True);
+            Assert.That(fixture.Automatic, Is.True);
+            Assert.That(fixture.Stages, Is.EqualTo(stages));
+            Assert.That(fixture.Stops, Is.EqualTo(stops));
+            if (commit) await transaction.CommitAsync(default);
+        }
+        Assert.That(fixture.Running, Is.EqualTo(commit));
+        Assert.That(fixture.Automatic, Is.EqualTo(commit));
+        Assert.That(File.ReadAllText(fixture.History), Is.EqualTo("retained history"));
+    }
+
+    [TestCase("repair")]
+    [TestCase("different-helper")]
+    [TestCase("new-user")]
+    public async Task RepairOrChangedPackageOrAccountStillUsesTheFullInstall(string reason)
+    {
+        using var fixture = new Installation();
+        await fixture.InstallAndDisableAsync();
+        if (reason == "different-helper")
+            File.AppendAllText(Path.Combine(fixture.Install, SetupPaths.SetupExecutableName), "changed");
+        var user = reason == "new-user" ? "S-1-5-21-1-2-3-1003" : User;
+        var stages = fixture.Stages;
+        await using var transaction = await fixture.BeginAsync(reason == "repair" ? "install" : "enable", user);
+        await transaction.CommitAsync(default);
+        Assert.That(fixture.Stages, Is.EqualTo(stages + 1));
+        Assert.That(AuthorizationPolicy.Load(Path.Combine(fixture.Install, SetupPaths.PolicyFileName)), Does.Contain(user));
+        Assert.That(File.ReadAllText(fixture.History), Is.EqualTo("retained history"));
+    }
+
+    [Test]
+    public async Task FailedFastEnableRestoresDisabledStateWithoutReplacingFiles()
+    {
+        using var fixture = new Installation();
+        await fixture.InstallAndDisableAsync();
+        fixture.FailStart = true;
+        var stages = fixture.Stages;
+        var error = Assert.ThrowsAsync<SetupFailure>(() => fixture.BeginAsync("enable"))!;
+        Assert.That(error.Phase, Is.EqualTo("service"));
+        Assert.That(fixture.Running, Is.False);
+        Assert.That(fixture.Automatic, Is.False);
+        Assert.That(fixture.Stages, Is.EqualTo(stages));
+        Assert.That(File.ReadAllText(fixture.History), Is.EqualTo("retained history"));
     }
 
     [Test]
@@ -117,7 +172,9 @@ public sealed class LegacyCollectionRecoveryTests
         internal bool Stopped { get; private set; }
         internal bool Restored { get; private set; }
         internal bool ServiceExists { get; set; } = true;
-        internal bool FailStart { get; init; }
+        internal bool FailStart { get; set; }
+        internal int Stages { get; private set; }
+        internal int Stops { get; private set; }
         private readonly NetworkSetupPackage _package;
 
         internal Installation()
@@ -136,14 +193,22 @@ public sealed class LegacyCollectionRecoveryTests
             using (var zip = ZipFile.Open(archive, ZipArchiveMode.Create))
                 zip.CreateEntryFromFile(typeof(SetupService).Assembly.Location, SetupPaths.ServiceExecutableName);
             var manifest = new NetworkSetupManifest(1, typeof(SetupService).Assembly.GetName().Version!.ToString(3),
-                "win-x64", 1, new(SetupPaths.SetupExecutableName, "", 1), new("collection-service.zip", "", 1));
+                "win-x64", 1, new(SetupPaths.SetupExecutableName,
+                    Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(helper))), new FileInfo(helper).Length),
+                new("collection-service.zip", "", 1));
             // Only the authenticated production entry point opens signed packages. Isolate that boundary here.
             _package = (NetworkSetupPackage)typeof(NetworkSetupPackage)
                 .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic).Single()
                 .Invoke([manifest, File.OpenRead(helper), File.OpenRead(archive)]);
         }
 
-        internal Task<SetupTransaction> BeginAsync(string operation) => SetupService.BeginAsync(operation, User,
+        internal async Task InstallAndDisableAsync()
+        {
+            await using (var install = await BeginAsync("install")) await install.CommitAsync(default);
+            await using (var disable = await BeginAsync("disable")) await disable.CommitAsync(default);
+        }
+
+        internal Task<SetupTransaction> BeginAsync(string operation, string requester = User) => SetupService.BeginAsync(operation, requester,
             _package, default, new SetupHost
             {
                 InstallDirectory = Install,
@@ -151,7 +216,12 @@ public sealed class LegacyCollectionRecoveryTests
                 EnsureOwnedOrAbsent = () => { },
                 CaptureState = () => new(ServiceExists, Running, null, Automatic ? 2u : 4u),
                 CaptureRegistration = () => null,
-                StopOwnedIfRunning = _ => { Stopped = true; Running = false; },
+                StopOwnedIfRunning = _ => { Stops++; Stopped = true; Running = false; },
+                StageCollection = (host, stage, package, existing, sid) =>
+                {
+                    Stages++;
+                    return SetupService.PrepareStaging(host, stage, package, existing, sid);
+                },
                 StopAndDeleteOwned = _ => Assert.Fail("Recovery must not delete a service."),
                 ClearCollectionData = () => Assert.Fail("Repair and disable must not clear history."),
                 CreateOrUpdateOwned = _ => { },

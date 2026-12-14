@@ -101,7 +101,7 @@ public sealed partial class SettingsWindow
         try
         {
             var status = await read();
-            if (!_collectionClosed) ApplyCollectionStatus(status, resetCheckBox);
+            if (!_collectionClosed && !_backgroundCollectionBusy) ApplyCollectionStatus(status, resetCheckBox);
         }
         finally { _collectionReading = false; }
     }
@@ -111,6 +111,7 @@ public sealed partial class SettingsWindow
             static () => BackgroundCollection.ReadHealthAsync(CancellationToken.None), TimeProvider.System);
 
     internal CheckBox BackgroundCollectionCheckBox => _backgroundCollectionCheckBox;
+    internal string BackgroundCollectionStatusText => _backgroundCollectionStatus.Text;
 
     private void CollectionChoiceChanged(object sender, RoutedEventArgs args)
     {
@@ -150,7 +151,7 @@ public sealed partial class SettingsWindow
         if (!available || !_collectionInitialRead ||
             _backgroundCollectionCheckBox.IsChecked == _collectionEnabled) return true;
         return await RunCollectionOperationAsync(_backgroundCollectionCheckBox.IsChecked == true
-            ? "install" : "disable", apply, reportFailure);
+            ? "enable" : "disable", apply, reportFailure);
     }
 
     private Task<bool> RunCollectionOperationAsync(string operation) =>
@@ -164,7 +165,7 @@ public sealed partial class SettingsWindow
         Func<string, CancellationToken, Task> apply, Action<Exception> reportFailure)
     {
         if (_backgroundCollectionBusy) return false;
-        BeginCollectionOperation();
+        BeginCollectionOperation(operation);
         using var cancellation = new CancellationTokenSource();
         void CancelOnClose(object? sender, EventArgs args) => cancellation.Cancel();
         Closed += CancelOnClose;
@@ -181,11 +182,14 @@ public sealed partial class SettingsWindow
         }
     }
 
-    private void BeginCollectionOperation()
+    private void BeginCollectionOperation(string operation)
     {
         _backgroundCollectionBusy = true;
         _collectionTimer.Stop();
         ShowSection(SettingsSection.BackgroundCollection);
+        _backgroundCollectionStatus.Text = operation is "install" or "enable"
+            ? Strings.BackgroundCollectionStarting : Strings.BackgroundCollectionApplying;
+        _saveButton!.Content = Strings.Saving;
         _saveButton!.IsEnabled = _page.IsEnabled = _navigation.IsEnabled = false;
     }
 
@@ -210,6 +214,7 @@ public sealed partial class SettingsWindow
     {
         _backgroundCollectionBusy = false;
         if (_collectionClosed) return;
+        _saveButton!.Content = Strings.Save;
         _saveButton!.IsEnabled = _page.IsEnabled = _navigation.IsEnabled = true;
         await ReadBackgroundCollectionAsync(resetCheckBox: applied);
         if (_backgroundCollectionAvailable && !_collectionClosed) _collectionTimer.Start();

@@ -95,6 +95,7 @@ public static partial class Strings
     public static string AvailableForLiveIndividualProcessesEndingAProcessCanLose => Get(nameof(AvailableForLiveIndividualProcessesEndingAProcessCanLose));
     public static string AvailableForLiveProcesses => Get(nameof(AvailableForLiveProcesses));
     public static string AverageOverTheLast5SecondsWindowsCountsProcessCPU => Get(nameof(AverageOverTheLast5SecondsWindowsCountsProcessCPU));
+    public static string BackgroundCollectionApplying => Get(nameof(BackgroundCollectionApplying));
     public static string BackgroundCollectionClear => Get(nameof(BackgroundCollectionClear));
     public static string BackgroundCollectionConfirmClear => Get(nameof(BackgroundCollectionConfirmClear));
     public static string BackgroundCollectionConfirmRemove => Get(nameof(BackgroundCollectionConfirmRemove));
@@ -1305,6 +1306,7 @@ public static partial class Strings
     public static string SavedIncidentsLoading => Get(nameof(SavedIncidentsLoading));
     public static string SavedIncidentsNewest => Get(nameof(SavedIncidentsNewest));
     public static string SavedIncidentUnavailable => Get(nameof(SavedIncidentUnavailable));
+    public static string Saving => Get(nameof(Saving));
     public static string SCSI => Get(nameof(SCSI));
     public static string SD => Get(nameof(SD));
     public static string SearchGlyph => Get(nameof(SearchGlyph));

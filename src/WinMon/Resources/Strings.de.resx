@@ -2742,7 +2742,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Ressourcentrends bei geschlossenem WinMon erfassen</value></data>
   <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Ein Windows-Dienst erfasst Ressourcentrends sieben Tage lang, auch nach der Abmeldung. Administratorrechte sind erforderlich.</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>Die Hintergrunderfassung ist in der signierten Desktopinstallation verfügbar.</value></data>
-  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Die Hintergrunderfassung wird gestartet.</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Hintergrunderfassung: Wird gestartet…</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>Die Hintergrunderfassung erfordert Ihre Aufmerksamkeit. Prüfen Sie den Dienst oder wählen Sie Reparieren.</value></data>
   <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>Letzte Messung: {0}</value></data>
   <data name="BackgroundCollectionClear" xml:space="preserve"><value>Hintergrundverlauf löschen</value></data>
@@ -2764,4 +2764,6 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Einrichtungsphase: {0}
 Fehler: {1} (0x{2:X8})</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Hintergrunderfassung: Änderungen werden angewendet…</value></data>
+  <data name="Saving" xml:space="preserve"><value>Speichern…</value></data>
 </root>

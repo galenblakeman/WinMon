@@ -12,6 +12,22 @@ internal sealed partial class WindowDiagnostics
     {
         settings.Height = 740;
         settings.ShowSection(SettingsSection.BackgroundCollection);
+        settings.ApplyCollectionStatus(new(new(true, false, false, false, false), null, false, false), true);
+        settings.BackgroundCollectionCheckBox.IsChecked = true;
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var enabling = settings.RunCollectionOperationAsync("enable", (_, _) => completion.Task,
+            error => throw new InvalidOperationException("The simulated enable failed.", error));
+        try
+        {
+            settings.UpdateLayout();
+            await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "feature-background-collection-starting.png"), 1, token);
+        }
+        finally
+        {
+            completion.TrySetResult();
+            await enabling;
+        }
         settings.ApplyCollectionStatus(new(new(true, true, true, false, false), DateTimeOffset.Now, false, true), false);
         settings.BackgroundCollectionCheckBox.IsChecked = false;
         string? failure = null;

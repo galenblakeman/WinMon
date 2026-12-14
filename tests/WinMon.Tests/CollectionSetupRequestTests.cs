@@ -6,6 +6,7 @@ namespace WinMon.Tests;
 public sealed class CollectionSetupRequestTests
 {
     [TestCase("install")]
+    [TestCase("enable")]
     [TestCase("disable")]
     [TestCase("clear")]
     [TestCase("remove")]

@@ -64,7 +64,7 @@ internal static class BackgroundCollectionController
 
     internal static Func<CancellationToken, Task> VerificationFor(string operation,
         Func<CancellationToken, Task> verifyInstall) =>
-        operation == "install" ? verifyInstall : static _ => Task.CompletedTask;
+        operation is "install" or "enable" ? verifyInstall : static _ => Task.CompletedTask;
 
     internal static Task<bool> UpdateNeededAsync(CancellationToken token) =>
         Task.Run(static () => UpdateAvailable && ReadState().Enabled, token);

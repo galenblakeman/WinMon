@@ -45,6 +45,21 @@ public sealed class CollectionRecorderTests
     }
 
     [Test]
+    public void WarmupDoesNotDelayTheFirstValidHealthReadingByEightSeconds()
+    {
+        var f = new Fixture();
+        f.Recorder.Record(f.Sample() with { IntervalSeconds = 0 });
+        Assert.That(f.Health, Is.Empty);
+        var first = f.Sample();
+        f.Recorder.Record(first);
+        Assert.That(f.Health, Is.EqualTo(new[] { (first.Timestamp, false) }));
+        f.Recorder.Record(f.Sample());
+        Assert.That(f.Health, Has.Count.EqualTo(1));
+        f.Recorder.Record(f.Sample(6));
+        Assert.That(f.Health, Has.Count.EqualTo(2));
+    }
+
+    [Test]
     public async Task CheckpointAndHealthUseSeparateCadencesAndFlushOnlyUnsavedSamples()
     {
         var f = new Fixture();

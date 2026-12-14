@@ -2730,7 +2730,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>WinMon を閉じている間もリソースの傾向を収集する</value></data>
   <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Windows サービスが、サインアウト後も含めてリソースの傾向を 7 日間記録します。管理者の承認が必要です。</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>バックグラウンド収集は、署名付きのデスクトップ版で利用できます。</value></data>
-  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>バックグラウンド収集を開始しています。</value></data>
+  <data name="BackgroundCollectionStarting" xml:space="preserve"><value>バックグラウンド収集：開始中…</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>バックグラウンド収集に問題があります。サービスを確認するか、修復してください。</value></data>
   <data name="BackgroundCollectionLastReading" xml:space="preserve"><value>最終測定: {0}</value></data>
   <data name="BackgroundCollectionClear" xml:space="preserve"><value>バックグラウンド履歴を消去</value></data>
@@ -2752,4 +2752,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>セットアップ段階: {0}
 エラー: {1} (0x{2:X8})</value></data>
+  <data name="BackgroundCollectionApplying" xml:space="preserve"><value>バックグラウンド収集：変更を適用中…</value></data>
+  <data name="Saving" xml:space="preserve"><value>保存中…</value></data>
 </root>

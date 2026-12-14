@@ -75,10 +75,16 @@ function Get-TestSummary([string]$Path, [bool]$Store = $false) {
     }
     $legacyRecoveryCases = @('FailedRepairRestoresTheLegacyTreeAndPreviousService',
         'LegacyCollectorCanBeDisabledWithoutRepairOrHistoryLoss', 'InterruptedLegacySwapCanBeRecoveredAndRepaired',
+        'EnablingTheSamePackageSkipsReplacementAndRollsBackIfNotAcknowledged(True)',
+        'EnablingTheSamePackageSkipsReplacementAndRollsBackIfNotAcknowledged(False)',
+        'FailedFastEnableRestoresDisabledStateWithoutReplacingFiles',
         'RepairPreservesHistoryAndOldFilesAcrossCommitOrRollback(True)',
         'RepairPreservesHistoryAndOldFilesAcrossCommitOrRollback(False)')
     foreach ($damage in @('missing-marker', 'wrong-marker', 'untrusted-writer', 'missing-service', 'bad-inventory')) {
         $legacyRecoveryCases += "RepairRejectsUnrecognizedOrUnprotectedTreesBeforeStoppingTheService(`"$damage`")"
+    }
+    foreach ($reason in @('repair', 'different-helper', 'new-user')) {
+        $legacyRecoveryCases += "RepairOrChangedPackageOrAccountStillUsesTheFullInstall(`"$reason`")"
     }
     foreach ($name in $legacyRecoveryCases) {
         $expectedSkips["WinMon.CollectionSetup.Tests/$name"] = 'OneTimeSetUp: Uses isolated administrator-owned installation trees; never touches installed services or history.'

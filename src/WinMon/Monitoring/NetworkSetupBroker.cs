@@ -40,7 +40,7 @@ internal sealed class NetworkSetupBroker
 
     private static readonly HashSet<string> Operations = new(StringComparer.Ordinal) { "install", "remove" };
     private static readonly HashSet<string> CollectionOperations = new(StringComparer.Ordinal)
-        { "install", "disable", "clear", "remove", "remove-and-clear" };
+        { "install", "enable", "disable", "clear", "remove", "remove-and-clear" };
 
     internal static bool IsAvailable => Supported && Assets.All(asset =>
         typeof(NetworkSetupBroker).Assembly.GetManifestResourceInfo(asset.Resource) is not null);
