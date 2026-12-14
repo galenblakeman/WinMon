@@ -64,6 +64,74 @@ public sealed class ServiceTreeCaptureTests
         Assert.That(group.Metrics(false).PrivateBytes, Is.EqualTo(accepted ? (ulong?)10 : null));
     }
 
+    [TestCase(0, true)]
+    [TestCase(1, false)]
+    public void Capture_FutureCreationRequiresCatalogNoLaterThanCurrentSample(long catalogOffset, bool accepted)
+    {
+        var tree = new ServiceTree();
+        var process = Process(10, 1200);
+        var catalog = Catalog(Service("agent", 10));
+        tree.Capture(Sample(1, process), catalog);
+        var current = Sample(2, process);
+
+        var group = tree.Capture(current, catalog with
+        {
+            MonotonicTimestamp = current.MonotonicTimestamp + catalogOffset
+        }).Groups.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(group.Host is not null, Is.EqualTo(accepted));
+            Assert.That(group.Processes, Is.EqualTo(accepted ? new[] { process } : []));
+            Assert.That(group.Metrics(false),
+                Is.EqualTo(accepted ? new ServiceMetrics(1, 10, 10) : ServiceMetrics.None));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Capture_CollectionGapClearsFutureHostFallbackEvidence(bool catalogUnavailable)
+    {
+        var tree = new ServiceTree();
+        var process = Process(10, 1200);
+        var catalog = Catalog(Service("agent", 10));
+        var first = Sample(1, process);
+        tree.Capture(first, catalog);
+        var matched = tree.Capture(Sample(2, process), catalog with
+        {
+            MonotonicTimestamp = first.MonotonicTimestamp + 1
+        });
+        Assert.That(matched.Groups.Single().Host, Is.SameAs(process), "Establish the fallback before the gap.");
+
+        var gap = tree.Capture(Sample(3, process) with { IsGap = !catalogUnavailable },
+            catalogUnavailable ? null : catalog);
+        var resumed = Sample(4, process);
+        var pending = tree.Capture(resumed, catalog with
+        {
+            MonotonicTimestamp = resumed.MonotonicTimestamp - 1
+        }).Groups.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(gap.Available, Is.False);
+            Assert.That(gap.Groups, Is.Empty);
+            Assert.That(pending.Host, Is.Null, "A pre-gap observation cannot verify the resumed host.");
+            Assert.That(pending.Processes, Is.Empty);
+            Assert.That(pending.Metrics(false), Is.EqualTo(ServiceMetrics.None));
+        });
+
+        var recovered = tree.Capture(Sample(5, process), catalog with
+        {
+            MonotonicTimestamp = resumed.MonotonicTimestamp + 1
+        }).Groups.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(recovered.Host, Is.SameAs(process), "Fresh observations must restore the fallback.");
+            Assert.That(recovered.Processes, Is.EqualTo(new[] { process }));
+            Assert.That(recovered.Metrics(false), Is.EqualTo(new ServiceMetrics(1, 10, 10)));
+        });
+    }
+
     [TestCase(0, 100, false)]
     [TestCase(100, 0, false)]
     [TestCase(100, 100, false)]

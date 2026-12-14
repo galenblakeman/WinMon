@@ -302,6 +302,75 @@ public sealed class MonitorSessionTests
         });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task UnrelatedCancellation_ReportsFailureAndContinuesSampling(bool taskCancellation)
+    {
+        using var unrelated = new CancellationTokenSource();
+        unrelated.Cancel();
+        var harness = new Harness(Frame(1), _ => throw (taskCancellation
+            ? new TaskCanceledException("Provider cancelled its own operation.", null, unrelated.Token)
+            : new OperationCanceledException(unrelated.Token)), Frame(3));
+        var log = new PerformanceLog(1);
+        harness.Session.PerformanceLog = log;
+
+        await harness.RunToEnd();
+        harness.Drain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(log.Samples.Select(attempt => attempt.Error),
+                Is.EqualTo(new SamplingError?[] { null, SamplingError.ReadingsUnavailable, null }));
+            Assert.That(harness.Source.Resets, Is.EqualTo(1));
+            Assert.That(harness.Source.Disposed, Is.True);
+            Assert.That(harness.Session.History.Samples.Select(sample => sample.Timestamp.ToUnixTimeSeconds()),
+                Is.EqualTo(new[] { 1L, 3L }), "A provider's cancellation must not stop collection or invent a sample.");
+            Assert.That(harness.Session.Error, Is.Null, "The next capture clears the provider failure.");
+        });
+    }
+
+    [Test]
+    public async Task FailedPost_AllowsRetryAndPreservesQueuedCaptures()
+    {
+        var harness = new Harness(Frame(1), Frame(2)) { FailedPosts = 1 };
+
+        await harness.RunToEnd();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.Posts, Is.EqualTo(2), "A failed post must release the scheduling flag for retry.");
+            Assert.That(harness.Posted, Has.Count.EqualTo(1));
+        });
+        harness.Drain();
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.Session.History.Samples.Select(sample => sample.Timestamp.ToUnixTimeSeconds()),
+                Is.EqualTo(new[] { 1L, 2L }));
+            Assert.That(harness.Source.Resets, Is.EqualTo(1));
+            Assert.That(harness.RecordedCount, Is.EqualTo(1));
+            Assert.That(harness.Session.Error, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task FailingSourceDisposal_DoesNotFaultShutdownOrDiscardTheLastCapture()
+    {
+        var harness = new Harness(Frame(1));
+        harness.Source.FailDispose = true;
+
+        await harness.RunToEnd();
+        harness.Drain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.Source.Disposed, Is.True, "Disposal was attempted despite its failure.");
+            Assert.That(harness.Session.History.Samples.Select(sample => sample.Timestamp.ToUnixTimeSeconds()),
+                Is.EqualTo(new[] { 1L }));
+            Assert.That(harness.RecordedCount, Is.EqualTo(1));
+            Assert.That(harness.Session.Error, Is.Null);
+        });
+    }
+
     [Test]
     public async Task SourceThatCannotStart_IsReportedAndRetried()
     {
@@ -1057,6 +1126,7 @@ public sealed class MonitorSessionTests
         private readonly CancellationTokenSource _cancellation = new();
         private int _optionReads;
         private int _creates;
+        private int _posts;
 
         internal Harness(params Func<SamplingOptions, CapturedFrame>[] script) : this(new SamplingOptions(), script)
         {
@@ -1082,7 +1152,12 @@ public sealed class MonitorSessionTests
             {
                 Interlocked.Increment(ref _optionReads);
                 return options();
-            }, Posted.Enqueue, TimeSpan.FromMilliseconds(1), getTimestamp);
+            }, action =>
+            {
+                if (Interlocked.Increment(ref _posts) <= FailedPosts)
+                    throw new InvalidOperationException("Dispatcher post failed.");
+                Posted.Enqueue(action);
+            }, TimeSpan.FromMilliseconds(1), getTimestamp);
             Session.Recorded += () => RecordedCount++;
         }
 
@@ -1092,6 +1167,8 @@ public sealed class MonitorSessionTests
         internal int RecordedCount { get; private set; }
         internal int OptionReads => Volatile.Read(ref _optionReads);
         internal int Creates => Volatile.Read(ref _creates);
+        internal int Posts => Volatile.Read(ref _posts);
+        internal int FailedPosts { get; init; }
 
         /// <summary>How many times creating the source throws before it succeeds.</summary>
         internal int FailedCreates { get; init; }
@@ -1117,6 +1194,7 @@ public sealed class MonitorSessionTests
         internal int Resets { get; private set; }
         internal bool Disposed { get; private set; }
         internal bool FailReset { get; set; }
+        internal bool FailDispose { get; set; }
 
         public CapturedFrame Capture(SamplingOptions options)
         {
@@ -1148,6 +1226,7 @@ public sealed class MonitorSessionTests
         public void Dispose()
         {
             Disposed = true;
+            if (FailDispose) throw new InvalidOperationException("Native resources could not be released.");
         }
     }
 

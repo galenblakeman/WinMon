@@ -4,6 +4,24 @@
 
 Make the test suite's execution complete, repeatable and useful in pull-request review without turning native or elevated checks into ordinary unit tests.
 
+## December 12 sampling failure coverage
+
+Added four deterministic cases in `MonitorSessionTests` for three previously untested failure outcomes. The fixtures inject exceptions into the existing fake source and post delegate; they add no native dependencies or timing sleeps. Production behavior is unchanged.
+
+| Public outcome | New test | Executed fault and evidence |
+| --- | --- | --- |
+| A provider's own cancellation reports unavailable readings, resets the source and allows the next capture to clear the error | `UnrelatedCancellation_ReportsFailureAndContinuesSampling`, for both `OperationCanceledException` and its `TaskCanceledException` subclass | Removing the session-token filter from the capture cancellation catch passed the original 58 cases; both new cases then failed because collection terminated with the unrelated exception |
+| A failed dispatcher post releases the scheduling flag so queued captures can be delivered on retry | `FailedPost_AllowsRetryAndPreservesQueuedCaptures` | Retaining `_drainScheduled = true` after a failed post passed the original 58 cases; the new test failed with one post attempt instead of two and no queued drain instead of one |
+| A source-disposal exception does not fault shutdown or discard the last queued capture | `FailingSourceDisposal_DoesNotFaultShutdownOrDiscardTheLastCapture` | Propagating the disposal error instead of logging it passed the original 58 cases; the new test failed when awaiting shutdown |
+
+Each fault was applied separately, rebuilt and tested with `./tools/Verify.ps1 -TestProject MonCore.Tests -TestFilter FullyQualifiedName~MonitorSessionTests`. With the new tests, the cancellation fault produced 60 passed / two failed; each other fault produced 61 passed / one failed. After restoring the original production bytes and rebuilding, all 62 cases passed with zero skips. Existing normal capture, owned cancellation, queue overflow and subscriber-failure tests remain in that selection.
+
+The source baseline is commit `131ffc211f2faa59b5c5e8a7e413bf3d4944efae`; `MonitorSession.cs` was restored byte-for-byte (SHA-256 `B4B15CB3820E6523E7E11FC3E2E4CECA4C8273ACDE42EF3C2837E7C4764ADBEB`). Local before/after logs and exact fault patches are under `artifacts/test-coverage/monitor-session`. SDK 10.0.405 was selected by the repository's 10.0.402 latest-patch policy; tests target .NET 10 with NUnit 4.6.1 and adapter 5.2.0. The final focused TRX is `artifacts/verify/20261212-193719-453-desktop/tests/MonCore.Tests.trx`.
+
+The first full `./tools/Verify.ps1` run outside the sandbox built the solution and benchmark with zero warnings/errors, then recorded 13,182 passed, one failed and 45 expected not-executed cases (`artifacts/verify/20261212-193738-033-desktop`). The failure was the existing `BenchmarkWindowWorkflowTests.ShortcutRunShowsProgressAndMarksAResultFinishedOutOfSight` timing out while waiting for its synthetic F5 event to start a run. That exact test then passed in a separate process using the same binaries (`artifacts/test-coverage/monitor-session/shortcut-isolated/Shortcut.trx`). The timeout's cause is unconfirmed; no test assertion or product shortcut behavior was weakened.
+
+The final complete `./tools/Verify.ps1` rerun outside the sandbox exited 0: 13,183 passed, zero failed and 45 expected not-executed cases across all 12 test projects. The solution and benchmark builds had zero warnings/errors; all 15 verifier steps passed in 10 minutes 12 seconds. Results are in `artifacts/verify/20261212-195058-923-desktop`, including the passing shortcut case and all four new cases. Its console log is `artifacts/test-coverage/monitor-session/full-verify-rerun.log`. The changes are limited to tests and this verification record; UI smoke modes, runtime performance measurements and the Store variant were not rerun.
+
 ## November 11 follow-through
 
 The eight-project checkout uses NUnit 4.6.1, NUnit3TestAdapter 5.2.0 and Microsoft.NET.Test.Sdk 18.12.0. This work used SDK 10.0.404 through the pinned SDK's latest-patch roll-forward. Existing package upgrades and unrelated working-tree edits were preserved.
