@@ -2752,4 +2752,14 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Etap instalacji: {0}
 Błąd: {1} (0x{2:X8})</value></data>
+  <data name="InstallerServiceUninstallTitle" xml:space="preserve"><value>Odinstaluj WinMon</value></data>
+  <data name="InstallerServiceUninstallRemove" xml:space="preserve"><value>Usuń również usługi WinMon (wymaga zgody administratora)</value></data>
+  <data name="InstallerServiceUninstallDeleteHistory" xml:space="preserve"><value>Usuń historię zarejestrowaną w tle</value></data>
+  <data name="InstallerServiceUninstallNote" xml:space="preserve"><value>Usunięcie usług dotyczy wszystkich użytkowników Windows i innych kopii WinMon. Historia zostanie zachowana, chyba że wybrano jej usunięcie. PawnIO pozostanie zainstalowane.</value></data>
+  <data name="InstallerServiceUninstallContinue" xml:space="preserve"><value>Kontynuuj</value></data>
+  <data name="InstallerServiceUninstallCancel" xml:space="preserve"><value>Anuluj</value></data>
+  <data name="InstallerServiceUninstallFailed" xml:space="preserve"><value>WinMon został odinstalowany, ale nie udało się zakończyć czyszczenia: {0}. Pozostałe usługi można usunąć w sekcji Zainstalowane aplikacje w Windows.</value></data>
+  <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Monitorowanie sieci</value></data>
+  <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Czujniki sprzętowe</value></data>
+  <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Zbieranie w tle / historia</value></data>
 </root>

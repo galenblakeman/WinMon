@@ -111,7 +111,7 @@ public sealed class SensorSetupBrokerTests
             File.WriteAllText(Path.Combine(path, "fixture.txt"), "owned by the test");
             var cleanup =
                 typeof(SensorSetupBroker).GetMethod("CompleteCleanup", BindingFlags.Static | BindingFlags.NonPublic)!
-                    .CreateDelegate<Action<Process?, string, bool>>();
+                    .CreateDelegate<Action<SetupHelperProcess?, string, bool>>();
             cleanup(null, path, pending);
             Assert.That(Directory.Exists(path), Is.False);
             Assert.That(temporary.Exists, Is.True);

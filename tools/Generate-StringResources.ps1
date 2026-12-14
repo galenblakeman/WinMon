@@ -24,3 +24,20 @@ foreach ($entry in $resources.root.data | Sort-Object name) {
 }
 [void]$code.AppendLine('}')
 [System.IO.File]::WriteAllText((Join-Path $resourceDirectory 'Strings.Designer.cs'), $code.ToString(), [System.Text.UTF8Encoding]::new($false))
+
+# Inno's desktop installer currently uses English. Keep its uninstall text generated from
+# the same resources as the app, without adding hand-maintained copies or compiler arguments.
+$installerPath = Join-Path $PSScriptRoot '../packaging/WinMon.iss'
+$installer = [IO.File]::ReadAllText($installerPath)
+if ([regex]::Matches($installer, '(?m)^; BEGIN GENERATED SERVICE UNINSTALL MESSAGES\r?$').Count -ne 1) {
+    throw 'The desktop installer must contain one generated service uninstall message block.'
+}
+$messages = @('; BEGIN GENERATED SERVICE UNINSTALL MESSAGES')
+foreach ($entry in $resources.root.data | Where-Object name -clike 'InstallerServiceUninstall*' | Sort-Object name) {
+    $value = [string]$entry.value
+    if ($value.Contains("`n") -or $value.Contains("`r")) { throw "Installer message must be one line: $($entry.name)" }
+    $messages += "$($entry.name)=$value"
+}
+$messages += '; END GENERATED SERVICE UNINSTALL MESSAGES'
+$installer = [regex]::Replace($installer, '(?ms)^; BEGIN GENERATED SERVICE UNINSTALL MESSAGES\r?\n.*?^; END GENERATED SERVICE UNINSTALL MESSAGES', ($messages -join "`r`n"))
+[IO.File]::WriteAllText($installerPath, $installer, [Text.UTF8Encoding]::new($false))

@@ -2789,4 +2789,14 @@ Restoring throttling also failed: {1}</value></data>
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Setup stage: {0}
 Error: {1} (0x{2:X8})</value></data>
+  <data name="InstallerServiceUninstallTitle" xml:space="preserve"><value>Uninstall WinMon</value></data>
+  <data name="InstallerServiceUninstallRemove" xml:space="preserve"><value>Also remove WinMon services (requires administrator approval)</value></data>
+  <data name="InstallerServiceUninstallDeleteHistory" xml:space="preserve"><value>Delete recorded background history</value></data>
+  <data name="InstallerServiceUninstallNote" xml:space="preserve"><value>Service removal affects all Windows users and other WinMon copies. History is kept unless selected for deletion. PawnIO will remain installed.</value></data>
+  <data name="InstallerServiceUninstallContinue" xml:space="preserve"><value>Continue</value></data>
+  <data name="InstallerServiceUninstallCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="InstallerServiceUninstallFailed" xml:space="preserve"><value>WinMon was uninstalled, but cleanup could not be completed for: {0}. You can remove remaining services from Windows Installed apps.</value></data>
+  <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Network monitoring</value></data>
+  <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Hardware sensors</value></data>
+  <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Background collection / history</value></data>
 </root>

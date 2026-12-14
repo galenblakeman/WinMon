@@ -23,6 +23,7 @@
     <Compile Include="../MonCore.Windows/Monitoring/ProtectedServiceEndpoint.cs" Link="ProtectedServiceEndpoint.cs" />
     <Compile Include="../MonCore.Windows/Monitoring/BackgroundCollection.cs" Link="BackgroundCollection.cs" />
     <Compile Include="../MonCore.Windows/Diagnostics/LogDirectories.cs" Link="Diagnostics/LogDirectories.cs" />
+    <Compile Include="../MonCore.Windows/Monitoring/ServiceSetupBatchWire.cs" Link="ServiceSetupBatchWire.cs" />
     <EmbeddedResource Include="../WinMon/Updates/update-public-key.pem" LogicalName="WinMon.NetworkSetupPublicKey" />
   </ItemGroup>
 </Project>

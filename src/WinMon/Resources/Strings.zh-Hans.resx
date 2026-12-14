@@ -2752,4 +2752,14 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>安装阶段：{0}
 错误：{1} (0x{2:X8})</value></data>
+  <data name="InstallerServiceUninstallTitle" xml:space="preserve"><value>卸载 WinMon</value></data>
+  <data name="InstallerServiceUninstallRemove" xml:space="preserve"><value>同时移除 WinMon 服务（需要管理员批准）</value></data>
+  <data name="InstallerServiceUninstallDeleteHistory" xml:space="preserve"><value>删除已记录的后台历史</value></data>
+  <data name="InstallerServiceUninstallNote" xml:space="preserve"><value>移除服务会影响所有 Windows 用户和其他 WinMon 副本。除非选择删除，否则将保留历史记录。PawnIO 将保持安装状态。</value></data>
+  <data name="InstallerServiceUninstallContinue" xml:space="preserve"><value>继续</value></data>
+  <data name="InstallerServiceUninstallCancel" xml:space="preserve"><value>取消</value></data>
+  <data name="InstallerServiceUninstallFailed" xml:space="preserve"><value>WinMon 已卸载，但无法完成以下项目的清理：{0}。您可以在 Windows“已安装的应用”中移除剩余服务。</value></data>
+  <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>网络监视</value></data>
+  <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>硬件传感器</value></data>
+  <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>后台收集 / 历史记录</value></data>
 </root>

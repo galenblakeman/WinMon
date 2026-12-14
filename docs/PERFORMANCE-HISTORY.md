@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Shared service update approval (December 14, 2026)
+
+The update restart now scopes required service setup launches through one short-lived elevated coordinator. Sampling and frame rendering are unchanged, and ordinary startup does not create the batch. Release `WinMon.Performance --live-only`, with logging enabled, 400 warm-up frames and seven batches of 60 frames on the same desktop: median live frame 4.522 ms before and 4.553 ms after (+0.70%); median allocation was identical at 526,852 bytes/frame. This small timing difference is within the run's batch variation (before 3.666–4.614 ms/frame); there is no measured allocation regression. Raw local results and PNGs: `artifacts/service-setup-batch/{before,after}.{json,png}`. The initial baseline build encountered NuGet audit connectivity warnings; the full verification build subsequently completed with zero warnings. These synthetic UI measurements do not measure real UAC duration or signed service installation.
+
 ## Sustained collection checkpoint reuse (December 12, 2026)
 
 Two repeated 15-minute baseline/candidate pairs under the actual `NT SERVICE\WinMonCollection` account in session 0 compared `deaf7858` with immutable minute snapshot/encoding reuse. Full synthetic one-hour recent and seven-day minute histories were prepared, then seed models were released before pre-measurement GC. Sequential baseline/candidate/candidate/baseline sessions used the production collection session and native sampler, including session load and final recorder flushes. CPU-rate reductions were **25.416% and 27.705%**, and allocation-rate reductions were **56.150% and 56.283%**, exceeding the 25% goal in both pairs. CPU time was 6,515.625/6,484.375 ms before and 4,859.375/4,687.500 ms after; managed allocation was about 554–555 MB before and 243 MB after per 900-second window.

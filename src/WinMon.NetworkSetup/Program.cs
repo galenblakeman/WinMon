@@ -29,6 +29,11 @@ internal static class Program
 
     private static async Task<int> RunInvocationAsync(SetupArguments invocation)
     {
+        if (invocation.Batch)
+        {
+            await ServiceSetupBatchHost.RunAsync(invocation).ConfigureAwait(false);
+            return 0;
+        }
         if (invocation.Uninstall)
         {
             SetupPaths.RequireInstalledHelper();

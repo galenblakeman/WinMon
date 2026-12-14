@@ -2752,4 +2752,14 @@ A restauração da limitação também falhou: {1}</value></data>
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Etapa da instalação: {0}
 Erro: {1} (0x{2:X8})</value></data>
+  <data name="InstallerServiceUninstallTitle" xml:space="preserve"><value>Desinstalar o WinMon</value></data>
+  <data name="InstallerServiceUninstallRemove" xml:space="preserve"><value>Remover também os serviços do WinMon (requer aprovação de administrador)</value></data>
+  <data name="InstallerServiceUninstallDeleteHistory" xml:space="preserve"><value>Excluir o histórico registrado em segundo plano</value></data>
+  <data name="InstallerServiceUninstallNote" xml:space="preserve"><value>A remoção dos serviços afeta todos os usuários do Windows e outras cópias do WinMon. O histórico é mantido, a menos que sua exclusão seja selecionada. O PawnIO permanecerá instalado.</value></data>
+  <data name="InstallerServiceUninstallContinue" xml:space="preserve"><value>Continuar</value></data>
+  <data name="InstallerServiceUninstallCancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="InstallerServiceUninstallFailed" xml:space="preserve"><value>O WinMon foi desinstalado, mas não foi possível concluir a limpeza de: {0}. Você pode remover os serviços restantes em Aplicativos instalados do Windows.</value></data>
+  <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Monitoramento de rede</value></data>
+  <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Sensores de hardware</value></data>
+  <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Coleta em segundo plano / histórico</value></data>
 </root>

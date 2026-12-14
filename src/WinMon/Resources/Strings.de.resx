@@ -2764,4 +2764,14 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Einrichtungsphase: {0}
 Fehler: {1} (0x{2:X8})</value></data>
+  <data name="InstallerServiceUninstallTitle" xml:space="preserve"><value>WinMon deinstallieren</value></data>
+  <data name="InstallerServiceUninstallRemove" xml:space="preserve"><value>WinMon-Dienste ebenfalls entfernen (Administratorzustimmung erforderlich)</value></data>
+  <data name="InstallerServiceUninstallDeleteHistory" xml:space="preserve"><value>Aufgezeichneten Hintergrundverlauf löschen</value></data>
+  <data name="InstallerServiceUninstallNote" xml:space="preserve"><value>Das Entfernen der Dienste betrifft alle Windows-Benutzer und andere WinMon-Kopien. Der Verlauf bleibt erhalten, sofern seine Löschung nicht ausgewählt wird. PawnIO bleibt installiert.</value></data>
+  <data name="InstallerServiceUninstallContinue" xml:space="preserve"><value>Weiter</value></data>
+  <data name="InstallerServiceUninstallCancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="InstallerServiceUninstallFailed" xml:space="preserve"><value>WinMon wurde deinstalliert, aber die Bereinigung konnte für folgende Komponenten nicht abgeschlossen werden: {0}. Verbliebene Dienste können unter Installierte Apps in Windows entfernt werden.</value></data>
+  <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Netzwerküberwachung</value></data>
+  <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Hardwaresensoren</value></data>
+  <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Hintergrunderfassung / Verlauf</value></data>
 </root>

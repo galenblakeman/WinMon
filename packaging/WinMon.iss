@@ -73,6 +73,18 @@ Name: "sensorservice"; Description: "{#SensorServiceTask}"; Flags: unchecked che
 #endif
 
 [CustomMessages]
+; BEGIN GENERATED SERVICE UNINSTALL MESSAGES
+InstallerServiceUninstallCancel=Cancel
+InstallerServiceUninstallCollection=Background collection / history
+InstallerServiceUninstallContinue=Continue
+InstallerServiceUninstallDeleteHistory=Delete recorded background history
+InstallerServiceUninstallFailed=WinMon was uninstalled, but cleanup could not be completed for: {0}. You can remove remaining services from Windows Installed apps.
+InstallerServiceUninstallNetwork=Network monitoring
+InstallerServiceUninstallNote=Service removal affects all Windows users and other WinMon copies. History is kept unless selected for deletion. PawnIO will remain installed.
+InstallerServiceUninstallRemove=Also remove WinMon services (requires administrator approval)
+InstallerServiceUninstallSensor=Hardware sensors
+InstallerServiceUninstallTitle=Uninstall WinMon
+; END GENERATED SERVICE UNINSTALL MESSAGES
 #if NetworkServiceSetup == "1"
 NetworkServiceSetupFailed=WinMon was installed, but network monitoring could not be enabled. You can try again in Settings > Network.
 #endif
@@ -101,6 +113,12 @@ Filename: "{app}\WinMon.exe"; Description: "Launch WinMon"; Flags: nowait postin
 [Code]
 const FileAttributeReparsePoint = $400;
 const InvalidFileAttributes = $FFFFFFFF;
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1")
+var
+  RemoveServicesOnUninstall, DeleteBackgroundHistoryOnUninstall: Boolean;
+  ServiceCleanupFailures: Integer;
+  RemoveServicesCheckBox, DeleteHistoryCheckBox: TNewCheckBox;
+#endif
 #if SensorServiceSetup == "1"
 var PawnIoRestartRequired: Boolean;
 #endif
@@ -283,12 +301,123 @@ begin
     Log('Could not remove the legacy CLI PATH ownership record.');
 end;
 
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1")
+function HasUninstallOption(const Name: String): Boolean;
+var I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/' + Name) = 0 then begin Result := True; Exit; end;
+end;
+
+procedure InitializeServiceUninstallOptions(KeepServices, DeleteHistory: Boolean);
+begin
+  RemoveServicesOnUninstall := not KeepServices;
+  DeleteBackgroundHistoryOnUninstall := RemoveServicesOnUninstall and DeleteHistory;
+  ServiceCleanupFailures := 0;
+end;
+
+procedure ServiceRemovalSelectionChanged(Sender: TObject);
+begin
+  DeleteHistoryCheckBox.Enabled := RemoveServicesCheckBox.Checked;
+  if not DeleteHistoryCheckBox.Enabled then DeleteHistoryCheckBox.Checked := False;
+end;
+
+function SelectServiceUninstallOptions: Boolean;
+var Form: TSetupForm; Note: TNewStaticText; ContinueButton, CancelButton: TNewButton; W: Integer;
+begin
+  Form := CreateCustomForm(520, 245, False, True);
+  try
+    Form.Caption := CustomMessage('InstallerServiceUninstallTitle');
+    Note := TNewStaticText.Create(Form);
+    Note.Parent := Form; Note.AutoSize := False; Note.WordWrap := True;
+    Note.SetBounds(ScaleX(16), ScaleY(16), Form.ClientWidth - ScaleX(32), ScaleY(75));
+    Note.Caption := CustomMessage('InstallerServiceUninstallNote');
+    RemoveServicesCheckBox := TNewCheckBox.Create(Form);
+    RemoveServicesCheckBox.Parent := Form;
+    RemoveServicesCheckBox.SetBounds(ScaleX(16), ScaleY(100), Form.ClientWidth - ScaleX(32), ScaleY(36));
+    RemoveServicesCheckBox.Caption := CustomMessage('InstallerServiceUninstallRemove');
+    RemoveServicesCheckBox.Checked := RemoveServicesOnUninstall;
+    RemoveServicesCheckBox.OnClick := @ServiceRemovalSelectionChanged;
+    DeleteHistoryCheckBox := TNewCheckBox.Create(Form);
+    DeleteHistoryCheckBox.Parent := Form;
+    DeleteHistoryCheckBox.SetBounds(ScaleX(36), ScaleY(144), Form.ClientWidth - ScaleX(52), ScaleY(36));
+    DeleteHistoryCheckBox.Caption := CustomMessage('InstallerServiceUninstallDeleteHistory');
+    DeleteHistoryCheckBox.Checked := DeleteBackgroundHistoryOnUninstall;
+    ServiceRemovalSelectionChanged(nil);
+    ContinueButton := TNewButton.Create(Form); ContinueButton.Parent := Form;
+    ContinueButton.Caption := CustomMessage('InstallerServiceUninstallContinue');
+    ContinueButton.ModalResult := mrOk; ContinueButton.Default := True;
+    CancelButton := TNewButton.Create(Form); CancelButton.Parent := Form;
+    CancelButton.Caption := CustomMessage('InstallerServiceUninstallCancel');
+    CancelButton.ModalResult := mrCancel; CancelButton.Cancel := True;
+    W := Form.CalculateButtonWidth([ContinueButton.Caption, CancelButton.Caption]);
+    ContinueButton.SetBounds(Form.ClientWidth - 2 * W - ScaleX(24), Form.ClientHeight - ScaleY(40), W, ScaleY(24));
+    CancelButton.SetBounds(Form.ClientWidth - W - ScaleX(16), ContinueButton.Top, W, ScaleY(24));
+    Form.ActiveControl := RemoveServicesCheckBox;
+    Result := Form.ShowModal() = mrOk;
+    if Result then begin
+      RemoveServicesOnUninstall := RemoveServicesCheckBox.Checked;
+      DeleteBackgroundHistoryOnUninstall := RemoveServicesOnUninstall and DeleteHistoryCheckBox.Checked;
+    end;
+  finally
+    Form.Free;
+  end;
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  InitializeServiceUninstallOptions(HasUninstallOption('KEEPSERVICES'), HasUninstallOption('DELETEBACKGROUNDHISTORY'));
+  Result := True;
+  if not UninstallSilent then Result := SelectServiceUninstallOptions;
+end;
+
+procedure RemoveInstalledServices;
+var Command: String; Code: Integer;
+begin
+  if not RemoveServicesOnUninstall then Exit;
+  Command := '--uninstall-services';
+  if DeleteBackgroundHistoryOnUninstall then Command := '--uninstall-services-and-history';
+  Log('Removing WinMon services before desktop files; command=' + Command);
+  if not Exec(ExpandConstant('{app}\WinMon.exe'), Command, ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) then
+    ServiceCleanupFailures := 7
+  else if (Code < 0) or (Code > 7) then ServiceCleanupFailures := 7
+  else ServiceCleanupFailures := Code;
+end;
+
+procedure ReportServiceCleanup;
+var Names, Message: String;
+begin
+  if ServiceCleanupFailures = 0 then Exit;
+  Names := '';
+  if (ServiceCleanupFailures and 1) <> 0 then Names := CustomMessage('InstallerServiceUninstallNetwork');
+  if (ServiceCleanupFailures and 2) <> 0 then begin
+    if Names <> '' then Names := Names + ', ';
+    Names := Names + CustomMessage('InstallerServiceUninstallSensor');
+  end;
+  if (ServiceCleanupFailures and 4) <> 0 then begin
+    if Names <> '' then Names := Names + ', ';
+    Names := Names + CustomMessage('InstallerServiceUninstallCollection');
+  end;
+  Message := CustomMessage('InstallerServiceUninstallFailed');
+  StringChangeEx(Message, '{0}', Names, True);
+  Log(Message);
+  if not UninstallSilent then MsgBox(Message, mbInformation, MB_OK);
+end;
+#endif
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Command, Executable, Shortcut: String;
   Shell, Link: Variant;
 begin
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1")
+  if CurUninstallStep = usPostUninstall then ReportServiceCleanup;
+#endif
   if CurUninstallStep <> usUninstall then Exit;
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1")
+  RemoveInstalledServices;
+#endif
   RemoveLegacyCliPath;
   Executable := ExpandConstant('{app}\WinMon.exe');
   { A different portable/installed copy may own the shared startup entry. }

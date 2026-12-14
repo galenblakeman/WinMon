@@ -174,9 +174,7 @@ public partial class MainWindow
             SamplingTask = Session.Run(Lifetime.Token);
             Trace.TraceInformation("Startup.SamplingStarted");
             InitializeUpdates();
-            InitializeNetworkMonitoring();
-            InitializeCpuTemperatureMonitoring();
-            _ = RefreshBackgroundServiceAfterUpdateAsync();
+            _ = RestoreServicesAfterUpdateAsync();
         }
         catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
         {

@@ -871,6 +871,16 @@ public static partial class Strings
     public static string InstallerMcpRegistrationHelp => Get(nameof(InstallerMcpRegistrationHelp));
     public static string InstallerSensorServiceSetupFailed => Get(nameof(InstallerSensorServiceSetupFailed));
     public static string InstallerSensorServiceTask => Get(nameof(InstallerSensorServiceTask));
+    public static string InstallerServiceUninstallCancel => Get(nameof(InstallerServiceUninstallCancel));
+    public static string InstallerServiceUninstallCollection => Get(nameof(InstallerServiceUninstallCollection));
+    public static string InstallerServiceUninstallContinue => Get(nameof(InstallerServiceUninstallContinue));
+    public static string InstallerServiceUninstallDeleteHistory => Get(nameof(InstallerServiceUninstallDeleteHistory));
+    public static string InstallerServiceUninstallFailed => Get(nameof(InstallerServiceUninstallFailed));
+    public static string InstallerServiceUninstallNetwork => Get(nameof(InstallerServiceUninstallNetwork));
+    public static string InstallerServiceUninstallNote => Get(nameof(InstallerServiceUninstallNote));
+    public static string InstallerServiceUninstallRemove => Get(nameof(InstallerServiceUninstallRemove));
+    public static string InstallerServiceUninstallSensor => Get(nameof(InstallerServiceUninstallSensor));
+    public static string InstallerServiceUninstallTitle => Get(nameof(InstallerServiceUninstallTitle));
     public static string IntervalReadingsTopReadoutsStayLive => Get(nameof(IntervalReadingsTopReadoutsStayLive));
     public static string IO => Get(nameof(IO));
     public static string IOMBS => Get(nameof(IOMBS));

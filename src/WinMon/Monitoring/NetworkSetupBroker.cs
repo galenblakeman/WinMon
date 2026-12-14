@@ -40,7 +40,7 @@ internal sealed class NetworkSetupBroker
 
     private static readonly HashSet<string> Operations = new(StringComparer.Ordinal) { "install", "remove" };
     private static readonly HashSet<string> CollectionOperations = new(StringComparer.Ordinal)
-        { "install", "disable", "clear", "remove", "remove-and-clear" };
+        { "install", "disable", "clear", "remove", "remove-and-clear", "uninstall", "uninstall-and-clear" };
 
     internal static bool IsAvailable => Supported && Assets.All(asset =>
         typeof(NetworkSetupBroker).Assembly.GetManifestResourceInfo(asset.Resource) is not null);
@@ -93,13 +93,14 @@ internal sealed class NetworkSetupBroker
         var pipeName = prefix + Guid.NewGuid().ToString("N");
         var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         await using var pipe = NetworkSetupPipe.Create(pipeName);
-        Process? process = null;
+        SetupHelperProcess? process = null;
         var waitForHelper = false;
         try
         {
             using var package = await OpenPackageAsync(root, timeout.Token).ConfigureAwait(false);
-            process = await SetupHelperLaunch.StartAsync(
+            process = await ServiceSetupBatch.StartAsync(
                 CreateStartInfo(package.HelperStream.Name, root, pipeName, nonce),
+                _collection ? "collection" : "network", pipeName, nonce,
                 "Network setup did not start.", timeout.Token).ConfigureAwait(false);
             await ConnectAndVerifyAsync(pipe, process, nonce, operation, verify, timeout.Token).ConfigureAwait(false);
             await CompleteAsync(pipe, process, timeout.Token).ConfigureAwait(false);
@@ -177,12 +178,11 @@ internal sealed class NetworkSetupBroker
         };
     }
 
-    private static async Task ConnectAndVerifyAsync(NamedPipeServerStream pipe, Process process, string nonce,
+    private static async Task ConnectAndVerifyAsync(NamedPipeServerStream pipe, SetupHelperProcess process, string nonce,
         string operation,
         Func<CancellationToken, Task> verify, CancellationToken token)
     {
         // Hold the process handle across the exchange so a reused PID cannot authenticate a replacement.
-        _ = process.Handle;
         await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
         if (NetworkSetupPipe.ClientProcessId(pipe) != process.Id || process.HasExited)
             throw new UnauthorizedAccessException("Unexpected network setup process.");
@@ -194,7 +194,7 @@ internal sealed class NetworkSetupBroker
         token.ThrowIfCancellationRequested();
     }
 
-    private static async Task CompleteAsync(Stream pipe, Process process, CancellationToken token)
+    private static async Task CompleteAsync(Stream pipe, SetupHelperProcess process, CancellationToken token)
     {
         await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupCommit(NetworkSetupWire.Version, true),
             NetworkSetupWireJsonContext.Default.NetworkSetupCommit, token).ConfigureAwait(false);
@@ -216,7 +216,7 @@ internal sealed class NetworkSetupBroker
         }
     }
 
-    private static Task CleanupAsync(Process? process, string root, bool waitForHelper)
+    private static Task CleanupAsync(SetupHelperProcess? process, string root, bool waitForHelper)
     {
         if (ShouldWaitForHelper(process, waitForHelper)) return CleanupAfterWaitingAsync(process!, root);
         process?.Dispose();
@@ -224,19 +224,19 @@ internal sealed class NetworkSetupBroker
         return Task.CompletedTask;
     }
 
-    private static bool ShouldWaitForHelper(Process? process, bool waitForHelper)
+    private static bool ShouldWaitForHelper(SetupHelperProcess? process, bool waitForHelper)
     {
         return waitForHelper && process is not null && !process.HasExited;
     }
 
-    private static async Task CleanupAfterWaitingAsync(Process process, string root)
+    private static async Task CleanupAfterWaitingAsync(SetupHelperProcess process, string root)
     {
         await WaitForHelperAsync(process).ConfigureAwait(false);
         process.Dispose();
         Cleanup(root);
     }
 
-    private static async Task WaitForHelperAsync(Process process)
+    private static async Task WaitForHelperAsync(SetupHelperProcess process)
     {
         using var exitTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         try

@@ -2752,4 +2752,14 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
 {0}</value></data>
   <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Этап установки: {0}
 Ошибка: {1} (0x{2:X8})</value></data>
+  <data name="InstallerServiceUninstallTitle" xml:space="preserve"><value>Удаление WinMon</value></data>
+  <data name="InstallerServiceUninstallRemove" xml:space="preserve"><value>Также удалить службы WinMon (требуется разрешение администратора)</value></data>
+  <data name="InstallerServiceUninstallDeleteHistory" xml:space="preserve"><value>Удалить записанную фоновую историю</value></data>
+  <data name="InstallerServiceUninstallNote" xml:space="preserve"><value>Удаление служб затрагивает всех пользователей Windows и другие копии WinMon. История сохраняется, если её удаление не выбрано. PawnIO останется установленным.</value></data>
+  <data name="InstallerServiceUninstallContinue" xml:space="preserve"><value>Продолжить</value></data>
+  <data name="InstallerServiceUninstallCancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="InstallerServiceUninstallFailed" xml:space="preserve"><value>WinMon удалён, но не удалось завершить очистку следующих компонентов: {0}. Оставшиеся службы можно удалить в разделе «Установленные приложения» Windows.</value></data>
+  <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Мониторинг сети</value></data>
+  <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Аппаратные датчики</value></data>
+  <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Фоновый сбор / история</value></data>
 </root>

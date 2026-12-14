@@ -80,7 +80,7 @@ internal sealed class SensorSetupBroker
         var pipeName = ProtectedServiceEndpoints.Sensor.SetupPipePrefix + Guid.NewGuid().ToString("N");
         var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         await using var pipe = NetworkSetupPipe.Create(pipeName);
-        Process? process = null;
+        SetupHelperProcess? process = null;
         var waitForHelper = false;
         var pawnIoPending = false;
         try
@@ -91,7 +91,8 @@ internal sealed class SensorSetupBroker
                 UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
                 Arguments = $"--pipe {pipeName} --token {nonce}", WorkingDirectory = root
             };
-            process = await SetupHelperLaunch.StartAsync(startInfo, "Sensor setup did not start.", timeout.Token)
+            process = await ServiceSetupBatch.StartAsync(startInfo, "sensor", pipeName, nonce,
+                "Sensor setup did not start.", timeout.Token)
                 .ConfigureAwait(false);
             await ConnectAsync(pipe, process, timeout.Token).ConfigureAwait(false);
             ExtendInstallDeadline(operation, timeout);
@@ -125,9 +126,8 @@ internal sealed class SensorSetupBroker
             token).ConfigureAwait(false);
     }
 
-    private static async Task ConnectAsync(NamedPipeServerStream pipe, Process process, CancellationToken token)
+    private static async Task ConnectAsync(NamedPipeServerStream pipe, SetupHelperProcess process, CancellationToken token)
     {
-        _ = process.Handle;
         await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
         if (NetworkSetupPipe.ClientProcessId(pipe) != process.Id || process.HasExited)
             throw new UnauthorizedAccessException("Unexpected sensor setup process.");
@@ -168,13 +168,13 @@ internal sealed class SensorSetupBroker
         }
     }
 
-    private static async Task FinishCleanupAsync(Process? process, string root, bool waitForHelper, bool pawnIoPending)
+    private static async Task FinishCleanupAsync(SetupHelperProcess? process, string root, bool waitForHelper, bool pawnIoPending)
     {
         if (waitForHelper) await WaitForHelperAsync(process).ConfigureAwait(false);
         CompleteCleanup(process, root, pawnIoPending);
     }
 
-    private static async Task WaitForHelperAsync(Process? process)
+    private static async Task WaitForHelperAsync(SetupHelperProcess? process)
     {
         if (process is not { HasExited: false }) return;
         using var exitTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -187,7 +187,7 @@ internal sealed class SensorSetupBroker
         }
     }
 
-    private static void CompleteCleanup(Process? process, string root, bool pawnIoPending)
+    private static void CompleteCleanup(SetupHelperProcess? process, string root, bool pawnIoPending)
     {
         if (pawnIoPending && process is not null)
         {
@@ -217,7 +217,7 @@ internal sealed class SensorSetupBroker
         return phase is not null && FailurePhases.Contains(phase);
     }
 
-    private static async Task CleanupAfterExitAsync(Process process, string root)
+    private static async Task CleanupAfterExitAsync(SetupHelperProcess process, string root)
     {
         using (process)
         {

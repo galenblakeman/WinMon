@@ -208,6 +208,28 @@ public sealed class SetupBeginTests
             : new[] { "automatic:False", "stop", "clear" }));
     }
 
+    [TestCase("uninstall", false)]
+    [TestCase("uninstall", true)]
+    [TestCase("uninstall-and-clear", false)]
+    [TestCase("uninstall-and-clear", true)]
+    public async Task AppUninstallHandlesRetainedHistoryWithoutAUserPolicyAndWaitsForCommit(string operation, bool commit)
+    {
+        var fixture = new Fixture { State = new(false, false, null), AllowedUsers = [], AllowRemoval = true };
+        await using (var transaction = await fixture.BeginAsync(operation))
+        {
+            Assert.That(fixture.Calls, Is.EqualTo(new[] { "parent", "lock", "owned", "state", "registration" }));
+            if (commit) await transaction.CommitAsync(CancellationToken.None);
+        }
+        var expected = new List<string>();
+        if (commit)
+        {
+            if (operation == "uninstall-and-clear") expected.Add("clear");
+            expected.AddRange(["delete-service", "remove-registration"]);
+        }
+        expected.Add("release");
+        Assert.That(fixture.Calls.Skip(5), Is.EqualTo(expected));
+    }
+
     private sealed class Fixture
     {
         internal readonly List<string> Calls = [];

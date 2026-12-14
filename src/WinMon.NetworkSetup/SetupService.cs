@@ -18,7 +18,8 @@ internal static class SetupService
     internal static bool SupportsOperation(string operation)
     {
 #if COLLECTION_SETUP
-        return operation is "install" or "remove" or "remove-and-clear" or "disable" or "clear";
+        return operation is "install" or "remove" or "remove-and-clear" or "disable" or "clear" or
+            "uninstall" or "uninstall-and-clear";
 #else
         return operation is "install" or "remove";
 #endif
@@ -85,8 +86,10 @@ internal static class SetupService
         if (operation is "disable" or "clear")
             return PrepareCollectionMaintenance(operation, requesterSid, state, lease, host, token);
 
-        RequireCollectionUser(host, requesterSid);
-        return PrepareRemoval(state, lease, host, operation == "remove-and-clear");
+        // Like the installed helper's --uninstall command, app uninstall is an administrator-approved
+        // all-users removal. It must also handle retained history after the authorization policy is gone.
+        if (operation is not ("uninstall" or "uninstall-and-clear")) RequireCollectionUser(host, requesterSid);
+        return PrepareRemoval(state, lease, host, operation is "remove-and-clear" or "uninstall-and-clear");
 #else
         return PrepareRemoval(state, lease, host);
 #endif

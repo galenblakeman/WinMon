@@ -22,7 +22,7 @@ Requested November 27, 2026. A 5.2.1 app showed no CPU package power because the
 
 Departures and limits:
 
-- Each service has its own signed helper, so an update with both services enabled shows two administrator prompts rather than one.
+- Originally, each service's signed helper requested approval separately. [The shared update coordinator](SERVICE-UPDATE-APPROVAL.md) now combines required service updates under one approval while preserving separate transactions.
 - Updates from the standalone installer or WinGet aren't followed by an automatic service update. Those services update on Repair or the next in-app update.
 - UAC, SCM replacement and the post-update restart were not exercised on a real machine. Tests use fake setup and connections.
 

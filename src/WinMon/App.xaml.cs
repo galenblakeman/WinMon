@@ -194,6 +194,10 @@ public partial class App
             case StartupMode.InstallSensors:
                 await StartSensorInstallerAsync(preferenceStore);
                 break;
+            case StartupMode.UninstallServices:
+            case StartupMode.UninstallServicesAndHistory:
+                await StartServiceUninstallerAsync(mode == StartupMode.UninstallServicesAndHistory);
+                break;
             default:
                 OpenMonitor(e, preferences, preferenceStore);
                 break;
@@ -241,7 +245,24 @@ public partial class App
 
     private static bool IsInstaller(StartupMode mode)
     {
-        return mode is StartupMode.InstallNetwork or StartupMode.InstallSensors;
+        return mode is StartupMode.InstallNetwork or StartupMode.InstallSensors or
+            StartupMode.UninstallServices or StartupMode.UninstallServicesAndHistory;
+    }
+
+    private async Task StartServiceUninstallerAsync(bool deleteHistory)
+    {
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        var result = 7;
+        try
+        {
+            if (NetworkSetupBroker.Supported)
+                result = await ServiceUninstallController.RunAsync(deleteHistory);
+        }
+        catch (Exception error)
+        {
+            Trace.TraceWarning("Uninstall.ServiceCleanupFailed: {0}", error);
+        }
+        Shutdown(result);
     }
 
     private async Task StartNetworkInstallerAsync(PreferenceStore preferenceStore)

@@ -1,5 +1,9 @@
 # WinMon design assets
 
+- [Service removal during uninstall](SERVICE-UNINSTALL.md) records default service cleanup, opt-in background history deletion, and shared approval.
+
+- [One approval for service updates](SERVICE-UPDATE-APPROVAL.md) describes the bounded elevated coordinator and independent service transactions.
+
 - [Background collection](BACKGROUND-COLLECTION.md) describes continuous machine resource trends.
 - [Recent background resource history](RECENT-BACKGROUND-HISTORY.md) describes rolling service checkpoints and startup chart backfill.
 
