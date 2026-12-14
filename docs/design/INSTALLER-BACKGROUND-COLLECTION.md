@@ -8,13 +8,17 @@ Add one optional task below Hardware sensors on the existing **Select Additional
 
 ```text
 ☐ Create a desktop shortcut
-☐ Install and enable per-process network monitoring (requires administrator approval)
-☐ Install hardware sensors, including PawnIO if missing (requires administrator approval)
-☐ Collect resource history while WinMon is closed (requires administrator approval)
+☐ Process traffic: Monitor network traffic by process
+☐ Hardware sensors: Show hardware temperatures and fan speeds
+☐ Background collection: Collect resource history when WinMon is closed
 ```
 
 Keep the existing task spacing, native checkbox appearance and keyboard behavior. Allow the new label to wrap at larger text sizes. Add a short note below the task list:
 
+> Selected monitoring features require administrator approval to install.
+>
+> PawnIO is installed if needed for hardware sensors.
+>
 > Background collection installs a Windows service that starts with Windows and continues after sign-out. It records resource readings, without process names or per-app activity. Manage it in Settings > Background collection.
 
 The new checkbox is unchecked by default. It is independent of network monitoring and hardware sensors; neither is required. Checking it requests installation **and enablement**, rather than merely copying service files. Keep history retention and device selection in the existing Settings/History experience.
@@ -63,3 +67,14 @@ Use the same opt-in task persistence policy as the existing optional service tas
 Implemented the unchecked signed-installer task, explanatory note, localized packaging text, headless startup command, availability gate and existing broker/readiness verification. No preference flag or sampler change was needed. The optional-service fixture covers all eight packaging combinations and 19 orchestration scenarios; the signing fixture checks collection gating and text forwarding.
 
 Installed service changes, alternate-credential elevation, restart persistence and actual collection across a closed desktop remain native acceptance work. Focused desktop and Store verification each passed 224 startup, installer, string-resource and background collection tests. Both builds completed with zero warnings/errors. `Test-InstallerServices.ps1` passed all eight compile combinations and 19 orchestration cases. `Test-ReleaseSigning.ps1` passed signed/unsigned packaging and signature gates using simulated build/signing boundaries. The compiled installer preview was inspected on the current desktop: the new task is initially unchecked, its help text fits, selection toggles, and the Ready to Install summary includes the selected task. The preview blocks installation before file changes. Enlarged text/scaling was not exercised. Full desktop and Store runs were stopped at the user’s request to keep tests focused.
+
+
+### Settings terminology follow-up
+
+All three monitoring tasks now use the Settings page name followed by a benefit. Administrator approval is explained once below the tasks. The shared note appears for any monitoring-enabled package; PawnIO and background-service details appear only when those components are offered. Task identifiers, defaults and setup behavior are unchanged. All monitoring task labels and note text come from localized resources, including the formerly hardcoded network task.
+
+Focused follow-up verification passed 39 string-resource tests with zero failures/skips and a warning-free desktop test-project build. The installer fixture passed eight compile configurations and 19 orchestration scenarios; signing and uninstall fixtures passed. The compiled all-options preview was inspected: all three task labels fit on one line, the shared approval/PawnIO/background notes fit below the list, and all monitoring tasks remain unchecked. No service installation or runtime behavior change was exercised.
+
+### Compact note spacing
+
+The task page now measures the populated checkbox rows and places the notes 12 scaled pixels below the fitted list, with a small list inset. It retains the available-height limit so longer wrapped rows can scroll without overlapping the notes. The compiled preview was inspected with all three monitoring options; the notes now sit close to the checkboxes. All eight installer configurations and 19 orchestration scenarios passed. No runtime or resource changes were needed for this spacing adjustment.

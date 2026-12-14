@@ -40,6 +40,9 @@ $pawnIoPin | ConvertTo-Json | Set-Content $pawnIoPinPath
   <data name="InstallerDowngradeBlocked"><value>An older WinMon version cannot replace a newer installation.</value></data>
   <data name="InstallerMcpRegistrationHelp"><value>Registers a local read-only diagnostics server with the selected client.</value></data>
   <data name="InstallerMcpCleanupSkipped"><value>Registration with {0} was left unchanged. Inspect it manually.</value></data>
+  <data name="InstallerNetworkServiceTask"><value>Process traffic: Monitor network traffic by process</value></data>
+  <data name="InstallerServicesNote"><value>Selected monitoring features require administrator approval to install.</value></data>
+  <data name="InstallerSensorServiceNote"><value>PawnIO is installed if needed for hardware sensors.</value></data>
   <data name="InstallerCollectionServiceTask"><value>Collect resource history while WinMon is closed (requires administrator approval)</value></data>
   <data name="InstallerCollectionServiceNote"><value>Background collection starts with Windows.</value></data>
   <data name="InstallerCollectionServiceSetupFailed"><value>Background collection could not be enabled.</value></data>
@@ -68,6 +71,7 @@ if ($script -eq 'WinMon.iss') {
     }
     if ($options.NetworkServiceSetup -cne $(if ($testState.Mode -eq 'unsigned') { '0' } else { '1' })) { throw 'Installer network-service option must be present only in signed packages.' }
     if ($options.CollectionServiceSetup -cne $options.NetworkServiceSetup) { throw 'Installer collection option must be present only in signed packages.' }
+    if (!$options.NetworkServiceTask -or !$options.ServicesNote -or !$options.SensorServiceNote) { throw 'Monitoring installer text is missing.' }
     if (!$options.CollectionServiceTask -or !$options.CollectionServiceNote -or !$options.CollectionServiceSetupFailed) { throw 'Collection installer text is missing.' }
     if ($options.SensorServiceSetup -cne $options.NetworkServiceSetup) { throw 'Installer sensor option must be present only in signed packages.' }
     if ($testState.Mode -ne 'unsigned') {

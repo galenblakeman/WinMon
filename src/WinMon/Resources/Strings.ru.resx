@@ -2271,7 +2271,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="FlightRecorderExpandEvents" xml:space="preserve"><value>Развернуть события</value></data>
   <data name="FlightRecorderResizeEvents" xml:space="preserve"><value>Изменить размер боковой панели событий</value></data>
   <data name="InstallerSensorServiceTask" xml:space="preserve">
-    <value>Установить аппаратные датчики и PawnIO, если он отсутствует (требуется одобрение администратора)</value>
+    <value>Аппаратные датчики: Показывать температуру оборудования и скорость вентиляторов</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
     <value>WinMon установлен, но не удалось включить аппаратные датчики. Если требуется перезапуск, перезапустите Windows и повторите попытку в Настройки &gt; Аппаратные датчики.</value>
@@ -2762,7 +2762,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Мониторинг сети</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Аппаратные датчики</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Фоновый сбор / история</value></data>
-  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Записывать историю ресурсов при закрытом WinMon (требуется разрешение администратора)</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Фоновый сбор: Собирать историю ресурсов при закрытом WinMon</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Фоновый сбор устанавливает службу, которая запускается вместе с Windows и работает после выхода из системы. Записываются показатели ресурсов без имён процессов и активности приложений. Управление: Настройки &gt; Фоновый сбор.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon установлен, но включить фоновый сбор не удалось. Повторите попытку в разделе Настройки &gt; Фоновый сбор.</value></data>
+  <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Трафик процессов: Отслеживать сетевой трафик по процессам</value></data>
+  <data name="InstallerServicesNote" xml:space="preserve"><value>Для установки выбранных функций мониторинга требуется разрешение администратора.</value></data>
+  <data name="InstallerSensorServiceNote" xml:space="preserve"><value>При необходимости для датчиков оборудования устанавливается PawnIO.</value></data>
 </root>

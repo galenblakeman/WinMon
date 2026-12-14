@@ -2308,7 +2308,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="FlightRecorderExpandEvents" xml:space="preserve"><value>Expand events</value></data>
   <data name="FlightRecorderResizeEvents" xml:space="preserve"><value>Resize events sidebar</value></data>
   <data name="InstallerSensorServiceTask" xml:space="preserve">
-    <value>Install hardware sensors, including PawnIO if missing (requires administrator approval)</value>
+    <value>Hardware sensors: Show hardware temperatures and fan speeds</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
     <value>WinMon was installed, but hardware sensors could not be enabled. If a restart is requested, restart Windows, then try again in Preferences &gt; Hardware sensors.</value>
@@ -2799,7 +2799,10 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Network monitoring</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Hardware sensors</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Background collection / history</value></data>
-  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Collect resource history while WinMon is closed (requires administrator approval)</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Background collection: Collect resource history when WinMon is closed</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Background collection installs a Windows service that starts with Windows and continues after sign-out. It records resource readings, without process names or per-app activity. Manage it in Settings &gt; Background collection.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon was installed, but background collection could not be enabled. You can try again in Settings &gt; Background collection.</value></data>
+  <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Process traffic: Monitor network traffic by process</value></data>
+  <data name="InstallerServicesNote" xml:space="preserve"><value>Selected monitoring features require administrator approval to install.</value></data>
+  <data name="InstallerSensorServiceNote" xml:space="preserve"><value>PawnIO is installed if needed for hardware sensors.</value></data>
 </root>

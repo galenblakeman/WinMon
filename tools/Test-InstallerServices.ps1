@@ -24,6 +24,9 @@ $task = [string](($strings.root.data | Where-Object name -ceq 'InstallerSensorSe
 $failure = [string](($strings.root.data | Where-Object name -ceq 'InstallerSensorServiceSetupFailed').value)
 $common = @('/DAppVersion=5.0.0', "/DPublishDirectory=$run/publish", '/DDesktopDirectoryConflict=Conflict',
     '/DDowngradeBlocked=Downgrade', "/DPawnIoInstaller=$pawn", "/DPawnIoSha256=$hash",
+    "/DNetworkServiceTask=$([string](($strings.root.data | Where-Object name -ceq 'InstallerNetworkServiceTask').value))",
+    "/DServicesNote=$([string](($strings.root.data | Where-Object name -ceq 'InstallerServicesNote').value))",
+    "/DSensorServiceNote=$([string](($strings.root.data | Where-Object name -ceq 'InstallerSensorServiceNote').value))",
     "/DSensorServiceTask=$task", "/DSensorServiceSetupFailed=$failure",
     "/DCollectionServiceTask=$([string](($strings.root.data | Where-Object name -ceq 'InstallerCollectionServiceTask').value))",
     "/DCollectionServiceNote=$([string](($strings.root.data | Where-Object name -ceq 'InstallerCollectionServiceNote').value))",

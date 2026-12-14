@@ -92,7 +92,7 @@ $harness += $checks.Replace('__EVIDENCE__', $evidence.Replace("'", "''")).Replac
 $script = Join-Path $packaging 'WinMon.iss'
 Set-Content $script $harness -Encoding utf8NoBOM
 $compilerArguments = @('/DAppVersion=6.1.0', "/DPublishDirectory=$run/publish", '/DDesktopDirectoryConflict=Conflict',
-    '/DDowngradeBlocked=Downgrade', "/DReleaseDirectory=$run/output", '/DNetworkServiceSetup=1', '/DSensorServiceSetup=0')
+    '/DDowngradeBlocked=Downgrade', "/DReleaseDirectory=$run/output", '/DNetworkServiceSetup=1', '/DNetworkServiceTask=Process traffic: Monitor network traffic by process', '/DServicesNote=Selected monitoring features require administrator approval to install.', '/DSensorServiceSetup=0')
 if ($PreviewOptions) { $compilerArguments += '/DServiceUninstallPreview=1' }
 & $InnoCompiler @compilerArguments $script > (Join-Path $run 'compile.log')
 if ($LASTEXITCODE -ne 0) { throw "Uninstall harness compilation failed. See $run/compile.log" }

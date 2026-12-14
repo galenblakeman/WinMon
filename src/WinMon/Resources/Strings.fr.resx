@@ -2283,7 +2283,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="FlightRecorderExpandEvents" xml:space="preserve"><value>Développer les événements</value></data>
   <data name="FlightRecorderResizeEvents" xml:space="preserve"><value>Redimensionner le volet des événements</value></data>
   <data name="InstallerSensorServiceTask" xml:space="preserve">
-    <value>Installer les capteurs matériels, avec PawnIO si absent (approbation administrateur requise)</value>
+    <value>Capteurs matériels: Afficher les températures du matériel et la vitesse des ventilateurs</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
     <value>WinMon a été installé, mais impossible de démarrer les capteurs matériels. Si un redémarrage est demandé, redémarrez Windows, puis réessayez dans Paramètres &gt; Capteurs matériels.</value>
@@ -2774,7 +2774,10 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Surveillance du réseau</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Capteurs matériels</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Collecte en arrière-plan / historique</value></data>
-  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Enregistrer les ressources lorsque WinMon est fermé (approbation administrateur requise)</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Collecte en arrière-plan: Enregistrer l’historique des ressources lorsque WinMon est fermé</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>La collecte en arrière-plan installe un service qui démarre avec Windows et continue après la déconnexion. Il enregistre les ressources sans noms de processus ni activité par application. Gérez-le dans Paramètres &gt; Collecte en arrière-plan.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon a été installé, mais la collecte en arrière-plan n’a pas pu être activée. Réessayez dans Paramètres &gt; Collecte en arrière-plan.</value></data>
+  <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Trafic par processus: Surveiller le trafic réseau par processus</value></data>
+  <data name="InstallerServicesNote" xml:space="preserve"><value>L’installation des fonctions de surveillance sélectionnées nécessite l’approbation d’un administrateur.</value></data>
+  <data name="InstallerSensorServiceNote" xml:space="preserve"><value>PawnIO est installé si nécessaire pour les capteurs matériels.</value></data>
 </root>

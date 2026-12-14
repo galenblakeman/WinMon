@@ -40,7 +40,7 @@ Choose **Small multiples** to compare resources on aligned timelines, each with 
 
 ## Make it yours
 
-The signed desktop installer offers **Collect resource history while WinMon is closed**, unchecked by default. Selecting it installs and enables the background collection service with administrator approval. Leaving it unchecked keeps any existing service and history unchanged. If setup fails, WinMon still installs; retry in **Settings → Background collection**.
+The signed desktop installer offers **Background collection: Collect resource history when WinMon is closed**, unchecked by default. Selecting it installs and enables the background collection service with administrator approval. Leaving it unchecked keeps any existing service and history unchanged. If setup fails, WinMon still installs; retry in **Settings → Background collection**.
 
 Background collection changes in Settings take effect when you press **Save**. If setup fails, the dialog shows its error details and keeps your checkbox choice for retry. **Repair** can replace the old protected developer-test collector with the signed version while retaining recorded history and a backup of the old installation.
 

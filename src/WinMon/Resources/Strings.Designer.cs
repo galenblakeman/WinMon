@@ -872,8 +872,11 @@ public static partial class Strings
     public static string InstallerMcpDirectoryConflict => Get(nameof(InstallerMcpDirectoryConflict));
     public static string InstallerMcpRegistrationFailed => Get(nameof(InstallerMcpRegistrationFailed));
     public static string InstallerMcpRegistrationHelp => Get(nameof(InstallerMcpRegistrationHelp));
+    public static string InstallerNetworkServiceTask => Get(nameof(InstallerNetworkServiceTask));
+    public static string InstallerSensorServiceNote => Get(nameof(InstallerSensorServiceNote));
     public static string InstallerSensorServiceSetupFailed => Get(nameof(InstallerSensorServiceSetupFailed));
     public static string InstallerSensorServiceTask => Get(nameof(InstallerSensorServiceTask));
+    public static string InstallerServicesNote => Get(nameof(InstallerServicesNote));
     public static string InstallerServiceUninstallCancel => Get(nameof(InstallerServiceUninstallCancel));
     public static string InstallerServiceUninstallCollection => Get(nameof(InstallerServiceUninstallCollection));
     public static string InstallerServiceUninstallContinue => Get(nameof(InstallerServiceUninstallContinue));

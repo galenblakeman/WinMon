@@ -2271,7 +2271,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="FlightRecorderExpandEvents" xml:space="preserve"><value>展开事件</value></data>
   <data name="FlightRecorderResizeEvents" xml:space="preserve"><value>调整事件侧栏大小</value></data>
   <data name="InstallerSensorServiceTask" xml:space="preserve">
-    <value>安装硬件传感器（如果缺少 PawnIO 则一并安装，需要管理员批准）</value>
+    <value>硬件传感器: 显示硬件温度和风扇转速</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
     <value>WinMon 已安装，但无法启用硬件传感器。如果提示重新启动，请重新启动 Windows，然后在设置 &gt; 硬件传感器中重试。</value>
@@ -2762,7 +2762,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>网络监视</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>硬件传感器</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>后台收集 / 历史记录</value></data>
-  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>在 WinMon 关闭时收集资源历史记录（需要管理员批准）</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>后台收集: 在 WinMon 关闭时收集资源历史记录</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>后台收集会安装一个随 Windows 启动并在注销后继续运行的服务。它记录资源读数，不包含进程名称或各应用的活动。可在“设置 &gt; 后台收集”中管理。</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon 已安装，但无法启用后台收集。可在“设置 &gt; 后台收集”中重试。</value></data>
+  <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>进程流量: 按进程监控网络流量</value></data>
+  <data name="InstallerServicesNote" xml:space="preserve"><value>安装所选监控功能需要管理员批准。</value></data>
+  <data name="InstallerSensorServiceNote" xml:space="preserve"><value>硬件传感器需要时会安装 PawnIO。</value></data>
 </root>

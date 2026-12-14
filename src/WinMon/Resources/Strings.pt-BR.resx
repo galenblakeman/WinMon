@@ -2271,7 +2271,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="FlightRecorderExpandEvents" xml:space="preserve"><value>Expandir eventos</value></data>
   <data name="FlightRecorderResizeEvents" xml:space="preserve"><value>Redimensionar a barra lateral de eventos</value></data>
   <data name="InstallerSensorServiceTask" xml:space="preserve">
-    <value>Instalar sensores de hardware, incluindo PawnIO se ausente (requer aprovação de administrador)</value>
+    <value>Sensores de hardware: Mostrar temperaturas do hardware e velocidades das ventoinhas</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
     <value>O WinMon foi instalado, mas não foi possível ativar os sensores de hardware. Se uma reinicialização for solicitada, reinicie o Windows e tente novamente em Configurações &gt; Sensores de hardware.</value>
@@ -2762,7 +2762,10 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Monitoramento de rede</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Sensores de hardware</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Coleta em segundo plano / histórico</value></data>
-  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Coletar histórico de recursos com o WinMon fechado (requer aprovação do administrador)</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Coleta em segundo plano: Coletar histórico de recursos com o WinMon fechado</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>A coleta em segundo plano instala um serviço que inicia com o Windows e continua após sair da conta. Registra leituras de recursos sem nomes de processos ou atividade por aplicativo. Gerencie em Configurações &gt; Coleta em segundo plano.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>O WinMon foi instalado, mas não foi possível ativar a coleta em segundo plano. Tente novamente em Configurações &gt; Coleta em segundo plano.</value></data>
+  <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Tráfego por processo: Monitorar tráfego de rede por processo</value></data>
+  <data name="InstallerServicesNote" xml:space="preserve"><value>Os recursos de monitoramento selecionados exigem aprovação do administrador para instalar.</value></data>
+  <data name="InstallerSensorServiceNote" xml:space="preserve"><value>O PawnIO é instalado se necessário para os sensores de hardware.</value></data>
 </root>

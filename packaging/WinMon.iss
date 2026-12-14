@@ -21,6 +21,11 @@
 #ifndef CollectionServiceSetup
   #define CollectionServiceSetup "0"
 #endif
+#if NetworkServiceSetup == "1"
+  #ifndef NetworkServiceTask
+    #error NetworkServiceTask must be supplied
+  #endif
+#endif
 #if CollectionServiceSetup == "1"
   #ifndef CollectionServiceTask
     #error CollectionServiceTask must be supplied
@@ -35,7 +40,15 @@
 #ifndef SensorServiceSetup
   #define SensorServiceSetup "0"
 #endif
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1") || (CollectionServiceSetup == "1")
+  #ifndef ServicesNote
+    #error ServicesNote must be supplied
+  #endif
+#endif
 #if SensorServiceSetup == "1"
+  #ifndef SensorServiceNote
+    #error SensorServiceNote must be supplied
+  #endif
   #ifndef SensorServiceTask
     #error SensorServiceTask must be supplied
   #endif
@@ -80,7 +93,7 @@ WizardStyle=modern
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 #if NetworkServiceSetup == "1"
-Name: "networkservice"; Description: "Install and enable per-process network monitoring (requires administrator approval)"; Flags: unchecked checkedonce
+Name: "networkservice"; Description: "{#NetworkServiceTask}"; Flags: unchecked checkedonce
 #endif
 #if SensorServiceSetup == "1"
 Name: "sensorservice"; Description: "{#SensorServiceTask}"; Flags: unchecked checkedonce
@@ -91,6 +104,12 @@ Name: "collectionservice"; Description: "{#CollectionServiceTask}"; Flags: unche
 #endif
 
 [CustomMessages]
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1") || (CollectionServiceSetup == "1")
+ServicesNote={#ServicesNote}
+#endif
+#if SensorServiceSetup == "1"
+SensorServiceNote={#SensorServiceNote}
+#endif
 #if CollectionServiceSetup == "1"
 CollectionServiceSetupFailed={#CollectionServiceSetupFailed}
 CollectionServiceNote={#CollectionServiceNote}
@@ -144,22 +163,49 @@ var
 #if SensorServiceSetup == "1"
 var PawnIoRestartRequired: Boolean;
 #endif
-#if CollectionServiceSetup == "1"
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1") || (CollectionServiceSetup == "1")
+var
+  ServicesNote: TNewStaticText;
+  ServicesTasksMaximumHeight: Integer;
+
 procedure InitializeWizard;
-var Note: TNewStaticText; Bottom: Integer;
+var Bottom: Integer;
 begin
-  Note := TNewStaticText.Create(WizardForm);
-  Note.Parent := WizardForm.SelectTasksPage;
-  Note.AutoSize := False;
-  Note.WordWrap := True;
-  Note.ShowAccelChar := False;
-  Note.Left := WizardForm.TasksList.Left;
-  Note.Width := WizardForm.TasksList.Width;
-  Note.Caption := CustomMessage('CollectionServiceNote');
-  Note.AdjustHeight;
+  ServicesNote := TNewStaticText.Create(WizardForm);
+  ServicesNote.Parent := WizardForm.SelectTasksPage;
+  ServicesNote.AutoSize := False;
+  ServicesNote.WordWrap := True;
+  ServicesNote.ShowAccelChar := False;
+  ServicesNote.Left := WizardForm.TasksList.Left;
+  ServicesNote.Width := WizardForm.TasksList.Width;
+  ServicesNote.Caption := CustomMessage('ServicesNote');
+#if SensorServiceSetup == "1"
+  ServicesNote.Caption := ServicesNote.Caption + #13#10#13#10 + CustomMessage('SensorServiceNote');
+#endif
+#if CollectionServiceSetup == "1"
+  ServicesNote.Caption := ServicesNote.Caption + #13#10#13#10 + CustomMessage('CollectionServiceNote');
+#endif
+  ServicesNote.AdjustHeight;
   Bottom := WizardForm.TasksList.Top + WizardForm.TasksList.Height;
-  Note.Top := Bottom - Note.Height;
-  WizardForm.TasksList.Height := Note.Top - WizardForm.TasksList.Top - ScaleY(12);
+  ServicesNote.Top := Bottom - ServicesNote.Height;
+  WizardForm.TasksList.Height := ServicesNote.Top - WizardForm.TasksList.Top - ScaleY(12);
+  ServicesTasksMaximumHeight := WizardForm.TasksList.Height;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+var Index, ItemHeight, ContentHeight: Integer;
+begin
+  if (CurPageID <> wpSelectTasks) or (WizardForm.TasksList.Items.Count = 0) then Exit;
+  ContentHeight := ScaleY(4);
+  for Index := 0 to WizardForm.TasksList.Items.Count - 1 do begin
+    { LB_GETITEMHEIGHT includes wrapped rows and the current font/DPI. }
+    ItemHeight := SendMessage(WizardForm.TasksList.Handle, $01A1, Index, 0);
+    if ItemHeight <= 0 then Exit;
+    ContentHeight := ContentHeight + ItemHeight;
+  end;
+  if ContentHeight > ServicesTasksMaximumHeight then ContentHeight := ServicesTasksMaximumHeight;
+  WizardForm.TasksList.Height := ContentHeight;
+  ServicesNote.Top := WizardForm.TasksList.Top + ContentHeight + ScaleY(12);
 end;
 #endif
 

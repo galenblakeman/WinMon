@@ -2271,7 +2271,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="FlightRecorderExpandEvents" xml:space="preserve"><value>イベントを展開する</value></data>
   <data name="FlightRecorderResizeEvents" xml:space="preserve"><value>イベントサイドバーのサイズを変更</value></data>
   <data name="InstallerSensorServiceTask" xml:space="preserve">
-    <value>ハードウェアセンサーをインストール（PawnIO がない場合は含める。管理者の承認が必要）</value>
+    <value>ハードウェアセンサー: ハードウェア温度とファン速度を表示</value>
   </data>
   <data name="InstallerSensorServiceSetupFailed" xml:space="preserve">
     <value>WinMon はインストールされましたが、ハードウェアセンサーを有効にできませんでした。再起動が要求された場合は Windows を再起動し、設定 &gt; ハードウェアセンサーで再試行してください。</value>
@@ -2762,7 +2762,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>ネットワーク監視</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>ハードウェアセンサー</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>バックグラウンド収集 / 履歴</value></data>
-  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>WinMon を閉じている間もリソース履歴を記録する（管理者の承認が必要）</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>バックグラウンド収集: WinMon を閉じている間もリソース履歴を収集</value></data>
   <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>バックグラウンド収集は Windows と共に起動し、サインアウト後も動作するサービスをインストールします。プロセス名やアプリごとの動作を含まず、リソースの測定値を記録します。設定 &gt; バックグラウンド収集で管理できます。</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon はインストールされましたが、バックグラウンド収集を有効にできませんでした。設定 &gt; バックグラウンド収集で再試行できます。</value></data>
+  <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>プロセス別通信: プロセスごとにネットワーク トラフィックを監視する</value></data>
+  <data name="InstallerServicesNote" xml:space="preserve"><value>選択した監視機能のインストールには管理者の承認が必要です。</value></data>
+  <data name="InstallerSensorServiceNote" xml:space="preserve"><value>ハードウェアセンサーに必要な場合は PawnIO をインストールします。</value></data>
 </root>
