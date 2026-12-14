@@ -2762,4 +2762,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>ネットワーク監視</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>ハードウェアセンサー</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>バックグラウンド収集 / 履歴</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>WinMon を閉じている間もリソース履歴を記録する（管理者の承認が必要）</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>バックグラウンド収集は Windows と共に起動し、サインアウト後も動作するサービスをインストールします。プロセス名やアプリごとの動作を含まず、リソースの測定値を記録します。設定 &gt; バックグラウンド収集で管理できます。</value></data>
+  <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon はインストールされましたが、バックグラウンド収集を有効にできませんでした。設定 &gt; バックグラウンド収集で再試行できます。</value></data>
 </root>

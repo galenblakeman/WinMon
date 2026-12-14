@@ -194,6 +194,11 @@ public partial class App
             case StartupMode.InstallSensors:
                 await StartSensorInstallerAsync(preferenceStore);
                 break;
+            case StartupMode.InstallCollection:
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                Shutdown(await InstallCollectionServiceAsync(NetworkSetupBroker.CollectionAvailable,
+                    BackgroundCollectionController.ApplyAsync));
+                break;
             case StartupMode.UninstallServices:
             case StartupMode.UninstallServicesAndHistory:
                 await StartServiceUninstallerAsync(mode == StartupMode.UninstallServicesAndHistory);
@@ -245,7 +250,7 @@ public partial class App
 
     private static bool IsInstaller(StartupMode mode)
     {
-        return mode is StartupMode.InstallNetwork or StartupMode.InstallSensors or
+        return mode is StartupMode.InstallNetwork or StartupMode.InstallSensors or StartupMode.InstallCollection or
             StartupMode.UninstallServices or StartupMode.UninstallServicesAndHistory;
     }
 

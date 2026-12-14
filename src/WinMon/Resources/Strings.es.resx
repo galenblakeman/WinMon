@@ -2774,4 +2774,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Supervisión de red</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Sensores de hardware</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Recopilación en segundo plano / historial</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Registrar el historial de recursos con WinMon cerrado (requiere aprobación de administrador)</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>La recopilación en segundo plano instala un servicio que se inicia con Windows y continúa tras cerrar sesión. Registra valores de recursos sin nombres de procesos ni actividad por aplicación. Adminístrelo en Configuración &gt; Recopilación en segundo plano.</value></data>
+  <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon se instaló, pero no se pudo activar la recopilación en segundo plano. Inténtelo de nuevo en Configuración &gt; Recopilación en segundo plano.</value></data>
 </root>

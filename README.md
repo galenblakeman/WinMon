@@ -40,7 +40,9 @@ Choose **Small multiples** to compare resources on aligned timelines, each with 
 
 ## Make it yours
 
-Background collection changes take effect when you press **Save**. If setup fails, the dialog shows its error details and keeps your checkbox choice for retry. **Repair** can replace the old protected developer-test collector with the signed version while retaining recorded history and a backup of the old installation.
+The signed desktop installer offers **Collect resource history while WinMon is closed**, unchecked by default. Selecting it installs and enables the background collection service with administrator approval. Leaving it unchecked keeps any existing service and history unchanged. If setup fails, WinMon still installs; retry in **Settings → Background collection**.
+
+Background collection changes in Settings take effect when you press **Save**. If setup fails, the dialog shows its error details and keeps your checkbox choice for retry. **Repair** can replace the old protected developer-test collector with the signed version while retaining recorded history and a backup of the old installation.
 
 After an in-app update, required network, hardware sensor and background collection service updates share one administrator approval. Declining it skips the group; compatible installed services continue to be used. Individual service installation and repair in Settings still request their own approval.
 

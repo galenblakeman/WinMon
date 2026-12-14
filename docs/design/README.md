@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Background collection in desktop setup](INSTALLER-BACKGROUND-COLLECTION.md) describes the opt-in task, signed setup flow and upgrade behavior.
+
 - [Service removal during uninstall](SERVICE-UNINSTALL.md) records default service cleanup, opt-in background history deletion, and shared approval.
 
 - [One approval for service updates](SERVICE-UPDATE-APPROVAL.md) describes the bounded elevated coordinator and independent service transactions.

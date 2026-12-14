@@ -2762,4 +2762,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Monitorowanie sieci</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Czujniki sprzętowe</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Zbieranie w tle / historia</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Zbieraj historię zasobów po zamknięciu WinMon (wymaga zgody administratora)</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Zbieranie w tle instaluje usługę uruchamianą z systemem Windows, działającą również po wylogowaniu. Zapisuje odczyty zasobów bez nazw procesów i aktywności aplikacji. Zarządzaj nią w Ustawienia &gt; Zbieranie w tle.</value></data>
+  <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>Zainstalowano WinMon, ale nie udało się włączyć zbierania w tle. Spróbuj ponownie w Ustawienia &gt; Zbieranie w tle.</value></data>
 </root>

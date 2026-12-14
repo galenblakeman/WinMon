@@ -2774,4 +2774,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Netzwerküberwachung</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Hardwaresensoren</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Hintergrunderfassung / Verlauf</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Ressourcenverlauf bei geschlossenem WinMon aufzeichnen (Administratorgenehmigung erforderlich)</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Die Hintergrunderfassung installiert einen Windows-Dienst, der mit Windows startet und nach der Abmeldung weiterläuft. Er erfasst Ressourcenwerte ohne Prozessnamen oder App-Aktivitäten. Verwaltung unter Einstellungen &gt; Hintergrunderfassung.</value></data>
+  <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon wurde installiert, aber die Hintergrunderfassung konnte nicht aktiviert werden. Versuchen Sie es erneut unter Einstellungen &gt; Hintergrunderfassung.</value></data>
 </root>

@@ -24,22 +24,26 @@ $task = [string](($strings.root.data | Where-Object name -ceq 'InstallerSensorSe
 $failure = [string](($strings.root.data | Where-Object name -ceq 'InstallerSensorServiceSetupFailed').value)
 $common = @('/DAppVersion=5.0.0', "/DPublishDirectory=$run/publish", '/DDesktopDirectoryConflict=Conflict',
     '/DDowngradeBlocked=Downgrade', "/DPawnIoInstaller=$pawn", "/DPawnIoSha256=$hash",
-    "/DSensorServiceTask=$task", "/DSensorServiceSetupFailed=$failure")
-foreach ($flags in @(@(0, 0), @(1, 0), @(0, 1), @(1, 1))) {
-    $output = Join-Path $run "compile-$($flags[0])-$($flags[1])"
-    & $InnoCompiler @common "/DReleaseDirectory=$output" "/DNetworkServiceSetup=$($flags[0])" "/DSensorServiceSetup=$($flags[1])" $script > (Join-Path $run "compile-$($flags[0])-$($flags[1]).log")
+    "/DSensorServiceTask=$task", "/DSensorServiceSetupFailed=$failure",
+    "/DCollectionServiceTask=$([string](($strings.root.data | Where-Object name -ceq 'InstallerCollectionServiceTask').value))",
+    "/DCollectionServiceNote=$([string](($strings.root.data | Where-Object name -ceq 'InstallerCollectionServiceNote').value))",
+    "/DCollectionServiceSetupFailed=$([string](($strings.root.data | Where-Object name -ceq 'InstallerCollectionServiceSetupFailed').value))")
+foreach ($flags in @(@(0, 0, 0), @(1, 0, 0), @(0, 1, 0), @(1, 1, 0), @(0, 0, 1), @(1, 0, 1), @(0, 1, 1), @(1, 1, 1))) {
+    $output = Join-Path $run "compile-$($flags[0])-$($flags[1])-$($flags[2])"
+    & $InnoCompiler @common "/DReleaseDirectory=$output" "/DNetworkServiceSetup=$($flags[0])" "/DSensorServiceSetup=$($flags[1])" "/DCollectionServiceSetup=$($flags[2])" $script > (Join-Path $run "compile-$($flags[0])-$($flags[1])-$($flags[2]).log")
     if ($LASTEXITCODE -ne 0) { throw "Installer compile failed for service flags $flags. See $run" }
 }
 
 $stubs = @'
 var
-  SensorSelected, NetworkSelected, InstalledBefore, RegisteredAfter, LaunchSucceeds, BadHash: Boolean;
-  PawnExitCode, NetworkExitCode, SensorExitCode, FailureMessages: Integer;
+  CollectionSelected, SensorSelected, NetworkSelected, InstalledBefore, RegisteredAfter, LaunchSucceeds, BadHash: Boolean;
+  CollectionExitCode, PawnExitCode, NetworkExitCode, SensorExitCode, FailureMessages: Integer;
   Calls: String;
 
 function TestTaskSelected(const Name: String): Boolean;
 begin
-  if Name = 'sensorservice' then Result := SensorSelected else Result := NetworkSelected;
+  if Name = 'collectionservice' then Result := CollectionSelected
+  else if Name = 'sensorservice' then Result := SensorSelected else Result := NetworkSelected;
 end;
 
 function TestPawnIoInstalled: Boolean;
@@ -66,7 +70,11 @@ end;
 function TestExec(const Filename, Params, WorkingDir: String; const ShowCmd: Integer;
   const Wait: TExecWait; var ErrorCode: Integer): Boolean;
 begin
-  if Params = '--install-network-service' then begin
+  if (Filename <> ExpandConstant('{tmp}\WinMon.exe')) or (ShowCmd <> SW_HIDE) or
+    (Wait <> ewWaitUntilTerminated) then RaiseException('Incorrect service invocation');
+  if Params = '--install-collection-service' then begin
+    Calls := Calls + 'C'; ErrorCode := CollectionExitCode;
+  end else if Params = '--install-network-service' then begin
     Calls := Calls + 'N'; ErrorCode := NetworkExitCode;
   end else if Params = '--install-sensor-service' then begin
     if not TestPawnIoInstalled then RaiseException('Sensor service ran without PawnIO');
@@ -100,6 +108,7 @@ end;
 
 procedure Reset;
 begin
+  CollectionSelected := False; CollectionExitCode := 0;
   SensorSelected := True; NetworkSelected := False; InstalledBefore := False;
   RegisteredAfter := True; LaunchSucceeds := True; BadHash := False;
   PawnExitCode := 0; NetworkExitCode := 0; SensorExitCode := 0;
@@ -121,16 +130,22 @@ begin
   Reset; PawnExitCode := 3010; RegisteredAfter := False; Check('RebootWithoutRegistrationDefersSensors', 'P', True, 1);
   Reset; NetworkSelected := True; NetworkExitCode := 1; Check('NetworkFailureDoesNotSkipSensors', 'NPS', False, 1);
   Reset; SensorExitCode := 1; Check('SensorFailureIsReported', 'PS', False, 1);
-  SaveStringToFile('__EVIDENCE__', '13 orchestration scenarios passed', False);
+  Reset; CollectionSelected := True; SensorSelected := False; Check('CollectionOnly', 'C', False, 0);
+  Reset; CollectionSelected := True; NetworkSelected := True; Check('AllServices', 'NPSC', False, 0);
+  Reset; CollectionSelected := True; CollectionExitCode := 1; Check('CollectionFailureReported', 'PSC', False, 1);
+  Reset; CollectionSelected := True; NetworkSelected := True; NetworkExitCode := 1; Check('NetworkFailureDoesNotSkipCollection', 'NPSC', False, 1);
+  Reset; CollectionSelected := True; LaunchSucceeds := False; Check('SensorFailureDoesNotSkipCollection', 'PC', False, 1);
+  Reset; CollectionSelected := True; SensorSelected := False; CollectionExitCode := 1223; Check('CollectionCancellationReported', 'C', False, 1);
+  SaveStringToFile('__EVIDENCE__', '19 orchestration scenarios passed', False);
   Result := False; { Exit before any real installation starts. }
 end;
 '@
 $harness += $checks.Replace('__EVIDENCE__', $evidence.Replace("'", "''"))
 Set-Content $script $harness -Encoding utf8NoBOM
 $harnessOutput = Join-Path $run 'harness'
-& $InnoCompiler @common "/DReleaseDirectory=$harnessOutput" '/DNetworkServiceSetup=1' '/DSensorServiceSetup=1' $script > (Join-Path $run 'harness-compile.log')
+& $InnoCompiler @common "/DReleaseDirectory=$harnessOutput" '/DNetworkServiceSetup=1' '/DSensorServiceSetup=1' '/DCollectionServiceSetup=1' $script > (Join-Path $run 'harness-compile.log')
 if ($LASTEXITCODE -ne 0) { throw "Harness compile failed. See $run" }
 $process = Start-Process (Join-Path $harnessOutput 'WinMon-5.0.0-Setup-x64.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$run/harness.log`"" -WindowStyle Hidden -PassThru
 if (!$process.WaitForExit(60000)) { $process.Kill(); throw 'Installer harness timed out.' }
 if (!(Test-Path $evidence)) { throw "Installer orchestration failed. See $run/harness.log" }
-Write-Host "PASS installer compilation (four combinations) and 13 orchestration scenarios: $run"
+Write-Host "PASS installer compilation (eight combinations) and 19 orchestration scenarios: $run"

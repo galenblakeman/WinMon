@@ -18,6 +18,20 @@
 #ifndef NetworkServiceSetup
   #define NetworkServiceSetup "0"
 #endif
+#ifndef CollectionServiceSetup
+  #define CollectionServiceSetup "0"
+#endif
+#if CollectionServiceSetup == "1"
+  #ifndef CollectionServiceTask
+    #error CollectionServiceTask must be supplied
+  #endif
+  #ifndef CollectionServiceNote
+    #error CollectionServiceNote must be supplied
+  #endif
+  #ifndef CollectionServiceSetupFailed
+    #error CollectionServiceSetupFailed must be supplied
+  #endif
+#endif
 #ifndef SensorServiceSetup
   #define SensorServiceSetup "0"
 #endif
@@ -72,7 +86,15 @@ Name: "networkservice"; Description: "Install and enable per-process network mon
 Name: "sensorservice"; Description: "{#SensorServiceTask}"; Flags: unchecked checkedonce
 #endif
 
+#if CollectionServiceSetup == "1"
+Name: "collectionservice"; Description: "{#CollectionServiceTask}"; Flags: unchecked checkedonce
+#endif
+
 [CustomMessages]
+#if CollectionServiceSetup == "1"
+CollectionServiceSetupFailed={#CollectionServiceSetupFailed}
+CollectionServiceNote={#CollectionServiceNote}
+#endif
 ; BEGIN GENERATED SERVICE UNINSTALL MESSAGES
 InstallerServiceUninstallCancel=Cancel
 InstallerServiceUninstallCollection=Background collection / history
@@ -113,7 +135,7 @@ Filename: "{app}\WinMon.exe"; Description: "Launch WinMon"; Flags: nowait postin
 [Code]
 const FileAttributeReparsePoint = $400;
 const InvalidFileAttributes = $FFFFFFFF;
-#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1")
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1") || (CollectionServiceSetup == "1")
 var
   RemoveServicesOnUninstall, DeleteBackgroundHistoryOnUninstall: Boolean;
   ServiceCleanupFailures: Integer;
@@ -122,6 +144,25 @@ var
 #if SensorServiceSetup == "1"
 var PawnIoRestartRequired: Boolean;
 #endif
+#if CollectionServiceSetup == "1"
+procedure InitializeWizard;
+var Note: TNewStaticText; Bottom: Integer;
+begin
+  Note := TNewStaticText.Create(WizardForm);
+  Note.Parent := WizardForm.SelectTasksPage;
+  Note.AutoSize := False;
+  Note.WordWrap := True;
+  Note.ShowAccelChar := False;
+  Note.Left := WizardForm.TasksList.Left;
+  Note.Width := WizardForm.TasksList.Width;
+  Note.Caption := CustomMessage('CollectionServiceNote');
+  Note.AdjustHeight;
+  Bottom := WizardForm.TasksList.Top + WizardForm.TasksList.Height;
+  Note.Top := Bottom - Note.Height;
+  WizardForm.TasksList.Height := Note.Top - WizardForm.TasksList.Top - ScaleY(12);
+end;
+#endif
+
 function GetFileAttributes(Path: String): Cardinal; external 'GetFileAttributesW@kernel32.dll stdcall';
 
 function SameOrNested(const First, Second: String): Boolean;
@@ -191,7 +232,7 @@ begin
   if (Result = '') and IsDowngrade then Result := '{#DowngradeBlocked}';
 end;
 
-#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1")
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1") || (CollectionServiceSetup == "1")
 procedure InstallOptionalService(const TaskName, Argument, FailureMessage: String);
 var
   ResultCode: Integer;
@@ -273,6 +314,9 @@ begin
 #if SensorServiceSetup == "1"
   InstallHardwareSensors;
 #endif
+#if CollectionServiceSetup == "1"
+  InstallOptionalService('collectionservice', '--install-collection-service', 'CollectionServiceSetupFailed');
+#endif
 end;
 
 procedure RemoveLegacyCliPath;
@@ -301,7 +345,7 @@ begin
     Log('Could not remove the legacy CLI PATH ownership record.');
 end;
 
-#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1")
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1") || (CollectionServiceSetup == "1")
 function HasUninstallOption(const Name: String): Boolean;
 var I: Integer;
 begin
@@ -411,11 +455,11 @@ var
   Command, Executable, Shortcut: String;
   Shell, Link: Variant;
 begin
-#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1")
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1") || (CollectionServiceSetup == "1")
   if CurUninstallStep = usPostUninstall then ReportServiceCleanup;
 #endif
   if CurUninstallStep <> usUninstall then Exit;
-#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1")
+#if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1") || (CollectionServiceSetup == "1")
   RemoveInstalledServices;
 #endif
   RemoveLegacyCliPath;

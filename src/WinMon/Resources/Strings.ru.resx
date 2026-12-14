@@ -2762,4 +2762,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Мониторинг сети</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Аппаратные датчики</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Фоновый сбор / история</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Записывать историю ресурсов при закрытом WinMon (требуется разрешение администратора)</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Фоновый сбор устанавливает службу, которая запускается вместе с Windows и работает после выхода из системы. Записываются показатели ресурсов без имён процессов и активности приложений. Управление: Настройки &gt; Фоновый сбор.</value></data>
+  <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon установлен, но включить фоновый сбор не удалось. Повторите попытку в разделе Настройки &gt; Фоновый сбор.</value></data>
 </root>

@@ -861,6 +861,9 @@ public static partial class Strings
     public static string InstallerCliLegacyPathTask => Get(nameof(InstallerCliLegacyPathTask));
     public static string InstallerCliPathFailed => Get(nameof(InstallerCliPathFailed));
     public static string InstallerCliPathTask => Get(nameof(InstallerCliPathTask));
+    public static string InstallerCollectionServiceNote => Get(nameof(InstallerCollectionServiceNote));
+    public static string InstallerCollectionServiceSetupFailed => Get(nameof(InstallerCollectionServiceSetupFailed));
+    public static string InstallerCollectionServiceTask => Get(nameof(InstallerCollectionServiceTask));
     public static string InstallerDesktopDirectoryConflict => Get(nameof(InstallerDesktopDirectoryConflict));
     public static string InstallerDowngradeBlocked => Get(nameof(InstallerDowngradeBlocked));
     public static string InstallerMcpClaudeTask => Get(nameof(InstallerMcpClaudeTask));

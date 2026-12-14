@@ -45,6 +45,7 @@ public sealed class AppStartupCharacterizationTests
                      (new[] { "--disk-speed-test" }, 1, "DiskSpeed"),
                      (new[] { "--install-network-service" }, 1, "InstallNetwork"),
                      (new[] { "--install-sensor-service" }, 1, "InstallSensors"),
+                     (new[] { "--install-collection-service" }, 1, "InstallCollection"),
                      (new[] { "--uninstall-services" }, 1, "UninstallServices"),
                      (new[] { "--uninstall-services-and-history" }, 1, "UninstallServicesAndHistory")
                  })
@@ -68,6 +69,7 @@ public sealed class AppStartupCharacterizationTests
     [TestCase("UninstallServices", 1618)]
     [TestCase("UninstallServicesAndHistory", 1618)]
     [TestCase("InstallSensors", 1618)]
+    [TestCase("InstallCollection", 1618)]
     [TestCase("Monitor", 0)]
     public void UpdateInProgressReturnsTheOriginalExitCode(string kind, int expected)
     {

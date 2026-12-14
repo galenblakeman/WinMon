@@ -2774,4 +2774,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Surveillance du réseau</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Capteurs matériels</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Collecte en arrière-plan / historique</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Enregistrer les ressources lorsque WinMon est fermé (approbation administrateur requise)</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>La collecte en arrière-plan installe un service qui démarre avec Windows et continue après la déconnexion. Il enregistre les ressources sans noms de processus ni activité par application. Gérez-le dans Paramètres &gt; Collecte en arrière-plan.</value></data>
+  <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon a été installé, mais la collecte en arrière-plan n’a pas pu être activée. Réessayez dans Paramètres &gt; Collecte en arrière-plan.</value></data>
 </root>

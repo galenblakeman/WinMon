@@ -40,6 +40,9 @@ $pawnIoPin | ConvertTo-Json | Set-Content $pawnIoPinPath
   <data name="InstallerDowngradeBlocked"><value>An older WinMon version cannot replace a newer installation.</value></data>
   <data name="InstallerMcpRegistrationHelp"><value>Registers a local read-only diagnostics server with the selected client.</value></data>
   <data name="InstallerMcpCleanupSkipped"><value>Registration with {0} was left unchanged. Inspect it manually.</value></data>
+  <data name="InstallerCollectionServiceTask"><value>Collect resource history while WinMon is closed (requires administrator approval)</value></data>
+  <data name="InstallerCollectionServiceNote"><value>Background collection starts with Windows.</value></data>
+  <data name="InstallerCollectionServiceSetupFailed"><value>Background collection could not be enabled.</value></data>
   <data name="InstallerSensorServiceTask"><value>Install hardware sensors including PawnIO if missing</value></data>
   <data name="InstallerSensorServiceSetupFailed"><value>Hardware sensors could not be enabled.</value></data>
 </root>
@@ -64,6 +67,8 @@ if ($script -eq 'WinMon.iss') {
         if ($testState.Mode -ne 'unsigned' -and $tool -notmatch 'SIGNED') { throw 'Desktop compatibility installer received an unsigned companion.' }
     }
     if ($options.NetworkServiceSetup -cne $(if ($testState.Mode -eq 'unsigned') { '0' } else { '1' })) { throw 'Installer network-service option must be present only in signed packages.' }
+    if ($options.CollectionServiceSetup -cne $options.NetworkServiceSetup) { throw 'Installer collection option must be present only in signed packages.' }
+    if (!$options.CollectionServiceTask -or !$options.CollectionServiceNote -or !$options.CollectionServiceSetupFailed) { throw 'Collection installer text is missing.' }
     if ($options.SensorServiceSetup -cne $options.NetworkServiceSetup) { throw 'Installer sensor option must be present only in signed packages.' }
     if ($testState.Mode -ne 'unsigned') {
         if ((Get-FileHash $options.PawnIoInstaller).Hash -ine $options.PawnIoSha256) { throw 'Installer received an unverified PawnIO package.' }

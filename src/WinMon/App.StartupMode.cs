@@ -21,6 +21,7 @@ internal enum StartupMode
     DiskSpeed,
     InstallNetwork,
     InstallSensors,
+    InstallCollection,
     UninstallServices,
     UninstallServicesAndHistory
 }
@@ -68,6 +69,7 @@ public partial class App
                 ["--disk-speed-test"] = (1, StartupMode.DiskSpeed),
                 ["--install-network-service"] = (1, StartupMode.InstallNetwork),
                 ["--install-sensor-service"] = (1, StartupMode.InstallSensors),
+                ["--install-collection-service"] = (1, StartupMode.InstallCollection),
                 ["--uninstall-services"] = (1, StartupMode.UninstallServices),
                 ["--uninstall-services-and-history"] = (1, StartupMode.UninstallServicesAndHistory)
             };

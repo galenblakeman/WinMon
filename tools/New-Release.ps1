@@ -40,6 +40,10 @@ $desktopDirectoryConflict = [string](($strings.root.data | Where-Object name -ce
 $downgradeBlocked = [string](($strings.root.data | Where-Object name -ceq 'InstallerDowngradeBlocked').value)
 $mcpRegistrationHelp = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpRegistrationHelp').value)
 $mcpCleanupSkipped = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpCleanupSkipped').value)
+$collectionServiceTask = [string](($strings.root.data | Where-Object name -ceq 'InstallerCollectionServiceTask').value)
+$collectionServiceNote = [string](($strings.root.data | Where-Object name -ceq 'InstallerCollectionServiceNote').value)
+$collectionServiceSetupFailed = [string](($strings.root.data | Where-Object name -ceq 'InstallerCollectionServiceSetupFailed').value)
+if (!$collectionServiceTask -or !$collectionServiceNote -or !$collectionServiceSetupFailed) { throw 'Installer collection resources are missing.' }
 $sensorServiceTask = [string](($strings.root.data | Where-Object name -ceq 'InstallerSensorServiceTask').value)
 $sensorServiceSetupFailed = [string](($strings.root.data | Where-Object name -ceq 'InstallerSensorServiceSetupFailed').value)
 if (!$sensorServiceTask -or !$sensorServiceSetupFailed) { throw 'Installer sensor resources are missing.' }
@@ -116,7 +120,7 @@ try {
     }
     # Legacy desktop helpers validate bundled companions after installing or extracting an update.
     Copy-Item -LiteralPath (Join-Path $cliPublish 'WinMon.Cli.exe'), (Join-Path $mcpPublish 'WinMon.Mcp.exe') -Destination $publish
-    & $InnoCompiler "/DAppVersion=$version" "/DPublishDirectory=$publish" "/DDesktopDirectoryConflict=$desktopDirectoryConflict" "/DDowngradeBlocked=$downgradeBlocked" "/DReleaseDirectory=$assets" "/DNetworkServiceSetup=$([int][bool]$CodeSign)" "/DSensorServiceSetup=$([int][bool]$CodeSign)" "/DSensorServiceTask=$sensorServiceTask" "/DSensorServiceSetupFailed=$sensorServiceSetupFailed" "/DPawnIoInstaller=$pawnIoInstaller" "/DPawnIoSha256=$($pawnIoPin.sha256)" (Join-Path $root 'packaging/WinMon.iss')
+    & $InnoCompiler "/DAppVersion=$version" "/DPublishDirectory=$publish" "/DDesktopDirectoryConflict=$desktopDirectoryConflict" "/DDowngradeBlocked=$downgradeBlocked" "/DReleaseDirectory=$assets" "/DNetworkServiceSetup=$([int][bool]$CodeSign)" "/DSensorServiceSetup=$([int][bool]$CodeSign)" "/DCollectionServiceSetup=$([int][bool]$CodeSign)" "/DCollectionServiceTask=$collectionServiceTask" "/DCollectionServiceNote=$collectionServiceNote" "/DCollectionServiceSetupFailed=$collectionServiceSetupFailed" "/DSensorServiceTask=$sensorServiceTask" "/DSensorServiceSetupFailed=$sensorServiceSetupFailed" "/DPawnIoInstaller=$pawnIoInstaller" "/DPawnIoSha256=$($pawnIoPin.sha256)" (Join-Path $root 'packaging/WinMon.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
     $installer = Join-Path $assets "WinMon-$version-Setup-x64.exe"
     & $InnoCompiler "/DAppVersion=$version" "/DCliPublishDirectory=$cliPublish" "/DCliPathTask=$cliPathTask" "/DCliPathFailed=$cliPathFailed" "/DCliLegacyPathTask=$cliLegacyPathTask" "/DCliDirectoryConflict=$cliDirectoryConflict" "/DDowngradeBlocked=$downgradeBlocked" "/DReleaseDirectory=$assets" (Join-Path $root 'packaging/WinMon.Cli.iss')

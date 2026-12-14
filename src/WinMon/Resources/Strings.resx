@@ -2799,4 +2799,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Network monitoring</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Hardware sensors</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Background collection / history</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Collect resource history while WinMon is closed (requires administrator approval)</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Background collection installs a Windows service that starts with Windows and continues after sign-out. It records resource readings, without process names or per-app activity. Manage it in Settings &gt; Background collection.</value></data>
+  <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon was installed, but background collection could not be enabled. You can try again in Settings &gt; Background collection.</value></data>
 </root>

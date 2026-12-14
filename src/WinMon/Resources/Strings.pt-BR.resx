@@ -2762,4 +2762,7 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallNetwork" xml:space="preserve"><value>Monitoramento de rede</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Sensores de hardware</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Coleta em segundo plano / histórico</value></data>
+  <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Coletar histórico de recursos com o WinMon fechado (requer aprovação do administrador)</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>A coleta em segundo plano instala um serviço que inicia com o Windows e continua após sair da conta. Registra leituras de recursos sem nomes de processos ou atividade por aplicativo. Gerencie em Configurações &gt; Coleta em segundo plano.</value></data>
+  <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>O WinMon foi instalado, mas não foi possível ativar a coleta em segundo plano. Tente novamente em Configurações &gt; Coleta em segundo plano.</value></data>
 </root>
