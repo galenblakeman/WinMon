@@ -59,7 +59,8 @@ public static class NetworkSetupWire
 
 public sealed record NetworkSetupRequest(int Version, string Token, string Operation);
 
-public sealed record NetworkSetupReply(int Version, string Phase, string? FailurePhase = null, int ErrorCode = 0);
+public sealed record NetworkSetupReply(int Version, string Phase, string? FailurePhase = null, int ErrorCode = 0,
+    string? FailureMessage = null);
 
 public sealed record NetworkSetupCommit(int Version, bool Commit);
 

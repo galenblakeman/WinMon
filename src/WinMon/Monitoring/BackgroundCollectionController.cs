@@ -26,6 +26,11 @@ internal static class BackgroundCollectionController
         }
     }
 
+    internal static bool RepairNeeded => UpdateAvailable ||
+        NetworkSetupBroker.CollectionAvailable &&
+        File.Exists(ProtectedServiceEndpoints.Collection.InstalledServiceExecutable) &&
+        !File.Exists(Path.Combine(ProtectedServiceEndpoints.Collection.InstallDirectory, "installed-files.json"));
+
     internal static bool IsFresh(DateTimeOffset sample, TimeSpan maximumAge, DateTimeOffset now)
     {
         var age = now - sample;

@@ -2759,4 +2759,9 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="StressGpuShader" xml:space="preserve"><value>Ombrage</value></data>
   <data name="StressGpuGeometry" xml:space="preserve"><value>Géométrie</value></data>
   <data name="StressGpuTexture" xml:space="preserve"><value>Textures</value></data>
+  <data name="BackgroundCollectionOperationFailed" xml:space="preserve"><value>La collecte en arrière-plan n’a pas pu être modifiée.
+
+{0}</value></data>
+  <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Étape d’installation : {0}
+Erreur : {1} (0x{2:X8})</value></data>
 </root>

@@ -122,7 +122,8 @@ internal static class Program
         try
         {
             await NetworkSetupWire.WriteAsync(pipe,
-                new NetworkSetupReply(NetworkSetupWire.Version, "failed", failure.Phase, failure.ErrorCode),
+                new NetworkSetupReply(NetworkSetupWire.Version, "failed", failure.Phase, failure.ErrorCode,
+                    failure.InnerException?.Message is { } detail ? detail[..Math.Min(detail.Length, 256)] : null),
                 NetworkSetupWireJsonContext.Default.NetworkSetupReply, replyTimeout.Token).ConfigureAwait(false);
         }
         // A failed best-effort reply must not replace the original setup exception.

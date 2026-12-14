@@ -92,16 +92,23 @@ public sealed class BackgroundCollectionStatusTests
         finally { window.Close(); }
     }
 
-    [TestCase(true, false, false, true, true)]
-    [TestCase(false, false, true, false, false)]
-    [TestCase(false, false, false, true, false)]
-    [TestCase(false, false, false, false, true)]
-    [TestCase(false, true, true, false, true)]
-    public void RefreshPreservesPendingEditsUnlessReset(bool firstRead, bool reset, bool ticked,
-        bool previousEnabled, bool followsService)
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    public void PendingDisableSurvivesAnInaccessiblePollAndAServiceStateChange()
     {
-        Assert.That(BackgroundCollectionStatus.FollowService(firstRead, reset, ticked, previousEnabled),
-            Is.EqualTo(followsService));
+        var window = new SettingsWindow(new MonitorPreferences(), () => []);
+        try
+        {
+            var collecting = new BackgroundCollectionStatus(new(true, true, true, false, false),
+                DateTimeOffset.UtcNow, false, true);
+            window.ApplyCollectionStatus(collecting, false);
+            window.BackgroundCollectionCheckBox.IsChecked = false;
+            window.ApplyCollectionStatus(new(new(false, false, false, false, true), null, false, false), false);
+            window.ApplyCollectionStatus(collecting, false);
+            Assert.That(window.BackgroundCollectionCheckBox.IsChecked, Is.False);
+            Assert.That(window.BackgroundCollectionCheckBox.IsEnabled, Is.True);
+        }
+        finally { window.Close(); }
     }
 
     [Test]

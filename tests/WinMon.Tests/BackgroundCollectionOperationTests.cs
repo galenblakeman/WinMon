@@ -3,6 +3,8 @@ using System.Threading;
 using System.Windows;
 using NUnit.Framework;
 using WinMon.Preferences;
+using WinMon.Monitoring;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
@@ -63,7 +65,11 @@ public sealed class BackgroundCollectionOperationTests
             var notifications = 0;
             window.BackgroundCollectionCleared += () => notifications++;
             var failed = await window.RunCollectionOperationAsync("clear",
-                (_, _) => Task.FromException(new IOException("archive in use")), () => notices++);
+                (_, _) => Task.FromException(new IOException("archive in use")), error =>
+                {
+                    Assert.That(BackgroundCollectionError.Describe(error), Does.Contain("archive in use"));
+                    notices++;
+                });
             var retried = await window.RunCollectionOperationAsync("clear",
                 (_, _) => Task.CompletedTask, UnexpectedFailure);
             Assert.Multiple(() =>
@@ -108,5 +114,49 @@ public sealed class BackgroundCollectionOperationTests
 
     private static SettingsWindow NewWindow() => new(new MonitorPreferences(), () => []);
 
-    private static void UnexpectedFailure() => Assert.Fail("The operation unexpectedly showed a failure notice.");
+    [Test]
+    public async Task FailedDisableKeepsTheUncheckedDraftAndRetrySendsDisableAgain()
+    {
+        var window = NewWindow();
+        try
+        {
+            var collecting = new BackgroundCollectionStatus(new(true, true, true, false, false),
+                DateTimeOffset.UtcNow, false, true);
+            window.ApplyCollectionStatus(collecting, false);
+            window.BackgroundCollectionCheckBox.IsChecked = false;
+            var operations = new List<string>();
+            var failure = new NetworkSetupFailedException("prepare", unchecked((int)0x80070002),
+                "Could not find installed-files.json.");
+            Assert.That(await window.SaveBackgroundCollectionAsync(true, (operation, _) =>
+            {
+                operations.Add(operation);
+                return Task.FromException(failure);
+            }, error => Assert.That(error, Is.SameAs(failure))), Is.False);
+            window.ApplyCollectionStatus(collecting, false);
+            Assert.That(window.BackgroundCollectionCheckBox.IsChecked, Is.False);
+            window.ApplyCollectionStatus(new(new(false, false, false, false, true), null, false, false), false);
+            Assert.That(await window.SaveBackgroundCollectionAsync(true, (operation, _) =>
+            {
+                operations.Add(operation);
+                return Task.CompletedTask;
+            }, UnexpectedFailure), Is.True);
+            Assert.That(operations, Is.EqualTo(new[] { "disable", "disable" }));
+            window.ApplyCollectionStatus(new(new(true, false, false, false, false), null, false, false), true);
+            Assert.That(window.BackgroundCollectionCheckBox.IsChecked, Is.False);
+        }
+        finally { window.Close(); }
+    }
+
+    [Test]
+    public void SetupFailureShowsTheHelperDetailPhaseAndExactCode()
+    {
+        var text = BackgroundCollectionError.Describe(new NetworkSetupFailedException("prepare",
+            unchecked((int)0x80070002), "Could not find installed-files.json."));
+        Assert.That(text, Is.EqualTo(Strings.Format(Strings.BackgroundCollectionOperationFailed,
+            Strings.Format(Strings.BackgroundCollectionSetupError, "prepare", "Could not find installed-files.json.",
+                unchecked((int)0x80070002)))));
+        Assert.That(text, Does.Contain("80070002"));
+    }
+
+    private static void UnexpectedFailure(Exception error) => Assert.Fail($"Unexpected failure notice: {error}");
 }

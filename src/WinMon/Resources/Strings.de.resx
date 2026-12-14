@@ -2759,4 +2759,9 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="StressGpuShader" xml:space="preserve"><value>Shader</value></data>
   <data name="StressGpuGeometry" xml:space="preserve"><value>Geometrie</value></data>
   <data name="StressGpuTexture" xml:space="preserve"><value>Texturen</value></data>
+  <data name="BackgroundCollectionOperationFailed" xml:space="preserve"><value>Die Hintergrundaufzeichnung konnte nicht geändert werden.
+
+{0}</value></data>
+  <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Einrichtungsphase: {0}
+Fehler: {1} (0x{2:X8})</value></data>
 </root>

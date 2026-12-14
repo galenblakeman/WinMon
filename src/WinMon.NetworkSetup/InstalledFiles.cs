@@ -49,6 +49,26 @@ internal static class InstalledFiles
                ?? throw new InvalidDataException("Missing installed file list.");
     }
 
+#if COLLECTION_SETUP
+    // Only the explicitly marked, administrator-protected developer installation may
+    // bypass an absent inventory. Never synthesize an inventory or delete this tree.
+    internal static bool IsLegacyCollection(string root)
+    {
+        if (File.Exists(Path.Combine(root, FileName))) return false;
+        var tree = ProtectedInstallation.Tree(root);
+        var marker = tree.OfType<FileInfo>().SingleOrDefault(file =>
+            file.FullName.Equals(Path.Combine(root, "unsigned-local-test.txt"), StringComparison.OrdinalIgnoreCase));
+        if (marker is null) return false;
+        if (marker.Length is <= 0 or > 128 || File.ReadAllText(marker.FullName).Trim() !=
+            "Unsigned developer test; managed by artifacts/local-collection-test/Service.ps1")
+            throw new InvalidDataException("Unrecognized collection installation marker.");
+        if (!File.Exists(Path.Combine(root, SetupPaths.ServiceExecutableName)))
+            throw new InvalidDataException("The developer collection executable is missing.");
+        _ = AuthorizationPolicy.Load(Path.Combine(root, SetupPaths.PolicyFileName));
+        return true;
+    }
+#endif
+
     internal static bool ValidateContents(InstalledFileList manifest, IEnumerable<string> files,
         IEnumerable<string> directoryNames, bool allowMissing)
     {

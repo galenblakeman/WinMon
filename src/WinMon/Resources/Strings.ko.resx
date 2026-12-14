@@ -2747,4 +2747,9 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="StressGpuShader" xml:space="preserve"><value>셰이더</value></data>
   <data name="StressGpuGeometry" xml:space="preserve"><value>지오메트리</value></data>
   <data name="StressGpuTexture" xml:space="preserve"><value>텍스처</value></data>
+  <data name="BackgroundCollectionOperationFailed" xml:space="preserve"><value>백그라운드 수집을 변경할 수 없습니다.
+
+{0}</value></data>
+  <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>설치 단계: {0}
+오류: {1} (0x{2:X8})</value></data>
 </root>

@@ -42,4 +42,18 @@ public sealed class NetworkSetupBrokerTests
                 await NetworkSetupBroker.ExpectAsync(pipe, "ready", default));
         }
     }
+
+    [Test]
+    public async Task HelperFailureDetailsReachTheCallerWithoutReplacingTheNativeCode()
+    {
+        await using var pipe = new MemoryStream();
+        await NetworkSetupWire.WriteAsync(pipe,
+            new NetworkSetupReply(1, "failed", "prepare", unchecked((int)0x80070002),
+                "Could not find installed-files.json."), NetworkSetupWireJsonContext.Default.NetworkSetupReply, default);
+        pipe.Position = 0;
+        var error = Assert.ThrowsAsync<NetworkSetupFailedException>(() =>
+            NetworkSetupBroker.ExpectAsync(pipe, "ready", default))!;
+        Assert.That(error.Detail, Is.EqualTo("Could not find installed-files.json."));
+        Assert.That(error.ErrorCode, Is.EqualTo(unchecked((int)0x80070002)));
+    }
 }

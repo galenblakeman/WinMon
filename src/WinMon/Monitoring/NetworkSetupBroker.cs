@@ -270,10 +270,10 @@ internal sealed class NetworkSetupBroker
         {
             // Only these protocol-defined phases may enter the log template.
             Trace.TraceError("Network.SetupFailed phase=" + reply.FailurePhase + " code={0}", reply.ErrorCode);
-            throw new NetworkSetupFailedException(reply.FailurePhase!, reply.ErrorCode);
+            throw new NetworkSetupFailedException(reply.FailurePhase!, reply.ErrorCode, reply.FailureMessage);
         }
 
-        if (reply.Phase != phase || reply.FailurePhase is not null || reply.ErrorCode != 0)
+        if (reply.Phase != phase || reply.FailurePhase is not null || reply.ErrorCode != 0 || reply.FailureMessage is not null)
             throw new InvalidDataException("Unexpected network setup response.");
     }
 
@@ -309,9 +309,10 @@ internal sealed class NetworkSetupBroker
     }
 }
 
-internal sealed class NetworkSetupFailedException(string phase, int errorCode)
+internal sealed class NetworkSetupFailedException(string phase, int errorCode, string? detail = null)
     : InvalidOperationException($"Network setup failed during {phase} ({errorCode}).")
 {
     internal string Phase { get; } = phase;
     internal int ErrorCode { get; } = errorCode;
+    internal string? Detail { get; } = detail;
 }

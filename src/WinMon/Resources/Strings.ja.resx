@@ -2747,4 +2747,9 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="StressGpuShader" xml:space="preserve"><value>シェーダー</value></data>
   <data name="StressGpuGeometry" xml:space="preserve"><value>ジオメトリ</value></data>
   <data name="StressGpuTexture" xml:space="preserve"><value>テクスチャ</value></data>
+  <data name="BackgroundCollectionOperationFailed" xml:space="preserve"><value>バックグラウンド収集を変更できませんでした。
+
+{0}</value></data>
+  <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>セットアップ段階: {0}
+エラー: {1} (0x{2:X8})</value></data>
 </root>

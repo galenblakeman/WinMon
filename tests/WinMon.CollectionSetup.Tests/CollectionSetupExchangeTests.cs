@@ -79,6 +79,20 @@ public sealed class CollectionSetupExchangeTests
     private static ValueTask<NetworkSetupReply> ReadReplyAsync(Stream stream) => NetworkSetupWire.ReadAsync(stream,
         NetworkSetupWireJsonContext.Default.NetworkSetupReply, CancellationToken.None);
 
+    [Test]
+    public async Task FailureReplyCarriesBoundedOriginalExceptionDetails()
+    {
+        using var wire = await ExchangeAsync(new(1, Token, "install"));
+        var original = new FileNotFoundException(new string('界', 1000));
+        Assert.ThrowsAsync<SetupFailure>(() => Program.ExchangeSetupRequestAsync(wire, Invocation, () => { },
+            _ => throw SetupFailure.Wrap("prepare", original), default));
+        using var replies = new MemoryStream(wire.ToArray());
+        var reply = await ReadReplyAsync(replies);
+        Assert.That(reply.FailureMessage, Is.EqualTo(new string('界', 256)));
+        Assert.That(reply.ErrorCode, Is.EqualTo(original.HResult));
+        Assert.That(reply.FailurePhase, Is.EqualTo("prepare"));
+    }
+
     private static async Task<DuplexFixture> ExchangeAsync(NetworkSetupRequest request, NetworkSetupCommit? commit = null)
     {
         using var incoming = new MemoryStream();

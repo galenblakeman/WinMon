@@ -2747,4 +2747,9 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="StressGpuShader" xml:space="preserve"><value>Sombreamento</value></data>
   <data name="StressGpuGeometry" xml:space="preserve"><value>Geometria</value></data>
   <data name="StressGpuTexture" xml:space="preserve"><value>Texturas</value></data>
+  <data name="BackgroundCollectionOperationFailed" xml:space="preserve"><value>Não foi possível alterar a coleta em segundo plano.
+
+{0}</value></data>
+  <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Etapa da instalação: {0}
+Erro: {1} (0x{2:X8})</value></data>
 </root>

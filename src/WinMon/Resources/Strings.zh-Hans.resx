@@ -2747,4 +2747,9 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="StressGpuShader" xml:space="preserve"><value>着色器</value></data>
   <data name="StressGpuGeometry" xml:space="preserve"><value>几何</value></data>
   <data name="StressGpuTexture" xml:space="preserve"><value>纹理</value></data>
+  <data name="BackgroundCollectionOperationFailed" xml:space="preserve"><value>无法更改后台收集。
+
+{0}</value></data>
+  <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>安装阶段：{0}
+错误：{1} (0x{2:X8})</value></data>
 </root>

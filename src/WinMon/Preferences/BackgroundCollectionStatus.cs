@@ -28,9 +28,6 @@ internal readonly record struct BackgroundCollectionStatus(
     internal bool CanRepair(bool busy, Func<bool> updateAvailable) => !busy &&
         (Service.Inaccessible || Service.Enabled && (!Collecting || CheckpointFailed || updateAvailable()));
 
-    internal static bool FollowService(bool firstRead, bool reset, bool? checkedValue, bool previousEnabled) =>
-        firstRead || reset || checkedValue == previousEnabled;
-
     internal static async Task<BackgroundCollectionStatus> ReadAsync(
         Func<Task<BackgroundCollectionController.State>> readService,
         Func<Task<(DateTimeOffset LastSample, bool CheckpointFailed)?>> readHealth, TimeProvider clock)

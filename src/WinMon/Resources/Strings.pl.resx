@@ -2747,4 +2747,9 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="StressGpuShader" xml:space="preserve"><value>Shader</value></data>
   <data name="StressGpuGeometry" xml:space="preserve"><value>Geometria</value></data>
   <data name="StressGpuTexture" xml:space="preserve"><value>Tekstury</value></data>
+  <data name="BackgroundCollectionOperationFailed" xml:space="preserve"><value>Nie udało się zmienić zbierania danych w tle.
+
+{0}</value></data>
+  <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Etap instalacji: {0}
+Błąd: {1} (0x{2:X8})</value></data>
 </root>

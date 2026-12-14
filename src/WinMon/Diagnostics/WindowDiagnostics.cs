@@ -370,6 +370,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             settings.UpdateLayout();
             await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
                 Path.Combine(output, "feature-settings-short.png"), 1, cancellationToken);
+            await CaptureBackgroundCollectionSettingsAsync(settings, output, cancellationToken);
         }
         finally
         {

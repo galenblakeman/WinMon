@@ -73,6 +73,16 @@ function Get-TestSummary([string]$Path, [bool]$Store = $false) {
             'LogSecurityFactories_CreateAndValidateIsolatedProtectedFolders', 'ExistingLogLocations_AreValidatedWithoutProvisioning')) {
         $expectedSkips["WinMon.NetworkSetup.Tests/$name"] = 'OneTimeSetUp: Requires elevation for read-only service inspection and protected temporary log folders.'
     }
+    $legacyRecoveryCases = @('FailedRepairRestoresTheLegacyTreeAndPreviousService',
+        'LegacyCollectorCanBeDisabledWithoutRepairOrHistoryLoss', 'InterruptedLegacySwapCanBeRecoveredAndRepaired',
+        'RepairPreservesHistoryAndOldFilesAcrossCommitOrRollback(True)',
+        'RepairPreservesHistoryAndOldFilesAcrossCommitOrRollback(False)')
+    foreach ($damage in @('missing-marker', 'wrong-marker', 'untrusted-writer', 'missing-service', 'bad-inventory')) {
+        $legacyRecoveryCases += "RepairRejectsUnrecognizedOrUnprotectedTreesBeforeStoppingTheService(`"$damage`")"
+    }
+    foreach ($name in $legacyRecoveryCases) {
+        $expectedSkips["WinMon.CollectionSetup.Tests/$name"] = 'OneTimeSetUp: Uses isolated administrator-owned installation trees; never touches installed services or history.'
+    }
     # SensorSetup compiles these fixtures from the same sources as NetworkSetup.
     foreach ($name in @('ProtectedInventory_RoundTripsNestedFilesAndRejectsMissingPayload',
             'ElevatedSecureFactories_ProtectNewStagingChildrenAndLockImmediately',

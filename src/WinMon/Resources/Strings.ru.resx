@@ -2747,4 +2747,9 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="StressGpuShader" xml:space="preserve"><value>Шейдеры</value></data>
   <data name="StressGpuGeometry" xml:space="preserve"><value>Геометрия</value></data>
   <data name="StressGpuTexture" xml:space="preserve"><value>Текстуры</value></data>
+  <data name="BackgroundCollectionOperationFailed" xml:space="preserve"><value>Не удалось изменить фоновый сбор данных.
+
+{0}</value></data>
+  <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Этап установки: {0}
+Ошибка: {1} (0x{2:X8})</value></data>
 </root>

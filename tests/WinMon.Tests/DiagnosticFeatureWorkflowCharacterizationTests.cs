@@ -6,11 +6,43 @@ using System.Windows.Media.Imaging;
 using NUnit.Framework;
 using WinMon.Diagnostics;
 using WinMon.Resources;
+using WinMon.Preferences;
 
 namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
+    [Test]
+    [NUnit.Framework.Category("Integration")]
+    [SetCulture("en-US")]
+    public void FocusedBackgroundCollectionDiagnosticKeepsTheUncheckedDraftAndRendersErrorDetails()
+    {
+        using var scope = new AutoCaptureDiagnosticScope(_directory,
+            window => window.Title == "Owned metric capture diagnostic fixture");
+        using var fixture = new ActionDrawerDiagnostic(_directory);
+        InstallDesignActionStyles();
+        var output = TestContext.Parameters.Get("BackgroundCollectionArtifactDirectory", _directory);
+        Directory.CreateDirectory(output);
+        var settings = new SettingsWindow(new MonitorPreferences(), () => []) { Owner = fixture.Window };
+        try
+        {
+            settings.Show();
+            scope.Run((_, token) => new WindowDiagnostics(fixture.Window)
+                .CaptureBackgroundCollectionSettingsAsync(settings, output, token));
+            Assert.That(settings.BackgroundCollectionCheckBox.IsChecked, Is.False);
+            Assert.That(scope.DispatcherError, Is.Null);
+            foreach (var name in new[] { "feature-background-collection-pending-disable.png",
+                         "feature-background-collection-error.png" })
+            {
+                using var stream = File.OpenRead(Path.Combine(output, name));
+                var bitmap = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                Assert.That(bitmap.PixelWidth, Is.GreaterThan(0));
+                Assert.That(bitmap.PixelHeight, Is.GreaterThan(0));
+            }
+        }
+        finally { settings.Close(); }
+    }
+
     [Test]
     [NUnit.Framework.Category("Integration")]
     [SetCulture("en-US")]

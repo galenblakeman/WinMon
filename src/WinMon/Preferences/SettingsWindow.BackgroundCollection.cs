@@ -23,6 +23,8 @@ public sealed partial class SettingsWindow
     private bool _collectionClosed;
     private bool _collectionInitialRead;
     private bool _collectionEnabled;
+    private bool _collectionDraftChanged;
+    private bool _collectionUpdatingCheckBox;
 
     private StackPanel CreateBackgroundCollectionPage()
     {
@@ -34,6 +36,8 @@ public sealed partial class SettingsWindow
         };
         _backgroundCollectionCheckBox = CreateCheckBox(Strings.BackgroundCollectionEnable, false);
         _backgroundCollectionCheckBox.IsEnabled = false;
+        _backgroundCollectionCheckBox.Checked += CollectionChoiceChanged;
+        _backgroundCollectionCheckBox.Unchecked += CollectionChoiceChanged;
         _backgroundCollectionStatus = Note(Strings.BackgroundCollectionUnavailable);
         _backgroundCollectionLastReading = Note("");
         _backgroundCollectionRepair = new Button { Content = Strings.ServicesRepair, IsEnabled = false,
@@ -108,14 +112,23 @@ public sealed partial class SettingsWindow
 
     internal CheckBox BackgroundCollectionCheckBox => _backgroundCollectionCheckBox;
 
+    private void CollectionChoiceChanged(object sender, RoutedEventArgs args)
+    {
+        if (!_collectionUpdatingCheckBox) _collectionDraftChanged = true;
+    }
+
     internal void ApplyCollectionStatus(BackgroundCollectionStatus status, bool resetCheckBox)
     {
         var service = status.Service;
-        if (BackgroundCollectionStatus.FollowService(!_collectionInitialRead, resetCheckBox,
-                _backgroundCollectionCheckBox.IsChecked, _collectionEnabled))
-            _backgroundCollectionCheckBox.IsChecked = service.Enabled;
+        if (!_collectionDraftChanged || resetCheckBox)
+        {
+            _collectionUpdatingCheckBox = true;
+            try { _backgroundCollectionCheckBox.IsChecked = service.Enabled; }
+            finally { _collectionUpdatingCheckBox = false; }
+            _collectionDraftChanged = false;
+        }
         _collectionInitialRead = true;
-        _collectionEnabled = service.Enabled;
+        if (!service.Inaccessible) _collectionEnabled = service.Enabled;
         SetNavigationStatus(SettingsSection.BackgroundCollection, status.Indicator);
         _backgroundCollectionStatus.Text = status.Description;
         _backgroundCollectionLastReading.Text = status.Reading;
@@ -124,35 +137,47 @@ public sealed partial class SettingsWindow
         _backgroundCollectionClear.IsEnabled = _backgroundCollectionRemove.IsEnabled &&
                                                 File.Exists(BackgroundCollection.ArchivePath);
         _backgroundCollectionRepair.IsEnabled = status.CanRepair(_backgroundCollectionBusy,
-            static () => BackgroundCollectionController.UpdateAvailable);
+            static () => BackgroundCollectionController.RepairNeeded);
     }
 
-    private async Task<bool> SaveBackgroundCollectionAsync()
+    private Task<bool> SaveBackgroundCollectionAsync() =>
+        SaveBackgroundCollectionAsync(_backgroundCollectionAvailable, BackgroundCollectionController.ApplyAsync,
+            ShowCollectionFailure);
+
+    internal async Task<bool> SaveBackgroundCollectionAsync(bool available, Func<string, CancellationToken, Task> apply,
+        Action<Exception> reportFailure)
     {
-        if (!_backgroundCollectionAvailable || !_collectionInitialRead ||
+        if (!available || !_collectionInitialRead ||
             _backgroundCollectionCheckBox.IsChecked == _collectionEnabled) return true;
         return await RunCollectionOperationAsync(_backgroundCollectionCheckBox.IsChecked == true
-            ? "install" : "disable");
+            ? "install" : "disable", apply, reportFailure);
     }
 
     private Task<bool> RunCollectionOperationAsync(string operation) =>
         RunCollectionOperationAsync(operation, BackgroundCollectionController.ApplyAsync,
-            () => MessageDialog.ShowNotice(this, Strings.BackgroundCollectionNeedsAttention,
-                Strings.BackgroundCollectionTitle));
+            ShowCollectionFailure);
+
+    private void ShowCollectionFailure(Exception error) => MessageDialog.ShowNotice(this,
+        BackgroundCollectionError.Describe(error), Strings.BackgroundCollectionTitle);
 
     internal async Task<bool> RunCollectionOperationAsync(string operation,
-        Func<string, CancellationToken, Task> apply, Action reportFailure)
+        Func<string, CancellationToken, Task> apply, Action<Exception> reportFailure)
     {
         if (_backgroundCollectionBusy) return false;
         BeginCollectionOperation();
         using var cancellation = new CancellationTokenSource();
         void CancelOnClose(object? sender, EventArgs args) => cancellation.Cancel();
         Closed += CancelOnClose;
-        try { return await ApplyCollectionOperationAsync(operation, cancellation.Token, apply, reportFailure); }
+        var applied = false;
+        try
+        {
+            applied = await ApplyCollectionOperationAsync(operation, cancellation.Token, apply, reportFailure);
+            return applied;
+        }
         finally
         {
             Closed -= CancelOnClose;
-            await FinishCollectionOperationAsync();
+            await FinishCollectionOperationAsync(applied);
         }
     }
 
@@ -165,7 +190,7 @@ public sealed partial class SettingsWindow
     }
 
     private async Task<bool> ApplyCollectionOperationAsync(string operation, CancellationToken token,
-        Func<string, CancellationToken, Task> apply, Action reportFailure)
+        Func<string, CancellationToken, Task> apply, Action<Exception> reportFailure)
     {
         try
         {
@@ -176,17 +201,17 @@ public sealed partial class SettingsWindow
         catch (Exception ex)
         {
             Trace.TraceWarning("Background collection operation failed: {0}", ex);
-            if (!_collectionClosed) reportFailure();
+            if (!_collectionClosed) reportFailure(ex);
             return false;
         }
     }
 
-    private async Task FinishCollectionOperationAsync()
+    private async Task FinishCollectionOperationAsync(bool applied)
     {
         _backgroundCollectionBusy = false;
         if (_collectionClosed) return;
         _saveButton!.IsEnabled = _page.IsEnabled = _navigation.IsEnabled = true;
-        await ReadBackgroundCollectionAsync(resetCheckBox: true);
+        await ReadBackgroundCollectionAsync(resetCheckBox: applied);
         if (_backgroundCollectionAvailable && !_collectionClosed) _collectionTimer.Start();
     }
 

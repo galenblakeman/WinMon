@@ -2784,4 +2784,9 @@ Restoring throttling also failed: {1}</value></data>
   <data name="StressGpuShader" xml:space="preserve"><value>Shader</value></data>
   <data name="StressGpuGeometry" xml:space="preserve"><value>Geometry</value></data>
   <data name="StressGpuTexture" xml:space="preserve"><value>Textures</value></data>
+  <data name="BackgroundCollectionOperationFailed" xml:space="preserve"><value>Background collection could not be changed.
+
+{0}</value></data>
+  <data name="BackgroundCollectionSetupError" xml:space="preserve"><value>Setup stage: {0}
+Error: {1} (0x{2:X8})</value></data>
 </root>

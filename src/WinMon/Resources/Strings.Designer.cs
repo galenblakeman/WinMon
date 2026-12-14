@@ -105,6 +105,8 @@ public static partial class Strings
     public static string BackgroundCollectionMachine => Get(nameof(BackgroundCollectionMachine));
     public static string BackgroundCollectionNeedsAttention => Get(nameof(BackgroundCollectionNeedsAttention));
     public static string BackgroundCollectionNoReadings => Get(nameof(BackgroundCollectionNoReadings));
+    public static string BackgroundCollectionOperationFailed => Get(nameof(BackgroundCollectionOperationFailed));
+    public static string BackgroundCollectionSetupError => Get(nameof(BackgroundCollectionSetupError));
     public static string BackgroundCollectionSnapshot => Get(nameof(BackgroundCollectionSnapshot));
     public static string BackgroundCollectionSource => Get(nameof(BackgroundCollectionSource));
     public static string BackgroundCollectionStarting => Get(nameof(BackgroundCollectionStarting));
