@@ -125,6 +125,8 @@ public sealed class ServiceTree
     private readonly Dictionary<int, List<ServiceObservation>> _servicesByPid = [];
 
     private readonly List<int> _hostPids = [];
+    private readonly Dictionary<int, long> _previousHostCandidates = [];
+    private long _previousProcessTimestamp;
 
     // A null value marks a service PID whose current process lifetime could not be verified.
     private readonly Dictionary<int, ProcessUsage?> _hosts = [];
@@ -150,6 +152,8 @@ public sealed class ServiceTree
         if (catalog is null || sample.IsGap)
         {
             _owners.Clear();
+            _previousHostCandidates.Clear();
+            _previousProcessTimestamp = 0;
             return new ServiceFrame(moment, [], false);
         }
 
@@ -165,15 +169,29 @@ public sealed class ServiceTree
         // Add, not the indexer: a duplicate PID fails the pass rather than picking one entry.
         foreach (var process in sample.Processes) _processes.Add(process.ProcessId, process);
         IndexHostedServices(catalog.Services);
-        foreach (var pid in _hostPids) _hosts.Add(pid, FindHost(pid, catalog.ObservedFileTime));
+        var catalogTimestamp = catalog.MonotonicTimestamp;
+        var bracketed = _previousProcessTimestamp > 0 && _previousProcessTimestamp < catalogTimestamp &&
+                        catalogTimestamp <= sample.MonotonicTimestamp;
+        foreach (var pid in _hostPids) _hosts.Add(pid, FindHost(pid, catalog.ObservedFileTime, bracketed));
+
+        _previousHostCandidates.Clear();
+        foreach (var pid in _hostPids)
+        {
+            if (_processes.TryGetValue(pid, out var process) && process.CreationTicks > 0)
+                _previousHostCandidates.Add(pid, process.CreationTicks);
+        }
+
+        _previousProcessTimestamp = sample.MonotonicTimestamp;
     }
 
-    private ProcessUsage? FindHost(int pid, long observedFileTime)
+    private ProcessUsage? FindHost(int pid, long observedFileTime, bool bracketed)
     {
-        return _processes.TryGetValue(pid, out var host) && host.CreationTicks > 0 &&
-               host.CreationTicks <= observedFileTime
-            ? host
-            : null;
+        if (!_processes.TryGetValue(pid, out var host) || host.CreationTicks <= 0) return null;
+        if (host.CreationTicks <= observedFileTime) return host;
+
+        // A wall-clock rollback can put creation in the future. The same process lifetime
+        // on both sides of SCM enumeration proves it already existed when the PID was read.
+        return bracketed && _previousHostCandidates.GetValueOrDefault(pid) == host.CreationTicks ? host : null;
     }
 
     private void IndexHostedServices(IReadOnlyList<ServiceObservation> services)

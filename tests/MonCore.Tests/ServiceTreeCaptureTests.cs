@@ -44,6 +44,26 @@ public sealed class ServiceTreeCaptureTests
         Assert.That(group.Processes.Select(p => p.ProcessId), Is.EqualTo(accepted ? new[] { 10, 30 } : []));
     }
 
+    [TestCase(1200, true, true)]
+    [TestCase(1300, true, false)]
+    [TestCase(1200, false, false)]
+    public void Capture_FutureCreationRequiresTheSameLifetimeAcrossScmEnumeration(
+        long currentCreation, bool bracketed, bool accepted)
+    {
+        var tree = new ServiceTree();
+        var catalog = Catalog(Service("agent", 10));
+        var first = Sample(1, Process(10, 1200));
+        Assert.That(tree.Capture(first, catalog).Groups.Single().Host, Is.Null);
+        var second = Sample(2, Process(10, currentCreation));
+        var observation = catalog with
+        {
+            MonotonicTimestamp = bracketed ? first.MonotonicTimestamp + 1 : first.MonotonicTimestamp
+        };
+        var group = tree.Capture(second, observation).Groups.Single();
+        Assert.That(group.Host is not null, Is.EqualTo(accepted));
+        Assert.That(group.Metrics(false).PrivateBytes, Is.EqualTo(accepted ? (ulong?)10 : null));
+    }
+
     [TestCase(0, 100, false)]
     [TestCase(100, 0, false)]
     [TestCase(100, 100, false)]

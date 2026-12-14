@@ -16,6 +16,8 @@ Option 2: services and their observed worker processes share an expandable table
 
 Worker attribution is inferred from observed ancestry, not a Windows ownership guarantee. Track established relationships while workers remain alive, even if an intermediate parent exits. Do not carry workers across a host restart. Driver services are outside this process-based view.
 
+A service host with a creation time later than the SCM wall-clock reading can still be matched when two monotonic process samples bracket SCM enumeration and contain the same PID and creation token. A newly seen or reused PID with a future creation time stays pending until its lifetime can be verified.
+
 Service actions target the SCM service name, never terminate a shared host or recursively stop dependent services. Check the current host lifetime before control; request elevation only after access is denied. Confirmation is required for Stop/Restart.
 
 SCM controls address the named service. The final identity/status checks reject ordinary stale selections, but the SCM API cannot atomically compare an expected process lifetime and stop only that lifetime. Closing WinMon while an accepted action is underway is deferred until the bounded operation finishes, protecting the Stop/Start sequence from monitor cancellation.

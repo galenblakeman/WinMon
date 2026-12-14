@@ -11,4 +11,7 @@ public sealed record ServiceObservation(
     public bool HasHost => ProcessId > 0 && State is 4 or 7 or 5 or 6;
 }
 
-public sealed record ServiceCatalog(long ObservedFileTime, IReadOnlyList<ServiceObservation> Services);
+public sealed record ServiceCatalog(long ObservedFileTime, IReadOnlyList<ServiceObservation> Services)
+{
+    public long MonotonicTimestamp { get; init; }
+}

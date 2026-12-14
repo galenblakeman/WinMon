@@ -43,6 +43,7 @@ public static class WindowsServices
         public ServiceCatalog Read()
         {
             // Processes born after enumeration began cannot safely inherit an enumerated PID.
+            var monotonicTimestamp = _timeProvider.GetTimestamp();
             var observed = _timeProvider.GetUtcNow().UtcDateTime.ToFileTimeUtc();
             using var manager = _operations.OpenManager();
             _operations.CheckHandle(manager);
@@ -78,7 +79,7 @@ public static class WindowsServices
                 if (success)
                 {
                     (_previous, _next) = (_next, _previous);
-                    return new ServiceCatalog(observed, services);
+                    return new ServiceCatalog(observed, services) { MonotonicTimestamp = monotonicTimestamp };
                 }
 
                 if (count == 0) throw new Win32Exception(234);
