@@ -2,9 +2,9 @@
 
 All four archives target `net10.0`. Internal dependency brackets in the table specify exact versions. The external values are the NuGet lower bounds recorded in the nuspecs. Consumer lock files record the resolved graph.
 
-- Source repository [galenblakeman/WinMon](https://github.com/galenblakeman/WinMon), branch `codex/shared-moncore-baseline`, package source commit `37d859f77c6311060f4e56adca882ec7a80b1cb9`.
+- Source repository [galenblakeman/WinMon](https://github.com/galenblakeman/WinMon), original build branch `codex/shared-moncore-baseline`, package source commit `37d859f77c6311060f4e56adca882ec7a80b1cb9`.
 - Artifact commit `d529177fa9b3d9d2ba5fac3f71a890545bfadaba`, directory `handoff/shared-moncore/6.1.1-shared.2`. The archives and machine-readable manifest are available at that commit. [Canonical artifacts](https://github.com/galenblakeman/WinMon/tree/d529177fa9b3d9d2ba5fac3f71a890545bfadaba/handoff/shared-moncore/6.1.1-shared.2)
-- MacMon migration `03f15ecec69a4c3d74f4572357c1bb959eb55c40` and LnxMon migration `9e0e71cb4c5e6398e912c9b6cb9f655779e4a23d` are on their respective `codex/shared-moncore-baseline` branches. [MacMon commit](https://github.com/galenblakeman/MacMon/commit/03f15ecec69a4c3d74f4572357c1bb959eb55c40) · [LnxMon commit](https://github.com/galenblakeman/LnxMon/commit/9e0e71cb4c5e6398e912c9b6cb9f655779e4a23d)
+- MacMon migration `03f15ecec69a4c3d74f4572357c1bb959eb55c40` and LnxMon migration `9e0e71cb4c5e6398e912c9b6cb9f655779e4a23d` identify the initial consumer changes. [MacMon commit](https://github.com/galenblakeman/MacMon/commit/03f15ecec69a4c3d74f4572357c1bb959eb55c40) · [LnxMon commit](https://github.com/galenblakeman/LnxMon/commit/9e0e71cb4c5e6398e912c9b6cb9f655779e4a23d)
 
 | Package | Version | NuGet dependencies | SHA-256 | NuGet content hash (Base64 SHA-512) |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ All four archives target `net10.0`. Internal dependency brackets in the table sp
 ## Retrieve the original archives
 
 ```sh
-git clone --single-branch --branch codex/shared-moncore-baseline https://github.com/galenblakeman/WinMon.git winmon-shared
+git clone --single-branch --branch main https://github.com/galenblakeman/WinMon.git winmon-shared
 git -C winmon-shared switch --detach d529177fa9b3d9d2ba5fac3f71a890545bfadaba
 feed="$PWD/winmon-shared/handoff/shared-moncore/6.1.1-shared.2"
 ```
