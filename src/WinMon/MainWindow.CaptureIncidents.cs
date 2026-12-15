@@ -192,8 +192,10 @@ public partial class MainWindow
             var path = CaptureReports.IncidentPath(report, id);
             var metric = pending.Marker.Fired.Rule.Metric switch
             {
-                CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => CaptureMetric.Memory,
-                CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => CaptureMetric.Network,
+                CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory or
+                    CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond => CaptureMetric.Memory,
+                CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork or CaptureMetric.NetworkProbeLatency or
+                    CaptureMetric.NetworkProbeTimeout => CaptureMetric.Network,
                 CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => CaptureMetric.Cpu,
                 var resource => resource
             };
@@ -201,9 +203,12 @@ public partial class MainWindow
             new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, metric,
                 selectedIndex)
             {
-                Trigger = new IncidentTrigger(fired.Rule.Metric, fired.Rule.Threshold, fired.Rule.Seconds,
+                Trigger = new IncidentTrigger(fired.Rule.Metric, fired.Rule.Threshold, fired.Rule.IsProbe ? 0 : fired.Rule.Seconds,
                     fired.Run[^1],
-                    fired.Rule.Target, fired.Process?.Identity, fired.Process?.Name),
+                    fired.Rule.Target, fired.Process?.Identity, fired.Process?.Name)
+                {
+                    ConsecutiveProbes = fired.Rule.IsProbe ? fired.Rule.Seconds : null
+                },
                 DiskTrace = diskTrace
             }.Save(path, false);
             // Another capture may have pruned this report while its incident was being serialized.

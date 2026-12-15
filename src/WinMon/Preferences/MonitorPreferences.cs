@@ -363,8 +363,10 @@ public sealed record AutoCapturePreferences
         var matching = rules.Where(rule => rule?.Metric == fallback.Metric).Select(rule => rule.Normalized());
         if (!fallback.IsTargeted) return [matching.FirstOrDefault() ?? fallback];
 
-        var targets = matching.Where(rule => rule.Target.Length > 0)
+        var targets = matching.Where(rule => rule.Target.Length > 0 &&
+                                             (!rule.IsProbe || NetworkProbeReading.IsValidTarget(rule.Target)))
             .DistinctBy(rule => rule.Target, StringComparer.OrdinalIgnoreCase).Take(MaxTargetsPerMetric).ToArray();
-        return targets.Length > 0 ? targets : [(matching.FirstOrDefault() ?? fallback) with { Enabled = false }];
+        return targets.Length > 0 ? targets :
+            [(fallback.IsProbe ? fallback : matching.FirstOrDefault() ?? fallback) with { Enabled = false }];
     }
 }

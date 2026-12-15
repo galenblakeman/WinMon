@@ -2303,9 +2303,9 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Für dieses Ziel gibt es bereits eine Regel für diese Messgröße.</value></data>
   <data name="CaptureSettingsIntro" xml:space="preserve"><value>Wenn eine Regel auslöst, wird ein Bericht gespeichert und das Diagramm markiert.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Integrierte Auslöser</value></data>
-  <data name="CaptureTargetsTab" xml:space="preserve"><value>Apps und Dienste</value></data>
+  <data name="CaptureTargetsTab" xml:space="preserve"><value>Apps, Dienste und Proben</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Berichtsoptionen</value></data>
-  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Aktivität für eine bestimmte ausführbare Datei oder einen Windows-Dienst erfassen.</value></data>
+  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Erfassen Sie Aktivitäten für eine ausführbare Datei, einen Windows-Dienst oder ein Netzwerkprobenziel.</value></data>
   <data name="CaptureAddRule" xml:space="preserve"><value>Regel hinzufügen</value></data>
   <data name="CaptureNoTargetRules" xml:space="preserve"><value>Noch keine Regeln für Apps oder Dienste.</value></data>
   <data name="CaptureTargetType" xml:space="preserve"><value>Zieltyp</value></data>
@@ -2783,4 +2783,12 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Die Installation ausgewählter Überwachungsfunktionen erfordert die Zustimmung eines Administrators.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>Für Hardwaresensoren wird PawnIO bei Bedarf installiert.</value></data>
   <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
+  <data name="CaptureProbeTarget" xml:space="preserve"><value>Netzwerkprobe</value></data>
+  <data name="CaptureProbeTimeout" xml:space="preserve"><value>Probe ohne Antwort</value></data>
+  <data name="CaptureProbeCount" xml:space="preserve"><value>Aufeinanderfolgende Proben</value></data>
+  <data name="CaptureInvalidProbeCount" xml:space="preserve"><value>Geben Sie 1 bis 300 Proben ein.</value></data>
+  <data name="CaptureProbeTargetHelp" xml:space="preserve"><value>Aktivieren Sie die Aufzeichnung der Netzwerklatenz und fügen Sie diesen Hostnamen oder diese IP-Adresse unter Überwachte Geräte → Netzwerk hinzu.</value></data>
+  <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · {1} aufeinanderfolgende Proben</value></data>
+  <data name="CaptureReadsPerSecond" xml:space="preserve"><value>Lesevorgänge/s</value></data>
+  <data name="CaptureProcessContext" xml:space="preserve"><value>Die Prozessmesswerte zeigen die Situation zum ausgewählten Zeitpunkt.</value></data>
 </root>

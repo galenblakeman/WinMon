@@ -2291,9 +2291,9 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Для этой цели и показателя уже есть правило.</value></data>
   <data name="CaptureSettingsIntro" xml:space="preserve"><value>При срабатывании правила сохраняется отчёт и добавляется отметка на графике.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Встроенные триггеры</value></data>
-  <data name="CaptureTargetsTab" xml:space="preserve"><value>Приложения и службы</value></data>
+  <data name="CaptureTargetsTab" xml:space="preserve"><value>Приложения, службы и проверки</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Параметры отчётов</value></data>
-  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Записывайте данные о работе конкретной программы или службы Windows.</value></data>
+  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Записывайте активность исполняемого файла, службы Windows или цели сетевой проверки.</value></data>
   <data name="CaptureAddRule" xml:space="preserve"><value>Добавить правило</value></data>
   <data name="CaptureNoTargetRules" xml:space="preserve"><value>Правил для приложений и служб пока нет.</value></data>
   <data name="CaptureTargetType" xml:space="preserve"><value>Тип цели</value></data>
@@ -2771,4 +2771,12 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="InstallerServicesNote" xml:space="preserve"><value>Для установки выбранных функций мониторинга требуется разрешение администратора.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>При необходимости для датчиков оборудования устанавливается PawnIO.</value></data>
   <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
+  <data name="CaptureProbeTarget" xml:space="preserve"><value>Сетевая проверка</value></data>
+  <data name="CaptureProbeTimeout" xml:space="preserve"><value>Истекло время ожидания</value></data>
+  <data name="CaptureProbeCount" xml:space="preserve"><value>Проверок подряд</value></data>
+  <data name="CaptureInvalidProbeCount" xml:space="preserve"><value>Введите количество проверок от 1 до 300.</value></data>
+  <data name="CaptureProbeTargetHelp" xml:space="preserve"><value>Включите запись задержки и добавьте это имя узла или IP-адрес в разделе «Отслеживаемые устройства → Сеть».</value></data>
+  <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · проверок подряд: {1}</value></data>
+  <data name="CaptureReadsPerSecond" xml:space="preserve"><value>чтений/с</value></data>
+  <data name="CaptureProcessContext" xml:space="preserve"><value>Показатели процессов описывают ситуацию в выбранный момент.</value></data>
 </root>

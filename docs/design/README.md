@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Memory and probe capture rules](MEMORY-AND-PROBE-CAPTURES.md) extends automatic incidents to commit utilization, paging reads, and per-target probe latency and timeouts.
+
 - [Collection resilience](COLLECTION-RESILIENCE.md) isolates stalled optional service and connection reads from CPU sampling.
 
 - [Background collection in desktop setup](INSTALLER-BACKGROUND-COLLECTION.md) describes the opt-in task, signed setup flow and upgrade behavior.

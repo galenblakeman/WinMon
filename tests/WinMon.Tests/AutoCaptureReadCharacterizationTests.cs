@@ -116,6 +116,7 @@ public sealed class AutoCaptureReadCharacterizationTests
     {
         foreach (var metric in Enum.GetValues<CaptureMetric>())
         {
+            if (metric == CaptureMetric.NetworkProbeTimeout) continue;
             var network = metric is CaptureMetric.Network or CaptureMetric.ApplicationNetwork
                 or CaptureMetric.ServiceNetwork;
             var maximum = metric switch
@@ -127,6 +128,8 @@ public sealed class AutoCaptureReadCharacterizationTests
                     or CaptureMetric.SecondaryDiskTemperature => 150d,
                 CaptureMetric.CpuPerformanceLimited or CaptureMetric.GpuThermalLimited => 1d,
                 CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency => 60000d,
+                CaptureMetric.NetworkProbeLatency => 999d,
+                CaptureMetric.PagingReadsPerSecond => 1000000d,
                 _ => 100d
             };
             var minimum = network ? .0125 : 1;
@@ -437,7 +440,29 @@ public sealed class AutoCaptureReadCharacterizationTests
     {
         return metric is CaptureMetric.ApplicationCpu or CaptureMetric.ApplicationMemory or
             CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceCpu or CaptureMetric.ServiceMemory
-            or CaptureMetric.ServiceNetwork;
+            or CaptureMetric.ServiceNetwork or CaptureMetric.NetworkProbeLatency or CaptureMetric.NetworkProbeTimeout;
+    }
+
+    [Test]
+    public void TimeoutEditorUsesProbeCountAndValidatesTheProbeTarget()
+    {
+        var section = new AutoCaptureSection(new AutoCapturePreferences { Rules = [] }, DefaultFolder, "C:", null);
+        section.CaptureTabs.SelectedItem = section.TargetsTab;
+        Click(section.AddRuleButton);
+        section.TargetType.SelectedIndex = 2;
+        section.TargetMetric.SelectedIndex = 1;
+        Assert.That(section.ThresholdFields.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(section.DurationLabel.Text, Is.EqualTo(Strings.CaptureProbeCount));
+        var duration = (TextBox)section.DurationHost.Content;
+        duration.Text = "0";
+        CommitEditor(section, Strings.CaptureInvalidProbeCount);
+        duration.Text = "4";
+        section.TargetName.Text = "https://example.com";
+        CommitEditor(section, Strings.CaptureProbeTargetHelp);
+        section.TargetName.Text = "example.com";
+        CommitEditor(section);
+        Assert.That(ReadValid(section).Rules.Single(), Is.EqualTo(
+            new CaptureRuleSetting(CaptureMetric.NetworkProbeTimeout, true, 1, 4) { Target = "example.com" }));
     }
 
     private static Grid RuleTable(AutoCaptureSection section)

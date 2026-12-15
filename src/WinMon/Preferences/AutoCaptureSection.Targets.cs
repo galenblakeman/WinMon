@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using MonCore.Monitoring;
+using WinMon.Controls;
 
 namespace WinMon.Preferences;
 
@@ -26,8 +27,8 @@ internal sealed partial class AutoCaptureSection
     private void InitializeTargetRules(IEnumerable<CaptureRuleSetting> rules)
     {
         _orderedSettings.AddRange(rules);
-        TargetType.ItemsSource = new[] { Strings.CaptureAppTarget, Strings.CaptureWindowsService };
-        TargetMetric.ItemsSource = new[] { Strings.CPU, Strings.ProcessPrivateMemoryLabel, Strings.Network };
+        TargetType.ItemsSource = new[] { Strings.CaptureAppTarget, Strings.CaptureWindowsService, Strings.CaptureProbeTarget };
+        TargetMetric.ItemsSource = ProcessMetricChoices();
         ThresholdHost.Content = _targetThreshold;
         DurationHost.Content = _targetDuration;
         AutomationProperties.SetLabeledBy(_targetThreshold, ThresholdLabel);
@@ -48,12 +49,13 @@ internal sealed partial class AutoCaptureSection
             {
                 var (rule, index) = item;
                 var name = string.IsNullOrWhiteSpace(rule.Target) ? Strings.CaptureTargetType : rule.Target;
-                var kind = rule.IsService ? Strings.CaptureWindowsService : Strings.CaptureAppTarget;
+                var kind = rule.IsProbe ? Strings.CaptureProbeTarget :
+                    rule.IsService ? Strings.CaptureWindowsService : Strings.CaptureAppTarget;
                 var metric = rule.IsNetwork ? Strings.Network :
                     rule.IsMemory ? Strings.ProcessPrivateMemoryLabel : Strings.CPU;
                 var value = (rule.Threshold / (rule.IsNetwork ? 8 : 1)).ToString("G", CultureInfo.CurrentCulture);
-                var summary = Strings.Format(Strings.AutoCaptureRuleText, metric, value + " " + ThresholdSuffix(rule),
-                    rule.Seconds);
+                var summary = rule.IsProbe ? CaptureReportText.ProbeRule(rule, includeTarget: false) :
+                    Strings.Format(Strings.AutoCaptureRuleText, metric, value + " " + ThresholdSuffix(rule), rule.Seconds);
                 return new TargetRow(index, name, kind + " · " + summary) { Enabled = rule.Enabled };
             }).ToArray();
         TargetRulesList.ItemsSource = rows;
@@ -100,8 +102,9 @@ internal sealed partial class AutoCaptureSection
         _editingIndex = index;
         _editOpener = opener;
         var rule = index is { } existing ? _orderedSettings[existing] : null;
-        TargetType.SelectedIndex = (rule?.IsService ?? seed?.IsService) == true ? 1 : 0;
-        TargetMetric.SelectedIndex = rule?.IsNetwork == true ? 2 : rule?.IsMemory == true ? 1 : 0;
+        TargetType.SelectedIndex = rule?.IsProbe == true ? 2 : (rule?.IsService ?? seed?.IsService) == true ? 1 : 0;
+        TargetMetric.SelectedIndex = rule?.Metric == CaptureMetric.NetworkProbeTimeout || rule?.IsMemory == true
+            ? 1 : rule?.IsNetwork == true ? 2 : 0;
         TargetName.Text = rule?.Target ?? seed?.Target ?? "";
         SetTargetCondition(rule ?? DefaultForNewRule());
         EditorHeading.Text = index.HasValue ? Strings.CaptureEditRule : Strings.CaptureNewRule;
@@ -117,17 +120,24 @@ internal sealed partial class AutoCaptureSection
 
     private void TargetConditionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (TargetType.SelectedIndex < 0 || TargetMetric.SelectedIndex < 0) return;
-        var defaults = DefaultForNewRule();
-        // Switching between executable and service keeps the value when the metric's units are the same.
-        if (ReferenceEquals(sender, TargetType))
+        if (TargetType.SelectedIndex < 0) return;
+        if (ReferenceEquals(sender, TargetType) &&
+            ((TargetMetric.Items.Count == 2) != (TargetType.SelectedIndex == 2)))
         {
-            SetTargetLabels(defaults);
+            TargetMetric.ItemsSource = TargetType.SelectedIndex == 2
+                ? new[] { Strings.GaugeDetailsLatency, Strings.CaptureProbeTimeout }
+                : ProcessMetricChoices();
+            TargetMetric.SelectedIndex = 0;
             return;
         }
 
-        SetTargetCondition(defaults);
+        if (TargetMetric.SelectedIndex < 0) return;
+        var defaults = DefaultForNewRule();
+        if (ReferenceEquals(sender, TargetType)) SetTargetLabels(defaults);
+        else SetTargetCondition(defaults);
     }
+
+    private static string[] ProcessMetricChoices() => [Strings.CPU, Strings.ProcessPrivateMemoryLabel, Strings.Network];
 
     private CaptureRuleSetting DefaultForNewRule()
     {
@@ -145,14 +155,21 @@ internal sealed partial class AutoCaptureSection
 
     private void SetTargetLabels(CaptureRuleSetting rule)
     {
-        TargetNameLabel.Text = rule.IsService ? Strings.CaptureServiceTarget : Strings.CaptureExecutablePath;
-        TargetName.ToolTip = rule.IsService ? Strings.CaptureServiceTargetHelp : Strings.CaptureAppTargetHelp;
+        TargetNameLabel.Text = rule.IsProbe ? Strings.CaptureProbeTarget :
+            rule.IsService ? Strings.CaptureServiceTarget : Strings.CaptureExecutablePath;
+        TargetName.ToolTip = rule.IsProbe ? Strings.CaptureProbeTargetHelp :
+            rule.IsService ? Strings.CaptureServiceTargetHelp : Strings.CaptureAppTargetHelp;
         AutomationProperties.SetHelpText(TargetName, (string)TargetName.ToolTip);
         ThresholdUnit.Text = ThresholdSuffix(rule);
         AutomationProperties.SetHelpText(_targetThreshold,
             Strings.Format(Strings.CaptureThresholdHelp, ThresholdUnit.Text));
-        FeatureNote.Text = rule.IsService ? Strings.CaptureServiceTargetHelp : Strings.CaptureNetworkTargetHelp;
-        FeatureNote.Visibility = rule.IsService || rule.IsNetwork ? Visibility.Visible : Visibility.Collapsed;
+        ThresholdFields.Visibility = rule.Metric == CaptureMetric.NetworkProbeTimeout ? Visibility.Collapsed : Visibility.Visible;
+        DurationLabel.Text = rule.IsProbe ? Strings.CaptureProbeCount : Strings.AutoCaptureForHeader;
+        DurationUnit.Visibility = rule.IsProbe ? Visibility.Collapsed : Visibility.Visible;
+        AutomationProperties.SetHelpText(_targetDuration, rule.IsProbe ? Strings.CaptureProbeCount : Strings.CaptureDurationHelp);
+        FeatureNote.Text = rule.IsProbe ? Strings.CaptureProbeTargetHelp :
+            rule.IsService ? Strings.CaptureServiceTargetHelp : Strings.CaptureNetworkTargetHelp;
+        FeatureNote.Visibility = rule.IsProbe || rule.IsService || rule.IsNetwork ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ApplyRule_Click(object sender, RoutedEventArgs e)
@@ -166,6 +183,12 @@ internal sealed partial class AutoCaptureSection
         }
 
         var target = TargetName.Text.Trim();
+        if (defaults.IsProbe && !NetworkProbeReading.IsValidTarget(target))
+        {
+            ShowEditorError(Strings.CaptureProbeTargetHelp, TargetName);
+            return;
+        }
+
         var enabled = _editingIndex is not { } existing || _orderedSettings[existing].Enabled;
         var rule = defaults with { Target = target, Enabled = enabled, Threshold = threshold, Seconds = duration };
         if (target.Length == 0 && enabled)

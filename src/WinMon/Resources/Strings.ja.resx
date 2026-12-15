@@ -2291,9 +2291,9 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>この指標には同じ対象のルールがすでにあります。</value></data>
   <data name="CaptureSettingsIntro" xml:space="preserve"><value>ルールが発動すると、レポートを保存し、グラフに印を付けます。</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>組み込みトリガー</value></data>
-  <data name="CaptureTargetsTab" xml:space="preserve"><value>アプリとサービス</value></data>
+  <data name="CaptureTargetsTab" xml:space="preserve"><value>アプリ、サービス、プローブ</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>レポートの設定</value></data>
-  <data name="CaptureTargetsIntro" xml:space="preserve"><value>特定の実行ファイルまたは Windows サービスのアクティビティをキャプチャします。</value></data>
+  <data name="CaptureTargetsIntro" xml:space="preserve"><value>実行ファイル、Windows サービス、またはネットワークプローブ対象のアクティビティをキャプチャします。</value></data>
   <data name="CaptureAddRule" xml:space="preserve"><value>ルールを追加</value></data>
   <data name="CaptureNoTargetRules" xml:space="preserve"><value>アプリやサービスのルールはまだありません。</value></data>
   <data name="CaptureTargetType" xml:space="preserve"><value>対象の種類</value></data>
@@ -2771,4 +2771,12 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="InstallerServicesNote" xml:space="preserve"><value>選択した監視機能のインストールには管理者の承認が必要です。</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>ハードウェアセンサーに必要な場合は PawnIO をインストールします。</value></data>
   <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
+  <data name="CaptureProbeTarget" xml:space="preserve"><value>ネットワークプローブ</value></data>
+  <data name="CaptureProbeTimeout" xml:space="preserve"><value>プローブのタイムアウト</value></data>
+  <data name="CaptureProbeCount" xml:space="preserve"><value>連続プローブ回数</value></data>
+  <data name="CaptureInvalidProbeCount" xml:space="preserve"><value>プローブ回数を 1～300 の範囲で入力してください。</value></data>
+  <data name="CaptureProbeTargetHelp" xml:space="preserve"><value>監視対象デバイス → ネットワークで、遅延の記録を有効にし、このホスト名または IP アドレスを追加してください。</value></data>
+  <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · 連続 {1} 回のプローブ</value></data>
+  <data name="CaptureReadsPerSecond" xml:space="preserve"><value>読み取り/秒</value></data>
+  <data name="CaptureProcessContext" xml:space="preserve"><value>プロセスの測定値は、選択した時点の状況を示します。</value></data>
 </root>

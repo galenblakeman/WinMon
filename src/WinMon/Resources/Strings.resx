@@ -2328,9 +2328,9 @@ Restoring throttling also failed: {1}</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>This metric already has a rule for that target.</value></data>
   <data name="CaptureSettingsIntro" xml:space="preserve"><value>Save a report and mark the chart when a rule triggers.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Built-in triggers</value></data>
-  <data name="CaptureTargetsTab" xml:space="preserve"><value>Apps and services</value></data>
+  <data name="CaptureTargetsTab" xml:space="preserve"><value>Apps, services and probes</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Report options</value></data>
-  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Capture activity for a specific executable or Windows service.</value></data>
+  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Capture activity for an executable, Windows service or network probe target.</value></data>
   <data name="CaptureAddRule" xml:space="preserve"><value>Add rule</value></data>
   <data name="CaptureNoTargetRules" xml:space="preserve"><value>No app or service rules yet.</value></data>
   <data name="CaptureTargetType" xml:space="preserve"><value>Target type</value></data>
@@ -2808,4 +2808,12 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Selected monitoring features require administrator approval to install.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>PawnIO is installed if needed for hardware sensors.</value></data>
   <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
+  <data name="CaptureProbeTarget" xml:space="preserve"><value>Network probe</value></data>
+  <data name="CaptureProbeTimeout" xml:space="preserve"><value>Probe timeout</value></data>
+  <data name="CaptureProbeCount" xml:space="preserve"><value>Consecutive probes</value></data>
+  <data name="CaptureInvalidProbeCount" xml:space="preserve"><value>Enter a probe count from 1 to 300.</value></data>
+  <data name="CaptureProbeTargetHelp" xml:space="preserve"><value>Enable network latency recording and add this hostname or IP address in Monitored devices → Network.</value></data>
+  <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · {1} consecutive probes</value></data>
+  <data name="CaptureReadsPerSecond" xml:space="preserve"><value>reads/s</value></data>
+  <data name="CaptureProcessContext" xml:space="preserve"><value>Process readings provide context for the selected moment.</value></data>
 </root>

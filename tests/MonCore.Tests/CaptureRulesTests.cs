@@ -7,6 +7,81 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class CaptureRulesTests
 {
+    [TestCase(CaptureMetric.CommitUtilizationPercent)]
+    [TestCase(CaptureMetric.PagingReadsPerSecond)]
+    public void MemoryPressureRequiresConsecutiveValidReadings(CaptureMetric metric)
+    {
+        var rules = Rules(Rule(metric, 90, 2));
+        MonitorSample Reading(int second, int? value) => Sample(second, 10, []) with
+        {
+            Resources = new ResourceSample
+            {
+                CommittedBytes = (ulong?)value, CommitLimitBytes = 100, PagingReadsPerSecond = value
+            }
+        };
+
+        Assert.That(rules.Observe(Reading(0, 97)), Is.Empty);
+        Assert.That(rules.Observe(Reading(1, null)), Is.Empty);
+        Assert.That(rules.Observe(Reading(2, 95)), Is.Empty);
+        Assert.That(rules.Observe(Reading(3, 98)).Single().Run, Is.EqualTo(new[] { 95d, 98d }));
+    }
+
+    [Test]
+    public void ProbeLatencyCountsOnlyCompletedRepliesForTheConfiguredTarget()
+    {
+        var rules = Rules(Rule(CaptureMetric.NetworkProbeLatency, 100, 2) with { Target = "gateway" });
+        var fired = new List<CaptureFired>();
+        for (var second = 0; second <= 60; second++)
+        {
+            var probe = second switch
+            {
+                0 => new NetworkProbeReading("gateway", NetworkProbeOutcome.Reply, 130),
+                5 or 20 or 50 => new NetworkProbeReading("other", NetworkProbeOutcome.Reply, 900),
+                15 => new NetworkProbeReading("gateway", NetworkProbeOutcome.Timeout, null),
+                30 => new NetworkProbeReading("gateway", NetworkProbeOutcome.Reply, 150),
+                45 => new NetworkProbeReading("GATEWAY", NetworkProbeOutcome.Reply, 140),
+                60 => new NetworkProbeReading("gateway", NetworkProbeOutcome.Reply, 190),
+                _ => null
+            };
+            fired.AddRange(rules.Observe(Sample(second, 10, []) with { Resources = new ResourceSample { NetworkProbe = probe } }));
+        }
+
+        var capture = fired.Single();
+        Assert.That(capture.Fired.Timestamp, Is.EqualTo(Anchor.AddSeconds(45)));
+        Assert.That(capture.Run, Is.EqualTo(new[] { 150d, 140d }));
+        Assert.That(capture.Peak.Timestamp, Is.EqualTo(Anchor.AddSeconds(30)));
+    }
+
+    [Test]
+    public void ProbeTimeoutRunsAreIndependentAndBreakOnUnavailableOrStalledProbes()
+    {
+        var rule = Rule(CaptureMetric.NetworkProbeTimeout, 1, 2);
+        var rules = new CaptureRules([rule with { Target = "a" }, rule with { Target = "b" }],
+            TimeSpan.FromMinutes(5), 4);
+        var readings = new Dictionary<int, NetworkProbeReading>
+        {
+            [0] = new("a", NetworkProbeOutcome.Timeout, null),
+            [5] = new("b", NetworkProbeOutcome.Timeout, null),
+            [10] = new("a", NetworkProbeOutcome.Unavailable, null),
+            [15] = new("b", NetworkProbeOutcome.Timeout, null),
+            [20] = new("a", NetworkProbeOutcome.Timeout, null),
+            [45] = new("a", NetworkProbeOutcome.Timeout, null),
+            [50] = new("a", NetworkProbeOutcome.Timeout, null)
+        };
+        var fired = new List<CaptureFired>();
+        for (var second = 0; second <= 50; second++)
+        {
+            var sample = Sample(second, 10, []) with
+            {
+                Resources = new ResourceSample { NetworkProbe = readings.GetValueOrDefault(second) }
+            };
+            fired.AddRange(rules.Observe(sample));
+        }
+
+        Assert.That(fired.Select(capture => (capture.Rule.Target, capture.Fired.Timestamp)),
+            Is.EqualTo(new[] { ("b", Anchor.AddSeconds(15)), ("a", Anchor.AddSeconds(50)) }));
+    }
+
     [Test]
     public void ApplicationNetworkThresholdUsesMegabitsPerSecond()
     {

@@ -51,6 +51,9 @@ internal static class CaptureReports
             CaptureMetric.SecondaryDiskTemperature => "disk2-temperature",
             CaptureMetric.CpuPerformanceLimited => "cpu-limit", CaptureMetric.GpuThermalLimited => "gpu-limit",
             CaptureMetric.PrimaryDiskLatency => "disk1-latency", CaptureMetric.SecondaryDiskLatency => "disk2-latency",
+            CaptureMetric.CommitUtilizationPercent => "memory-commit",
+            CaptureMetric.PagingReadsPerSecond => "paging-reads",
+            CaptureMetric.NetworkProbeLatency => "probe-latency", CaptureMetric.NetworkProbeTimeout => "probe-timeout",
             _ => "process"
         };
     }

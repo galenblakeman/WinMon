@@ -134,7 +134,12 @@ internal partial class FlightRecorderWindow
         var trigger = recording.Trigger;
         var metric = CaptureReportText.MetricName(trigger?.Metric ?? recording.Metric, sample.Resources);
         var target = trigger is { Target.Length: > 0 } ? trigger.Target : trigger?.ProcessName;
-        var rule = string.IsNullOrWhiteSpace(target) ? metric : $"{metric} · {target}";
+        var rule = trigger is { ConsecutiveProbes: { } probes }
+            ? CaptureReportText.ProbeRule(new CaptureRuleSetting(trigger.Metric, true, trigger.Threshold, probes)
+                { Target = trigger.Target }, includeTarget: true)
+            : string.IsNullOrWhiteSpace(target) ? metric : $"{metric} · {target}";
+        if (trigger is { Metric: CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond })
+            rule += " · " + CaptureReportText.Value(trigger.Metric, trigger.Value);
         var selection = Strings.Format(Strings.SavedIncidentSelection, sample.Timestamp.ToLocalTime());
         var coverage = FormatEventCoverage(recording.WindowsEvents, false);
         return string.Join(Environment.NewLine, new[] { selection, rule, coverage }.Where(line => line.Length > 0));

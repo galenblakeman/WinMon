@@ -18,10 +18,12 @@ internal static class CaptureReportText
     {
         return metric switch
         {
-            CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => "MemoryAccent",
+            CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory or
+                CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond => "MemoryAccent",
             CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency => "DiskAccent",
             CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency => "SecondaryDiskAccent",
-            CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork =>
+            CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork or
+                CaptureMetric.NetworkProbeLatency or CaptureMetric.NetworkProbeTimeout =>
                 "NetworkAccent",
             CaptureMetric.Gpu or CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => "GpuAccent",
             CaptureMetric.PrimaryDiskTemperature => "DiskAccent",
@@ -33,6 +35,7 @@ internal static class CaptureReportText
     internal static bool AttributesProcesses(CaptureMetric metric)
     {
         return !ThermalMetrics.IsThermal(metric) && !CaptureRules.IsDiskLatency(metric) &&
+               !CaptureRules.IsProbeMetric(metric) &&
                metric is not (CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.Network or
                    CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork);
     }
@@ -51,6 +54,10 @@ internal static class CaptureReportText
             CaptureMetric.CpuPerformanceLimited => Strings.CPU + " · " + Strings.PerformanceLimited,
             CaptureMetric.GpuThermalLimited => Strings.GPU + " · " + Strings.ThermalLimit,
             CaptureMetric.Cpu => Strings.CPU, CaptureMetric.Memory => Strings.Memory,
+            CaptureMetric.CommitUtilizationPercent => Strings.FlightRecorderTrendCommitUtilization,
+            CaptureMetric.PagingReadsPerSecond => Strings.DetailPagingReads,
+            CaptureMetric.NetworkProbeLatency => Strings.GaugeDetailsLatency,
+            CaptureMetric.NetworkProbeTimeout => Strings.CaptureProbeTimeout,
             CaptureMetric.PrimaryDisk => resources.DiskName.Length > 0
                 ? Strings.Format(Strings.DiskLabel, resources.DiskName)
                 : Strings.Disk,
@@ -91,7 +98,11 @@ internal static class CaptureReportText
         if (ThermalMetrics.IsThermal(metric)) return value > 0 ? Strings.SettingsOn : Strings.SettingsOff;
         return metric switch
         {
-            CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency => Latency(value),
+            CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency or
+                CaptureMetric.NetworkProbeLatency => Latency(value),
+            CaptureMetric.NetworkProbeTimeout => Strings.NetworkProbeTimedOut,
+            CaptureMetric.PagingReadsPerSecond => value.ToString("0.##", CultureInfo.CurrentCulture) + " " +
+                                                   Strings.CaptureReadsPerSecond,
             CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork =>
                 RateText.Format(value * 1_000_000),
             CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => UsageText.Bytes(value * 1024 * 1024),
@@ -104,6 +115,7 @@ internal static class CaptureReportText
     /// <summary>"CPU above 90% for 10 s", or for a process rule, the process's name in place of the resource.</summary>
     internal static string Rule(CaptureFired fired)
     {
+        if (fired.Rule.IsProbe) return ProbeRule(fired.Rule, includeTarget: true);
         var name = fired.Process is { } process
             ? DisplayName(process)
             : MetricName(fired.Rule.Metric, fired.Fired.Resources);
@@ -115,6 +127,15 @@ internal static class CaptureReportText
                     : ""), fired.Rule.Seconds);
         return Strings.Format(Strings.AutoCaptureRuleText, name, Value(fired.Rule.Metric, fired.Rule.Threshold),
             fired.Rule.Seconds);
+    }
+
+    internal static string ProbeRule(CaptureRuleSetting rule, bool includeTarget)
+    {
+        var condition = rule.Metric == CaptureMetric.NetworkProbeTimeout
+            ? Strings.CaptureProbeTimeout
+            : Strings.GaugeDetailsLatency + " > " + Value(rule.Metric, rule.Threshold);
+        if (includeTarget) condition = rule.Target + " · " + condition;
+        return Strings.Format(Strings.CaptureProbeRuleText, condition, rule.Seconds);
     }
 
     /// <summary>The report saved to the folder: the trigger header, then the Copy capture text of the peak.</summary>
@@ -135,8 +156,11 @@ internal static class CaptureReportText
         text.AppendLine(Strings.Format(Strings.AutoCaptureReportFired, fired.Fired.Timestamp,
             Value(metric, fired.PeakValue), fired.Peak.Timestamp));
         text.AppendLine(Strings.Format(Strings.AutoCaptureReportRun, MetricName(metric, fired.Peak.Resources),
-            string.Join(' ', fired.Run.Select(v => v.ToString("0.0", CultureInfo.CurrentCulture)))));
-        if (!AttributesProcesses(metric)) text.AppendLine(Strings.AutoCaptureIoDisclaimer);
+            string.Join(fired.Rule.IsProbe ? ", " : " ", fired.Run.Select(v => fired.Rule.IsProbe
+                ? Value(metric, v) : v.ToString("0.0", CultureInfo.CurrentCulture)))));
+        if (fired.Rule.IsProbe || metric is CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond)
+            text.AppendLine(Strings.CaptureProcessContext);
+        else if (!AttributesProcesses(metric)) text.AppendLine(Strings.AutoCaptureIoDisclaimer);
         text.AppendLine();
         text.Append(SnapshotText.Format(snapshot));
         text.AppendLine();
@@ -331,13 +355,15 @@ internal static class CaptureReportText
     {
         return metric switch
         {
-            CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory =>
+            CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory or
+                CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond =>
                 ProcessSort.Memory,
             CaptureMetric.Gpu => ProcessSort.Gpu,
             CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.PrimaryDiskLatency
                 or CaptureMetric.SecondaryDiskLatency or
                 CaptureMetric.Network or CaptureMetric.ApplicationNetwork
-                or CaptureMetric.ServiceNetwork => ProcessSort.Io,
+                or CaptureMetric.ServiceNetwork or CaptureMetric.NetworkProbeLatency or CaptureMetric.NetworkProbeTimeout =>
+                ProcessSort.Io,
             _ => ProcessSort.Cpu
         };
     }
@@ -379,7 +405,8 @@ internal static class CaptureReportText
         var metric = fired.Rule.Metric;
         var peak = Strings.Format(Strings.AutoCaptureNotificationPeak, Value(metric, fired.PeakValue),
             fired.Peak.Timestamp);
-        if (fired.Rule.IsTargeted) return peak;
+        if (fired.Rule.IsTargeted ||
+            metric is CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond) return peak;
         if (!AttributesProcesses(metric) || snapshot.Processes.FirstOrDefault() is not { } busiest) return peak;
         // The process's own share of the resource it was ranked by. A process rule's peak is already that process's.
         var value = metric switch

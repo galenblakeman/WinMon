@@ -146,6 +146,7 @@ public static partial class Strings
     public static string CaptureExecutablePath => Get(nameof(CaptureExecutablePath));
     public static string CaptureFinishRule => Get(nameof(CaptureFinishRule));
     public static string CaptureFlowIncomplete => Get(nameof(CaptureFlowIncomplete));
+    public static string CaptureInvalidProbeCount => Get(nameof(CaptureInvalidProbeCount));
     public static string CaptureLatestSnapshot => Get(nameof(CaptureLatestSnapshot));
     public static string CaptureMetricLabel => Get(nameof(CaptureMetricLabel));
     public static string CaptureNetworkTargetHelp => Get(nameof(CaptureNetworkTargetHelp));
@@ -153,6 +154,13 @@ public static partial class Strings
     public static string CaptureNoTargetRules => Get(nameof(CaptureNoTargetRules));
     public static string CaptureObservedFlowMissingEndpoint => Get(nameof(CaptureObservedFlowMissingEndpoint));
     public static string CapturePrivateMemoryUnit => Get(nameof(CapturePrivateMemoryUnit));
+    public static string CaptureProbeCount => Get(nameof(CaptureProbeCount));
+    public static string CaptureProbeRuleText => Get(nameof(CaptureProbeRuleText));
+    public static string CaptureProbeTarget => Get(nameof(CaptureProbeTarget));
+    public static string CaptureProbeTargetHelp => Get(nameof(CaptureProbeTargetHelp));
+    public static string CaptureProbeTimeout => Get(nameof(CaptureProbeTimeout));
+    public static string CaptureProcessContext => Get(nameof(CaptureProcessContext));
+    public static string CaptureReadsPerSecond => Get(nameof(CaptureReadsPerSecond));
     public static string CaptureRemoveScopedRule => Get(nameof(CaptureRemoveScopedRule));
     public static string CaptureReportConnectionCount => Get(nameof(CaptureReportConnectionCount));
     public static string CaptureReportExtraTrigger => Get(nameof(CaptureReportExtraTrigger));

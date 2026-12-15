@@ -253,6 +253,15 @@ internal sealed partial class WindowDiagnostics
                             "The capture target field must use the settings text color.");
                     await CaptureGalleryWindowAsync(settings,
                         Path.Combine(output, "settings-scoped-editor-" + theme + ".png"), cancellationToken);
+                    captures.TargetType.SelectedIndex = 2;
+                    captures.TargetMetric.SelectedIndex = 1;
+                    captures.TargetName.Text = "router.example";
+                    settings.UpdateLayout();
+                    if (captures.ThresholdFields.Visibility != Visibility.Collapsed ||
+                        captures.DurationLabel.Text != Strings.CaptureProbeCount)
+                        throw new InvalidOperationException("The probe timeout editor must use a consecutive probe count.");
+                    await CaptureGalleryWindowAsync(settings,
+                        Path.Combine(output, "settings-probe-timeout-editor-" + theme + ".png"), cancellationToken);
                     captures.DiscardRuleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     captures.CaptureTabs.SelectedItem = captures.ReportTab;
                     settings.ScrollSettingsPageToTop();

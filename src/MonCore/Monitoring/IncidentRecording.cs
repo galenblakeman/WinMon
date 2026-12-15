@@ -21,7 +21,11 @@ public sealed record IncidentTrigger(
     double Value,
     string Target,
     ProcessLifetimeIdentity? Process,
-    string? ProcessName);
+    string? ProcessName)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ConsecutiveProbes { get; init; }
+}
 
 /// <summary>A bounded, versioned investigation. Loading never restores a live session.</summary>
 public sealed record IncidentRecording(
@@ -183,7 +187,10 @@ public sealed record IncidentRecording(
     {
         return Enum.IsDefined(trigger.Metric) &&
                double.IsFinite(trigger.Threshold) && double.IsFinite(trigger.Value) &&
-               trigger.HoldSeconds is >= 1 and <= 300;
+               (CaptureRules.IsProbeMetric(trigger.Metric)
+                   ? trigger.HoldSeconds == 0 && trigger.ConsecutiveProbes is >= 1 and <= 300 &&
+                     NetworkProbeReading.IsValidTarget(trigger.Target)
+                   : trigger.HoldSeconds is >= 1 and <= 300 && trigger.ConsecutiveProbes is null);
     }
 
     private static bool HasValidTriggerNames(IncidentTrigger trigger)

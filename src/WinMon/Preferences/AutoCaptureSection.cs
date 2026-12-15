@@ -201,6 +201,8 @@ internal sealed partial class AutoCaptureSection : UserControl
                             new ResourceSample
                                 { DiskName = primaryDrive ?? "", SecondaryDiskName = secondaryDrive ?? "" }),
                     CaptureMetric.Network => Strings.Network, CaptureMetric.Gpu => Strings.GPU,
+                    CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond =>
+                        CaptureReportText.MetricName(rule.Metric, new ResourceSample()),
                     _ => Strings.AutoCaptureAnyProcess
                 };
             LabelFields(rule);
@@ -288,7 +290,7 @@ internal sealed partial class AutoCaptureSection : UserControl
         if (!int.TryParse(durationBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out duration) ||
             duration is < 1 or > 300)
         {
-            error = Strings.AutoCaptureInvalidSeconds;
+            error = setting.IsProbe ? Strings.CaptureInvalidProbeCount : Strings.AutoCaptureInvalidSeconds;
             invalid = durationBox;
             return false;
         }
@@ -321,7 +323,8 @@ internal sealed partial class AutoCaptureSection : UserControl
             _ when rule.IsNetwork => Strings.MegabytesPerSecond,
             _ when rule.IsProcessCpu => Strings.AutoCapturePercentOfCore,
             CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk => Strings.AutoCapturePercentActive,
-            CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency => "ms",
+            CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency or CaptureMetric.NetworkProbeLatency => "ms",
+            CaptureMetric.PagingReadsPerSecond => Strings.CaptureReadsPerSecond,
             _ => "%"
         };
     }

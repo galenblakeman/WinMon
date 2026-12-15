@@ -27,7 +27,11 @@ public enum CaptureMetric
     CpuPerformanceLimited,
     GpuThermalLimited,
     PrimaryDiskLatency,
-    SecondaryDiskLatency
+    SecondaryDiskLatency,
+    CommitUtilizationPercent,
+    PagingReadsPerSecond,
+    NetworkProbeLatency,
+    NetworkProbeTimeout
 }
 
 /// <summary>One automatic capture rule as the user set it.</summary>
@@ -35,7 +39,7 @@ public enum CaptureMetric
 /// Percent for machine resources and disk active time, milliseconds for disk latency, Mbps for network, and percent of one logical processor for
 /// <see cref="CaptureMetric.Process"/>.
 /// </param>
-/// <param name="Seconds">Consecutive valid samples the value must stay above the threshold.</param>
+/// <param name="Seconds">Consecutive qualifying samples, or completed probes for a probe rule.</param>
 public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, double Threshold, int Seconds)
 {
     public string Target { get; init; } = "";
@@ -43,7 +47,10 @@ public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, doub
     [JsonIgnore]
     public bool IsTargeted => Metric is CaptureMetric.ApplicationCpu or CaptureMetric.ApplicationMemory
         or CaptureMetric.ApplicationNetwork or
-        CaptureMetric.ServiceCpu or CaptureMetric.ServiceMemory or CaptureMetric.ServiceNetwork;
+        CaptureMetric.ServiceCpu or CaptureMetric.ServiceMemory or CaptureMetric.ServiceNetwork || IsProbe;
+
+    [JsonIgnore]
+    public bool IsProbe => CaptureRules.IsProbeMetric(Metric);
 
     [JsonIgnore]
     public bool IsService =>
@@ -73,7 +80,10 @@ public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, doub
         new(CaptureMetric.PrimaryDiskTemperature, false, 60, 30),
         new(CaptureMetric.SecondaryDiskTemperature, false, 60, 30),
         new(CaptureMetric.CpuPerformanceLimited, false, 1, 10), new(CaptureMetric.GpuThermalLimited, false, 1, 10),
-        new(CaptureMetric.PrimaryDiskLatency, false, 25, 10), new(CaptureMetric.SecondaryDiskLatency, false, 25, 10)
+        new(CaptureMetric.PrimaryDiskLatency, false, 25, 10), new(CaptureMetric.SecondaryDiskLatency, false, 25, 10),
+        new(CaptureMetric.CommitUtilizationPercent, false, 90, 30),
+        new(CaptureMetric.PagingReadsPerSecond, false, 100, 30),
+        new(CaptureMetric.NetworkProbeLatency, false, 100, 3), new(CaptureMetric.NetworkProbeTimeout, false, 1, 3)
     ];
 
     /// <summary>The highest threshold a rule accepts; percent rules stop at 100.</summary>
@@ -88,6 +98,9 @@ public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, doub
     {
         return metric switch
         {
+            CaptureMetric.PagingReadsPerSecond => 1_000_000,
+            CaptureMetric.NetworkProbeLatency => 999,
+            CaptureMetric.NetworkProbeTimeout => 1,
             CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => 100_000,
             CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => 25_600,
             CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => 1_048_576,
@@ -158,6 +171,12 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
                 continue;
             }
 
+            if (rule.IsProbe)
+            {
+                if (ObserveProbe(state, full, moment) is { } probeResult) (fired ??= []).Add(probeResult);
+                continue;
+            }
+
             UpdateResourceIdentity(state, full);
             var value = rule.IsTargeted ? ScopedValue(rule, full, services, network) : Value(rule.Metric, full);
             if (Step(state, state.Run, full.IsGap ? null : value, full, moment) is { } result)
@@ -165,6 +184,34 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         }
 
         return fired ?? (IReadOnlyList<CaptureFired>)[];
+    }
+
+    private CaptureFired? ObserveProbe(RuleState state, MonitorSample sample, double moment)
+    {
+        var run = state.Run;
+        if (sample.IsGap || (state.LastFrame is { } previous && (moment <= previous || moment - previous > 2.5)))
+        {
+            run.Break();
+            run.Below = 0;
+            run.Seen = null;
+        }
+
+        state.LastFrame = moment;
+        if (sample.IsGap || sample.Resources.NetworkProbe is not { } probe ||
+            !string.Equals(probe.Target, state.Setting.Target, StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var value = state.Setting.Metric switch
+        {
+            CaptureMetric.NetworkProbeLatency when probe.Outcome == NetworkProbeOutcome.Reply =>
+                probe.RoundTripMilliseconds,
+            CaptureMetric.NetworkProbeTimeout when probe.Outcome == NetworkProbeOutcome.Timeout => 1d,
+            CaptureMetric.NetworkProbeTimeout when probe.Outcome == NetworkProbeOutcome.Reply => 0d,
+            _ => (double?)null
+        };
+        // The sampler rotates through up to three targets at five-second intervals. Allow
+        // for sample scheduling and reply delivery, while expiring evidence from stalled probes.
+        return Step(state, run, value, sample, moment, maximumGap: 20);
     }
 
     private static bool CanObserveProcesses(MonitorSample sample)
@@ -324,9 +371,10 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private CaptureFired? Step(RuleState state, Run run, double? value, MonitorSample sample, double moment)
+    private CaptureFired? Step(RuleState state, Run run, double? value, MonitorSample sample, double moment,
+        double maximumGap = 2.5)
     {
-        if (run.Seen is { } previous && (moment <= previous || moment - previous > 2.5))
+        if (run.Seen is { } previous && (moment <= previous || moment - previous > maximumGap))
         {
             run.Break();
             run.Below = 0;
@@ -341,7 +389,8 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             return null;
         }
 
-        if (ThermalMetrics.IsThermal(rule.Metric) ? current >= rule.Threshold : current > rule.Threshold)
+        var inclusive = ThermalMetrics.IsThermal(rule.Metric) || rule.Metric == CaptureMetric.NetworkProbeTimeout;
+        if (inclusive ? current >= rule.Threshold : current > rule.Threshold)
             return AdvanceAbove(state, run, current, sample, moment);
 
         run.Break();
@@ -400,6 +449,8 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         var r = sample.Resources;
         if (ThermalMetrics.IsThermal(metric)) return sample.IsGap ? null : ThermalMetrics.Value(metric, r);
         if (IsDiskLatency(metric)) return sample.IsGap ? null : LatencyValue(metric, r);
+        if (sample.IsGap && metric is CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond)
+            return null;
         return MachineValue(metric, sample, r);
     }
 
@@ -409,6 +460,9 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         {
             CaptureMetric.Cpu => sample.TotalCpuPercent,
             CaptureMetric.Memory => r.MemoryPercent,
+            CaptureMetric.CommitUtilizationPercent => r.GetCommitUtilizationPercent(),
+            CaptureMetric.PagingReadsPerSecond when r.PagingReadsPerSecond is { } reads &&
+                                                  double.IsFinite(reads) && reads >= 0 => reads,
             CaptureMetric.PrimaryDisk => r.DiskActivePercent,
             CaptureMetric.SecondaryDisk => r.SecondaryDiskName.Length > 0 ? r.SecondaryDiskActivePercent : null,
             CaptureMetric.Network => MachineNetwork(r),
@@ -436,6 +490,11 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         return metric is CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency;
     }
 
+    public static bool IsProbeMetric(CaptureMetric metric)
+    {
+        return metric is CaptureMetric.NetworkProbeLatency or CaptureMetric.NetworkProbeTimeout;
+    }
+
     private static double? DiskMilliseconds(string volume, double? seconds)
     {
         return volume.Length > 0 && seconds * 1000 is { } ms && double.IsFinite(ms) && ms >= 0 ? ms : null;
@@ -446,6 +505,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         public CaptureRuleSetting Setting { get; } = setting;
         public Run Run { get; } = new();
         public double? LastFired { get; set; }
+        public double? LastFrame { get; set; }
     }
 
     private sealed class Run

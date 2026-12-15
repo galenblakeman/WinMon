@@ -2303,9 +2303,9 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Une règle existe déjà pour cette cible et cette mesure.</value></data>
   <data name="CaptureSettingsIntro" xml:space="preserve"><value>Enregistre un rapport et ajoute un repère au graphique lorsqu’une règle se déclenche.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Déclencheurs intégrés</value></data>
-  <data name="CaptureTargetsTab" xml:space="preserve"><value>Applications et services</value></data>
+  <data name="CaptureTargetsTab" xml:space="preserve"><value>Applications, services et sondes</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Options des rapports</value></data>
-  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Capturer l’activité d’un exécutable ou d’un service Windows précis.</value></data>
+  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Capturez l’activité d’un exécutable, d’un service Windows ou d’une cible de sonde réseau.</value></data>
   <data name="CaptureAddRule" xml:space="preserve"><value>Ajouter une règle</value></data>
   <data name="CaptureNoTargetRules" xml:space="preserve"><value>Aucune règle d’application ou de service.</value></data>
   <data name="CaptureTargetType" xml:space="preserve"><value>Type de cible</value></data>
@@ -2783,4 +2783,12 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>L’installation des fonctions de surveillance sélectionnées nécessite l’approbation d’un administrateur.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>PawnIO est installé si nécessaire pour les capteurs matériels.</value></data>
   <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
+  <data name="CaptureProbeTarget" xml:space="preserve"><value>Sonde réseau</value></data>
+  <data name="CaptureProbeTimeout" xml:space="preserve"><value>Délai de sonde dépassé</value></data>
+  <data name="CaptureProbeCount" xml:space="preserve"><value>Sondes consécutives</value></data>
+  <data name="CaptureInvalidProbeCount" xml:space="preserve"><value>Saisissez un nombre de sondes compris entre 1 et 300.</value></data>
+  <data name="CaptureProbeTargetHelp" xml:space="preserve"><value>Activez l’enregistrement de la latence et ajoutez ce nom d’hôte ou cette adresse IP dans Périphériques surveillés → Réseau.</value></data>
+  <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · {1} sondes consécutives</value></data>
+  <data name="CaptureReadsPerSecond" xml:space="preserve"><value>lectures/s</value></data>
+  <data name="CaptureProcessContext" xml:space="preserve"><value>Les mesures des processus donnent le contexte de l’instant sélectionné.</value></data>
 </root>

@@ -110,7 +110,7 @@ internal static class IncidentCommands
             : new
             {
                 metric = trigger.Metric.ToString(), trigger.Target, trigger.Threshold, trigger.HoldSeconds,
-                trigger.Value, unit = TriggerUnit(trigger.Metric), observationIndex = selectedIndex,
+                trigger.ConsecutiveProbes, trigger.Value, unit = TriggerUnit(trigger.Metric), observationIndex = selectedIndex,
                 timestamp = samples[selectedIndex].Timestamp,
                 process = trigger.Process is { } process
                     ? new
@@ -160,9 +160,14 @@ internal static class IncidentCommands
         var target = trigger.Process is { } process
             ? $"{SnapshotReport.SafeText(trigger.ProcessName ?? "")} ({process.ProcessId})"
             : SnapshotReport.SafeText(trigger.Target);
-        await output.WriteLineAsync($"{selected.Timestamp:O}  {trigger.Metric} {target}  " +
-                                    $"{ReportCommand.Number(trigger.Value)} {TriggerUnit(trigger.Metric)}  " +
-                                    $"(--threshold {ReportCommand.Number(trigger.Threshold)}, --for {trigger.HoldSeconds})");
+        var hold = trigger.ConsecutiveProbes is { } count
+            ? count.ToString(CultureInfo.CurrentCulture) + " " + Strings.CaptureProbeCount
+            : $"--for {trigger.HoldSeconds}";
+        var timeout = trigger.Metric == CaptureMetric.NetworkProbeTimeout;
+        var reading = timeout ? Strings.NetworkProbeTimedOut :
+            $"{ReportCommand.Number(trigger.Value)} {TriggerUnit(trigger.Metric)}";
+        var condition = timeout ? hold : $"--threshold {ReportCommand.Number(trigger.Threshold)}, {hold}";
+        await output.WriteLineAsync($"{selected.Timestamp:O}  {trigger.Metric} {target}  {reading}  ({condition})");
     }
 
     private static void RenderComparison(CaptureMetric metric, IncidentTimeline.Comparison comparison,
@@ -255,6 +260,10 @@ internal static class IncidentCommands
         {
             CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => "Mbps",
             CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => "MiB",
+            CaptureMetric.CommitUtilizationPercent => "%",
+            CaptureMetric.PagingReadsPerSecond => "reads/s",
+            CaptureMetric.NetworkProbeLatency => "ms",
+            CaptureMetric.NetworkProbeTimeout => "timeout",
             CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => Strings
                 .AutoCapturePercentOfCore,
             _ => ResourceUnit(metric)
@@ -440,7 +449,8 @@ internal static class IncidentCommands
 
     private static void ValidateRecordMetric(CaptureMetric metric)
     {
-        if (metric != CaptureMetric.CpuTemperature && metric is not (CaptureMetric.SecondaryDisk or
+        if (!CaptureRules.IsProbeMetric(metric) && metric is not (CaptureMetric.CommitUtilizationPercent or
+                CaptureMetric.PagingReadsPerSecond or CaptureMetric.CpuTemperature or CaptureMetric.SecondaryDisk or
                 CaptureMetric.SecondaryDiskLatency or CaptureMetric.SecondaryDiskTemperature)) return;
         throw new ArgumentException(Strings.Unavailable, "--metric");
     }

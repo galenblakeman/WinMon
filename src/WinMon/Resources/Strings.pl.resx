@@ -2291,9 +2291,9 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Reguła dla tego celu i tej miary już istnieje.</value></data>
   <data name="CaptureSettingsIntro" xml:space="preserve"><value>Po wyzwoleniu reguły zapisz raport i dodaj znacznik na wykresie.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Wbudowane wyzwalacze</value></data>
-  <data name="CaptureTargetsTab" xml:space="preserve"><value>Aplikacje i usługi</value></data>
+  <data name="CaptureTargetsTab" xml:space="preserve"><value>Aplikacje, usługi i sondy</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Opcje raportów</value></data>
-  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Przechwytuj aktywność wybranego pliku wykonywalnego lub usługi systemu Windows.</value></data>
+  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Przechwytuj aktywność pliku wykonywalnego, usługi Windows lub celu sondy sieciowej.</value></data>
   <data name="CaptureAddRule" xml:space="preserve"><value>Dodaj regułę</value></data>
   <data name="CaptureNoTargetRules" xml:space="preserve"><value>Brak reguł aplikacji lub usług.</value></data>
   <data name="CaptureTargetType" xml:space="preserve"><value>Typ celu</value></data>
@@ -2771,4 +2771,12 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Instalacja wybranych funkcji monitorowania wymaga zgody administratora.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>PawnIO jest instalowane, jeśli jest potrzebne do obsługi czujników sprzętowych.</value></data>
   <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
+  <data name="CaptureProbeTarget" xml:space="preserve"><value>Sonda sieciowa</value></data>
+  <data name="CaptureProbeTimeout" xml:space="preserve"><value>Przekroczony limit czasu sondy</value></data>
+  <data name="CaptureProbeCount" xml:space="preserve"><value>Kolejne próby</value></data>
+  <data name="CaptureInvalidProbeCount" xml:space="preserve"><value>Wprowadź liczbę prób od 1 do 300.</value></data>
+  <data name="CaptureProbeTargetHelp" xml:space="preserve"><value>Włącz rejestrowanie opóźnienia i dodaj tę nazwę hosta lub adres IP w sekcji Monitorowane urządzenia → Sieć.</value></data>
+  <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · kolejne próby: {1}</value></data>
+  <data name="CaptureReadsPerSecond" xml:space="preserve"><value>odczyty/s</value></data>
+  <data name="CaptureProcessContext" xml:space="preserve"><value>Pomiary procesów pokazują kontekst wybranej chwili.</value></data>
 </root>

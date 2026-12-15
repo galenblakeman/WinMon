@@ -169,6 +169,26 @@ public sealed class IncidentRecordingTests
     }
 
     [Test]
+    public void SaveLoad_PreservesProbeTriggerAndTheCompletedProbe()
+    {
+        var source = Recording() with { Metric = CaptureMetric.Network, SelectedIndex = 0 };
+        var trigger = new IncidentTrigger(CaptureMetric.NetworkProbeTimeout, 1, 0, 1, "router", null, null)
+            { ConsecutiveProbes = 3 };
+        source = source with { Trigger = trigger };
+        var first = source.Observations[0];
+        var probe = new NetworkProbeReading("router", NetworkProbeOutcome.Timeout, null);
+        source.Observations[0] = first with
+        {
+            Sample = first.Sample with { Resources = first.Sample.Resources with { NetworkProbe = probe } }
+        };
+
+        source.Save(FilePath);
+        var loaded = IncidentRecording.Load(FilePath);
+        Assert.That(loaded.Trigger, Is.EqualTo(trigger));
+        Assert.That(loaded.Observations[loaded.SelectedIndex].Sample.Resources.NetworkProbe, Is.EqualTo(probe));
+    }
+
+    [Test]
     public void SaveLoad_PreservesDiskLatencySelectionAndReadings()
     {
         var source = Recording();

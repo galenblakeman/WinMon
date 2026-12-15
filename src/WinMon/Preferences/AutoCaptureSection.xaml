@@ -89,13 +89,13 @@
                                 </StackPanel>
                             </Grid>
                             <WrapPanel>
-                                <StackPanel Width="124" Margin="0,0,10,8">
+                                <StackPanel Width="146" Margin="0,0,10,8">
                                     <TextBlock x:Name="MetricLabel" Style="{StaticResource EditorLabel}"
                                                Text="{x:Static r:Strings.CaptureMetricLabel}" />
                                     <ComboBox x:Name="TargetMetric" MinHeight="26"
                                               AutomationProperties.LabeledBy="{Binding ElementName=MetricLabel}" />
                                 </StackPanel>
-                                <StackPanel Margin="0,0,10,8">
+                                <StackPanel x:Name="ThresholdFields" Margin="0,0,10,8">
                                     <TextBlock x:Name="ThresholdLabel" Style="{StaticResource EditorLabel}"
                                                Text="{x:Static r:Strings.AutoCaptureAboveHeader}" />
                                     <StackPanel Orientation="Horizontal">
@@ -109,7 +109,7 @@
                                                Text="{x:Static r:Strings.AutoCaptureForHeader}" />
                                     <StackPanel Orientation="Horizontal">
                                         <ContentControl x:Name="DurationHost" Focusable="False" />
-                                        <TextBlock Text="{x:Static r:Strings.AutoCaptureSecondsUnit}" Margin="6,0,0,0"
+                                        <TextBlock x:Name="DurationUnit" Text="{x:Static r:Strings.AutoCaptureSecondsUnit}" Margin="6,0,0,0"
                                                    VerticalAlignment="Center" Foreground="{DynamicResource Muted}" />
                                     </StackPanel>
                                 </StackPanel>

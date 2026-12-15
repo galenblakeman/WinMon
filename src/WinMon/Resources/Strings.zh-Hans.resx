@@ -2291,9 +2291,9 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>此指标已为该目标设置规则。</value></data>
   <data name="CaptureSettingsIntro" xml:space="preserve"><value>触发规则时保存报告，并在图表上添加标记。</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>内置触发条件</value></data>
-  <data name="CaptureTargetsTab" xml:space="preserve"><value>应用和服务</value></data>
+  <data name="CaptureTargetsTab" xml:space="preserve"><value>应用、服务和探测</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>报告选项</value></data>
-  <data name="CaptureTargetsIntro" xml:space="preserve"><value>捕获指定可执行文件或 Windows 服务的活动。</value></data>
+  <data name="CaptureTargetsIntro" xml:space="preserve"><value>捕获可执行文件、Windows 服务或网络探测目标的活动。</value></data>
   <data name="CaptureAddRule" xml:space="preserve"><value>添加规则</value></data>
   <data name="CaptureNoTargetRules" xml:space="preserve"><value>尚无应用或服务规则。</value></data>
   <data name="CaptureTargetType" xml:space="preserve"><value>目标类型</value></data>
@@ -2771,4 +2771,12 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="InstallerServicesNote" xml:space="preserve"><value>安装所选监控功能需要管理员批准。</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>硬件传感器需要时会安装 PawnIO。</value></data>
   <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
+  <data name="CaptureProbeTarget" xml:space="preserve"><value>网络探测</value></data>
+  <data name="CaptureProbeTimeout" xml:space="preserve"><value>探测超时</value></data>
+  <data name="CaptureProbeCount" xml:space="preserve"><value>连续探测次数</value></data>
+  <data name="CaptureInvalidProbeCount" xml:space="preserve"><value>请输入 1 到 300 之间的探测次数。</value></data>
+  <data name="CaptureProbeTargetHelp" xml:space="preserve"><value>请在“监视的设备 → 网络”中启用延迟记录，并添加此主机名或 IP 地址。</value></data>
+  <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · 连续探测 {1} 次</value></data>
+  <data name="CaptureReadsPerSecond" xml:space="preserve"><value>读取/秒</value></data>
+  <data name="CaptureProcessContext" xml:space="preserve"><value>进程读数用于了解所选时刻的情况。</value></data>
 </root>

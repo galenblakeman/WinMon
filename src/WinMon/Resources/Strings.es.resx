@@ -2303,9 +2303,9 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Ya existe una regla para ese objetivo y esa métrica.</value></data>
   <data name="CaptureSettingsIntro" xml:space="preserve"><value>Guarda un informe y marca el gráfico cuando se activa una regla.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Disparadores integrados</value></data>
-  <data name="CaptureTargetsTab" xml:space="preserve"><value>Aplicaciones y servicios</value></data>
+  <data name="CaptureTargetsTab" xml:space="preserve"><value>Aplicaciones, servicios y sondas</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Opciones de informes</value></data>
-  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Captura la actividad de un ejecutable o servicio de Windows específico.</value></data>
+  <data name="CaptureTargetsIntro" xml:space="preserve"><value>Captura la actividad de un ejecutable, servicio de Windows o destino de sonda de red.</value></data>
   <data name="CaptureAddRule" xml:space="preserve"><value>Añadir regla</value></data>
   <data name="CaptureNoTargetRules" xml:space="preserve"><value>Todavía no hay reglas de aplicaciones o servicios.</value></data>
   <data name="CaptureTargetType" xml:space="preserve"><value>Tipo de objetivo</value></data>
@@ -2783,4 +2783,12 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Las funciones de supervisión seleccionadas requieren aprobación de administrador para instalarse.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>Se instala PawnIO si es necesario para los sensores de hardware.</value></data>
   <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
+  <data name="CaptureProbeTarget" xml:space="preserve"><value>Sonda de red</value></data>
+  <data name="CaptureProbeTimeout" xml:space="preserve"><value>Tiempo de espera agotado</value></data>
+  <data name="CaptureProbeCount" xml:space="preserve"><value>Sondas consecutivas</value></data>
+  <data name="CaptureInvalidProbeCount" xml:space="preserve"><value>Introduce un número de sondas entre 1 y 300.</value></data>
+  <data name="CaptureProbeTargetHelp" xml:space="preserve"><value>Activa el registro de latencia y añade este nombre de host o dirección IP en Dispositivos supervisados → Red.</value></data>
+  <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · {1} sondas consecutivas</value></data>
+  <data name="CaptureReadsPerSecond" xml:space="preserve"><value>lecturas/s</value></data>
+  <data name="CaptureProcessContext" xml:space="preserve"><value>Las mediciones de procesos aportan contexto para el momento seleccionado.</value></data>
 </root>
