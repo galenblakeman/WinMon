@@ -15,3 +15,5 @@ MacMon's historical process-identity and network-identity patch series was retir
 ## Landed
 
 The package set uses the existing portable implementations. The source changes configure packaging and provenance. MacMon can refresh all four pins together. LnxMon consumes MonCore directly and retains its native hosts. The canonical artifact manifest records the versions, hashes and exact dependencies used for both migrations.
+
+The [6.1.1-shared.2 handoff](../../handoff/shared-moncore/6.1.1-shared.2/README.md) records the canonical archives, consumer commits and acceptance results.

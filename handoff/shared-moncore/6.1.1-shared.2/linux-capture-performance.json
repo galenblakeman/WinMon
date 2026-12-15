@@ -1,0 +1,276 @@
+{
+  "sdk": "10.0.405",
+  "platform": "Ubuntu 22.04 on WSL2, x64",
+  "processes": 850,
+  "exactPathMatches": 85,
+  "tieredCompilation": false,
+  "warmupObservationsPerRun": 1000,
+  "batchesPerRun": 7,
+  "observationsPerBatch": 4000,
+  "runOrder": [
+    "old",
+    "new",
+    "new",
+    "old",
+    "old",
+    "new",
+    "new",
+    "old"
+  ],
+  "packages": {
+    "old": {
+      "version": "6.0.2-macos.1",
+      "medianMicroseconds": 3.7742500000000003,
+      "medianBytes": 896.0,
+      "runs": [
+        [
+          {
+            "microseconds": 4.101675,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.848325,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7783,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.8112,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.942375,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.918375,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.8873,
+            "bytes": 896
+          }
+        ],
+        [
+          {
+            "microseconds": 3.9953000000000003,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7404,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.742725,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7439,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7444,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.8872750000000003,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.765825,
+            "bytes": 896
+          }
+        ],
+        [
+          {
+            "microseconds": 4.027,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.8573000000000004,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7702,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7600749999999996,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.805175,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.74435,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7317,
+            "bytes": 896
+          }
+        ],
+        [
+          {
+            "microseconds": 4.0100999999999996,
+            "bytes": 896
+          },
+          {
+            "microseconds": 4.139024999999999,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.698375,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7392,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7025,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.756775,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.713,
+            "bytes": 896
+          }
+        ]
+      ]
+    },
+    "new": {
+      "version": "6.1.1-shared.2",
+      "medianMicroseconds": 3.7735,
+      "medianBytes": 896.0,
+      "runs": [
+        [
+          {
+            "microseconds": 4.706899999999999,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7608249999999996,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.83915,
+            "bytes": 896
+          },
+          {
+            "microseconds": 4.17315,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.72905,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.774775,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.798125,
+            "bytes": 896
+          }
+        ],
+        [
+          {
+            "microseconds": 4.130525,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7636999999999996,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.791375,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.8401750000000003,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7645999999999997,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7233,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.74785,
+            "bytes": 896
+          }
+        ],
+        [
+          {
+            "microseconds": 4.018575,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7722249999999997,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.725825,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.758625,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.688125,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7608,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.752375,
+            "bytes": 896
+          }
+        ],
+        [
+          {
+            "microseconds": 4.031225,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7988000000000004,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7876999999999996,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.82485,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.78795,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.757475,
+            "bytes": 896
+          },
+          {
+            "microseconds": 3.7426500000000003,
+            "bytes": 896
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,5 +1,17 @@
 # WinMon performance history
 
+
+## Linux MonCore package convergence (December 15, 2026)
+
+The WinMon packaging change keeps the portable runtime source unchanged. LnxMon moves from `MonCore 6.0.2-macos.1` to `6.1.1-shared.2`. A Release harness verified that both binary packages match 85 exact Unix paths out of 850 processes, then timed scoped CPU capture evaluation. Four alternating processes per package each warmed 1,000 observations and recorded seven batches of 4,000 observations. Tiered compilation was disabled. Ubuntu 22.04 WSL2 used SDK 10.0.405.
+
+| MonCore package | Median time per observation | Managed bytes per observation |
+| --- | ---: | ---: |
+| 6.0.2-macos.1 | 3.774 µs | 896 |
+| 6.1.1-shared.2 | 3.774 µs | 896 |
+
+The medians match at the reported precision. This synthetic test covers rule evaluation, excluding collectors, UI, and archive I/O. [Harness](../handoff/shared-moncore/6.1.1-shared.2/CapturePerf.cs) · [Raw batches](../handoff/shared-moncore/6.1.1-shared.2/linux-capture-performance.json)
+
 ## Shared service update approval (December 14, 2026)
 
 The update restart now scopes required service setup launches through one short-lived elevated coordinator. Sampling and frame rendering are unchanged, and ordinary startup does not create the batch. Release `WinMon.Performance --live-only`, with logging enabled, 400 warm-up frames and seven batches of 60 frames on the same desktop: median live frame 4.522 ms before and 4.553 ms after (+0.70%); median allocation was identical at 526,852 bytes/frame. This small timing difference is within the run's batch variation (before 3.666–4.614 ms/frame); there is no measured allocation regression. Raw local results and PNGs: `artifacts/service-setup-batch/{before,after}.{json,png}`. The initial baseline build encountered NuGet audit connectivity warnings; the full verification build subsequently completed with zero warnings. These synthetic UI measurements do not measure real UAC duration or signed service installation.
