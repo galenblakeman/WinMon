@@ -1168,6 +1168,7 @@ public static partial class Strings
     public static string PerformanceLogUnavailable => Get(nameof(PerformanceLogUnavailable));
     public static string PerformanceTestsActive => Get(nameof(PerformanceTestsActive));
     public static string PerformanceTestsCloseRunning => Get(nameof(PerformanceTestsCloseRunning));
+    public static string PerformanceTestsCpuGpu => Get(nameof(PerformanceTestsCpuGpu));
     public static string PerformanceTestsFinished => Get(nameof(PerformanceTestsFinished));
     public static string PerformanceTestsLaunchFailed => Get(nameof(PerformanceTestsLaunchFailed));
     public static string PerformanceTestsMenu => Get(nameof(PerformanceTestsMenu));

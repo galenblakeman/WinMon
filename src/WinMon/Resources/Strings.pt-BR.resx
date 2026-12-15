@@ -2770,4 +2770,5 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Tráfego por processo: Monitorar tráfego de rede por processo</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Os recursos de monitoramento selecionados exigem aprovação do administrador para instalar.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>O PawnIO é instalado se necessário para os sensores de hardware.</value></data>
+  <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
 </root>

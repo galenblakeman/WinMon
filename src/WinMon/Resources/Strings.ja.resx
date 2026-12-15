@@ -2770,4 +2770,5 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>プロセス別通信: プロセスごとにネットワーク トラフィックを監視する</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>選択した監視機能のインストールには管理者の承認が必要です。</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>ハードウェアセンサーに必要な場合は PawnIO をインストールします。</value></data>
+  <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
 </root>

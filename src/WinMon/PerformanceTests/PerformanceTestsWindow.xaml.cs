@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation;
 using System.Windows.Input;
 using System.Windows.Shell;
 using Microsoft.Win32;
@@ -130,7 +131,7 @@ internal partial class PerformanceTestsWindow
         var navigationItem = (ListBoxItem)Navigation.Items[(int)kind];
         _active = kind;
         navigationItem.Tag = PerformanceTestState.Running;
-        page.Footer.RunHeading.Text = Strings.Format(Strings.PerformanceTestsActive, (string)navigationItem.Content);
+        page.Footer.RunHeading.Text = Strings.Format(Strings.PerformanceTestsActive, AutomationProperties.GetName(navigationItem));
         page.Footer.RunHeading.Visibility = Visibility.Visible;
         ButtonIcon.SetData(page.Footer.RunButton, ButtonIcon.Stop);
         UpdateFooter();

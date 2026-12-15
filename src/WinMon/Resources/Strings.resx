@@ -2807,4 +2807,5 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Process traffic: Monitor network traffic by process</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Selected monitoring features require administrator approval to install.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>PawnIO is installed if needed for hardware sensors.</value></data>
+  <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
 </root>

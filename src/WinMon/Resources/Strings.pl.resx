@@ -2770,4 +2770,5 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Ruch procesów: Monitoruj ruch sieciowy według procesu</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Instalacja wybranych funkcji monitorowania wymaga zgody administratora.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>PawnIO jest instalowane, jeśli jest potrzebne do obsługi czujników sprzętowych.</value></data>
+  <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
 </root>

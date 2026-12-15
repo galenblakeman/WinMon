@@ -44,7 +44,7 @@
             <Setter Property="MinHeight" Value="46" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="ContentTemplate" Value="{StaticResource TestNavigationLabel}" />
-            <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
+            <Setter Property="ToolTip" Value="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource Self}}" />
             <Style.Triggers>
                 <Trigger Property="Tag" Value="{x:Static local:PerformanceTestState.Running}">
                     <Setter Property="AutomationProperties.ItemStatus" Value="{Binding [PerformanceTestsRunning], Source={x:Static r:Strings.Text}}" />
@@ -70,22 +70,26 @@
                      AutomationProperties.Name="{Binding [PerformanceTestsTitle], Source={x:Static r:Strings.Text}}"
                      SelectionChanged="OnTestSelected">
                 <ListBoxItem Style="{StaticResource TestNavigationItem}"
-                             Content="{Binding [PerformanceTestsStress], Source={x:Static r:Strings.Text}}"
+                             Content="{Binding [PerformanceTestsCpuGpu], Source={x:Static r:Strings.Text}}"
+                             AutomationProperties.Name="{Binding [PerformanceTestsStress], Source={x:Static r:Strings.Text}}"
                              controls:ButtonIcon.Data="M 1,8 H 4 L 6,3 L 9,13 L 11,7 H 15" />
                 <ListBoxItem Style="{StaticResource TestNavigationItem}"
-                             Content="{Binding [MemoryTestTitle], Source={x:Static r:Strings.Text}}"
+                             Content="{Binding [Memory], Source={x:Static r:Strings.Text}}"
+                             AutomationProperties.Name="{Binding [MemoryTestTitle], Source={x:Static r:Strings.Text}}"
                              controls:ButtonIcon.Data="M 1,4 H 15 V 11 H 1 Z M 4,7 V 9 M 8,7 V 9 M 12,7 V 9 M 4,11 V 14 M 8,11 V 14 M 12,11 V 14" />
                 <ListBoxItem Style="{StaticResource TestNavigationItem}"
-                             Content="{Binding [DiskTestTitle], Source={x:Static r:Strings.Text}}"
+                             Content="{Binding [Disk], Source={x:Static r:Strings.Text}}"
+                             AutomationProperties.Name="{Binding [DiskTestTitle], Source={x:Static r:Strings.Text}}"
                              controls:ButtonIcon.Data="M 1,3 H 15 V 13 H 1 Z M 1,9 H 15 M 11,11 H 13" />
                 <ListBoxItem Style="{StaticResource TestNavigationItem}"
-                             Content="{Binding [SpeedTestTitle], Source={x:Static r:Strings.Text}}"
+                             Content="{Binding [Network], Source={x:Static r:Strings.Text}}"
+                             AutomationProperties.Name="{Binding [SpeedTestTitle], Source={x:Static r:Strings.Text}}"
                              controls:ButtonIcon.Data="M 2,12 V 14 M 6,9 V 14 M 10,6 V 14 M 14,3 V 14" />
             </ListBox>
         </Border>
         <DockPanel Grid.Column="1" Margin="8,2">
             <TextBlock x:Name="PageHeading" DockPanel.Dock="Top" Margin="16,15,16,0"
-                       Text="{Binding SelectedItem.Content, ElementName=Navigation}"
+                       Text="{Binding SelectedItem.(AutomationProperties.Name), ElementName=Navigation}"
                        TextWrapping="Wrap" FontSize="28" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" />
             <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <ContentControl x:Name="PageContent" Focusable="False" MinHeight="{Binding ViewportHeight, ElementName=PageScroll}"

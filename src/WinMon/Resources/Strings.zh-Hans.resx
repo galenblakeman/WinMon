@@ -2770,4 +2770,5 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>进程流量: 按进程监控网络流量</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>安装所选监控功能需要管理员批准。</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>硬件传感器需要时会安装 PawnIO。</value></data>
+  <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
 </root>

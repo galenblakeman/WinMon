@@ -2770,4 +2770,5 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Трафик процессов: Отслеживать сетевой трафик по процессам</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Для установки выбранных функций мониторинга требуется разрешение администратора.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>При необходимости для датчиков оборудования устанавливается PawnIO.</value></data>
+  <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
 </root>

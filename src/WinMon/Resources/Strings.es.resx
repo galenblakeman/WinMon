@@ -2782,4 +2782,5 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="InstallerNetworkServiceTask" xml:space="preserve"><value>Tráfico por proceso: Supervisar el tráfico de red por proceso</value></data>
   <data name="InstallerServicesNote" xml:space="preserve"><value>Las funciones de supervisión seleccionadas requieren aprobación de administrador para instalarse.</value></data>
   <data name="InstallerSensorServiceNote" xml:space="preserve"><value>Se instala PawnIO si es necesario para los sensores de hardware.</value></data>
+  <data name="PerformanceTestsCpuGpu" xml:space="preserve"><value>CPU/GPU</value></data>
 </root>
