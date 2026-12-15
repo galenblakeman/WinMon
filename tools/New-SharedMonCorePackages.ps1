@@ -23,12 +23,31 @@ try {
     $scratch = Join-Path (Join-Path $PWD 'artifacts') "shared-pack-$([Guid]::NewGuid())"
     $feed = Join-Path $scratch 'feed'
     New-Item -ItemType Directory -Path $feed | Out-Null
+
+    $config = Join-Path $scratch 'NuGet.Config'
+    @"
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="canonical" value="feed" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="canonical">
+      <package pattern="MonCore" />
+      <package pattern="MonCore.*" />
+    </packageSource>
+    <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+  </packageSourceMapping>
+</configuration>
+"@ | Set-Content -LiteralPath $config
+
     $options = @('-m:1', '-p:UseSharedCompilation=false', '-p:SharedPackageBuild=true',
         "-p:RepositoryCommit=$commit", "-p:ArtifactsPath=$scratch/build")
 
     $packages = foreach ($id in $ids) {
         $project = "src/$id/$id.csproj"
-        dotnet restore $project @options --source $feed --source 'https://api.nuget.org/v3/index.json' | Out-Host
+        dotnet restore $project @options --configfile $config | Out-Host
         dotnet pack $project @options -c Release --no-restore -o $feed | Out-Host
         $name = "$id.$version.nupkg"
         $path = Join-Path $feed $name
