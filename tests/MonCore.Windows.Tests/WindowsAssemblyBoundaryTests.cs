@@ -63,6 +63,48 @@ public sealed class WindowsAssemblyBoundaryTests
 
     [Test]
     [Category("Integration")]
+    public void WindowsFrameSource_BlockedOptionalReadersKeepCpuAndMemoryAvailable()
+    {
+        using var release = new ManualResetEventSlim();
+        using var source = new WindowsFrameSource(() =>
+        {
+            release.Wait();
+            throw new InvalidOperationException("released service reader");
+        }, () =>
+        {
+            release.Wait();
+            throw new InvalidOperationException("released connection reader");
+        });
+        var capture = Task.Run(() =>
+        {
+            source.Capture(new SamplingOptions()); // Establish CPU baselines.
+            Thread.Sleep(100);
+            return source.Capture(new SamplingOptions());
+        });
+        try
+        {
+            Assert.That(capture.Wait(TimeSpan.FromSeconds(10)), Is.True,
+                "Optional enumeration prevented the next resource sample.");
+            var frame = capture.GetAwaiter().GetResult();
+            Assert.Multiple(() =>
+            {
+                Assert.That(frame.Full.IsGap, Is.False);
+                Assert.That(frame.Full.TotalCpuPercent, Is.Not.Null);
+                Assert.That(frame.Full.Resources.UsedMemoryBytes, Is.GreaterThan(0));
+                Assert.That(frame.Services?.Available, Is.False);
+                Assert.That(frame.Connections, Is.Null);
+                Assert.That(frame.Error, Is.Null);
+            });
+        }
+        finally
+        {
+            release.Set();
+            capture.GetAwaiter().GetResult();
+        }
+    }
+
+    [Test]
+    [Category("Integration")]
     public void WindowsFrameSource_AdmitsAnExplicitLoopbackLatencyProbe()
     {
         using var source = new WindowsFrameSource();

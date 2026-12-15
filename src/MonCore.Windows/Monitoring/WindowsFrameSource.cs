@@ -20,10 +20,20 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
 
     private readonly WindowsCpuSampler _cpu = new();
     private readonly WindowsResourceSampler _resources = new();
-    private readonly WindowsServices.Reader _services = new();
+    private readonly BoundedObservation<ServiceCatalog> _services;
     private readonly ServiceTree _serviceTree = new();
-    private readonly WindowsConnections.Reader _connections = new();
+    private readonly BoundedObservation<NetworkConnectionsFrame> _connections;
     private NetworkProbeSampler? _networkProbes;
+
+    public WindowsFrameSource() : this(new WindowsServices.Reader().Read, new WindowsConnections.Reader().Capture)
+    {
+    }
+
+    internal WindowsFrameSource(Func<ServiceCatalog> readServices, Func<NetworkConnectionsFrame> readConnections)
+    {
+        _services = new BoundedObservation<ServiceCatalog>(readServices);
+        _connections = new BoundedObservation<NetworkConnectionsFrame>(readConnections);
+    }
 
     /// <summary>Prepare the native performance counter provider before the first capture.</summary>
     /// <remarks>Call on a background thread. Each sampler opens and owns its own query.</remarks>
@@ -132,10 +142,11 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
             started = timed ? Stopwatch.GetTimestamp() : 0;
             var catalog = _services.Read();
             if (timed) ticks = Stopwatch.GetTimestamp() - started;
-            if (timed) outcome = CollectorStageOutcome.Available;
+            if (timed) outcome = catalog is null ? CollectorStageOutcome.Unavailable : CollectorStageOutcome.Available;
             return catalog;
         }
-        catch (Exception ex) when (ex is Win32Exception or UnauthorizedAccessException)
+        // Service history is optional and must not discard the CPU/resource frame on failure.
+        catch (Exception ex)
         {
             if (timed) ticks = Stopwatch.GetTimestamp() - started;
             if (timed) outcome = CollectorStageOutcome.Unavailable;
@@ -174,11 +185,11 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
         try
         {
             started = timed ? Stopwatch.GetTimestamp() : 0;
-            var connections = _connections.Capture();
+            var connections = _connections.Read();
             if (timed)
             {
                 ticks = Stopwatch.GetTimestamp() - started;
-                outcome = CollectorStageOutcome.Available;
+                outcome = connections is null ? CollectorStageOutcome.Unavailable : CollectorStageOutcome.Available;
             }
 
             return connections;
@@ -205,6 +216,8 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
 
     public void Dispose()
     {
+        _services.Dispose();
+        _connections.Dispose();
         _networkProbes?.Dispose();
         _resources.Dispose();
         _cpu.Dispose();

@@ -12,6 +12,31 @@ The WinMon packaging change keeps the portable runtime source unchanged. LnxMon 
 
 The medians match at the reported precision. This synthetic test covers rule evaluation, excluding collectors, UI, and archive I/O. [Harness](../handoff/shared-moncore/6.1.1-shared.2/CapturePerf.cs) · [Raw batches](../handoff/shared-moncore/6.1.1-shared.2/linux-capture-performance.json)
 
+## Optional collector ownership across sampling restarts (December 15, 2026)
+
+The per-reader worker limit now also reserves a process-wide slot per observation type before queuing work. Only the worker releases it, including after a late failure; disposing or replacing its source cannot admit another query while it is blocked. This adds one atomic reservation/release per admitted optional read, with no new thread or waiting queue.
+
+The restart regression failed before the fix on session two (two queries started instead of one). Both success/failure cases now pass through five complete sampling/source-disposal cycles with only one blocked query, independent reads by a different collector type, and recovery in session six. All ten focused collector tests passed with zero build warnings: `artifacts/verify/20261215-144254-971-desktop`.
+
+Single 30-second native runs before/after this ownership fix, on .NET 10.0.16, each recorded 30 resource frames, 30 available service observations, 30 available endpoint observations, zero gaps, zero intervals over 2.5 seconds and zero dropped log records. Process CPU was 5,296.875 / 5,328.125 ms (+0.59%); P99 frame spacing was 1,014.627 / 1,016.923 ms; working set was 200,871,936 / 201,506,816 bytes. These short runs under normal background load are a cadence check, not a statistically resolved performance difference. Raw JSON/JSONL: `artifacts/collection-resilience/{restart-before,restart-after}`.
+
+The final full `Verify.ps1` attempt passed all 1,080 `MonCore.Windows.Tests` tests and 12,957 tests overall, but did not pass verification: four WPF cases reported missing `CaptionButton` resources and that suite aborted. They were `StressLoadPublishesAdapterAvailabilityAndCancelsOnClose`, both cases of `TrendDetailUsesSavedIncidentsWhenThePeakIsOutsideRetainedHistory`, and `EmptyTrendsIgnoreBothNavigationCommands("not-loaded")`. Selecting those three methods separately passed all five cases. Reports: `artifacts/verify/20261215-144335-921-desktop` and `artifacts/collection-resilience/tests/restart-wpf-followup.trx`. The full builds reported NuGet vulnerability-feed connectivity warnings; the focused collector builds completed with zero warnings.
+
+## Bounded optional collection (December 15, 2026)
+
+`WindowsFrameSource` now limits its wait for each optional service/connection enumeration to 25 ms, using one outstanding worker per native reader. Late results are discarded; CPU interval validity is unchanged. The additional task dispatch/wait is the tradeoff for isolating blocked native calls.
+
+One 30-second native baseline/candidate pair at ordinary load and one pair with a normal-priority spinning thread per logical processor used .NET 10.0.16, the existing native benchmark and performance recording. Each of the four runs returned **30 resource frames, zero gaps, zero intervals over 2.5 seconds, zero dropped diagnostic records, and 30/30 available service and connection observations**.
+
+| Workload | Baseline process CPU | Candidate process CPU | Baseline/candidate P99 spacing | Baseline/candidate working set |
+| --- | ---: | ---: | ---: | ---: |
+| Ordinary load | 4,062.5 ms | 3,984.375 ms | 1,007.132 / 1,006.963 ms | 202,469,376 / 204,775,424 bytes |
+| CPU pressure | 4,203.125 ms | 4,390.625 ms | 1,013.671 / 1,011.682 ms | 199,520,256 / 205,905,920 bytes |
+
+The pressure run's CPU difference is +187.5 ms over 30 seconds (4.46%, or 6.25 ms per frame); ordinary-load CPU fell 1.92%. Extra worker dispatch/wait has a cost, and these single short pairs cannot separate that cost from workload variation. There is no observed cadence or optional-data-availability regression in these runs. This pressure workload did not reproduce the original gap even in the baseline, so it is not evidence that the original blocking operation has been identified. Raw results, diagnostic JSONL and the bounded pressure helper are under `artifacts/collection-resilience/{before,after,before-load,after-load}` and `artifacts/collection-resilience/Pressure.ps1`.
+
+Eight focused tests passed, including a native frame-source test with both optional readers deliberately blocked while CPU/memory observations continue. The full verifier's feature (148 renders), Services (22) and Connections (23) smoke modes passed; representative feature and light/dark service/connection PNGs were inspected. Full verification did **not** pass: 12,948 tests passed, but the WPF suite hit two missing-`CaptionButton` resource failures and aborted. Selecting those two methods separately subsequently passed all three cases, indicating order-dependent WPF resource state rather than a reproducible isolated failure. See `artifacts/verify/20261215-134311-220-desktop` and `artifacts/collection-resilience/tests`. Builds also reported NuGet vulnerability-feed connectivity warnings; the final focused native test build completed without warnings.
+
 ## Shared service update approval (December 14, 2026)
 
 The update restart now scopes required service setup launches through one short-lived elevated coordinator. Sampling and frame rendering are unchanged, and ordinary startup does not create the batch. Release `WinMon.Performance --live-only`, with logging enabled, 400 warm-up frames and seven batches of 60 frames on the same desktop: median live frame 4.522 ms before and 4.553 ms after (+0.70%); median allocation was identical at 526,852 bytes/frame. This small timing difference is within the run's batch variation (before 3.666–4.614 ms/frame); there is no measured allocation regression. Raw local results and PNGs: `artifacts/service-setup-batch/{before,after}.{json,png}`. The initial baseline build encountered NuGet audit connectivity warnings; the full verification build subsequently completed with zero warnings. These synthetic UI measurements do not measure real UAC duration or signed service installation.

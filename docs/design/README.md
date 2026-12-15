@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Collection resilience](COLLECTION-RESILIENCE.md) isolates stalled optional service and connection reads from CPU sampling.
+
 - [Background collection in desktop setup](INSTALLER-BACKGROUND-COLLECTION.md) describes the opt-in task, signed setup flow and upgrade behavior.
 
 - [Service removal during uninstall](SERVICE-UNINSTALL.md) records default service cleanup, opt-in background history deletion, and shared approval.

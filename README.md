@@ -18,6 +18,8 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 
 Record machine resource history while WinMon is closed with optional background collection, then reopen WinMon to fill recent chart gaps and review seven-day trends. This release also adds automatic GPU stress workload phases, richer selected-interval details, steadier fan readings and a local clock in the CLI live header. [Try background history](docs/example/README.md#review-activity-while-winmon-was-closed) · [Setup and limits](docs/APP.md#background-collection).
 
+Resource collection continues when optional service or connection enumeration stalls. Those details may briefly be unavailable under load; late observations are discarded rather than attached to newer readings. Repeated sampling restarts do not accumulate blocked queries. Sleep and other unmeasured intervals still appear as gaps.
+
 ## Live monitoring and history
 
 - **See what’s using your PC now.** Rank processes by resource use, pin apps you want to follow, and see which apps have open connections. Optional per-app traffic monitoring adds live send and receive rates. All-process rates warm up when an elevated WinMon session first widens collection to other Windows accounts.
