@@ -18,6 +18,11 @@ try {
     $platform = [Runtime.InteropServices.RuntimeInformation]::OSDescription
     $architecture = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
     $version = ([xml](Get-Content -Raw src/SharedMonCore.Pack.props)).Project.PropertyGroup.SharedMonCoreVersion
+    $publishedManifest = "handoff/shared-moncore/$version/shared-packages.json"
+    if (git log -1 --all --format=%H -- $publishedManifest) {
+        throw "Version $version already has canonical archives. Retrieve $publishedManifest and its archives, or assign a new version."
+    }
+
     $ids = @('MonCore', 'MonCore.Headless', 'MonCore.Terminal', 'MonCore.Mcp')
 
     $scratch = Join-Path (Join-Path $PWD 'artifacts') "shared-pack-$([Guid]::NewGuid())"
