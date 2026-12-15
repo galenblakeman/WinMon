@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup Condition="'$(SharedPackageBuild)' == 'true'">
+    <SharedMonCoreVersion>6.1.1-shared.1</SharedMonCoreVersion>
+    <PackageVersion>$(SharedMonCoreVersion)</PackageVersion>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>

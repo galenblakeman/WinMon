@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../SharedMonCore.Pack.props" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -10,6 +11,7 @@
     <Description>Portable headless monitoring session ownership and publications</Description>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../MonCore/MonCore.csproj" />
+    <ProjectReference Include="../MonCore/MonCore.csproj" Condition="'$(SharedPackageBuild)' != 'true'" />
+    <PackageReference Include="MonCore" Version="[$(SharedMonCoreVersion)]" Condition="'$(SharedPackageBuild)' == 'true'" />
   </ItemGroup>
 </Project>

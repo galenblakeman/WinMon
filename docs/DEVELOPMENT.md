@@ -769,3 +769,7 @@ matching also runs on Unix hosts; see the December 6 portability follow-up in
 [the reconciliation note](design/PORTABLE-MONCORE-RECONCILIATION.md).
 
 The CLI live header appends local time in HH:mm:ss format after LIVE on each render; paused headers retain PAUSED without a clock.
+
+## Shared MonCore packages
+
+Use [the shared package workflow](design/SHARED-MONCORE-BASELINE.md) to pack the portable libraries from a committed baseline and transfer the hash-pinned archives to MacMon and LnxMon.

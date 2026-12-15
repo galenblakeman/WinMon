@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../SharedMonCore.Pack.props" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -11,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
-    <ProjectReference Include="../MonCore.Headless/MonCore.Headless.csproj" />
+    <ProjectReference Include="../MonCore.Headless/MonCore.Headless.csproj" Condition="'$(SharedPackageBuild)' != 'true'" />
+    <PackageReference Include="MonCore.Headless" Version="[$(SharedMonCoreVersion)]" Condition="'$(SharedPackageBuild)' == 'true'" />
   </ItemGroup>
 </Project>

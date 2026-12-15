@@ -303,3 +303,5 @@ The [visual QA record](../design-qa.md) retains dated implementation checks. Ref
 - [Temperature history and captures](TEMPERATURE-HISTORY.md): temperature chart, versioned persistence, minute peaks and sensor capture rules.
 - [Desktop menus](DESKTOP-MENUS-AND-STRESS-TEST.md) documents the title-bar menu layout and direct History action.
 - [Disk Speed Test](DISK-SPEED-TEST.md) documents the standalone benchmark, measurement semantics and chart.
+
+- [Shared MonCore package baseline](SHARED-MONCORE-BASELINE.md) records the canonical packaging workflow and consumer provenance.
