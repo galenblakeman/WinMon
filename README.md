@@ -71,7 +71,7 @@ Use the optional [performance log](docs/APP.md#record-winmon-performance) to inv
 ## Use WinMon from a terminal or coding agent
 
 - **WinMon CLI** gives you an interactive terminal dashboard with the local time after its LIVE indicator, scriptable JSON reports, unattended incident capture and export from saved history archives. [CLI guide](docs/CLI.md)
-- **WinMon MCP** answers questions like “Why is my PC slow?” in Codex and Claude Code. It can summarize saved trends, inspect detailed desktop history and disk traces, compare saved incidents, and record or watch for bounded incidents on request. Historical diagnosis combines local performance readings and saved incidents, and checks Windows event logs when saved event coverage is incomplete. [MCP setup and diagnostic examples](docs/MCP.md)
+- **WinMon MCP** answers questions like “Why is my PC slow?” in Codex and Claude Code. It can summarize saved trends, inspect detailed desktop history and disk traces, compare saved incidents, and record or watch for bounded incidents on request. Historical diagnosis combines local performance readings and saved incidents, and checks Windows event logs when saved event coverage is incomplete. The standalone installer can register with Codex Desktop even without a Codex CLI alias on PATH. [MCP setup and diagnostic examples](docs/MCP.md)
 
 ![WinMon CLI watch showing five live resource panels and a ranked Processes table](docs/example/example_cli_processes.png)
 

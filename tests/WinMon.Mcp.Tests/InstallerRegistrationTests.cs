@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using NUnit.Framework;
 
 namespace WinMon.Mcp.Tests;
@@ -107,6 +108,159 @@ public sealed class InstallerRegistrationTests
             Assert.That(result, Is.EqualTo(InstallerRegistrationExitCode.ClientUnavailable));
             Assert.That(File.Exists(_recordPath), Is.False);
         });
+    }
+
+    [TestCase(".exe")]
+    [TestCase(".ps1")]
+    public void CodexOnPathTakesPrecedenceOverDesktop(string extension)
+    {
+        var executable = Path.Combine(_directory, "codex" + extension);
+        File.WriteAllText(executable, "fixture");
+
+        var result = ProcessRunner.Resolve("codex", _directory,
+            () => throw new AssertionException("PATH should take precedence over package discovery."));
+
+        Assert.That(result.Path, Is.EqualTo(executable));
+    }
+
+    [Test]
+    public void DesktopRegistrationUsesOnlyTheHealthyRegisteredPackage()
+    {
+        var desktop = Path.Combine(_directory, "current");
+        var executable = Path.Combine(desktop, "app", "resources", "codex.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(executable)!);
+        File.WriteAllText(executable, "fixture");
+        var calls = new List<string>();
+        var registration = CreateDesktopRegistration(
+            [Package(Path.Combine(_directory, "obsolete"), status: "NeedsRemediation"), Package(desktop)],
+            (path, args) =>
+            {
+                Assert.That(path, Is.EqualTo(executable));
+                calls.Add(args[1]);
+                return calls.Count == 1
+                    ? new ProcessResult(1, "Error: No MCP server named 'winmon' found.")
+                    : new ProcessResult(0, CodexEntry(_target));
+            });
+
+        var result = registration.Register("codex", _target, TextWriter.Null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.EqualTo(InstallerRegistrationExitCode.Success));
+            Assert.That(calls, Is.EqualTo(new[] { "get", "add", "get" }));
+            Assert.That(File.ReadAllText(_recordPath), Does.Contain(Fingerprint(_target)));
+        });
+    }
+
+    [TestCase("absent", "no registered OpenAI.Codex package")]
+    [TestCase("different publisher", "no registered OpenAI.Codex package")]
+    [TestCase("development", "no healthy Store-signed Codex Desktop package")]
+    [TestCase("ambiguous", "Multiple healthy Codex Desktop packages")]
+    [TestCase("missing", "bundled Codex CLI is missing")]
+    [TestCase("inaccessible", "could not be accessed")]
+    [TestCase("redirected", "not a regular file")]
+    public void UnusableDesktopPackageDoesNotLaunchAClientOrRecordOwnership(string scenario, string reason)
+    {
+        var desktop = Path.Combine(_directory, "current");
+        object[] packages = scenario switch
+        {
+            "absent" => [],
+            "different publisher" => [Package(desktop, family: "OpenAI.Codex_other")],
+            "development" => [Package(desktop, development: true)],
+            "ambiguous" => [Package(desktop), Package(Path.Combine(_directory, "another"))],
+            _ => [Package(desktop)]
+        };
+        var registration = CreateDesktopRegistration(packages,
+            (_, _) => throw new AssertionException("An unusable package must never be executed."),
+            path => scenario switch
+            {
+                "missing" when Path.GetExtension(path) == ".exe" => throw new FileNotFoundException(),
+                "inaccessible" when Path.GetExtension(path) == ".exe" => throw new UnauthorizedAccessException(),
+                "redirected" when Path.GetExtension(path) == ".exe" => FileAttributes.ReparsePoint,
+                "missing" or "inaccessible" or "redirected" => FileAttributes.Directory,
+                _ => throw new AssertionException("Do not inspect files without a unique healthy package.")
+            });
+        using var error = new StringWriter();
+
+        var result = registration.Register("codex", _target, error);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.EqualTo(InstallerRegistrationExitCode.ClientUnavailable));
+            Assert.That(error.ToString(), Does.Contain(reason));
+            Assert.That(File.Exists(_recordPath), Is.False);
+        });
+    }
+
+    [Test]
+    public void CustomCodexHomeStopsRegistrationBeforePackageDiscovery()
+    {
+        var registration = new InstallerRegistration(
+            (_, _) => throw new AssertionException("Do not resolve or launch Codex with a custom home."),
+            _recordPath, codexHome: () => Path.Combine(_directory, "custom-home"));
+        using var error = new StringWriter();
+
+        var result = registration.Register("codex", _target, error);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.EqualTo(InstallerRegistrationExitCode.Failed));
+            Assert.That(error.ToString(), Does.Contain("custom CODEX_HOME"));
+            Assert.That(File.Exists(_recordPath), Is.False);
+        });
+    }
+
+    [Test]
+    public void DesktopRegistrationPreservesAConflict()
+    {
+        var registration = CreateDesktopRegistration([Package(_directory)],
+            (_, args) =>
+            {
+                Assert.That(args[1], Is.EqualTo("get"));
+                return new ProcessResult(0, CodexEntry(Path.Combine(_directory, "other.exe")));
+            }, path => Path.GetExtension(path) == ".exe" ? FileAttributes.Normal : FileAttributes.Directory);
+
+        var result = registration.Register("codex", _target, TextWriter.Null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.EqualTo(InstallerRegistrationExitCode.Conflict));
+            Assert.That(File.Exists(_recordPath), Is.False);
+        });
+    }
+
+    [Test]
+    public void RegistrationDiagnosticReportsClientExitWithoutLoggingCommandOutput()
+    {
+        var registration = new InstallerRegistration((_, _) => new ProcessResult(7, "private configuration data"),
+            _recordPath);
+        using var error = new StringWriter();
+
+        var result = registration.Register("codex", _target, error);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.EqualTo(InstallerRegistrationExitCode.Failed));
+            Assert.That(error.ToString(), Does.Contain("Looking up").And.Contain("client exit 7"));
+            Assert.That(error.ToString(), Does.Not.Contain("private configuration data"));
+        });
+    }
+
+    private InstallerRegistration CreateDesktopRegistration(object[] packages,
+        Func<string, IReadOnlyList<string>, ProcessResult> execute, Func<string, FileAttributes>? attributes = null)
+    {
+        var packageResult = new ProcessResult(0, JsonSerializer.Serialize(packages));
+        return new InstallerRegistration((command, args) => ProcessRunner.Run(command, args,
+            name => ProcessRunner.Resolve(name, _directory,
+                () => CodexDesktopDiscovery.Resolve(() => packageResult, attributes ?? File.GetAttributes)),
+            execute), _recordPath);
+    }
+
+    private static object Package(string location, string status = "Ok", string family = "OpenAI.Codex_2p2nqsd0c76g0",
+        bool development = false)
+    {
+        return new { Family = family, Status = status, SignatureKind = "Store", IsDevelopmentMode = development,
+            InstallLocation = location };
     }
 
     [Test]

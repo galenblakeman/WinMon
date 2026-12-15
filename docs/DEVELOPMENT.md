@@ -747,6 +747,8 @@ dotnet publish src/WinMon.Mcp/WinMon.Mcp.csproj -c Release -r win-x64 -m:1 -p:Us
 
 The integration test uses the real SDK client to initialize a child server, discover tools and invoke a diagnostic tool. It runs from a temporary working directory. Set `WINMON_MCP_TEST_EXE` to test a separately published executable instead. Normal test runs exclude the explicit four-minute performance measurement.
 
+The MCP installer registration tests exercise PATH precedence, current-user Codex package selection and registration ownership with package and client process doubles. The MSIX fallback queries the Windows Appx module through system Windows PowerShell. The Inno Setup script captures helper diagnostics during normal per-user setup.
+
 The server registers one `DiagnosticTools` instance with ModelContextProtocol 2.4.0 so recording locks and background watcher state persist across tool calls. The stdio integration test checks start/stop state on that same server process as well as saved incident reads and comparisons.
 
 `./tools/Test-McpStdio.ps1 -Executable 'C:\Path\To\WinMon.Mcp.exe' -OutputDirectory artifacts/mcp-stdio` performs initialization, tool/schema discovery, a snapshot and graceful shutdown with PowerShell 7.4 alone. It redirects only the server child's `DOTNET_ROOT` to a nonexistent path. The package gate reuses this check; installer lifecycle validation runs it against the installed executable before and after repair, without requiring Codex, Claude or an SDK on that test machine.

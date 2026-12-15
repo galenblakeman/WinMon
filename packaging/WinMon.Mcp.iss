@@ -40,6 +40,8 @@ AppSupportURL=https://github.com/galenblakeman/WinMon/issues
 AppUpdatesURL=https://github.com/galenblakeman/WinMon/releases
 DefaultDirName={localappdata}\Programs\WinMon MCP
 PrivilegesRequired=lowest
+SetupLogging=yes
+UninstallLogging=yes
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
 MinVersion=10.0.14393
@@ -136,19 +138,43 @@ begin
   if (Result = '') and IsDowngrade then Result := '{#DowngradeBlocked}';
 end;
 
-procedure RegisterClient(const Client: String);
-var ResultCode: Integer; Message: String; Succeeded: Boolean;
+procedure LogRegistrationFailure(const Client, Operation: String; Started: Boolean; ResultCode: Integer);
+var Reason: String;
 begin
-  ResultCode := -1; Succeeded := False;
+  if not Started then begin
+    Log('WinMon MCP ' + Operation + ' could not start for ' + Client + ' (Windows error ' +
+      IntToStr(ResultCode) + ', ' + SysErrorMessage(ResultCode) + ').');
+    Exit;
+  end;
+  case ResultCode of
+    10: Reason := 'A conflicting or unverified registration was preserved.';
+    11: Reason := 'The client CLI could not be located or started.';
+    12: Reason := 'The registration could not be inspected, changed, or verified.';
+    64: Reason := 'The registration helper received invalid arguments.';
+    else Reason := 'The registration helper failed.';
+  end;
+  Log('WinMon MCP ' + Operation + ' failed for ' + Client + ' (exit ' + IntToStr(ResultCode) + '). ' + Reason);
+end;
+
+procedure RegisterClient(const Client: String);
+var ResultCode: Integer; Message, Executable, Params: String; Started: Boolean;
+begin
+  ResultCode := -1; Started := False;
+  Executable := ExpandConstant('{app}\WinMon.Mcp.exe');
+  Params := '--installer-registration ' + Client + ' --install-path "' + Executable + '"';
   try
-    Succeeded := ExecAsOriginalUser(ExpandConstant('{app}\WinMon.Mcp.exe'), '--installer-registration ' + Client +
-        ' --install-path "' + ExpandConstant('{app}\WinMon.Mcp.exe') + '"',
-        ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+    if IsAdmin then begin
+      Log('Elevated setup is using the original user for MCP registration; only the helper exit code is available.');
+      Started := ExecAsOriginalUser(Executable, Params, ExpandConstant('{app}'), SW_HIDE,
+        ewWaitUntilTerminated, ResultCode);
+    end else
+      Started := ExecAndLogOutput(Executable, Params, ExpandConstant('{app}'), SW_SHOWNORMAL,
+        ewWaitUntilTerminated, ResultCode, nil);
   except
     Log('WinMon MCP registration raised an exception for ' + Client + ': ' + GetExceptionMessage);
   end;
-  if not Succeeded then begin
-    Log('WinMon MCP registration failed for ' + Client + ' (exit ' + IntToStr(ResultCode) + ').');
+  if not (Started and (ResultCode = 0)) then begin
+    LogRegistrationFailure(Client, 'registration', Started, ResultCode);
     Log('Inspect any existing entry first: ' + Client + ' mcp get winmon');
     if Client = 'codex' then
       Log('Manual registration: codex mcp add winmon -- "' + ExpandConstant('{app}\WinMon.Mcp.exe') + '"')
@@ -164,7 +190,7 @@ begin
 end;
 
 procedure UnregisterClient(const Client: String);
-var ResultCode: Integer; Succeeded: Boolean; Message: String;
+var ResultCode: Integer; Started: Boolean; Message: String;
 begin
   if IsAdmin then begin
     Log('WinMon MCP registration cleanup skipped for ' + Client + ' because uninstall is elevated.');
@@ -177,16 +203,16 @@ begin
     end;
     Exit;
   end;
-  ResultCode := -1; Succeeded := False;
+  ResultCode := -1; Started := False;
   try
-    Succeeded := Exec(ExpandConstant('{app}\WinMon.Mcp.exe'), '--installer-registration ' + Client +
+    Started := ExecAndLogOutput(ExpandConstant('{app}\WinMon.Mcp.exe'), '--installer-registration ' + Client +
         ' --install-path "' + ExpandConstant('{app}\WinMon.Mcp.exe') + '" --unregister',
-        ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+        ExpandConstant('{app}'), SW_SHOWNORMAL, ewWaitUntilTerminated, ResultCode, nil);
   except
     Log('WinMon MCP registration cleanup raised an exception for ' + Client + ': ' + GetExceptionMessage);
   end;
-  if not Succeeded then begin
-    Log('WinMon MCP registration cleanup was skipped for ' + Client + ' (exit ' + IntToStr(ResultCode) + ').');
+  if not (Started and (ResultCode = 0)) then begin
+    LogRegistrationFailure(Client, 'registration cleanup', Started, ResultCode);
     Log('Inspect any remaining entry: ' + Client + ' mcp get winmon');
     if Client = 'codex' then Log('Remove only a stale entry pointing to this installation: codex mcp remove winmon')
     else Log('Remove only a stale user entry pointing to this installation: claude mcp remove --scope user winmon');

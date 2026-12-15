@@ -206,8 +206,8 @@ public sealed class InstallerRegistrationCharacterizationTests
                 : InstallerRegistrationExitCode.Failed));
         Assert.That(error.ToString(),
             Is.EqualTo((unavailable
-                ? "The selected MCP client is not installed."
-                : "The WinMon MCP entry could not be registered.") + Environment.NewLine));
+                ? "Adding the WinMon MCP entry failed. Client CLI unavailable."
+                : "Adding the WinMon MCP entry failed. Client CLI returned an error.") + Environment.NewLine));
         Assert.That(calls, Has.Count.EqualTo(2));
         Assert.That(calls[1].Item2, Is.EqualTo(new[] { "mcp", "add", "winmon", "--", _target }));
         if (unavailable) AssertPreserved();
@@ -238,7 +238,11 @@ public sealed class InstallerRegistrationCharacterizationTests
         Assert.That(
             Registration(calls, Absent(), new ProcessResult(0, "added"), verified).Register("codex", _target, error),
             Is.EqualTo(InstallerRegistrationExitCode.Failed));
-        Assert.That(error.ToString(), Is.EqualTo("The WinMon MCP entry could not be verified." + Environment.NewLine));
+        var lookupDiagnostic = kind == "unavailable"
+            ? "Looking up the WinMon MCP entry failed. Client CLI unavailable." + Environment.NewLine
+            : "";
+        Assert.That(error.ToString(),
+            Is.EqualTo(lookupDiagnostic + "The WinMon MCP entry could not be verified." + Environment.NewLine));
         Assert.That(calls, Has.Count.EqualTo(3));
         if (kind is "unavailable" or "malformed") AssertPending();
         else AssertPreserved();
@@ -294,7 +298,8 @@ public sealed class InstallerRegistrationCharacterizationTests
             new ProcessResult(1, "remove failed", unavailable)).Unregister("codex", _target, error);
         Assert.That(result.ToString(), Is.EqualTo(expected));
         Assert.That(calls.Select(call => call.Item2[1]), Is.EqualTo(new[] { "get", "remove" }));
-        Assert.That(error.ToString(), Does.Contain(unavailable ? "not installed" : "could not be removed"));
+        Assert.That(error.ToString(), Does.Contain("Removing the WinMon MCP entry failed (client exit 1).")
+            .And.Contain(unavailable ? "Client CLI unavailable." : "Client CLI returned an error."));
         Assert.That(JsonSerializer.Deserialize<InstallerRegistrationRecord[]>(File.ReadAllText(_record)),
             Is.EqualTo(new[] { owned }));
     }
@@ -460,7 +465,7 @@ public sealed class InstallerRegistrationCharacterizationTests
         var expected = state switch
         {
             "exact" => "", "custom" => "The WinMon MCP entry already exists and was preserved.",
-            "absent" => "The WinMon MCP entry could not be registered.",
+            "absent" => "Adding the WinMon MCP entry failed. Client CLI returned an error.",
             _ => "The existing WinMon MCP entry could not be inspected and was preserved."
         };
         Assert.That(error.ToString(), Is.EqualTo(expected.Length == 0 ? "" : expected + Environment.NewLine));
@@ -514,12 +519,13 @@ public sealed class InstallerRegistrationCharacterizationTests
     [TestCase("claude")]
     public async Task DefaultConfigurationGuardRejectsChildOnlyCustomHomes(string client)
     {
+        var variable = client == "codex" ? "CODEX_HOME" : "CLAUDE_CONFIG_DIR";
         var result = await RunIsolatedChild(["--installer-registration", client, "--install-path", _target]);
         Assert.That(result.Exit, Is.EqualTo((int)InstallerRegistrationExitCode.Failed), result.Error);
         Assert.That(result.Output, Is.Empty);
         Assert.That(result.Error,
-            Is.EqualTo("The existing WinMon MCP entry could not be inspected and was preserved." +
-                       Environment.NewLine));
+            Is.EqualTo($"A custom {variable} requires manual registration or cleanup." + Environment.NewLine +
+                       "The existing WinMon MCP entry could not be inspected and was preserved." + Environment.NewLine));
         Assert.That(Directory.GetFiles(_directory), Is.EqualTo(new[] { _target }));
     }
 

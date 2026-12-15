@@ -32,12 +32,17 @@ internal sealed class InstallerRegistration
     private readonly string _recordPath;
     private readonly string? _claudeConfigurationPath;
     private readonly bool _usesDefaultConfiguration;
+    private readonly Func<string?> _codexHome;
 
     internal InstallerRegistration(Func<string, IReadOnlyList<string>, ProcessResult>? run = null,
         string? recordPath = null,
-        string? claudeConfigurationPath = null)
+        string? claudeConfigurationPath = null,
+        Func<string?>? codexHome = null)
     {
         _usesDefaultConfiguration = run is null;
+        _codexHome = codexHome ?? (run is null
+            ? () => Environment.GetEnvironmentVariable("CODEX_HOME")
+            : () => null);
         _run = run ?? ((command, arguments) => ProcessRunner.Run(command, arguments));
         _recordPath = recordPath ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -71,7 +76,7 @@ internal sealed class InstallerRegistration
             return InstallerRegistrationExitCode.InvalidArguments;
         }
 
-        var existing = ReadCurrent(client, command);
+        var existing = ReadCurrent(client, command, error);
         if (existing.Status == RegistrationState.Found)
         {
             if (existing.Value!.IsExactDefault && SamePath(existing.Value.ExecutablePath, target))
@@ -89,7 +94,6 @@ internal sealed class InstallerRegistration
 
         if (existing.Status == RegistrationState.Unavailable)
         {
-            error.WriteLine("The selected MCP client is not installed.");
             return InstallerRegistrationExitCode.ClientUnavailable;
         }
 
@@ -111,15 +115,13 @@ internal sealed class InstallerRegistration
         if (added.ExitCode != 0)
         {
             if (added.Unavailable) DeleteRecord(client);
-            error.WriteLine(added.Unavailable
-                ? "The selected MCP client is not installed."
-                : "The WinMon MCP entry could not be registered.");
+            added.WriteFailure(error, "Adding the WinMon MCP entry");
             return added.Unavailable
                 ? InstallerRegistrationExitCode.ClientUnavailable
                 : InstallerRegistrationExitCode.Failed;
         }
 
-        var verified = ReadCurrent(client, command);
+        var verified = ReadCurrent(client, command, error);
         if (verified.Status != RegistrationState.Found || !verified.Value!.IsExactDefault ||
             !SamePath(verified.Value.ExecutablePath, target))
         {
@@ -151,7 +153,7 @@ internal sealed class InstallerRegistration
 
         if (!TryGetCommand(client, out var command, out _)) return InstallerRegistrationExitCode.ClientUnavailable;
 
-        var current = ReadCurrent(client, command);
+        var current = ReadCurrent(client, command, error);
         if (current.Status == RegistrationState.Absent)
         {
             DeleteRecord(client);
@@ -169,9 +171,7 @@ internal sealed class InstallerRegistration
         var removed = _run(command, RemoveArguments(client));
         if (removed.ExitCode != 0)
         {
-            error.WriteLine(removed.Unavailable
-                ? "The selected MCP client is not installed."
-                : "The WinMon MCP entry could not be removed.");
+            removed.WriteFailure(error, "Removing the WinMon MCP entry");
             return removed.Unavailable
                 ? InstallerRegistrationExitCode.ClientUnavailable
                 : InstallerRegistrationExitCode.Failed;
@@ -257,20 +257,33 @@ internal sealed class InstallerRegistration
 
     private sealed record CurrentResult(RegistrationState Status, CurrentRegistration? Value = null);
 
-    private CurrentResult ReadCurrent(string client, string command)
+    private CurrentResult ReadCurrent(string client, string command, TextWriter error)
     {
-        if (_usesDefaultConfiguration &&
-            ((client == "codex" && UsesCustomCodexHome(Environment.GetEnvironmentVariable("CODEX_HOME"))) ||
-             (client == "claude" && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR")))))
+        if (client == "codex" && UsesCustomCodexHome(_codexHome()))
+        {
+            error.WriteLine("A custom CODEX_HOME requires manual registration or cleanup.");
             return new CurrentResult(RegistrationState.Failed);
+        }
+        if (client == "claude" && _usesDefaultConfiguration &&
+            !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR")))
+        {
+            error.WriteLine("A custom CLAUDE_CONFIG_DIR requires manual registration or cleanup.");
+            return new CurrentResult(RegistrationState.Failed);
+        }
         if (client == "claude") return ReadClaudeConfiguration();
         var result = _run(command, GetArguments(client));
-        if (result.Unavailable) return new CurrentResult(RegistrationState.Unavailable);
+        if (result.Unavailable)
+        {
+            result.WriteFailure(error, "Looking up the WinMon MCP entry");
+            return new CurrentResult(RegistrationState.Unavailable);
+        }
         if (result.ExitCode != 0)
-            return new CurrentResult(
-                result.Output.Contains("No MCP server named 'winmon' found.", StringComparison.Ordinal)
-                    ? RegistrationState.Absent
-                    : RegistrationState.Failed);
+        {
+            if (result.Output.Contains("No MCP server named 'winmon' found.", StringComparison.Ordinal))
+                return new CurrentResult(RegistrationState.Absent);
+            result.WriteFailure(error, "Looking up the WinMon MCP entry");
+            return new CurrentResult(RegistrationState.Failed);
+        }
         try
         {
             using var json = JsonDocument.Parse(result.Output);
@@ -416,15 +429,41 @@ internal sealed class InstallerRegistration
     }
 }
 
-internal sealed record ProcessResult(int ExitCode, string Output, bool Unavailable = false);
+internal sealed record ProcessResult(int ExitCode, string Output, bool Unavailable = false, string? Diagnostic = null)
+{
+    internal void WriteFailure(TextWriter error, string operation)
+    {
+        // Command output may contain configuration or environment values.
+        var reason = Diagnostic ?? (Unavailable ? "Client CLI unavailable." : "Client CLI returned an error.");
+        error.WriteLine(ExitCode == -1
+            ? $"{operation} failed. {reason}"
+            : $"{operation} failed (client exit {ExitCode}). {reason}");
+    }
+}
+
+internal sealed record ExecutableResolution(string? Path, string? Diagnostic = null);
 
 internal static class ProcessRunner
 {
     internal static ProcessResult Run(string command, IReadOnlyList<string> arguments, TimeSpan? timeout = null)
     {
-        var executable = Resolve(command);
-        if (executable is null) return new ProcessResult(-1, "", true);
-        using var process = new Process { StartInfo = CreateStartInfo(executable, arguments) };
+        return Run(command, arguments,
+            name => Resolve(name, Environment.GetEnvironmentVariable("PATH"), CodexDesktopDiscovery.Resolve),
+            (path, args) => RunProcess(CreateStartInfo(path, args), timeout));
+    }
+
+    internal static ProcessResult Run(string command, IReadOnlyList<string> arguments,
+        Func<string, ExecutableResolution> resolve, Func<string, IReadOnlyList<string>, ProcessResult> execute)
+    {
+        var resolution = resolve(command);
+        return resolution.Path is { } path
+            ? execute(path, arguments)
+            : new ProcessResult(-1, "", true, resolution.Diagnostic);
+    }
+
+    internal static ProcessResult RunProcess(ProcessStartInfo startInfo, TimeSpan? timeout = null)
+    {
+        using var process = new Process { StartInfo = startInfo };
         using var cancellation = new CancellationTokenSource(timeout ?? TimeSpan.FromSeconds(15));
         try
         {
@@ -446,26 +485,27 @@ internal static class ProcessRunner
             }
 
             process.WaitForExit(2000);
-            return new ProcessResult(-1, "");
+            return new ProcessResult(-1, "", Diagnostic: "The command timed out.");
         }
-        catch (Win32Exception)
+        catch (Win32Exception ex)
         {
-            return new ProcessResult(-1, "", true);
+            return new ProcessResult(-1, "", true,
+                $"The command could not be started (Windows error {ex.NativeErrorCode}).");
         }
-        catch (IOException)
+        catch (IOException ex)
         {
-            return new ProcessResult(-1, "", true);
+            return new ProcessResult(-1, "", true,
+                $"The command could not be run or its output read (HRESULT 0x{ex.HResult:X8}).");
         }
     }
 
-    private static ProcessStartInfo CreateStartInfo(string executable, IReadOnlyList<string> arguments)
+    internal static ProcessStartInfo CreateStartInfo(string executable, IReadOnlyList<string> arguments)
     {
         var isPowerShellScript = executable.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase);
         var info = new ProcessStartInfo
         {
             FileName = isPowerShellScript
-                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0",
-                    "powershell.exe")
+                ? WindowsPowerShellPath
                 : executable,
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -483,18 +523,24 @@ internal static class ProcessRunner
         return info;
     }
 
-    private static string? Resolve(string command)
+    internal static string WindowsPowerShellPath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0",
+            "powershell.exe");
+
+    internal static ExecutableResolution Resolve(string command, string? path,
+        Func<ExecutableResolution> discoverCodexDesktop)
     {
-        var path = Environment.GetEnvironmentVariable("PATH") ?? "";
-        foreach (var directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        foreach (var directory in (path ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         foreach (var extension in new[] { ".exe", ".ps1" })
         {
             var root = directory.Trim('"');
             if (!Path.IsPathFullyQualified(root)) continue;
             var candidate = Path.Combine(root, command + extension);
-            if (File.Exists(candidate)) return candidate;
+            if (File.Exists(candidate)) return new ExecutableResolution(candidate);
         }
 
-        return null;
+        return command == "codex"
+            ? discoverCodexDesktop()
+            : new ExecutableResolution(null, "The selected MCP client was not found on PATH.");
     }
 }

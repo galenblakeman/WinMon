@@ -49,6 +49,12 @@ Native tests run outside the sandbox because sandbox testhosts failed to connect
 
 A later canonical packaging rerun encountered an unchanged `RevocationTransaction_RollsBackAfterRestartFailureAndStopsCachedServiceFirst` file-replacement failure (rollback could not remove its temporary policy file). Its isolated rerun passed, as had the earlier desktop, Store and packaging runs. The service source was not modified to mask this transient failure. The final canonical retry passed and is recorded in `artifacts/separate-installers-final-release-retry.log`.
 
+## Codex Desktop registration follow-up
+
+In 6.1.1, setup could return exit 11 before creating a pending ownership record if Explorer's PATH lacked a Codex CLI. The fallback queries main packages registered to the invoking user and requires one healthy, Store-signed package in the OpenAI.Codex family. Setup checks the bundled `app\resources\codex.exe` path and rejects redirected paths within the package. The PATH lookup keeps precedence. Existing ownership checks and the custom client home guards still apply.
+
+The change adds package-selection and registration tests with doubles and captures helper diagnostics in the normal per-user setup log. Elevated setup retains original-user execution and logs the helper exit classification because Inno Setup cannot capture output with that launch method.
+
 ## Local size measurements
 
 Unsigned local desktop payloads are approximately half the existing unsigned three-product baseline: installer 101,831,189 → 52,902,993 bytes; ZIP 141,922,027 → 73,107,255 bytes. This comparison is illustrative, not a matching signed production measurement. The separate local installers are approximately 26.7 MB (CLI) and 26.8 MB (MCP); final output sizes/checksums are in the local release artifacts. No runtime sampling or hot-path behavior changed, so no sampling benchmark result is claimed.

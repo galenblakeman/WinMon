@@ -12,6 +12,8 @@ The installer offers two unchecked tasks: register with Codex for this user and 
 
 Setup records a pending registration before asking the client to create the entry. If an attempt ends before setup verifies ownership, repair and uninstall preserve any entry they find, including one with the default settings. Review that entry in the client and remove it manually if you want setup to register it again. Uninstall clears a pending record when the client confirms the entry is absent.
 
+Codex registration checks PATH first. If PATH has no Codex CLI, setup looks for the current user's healthy, Store-signed Codex Desktop package and uses its bundled CLI. A missing or inaccessible CLI or multiple eligible packages require manual registration. The setup log records helper diagnostics and exit codes for a normal per-user installation. If setup was started elevated, it uses the original user for registration and logs the helper exit code and its meaning.
+
 See the [developer guide](DEVELOPMENT.md#mcp-build-and-verification) for source builds and verification.
 
 ## Register with Codex
