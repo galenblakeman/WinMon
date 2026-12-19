@@ -321,7 +321,8 @@ public partial class MainWindow
         var offered = _preferences.AllowWinMonData
             ? AiDataSources.Both | AiDataSources.HardwareInfo | AiDataSources.NetworkTraffic | AiDataSources.History |
               AiDataSources.AppCrashes | AiDataSources.SystemHealth | AiDataSources.ServiceUsage |
-              AiDataSources.NetworkReliability | AiDataSources.Slowdown
+              AiDataSources.NetworkReliability | AiDataSources.Slowdown | AiDataSources.DiskCapacity |
+              AiDataSources.MemoryPressure | AiDataSources.GpuMemory
             : AiDataSources.None;
         if (CanAutoSendAiReadings(preferences)) offered |= AiDataSources.CurrentReadings;
         var prior = AiConversationContext.Select(_aiConversation, _preferences.AllowWinMonData);
@@ -404,11 +405,7 @@ public partial class MainWindow
                 else
                 {
                     operation.Start();
-                    var token = operation.Token;
-                    var reader = readDiskCapacity ?? AiDiskCapacity.Read;
-                    var volumes = await Task.Run(() => reader(token), token).WaitAsync(token);
-                    token.ThrowIfCancellationRequested();
-                    localSnapshot = AiDiskCapacity.Format(volumes, DateTimeOffset.UtcNow);
+                    localSnapshot = await ReadDiskCapacityAsync();
                     unavailable = Strings.AiDiskCapacityUnavailable;
                 }
                 if (localSnapshot is null)
@@ -537,6 +534,8 @@ public partial class MainWindow
                         _aiStatus = selection.Sources switch
                         {
                             AiDataSources.History or AiDataSources.SystemHealth => Strings.AiClarifyHistoryRange,
+                            AiDataSources.DiskCapacity or AiDataSources.MemoryPressure or
+                                AiDataSources.GpuMemory => Strings.AiReadingsUnavailable,
                             AiDataSources.AppCrashes => Strings.AiClarifyCrashRange,
                             AiDataSources.AppUsage or AiDataSources.Both => Strings.AiClarifyUsageRange,
                             AiDataSources.NetworkReliability => Strings.AiClarifyReliabilityRange,
@@ -561,6 +560,7 @@ public partial class MainWindow
                         AiDataSources.History => historyStatus,
                         AiDataSources.AppCrashes => Strings.AiCrashUnavailable,
                         AiDataSources.SystemHealth => Strings.AiSystemHealthUnavailable,
+                        AiDataSources.DiskCapacity => Strings.AiDiskCapacityUnavailable,
                         AiDataSources.ServiceUsage => Strings.ServicesUnavailable,
                         AiDataSources.NetworkReliability => Strings.AiNetworkReliabilityUnavailable,
                         AiDataSources.Slowdown => Strings.AiHistoryNoReadings,
@@ -577,6 +577,14 @@ public partial class MainWindow
                 if (!_preferences.AllowWinMonData || offered == AiDataSources.None) return null;
                 if (selection.Sources == AiDataSources.HardwareInfo)
                     return RecordSnapshot(await AiHardwareSkill.ReadAsync(operation.Token, readHardware));
+                if (selection.Sources == AiDataSources.DiskCapacity)
+                    return RecordSnapshot(await ReadDiskCapacityAsync());
+                if (selection.Sources is AiDataSources.MemoryPressure or AiDataSources.GpuMemory)
+                {
+                    var sample = _samplingError == SamplingError.ReadingsUnavailable
+                        ? null : readLiveSample is null ? Session.LatestFull : readLiveSample();
+                    return RecordSnapshot(AiMemoryReadings.Capture(selection.Sources, sample, DateTimeOffset.UtcNow, _viewPaused));
+                }
                 if (selection.Sources == AiDataSources.ServiceUsage)
                     return RecordSnapshot(AiServiceUsage.Capture(_samplingError is null ? Session.Services.Find(null) : null,
                         now, _viewPaused, selection.Metric));
@@ -674,6 +682,15 @@ public partial class MainWindow
             {
                 if (data is not null) snapshotLabels.Add(AiSnapshotLabel.FromContext(data, history));
                 return data;
+            }
+
+            async Task<string?> ReadDiskCapacityAsync()
+            {
+                var token = operation.Token;
+                var reader = readDiskCapacity ?? AiDiskCapacity.Read;
+                var volumes = await Task.Run(() => reader(token), token).WaitAsync(token);
+                token.ThrowIfCancellationRequested();
+                return AiDiskCapacity.Format(volumes, DateTimeOffset.UtcNow);
             }
 
             async Task<AiDataCall[]> ReadReplyAsync(AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges)

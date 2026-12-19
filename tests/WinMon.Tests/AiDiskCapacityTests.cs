@@ -11,6 +11,7 @@ public sealed class AiDiskCapacityTests
     [TestCase("Are any of my disks getting full?", true)]
     [TestCase("Is my drive running out of space?", true)]
     [TestCase("How much free disk space do I have?", true)]
+    [TestCase("Do I need more disk space?", true)]
     [TestCase("Is my disk slow?", false)]
     [TestCase("How do I free up disk space?", false)]
     public void RecognizesCurrentDiskCapacityQuestions(string question, bool expected) =>
@@ -46,7 +47,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
 
-        FinishWindowCheck(window.AskAiAsync("Are any of my disks getting full?", new AiClient(http, http),
+        FinishWindowCheck(window.AskAiAsync("Do I need more disk space?", new AiClient(http, http),
             _ => throw new InvalidOperationException("The local lookup tried to read a provider key."),
             readDiskCapacity: _ => allow
                 ? [new("C:", 100L << 30, 5L << 30)]
@@ -59,7 +60,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             return;
         }
         var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
-        Assert.That(reply.Text, Does.Contain("C:").And.Contain(Strings.Format(Strings.PercentOneDecimal, 95)));
+        Assert.That(reply.Text, Does.Contain("C:").And.Contain(UsageText.Bytes(5L << 30))
+            .And.Contain(Strings.Format(Strings.PercentOneDecimal, 95)));
         Assert.That(reply.WinMonData, Is.EqualTo(reply.Text));
     }
 }

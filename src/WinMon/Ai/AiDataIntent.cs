@@ -58,6 +58,9 @@ internal static partial class AiDataIntent
     // Route clear questions even when a small local model does not issue a tool call.
     internal static AiSkillRequest Identify(string question)
     {
+        if (AiDiskCapacity.Matches(question)) return new(AiDataSources.DiskCapacity);
+        if (MemoryPressureQuestion().IsMatch(question)) return new(AiDataSources.MemoryPressure);
+        if (GpuMemoryQuestion().IsMatch(question)) return new(AiDataSources.GpuMemory);
         if (IsLiveServiceAdvice(question)) return new(AiDataSources.ServiceUsage);
         if (ServiceRankingQuestion().IsMatch(question) && !AiQuestionRange.MentionsTime(question))
             return new(AiDataSources.ServiceUsage, Memory().IsMatch(question) ? AiSkillMetric.Memory :
@@ -229,6 +232,17 @@ internal static partial class AiDataIntent
 
     [GeneratedRegex(@"\b(?:app(?:lication)? usage|usage totals|per-app totals|total cpu time|total gpu time)\b", IgnoreCase)]
     private static partial Regex UsageTotals();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:do\s+I\s+need\s+more\s+RAM|" +
+        @"how\s+much\s+(?:available\s+(?:RAM|memory)\s+do\s+I\s+have|(?:RAM|memory)\s+is\s+available)|" +
+        @"(?:show(?:\s+me)?|check|report)\s+(?:my\s+)?(?:current\s+|live\s+)?(?:memory\s+pressure|(?:available\s+(?:RAM|memory))|(?:memory\s+)?commit(?:ted\s+memory)?|paging(?:\s+reads)?))" +
+        @"(?:\s+right\s+now)?\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex MemoryPressureQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:how\s+much\s+(?:GPU\s+memory|VRAM)\s+(?:am\s+I\s+using|is\s+(?:in\s+use|being\s+used|used))|" +
+        @"(?:show(?:\s+me)?|check|report)\s+(?:my\s+)?(?:current\s+|live\s+)?(?:GPU\s+memory|VRAM)(?:\s+usage)?)" +
+        @"(?:\s+right\s+now)?\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex GpuMemoryQuestion();
 
     [GeneratedRegex(@"\b(?:memory|ram)\b", IgnoreCase)]
     private static partial Regex Memory();

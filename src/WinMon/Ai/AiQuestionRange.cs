@@ -65,14 +65,16 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
                 : null;
         }
         if (request.Sources is not (AiDataSources.History or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic
-            or AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.SystemHealth))
+            or AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.SystemHealth
+            or AiDataSources.DiskCapacity or AiDataSources.MemoryPressure or AiDataSources.GpuMemory))
             return new AiQuestionRange();
 
         var parts = AiDataIntent.Split(prompt);
         // Prefer the clause that independently named this skill. For model-only routing, use the whole question.
         var matches = parts.Select(part => (Text: part, Request: AiDataIntent.Identify(part)))
             .Where(part => part.Request.Sources == request.Sources).ToArray();
-        if (request.Sources == AiDataSources.SystemHealth)
+        if (request.Sources is AiDataSources.SystemHealth or AiDataSources.DiskCapacity or
+            AiDataSources.MemoryPressure or AiDataSources.GpuMemory)
             return matches.Length > 0 || !MentionsTime(prompt) ? new AiQuestionRange() : null;
         var exact = matches.Where(part => part.Request == request).ToArray();
         if (exact.Length == 1) matches = exact;

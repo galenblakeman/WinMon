@@ -9,7 +9,8 @@ internal enum AiDataSources
 {
     None = 0, LivePerformance = 1, AppUsage = 2, Both = LivePerformance | AppUsage, HardwareInfo = 4,
     NetworkTraffic = 8, History = 16, AppCrashes = 32, SystemHealth = 64, ServiceUsage = 128,
-    NetworkReliability = 256, Slowdown = 512, CurrentReadings = 1024
+    NetworkReliability = 256, Slowdown = 512, CurrentReadings = 1024,
+    DiskCapacity = 2048, MemoryPressure = 4096, GpuMemory = 8192
 }
 
 internal enum AiSkillMetric { Cpu, Memory, Io, Gpu, NetworkRate, NetworkTotal }
@@ -38,6 +39,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Use app_crashes for recorded application crashes or hangs. Pass application for recorded failure signatures " +
         "for a named app. WinMon resolves the period from the question. " +
         "Use system_health for current disk response times and CPU temperature. " +
+        "Use disk_capacity for current free and total space on local fixed volumes, including questions about needing more disk space. " +
+        "Use memory_pressure for available RAM, committed memory and paging reads. Use gpu_memory for dedicated and shared GPU memory. " +
         "Use slowdown for a computer that is slow or unresponsive now. " +
         "Use network_reliability for recent lag, latency, or timeout evidence from configured probes. " +
         "Use service_usage to rank live Windows service hosts by CPU, private memory, or process I/O. Default to CPU. " +
@@ -58,6 +61,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "App Crashes reads the Windows Application log for the requested period. For app_crashes send scope " +
         "and optionally application for matching crash and hang signatures. " +
         "System Health reads current disk latency and CPU temperature. For system_health send only scope. " +
+        "Disk Capacity reads live free and total space for local fixed volumes. Memory Pressure reads current available RAM, commit and paging. " +
+        "GPU Memory reads the sampled adapter, busiest engine, dedicated memory used and total, and shared memory used. " +
+        "For disk_capacity, memory_pressure or gpu_memory send only scope. " +
         "Slowdown summarizes recent samples, sustained resource pressure and available process context. Send only scope. " +
         "Network Reliability summarizes retained latency probes for a recent period. Send only scope. " +
         "Service Usage ranks current Windows service hosts. Use metric cpu, memory, or io and omit usage_period. " +
@@ -190,6 +196,11 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         AiDataSources.History => AiHistorySkill.AnswerGuidance,
         AiDataSources.AppCrashes => AiAppCrashes.AnswerGuidance,
         AiDataSources.SystemHealth => AiSystemHealth.AnswerGuidance,
+        AiDataSources.DiskCapacity => "Use the live free and total space for each volume. Explain any near-full readings using the displayed threshold. " +
+                                      "A single snapshot cannot establish future storage needs or how much space individual apps use.",
+        AiDataSources.MemoryPressure => "Assess available RAM, committed memory relative to the commit limit, and paging reads together. " +
+                                        "A single paging reading does not establish sustained memory pressure.",
+        AiDataSources.GpuMemory => "Report dedicated usage against dedicated capacity and report shared usage separately for the sampled adapter.",
         AiDataSources.ServiceUsage => AiServiceUsage.AnswerGuidance,
         AiDataSources.NetworkReliability => AiNetworkReliability.AnswerGuidance,
         AiDataSources.Slowdown => AiSlowdown.AnswerGuidance,
@@ -205,7 +216,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         {
             AiDataSources.AppCrashes when selection.Application is { } app => new { scope, application = app },
             AiDataSources.HardwareInfo or AiDataSources.AppCrashes or AiDataSources.SystemHealth or
-                AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.CurrentReadings => new { scope },
+                AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.CurrentReadings or
+                AiDataSources.DiskCapacity or AiDataSources.MemoryPressure or AiDataSources.GpuMemory => new { scope },
             AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage => new { scope, metric },
             AiDataSources.History => new { scope, local_time = selection.HistoryTime },
             AiDataSources.AppUsage when selection.Application is { } app =>
@@ -271,6 +283,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             "history" => AiDataSources.History,
             "app_crashes" => AiDataSources.AppCrashes,
             "system_health" => AiDataSources.SystemHealth,
+            "disk_capacity" => AiDataSources.DiskCapacity,
+            "memory_pressure" => AiDataSources.MemoryPressure,
+            "gpu_memory" => AiDataSources.GpuMemory,
             "service_usage" => AiDataSources.ServiceUsage,
             "network_reliability" => AiDataSources.NetworkReliability,
             "slowdown" => AiDataSources.Slowdown,
@@ -294,7 +309,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
              application is not { Length: > 0 and <= 120 } || application.Any(char.IsControl)))
             throw new AiException(AiFailure.Response);
         if (sources is AiDataSources.AppCrashes or AiDataSources.SystemHealth or
-            AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.CurrentReadings)
+            AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.CurrentReadings or
+            AiDataSources.DiskCapacity or AiDataSources.MemoryPressure or AiDataSources.GpuMemory)
         {
             if (properties.Length != (application is null ? 1 : 2)) throw new AiException(AiFailure.Response);
             return new AiDataCall(pending.Id, new AiSkillRequest(sources, Application: application));
@@ -331,6 +347,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         AiDataSources.History => "history",
         AiDataSources.AppCrashes => "app_crashes",
         AiDataSources.SystemHealth => "system_health",
+        AiDataSources.DiskCapacity => "disk_capacity",
+        AiDataSources.MemoryPressure => "memory_pressure",
+        AiDataSources.GpuMemory => "gpu_memory",
         AiDataSources.ServiceUsage => "service_usage",
         AiDataSources.NetworkReliability => "network_reliability",
         AiDataSources.Slowdown => "slowdown",
