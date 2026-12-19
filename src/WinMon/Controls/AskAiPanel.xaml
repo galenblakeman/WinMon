@@ -11,11 +11,8 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <StackPanel Margin="0,0,0,8">
-                <WrapPanel>
-                    <TextBlock Text="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
-                               FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
-                               Margin="0,0,8,4" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <DockPanel Margin="0,0,0,4">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                         <Button x:Name="ChatHistory" Content="{Binding [History], Source={x:Static resources:Strings.Text}}"
                                 AutomationProperties.Name="{Binding [AiChatHistory], Source={x:Static resources:Strings.Text}}"
                                 local:ButtonIcon.Data="{x:Static local:ButtonIcon.History}"
@@ -23,12 +20,15 @@
                         <Button x:Name="NewChat" Content="{Binding [AiNewChat], Source={x:Static resources:Strings.Text}}"
                                 local:ButtonIcon.Data="{x:Static local:ButtonIcon.NewChat}"
                                 Click="OnNewChat" Margin="0,0,6,0" Padding="6,4" />
-                        <Button x:Name="CloseChat" Width="32" Padding="4"
+                        <Button x:Name="CloseChat" Width="32" Padding="4" Margin="0"
                                 ToolTip="{Binding [Close], Source={x:Static resources:Strings.Text}}"
                                 AutomationProperties.Name="{Binding [Close], Source={x:Static resources:Strings.Text}}"
                                 local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Click="OnClose" />
                     </StackPanel>
-                </WrapPanel>
+                    <TextBlock Text="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
+                               FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Margin="0,0,8,0" TextWrapping="WrapWithOverflow" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
                 <WrapPanel x:Name="AutoSendStatus" Visibility="Collapsed" Margin="0,6,0,0">
                     <TextBlock x:Name="AutoSendProvider" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"
                                AutomationProperties.LiveSetting="Polite" Margin="0,0,6,0" />

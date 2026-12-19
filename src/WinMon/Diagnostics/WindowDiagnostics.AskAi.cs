@@ -74,7 +74,7 @@ internal sealed partial class WindowDiagnostics
                     1, cancellationToken);
             }
 
-            await CaptureAskAiResizeAsync(output, cancellationToken);
+            await CaptureAskAiResizeAsync(panel, output, cancellationToken);
             window.Width = window.MinWidth;
             window.UpdateLayout();
             var promptRight = panel.Prompt.TranslatePoint(new Point(panel.Prompt.ActualWidth, 0), panel).X;
@@ -295,7 +295,7 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
-    private async Task CaptureAskAiResizeAsync(string output, CancellationToken token)
+    private async Task CaptureAskAiResizeAsync(AskAiPanel panel, string output, CancellationToken token)
     {
         var originalWidth = window.Width;
         var initial = window.AskAiDock.Width;
@@ -338,6 +338,10 @@ internal sealed partial class WindowDiagnostics
 
         void VerifyMeterLayout(bool compact)
         {
+            var promptRight = panel.Prompt.TranslatePoint(new Point(panel.Prompt.ActualWidth, 0), panel).X;
+            var closeRight = panel.CloseChat.TranslatePoint(new Point(panel.CloseChat.ActualWidth, 0), panel).X;
+            if (Math.Abs(promptRight - closeRight) > 1)
+                throw new InvalidOperationException("The Ask AI header buttons must stay at the right edge of the panel.");
             var divider = window.AskAiDock.TranslatePoint(new Point(), window.FullView).X;
             if (divider < MainWindow.DockedDashboardMinimumWidth - 1)
                 throw new InvalidOperationException("Ask AI crossed the dashboard minimum width.");
