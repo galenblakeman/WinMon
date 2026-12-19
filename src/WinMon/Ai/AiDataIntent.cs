@@ -46,7 +46,9 @@ internal static partial class AiDataIntent
         if (!UsageConfirmation().IsMatch(prompt) || prior is not
             [.., { Role: "user", Content: var question }, { Role: "assistant", WinMonData: null, UsesWinMonContext: false }])
             return null;
-        return ProcessUsageQuestion().IsMatch(question) || IsLiveServiceAdvice(question) ? question : null;
+        return ProcessUsageQuestion().IsMatch(question) || IsLiveServiceAdvice(question) ||
+               AiPortLookup.Parse(question) is not null || AiDiskCapacity.Matches(question)
+            ? question : null;
     }
 
     private static bool IsLiveServiceAdvice(string question) =>

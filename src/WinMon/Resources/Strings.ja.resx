@@ -2812,6 +2812,15 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>AI に質問パネルの幅を調整</value></data>
   <data name="AiAllowData" xml:space="preserve"><value>WinMon データを許可</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>使用した WinMon データ</value></data>
+  <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · {2} のうち {1} が空き · {3} 使用済み</value></data>
+  <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>読み取り可能な固定ドライブの使用率はすべて {0} 未満です。</value></data>
+  <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>空き容量が少ない（使用率 {0} 以上）</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>ディスク容量を確認するには、WinMon データの使用を許可してください。</value></data>
+  <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>ローカル固定ドライブの容量を取得できませんでした。</value></data>
+  <data name="AiLocalPort" xml:space="preserve"><value>ローカル ポート {0}</value></data>
+  <data name="AiNoLocalPortOwner" xml:space="preserve"><value>このポートでは、プロセスに属するローカル エンドポイントは確認されませんでした。</value></data>
+  <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>確認された {1} 件のうち {0} 件を表示しています。</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>ローカル ポートを調べるには、WinMon データの使用を許可してください。</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>この WinMon データを {0} に送信しますか？</value></data>
   <data name="AiSendData" xml:space="preserve"><value>データを送信</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>ライブパフォーマンス</value></data>

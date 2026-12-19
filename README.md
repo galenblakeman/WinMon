@@ -76,6 +76,10 @@ Use the optional [performance log](docs/APP.md#record-winmon-performance) to inv
 
 Ask “Which services are using my computer the most?” to rank live Windows service hosts by CPU. You can ask for private memory or process I/O instead. Services that share a host appear together with one measurement.
 
+Ask “What process is using port 47993?” to look up the current local port owner directly in WinMon.
+
+Ask “Are any of my disks getting full?” to check current free space on local fixed drives.
+
 Ask “Why is my PC slow?” to check recent resource pressure and leading processes, or choose **Explain spike** on a selected reading in History or an opened saved incident. Ask about a named app’s usage, crashes, or hangs, or check connection lag using recorded network probes.
 
 The dashboard needs at least 820 DIPs of width. Opening Ask AI widens a narrow window to fit both panes. As you narrow the window, the sidebar can shrink to 308 DIPs and returns to your preferred width when space opens up.

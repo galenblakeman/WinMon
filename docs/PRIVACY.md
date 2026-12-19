@@ -49,6 +49,10 @@ WinMon also checkpoints up to 24 hours of per-app minute totals in `usage-rollin
 
 With **Allow WinMon data** on, Ask AI can include process display names and measured resource values in diagnostic snapshots. A named crash or hang snapshot can include the application, module, exception code and recorded versions. It excludes executable paths, process IDs and raw event messages. Probe snapshots use numbered labels in place of target addresses. WinMon previews fresh diagnostic snapshots for your approval before sending them to a cloud provider.
 
+Ask AI answers local port lookups on-device. The saved reply can contain the local port, process name, PID, protocol and TCP state. A cloud follow-up previews the saved lookup before sharing it.
+
+Disk capacity checks also run on-device. Their saved snapshots contain drive letters and space totals.
+
 The Info window copies hardware information to the Windows clipboard only when you select Copy. The snapshot card copies selected historical resource readings and displayed process names, IDs and measurements and the active Services or Usage context only when you select Copy capture. Windows clipboard history or synchronization, if enabled, is controlled by your Windows settings. Review the report before pasting it into an issue or message.
 
 Connections copies the selected process/executable and endpoint details only when you select Copy details. When optional per-process monitoring is enabled, those details also include the displayed owner/executable rates, observed totals and quality status. Clipboard history and synchronization follow your Windows settings.

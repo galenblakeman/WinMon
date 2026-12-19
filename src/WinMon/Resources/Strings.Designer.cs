@@ -63,6 +63,11 @@ public static partial class Strings
     public static string AiDataUsed => Get(nameof(AiDataUsed));
     public static string AiDeleteChat => Get(nameof(AiDeleteChat));
     public static string AiDeleteChatConfirm => Get(nameof(AiDeleteChatConfirm));
+    public static string AiDiskCapacityBelowThreshold => Get(nameof(AiDiskCapacityBelowThreshold));
+    public static string AiDiskCapacityNearFull => Get(nameof(AiDiskCapacityNearFull));
+    public static string AiDiskCapacityNeedsData => Get(nameof(AiDiskCapacityNeedsData));
+    public static string AiDiskCapacityRow => Get(nameof(AiDiskCapacityRow));
+    public static string AiDiskCapacityUnavailable => Get(nameof(AiDiskCapacityUnavailable));
     public static string AiEarlierSnapshot => Get(nameof(AiEarlierSnapshot));
     public static string AiEnable => Get(nameof(AiEnable));
     public static string AiExplainSpike => Get(nameof(AiExplainSpike));
@@ -91,6 +96,8 @@ public static partial class Strings
     public static string AiLimit => Get(nameof(AiLimit));
     public static string AiLivePerformance => Get(nameof(AiLivePerformance));
     public static string AiLocalNote => Get(nameof(AiLocalNote));
+    public static string AiLocalPort => Get(nameof(AiLocalPort));
+    public static string AiLocalPortOwnerLimit => Get(nameof(AiLocalPortOwnerLimit));
     public static string AiModel => Get(nameof(AiModel));
     public static string AiModelProblem => Get(nameof(AiModelProblem));
     public static string AiNamedFailureNoEvents => Get(nameof(AiNamedFailureNoEvents));
@@ -98,7 +105,9 @@ public static partial class Strings
     public static string AiNetworkReliabilityUnavailable => Get(nameof(AiNetworkReliabilityUnavailable));
     public static string AiNetworkTraffic => Get(nameof(AiNetworkTraffic));
     public static string AiNewChat => Get(nameof(AiNewChat));
+    public static string AiNoLocalPortOwner => Get(nameof(AiNoLocalPortOwner));
     public static string AiOverviewReadingsOnly => Get(nameof(AiOverviewReadingsOnly));
+    public static string AiPortLookupNeedsData => Get(nameof(AiPortLookupNeedsData));
     public static string AiProbeRecentCoverage => Get(nameof(AiProbeRecentCoverage));
     public static string AiProbeSummary => Get(nameof(AiProbeSummary));
     public static string AiProbeTargetLimit => Get(nameof(AiProbeTargetLimit));

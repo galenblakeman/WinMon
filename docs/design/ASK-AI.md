@@ -59,6 +59,10 @@ The **History skill** reads retained desktop observations within two minutes of 
 
 **Service Usage** ranks up to five live Windows service hosts by CPU, private memory, or process I/O. CPU is the default for general service usage questions. It uses the latest Services frame and puts each shared host on one row with its combined reading. Cloud requests preview the snapshot for approval.
 
+Local port ownership questions use fresh Connections endpoint tables and join owners by process lifetime. WinMon answers the current local lookup directly and records the result as snapshot evidence. A later cloud follow-up uses the usual snapshot approval flow.
+
+Disk capacity questions read local fixed drives on demand and answer directly from their free and total bytes. The snapshot shows unavailable readings and flags drives at 90% used or more.
+
 Questions about which services to disable route to the same service-host snapshot. A short confirmation such as “proceed” resumes that question if the preceding reply used no WinMon data. The answer guidance explains the limits of using a usage snapshot to assess whether a service is safe to disable.
 
 Process usage questions can use direct routing to the live process ranking without model tool support. With data access on, a short confirmation such as “Proceed” can resume the immediately preceding process usage question when the previous reply used no WinMon data.

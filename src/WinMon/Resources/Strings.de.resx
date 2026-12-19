@@ -2824,6 +2824,15 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>Breite des Ask-AI-Bereichs ändern</value></data>
   <data name="AiAllowData" xml:space="preserve"><value>WinMon-Daten erlauben</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>Verwendete WinMon-Daten</value></data>
+  <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · {1} von {2} frei · {3} belegt</value></data>
+  <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>Bei allen lesbaren Festlaufwerken sind weniger als {0} belegt.</value></data>
+  <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>Fast voll (mindestens {0} belegt)</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>Aktivieren Sie „WinMon-Daten zulassen“, um den Speicherplatz zu prüfen.</value></data>
+  <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>Für lokale Festlaufwerke sind keine Kapazitätsdaten verfügbar.</value></data>
+  <data name="AiLocalPort" xml:space="preserve"><value>Lokaler Port {0}</value></data>
+  <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Für diesen Port wurde kein lokaler Endpunkt mit zugeordnetem Prozess erfasst.</value></data>
+  <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>{0} von {1} erfassten Zuordnungen werden angezeigt.</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Aktivieren Sie „WinMon-Daten zulassen“, um lokale Ports abzufragen.</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>Diese WinMon-Daten an {0} senden?</value></data>
   <data name="AiSendData" xml:space="preserve"><value>Daten senden</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Live-Leistung</value></data>

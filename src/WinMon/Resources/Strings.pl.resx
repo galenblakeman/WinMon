@@ -2812,6 +2812,15 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>Zmień szerokość panelu Zapytaj AI</value></data>
   <data name="AiAllowData" xml:space="preserve"><value>Zezwól na dane WinMon</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>Użyte dane WinMon</value></data>
+  <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · wolne {1} z {2} · zajęte {3}</value></data>
+  <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>Zajętość wszystkich dostępnych dysków stałych jest mniejsza niż {0}.</value></data>
+  <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>Prawie pełny (zajęte co najmniej {0})</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>Włącz zezwolenie na dane WinMon, aby sprawdzić miejsce na dysku.</value></data>
+  <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>Brak odczytów pojemności lokalnych dysków stałych.</value></data>
+  <data name="AiLocalPort" xml:space="preserve"><value>Port lokalny {0}</value></data>
+  <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Nie zaobserwowano lokalnego punktu końcowego przypisanego do procesu na tym porcie.</value></data>
+  <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Wyświetlono {0} z {1} zaobserwowanych właścicieli.</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Włącz zezwolenie na dane WinMon, aby sprawdzić porty lokalne.</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>Wysłać te dane WinMon do {0}?</value></data>
   <data name="AiSendData" xml:space="preserve"><value>Wyślij dane</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Wydajność na żywo</value></data>

@@ -1,0 +1,85 @@
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Http;
+using MonCore.Monitoring;
+using NUnit.Framework;
+using WinMon.Ai;
+using WinMon.Controls;
+
+namespace WinMon.Tests;
+
+public sealed class AiPortLookupTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 19, 12, 0, 0, TimeSpan.Zero);
+
+    [TestCase("What process is using port 47993", 47993, null)]
+    [TestCase("Which process is listening on local TCP port 47993?", 47993, TransportProtocol.Tcp)]
+    [TestCase("Who owns UDP port 53?", 53, TransportProtocol.Udp)]
+    public void ParsesLocalPortAndProtocol(string question, int port, TransportProtocol? protocol) =>
+        Assert.That(AiPortLookup.Parse(question), Is.EqualTo(new AiPortLookup(port, protocol)));
+
+    [TestCase("What process is using remote port 47993")]
+    [TestCase("What process is using port 65536")]
+    [TestCase("What process is using port 0")]
+    [TestCase("proceed")]
+    public void LeavesUnrelatedOrInvalidRequestsUnmatched(string question) =>
+        Assert.That(AiPortLookup.Parse(question), Is.Null);
+
+    [Test]
+    public void ReadsLocalOwnersByLifetimeWithoutExposingAddressesOrPaths()
+    {
+        var sample = new MonitorSample(Now.AddSeconds(-1), 31, [], 0);
+        var frame = new NetworkConnectionsFrame(
+        [
+            new(42, 1, TransportProtocol.Tcp, new(IPAddress.Loopback, 47993), null, TcpState.Listen),
+            new(42, 1, TransportProtocol.Tcp, new(IPAddress.IPv6Loopback, 47993), null, TcpState.Listen),
+            new(43, 1, TransportProtocol.Tcp, new(IPAddress.Loopback, 47993), null, TcpState.Listen),
+            new(44, 1, TransportProtocol.Udp, new(IPAddress.Loopback, 47993)),
+            new(45, 1, TransportProtocol.Tcp, new(IPAddress.Loopback, 50001), new(IPAddress.Loopback, 47993))
+        ], NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+        var capture = new ConnectionCapture(sample, frame,
+            [new ProcessUsage(42, 1, "KnownOwner", 0) { ImagePath = @"C:\private\KnownOwner.exe" },
+             new ProcessUsage(43, 2, "ReusedPid", 0)], null);
+        var snapshot = new AiPortLookup(47993, TransportProtocol.Tcp).Read(capture, Now);
+        Assert.That(snapshot, Does.Contain("KnownOwner · PID 42 · TCP · Listening")
+            .And.Contain("Unknown process · PID 43")
+            .And.Not.Contain("ReusedPid").And.Not.Contain("PID 44").And.Not.Contain("PID 45")
+            .And.Not.Contain("127.0.0.1").And.Not.Contain(@"C:\private"));
+        Assert.That(snapshot!.Split('\n').Count(line => line.Contains("KnownOwner", StringComparison.Ordinal)), Is.EqualTo(1));
+        Assert.That(new AiPortLookup(47993, null).Read(capture, Now.AddSeconds(4)), Is.Null);
+    }
+}
+
+public sealed partial class MainWindowWorkflowCharacterizationTests
+{
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AskAiPortLookupAnswersLocallyEvenWithACloudProvider(bool resume)
+    {
+        const string question = "What process is using port 47993";
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        if (resume)
+            ui.Field("_aiConversation").SetValue(window, new AiMessage[]
+                { new("user", question), new("assistant", "I can look that up.") });
+
+        var owner = new ProcessUsage(1234, 10, "PortOwnerFixture", 0);
+        var sample = new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 12, [owner], 0);
+        window.Session.Record(sample, sample, connections: new NetworkConnectionsFrame(
+            [new(1234, 10, TransportProtocol.Udp, new(IPAddress.Any, 47993))],
+            NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success));
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+
+        FinishWindowCheck(window.AskAiAsync(resume ? "proceed" : question, new AiClient(http, http),
+            _ => throw new InvalidOperationException("The local port lookup tried to read a provider key.")));
+
+        Assert.That(handler.Payloads, Is.Empty);
+        var answer = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        Assert.That(answer.Text, Does.Contain("Local port 47993").And.Contain("PortOwnerFixture · PID 1234 · UDP"));
+        var saved = ((AiMessage[])ui.Field("_aiConversation").GetValue(window)!)[^1];
+        Assert.That(saved.WinMonData, Is.EqualTo(answer.Text));
+        Assert.That(saved.SnapshotApproval, Is.Null);
+    }
+}

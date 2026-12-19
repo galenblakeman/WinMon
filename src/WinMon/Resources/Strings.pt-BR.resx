@@ -2812,6 +2812,15 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>Redimensionar painel Perguntar à IA</value></data>
   <data name="AiAllowData" xml:space="preserve"><value>Permitir dados do WinMon</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>Dados do WinMon usados</value></data>
+  <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · {1} livres de {2} · {3} usados</value></data>
+  <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>Todas as unidades fixas legíveis estão abaixo de {0} de uso.</value></data>
+  <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>Quase cheia ({0} de uso ou mais)</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>Ative Permitir dados do WinMon para verificar o espaço em disco.</value></data>
+  <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>Não há leituras de capacidade das unidades fixas locais.</value></data>
+  <data name="AiLocalPort" xml:space="preserve"><value>Porta local {0}</value></data>
+  <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Nenhum ponto de extremidade local associado a um processo foi observado nessa porta.</value></data>
+  <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Exibindo {0} de {1} proprietários observados.</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Ative Permitir dados do WinMon para consultar portas locais.</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>Enviar estes dados do WinMon para {0}?</value></data>
   <data name="AiSendData" xml:space="preserve"><value>Enviar dados</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Desempenho em tempo real</value></data>

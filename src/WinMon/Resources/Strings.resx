@@ -2849,6 +2849,15 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>Resize Ask AI panel</value></data>
   <data name="AiAllowData" xml:space="preserve"><value>Allow WinMon data</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>WinMon data used</value></data>
+  <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · {1} free of {2} · {3} used</value></data>
+  <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>All readable fixed drives are below {0} used.</value></data>
+  <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>Nearly full ({0} used or more)</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>Turn on Allow WinMon data to check disk space.</value></data>
+  <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>No local fixed drive capacity readings are available.</value></data>
+  <data name="AiLocalPort" xml:space="preserve"><value>Local port {0}</value></data>
+  <data name="AiNoLocalPortOwner" xml:space="preserve"><value>No process-owned local endpoint was observed for this port.</value></data>
+  <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Showing {0} of {1} observed owners.</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Turn on Allow WinMon data to look up local ports.</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>Send this WinMon data to {0}?</value></data>
   <data name="AiSendData" xml:space="preserve"><value>Send data</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Live performance</value></data>

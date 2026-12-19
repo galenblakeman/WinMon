@@ -2812,6 +2812,15 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>Изменить ширину панели «Спросить ИИ»</value></data>
   <data name="AiAllowData" xml:space="preserve"><value>Разрешить данные WinMon</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>Использованные данные WinMon</value></data>
+  <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · свободно {1} из {2} · занято {3}</value></data>
+  <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>На всех доступных стационарных дисках занято менее {0}.</value></data>
+  <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>Почти заполнен (занято {0} или более)</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>Включите доступ к данным WinMon, чтобы проверить место на диске.</value></data>
+  <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>Нет данных о ёмкости локальных стационарных дисков.</value></data>
+  <data name="AiLocalPort" xml:space="preserve"><value>Локальный порт {0}</value></data>
+  <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Для этого порта не обнаружена локальная конечная точка, связанная с процессом.</value></data>
+  <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Показано {0} из {1} обнаруженных владельцев.</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Включите доступ к данным WinMon, чтобы проверять локальные порты.</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>Отправить эти данные WinMon в {0}?</value></data>
   <data name="AiSendData" xml:space="preserve"><value>Отправить данные</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Текущая производительность</value></data>

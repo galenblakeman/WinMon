@@ -277,7 +277,8 @@ public partial class MainWindow
         Func<CancellationToken, Task<HardwareInventorySnapshot>>? readHardware = null,
         Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends = null,
         Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null,
-        TimeProvider? requestClock = null, AiSpikeSelection? spike = null)
+        TimeProvider? requestClock = null, AiSpikeSelection? spike = null,
+        Func<CancellationToken, IReadOnlyList<AiDiskCapacity.Volume>>? readDiskCapacity = null)
     {
         var preferences = _preferences.Ai;
         if (_aiRequest is not null || _captureDraft is not null || !preferences.Enabled || CompactMode || IsClosing ||
@@ -296,6 +297,8 @@ public partial class MainWindow
         var confirmedQuestion = offered == AiDataSources.None ? null :
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
         var dataQuestion = confirmedQuestion ?? prompt;
+        var portLookup = spike is null ? AiPortLookup.Parse(dataQuestion) : null;
+        var diskCapacity = spike is null && AiDiskCapacity.Matches(dataQuestion);
         var performanceOverview = AiDataIntent.IsPerformanceOverview(dataQuestion);
         AiSkillRequest[] direct = offered == AiDataSources.None ? [] : spike is not null
             ? [new(AiDataSources.Slowdown)] : AiDataIntent.IdentifyRequests(dataQuestion);
@@ -323,6 +326,37 @@ public partial class MainWindow
         UpdateAskAi(turn);
         try
         {
+            if (portLookup is not null || diskCapacity)
+            {
+                if (!_preferences.AllowWinMonData)
+                {
+                    _aiStatus = diskCapacity ? Strings.AiDiskCapacityNeedsData : Strings.AiPortLookupNeedsData;
+                    return;
+                }
+                string? localSnapshot;
+                if (portLookup is { } lookup)
+                {
+                    var capture = _samplingError == SamplingError.ReadingsUnavailable ? null : Session.Connections.Latest;
+                    localSnapshot = lookup.Read(capture, DateTimeOffset.UtcNow);
+                }
+                else
+                {
+                    operation.Start();
+                    var token = operation.Token;
+                    var reader = readDiskCapacity ?? AiDiskCapacity.Read;
+                    var volumes = await Task.Run(() => reader(token), token).WaitAsync(token);
+                    token.ThrowIfCancellationRequested();
+                    localSnapshot = AiDiskCapacity.Format(volumes, DateTimeOffset.UtcNow);
+                }
+                if (localSnapshot is null)
+                {
+                    _aiStatus = diskCapacity ? Strings.AiDiskCapacityUnavailable : Strings.ConnectionsUnavailable;
+                    return;
+                }
+                await SaveAskAiTurnAsync(turn, new("assistant", localSnapshot) { WinMonData = localSnapshot },
+                    preferences.Provider, conversationVersion);
+                return;
+            }
             operation.Start();
             if (preferences.IsCloud && AiConversationContext.NeedsApproval(prior, _aiLastProvider, preferences.Provider))
             {
