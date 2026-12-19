@@ -4,7 +4,7 @@
 
 WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, network and GPU activity on one timeline, then look back at a spike to see which apps and services were active.
 
-[**Download WinMon 6.3.0**](https://github.com/galenblakeman/WinMon/releases/tag/v6.3.0) · [See it in action](docs/example/README.md) · [WinMon App guide](docs/APP.md) · [All guides](docs/USER-GUIDE.md)
+[**Download WinMon 6.3.1**](https://github.com/galenblakeman/WinMon/releases/tag/v6.3.1) · [See it in action](docs/example/README.md) · [WinMon App guide](docs/APP.md) · [All guides](docs/USER-GUIDE.md)
 
 **Windows x64 · Signed installer or portable ZIP · No separate .NET installation**
 
@@ -14,7 +14,7 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 
 [MacMon for macOS](https://github.com/galenblakeman/MacMon) · [LnxMon for Linux](https://github.com/galenblakeman/LnxMon)
 
-## New in 6.3.0
+## New in 6.3.1
 
 - **Ask questions about this PC.** Enable Ask AI to investigate live readings, app usage, crashes or a recorded spike. Start from a prompt suggestion, an activity row or **Explain spike** in History. Use a local Ollama or LM Studio model, or connect OpenAI or Claude. Cloud providers default to previewing fresh WinMon readings before sending them. [Try an investigation](docs/example/README.md#explain-a-recorded-spike-with-ask-ai)
 - **Learn the dashboard in place.** Open **Help → Guided tour** for a walkthrough of gauges, charts, history, automatic captures or activity tables. You can pause playback, turn on narration and choose whether to keep the view settings you tried. [Start the tour](docs/example/README.md#take-the-guided-tour)

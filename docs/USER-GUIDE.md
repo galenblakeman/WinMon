@@ -11,7 +11,7 @@ Choose the product you use. Each has a separate installer and update path.
 
 [Download WinMon](../README.md) · [Migration from bundled releases](INSTALLER-MIGRATION.md) · [Examples](example/README.md)
 
-## In version 6.3.0
+## In version 6.3.1
 
 - [Take the guided tour](example/README.md#take-the-guided-tour) to learn the dashboard using your own readings.
 - [Set up Ask AI](APP.md#ask-ai) and [work through a recorded spike](example/README.md#explain-a-recorded-spike-with-ask-ai).
