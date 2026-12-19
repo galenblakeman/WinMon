@@ -98,3 +98,5 @@ App usage can look up a named executable or display name before ranking. An unsu
 Historical health questions now use the recorded History lookup, and TCP listener questions filter the local endpoint table by listening state. Connection tests display results for the current address or credentials. Chat history validation accepts WinMon snapshots on assistant replies.
 
 The Ask AI footer now uses one **WinMon data** menu. It applies the chosen mode immediately and saves it per provider across chats and restarts. **Review every time** pauses on fresh cloud snapshots. **Auto-approve** covers all fresh snapshots, including detailed and mixed requests. Cross-provider transcript sharing keeps its own review. Local providers offer **Off** and **On-device**. Saved replies retain the destination of automatically approved snapshots.
+
+Preferences shows a localized setup link and hint below the provider picker for Ollama and LM Studio. Each link opens its section in the [WinMon App guide](../APP.md#ask-ai) in the default browser. The guide covers downloading the Windows app and a model, starting the local runner, and testing the connection in WinMon.

@@ -63,10 +63,27 @@ Keep the whole picture in view while you work, play or troubleshoot. WinMon puts
 ## Ask AI
 
 1. Open **Preferences → Ask AI** and select **Enable Ask AI**.
-2. For local chat, select **Ollama** or **LM Studio**. Start its local server with a downloaded chat model and use its HTTP loopback address ending in `/v1`. WinMon uses a saved URL if present. For a new Ollama setup, it uses a supported local `OLLAMA_HOST` address or falls back to `http://127.0.0.1:11434/v1/`. Configure the runner for local inference. Ollama provides a local-only mode, and LM Studio can serve downloaded models offline. [Ollama FAQ](https://docs.ollama.com/faq) · [LM Studio offline operation](https://lmstudio.ai/docs/app/offline)
+2. For local chat, choose [Ollama](#set-up-ollama) or [LM Studio](#set-up-lm-studio). The **Download and set up** link below **Provider** opens the instructions for your selection.
 3. For cloud chat, select **OpenAI** or **Claude** and use the link below **API key** to open that provider’s key page. Sign in, create a key, and paste it into WinMon. The selected provider receives your chat messages and bills your API account. WinMon stores each key separately in Windows Credential Manager. If the selected provider has a saved key, **Remove saved API key** lets you remove it when you save Preferences. [OpenAI Platform API keys](https://platform.openai.com/api-keys) · [Claude Console API keys](https://platform.claude.com/keys/api-keys)
 4. Click **Test connection** to list models, select or enter a chat model, and save. The connection test lists models without sending a question.
 5. After saving, **Ask AI** appears beside **History** in the full window. Use **Enter** to send and **Shift+Enter** for a new line. **Stop** cancels an active reply. **New chat** starts a blank conversation and keeps your saved chats. Change providers in **Preferences → Ask AI**.
+
+### Set up Ollama
+
+1. [Download Ollama for Windows](https://ollama.com/download/windows), install it, and leave Ollama running in the background. [Ollama on Windows](https://docs.ollama.com/windows)
+2. Open PowerShell and run `ollama run gemma3:1b` to download and try a local chat model. You can substitute another local model that fits your hardware. To disable Ollama's cloud features, follow the [local-only setup instructions](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) and restart Ollama. [Ollama model library](https://ollama.com/library)
+3. In **Preferences → Ask AI**, enable Ask AI and select **Ollama**. Keep the prefilled **Local API address** if it matches your server. WinMon uses a saved address when present, otherwise a supported local `OLLAMA_HOST` value or `http://127.0.0.1:11434/v1/`.
+4. Click **Test connection**, select the downloaded model, and click **Save**.
+
+### Set up LM Studio
+
+1. [Download LM Studio for Windows](https://lmstudio.ai/download?os=windows), install it, and open the app.
+2. In **Discover**, find and download a chat model that fits your hardware. [Download a model in LM Studio](https://lmstudio.ai/docs/app/basics/download-model)
+3. In the **Developer** tab, start the local server and keep it on localhost. Leave it running while you use Ask AI. [Run the LM Studio server](https://lmstudio.ai/docs/developer/core/server) · [LM Studio offline operation](https://lmstudio.ai/docs/app/offline)
+4. In **Preferences → Ask AI**, enable Ask AI and select **LM Studio**. Use `http://127.0.0.1:1234/v1/` as the **Local API address**. If you changed the server port, update the port in WinMon and keep the `/v1/` path.
+5. Click **Test connection**, select the downloaded model, and click **Save**.
+
+### Use the Ask AI panel
 
 Each reply shows its provider and model name. Hover over the header to see the full label when it is truncated. Hover over a question or reply, or use **Tab** to focus its copy button, to copy that message’s text.
 

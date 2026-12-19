@@ -21,6 +21,30 @@ namespace WinMon.Tests;
 [Apartment(ApartmentState.STA)]
 public sealed class SettingsLayoutTests
 {
+    [TestCase(AiProvider.Ollama, "Ollama", "#set-up-ollama")]
+    [TestCase(AiProvider.LmStudio, "LM Studio", "#set-up-lm-studio")]
+    public void AiShowsSetupForTheSelectedLocalProvider(AiProvider provider, string runner, string guideAnchor)
+    {
+        var section = new AiSettingsSection(new AiPreferences { Provider = AiProvider.OpenAi });
+        Assert.That(section.LocalFields.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(section.LocalSetupLink.NavigateUri, Is.Null);
+
+        section.Provider.SelectedValue = provider;
+        Assert.Multiple(() =>
+        {
+            Assert.That(section.LocalFields.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(section.LocalSetupLink.NavigateUri.AbsoluteUri,
+                Is.EqualTo("https://github.com/galenblakeman/WinMon/blob/main/docs/APP.md" + guideAnchor));
+            Assert.That(section.LocalSetupLabel.Text, Is.EqualTo(Strings.Format(Strings.AiLocalSetupLink, runner)));
+            Assert.That(section.LocalSetupNote.Text, Is.EqualTo(provider == AiProvider.Ollama
+                ? Strings.AiOllamaSetupNote : Strings.AiLmStudioSetupNote));
+        });
+
+        section.Provider.SelectedValue = AiProvider.Claude;
+        Assert.That(section.LocalFields.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(section.LocalSetupLink.NavigateUri, Is.Null);
+    }
+
     [Test]
     public async Task AiIgnoresConnectionTestResultsForAnEditedAddress()
     {

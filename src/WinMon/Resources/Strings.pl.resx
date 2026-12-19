@@ -2783,7 +2783,9 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiEnable" xml:space="preserve"><value>Włącz asystenta AI</value></data>
   <data name="AiProvider" xml:space="preserve"><value>Dostawca</value></data>
   <data name="AiAddress" xml:space="preserve"><value>Adres lokalnego API</value></data>
-  <data name="AiLocalNote" xml:space="preserve"><value>Użyj pobranego modelu na serwerze skonfigurowanym do pracy lokalnej.</value></data>
+  <data name="AiLocalSetupLink" xml:space="preserve"><value>Pobierz i skonfiguruj {0}</value></data>
+  <data name="AiOllamaSetupNote" xml:space="preserve"><value>Uruchom Ollama i pobierz lokalny model czatu.</value></data>
+  <data name="AiLmStudioSetupNote" xml:space="preserve"><value>Pobierz model czatu, a następnie uruchom lokalny serwer na karcie Developer.</value></data>
   <data name="AiKey" xml:space="preserve"><value>Klucz API</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>Usuń zapisany klucz API</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>Wiadomości są wysyłane do {0}. Koszt użycia jest naliczany na koncie API.</value></data>
@@ -2871,7 +2873,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>Zatwierdzenie pozwala temu dostawcy ponownie użyć migawki w tej rozmowie.</value></data>
   <data name="AiKeySetupLink" xml:space="preserve"><value>Utwórz klucz API w {0}</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Zaloguj się, utwórz klucz i wklej go powyżej.</value></data>
-  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Nie można otworzyć przeglądarki. Otwórz {0}, aby utworzyć klucz.</value></data>
+  <data name="AiSetupOpenFailed" xml:space="preserve"><value>Nie można otworzyć przeglądarki. Otwórz ręcznie adres {0}.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon nie mógł odczytać archiwum zbierania danych w tle dla tego czasu.</value></data>
   <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Szkic przechwytywania · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Bieżąca reguła · {0} · {1}</value></data>

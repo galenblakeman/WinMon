@@ -2783,7 +2783,9 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiEnable" xml:space="preserve"><value>AI アシスタントを有効にする</value></data>
   <data name="AiProvider" xml:space="preserve"><value>プロバイダー</value></data>
   <data name="AiAddress" xml:space="preserve"><value>ローカル API アドレス</value></data>
-  <data name="AiLocalNote" xml:space="preserve"><value>ダウンロードしたモデルを、ローカル推論用に設定したサーバーで使用してください。</value></data>
+  <data name="AiLocalSetupLink" xml:space="preserve"><value>{0} をダウンロードしてセットアップ</value></data>
+  <data name="AiOllamaSetupNote" xml:space="preserve"><value>Ollama を起動し、ローカルで使うチャットモデルをダウンロードします。</value></data>
+  <data name="AiLmStudioSetupNote" xml:space="preserve"><value>チャットモデルをダウンロードし、Developer タブでローカルサーバーを起動します。</value></data>
   <data name="AiKey" xml:space="preserve"><value>API キー</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>保存済みの API キーを削除</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>メッセージは {0} に送信され、使用量に応じて API アカウントに課金されます。</value></data>
@@ -2871,7 +2873,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>承認すると、このプロバイダーがこのチャット内でスナップショットを再利用できるようになります。</value></data>
   <data name="AiKeySetupLink" xml:space="preserve"><value>{0} で API キーを作成</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>サインインしてキーを作成し、上の欄に貼り付けてください。</value></data>
-  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>ブラウザーを開けませんでした。{0} を開いてキーを作成してください。</value></data>
+  <data name="AiSetupOpenFailed" xml:space="preserve"><value>ブラウザーを開けませんでした。{0} を手動で開いてください。</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>その時刻のバックグラウンド収集アーカイブを WinMon で読み取れませんでした。</value></data>
   <data name="AiCaptureDraftTitle" xml:space="preserve"><value>キャプチャの下書き · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>現在のルール · {0} · {1}</value></data>

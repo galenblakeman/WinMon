@@ -10,6 +10,9 @@ namespace WinMon.Preferences;
 
 public partial class AiSettingsSection : UserControl
 {
+    private const string AppGuideUrl = "https://github.com/galenblakeman/WinMon/blob/main/docs/APP.md";
+    private static readonly Uri OllamaSetup = new(AppGuideUrl + "#set-up-ollama");
+    private static readonly Uri LmStudioSetup = new(AppGuideUrl + "#set-up-lm-studio");
     private static readonly Uri OpenAiKeys = new("https://platform.openai.com/api-keys");
     private static readonly Uri ClaudeKeys = new("https://platform.claude.com/keys/api-keys");
     private readonly Dictionary<AiProvider, string?> _credentialChanges = [];
@@ -101,6 +104,15 @@ public partial class AiSettingsSection : UserControl
 
         LocalFields.Visibility = _draft.IsCloud ? Visibility.Collapsed : Visibility.Visible;
         CloudFields.Visibility = _draft.IsCloud ? Visibility.Visible : Visibility.Collapsed;
+        var (runner, setupPage, setupNote) = selected switch
+        {
+            AiProvider.Ollama => ("Ollama", OllamaSetup, Strings.AiOllamaSetupNote),
+            AiProvider.LmStudio => ("LM Studio", LmStudioSetup, Strings.AiLmStudioSetupNote),
+            _ => ("", null, "")
+        };
+        LocalSetupLink.NavigateUri = setupPage;
+        LocalSetupLabel.Text = setupPage is null ? "" : Strings.Format(Strings.AiLocalSetupLink, runner);
+        LocalSetupNote.Text = setupNote;
         var keyChange = _credentialChanges.GetValueOrDefault(selected);
         Key.Password = keyChange ?? "";
         RemoveKey.Visibility = _draft.IsCloud && _hasSavedKey(_draft) ? Visibility.Visible : Visibility.Collapsed;
@@ -118,7 +130,7 @@ public partial class AiSettingsSection : UserControl
         ClearConnectionResult();
     }
 
-    private void OnKeySetupNavigate(object sender, RequestNavigateEventArgs args)
+    private void OnSetupNavigate(object sender, RequestNavigateEventArgs args)
     {
         args.Handled = true;
         try
@@ -127,7 +139,7 @@ public partial class AiSettingsSection : UserControl
         }
         catch (Exception error) when (error is Win32Exception or InvalidOperationException)
         {
-            Status.Text = Strings.Format(Strings.AiKeySetupOpenFailed, args.Uri.AbsoluteUri);
+            Status.Text = Strings.Format(Strings.AiSetupOpenFailed, args.Uri.AbsoluteUri);
         }
     }
 

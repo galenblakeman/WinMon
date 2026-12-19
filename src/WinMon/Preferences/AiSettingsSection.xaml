@@ -15,12 +15,17 @@
             <ComboBoxItem Tag="{x:Static ai:AiProvider.Claude}">Claude</ComboBoxItem>
         </ComboBox>
         <StackPanel x:Name="LocalFields">
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,12">
+                <Hyperlink x:Name="LocalSetupLink" Foreground="{DynamicResource Accent}" RequestNavigate="OnSetupNavigate">
+                    <Run x:Name="LocalSetupLabel" />
+                </Hyperlink>
+                <LineBreak />
+                <Run x:Name="LocalSetupNote" />
+            </TextBlock>
             <Label Content="{x:Static resources:Strings.AiAddress}" Target="{Binding ElementName=Address}" Padding="0,0,0,4" />
-            <TextBox x:Name="Address" MaxLength="256" Margin="0,0,0,8" Padding="6,4"
+            <TextBox x:Name="Address" MaxLength="256" Margin="0,0,0,12" Padding="6,4"
                      Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
                      BorderBrush="{DynamicResource Line}" />
-            <TextBlock Text="{x:Static resources:Strings.AiLocalNote}" TextWrapping="Wrap"
-                       Foreground="{DynamicResource Muted}" Margin="0,0,0,12" />
         </StackPanel>
         <StackPanel x:Name="CloudFields" Visibility="Collapsed">
             <Label Content="{x:Static resources:Strings.AiKey}" Target="{Binding ElementName=Key}" Padding="0,0,0,4" />
@@ -28,7 +33,7 @@
                          Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
                          BorderBrush="{DynamicResource Line}" />
             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,8">
-                <Hyperlink x:Name="KeySetupLink" Foreground="{DynamicResource Accent}" RequestNavigate="OnKeySetupNavigate">
+                <Hyperlink x:Name="KeySetupLink" Foreground="{DynamicResource Accent}" RequestNavigate="OnSetupNavigate">
                     <Run x:Name="KeySetupLabel" />
                 </Hyperlink>
                 <LineBreak />

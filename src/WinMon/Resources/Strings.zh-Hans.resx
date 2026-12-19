@@ -2783,7 +2783,9 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiEnable" xml:space="preserve"><value>启用 AI 助手</value></data>
   <data name="AiProvider" xml:space="preserve"><value>提供商</value></data>
   <data name="AiAddress" xml:space="preserve"><value>本地 API 地址</value></data>
-  <data name="AiLocalNote" xml:space="preserve"><value>请使用已下载的模型，并将运行环境配置为本地推理。</value></data>
+  <data name="AiLocalSetupLink" xml:space="preserve"><value>下载并设置 {0}</value></data>
+  <data name="AiOllamaSetupNote" xml:space="preserve"><value>启动 Ollama 并下载一个本地聊天模型。</value></data>
+  <data name="AiLmStudioSetupNote" xml:space="preserve"><value>下载聊天模型，然后在 Developer 选项卡中启动本地服务器。</value></data>
   <data name="AiKey" xml:space="preserve"><value>API 密钥</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>移除已保存的 API 密钥</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>聊天消息会发送给 {0}。用量将计入你的 API 账户。</value></data>
@@ -2871,7 +2873,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>批准后，此提供商可在本次聊天中重复使用该快照。</value></data>
   <data name="AiKeySetupLink" xml:space="preserve"><value>在 {0} 创建 API 密钥</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>登录并创建密钥，然后将其粘贴到上方。</value></data>
-  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>无法打开浏览器。请打开 {0} 创建密钥。</value></data>
+  <data name="AiSetupOpenFailed" xml:space="preserve"><value>无法打开浏览器。请手动打开 {0}。</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon 无法读取该时间的后台收集存档。</value></data>
   <data name="AiCaptureDraftTitle" xml:space="preserve"><value>捕获规则草稿 · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>当前规则 · {0} · {1}</value></data>

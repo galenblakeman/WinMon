@@ -2795,7 +2795,9 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiEnable" xml:space="preserve"><value>Activer l’assistant IA</value></data>
   <data name="AiProvider" xml:space="preserve"><value>Fournisseur</value></data>
   <data name="AiAddress" xml:space="preserve"><value>Adresse de l’API locale</value></data>
-  <data name="AiLocalNote" xml:space="preserve"><value>Utilisez un modèle téléchargé avec un serveur configuré pour l’inférence locale.</value></data>
+  <data name="AiLocalSetupLink" xml:space="preserve"><value>Télécharger et configurer {0}</value></data>
+  <data name="AiOllamaSetupNote" xml:space="preserve"><value>Démarrez Ollama et téléchargez un modèle de chat local.</value></data>
+  <data name="AiLmStudioSetupNote" xml:space="preserve"><value>Téléchargez un modèle de chat, puis démarrez le serveur local depuis l’onglet Developer.</value></data>
   <data name="AiKey" xml:space="preserve"><value>Clé API</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>Supprimer la clé API enregistrée</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>Les messages sont envoyés à {0}. L’utilisation est facturée sur votre compte API.</value></data>
@@ -2883,7 +2885,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>Votre autorisation permet à ce fournisseur de réutiliser l’instantané dans cette conversation.</value></data>
   <data name="AiKeySetupLink" xml:space="preserve"><value>Créer une clé API sur {0}</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Connectez-vous, créez une clé, puis collez-la ci-dessus.</value></data>
-  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Impossible d’ouvrir le navigateur. Ouvrez {0} pour créer une clé.</value></data>
+  <data name="AiSetupOpenFailed" xml:space="preserve"><value>Impossible d’ouvrir le navigateur. Ouvrez {0} manuellement.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon n’a pas pu lire l’archive de collecte en arrière-plan pour cette période.</value></data>
   <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Brouillon de capture · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Règle actuelle · {0} · {1}</value></data>

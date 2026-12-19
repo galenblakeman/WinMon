@@ -2783,7 +2783,9 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiEnable" xml:space="preserve"><value>Ativar o assistente de IA</value></data>
   <data name="AiProvider" xml:space="preserve"><value>Provedor</value></data>
   <data name="AiAddress" xml:space="preserve"><value>Endereço da API local</value></data>
-  <data name="AiLocalNote" xml:space="preserve"><value>Use um modelo baixado com o servidor configurado para inferência local.</value></data>
+  <data name="AiLocalSetupLink" xml:space="preserve"><value>Baixar e configurar {0}</value></data>
+  <data name="AiOllamaSetupNote" xml:space="preserve"><value>Inicie o Ollama e baixe um modelo de chat local.</value></data>
+  <data name="AiLmStudioSetupNote" xml:space="preserve"><value>Baixe um modelo de chat e inicie o servidor local na aba Developer.</value></data>
   <data name="AiKey" xml:space="preserve"><value>Chave de API</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>Remover chave de API salva</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>As mensagens são enviadas para {0}. O uso é cobrado na sua conta de API.</value></data>
@@ -2871,7 +2873,7 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>Ao aprovar, você permite que este provedor reutilize o instantâneo nesta conversa.</value></data>
   <data name="AiKeySetupLink" xml:space="preserve"><value>Criar uma chave de API em {0}</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Faça login, crie uma chave e cole-a acima.</value></data>
-  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Não foi possível abrir o navegador. Abra {0} para criar uma chave.</value></data>
+  <data name="AiSetupOpenFailed" xml:space="preserve"><value>Não foi possível abrir o navegador. Abra {0} manualmente.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>O WinMon não conseguiu ler o arquivo de coleta em segundo plano para esse horário.</value></data>
   <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Rascunho de captura · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Regra atual · {0} · {1}</value></data>

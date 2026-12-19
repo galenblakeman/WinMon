@@ -2783,7 +2783,9 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiEnable" xml:space="preserve"><value>Включить ИИ-помощника</value></data>
   <data name="AiProvider" xml:space="preserve"><value>Поставщик</value></data>
   <data name="AiAddress" xml:space="preserve"><value>Адрес локального API</value></data>
-  <data name="AiLocalNote" xml:space="preserve"><value>Используйте загруженную модель на сервере, настроенном для локальной работы.</value></data>
+  <data name="AiLocalSetupLink" xml:space="preserve"><value>Скачать и настроить {0}</value></data>
+  <data name="AiOllamaSetupNote" xml:space="preserve"><value>Запустите Ollama и скачайте локальную модель для чата.</value></data>
+  <data name="AiLmStudioSetupNote" xml:space="preserve"><value>Скачайте модель для чата, затем запустите локальный сервер на вкладке Developer.</value></data>
   <data name="AiKey" xml:space="preserve"><value>Ключ API</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>Удалить сохранённый ключ API</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>Сообщения отправляются в {0}. Плата за использование начисляется на вашем аккаунте API.</value></data>
@@ -2871,7 +2873,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>Подтверждение позволяет этому поставщику повторно использовать снимок в этом чате.</value></data>
   <data name="AiKeySetupLink" xml:space="preserve"><value>Создать ключ API на {0}</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Войдите в аккаунт, создайте ключ и вставьте его в поле выше.</value></data>
-  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Не удалось открыть браузер. Откройте {0}, чтобы создать ключ.</value></data>
+  <data name="AiSetupOpenFailed" xml:space="preserve"><value>Не удалось открыть браузер. Откройте {0} вручную.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon не смог прочитать архив фонового сбора за это время.</value></data>
   <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Черновик захвата · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Текущее правило · {0} · {1}</value></data>

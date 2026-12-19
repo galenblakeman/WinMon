@@ -2820,7 +2820,9 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiEnable" xml:space="preserve"><value>Enable Ask AI</value></data>
   <data name="AiProvider" xml:space="preserve"><value>Provider</value></data>
   <data name="AiAddress" xml:space="preserve"><value>Local API address</value></data>
-  <data name="AiLocalNote" xml:space="preserve"><value>Use a downloaded model with your runner configured for local inference.</value></data>
+  <data name="AiLocalSetupLink" xml:space="preserve"><value>Download and set up {0}</value></data>
+  <data name="AiOllamaSetupNote" xml:space="preserve"><value>Start Ollama and download a local chat model.</value></data>
+  <data name="AiLmStudioSetupNote" xml:space="preserve"><value>Download a chat model, then start the local server from the Developer tab.</value></data>
   <data name="AiKey" xml:space="preserve"><value>API key</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>Remove saved API key</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>Chat messages go to {0}. Your API account is billed for usage.</value></data>
@@ -2908,7 +2910,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>Approval lets this provider reuse the snapshot in this chat.</value></data>
   <data name="AiKeySetupLink" xml:space="preserve"><value>Create an API key on {0}</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Sign in, create a key, then paste it above.</value></data>
-  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Could not open the browser. Open {0} to create a key.</value></data>
+  <data name="AiSetupOpenFailed" xml:space="preserve"><value>Could not open the browser. Open {0} manually.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon could not read the background collection archive for that time.</value></data>
   <data name="AiCaptureDraftTitle" xml:space="preserve"><value>{0} capture draft</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Current rule · {0} · {1}</value></data>

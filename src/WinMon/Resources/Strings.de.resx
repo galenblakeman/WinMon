@@ -2795,7 +2795,9 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiEnable" xml:space="preserve"><value>KI-Assistenten aktivieren</value></data>
   <data name="AiProvider" xml:space="preserve"><value>Anbieter</value></data>
   <data name="AiAddress" xml:space="preserve"><value>Lokale API-Adresse</value></data>
-  <data name="AiLocalNote" xml:space="preserve"><value>Verwenden Sie ein heruntergeladenes Modell und konfigurieren Sie den Dienst für die lokale Ausführung.</value></data>
+  <data name="AiLocalSetupLink" xml:space="preserve"><value>{0} herunterladen und einrichten</value></data>
+  <data name="AiOllamaSetupNote" xml:space="preserve"><value>Starten Sie Ollama und laden Sie ein lokales Chatmodell herunter.</value></data>
+  <data name="AiLmStudioSetupNote" xml:space="preserve"><value>Laden Sie ein Chatmodell herunter und starten Sie dann den lokalen Server auf der Registerkarte „Developer“.</value></data>
   <data name="AiKey" xml:space="preserve"><value>API-Schlüssel</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>Gespeicherten API-Schlüssel entfernen</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>Chatnachrichten werden an {0} gesendet. Die Nutzung wird über Ihr API-Konto abgerechnet.</value></data>
@@ -2883,7 +2885,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>Mit der Freigabe darf dieser Anbieter die Momentaufnahme in diesem Chat erneut verwenden.</value></data>
   <data name="AiKeySetupLink" xml:space="preserve"><value>API-Schlüssel bei {0} erstellen</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Melden Sie sich an, erstellen Sie einen Schlüssel und fügen Sie ihn oben ein.</value></data>
-  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Der Browser konnte nicht geöffnet werden. Öffnen Sie {0}, um einen Schlüssel zu erstellen.</value></data>
+  <data name="AiSetupOpenFailed" xml:space="preserve"><value>Der Browser konnte nicht geöffnet werden. Öffnen Sie {0} manuell.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon konnte das Archiv der Hintergrundaufzeichnung für diese Zeit nicht lesen.</value></data>
   <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Aufzeichnungsentwurf · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Aktuelle Regel · {0} · {1}</value></data>
