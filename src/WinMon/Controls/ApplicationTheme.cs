@@ -69,6 +69,7 @@ internal static class ApplicationTheme
         // Resource colors are all WindowText here, so a gauge's empty part needs a different system color.
         app.Resources["GaugeTrack"] = SystemColors.GrayTextBrush;
         app.Resources["Accent"] = SystemColors.HighlightBrush;
+        app.Resources["AccentTint"] = SystemColors.WindowBrush;
         app.Resources["AccentButtonText"] = SystemColors.HighlightTextBrush;
         foreach (var key in new[]
                  {
@@ -164,6 +165,7 @@ internal static class ApplicationTheme
 
         var uiAccent = ChartPalettes.InterfaceAccent(palette, light, finish, colors[0]);
         SetBrush("Accent", uiAccent);
+        SetBrush("AccentTint", uiAccent, 0x20);
         SetBrush("AccentButtonText", ChartPalettes.ContrastRatio(
             (Color)ColorConverter.ConvertFromString(uiAccent), Colors.Black) >= 4.5
             ? "#000000"

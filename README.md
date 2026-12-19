@@ -77,7 +77,7 @@ Use the optional [performance log](docs/APP.md#record-winmon-performance) to inv
 
 ## Ask AI in WinMon
 
-Each chat message has a bold header with a person icon for your messages or a robot icon for replies. Reply headers show the provider and model when available. Replies display Markdown headings, emphasis, lists, and code during the chat and when you reopen it from History. Copy retains the original message text. The data menu fits its label, which names the receiving provider when automatic sending is active.
+Each chat message has a bold header with a neutral person icon for your messages or a robot icon for replies. The robot icon and Ask AI send button use the current accent color. Reply headers show the provider and model when available. Replies display Markdown headings, emphasis, lists, and code during the chat and when you reopen it from History. Copy retains the original message text. The data menu fits its label, which names the receiving provider when automatic sending is active.
 
 Chat history groups saved conversations by the local date they were last updated. Click a row or press Enter to open it. Each row shows the question, provider and time, with a trash button for deleting that chat.
 

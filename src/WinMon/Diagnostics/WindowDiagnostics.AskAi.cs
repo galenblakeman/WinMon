@@ -64,6 +64,17 @@ internal sealed partial class WindowDiagnostics
                 window.UpdateLayout();
                 if (!window.AskAiDock.IsVisible)
                     throw new InvalidOperationException("Ask AI did not open beside the full view.");
+                if (!Equals(panel.Ask.Background, panel.FindResource("AccentTint")) ||
+                    !Equals(panel.Ask.BorderBrush, panel.FindResource("Accent")))
+                    throw new InvalidOperationException("The Ask AI send button did not use the current palette accent.");
+
+                for (var index = 0; index < lines.Length; index++)
+                {
+                    var presenter = (ContentPresenter)panel.Transcript.ItemContainerGenerator.ContainerFromIndex(index);
+                    var glyph = (System.Windows.Shapes.Path)presenter.ContentTemplate.FindName("SpeakerIcon", presenter);
+                    if (!Equals(glyph.Stroke, panel.FindResource(index == 0 ? "Muted" : "Accent")))
+                        throw new InvalidOperationException("The Ask AI speaker icon did not use its expected brush.");
+                }
                 var close = panel.CloseChat;
                 if (close.Template.FindName("ButtonIcon", close) is not FrameworkElement icon)
                     throw new InvalidOperationException("The Ask AI close icon was not rendered.");

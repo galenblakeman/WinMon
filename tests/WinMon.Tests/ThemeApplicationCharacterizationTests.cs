@@ -86,7 +86,7 @@ public sealed class ThemeApplicationCharacterizationTests
         foreach (var key in new[]
                  {
                      "Surface", "PanelSurface", "TitleBarSurface", "SectionHeaderSurface", "PlotSurface",
-                     "SearchSurface"
+                     "SearchSurface", "AccentTint"
                  })
             Assert.That(Brush(key), Is.SameAs(SystemColors.WindowBrush), key);
         Assert.That(Brush("Raised"), Is.SameAs(SystemColors.ControlBrush));
@@ -121,7 +121,7 @@ public sealed class ThemeApplicationCharacterizationTests
                 ["SegmentSelectedSurface"] = "#1469B5", ["ChipText"] = "#20334A", ["ChipSelectedText"] = "#FFFFFF",
                 ["SnapshotAccentText"] = "#07171B", ["Text"] = "#20334A", ["TitleText"] = "#20334A",
                 ["TitleMuted"] = "#465D78", ["Muted"] = "#465D78", ["InactiveTabText"] = "#465D78",
-                ["Line"] = "#CCD9E5", ["GaugeTrack"] = "#CCD9E5", ["Accent"] = "#1469B5",
+                ["Line"] = "#CCD9E5", ["GaugeTrack"] = "#CCD9E5", ["Accent"] = "#1469B5", ["AccentTint"] = "#201469B5",
                 ["AccentButtonText"] = "#FFFFFF", ["SnapshotAccent"] = "#1469B5", ["ProcessPinAccent"] = "#1469B5",
                 ["TitleStatus"] = "#1469B5"
             }
@@ -133,7 +133,7 @@ public sealed class ThemeApplicationCharacterizationTests
                 ["SegmentSelectedSurface"] = "#3D4855", ["ChipText"] = "#EDF2F6", ["ChipSelectedText"] = "#EDF2F6",
                 ["SnapshotAccentText"] = "#07171B", ["Text"] = "#EDF2F6", ["TitleText"] = "#EDF2F6",
                 ["TitleMuted"] = "#B3BDC8", ["Muted"] = "#B3BDC8", ["InactiveTabText"] = "#B3BDC8",
-                ["Line"] = "#35404B", ["GaugeTrack"] = "#35404B", ["Accent"] = "#55CFFF",
+                ["Line"] = "#35404B", ["GaugeTrack"] = "#35404B", ["Accent"] = "#55CFFF", ["AccentTint"] = "#2055CFFF",
                 ["AccentButtonText"] = "#000000", ["SnapshotAccent"] = "#55CFFF", ["ProcessPinAccent"] = "#55CFFF",
                 ["TitleStatus"] = "#55CFFF"
             };
@@ -201,6 +201,7 @@ public sealed class ThemeApplicationCharacterizationTests
         Solid("Text", text);
         Solid("TitleText", text);
         Solid("Accent", accent);
+        Solid("AccentTint", "#20" + accent[1..]);
         Solid("SnapshotAccent", accent);
         Solid("ProcessPinAccent", accent);
         Solid("TitleStatus", accent);

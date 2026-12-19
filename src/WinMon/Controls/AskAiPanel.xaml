@@ -49,14 +49,16 @@
                                                     local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}" Click="OnCopyMessage" />
                                             <Path x:Name="SpeakerIcon" DockPanel.Dock="Left" Width="16" Height="16"
                                                   VerticalAlignment="Top" Margin="0,3,6,0" IsHitTestVisible="False"
-                                                  Stroke="{DynamicResource Muted}" StrokeThickness="1.5"
+                                                  StrokeThickness="1.5"
                                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round">
                                                 <Path.Style>
                                                     <Style TargetType="Path">
                                                         <Setter Property="Data" Value="{x:Static local:ButtonIcon.Person}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource Muted}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsReply}" Value="True">
                                                                 <Setter Property="Data" Value="{x:Static local:ButtonIcon.Robot}" />
+                                                                <Setter Property="Stroke" Value="{DynamicResource Accent}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -274,6 +276,7 @@
                                 local:ButtonIcon.Data="{x:Static local:ButtonIcon.Stop}"
                                 Click="OnStop" Visibility="Collapsed" Margin="0" />
                         <Button x:Name="Ask" Content="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
+                                Background="{DynamicResource AccentTint}" BorderBrush="{DynamicResource Accent}"
                                 local:ButtonIcon.Data="{x:Static local:ButtonIcon.Send}" Click="OnAsk" Margin="0" />
                     </StackPanel>
                 </Grid>
