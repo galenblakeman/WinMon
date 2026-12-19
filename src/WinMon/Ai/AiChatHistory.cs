@@ -5,16 +5,19 @@ namespace WinMon.Ai;
 
 internal sealed record AiSavedMessage(string Role, string Content, string? WinMonData, AiReplyOrigin? Origin,
     AiProvider? SnapshotApproval = null, bool UsesWinMonContext = false,
-    AiSnapshotLabel[]? SnapshotLabels = null, int[]? ReusedSnapshotIndices = null, AiPortOwnerReference? PortOwner = null)
+    AiSnapshotLabel[]? SnapshotLabels = null, int[]? ReusedSnapshotIndices = null, AiPortOwnerReference? PortOwner = null,
+    AiProvider? SnapshotAutoApproval = null)
 {
     internal AiMessage Restore() => new(Role, Content)
     {
         WinMonData = WinMonData, Origin = Origin, SnapshotApproval = SnapshotApproval, UsesWinMonContext = UsesWinMonContext,
-        SnapshotLabels = SnapshotLabels, ReusedSnapshotIndices = ReusedSnapshotIndices, PortOwner = PortOwner
+        SnapshotLabels = SnapshotLabels, ReusedSnapshotIndices = ReusedSnapshotIndices, PortOwner = PortOwner,
+        SnapshotAutoApproval = SnapshotAutoApproval
     };
     internal static AiSavedMessage From(AiMessage message) =>
         new(message.Role, message.Content, message.WinMonData, message.Origin, message.SnapshotApproval,
-            message.UsesWinMonContext, message.SnapshotLabels, message.ReusedSnapshotIndices, message.PortOwner);
+            message.UsesWinMonContext, message.SnapshotLabels, message.ReusedSnapshotIndices, message.PortOwner,
+            message.SnapshotAutoApproval);
 }
 
 internal sealed record AiSavedChat(Guid Id, DateTimeOffset Updated, AiProvider Provider, AiSavedMessage[] Messages);

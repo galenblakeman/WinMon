@@ -1118,7 +1118,7 @@ public partial class MainWindow
         var wasKeepingResourceTrends = _preferences.KeepResourceTrends;
         _preferences =
             PreferenceStore.Validate(SettingsWindow.ApplySettings(_preferences, result, resetChartPreferences));
-        if (_preferences.Ai != oldAi) ResetAskAiPreferences();
+        if (_preferences.Ai != oldAi) ResetAskAiPreferences(oldAi);
         if (wasKeepingResourceTrends != _preferences.KeepResourceTrends) _resourceTrends.BreakContinuity();
         RefreshResourceTrends();
         if (!_preferences.KeepHistoryAcrossRestarts)

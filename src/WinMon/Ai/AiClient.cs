@@ -38,6 +38,9 @@ internal sealed record AiMessage(
     internal AiProvider? SnapshotApproval { get; init; }
 
     [JsonIgnore]
+    internal AiProvider? SnapshotAutoApproval { get; init; }
+
+    [JsonIgnore]
     internal bool UsesWinMonContext { get; init; }
 
     [JsonIgnore]

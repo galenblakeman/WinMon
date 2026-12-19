@@ -2957,4 +2957,8 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="TourStartPlayback" xml:space="preserve"><value>Reproduzir tour</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>Pausar tour</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>Retomar tour</value></data>
+  <data name="AiAutoSendOption" xml:space="preserve"><value>Enviar automaticamente as medições básicas do sistema para {0} neste chat</value></data>
+  <data name="AiAutoSendOn" xml:space="preserve"><value>Envio automático ativado · {0}</value></data>
+  <data name="AiAutoSendRevoke" xml:space="preserve"><value>Desativar</value></data>
+  <data name="AiAutoSendEvidence" xml:space="preserve"><value>Aprovado automaticamente para {0}</value></data>
 </root>

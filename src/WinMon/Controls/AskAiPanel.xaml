@@ -10,23 +10,31 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <DockPanel Margin="0,0,0,8">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
-                    <Button x:Name="ChatHistory" Content="{Binding [History], Source={x:Static resources:Strings.Text}}"
-                            AutomationProperties.Name="{Binding [AiChatHistory], Source={x:Static resources:Strings.Text}}"
-                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.History}"
-                            Click="OnChatHistory" Margin="0,0,6,0" Padding="6,4" />
-                    <Button x:Name="NewChat" Content="{Binding [AiNewChat], Source={x:Static resources:Strings.Text}}"
-                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.NewChat}"
-                            Click="OnNewChat" Margin="0,0,6,0" Padding="6,4" />
-                    <Button x:Name="CloseChat" Width="32" Padding="4"
-                            ToolTip="{Binding [Close], Source={x:Static resources:Strings.Text}}"
-                            AutomationProperties.Name="{Binding [Close], Source={x:Static resources:Strings.Text}}"
-                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Click="OnClose" />
-                </StackPanel>
-                <TextBlock Text="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
-                           FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-            </DockPanel>
+            <StackPanel Margin="0,0,0,8">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                        <Button x:Name="ChatHistory" Content="{Binding [History], Source={x:Static resources:Strings.Text}}"
+                                AutomationProperties.Name="{Binding [AiChatHistory], Source={x:Static resources:Strings.Text}}"
+                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.History}"
+                                Click="OnChatHistory" Margin="0,0,6,0" Padding="6,4" />
+                        <Button x:Name="NewChat" Content="{Binding [AiNewChat], Source={x:Static resources:Strings.Text}}"
+                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.NewChat}"
+                                Click="OnNewChat" Margin="0,0,6,0" Padding="6,4" />
+                        <Button x:Name="CloseChat" Width="32" Padding="4"
+                                ToolTip="{Binding [Close], Source={x:Static resources:Strings.Text}}"
+                                AutomationProperties.Name="{Binding [Close], Source={x:Static resources:Strings.Text}}"
+                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Click="OnClose" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
+                               FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <WrapPanel x:Name="AutoSendStatus" Visibility="Collapsed" Margin="0,6,0,0">
+                    <TextBlock x:Name="AutoSendProvider" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"
+                               AutomationProperties.LiveSetting="Polite" Margin="0,0,6,0" />
+                    <Button x:Name="RevokeAutoSend" Content="{Binding [AiAutoSendRevoke], Source={x:Static resources:Strings.Text}}"
+                            Click="OnRevokeAutoSend" Padding="6,4" />
+                </WrapPanel>
+            </StackPanel>
             <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
@@ -61,6 +69,18 @@
                                                 </Style>
                                             </Expander.Style>
                                             <StackPanel>
+                                                <TextBlock Text="{Binding AutoApproval}" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource Muted}" Margin="0,4,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding AutoApproval}" Value="{x:Null}">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
                                                 <TextBlock Text="{Binding WinMonData}" TextWrapping="Wrap" Margin="0,4,0,0">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
@@ -122,6 +142,10 @@
                         <ScrollViewer MaxHeight="148" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <TextBlock x:Name="ReadingValues" TextWrapping="Wrap" />
                         </ScrollViewer>
+                        <CheckBox x:Name="AutoSendReadings" Margin="0,6,0,0" Visibility="Collapsed"
+                                  AutomationProperties.Name="{Binding Text, ElementName=AutoSendOption}">
+                            <TextBlock x:Name="AutoSendOption" TextWrapping="Wrap" MaxWidth="220" />
+                        </CheckBox>
                         <WrapPanel x:Name="ReviewActions" Margin="0,5,0,0">
                             <Button x:Name="ApproveReadings" Content="{Binding [AiSendData], Source={x:Static resources:Strings.Text}}"
                                     local:ButtonIcon.Data="{x:Static local:ButtonIcon.Send}"

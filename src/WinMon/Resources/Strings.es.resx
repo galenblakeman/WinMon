@@ -2969,4 +2969,8 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="TourStartPlayback" xml:space="preserve"><value>Reproducir guía</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>Pausar guía</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>Reanudar guía</value></data>
+  <data name="AiAutoSendOption" xml:space="preserve"><value>Enviar automáticamente métricas básicas del sistema a {0} en este chat</value></data>
+  <data name="AiAutoSendOn" xml:space="preserve"><value>Envío automático activo · {0}</value></data>
+  <data name="AiAutoSendRevoke" xml:space="preserve"><value>Desactivar</value></data>
+  <data name="AiAutoSendEvidence" xml:space="preserve"><value>Aprobado automáticamente para {0}</value></data>
 </root>

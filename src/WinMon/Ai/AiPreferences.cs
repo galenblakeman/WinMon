@@ -27,7 +27,8 @@ public sealed record AiPreferences
         AiProvider.Claude => ClaudeCredentialId,
         _ => null
     };
-    internal string CloudProviderName => Provider == AiProvider.Claude ? "Anthropic" : "OpenAI";
+    internal string CloudProviderName => CloudName(Provider);
+    internal static string CloudName(AiProvider provider) => provider == AiProvider.Claude ? "Anthropic" : "OpenAI";
     internal string ProviderName => Provider switch
     {
         AiProvider.LmStudio => "LM Studio",

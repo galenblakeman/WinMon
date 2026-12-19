@@ -9,13 +9,14 @@ internal enum AiDataSources
 {
     None = 0, LivePerformance = 1, AppUsage = 2, Both = LivePerformance | AppUsage, HardwareInfo = 4,
     NetworkTraffic = 8, History = 16, AppCrashes = 32, SystemHealth = 64, ServiceUsage = 128,
-    NetworkReliability = 256, Slowdown = 512
+    NetworkReliability = 256, Slowdown = 512, CurrentReadings = 1024
 }
 
 internal enum AiSkillMetric { Cpu, Memory, Io, Gpu, NetworkRate, NetworkTotal }
 internal enum AiUsagePeriod { Session, Today, Yesterday, ThisWeek, LastSevenDays, Last24Hours }
 internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMetric Metric = AiSkillMetric.Cpu,
-    AiUsagePeriod Period = AiUsagePeriod.Session, string? HistoryTime = null, string? Application = null);
+    AiUsagePeriod Period = AiUsagePeriod.Session, string? HistoryTime = null, string? Application = null,
+    bool CanUseAggregateReadings = false);
 internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null);
 internal sealed record AiDataExchange(AiDataCall Call, string Text);
 internal readonly record struct AiChatUpdate(string? Text = null, AiDataCall? DataCall = null, string? Model = null);
@@ -61,6 +62,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Network Reliability summarizes retained latency probes for a recent period. Send only scope. " +
         "Service Usage ranks current Windows service hosts. Use metric cpu, memory, or io and omit usage_period. " +
         "Memory ranking is only available for live performance. Calendar periods use recorded archive data.";
+    private const string CurrentReadingsGuidance =
+        " Use current_readings for live system-wide metrics, including follow-ups asking for new readings. " +
+        "Send only scope. Use live_performance for process rankings.";
     private static readonly string[] Metrics = ["cpu", "memory", "io", "gpu", "network_rate", "network_total"];
     private static readonly string[] Periods = ["session", "today", "yesterday", "this_week", "last_seven_days", "last_24_hours"];
 
@@ -87,6 +91,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
               "The user will review the draft in WinMon."
             : exchanges is null ? Guidance : Guidance + " " + string.Join(" ",
             exchanges.Select(exchange => AnswerGuidance(exchange.Call.Request.Sources)).Distinct());
+        if (available.HasFlag(AiDataSources.CurrentReadings)) system += CurrentReadingsGuidance;
         if (includeGuidance && !claude) wireMessages.Add(new AiMessage("system", system));
         wireMessages.AddRange(messages);
         if (exchanges is not null)
@@ -168,10 +173,11 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                 required = new[] { "scope" },
                 additionalProperties = false
             };
+            var description = allowed.HasFlag(AiDataSources.CurrentReadings) ? Description + CurrentReadingsGuidance : Description;
             body["tools"] = claude
-                ? new object[] { new { name = Name, description = Description, input_schema = schema } }
+                ? new object[] { new { name = Name, description, input_schema = schema } }
                 : new object[] { new { type = "function",
-                    function = new { name = Name, description = Description, parameters = schema } } };
+                    function = new { name = Name, description, parameters = schema } } };
         }
         if (claude && exchanges is not null) body["tool_choice"] = new { type = "none" };
         return body;
@@ -199,7 +205,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         {
             AiDataSources.AppCrashes when selection.Application is { } app => new { scope, application = app },
             AiDataSources.HardwareInfo or AiDataSources.AppCrashes or AiDataSources.SystemHealth or
-                AiDataSources.NetworkReliability or AiDataSources.Slowdown => new { scope },
+                AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.CurrentReadings => new { scope },
             AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage => new { scope, metric },
             AiDataSources.History => new { scope, local_time = selection.HistoryTime },
             AiDataSources.AppUsage when selection.Application is { } app =>
@@ -257,6 +263,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         var sources = AiClient.ReadString(root, "scope") switch
         {
             "live_performance" => AiDataSources.LivePerformance,
+            "current_readings" => AiDataSources.CurrentReadings,
             "app_usage" => AiDataSources.AppUsage,
             "both" => AiDataSources.Both,
             "hardware_info" => AiDataSources.HardwareInfo,
@@ -287,7 +294,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
              application is not { Length: > 0 and <= 120 } || application.Any(char.IsControl)))
             throw new AiException(AiFailure.Response);
         if (sources is AiDataSources.AppCrashes or AiDataSources.SystemHealth or
-            AiDataSources.NetworkReliability or AiDataSources.Slowdown)
+            AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.CurrentReadings)
         {
             if (properties.Length != (application is null ? 1 : 2)) throw new AiException(AiFailure.Response);
             return new AiDataCall(pending.Id, new AiSkillRequest(sources, Application: application));
@@ -316,6 +323,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     private static string Scope(AiDataSources sources) => sources switch
     {
         AiDataSources.LivePerformance => "live_performance",
+        AiDataSources.CurrentReadings => "current_readings",
         AiDataSources.AppUsage => "app_usage",
         AiDataSources.Both => "both",
         AiDataSources.HardwareInfo => "hardware_info",

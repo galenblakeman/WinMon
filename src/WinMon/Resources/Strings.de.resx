@@ -2969,4 +2969,8 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="TourStartPlayback" xml:space="preserve"><value>Tour abspielen</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>Tour pausieren</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>Tour fortsetzen</value></data>
+  <data name="AiAutoSendOption" xml:space="preserve"><value>Einfache Systemmesswerte in diesem Chat automatisch an {0} senden</value></data>
+  <data name="AiAutoSendOn" xml:space="preserve"><value>Automatisches Senden aktiv · {0}</value></data>
+  <data name="AiAutoSendRevoke" xml:space="preserve"><value>Ausschalten</value></data>
+  <data name="AiAutoSendEvidence" xml:space="preserve"><value>Automatisch für {0} freigegeben</value></data>
 </root>

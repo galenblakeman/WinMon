@@ -2957,4 +2957,8 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="TourStartPlayback" xml:space="preserve"><value>Odtwórz przewodnik</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>Wstrzymaj przewodnik</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>Wznów przewodnik</value></data>
+  <data name="AiAutoSendOption" xml:space="preserve"><value>Wysyłaj podstawowe odczyty systemowe automatycznie do {0} w tym czacie</value></data>
+  <data name="AiAutoSendOn" xml:space="preserve"><value>Wysyłanie automatyczne włączone · {0}</value></data>
+  <data name="AiAutoSendRevoke" xml:space="preserve"><value>Wyłącz</value></data>
+  <data name="AiAutoSendEvidence" xml:space="preserve"><value>Zatwierdzono automatycznie dla {0}</value></data>
 </root>

@@ -2969,4 +2969,8 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="TourStartPlayback" xml:space="preserve"><value>Lancer la visite</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>Mettre la visite en pause</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>Reprendre la visite</value></data>
+  <data name="AiAutoSendOption" xml:space="preserve"><value>Envoyer automatiquement les mesures système de base à {0} dans cette discussion</value></data>
+  <data name="AiAutoSendOn" xml:space="preserve"><value>Envoi automatique activé · {0}</value></data>
+  <data name="AiAutoSendRevoke" xml:space="preserve"><value>Désactiver</value></data>
+  <data name="AiAutoSendEvidence" xml:space="preserve"><value>Envoi à {0} autorisé automatiquement</value></data>
 </root>

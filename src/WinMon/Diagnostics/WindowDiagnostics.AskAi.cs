@@ -639,6 +639,7 @@ internal sealed partial class WindowDiagnostics
                 healthPreview.Contains("private-sensor-id", StringComparison.Ordinal))
                 throw new InvalidOperationException("Ask AI did not review the disk latency and CPU temperature snapshot.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-system-health-review.png"), 1, timeout.Token);
+            panel.AutoSendReadings.IsChecked = true;
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await healthRequest.WaitAsync(timeout.Token);
             using var healthSent = JsonDocument.Parse(handler.Payloads[payloadCount]);
@@ -646,6 +647,20 @@ internal sealed partial class WindowDiagnostics
             if (!healthMessages[healthMessages.GetArrayLength() - 1].GetProperty("content").GetString()!
                     .EndsWith(healthPreview, StringComparison.Ordinal))
                 throw new InvalidOperationException("The cloud provider did not receive the reviewed health snapshot.");
+
+            using var autoHandler = new AskAiDataHandler(reply, toolChunk:
+                """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"current","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"current_readings\"}"}}]}}]}""");
+            using var autoHttp = new HttpClient(autoHandler);
+            await window.AskAiAsync("How does it look now?", new AiClient(autoHttp, autoHttp), _ => "demo-key",
+                () => new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 53.7,
+                    [new ProcessUsage(123456, 1, "PrivateAutoSendFixture", 48)], 0) { IntervalSeconds = 1 })
+                .WaitAsync(timeout.Token);
+            if (autoHandler.Payloads.Count != 2 ||
+                !autoHandler.Payloads[^1].Contains("53.7%", StringComparison.Ordinal) ||
+                autoHandler.Payloads[^1].Contains("PrivateAutoSendFixture", StringComparison.Ordinal) ||
+                panel.AutoSendStatus.Visibility != Visibility.Visible)
+                throw new InvalidOperationException("Ask AI did not auto-send only aggregate readings for the follow-up.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-auto-send.png"), 1, timeout.Token);
 
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             payloadCount = handler.Payloads.Count;

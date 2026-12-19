@@ -2994,4 +2994,8 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="TourStartPlayback" xml:space="preserve"><value>Play tour</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>Pause tour</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>Resume tour</value></data>
+  <data name="AiAutoSendOption" xml:space="preserve"><value>Auto-send basic system readings to {0} in this chat</value></data>
+  <data name="AiAutoSendOn" xml:space="preserve"><value>Auto-send on · {0}</value></data>
+  <data name="AiAutoSendRevoke" xml:space="preserve"><value>Turn off</value></data>
+  <data name="AiAutoSendEvidence" xml:space="preserve"><value>Automatically approved for {0}</value></data>
 </root>

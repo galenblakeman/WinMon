@@ -30,10 +30,11 @@ public partial class MainWindow
     private Task<bool> _aiHistoryWrite = Task.FromResult(true);
     private Guid _aiChatId;
     private AiProvider? _aiLastProvider;
+    private AiProvider? _aiAutoSendProvider;
     private CancellationTokenSource? _aiRequest;
     private AskAiPanel? _askAiPanel;
     private AiSendReview? _aiReview;
-    private TaskCompletionSource<bool>? _aiSendApproval;
+    private TaskCompletionSource<(bool Approved, bool AutoSend)>? _aiSendApproval;
     private string _aiStatus = "";
     private int _aiConversationVersion;
 
@@ -74,9 +75,10 @@ public partial class MainWindow
             panel.DataAccessChanged += allow =>
             {
                 _preferences = _preferences with { AllowWinMonData = allow };
-                if (!allow) _aiRequest?.Cancel();
+                if (!allow) StopAiAutoSend();
             };
-            panel.SendApprovalRequested += approved => _aiSendApproval?.TrySetResult(approved);
+            panel.SendApprovalRequested += (approved, autoSend) => _aiSendApproval?.TrySetResult((approved, autoSend));
+            panel.AutoSendRevoked += StopAiAutoSend;
             _askAiPanel = panel;
             AskAiContent.Content = panel;
         }
@@ -177,8 +179,18 @@ public partial class MainWindow
         SetCompactMeterLayout(false);
     }
 
-    private void ResetAskAiPreferences()
+    private void StopAiAutoSend()
     {
+        _aiAutoSendProvider = null;
+        _aiRequest?.Cancel();
+        UpdateAskAi();
+    }
+
+    private void ResetAskAiPreferences(AiPreferences previous)
+    {
+        if (!_preferences.Ai.Enabled || _preferences.Ai.Provider != previous.Provider ||
+            _preferences.Ai.ActiveCredentialId != previous.ActiveCredentialId)
+            _aiAutoSendProvider = null;
         _aiRequest?.Cancel();
         _aiReview = null;
         _aiStatus = "";
@@ -215,6 +227,7 @@ public partial class MainWindow
         _aiRequest?.Cancel();
         _aiChatId = chat?.Id ?? Guid.Empty;
         _aiLastProvider = chat?.Provider;
+        _aiAutoSendProvider = null;
         _aiConversation = chat?.Messages.Select(message => message.Restore()).ToArray() ?? [];
         _aiConversationVersion++;
         _aiReview = null;
@@ -230,13 +243,22 @@ public partial class MainWindow
     {
         if (!IsClosing)
             _askAiPanel?.Update(new AiPanelState(_preferences.Ai, messages ?? _aiConversation, pending, _aiStatus,
-                _aiRequest is not null, _preferences.AllowWinMonData, _aiReview, CaptureDraftReview()));
+                _aiRequest is not null, _preferences.AllowWinMonData, _aiReview, CaptureDraftReview(),
+                CanAutoSendAiReadings(_preferences.Ai)));
     }
 
-    private Task ApproveAiContextAsync(AiPreferences preferences, string context, AiDataSources sources,
-        AiMessage[] turn, CancellationTokenSource request, AiRequestBudget operation)
+    private bool CanAutoSendAiReadings(AiPreferences preferences) =>
+        _preferences.AllowWinMonData && preferences.IsCloud && _aiAutoSendProvider == preferences.Provider;
+
+    private async Task<bool> ApproveAiContextAsync(AiPreferences preferences, string context,
+        AiSkillRequest[] selections, AiMessage[] turn, CancellationTokenSource request, AiRequestBudget operation)
     {
-        if (!preferences.IsCloud) return Task.CompletedTask;
+        if (!preferences.IsCloud) return false;
+        operation.Token.ThrowIfCancellationRequested();
+        if (CanAutoSendAiReadings(preferences) && selections.All(selection =>
+                selection.Sources is AiDataSources.CurrentReadings or AiDataSources.SystemHealth))
+            return true;
+        var sources = selections.Length == 1 ? selections[0].Sources : AiDataSources.None;
         var title = Strings.Format(sources switch
         {
             AiDataSources.Both => Strings.AiReviewBoth,
@@ -248,22 +270,29 @@ public partial class MainWindow
             AiDataSources.SystemHealth => Strings.AiReviewSystemHealth,
             _ => Strings.AiReviewData
         }, preferences.CloudProviderName);
-        return ApproveAiSendAsync(new(title, context, Strings.AiSendData, Strings.AiSnapshotReuseNotice),
-            turn, request, operation);
+        var option = CanAutoSendAiReadings(preferences) ? null :
+            Strings.Format(Strings.AiAutoSendOption, preferences.CloudProviderName);
+        if (await ApproveAiSendAsync(new(title, context, Strings.AiSendData, Strings.AiSnapshotReuseNotice, option),
+                turn, request, operation) && option is not null && _preferences.AllowWinMonData)
+            _aiAutoSendProvider = preferences.Provider;
+        return false;
     }
 
-    private async Task ApproveAiSendAsync(AiSendReview review, AiMessage[] turn,
+    private async Task<bool> ApproveAiSendAsync(AiSendReview review, AiMessage[] turn,
         CancellationTokenSource request, AiRequestBudget operation)
     {
         operation.Pause();
-        var approval = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var approval = new TaskCompletionSource<(bool Approved, bool AutoSend)>(TaskCreationOptions.RunContinuationsAsynchronously);
         _aiSendApproval = approval;
         _aiReview = review;
         try
         {
             UpdateAskAi(turn);
-            if (!await approval.Task.WaitAsync(request.Token)) request.Cancel();
+            var (approved, autoSend) = await approval.Task.WaitAsync(request.Token);
+            if (!approved) request.Cancel();
+            request.Token.ThrowIfCancellationRequested();
             operation.Start();
+            return autoSend;
         }
         finally
         {
@@ -293,6 +322,7 @@ public partial class MainWindow
               AiDataSources.AppCrashes | AiDataSources.SystemHealth | AiDataSources.ServiceUsage |
               AiDataSources.NetworkReliability | AiDataSources.Slowdown
             : AiDataSources.None;
+        if (CanAutoSendAiReadings(preferences)) offered |= AiDataSources.CurrentReadings;
         var prior = AiConversationContext.Select(_aiConversation, _preferences.AllowWinMonData);
         var confirmedQuestion = offered == AiDataSources.None ? null :
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
@@ -304,6 +334,10 @@ public partial class MainWindow
         var performanceOverview = AiDataIntent.IsPerformanceOverview(dataQuestion);
         AiSkillRequest[] direct = offered == AiDataSources.None ? [] : spike is not null
             ? [new(AiDataSources.Slowdown)] : AiDataIntent.IdentifyRequests(dataQuestion);
+        if (offered.HasFlag(AiDataSources.CurrentReadings) && direct.All(selection =>
+                selection.Sources == AiDataSources.SystemHealth || selection.CanUseAggregateReadings))
+            direct = direct.Select(selection => selection.Sources == AiDataSources.LivePerformance
+                ? selection with { Sources = AiDataSources.CurrentReadings } : selection).ToArray();
         using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
         using var operation = new AiRequestBudget(request.Token, requestClock ?? TimeProvider.System);
         _aiRequest = request;
@@ -398,6 +432,7 @@ public partial class MainWindow
             }
             var transport = client ?? AiClient.Shared;
             string? context = null;
+            var autoApproved = false;
             var snapshotLabels = new List<AiSnapshotLabel>();
             if (direct.Length > 0)
             {
@@ -409,7 +444,7 @@ public partial class MainWindow
                     return;
                 }
                 context = string.Join("\n\n", results.Select(result => result.Text));
-                await ApproveAiContextAsync(preferences, context, ReviewSource(direct), turn, request, operation);
+                autoApproved = await ApproveAiContextAsync(preferences, context, direct, turn, request, operation);
                 var guidance = string.Join("\n", direct.Select(request => AiDataTool.AnswerGuidance(request.Sources)).Distinct());
                 if (performanceOverview)
                 {
@@ -441,7 +476,7 @@ public partial class MainWindow
                     if (results.Any(result => result.HasData))
                     {
                         context = string.Join("\n\n", results.Select(result => result.Text));
-                        await ApproveAiContextAsync(preferences, context, ReviewSource(requests), turn, request, operation);
+                        autoApproved = await ApproveAiContextAsync(preferences, context, requests, turn, request, operation);
                     }
                     response.Clear();
                     UpdateAskAi(turn);
@@ -481,6 +516,7 @@ public partial class MainWindow
                 SnapshotLabels = snapshotLabels.Count > 0 ? snapshotLabels.ToArray() : null,
                 ReusedSnapshotIndices = reusedSnapshotIndices.Length > 0 ? reusedSnapshotIndices : null,
                 SnapshotApproval = context is not null && preferences.IsCloud ? preferences.Provider : null,
+                SnapshotAutoApproval = autoApproved ? preferences.Provider : null,
                 UsesWinMonContext = prior.Any(message => message.WinMonData is not null || message.UsesWinMonContext),
                 Origin = showReadingsWithoutAnalysis ? null : new AiReplyOrigin(responseModel, preferences.ProviderName)
             }, preferences.Provider, conversationVersion);
@@ -532,9 +568,6 @@ public partial class MainWindow
                 }
                 return results;
             }
-
-            static AiDataSources ReviewSource(AiSkillRequest[] requests) =>
-                requests.Length == 1 ? requests[0].Sources : AiDataSources.None;
 
             async Task<string?> ReadWinMonDataAsync(AiSkillRequest selection, AiQuestionRange range,
                 DateTimeOffset now, TimeZoneInfo zone)
@@ -610,6 +643,13 @@ public partial class MainWindow
                         range.NetworkSeconds ?? _preferences.ConnectionTrafficSeconds);
                     networkStatus = result.Status;
                     return RecordSnapshot(result.Context);
+                }
+                if (selection.Sources == AiDataSources.CurrentReadings)
+                {
+                    var sample = readLiveSample is null ? Session.LatestFull : readLiveSample();
+                    var readings = AiCurrentReadings.Capture(sample, now, _viewPaused);
+                    return readings is null ? null :
+                        RecordSnapshot($"{Strings.AiLivePerformance}\n{readings.ToDisplayText()}");
                 }
                 var live = selection.Sources.HasFlag(AiDataSources.LivePerformance)
                     ? AiSkillData.LivePerformance(readLiveSample is null ? Session.LatestFull : readLiveSample(),

@@ -2957,4 +2957,8 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="TourStartPlayback" xml:space="preserve"><value>둘러보기 재생</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>둘러보기 일시 중지</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>둘러보기 계속</value></data>
+  <data name="AiAutoSendOption" xml:space="preserve"><value>이 채팅에서 기본 시스템 측정값을 {0}에 자동으로 보내기</value></data>
+  <data name="AiAutoSendOn" xml:space="preserve"><value>자동 전송 켜짐 · {0}</value></data>
+  <data name="AiAutoSendRevoke" xml:space="preserve"><value>끄기</value></data>
+  <data name="AiAutoSendEvidence" xml:space="preserve"><value>{0}에 전송하도록 자동 승인됨</value></data>
 </root>

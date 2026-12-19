@@ -25,6 +25,10 @@ public static partial class Strings
     public static string AiAllowData => Get(nameof(AiAllowData));
     public static string AiAppCrashes => Get(nameof(AiAppCrashes));
     public static string AiAppUsage => Get(nameof(AiAppUsage));
+    public static string AiAutoSendEvidence => Get(nameof(AiAutoSendEvidence));
+    public static string AiAutoSendOn => Get(nameof(AiAutoSendOn));
+    public static string AiAutoSendOption => Get(nameof(AiAutoSendOption));
+    public static string AiAutoSendRevoke => Get(nameof(AiAutoSendRevoke));
     public static string AiCaptureCurrent => Get(nameof(AiCaptureCurrent));
     public static string AiCaptureDraftTitle => Get(nameof(AiCaptureDraftTitle));
     public static string AiCaptureDuration => Get(nameof(AiCaptureDuration));
