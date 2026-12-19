@@ -87,7 +87,9 @@ Keep the whole picture in view while you work, play or troubleshoot. WinMon puts
 
 Each reply shows its provider and model name. Hover over the header to see the full label when it is truncated. Hover over a question or reply, or use **Tab** to focus its copy button, to copy that message’s text.
 
-Use **WinMon data** in the Ask AI footer to choose how the selected provider can use readings. WinMon applies the choice immediately and saves it for that provider across chats and restarts. Cloud providers start at **Review every time**. Local providers start at **Off**, and a legacy data-access opt-in enables **On-device**. Saved modes take precedence.
+Use the data button on the left of the Ask AI footer to choose how the selected provider can use readings. The button shows **Off**, **Review**, or **Auto** for cloud providers and **Off** or **On** for local providers. The menu shows the provider and full mode names. WinMon applies the choice immediately and saves it for that provider across chats and restarts. Cloud providers start at **Review every time**. Local providers start at **Off**, and a legacy data-access opt-in enables **On-device**. Saved modes take precedence.
+
+Use **Suggestions** in the center of the footer to browse questions by topic or see **All prompts**. Selecting an example fills the question box and asks for confirmation if it would replace a draft. Edit the question as needed, then select **Ask AI** to send.
 
 - **Off** keeps WinMon readings out of the conversation.
 - **Review every time** shows a preview before the cloud provider receives fresh readings.

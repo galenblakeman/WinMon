@@ -3007,4 +3007,67 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiDataModeAutoSendTo" xml:space="preserve"><value>Auto-send WinMon data to {0}</value></data>
   <data name="AiDataModeOnDevice" xml:space="preserve"><value>On-device</value></data>
   <data name="AiDataModeAutoHelp" xml:space="preserve"><value>Automatically send WinMon readings, including detailed snapshots, to {0}.</value></data>
+  <data name="AiDataModeReviewShort" xml:space="preserve"><value>Review</value></data>
+  <data name="AiDataModeAutoShort" xml:space="preserve"><value>Auto</value></data>
+  <data name="AiSuggestions" xml:space="preserve"><value>Suggestions</value></data>
+  <data name="AiSuggestionsBack" xml:space="preserve"><value>Back to topics</value></data>
+  <data name="AiSuggestionsAll" xml:space="preserve"><value>All prompts</value></data>
+  <data name="AiSuggestionsPerformance" xml:space="preserve"><value>Live performance</value></data>
+  <data name="AiSuggestionsActivity" xml:space="preserve"><value>Apps, services, and network</value></data>
+  <data name="AiSuggestionsHistory" xml:space="preserve"><value>Recorded history and crashes</value></data>
+  <data name="AiSuggestionsCapture" xml:space="preserve"><value>Capture rules and follow-ups</value></data>
+  <data name="AiSuggestionReplaceQuestion" xml:space="preserve"><value>Replace your current draft with this suggestion?</value></data>
+  <data name="AiSuggestionReplace" xml:space="preserve"><value>Replace draft</value></data>
+  <data name="AiSuggestionTopCpu" xml:space="preserve"><value>Top CPU processes</value></data>
+  <data name="AiSuggestionSlowdown" xml:space="preserve"><value>Diagnose a slowdown</value></data>
+  <data name="AiSuggestionMemory" xml:space="preserve"><value>Check memory pressure</value></data>
+  <data name="AiSuggestionGpuMemory" xml:space="preserve"><value>Check GPU memory</value></data>
+  <data name="AiSuggestionDiskSpace" xml:space="preserve"><value>Check free disk space</value></data>
+  <data name="AiSuggestionHealth" xml:space="preserve"><value>Disk latency and CPU temperature</value></data>
+  <data name="AiSuggestionHardware" xml:space="preserve"><value>Current readings and hardware specs</value></data>
+  <data name="AiSuggestionRunningApp" xml:space="preserve"><value>Inspect a running app</value></data>
+  <data name="AiSuggestionTopApps" xml:space="preserve"><value>Top apps in the last 24 hours</value></data>
+  <data name="AiSuggestionAppUsage" xml:space="preserve"><value>CPU used by an app yesterday</value></data>
+  <data name="AiSuggestionServices" xml:space="preserve"><value>Service hosts by memory</value></data>
+  <data name="AiSuggestionStartup" xml:space="preserve"><value>Inspect startup apps</value></data>
+  <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>Top uploads and downloads</value></data>
+  <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>Check connection reliability</value></data>
+  <data name="AiSuggestionListener" xml:space="preserve"><value>Find a TCP listener</value></data>
+  <data name="AiSuggestionPreviousPid" xml:space="preserve"><value>Inspect the previous PID</value></data>
+  <data name="AiSuggestionDiskHistory" xml:space="preserve"><value>Disk latency at a specific time</value></data>
+  <data name="AiSuggestionPeaks" xml:space="preserve"><value>Peak CPU and disk latency</value></data>
+  <data name="AiSuggestionHistoryDay" xml:space="preserve"><value>Performance over the last 24 hours</value></data>
+  <data name="AiSuggestionCrashes" xml:space="preserve"><value>Crashes on a date</value></data>
+  <data name="AiSuggestionAppCrashes" xml:space="preserve"><value>Crashes and hangs for an app</value></data>
+  <data name="AiSuggestionTemperatureHistory" xml:space="preserve"><value>CPU temperature at a specific time</value></data>
+  <data name="AiSuggestionCpuRule" xml:space="preserve"><value>Draft a CPU capture rule</value></data>
+  <data name="AiSuggestionDiskRule" xml:space="preserve"><value>Draft a disk latency capture rule</value></data>
+  <data name="AiSuggestionEarlierReadings" xml:space="preserve"><value>Summarize earlier WinMon readings</value></data>
+  <data name="AiSuggestionAppField" xml:space="preserve"><value>[app name]</value></data>
+  <data name="AiSuggestionPortField" xml:space="preserve"><value>[TCP port]</value></data>
+  <data name="AiSuggestionTopCpuPrompt" xml:space="preserve"><value>Which processes are using the most CPU right now?</value></data>
+  <data name="AiSuggestionSlowdownPrompt" xml:space="preserve"><value>Why is my PC slow?</value></data>
+  <data name="AiSuggestionMemoryPrompt" xml:space="preserve"><value>Show live memory pressure.</value></data>
+  <data name="AiSuggestionGpuMemoryPrompt" xml:space="preserve"><value>How much VRAM am I using?</value></data>
+  <data name="AiSuggestionDiskSpacePrompt" xml:space="preserve"><value>Are any of my disks getting full?</value></data>
+  <data name="AiSuggestionHealthPrompt" xml:space="preserve"><value>Show current disk latency and CPU temperature.</value></data>
+  <data name="AiSuggestionHardwarePrompt" xml:space="preserve"><value>Show current readings alongside hardware specs.</value></data>
+  <data name="AiSuggestionRunningAppPrompt" xml:space="preserve"><value>What can you tell me about the {0} app running on this computer?</value></data>
+  <data name="AiSuggestionTopAppsPrompt" xml:space="preserve"><value>What apps used the most CPU in the last 24 hours?</value></data>
+  <data name="AiSuggestionAppUsagePrompt" xml:space="preserve"><value>How much CPU did {0} use yesterday?</value></data>
+  <data name="AiSuggestionServicesPrompt" xml:space="preserve"><value>Which Windows services are using the most private memory right now?</value></data>
+  <data name="AiSuggestionStartupPrompt" xml:space="preserve"><value>Which apps launch automatically when I sign in?</value></data>
+  <data name="AiSuggestionNetworkTrafficPrompt" xml:space="preserve"><value>Which apps sent and received the most data in the last 15 minutes?</value></data>
+  <data name="AiSuggestionConnectionQualityPrompt" xml:space="preserve"><value>Show network reliability over the last 30 minutes.</value></data>
+  <data name="AiSuggestionListenerPrompt" xml:space="preserve"><value>Who listens on TCP port {0}?</value></data>
+  <data name="AiSuggestionPreviousPidPrompt" xml:space="preserve"><value>What can you tell me about that PID?</value></data>
+  <data name="AiSuggestionDiskHistoryPrompt" xml:space="preserve"><value>Show recorded readings for primary disk latency at {0} local time.</value></data>
+  <data name="AiSuggestionPeaksPrompt" xml:space="preserve"><value>What were the peak CPU usage and disk latency in the last 30 minutes?</value></data>
+  <data name="AiSuggestionHistoryDayPrompt" xml:space="preserve"><value>How has my computer been performing over the last 24 hours?</value></data>
+  <data name="AiSuggestionCrashesPrompt" xml:space="preserve"><value>Which apps crashed on {0}?</value></data>
+  <data name="AiSuggestionAppCrashesPrompt" xml:space="preserve"><value>Did {0} crash or hang in the last 24 hours?</value></data>
+  <data name="AiSuggestionTemperatureHistoryPrompt" xml:space="preserve"><value>Show recorded readings for CPU temperature at {0} local time.</value></data>
+  <data name="AiSuggestionCpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for System CPU above 85% for 30 seconds.</value></data>
+  <data name="AiSuggestionDiskRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for primary disk latency so it catches sustained slowdowns.</value></data>
+  <data name="AiSuggestionEarlierReadingsPrompt" xml:space="preserve"><value>Using the WinMon readings you already used in this chat, summarize them and tell me when they were taken.</value></data>
 </root>

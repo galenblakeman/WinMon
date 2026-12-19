@@ -90,6 +90,7 @@ public partial class AskAiPanel : UserControl
         Ask.IsEnabled = preferences.Enabled && preferences.Model.Length > 0 && !state.Busy &&
                         (!preferences.IsCloud || preferences.ActiveCredentialId.HasValue) && state.Draft is null;
         Prompt.IsEnabled = Ask.IsEnabled;
+        Suggestions.IsEnabled = Prompt.IsEnabled;
         Composer.Visibility = state.Draft is null ? Visibility.Visible : Visibility.Collapsed;
         NewChat.IsEnabled = preferences.Enabled && state.Draft?.Saving != true;
         ChatHistory.IsEnabled = preferences.Enabled && !state.Busy && state.Draft?.Saving != true;
@@ -174,10 +175,20 @@ public partial class AskAiPanel : UserControl
             AiDataMode.Review => review,
             _ => Strings.SettingsOff
         };
-        DataModeLabel.Text = mode == AiDataMode.AutoApprove && preferences.IsCloud
+        DataModeLabel.Text = mode switch
+        {
+            AiDataMode.AutoApprove => Strings.AiDataModeAutoShort,
+            AiDataMode.Review => preferences.IsCloud ? Strings.AiDataModeReviewShort : Strings.SettingsOn,
+            _ => Strings.SettingsOff
+        };
+        var provider = Strings.Format(Strings.AiDataModeLabel, preferences.ProviderName);
+        var autoSend = mode == AiDataMode.AutoApprove && preferences.IsCloud
             ? Strings.Format(Strings.AiDataModeAutoSendTo, preferences.CloudProviderName)
-            : Strings.Format(Strings.AiDataModeLabel, label);
-        DataModeProvider.Header = preferences.ProviderName;
+            : null;
+        var details = autoSend ?? $"{provider} · {label}";
+        DataModeButton.ToolTip = details;
+        AutomationProperties.SetName(DataModeButton, details);
+        DataModeProvider.Header = autoSend ?? provider;
         DataModeReview.Header = review;
         DataModeAuto.Visibility = preferences.IsCloud ? Visibility.Visible : Visibility.Collapsed;
         DataModeAuto.ToolTip = preferences.IsCloud ? Strings.Format(Strings.AiDataModeAutoHelp, preferences.CloudProviderName) : null;
@@ -195,6 +206,51 @@ public partial class AskAiPanel : UserControl
     private void OnDataModeSelected(object sender, RoutedEventArgs args)
     {
         if (sender is MenuItem { Tag: AiDataMode mode }) DataModeChanged?.Invoke(mode);
+    }
+
+    private void OnOpenSuggestions(object sender, RoutedEventArgs args)
+    {
+        if (!Prompt.IsEnabled) return;
+        SuggestionsMenu.ItemsSource = AiPromptSuggestions.Catalog();
+        SuggestionsMenu.PlacementTarget = Suggestions;
+        SuggestionsMenu.IsOpen = true;
+    }
+
+    private void OnSuggestionSelected(object sender, RoutedEventArgs args)
+    {
+        if (args.OriginalSource is not MenuItem { DataContext: AiPromptSuggestion suggestion })
+            return;
+
+        args.Handled = true;
+        if (suggestion.Template is null)
+        {
+            SuggestionsMenu.ItemsSource = suggestion.Children is { } children
+                ? children.Prepend(new AiPromptSuggestion(Strings.AiSuggestionsBack))
+                : AiPromptSuggestions.Catalog();
+            SuggestionsMenu.UpdateLayout();
+            (SuggestionsMenu.ItemContainerGenerator.ContainerFromIndex(0) as MenuItem)?.Focus();
+            return;
+        }
+
+        SuggestionsMenu.IsOpen = false;
+        if (!Prompt.IsEnabled) return;
+        var (text, start, length) = suggestion.CreatePrompt(DateTime.Now);
+        if (Prompt.Text == text)
+        {
+            FocusPrompt();
+            return;
+        }
+
+        if (Prompt.Text.Length > 0 && (Window.GetWindow(this) is not { } owner ||
+            !MessageDialog.Confirm(owner, Strings.AiSuggestionReplaceQuestion, Strings.AiSuggestions, Strings.AiSuggestionReplace)))
+        {
+            FocusPrompt();
+            return;
+        }
+
+        Prompt.Text = text;
+        FocusPrompt();
+        Prompt.Select(start, length);
     }
 
     internal void ClearPrompt() => Prompt.Clear();

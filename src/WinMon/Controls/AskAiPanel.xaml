@@ -226,18 +226,18 @@
                 </Grid>
                 <Grid Margin="0,6,0,4">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" MinWidth="68" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" MinWidth="68" />
                     </Grid.ColumnDefinitions>
                     <Button x:Name="DataModeButton" Click="OnOpenDataMode"
-                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,6,0" Padding="6,4"
-                            AutomationProperties.Name="{Binding Text, ElementName=DataModeLabel}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0" Padding="6,4"
                             AutomationProperties.HelpText="{Binding [AiDataAccessHelp], Source={x:Static resources:Strings.Text}}">
                         <DockPanel>
-                            <Path DockPanel.Dock="Right" VerticalAlignment="Center" Margin="6,0,0,0"
+                            <Path DockPanel.Dock="Right" VerticalAlignment="Center" Margin="4,0,0,0"
                                   Data="{x:Static local:ButtonIcon.ChevronDown}" Stroke="{DynamicResource Text}"
-                                  Width="16" Height="16" StrokeThickness="1.5" />
-                            <TextBlock x:Name="DataModeLabel" TextWrapping="Wrap" />
+                                  Width="12" Height="12" Stretch="Uniform" StrokeThickness="1.5" />
+                            <TextBlock x:Name="DataModeLabel" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
@@ -271,13 +271,86 @@
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Button x:Name="Suggestions" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="120"
+                            AutomationProperties.Name="{Binding [AiSuggestions], Source={x:Static resources:Strings.Text}}"
+                            Click="OnOpenSuggestions" Margin="8,0" Padding="4,4">
+                        <DockPanel>
+                            <Path DockPanel.Dock="Right" VerticalAlignment="Center" Margin="4,0,0,0"
+                                  Data="{x:Static local:ButtonIcon.ChevronDown}" Stroke="{DynamicResource Text}"
+                                  Width="12" Height="12" Stretch="Uniform" StrokeThickness="1.5" />
+                            <TextBlock Text="{Binding [AiSuggestions], Source={x:Static resources:Strings.Text}}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="SuggestionsMenu" Placement="Top" MenuItem.Click="OnSuggestionSelected">
+                                <ContextMenu.Resources>
+                                    <DataTemplate DataType="{x:Type ai:AiPromptSuggestion}">
+                                        <Path x:Name="SuggestionIcon" Data="{x:Static local:ButtonIcon.Chat}"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                                              Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.5"
+                                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                              VerticalAlignment="Center" IsHitTestVisible="False" />
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Template}" Value="{x:Null}">
+                                                <Setter TargetName="SuggestionIcon" Property="Data" Value="{x:Static local:ButtonIcon.Folder}" />
+                                            </DataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding Template}" Value="{x:Null}" />
+                                                    <Condition Binding="{Binding Children}" Value="{x:Null}" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter TargetName="SuggestionIcon" Property="Data" Value="{x:Static local:ButtonIcon.ChevronLeft}" />
+                                            </MultiDataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ContextMenu.Resources>
+                                <ContextMenu.Template>
+                                    <ControlTemplate TargetType="ContextMenu">
+                                        <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}"
+                                                BorderThickness="1" Padding="2">
+                                            <ScrollViewer MaxHeight="355" VerticalScrollBarVisibility="Auto"
+                                                          HorizontalScrollBarVisibility="Disabled">
+                                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                            </ScrollViewer>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ContextMenu.Template>
+                                <ContextMenu.ItemContainerStyle>
+                                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                        <Setter Property="StaysOpenOnClick" Value="True" />
+                                        <Setter Property="Icon" Value="{Binding}" />
+                                    </Style>
+                                </ContextMenu.ItemContainerStyle>
+                                <ContextMenu.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Right" Data="M 2,1 L 6,5 L 2,9"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                                                  StrokeThickness="1.5" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                <Path.Style>
+                                                    <Style TargetType="Path">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Children}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
+                                            <TextBlock Text="{Binding Label}" MaxWidth="280" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ContextMenu.ItemTemplate>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button x:Name="Stop" Content="{Binding [AiStop], Source={x:Static resources:Strings.Text}}"
                                 local:ButtonIcon.Data="{x:Static local:ButtonIcon.Stop}"
-                                Click="OnStop" Visibility="Collapsed" Margin="0" />
+                                Click="OnStop" Visibility="Collapsed" Margin="0" Padding="6,4" />
                         <Button x:Name="Ask" Content="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
                                 Background="{DynamicResource AccentTint}" BorderBrush="{DynamicResource Accent}"
-                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Send}" Click="OnAsk" Margin="0" />
+                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Send}" Click="OnAsk" Margin="0" Padding="6,4" />
                     </StackPanel>
                 </Grid>
             </StackPanel>

@@ -87,7 +87,7 @@ The divider resizes the panel by mouse or keyboard. WinMon saves the preferred w
 
 The compact meter row landed as a follow-up to the dock design. It enters below 920 device-independent pixels of available dashboard width and restores full gauges at 944 or when Ask AI closes. Both layouts use the existing live readouts in the same order. The compact row uses slim bars and omits secondary readings.
 
-The dock stays beside the dashboard at all widths. With Ask AI open, the dashboard has a 780-DIP minimum, and the panel and divider need another 280 DIPs. Opening Ask AI raises the window minimum to 1,060 DIPs, and mouse and keyboard divider resizing preserve the docked dashboard minimum. Narrowing the window temporarily reduces the panel width and retains the preferred width. The header and data switch label wrap when they need more room. The Ask and Stop buttons align with the right edge of the prompt.
+The dock stays beside the dashboard at all widths. With Ask AI open, the dashboard has a 780-DIP minimum, and the panel and divider need another 280 DIPs. Opening Ask AI raises the window minimum to 1,060 DIPs, and mouse and keyboard divider resizing preserve the docked dashboard minimum. Narrowing the window temporarily reduces the panel width and retains the preferred width. The header can wrap when it needs more room. The Ask and Stop buttons align with the right edge of the prompt.
 
 The panel header holds **New chat** and **Close** beside the title. The provider is selected in Preferences, and the panel shows setup problems in its status area.
 
@@ -110,3 +110,9 @@ Preferences shows a localized setup link and hint below the provider picker for 
 Explain spike includes the existing Detailed History comparison and the opened recording’s event and volume trace evidence. The projection omits raw event messages, process IDs and paths. Trace counts and coverage describe the trace’s own observation window.
 
 The History tool supports one explicitly bounded local interval or one rolling interval per call, with separate calls for requested metrics. App traffic and service reads accept a name and use the existing grouped traffic and host measurements. Startup reads the existing inventory and opening-window load snapshot. It matches locally by executable path and formats only names, state, CPU time, I/O and observed coverage for the model.
+
+### Footer suggestions
+
+The footer centers **Suggestions** next to a compact provider data switch. Cloud modes display **Off**, **Review**, and **Auto**. Local modes display **Off** and **On**, with **On-device** in the menu. The menu and tooltip retain the full policy and provider details.
+
+The flyout opens with common questions, four topic groups, and a full list of 25 prompts. It inserts the editable question and keeps sending as a separate action. Replacing an existing draft requires confirmation. The catalog uses editable date and time defaults and app and port placeholders, so the user can supply the target when needed. Category changes happen within the same flyout to keep navigation inside the dock.

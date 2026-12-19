@@ -94,6 +94,7 @@ internal sealed partial class WindowDiagnostics
             if (Math.Abs(promptRight - askRight) > 1)
                 throw new InvalidOperationException("The Ask AI button must align with the right edge of the prompt.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-minimum.png"), 1, cancellationToken);
+            await CaptureAskAiSuggestionsAsync(panel, output, cancellationToken);
             using var delayedHttp = new HttpClient(new AskAiDelayedHandler());
             var pending = window.AskAiAsync("A reply to cancel", new AiClient(delayedHttp, delayedHttp));
             window.SetCompactView(true);
@@ -158,6 +159,101 @@ internal sealed partial class WindowDiagnostics
             window.Preferences = original;
             window.Width = width;
             window.ApplyTheme();
+        }
+    }
+
+    private async Task CaptureAskAiSuggestionsAsync(AskAiPanel panel, string output, CancellationToken token)
+    {
+        await VerifyAskAiFooterGapsAsync(panel, output, token);
+
+        var submitted = false;
+        panel.AskRequested += RecordSubmission;
+        try
+        {
+            panel.ClearPrompt();
+            OpenSuggestions();
+            await CaptureGalleryVisualAsync(panel.SuggestionsMenu, Path.Combine(output, "ask-ai-suggestions.png"), 1, token);
+            SuggestionAt(0).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            if (panel.Prompt.Text != Strings.AiSuggestionSlowdownPrompt || panel.SuggestionsMenu.IsOpen || submitted)
+                throw new InvalidOperationException("A suggestion must fill the prompt without submitting it.");
+
+            const string draft = "Keep this draft";
+            panel.Prompt.Text = draft;
+            ChooseListener(replace: false);
+            if (panel.Prompt.Text != draft)
+                throw new InvalidOperationException("Canceling replacement must preserve the current draft.");
+
+            ChooseListener(replace: true);
+            if (panel.Prompt.Text != Strings.Format(Strings.AiSuggestionListenerPrompt, Strings.AiSuggestionPortField) ||
+                panel.Prompt.SelectedText != Strings.AiSuggestionPortField || submitted)
+                throw new InvalidOperationException("Confirmed replacement must fill the prompt and select the editable port.");
+        }
+        finally
+        {
+            panel.AskRequested -= RecordSubmission;
+            panel.SuggestionsMenu.IsOpen = false;
+            panel.ClearPrompt();
+        }
+
+        void RecordSubmission(string _) => submitted = true;
+
+        void OpenSuggestions()
+        {
+            panel.Suggestions.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            panel.SuggestionsMenu.UpdateLayout();
+        }
+
+        MenuItem SuggestionAt(int index) =>
+            panel.SuggestionsMenu.ItemContainerGenerator.ContainerFromIndex(index) as MenuItem ??
+            throw new InvalidOperationException($"Ask AI suggestion menu item {index} was not realized.");
+
+        void ChooseListener(bool replace)
+        {
+            OpenSuggestions();
+            SuggestionAt(7).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            if (panel.SuggestionsMenu.Items.Count != 26)
+                throw new InvalidOperationException("The All prompts view must list 25 prompts and a back action.");
+
+            var confirmed = false;
+            var answer = window.Dispatcher.InvokeAsync(() =>
+            {
+                if (window.OwnedWindows.OfType<MessageDialog>().SingleOrDefault() is not { } dialog) return;
+                confirmed = true;
+                dialog.DialogResult = replace;
+            }, System.Windows.Threading.DispatcherPriority.Background, token);
+            SuggestionAt(15).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            if (answer.Status == System.Windows.Threading.DispatcherOperationStatus.Pending) answer.Abort();
+            if (!confirmed) throw new InvalidOperationException("Choosing a suggestion over a draft must open confirmation.");
+        }
+    }
+
+    private async Task VerifyAskAiFooterGapsAsync(AskAiPanel panel, string output, CancellationToken token)
+    {
+        var preferences = window.Preferences;
+        var cloud = preferences.Ai with { Provider = AiProvider.OpenAi };
+        try
+        {
+            foreach (var mode in new[] { AiDataMode.Off, AiDataMode.Review, AiDataMode.AutoApprove })
+            {
+                panel.UpdateDataMode(cloud, mode);
+                panel.UpdateLayout();
+                var center = panel.Suggestions.TranslatePoint(new Point(panel.Suggestions.ActualWidth / 2, 0), panel.Prompt).X;
+                var dataRight = panel.DataModeButton.TranslatePoint(new Point(panel.DataModeButton.ActualWidth, 0), panel).X;
+                var suggestionsLeft = panel.Suggestions.TranslatePoint(new Point(), panel).X;
+                var askLeft = panel.Ask.TranslatePoint(new Point(), panel).X;
+                var leftGap = suggestionsLeft - dataRight;
+                var rightGap = askLeft - suggestionsLeft - panel.Suggestions.ActualWidth;
+                if (Math.Abs(center - panel.Prompt.ActualWidth / 2) > 4 || leftGap < 7 || rightGap < 7)
+                    throw new InvalidOperationException(
+                        $"Minimum-width Ask AI footer spacing for {mode}: center {center:F1}/{panel.Prompt.ActualWidth / 2:F1}, " +
+                        $"left gap {leftGap:F1}, right gap {rightGap:F1}.");
+            }
+
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-minimum-auto.png"), 1, token);
+        }
+        finally
+        {
+            panel.UpdateDataMode(preferences.Ai, preferences.DataMode);
         }
     }
 
@@ -710,7 +806,8 @@ internal sealed partial class WindowDiagnostics
                 !autoHandler.Payloads[^1].Contains("53.7%", StringComparison.Ordinal) ||
                 !autoHandler.Payloads[^1].Contains("PrivateAutoSendFixture", StringComparison.Ordinal) ||
                 !panel.DataModeAuto.IsChecked || panel.ReadingPreview.IsVisible ||
-                panel.DataModeLabel.Text != Strings.Format(Strings.AiDataModeAutoSendTo, "OpenAI"))
+                panel.DataModeLabel.Text != Strings.AiDataModeAutoShort ||
+                AutomationProperties.GetName(panel.DataModeButton) != Strings.Format(Strings.AiDataModeAutoSendTo, "OpenAI"))
                 throw new InvalidOperationException("Ask AI did not automatically approve detailed readings in the new chat.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-auto-approve.png"), 1, timeout.Token);
 

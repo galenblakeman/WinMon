@@ -2982,4 +2982,67 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiDataModeAutoSendTo" xml:space="preserve"><value>Envoi automatique des données WinMon à {0}</value></data>
   <data name="AiDataModeOnDevice" xml:space="preserve"><value>Sur cet appareil</value></data>
   <data name="AiDataModeAutoHelp" xml:space="preserve"><value>Envoyer automatiquement les mesures WinMon à {0}, y compris les données détaillées.</value></data>
+  <data name="AiDataModeReviewShort" xml:space="preserve"><value>Vérifier</value></data>
+  <data name="AiDataModeAutoShort" xml:space="preserve"><value>Auto</value></data>
+  <data name="AiSuggestions" xml:space="preserve"><value>Suggestions</value></data>
+  <data name="AiSuggestionsBack" xml:space="preserve"><value>Retour aux sujets</value></data>
+  <data name="AiSuggestionsAll" xml:space="preserve"><value>Toutes les questions</value></data>
+  <data name="AiSuggestionsPerformance" xml:space="preserve"><value>Performances en direct</value></data>
+  <data name="AiSuggestionsActivity" xml:space="preserve"><value>Applications, services et réseau</value></data>
+  <data name="AiSuggestionsHistory" xml:space="preserve"><value>Historique et plantages</value></data>
+  <data name="AiSuggestionsCapture" xml:space="preserve"><value>Règles de capture et suivi</value></data>
+  <data name="AiSuggestionReplaceQuestion" xml:space="preserve"><value>Remplacer votre brouillon actuel par cette suggestion ?</value></data>
+  <data name="AiSuggestionReplace" xml:space="preserve"><value>Remplacer le brouillon</value></data>
+  <data name="AiSuggestionTopCpu" xml:space="preserve"><value>Processus les plus gourmands en CPU</value></data>
+  <data name="AiSuggestionSlowdown" xml:space="preserve"><value>Diagnostiquer un ralentissement</value></data>
+  <data name="AiSuggestionMemory" xml:space="preserve"><value>Vérifier la pression mémoire</value></data>
+  <data name="AiSuggestionGpuMemory" xml:space="preserve"><value>Vérifier la mémoire du GPU</value></data>
+  <data name="AiSuggestionDiskSpace" xml:space="preserve"><value>Vérifier l’espace disque libre</value></data>
+  <data name="AiSuggestionHealth" xml:space="preserve"><value>Latence du disque et température du CPU</value></data>
+  <data name="AiSuggestionHardware" xml:space="preserve"><value>Mesures actuelles et matériel</value></data>
+  <data name="AiSuggestionRunningApp" xml:space="preserve"><value>Examiner une application en cours</value></data>
+  <data name="AiSuggestionTopApps" xml:space="preserve"><value>Principales applications des dernières 24 heures</value></data>
+  <data name="AiSuggestionAppUsage" xml:space="preserve"><value>Utilisation du CPU par une application hier</value></data>
+  <data name="AiSuggestionServices" xml:space="preserve"><value>Hôtes de services par utilisation de mémoire</value></data>
+  <data name="AiSuggestionStartup" xml:space="preserve"><value>Examiner les applications au démarrage</value></data>
+  <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>Principaux envois et téléchargements</value></data>
+  <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>Vérifier la fiabilité de la connexion</value></data>
+  <data name="AiSuggestionListener" xml:space="preserve"><value>Trouver un processus à l’écoute sur TCP</value></data>
+  <data name="AiSuggestionPreviousPid" xml:space="preserve"><value>Examiner le PID précédent</value></data>
+  <data name="AiSuggestionDiskHistory" xml:space="preserve"><value>Latence du disque à une heure précise</value></data>
+  <data name="AiSuggestionPeaks" xml:space="preserve"><value>Pics du CPU et de latence du disque</value></data>
+  <data name="AiSuggestionHistoryDay" xml:space="preserve"><value>Performances des dernières 24 heures</value></data>
+  <data name="AiSuggestionCrashes" xml:space="preserve"><value>Plantages à une date donnée</value></data>
+  <data name="AiSuggestionAppCrashes" xml:space="preserve"><value>Plantages et blocages d’une application</value></data>
+  <data name="AiSuggestionTemperatureHistory" xml:space="preserve"><value>Température du CPU à une heure précise</value></data>
+  <data name="AiSuggestionCpuRule" xml:space="preserve"><value>Préparer une règle de capture du CPU</value></data>
+  <data name="AiSuggestionDiskRule" xml:space="preserve"><value>Préparer une règle de capture de latence disque</value></data>
+  <data name="AiSuggestionEarlierReadings" xml:space="preserve"><value>Résumer les mesures précédentes de WinMon</value></data>
+  <data name="AiSuggestionAppField" xml:space="preserve"><value>[app name]</value></data>
+  <data name="AiSuggestionPortField" xml:space="preserve"><value>[TCP port]</value></data>
+  <data name="AiSuggestionTopCpuPrompt" xml:space="preserve"><value>Which processes are using the most CPU right now?</value></data>
+  <data name="AiSuggestionSlowdownPrompt" xml:space="preserve"><value>Why is my PC slow?</value></data>
+  <data name="AiSuggestionMemoryPrompt" xml:space="preserve"><value>Show live memory pressure.</value></data>
+  <data name="AiSuggestionGpuMemoryPrompt" xml:space="preserve"><value>How much VRAM am I using?</value></data>
+  <data name="AiSuggestionDiskSpacePrompt" xml:space="preserve"><value>Are any of my disks getting full?</value></data>
+  <data name="AiSuggestionHealthPrompt" xml:space="preserve"><value>Show current disk latency and CPU temperature.</value></data>
+  <data name="AiSuggestionHardwarePrompt" xml:space="preserve"><value>Show current readings alongside hardware specs.</value></data>
+  <data name="AiSuggestionRunningAppPrompt" xml:space="preserve"><value>What can you tell me about the {0} app running on this computer?</value></data>
+  <data name="AiSuggestionTopAppsPrompt" xml:space="preserve"><value>What apps used the most CPU in the last 24 hours?</value></data>
+  <data name="AiSuggestionAppUsagePrompt" xml:space="preserve"><value>How much CPU did {0} use yesterday?</value></data>
+  <data name="AiSuggestionServicesPrompt" xml:space="preserve"><value>Which Windows services are using the most private memory right now?</value></data>
+  <data name="AiSuggestionStartupPrompt" xml:space="preserve"><value>Which apps launch automatically when I sign in?</value></data>
+  <data name="AiSuggestionNetworkTrafficPrompt" xml:space="preserve"><value>Which apps sent and received the most data in the last 15 minutes?</value></data>
+  <data name="AiSuggestionConnectionQualityPrompt" xml:space="preserve"><value>Show network reliability over the last 30 minutes.</value></data>
+  <data name="AiSuggestionListenerPrompt" xml:space="preserve"><value>Who listens on TCP port {0}?</value></data>
+  <data name="AiSuggestionPreviousPidPrompt" xml:space="preserve"><value>What can you tell me about that PID?</value></data>
+  <data name="AiSuggestionDiskHistoryPrompt" xml:space="preserve"><value>Show recorded readings for primary disk latency at {0} local time.</value></data>
+  <data name="AiSuggestionPeaksPrompt" xml:space="preserve"><value>What were the peak CPU usage and disk latency in the last 30 minutes?</value></data>
+  <data name="AiSuggestionHistoryDayPrompt" xml:space="preserve"><value>How has my computer been performing over the last 24 hours?</value></data>
+  <data name="AiSuggestionCrashesPrompt" xml:space="preserve"><value>Which apps crashed on {0}?</value></data>
+  <data name="AiSuggestionAppCrashesPrompt" xml:space="preserve"><value>Did {0} crash or hang in the last 24 hours?</value></data>
+  <data name="AiSuggestionTemperatureHistoryPrompt" xml:space="preserve"><value>Show recorded readings for CPU temperature at {0} local time.</value></data>
+  <data name="AiSuggestionCpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for System CPU above 85% for 30 seconds.</value></data>
+  <data name="AiSuggestionDiskRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for primary disk latency so it catches sustained slowdowns.</value></data>
+  <data name="AiSuggestionEarlierReadingsPrompt" xml:space="preserve"><value>Using the WinMon readings you already used in this chat, summarize them and tell me when they were taken.</value></data>
 </root>
