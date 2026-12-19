@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using NUnit.Framework;
 using WinMon.Diagnostics;
@@ -46,6 +47,72 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Test]
     [NUnit.Framework.Category("Integration")]
     [SetCulture("en-US")]
+    public void FocusedAskAiDiagnosticPreservesApprovalEvidenceAndRestoresItsWindow()
+    {
+        using var scope = new AutoCaptureDiagnosticScope(_directory,
+            window => window.Title == "Owned metric capture diagnostic fixture");
+        using var fixture = new ActionDrawerDiagnostic(_directory);
+        InstallDesignActionStyles();
+        var window = fixture.Window;
+        var counts = window.Session.History.Latest!.Resources;
+        typeof(MainWindow).GetField("_preferencesLoaded", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(window, true);
+        var historyStyles = InstallHistoryDiagnosticStyles();
+        var names = new[]
+        {
+            "ask-ai-data-review.png", "ask-ai-network-review.png", "ask-ai-combined-review.png",
+            "ask-ai-explain-spike-review.png", "ask-ai-history-cloud-review.png", "ask-ai-capture-rule-draft.png"
+        };
+        var diagnostic = new WindowDiagnostics(window)
+        {
+            GalleryImageSelection = name => names.Contains(name, StringComparer.Ordinal)
+        };
+        var capture = typeof(WindowDiagnostics).GetMethod("CaptureAskAiAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .CreateDelegate<Func<string, CancellationToken, Task>>(diagnostic);
+        var preferences = window.Preferences;
+        var width = window.Width;
+        try
+        {
+            scope.Run(capture);
+        }
+        finally
+        {
+            foreach (var key in historyStyles) Application.Current.Resources.Remove(key);
+        }
+
+        window.RefreshPresentation();
+        Assert.Multiple(() =>
+        {
+            Assert.That(Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName), Is.EquivalentTo(names));
+            Assert.That(window.Preferences, Is.EqualTo(preferences));
+            Assert.That(window.Width, Is.EqualTo(width));
+            Assert.That(window.AskAiDock.IsVisible, Is.False);
+            Assert.That(window.Processes.ProcessCountValue.Text, Is.EqualTo(MainWindow.CompactCount(counts.ProcessCount)));
+            Assert.That(window.Processes.ThreadCountValue.Text, Is.EqualTo(MainWindow.CompactCount(counts.ThreadCount)));
+            Assert.That(window.Processes.HandleCountValue.Text, Is.EqualTo(MainWindow.CompactCount(counts.HandleCount)));
+            Assert.That(scope.DispatcherError, Is.Null);
+        });
+    }
+
+    private static List<string> InstallHistoryDiagnosticStyles()
+    {
+        var app = Application.Current;
+        var added = BenchmarkWindowWorkflowTests.AddNavigationStyles(app);
+        if (added.Contains("SettingsNavigation"))
+        {
+            // The production navigation template disables horizontal scrolling so history titles can wrap.
+            var navigation = new Style(typeof(ListBox));
+            navigation.Setters.Add(new Setter(ScrollViewer.HorizontalScrollBarVisibilityProperty,
+                ScrollBarVisibility.Disabled));
+            app.Resources["SettingsNavigation"] = navigation;
+        }
+
+        return added;
+    }
+
+    [Test]
+    [NUnit.Framework.Category("Integration")]
+    [SetCulture("en-US")]
     public void FeatureDiagnosticPreservesOwnedReportsPreferencesAndDialogLifetime()
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory,
@@ -75,6 +142,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             reportWrittenDuringLanguageStage |= File.Exists(reportPath);
         }
 
+        var historyStyles = InstallHistoryDiagnosticStyles();
         Strings.Text.PropertyChanged += ObserveLanguage;
         try
         {
@@ -84,6 +152,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         finally
         {
             Strings.Text.PropertyChanged -= ObserveLanguage;
+            foreach (var key in historyStyles) Application.Current.Resources.Remove(key);
         }
 
         Assert.That(observedGerman, Is.True);

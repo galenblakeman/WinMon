@@ -17,6 +17,21 @@ namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
+    private MonitorSample WithCurrentToolbarCounts(MonitorSample sample)
+    {
+        // Ask AI scenarios replace the sampled workload, while the feature gallery still uses the machine totals.
+        var current = window.Session.History.Latest?.Resources;
+        return sample with
+        {
+            Resources = sample.Resources with
+            {
+                ProcessCount = current?.ProcessCount,
+                ThreadCount = current?.ThreadCount,
+                HandleCount = current?.HandleCount
+            }
+        };
+    }
+
     private async Task CaptureAskAiAsync(string output, CancellationToken cancellationToken)
     {
         var original = window.Preferences;
@@ -647,7 +662,7 @@ internal sealed partial class WindowDiagnostics
             window.SetProcessNetworkForFixture(network);
             try
             {
-                var live = new MonitorSample(DateTimeOffset.UtcNow, 1, [process], 0);
+                var live = WithCurrentToolbarCounts(new MonitorSample(DateTimeOffset.UtcNow, 1, [process], 0));
                 window.Session.Record(live, live, connections: sharedFrame, network: network);
                 var trafficRequest = window.AskAiAsync(networkQuestion, client, _ => "demo-key");
                 await WaitForReviewAsync(trafficRequest);
@@ -681,8 +696,8 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("A missing history window did not stay local.");
 
             var at = DateTimeOffset.Now;
-            var historySample = new MonitorSample(at, 100,
-                [new ProcessUsage(123459, 7, "AskAiRecordedFixture", 80) { ImagePath = @"C:\private\recorded.exe" }], 0);
+            var historySample = WithCurrentToolbarCounts(new MonitorSample(at, 100,
+                [new ProcessUsage(123459, 7, "AskAiRecordedFixture", 80) { ImagePath = @"C:\private\recorded.exe" }], 0));
             window.Session.Record(historySample, historySample);
             var clock = at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
             var historyRequest = window.AskAiAsync($"What happened around {clock} local time today?", client, _ => "demo-key");
@@ -815,7 +830,8 @@ internal sealed partial class WindowDiagnostics
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             payloadCount = handler.Payloads.Count;
             var serviceHost = new ProcessUsage(123, 1, "svchost.exe", 14.5);
-            var serviceSample = new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 18, [serviceHost], 0);
+            var serviceSample = WithCurrentToolbarCounts(
+                new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 18, [serviceHost], 0));
             ServiceObservation[] services = [new("Alpha", "Alpha service", 4, 123, 0), new("Beta", "Beta service", 4, 123, 0)];
             window.Session.Record(serviceSample, serviceSample,
                 new ServiceFrame(serviceSample, [new("shared", services, serviceHost, [serviceHost])]));
@@ -877,11 +893,11 @@ internal sealed partial class WindowDiagnostics
 
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
-            var spikeSample = new MonitorSample(DateTimeOffset.UtcNow, 96,
+            var spikeSample = WithCurrentToolbarCounts(new MonitorSample(DateTimeOffset.UtcNow, 96,
                 [new ProcessUsage(123459, 1, "AskAiSpikeFixture", 85)], 0)
             {
                 Resources = new() { CommittedBytes = 95, CommitLimitBytes = 100, PagingReadsPerSecond = 5 }
-            };
+            });
             window.Session.Record(spikeSample, spikeSample);
             window.FlightRecorderButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var recorder = window.OwnedWindows.OfType<FlightRecorderWindow>().Single();

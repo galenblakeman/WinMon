@@ -71,6 +71,7 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("Keep changes reverted an adjustment.");
         window.RangeSelector.Children.OfType<RadioButton>()
             .First(item => Equals(item.Tag, baseline.EffectiveChartRange)).IsChecked = true;
+        window.Preferences = window.Preferences with { ChartRangeSeconds = baseline.ChartRangeSeconds };
 
         await VerifyChartTourPlaybackAsync(output, token);
         await VerifyTopicPlaybackAsync(token);

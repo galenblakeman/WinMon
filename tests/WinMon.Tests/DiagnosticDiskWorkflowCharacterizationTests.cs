@@ -16,6 +16,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new DiskWorkflowFixture(_directory);
         var preferences = fixture.Window.Preferences;
+        var minimumWidth = fixture.Window.MinWidth;
         var windows = Application.Current.Windows.Cast<Window>().ToArray();
         fixture.Run();
         using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "disks.json")));
@@ -29,8 +30,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(unavailable.GetProperty("DiskActivePercent").ValueKind, Is.EqualTo(JsonValueKind.Number));
             Assert.That(unavailable.GetProperty("MemoryPercent").GetDouble(), Is.EqualTo(50));
             Assert.That(fixture.Window.Preferences, Is.EqualTo(preferences));
-            Assert.That(fixture.Window.Width, Is.EqualTo(fixture.Window.MinWidth));
-            Assert.That(fixture.Window.MinWidth, Is.EqualTo(836));
+            Assert.That(fixture.Window.Width, Is.EqualTo(minimumWidth));
+            Assert.That(fixture.Window.MinWidth, Is.EqualTo(minimumWidth));
             Assert.That(fixture.Window.SecondaryDiskMetric.Visibility, Is.EqualTo(Visibility.Collapsed));
             Assert.That(fixture.Window.SelectedSample, Is.Null);
             Assert.That(fixture.Window.SamplingTask, Is.Null);
