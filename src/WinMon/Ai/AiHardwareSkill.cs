@@ -44,7 +44,7 @@ internal static class AiHardwareSkill
         var lines = new List<string>
         {
             Strings.MenuHardwareInfo,
-            Strings.Format(Strings.HardwareSnapshotTime, inventory.CollectionCompletedUtc.ToLocalTime())
+            AiSkillData.Timestamp(inventory.CollectionCompletedUtc)
         };
         var known = false;
         var limited = inventory.Truncated;

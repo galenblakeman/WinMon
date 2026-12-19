@@ -47,19 +47,48 @@
                                                        TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center" />
                                         </DockPanel>
                                         <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                                        <Expander Header="{Binding [AiDataUsed], Source={x:Static resources:Strings.Text}}"
-                                                  Foreground="{DynamicResource Text}"
+                                        <Expander x:Name="MessageEvidence"
+                                                  Header="{Binding [AiDataUsed], Source={x:Static resources:Strings.Text}}"
+                                                  Foreground="{DynamicResource Text}" Focusable="True" IsTabStop="False"
                                                   Margin="0,6,0,0">
                                             <Expander.Style>
                                                 <Style TargetType="Expander">
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding WinMonData}" Value="{x:Null}">
+                                                        <DataTrigger Binding="{Binding HasEvidence}" Value="False">
                                                             <Setter Property="Visibility" Value="Collapsed" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Expander.Style>
-                                            <TextBlock Text="{Binding WinMonData}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding WinMonData}" TextWrapping="Wrap" Margin="0,4,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding WinMonData}" Value="{x:Null}">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <ItemsControl x:Name="EarlierSnapshots" ItemsSource="{Binding EarlierSnapshots}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Margin="0,6,0,0">
+                                                                <TextBlock TextWrapping="Wrap">
+                                                                    <Hyperlink x:Name="SnapshotLink" Foreground="{DynamicResource Accent}"
+                                                                               CommandParameter="{Binding MessageIndex}" Click="OnSnapshotLink">
+                                                                        <Run Text="{Binding Text, Mode=OneWay}" />
+                                                                    </Hyperlink>
+                                                                </TextBlock>
+                                                                <TextBlock Text="{Binding Observation}" TextWrapping="Wrap"
+                                                                           Foreground="{DynamicResource Muted}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
                                         </Expander>
                                     </StackPanel>
                                 </Border>

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Threading;
 using WinMon.Ai;
@@ -12,7 +13,10 @@ using WinMon.Resources;
 namespace WinMon.Controls;
 
 internal sealed record AiChatLine(string Speaker, string Text, string? WinMonData, string CopyLabel,
-    string? SpeakerTooltip = null);
+    string? SpeakerTooltip = null, AiSnapshotLink[]? EarlierSnapshots = null)
+{
+    public bool HasEvidence => WinMonData is not null || EarlierSnapshots is { Length: > 0 };
+}
 internal sealed record AiSendReview(string Title, string Text, string Action, string? Notice = null);
 internal sealed record AiCaptureReview(AiCaptureDraft Draft, string Title, string Current, string Notice,
     bool NeedsPreferences, bool Saving);
@@ -51,14 +55,14 @@ public partial class AskAiPanel : UserControl
         if (!ReferenceEquals(_messages, state.Messages))
         {
             _messages = state.Messages;
-            Transcript.ItemsSource = state.Messages.Select(message =>
+            Transcript.ItemsSource = state.Messages.Select((message, index) =>
             {
                 if (message.Role == "user")
                     return new AiChatLine(Strings.AiYou, message.Content, message.WinMonData, Strings.AiCopyQuestion);
 
                 var label = message.Origin is { } origin ? $"{origin.Provider} · {origin.Model}" : null;
                 return new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
-                    Strings.AiCopyResponse, label);
+                    Strings.AiCopyResponse, label, AiConversationContext.SnapshotLinks(state.Messages, index));
             }).ToArray();
         }
 
@@ -84,6 +88,20 @@ public partial class AskAiPanel : UserControl
         UpdateDataReview(state);
         UpdateCaptureDraft(state.Draft);
         if (state.Busy || state.Messages.Count > 0) Scroll.ScrollToEnd();
+    }
+
+    private void OnSnapshotLink(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Hyperlink { CommandParameter: int index } ||
+            Transcript.ItemContainerGenerator.ContainerFromIndex(index) is not ContentPresenter target)
+            return;
+
+        target.ApplyTemplate();
+        if (Transcript.ItemTemplate.FindName("MessageEvidence", target) is not Expander evidence) return;
+        evidence.IsExpanded = true;
+        evidence.Focus();
+        evidence.BringIntoView(new Rect(0, 0, 1, 1));
+        args.Handled = true;
     }
 
     private void UpdateCaptureDraft(AiCaptureReview? review)

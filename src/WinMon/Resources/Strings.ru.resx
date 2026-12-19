@@ -2874,4 +2874,5 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiClarifyHistoryRange" xml:space="preserve"><value>Какую дату и время по местному времени проверить? Укажите сегодня, вчера или дату (ГГГГ-ММ-ДД) и одно время.</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>За какой период проверить сбои приложений? Выберите сегодня, вчера, дату (ГГГГ-ММ-ДД) или последние 24 часа.</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>За какой период проверить сетевой трафик? Для подсчёта байтов выберите последние 1–30 минут или период с начала мониторинга.</value></data>
+  <data name="AiEarlierSnapshot" xml:space="preserve"><value>Предыдущий снимок · {0}</value></data>
 </root>

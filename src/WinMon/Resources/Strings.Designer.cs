@@ -57,6 +57,7 @@ public static partial class Strings
     public static string AiCrashWindow => Get(nameof(AiCrashWindow));
     public static string AiDataAccessHelp => Get(nameof(AiDataAccessHelp));
     public static string AiDataUsed => Get(nameof(AiDataUsed));
+    public static string AiEarlierSnapshot => Get(nameof(AiEarlierSnapshot));
     public static string AiEnable => Get(nameof(AiEnable));
     public static string AiHealthAtReference => Get(nameof(AiHealthAtReference));
     public static string AiHealthBelowReference => Get(nameof(AiHealthBelowReference));

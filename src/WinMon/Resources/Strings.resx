@@ -2911,4 +2911,5 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiClarifyHistoryRange" xml:space="preserve"><value>What local date and time should I check? Use today, yesterday, or YYYY-MM-DD and give one time.</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>Which crash period should I check? Choose today, yesterday, a date (YYYY-MM-DD), or the last 24 hours.</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>Which network period should I check? For byte totals, choose the last 1–30 minutes or since monitoring started.</value></data>
+  <data name="AiEarlierSnapshot" xml:space="preserve"><value>Earlier snapshot · {0}</value></data>
 </root>

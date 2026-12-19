@@ -274,6 +274,7 @@ public partial class MainWindow
         var conversationVersion = _aiConversationVersion;
         var prior = AiConversationContext.Select(_aiConversation, _preferences.AllowWinMonData);
         var earlierData = AiConversationContext.SnapshotText(prior);
+        var reusedSnapshotIndices = AiConversationContext.SnapshotIndices(_aiConversation, prior);
         var user = new AiMessage("user", prompt);
         AiMessage[] turn = [.. _aiConversation, user];
         AiMessage[] outbound = [.. prior, user];
@@ -304,6 +305,7 @@ public partial class MainWindow
             var key = (readKey ?? AiCredentials.Read)(preferences);
             var transport = client ?? AiClient.Shared;
             string? context = null;
+            var snapshotLabels = new List<AiSnapshotLabel>();
             if (direct.Length > 0)
             {
                 var results = await ReadResultsAsync(direct);
@@ -344,15 +346,15 @@ public partial class MainWindow
             if (response.Length == 0) throw new AiException(AiFailure.Response);
             if (preferences.IsCloud)
             {
-                var reused = prior.Where(message => message.WinMonData is not null)
-                    .ToHashSet(ReferenceEqualityComparer.Instance);
-                for (var index = 0; index < turn.Length; index++)
-                    if (reused.Contains(turn[index]) && turn[index].SnapshotApproval != preferences.Provider)
+                foreach (var index in reusedSnapshotIndices)
+                    if (turn[index].SnapshotApproval != preferences.Provider)
                         turn[index] = turn[index] with { SnapshotApproval = preferences.Provider };
             }
             _aiConversation = [.. turn, new("assistant", response.ToString())
             {
                 WinMonData = context,
+                SnapshotLabels = snapshotLabels.Count > 0 ? snapshotLabels.ToArray() : null,
+                ReusedSnapshotIndices = reusedSnapshotIndices.Length > 0 ? reusedSnapshotIndices : null,
                 SnapshotApproval = context is not null && preferences.IsCloud ? preferences.Provider : null,
                 UsesWinMonContext = prior.Any(message => message.WinMonData is not null || message.UsesWinMonContext),
                 Origin = new AiReplyOrigin(responseModel, preferences.ProviderName)
@@ -419,17 +421,22 @@ public partial class MainWindow
                 operation.Token.ThrowIfCancellationRequested();
                 if (!_preferences.AllowWinMonData || offered == AiDataSources.None) return null;
                 if (selection.Sources == AiDataSources.HardwareInfo)
-                    return await AiHardwareSkill.ReadAsync(operation.Token, readHardware);
+                    return RecordSnapshot(await AiHardwareSkill.ReadAsync(operation.Token, readHardware));
                 if (selection.Sources == AiDataSources.AppCrashes &&
                     range.CrashStart is { } start && range.CrashEnd is { } end)
-                    return await AiAppCrashes.ReadAsync(start, end, operation.Token, readCrashes);
+                {
+                    var crashes = await AiAppCrashes.ReadAsync(start, end, operation.Token, readCrashes);
+                    if (crashes is not null)
+                        snapshotLabels.Add(new(Strings.AiAppCrashes, $"{AiSkillData.Timestamp(start)} – {AiSkillData.Timestamp(end)}"));
+                    return crashes;
+                }
                 if (selection.Sources == AiDataSources.SystemHealth)
                 {
                     var sample = readLiveSample is null ? Session.LatestFull : readLiveSample();
                     // The chart may hold a previous reading through a brief sensor miss.
                     var temperature = _diagnosticMode ? sample?.Resources.CpuTemperature : _cpuTemperature?.Reading;
                     var enabled = _preferences.CpuTemperatureMonitoringEnabled || _diagnosticMode && temperature is not null;
-                    return AiSystemHealth.Capture(sample, DateTimeOffset.UtcNow, temperature, enabled, _viewPaused);
+                    return RecordSnapshot(AiSystemHealth.Capture(sample, DateTimeOffset.UtcNow, temperature, enabled, _viewPaused));
                 }
                 if (selection.Sources == AiDataSources.History)
                 {
@@ -443,7 +450,7 @@ public partial class MainWindow
                     var result = await AiHistorySkill.CaptureAsync(range.HistoryTime, now, zone,
                         Session.History.Samples, _resourceTrends, operation.Token, readBackgroundSamples, loadBackgroundTrends);
                     historyStatus = result.Status;
-                    return result.Context;
+                    return RecordSnapshot(result.Context, history: true);
                 }
                 if (selection.Sources == AiDataSources.NetworkTraffic)
                 {
@@ -455,7 +462,7 @@ public partial class MainWindow
                         totals ? Session.Connections.Captures : [], now, totals,
                         range.NetworkSeconds ?? _preferences.ConnectionTrafficSeconds);
                     networkStatus = result.Status;
-                    return result.Context;
+                    return RecordSnapshot(result.Context);
                 }
                 var live = selection.Sources.HasFlag(AiDataSources.LivePerformance)
                     ? AiSkillData.LivePerformance(readLiveSample is null ? Session.LatestFull : readLiveSample(),
@@ -465,10 +472,18 @@ public partial class MainWindow
                     ? AiSkillData.AppUsage(Session.Usage, Session.LatestFull?.Timestamp, _usageArchive,
                         now, selection.Metric, selection.Period)
                     : null;
+                RecordSnapshot(live);
+                RecordSnapshot(usage);
                 if (live is null && usage is null) return null;
                 return selection.Sources == AiDataSources.Both
                     ? (live ?? Strings.AiReadingsUnavailable) + "\n\n" + (usage ?? Strings.AiUsageUnavailable)
                     : live ?? usage;
+            }
+
+            string? RecordSnapshot(string? data, bool history = false)
+            {
+                if (data is not null) snapshotLabels.Add(AiSnapshotLabel.FromContext(data, history));
+                return data;
             }
 
             async Task<AiDataCall[]> ReadReplyAsync(AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges)

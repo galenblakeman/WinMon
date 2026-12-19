@@ -26,6 +26,12 @@ internal sealed record AiMessage(
     internal string? WinMonData { get; init; }
 
     [JsonIgnore]
+    internal AiSnapshotLabel[]? SnapshotLabels { get; init; }
+
+    [JsonIgnore]
+    internal int[]? ReusedSnapshotIndices { get; init; }
+
+    [JsonIgnore]
     internal AiProvider? SnapshotApproval { get; init; }
 
     [JsonIgnore]

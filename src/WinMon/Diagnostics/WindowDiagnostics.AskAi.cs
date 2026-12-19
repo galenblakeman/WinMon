@@ -749,6 +749,27 @@ internal sealed partial class WindowDiagnostics
                 saved[1].WinMonData?.Contains(snapshotFixture, StringComparison.Ordinal) != true)
                 throw new InvalidOperationException("Chat History did not restore the saved transcript and hardware snapshot.");
 
+            if (saved[3].EarlierSnapshots?.SingleOrDefault() is not { MessageIndex: 1 } link ||
+                link.Text != Strings.Format(Strings.AiEarlierSnapshot, Strings.MenuHardwareInfo) ||
+                link.Observation != AiSkillData.Timestamp(now))
+                throw new InvalidOperationException("The restored follow-up did not identify the original hardware observation.");
+
+            window.UpdateLayout();
+            var first = (ContentPresenter)panel.Transcript.ItemContainerGenerator.ContainerFromIndex(1);
+            var last = (ContentPresenter)panel.Transcript.ItemContainerGenerator.ContainerFromIndex(3);
+            var originalEvidence = (Expander)panel.Transcript.ItemTemplate.FindName("MessageEvidence", first);
+            var followUpEvidence = (Expander)panel.Transcript.ItemTemplate.FindName("MessageEvidence", last);
+            followUpEvidence.IsExpanded = true;
+            window.UpdateLayout();
+            followUpEvidence.BringIntoView();
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-follow-up-evidence.png"), 1, token);
+            var links = (ItemsControl)panel.Transcript.ItemTemplate.FindName("EarlierSnapshots", last);
+            var linkItem = (ContentPresenter)links.ItemContainerGenerator.ContainerFromIndex(0);
+            var snapshotLink = (System.Windows.Documents.Hyperlink)links.ItemTemplate.FindName("SnapshotLink", linkItem);
+            snapshotLink.RaiseEvent(new RoutedEventArgs(System.Windows.Documents.Hyperlink.ClickEvent));
+            if (!originalEvidence.IsExpanded)
+                throw new InvalidOperationException("The follow-up evidence link did not open the earlier snapshot.");
+
             window.Preferences = original with
             {
                 Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi,
