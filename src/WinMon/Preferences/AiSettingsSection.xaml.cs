@@ -10,9 +10,8 @@ namespace WinMon.Preferences;
 
 public partial class AiSettingsSection : UserControl
 {
-    private const string AppGuideUrl = "https://github.com/galenblakeman/WinMon/blob/main/docs/APP.md";
-    private static readonly Uri OllamaSetup = new(AppGuideUrl + "#set-up-ollama");
-    private static readonly Uri LmStudioSetup = new(AppGuideUrl + "#set-up-lm-studio");
+    private static readonly Uri OllamaSetup = new("https://ollama.com/");
+    private static readonly Uri LmStudioSetup = new("https://lmstudio.ai/");
     private static readonly Uri OpenAiKeys = new("https://platform.openai.com/api-keys");
     private static readonly Uri ClaudeKeys = new("https://platform.claude.com/keys/api-keys");
     private readonly Dictionary<AiProvider, string?> _credentialChanges = [];

@@ -63,7 +63,7 @@ Keep the whole picture in view while you work, play or troubleshoot. WinMon puts
 ## Ask AI
 
 1. Open **Preferences → Ask AI** and select **Enable Ask AI**.
-2. For local chat, choose [Ollama](#set-up-ollama) or [LM Studio](#set-up-lm-studio). The **Download and set up** link below **Provider** opens the instructions for your selection.
+2. For local chat, choose [Ollama](#set-up-ollama) or [LM Studio](#set-up-lm-studio). The **Download and set up** link below **Provider** opens that provider’s official website.
 3. For cloud chat, select **OpenAI** or **Claude** and use the link below **API key** to open that provider’s key page. Sign in, create a key, and paste it into WinMon. The selected provider receives your chat messages and bills your API account. WinMon stores each key separately in Windows Credential Manager. If the selected provider has a saved key, **Remove saved API key** lets you remove it when you save Preferences. [OpenAI Platform API keys](https://platform.openai.com/api-keys) · [Claude Console API keys](https://platform.claude.com/keys/api-keys)
 4. Click **Test connection** to list models, select or enter a chat model, and save. The connection test lists models without sending a question.
 5. After saving, **Ask AI** appears beside **History** in the full window. Use **Enter** to send and **Shift+Enter** for a new line. **Stop** cancels an active reply. **New chat** starts a blank conversation and keeps your saved chats. Change providers in **Preferences → Ask AI**.

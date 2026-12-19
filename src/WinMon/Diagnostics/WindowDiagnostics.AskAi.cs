@@ -107,11 +107,11 @@ internal sealed partial class WindowDiagnostics
                 VerifyNavigationStatus(Strings.SettingsOn);
                 await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
                     Path.Combine(output, "ask-ai-preferences.png"), 1, cancellationToken);
-                settings.AiSettings.Provider.SelectedValue = AiProvider.OpenAi;
                 settings.AiSettings.Provider.SelectedValue = AiProvider.LmStudio;
                 settings.UpdateLayout();
                 await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
                     Path.Combine(output, "ask-ai-lm-studio-preferences.png"), 1, cancellationToken);
+                settings.AiSettings.Provider.SelectedValue = AiProvider.OpenAi;
                 settings.UpdateLayout();
                 await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
                     Path.Combine(output, "ask-ai-openai-preferences.png"), 1, cancellationToken);

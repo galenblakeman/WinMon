@@ -538,7 +538,7 @@ The Help submenu launches non-modal callouts on the dashboard and History window
 
 ## Desktop Ask AI
 
-The `feature` smoke captures the Ask AI Preferences layout for Ollama, LM Studio, OpenAI and Claude. Local providers link to their setup sections in the App guide, and cloud providers link to their API key pages.
+The `feature` smoke captures the Ask AI Preferences layout for Ollama, LM Studio, OpenAI and Claude. Local providers link to their official homepages, and cloud providers link to their API key pages.
 
 Rolling 24-hour app usage queries read up to 1,440 completed UTC minute totals. At the existing Usage checkpoint, WinMon aggregates timestamped Usage samples and apportions intervals that cross minute boundaries. It writes the minute summaries as bounded compressed JSON about every five minutes and on normal shutdown under the daily archive's writer lock. It excludes missing samples and shows partial coverage for gaps, incomplete readings or the per-minute app limit. Daily totals continue to serve calendar queries.
 

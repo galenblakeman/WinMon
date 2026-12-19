@@ -103,8 +103,8 @@ public static partial class Strings
     public static string AiLmStudioSetupNote => Get(nameof(AiLmStudioSetupNote));
     public static string AiLocalPort => Get(nameof(AiLocalPort));
     public static string AiLocalPortOwnerLimit => Get(nameof(AiLocalPortOwnerLimit));
-    public static string AiModel => Get(nameof(AiModel));
     public static string AiLocalSetupLink => Get(nameof(AiLocalSetupLink));
+    public static string AiModel => Get(nameof(AiModel));
     public static string AiModelProblem => Get(nameof(AiModelProblem));
     public static string AiNamedFailureNoEvents => Get(nameof(AiNamedFailureNoEvents));
     public static string AiNetworkReliability => Get(nameof(AiNetworkReliability));
@@ -112,8 +112,8 @@ public static partial class Strings
     public static string AiNetworkTraffic => Get(nameof(AiNetworkTraffic));
     public static string AiNewChat => Get(nameof(AiNewChat));
     public static string AiNoLocalPortOwner => Get(nameof(AiNoLocalPortOwner));
-    public static string AiPortLookupNeedsData => Get(nameof(AiPortLookupNeedsData));
     public static string AiOllamaSetupNote => Get(nameof(AiOllamaSetupNote));
+    public static string AiPortLookupNeedsData => Get(nameof(AiPortLookupNeedsData));
     public static string AiPortProcessChanged => Get(nameof(AiPortProcessChanged));
     public static string AiPortProcessNeedsData => Get(nameof(AiPortProcessNeedsData));
     public static string AiPortProcessNeedsOwner => Get(nameof(AiPortProcessNeedsOwner));
@@ -146,10 +146,10 @@ public static partial class Strings
     public static string AiReviewUsage => Get(nameof(AiReviewUsage));
     public static string AiSendChat => Get(nameof(AiSendChat));
     public static string AiSendData => Get(nameof(AiSendData));
+    public static string AiSetupOpenFailed => Get(nameof(AiSetupOpenFailed));
     public static string AiSlowdown => Get(nameof(AiSlowdown));
     public static string AiSlowdownContributor => Get(nameof(AiSlowdownContributor));
     public static string AiSlowdownElevated => Get(nameof(AiSlowdownElevated));
-    public static string AiSetupOpenFailed => Get(nameof(AiSetupOpenFailed));
     public static string AiSlowdownSelectedTime => Get(nameof(AiSlowdownSelectedTime));
     public static string AiSnapshotReuseNotice => Get(nameof(AiSnapshotReuseNotice));
     public static string AiStop => Get(nameof(AiStop));

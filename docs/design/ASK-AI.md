@@ -101,4 +101,4 @@ The Ask AI footer now uses one **WinMon data** menu. It applies the chosen mode 
 
 The transcript review follow-up rendered common Markdown with WPF text and put reply text on solid theme surfaces. It improved composer and scrollbar contrast, added an empty composer cue, named the destination of automatic sends in the footer, and added Retry to the history load error. App usage guidance asks the model to label a partial ranking with the recorded period.
 
-Preferences shows a localized setup link and hint below the provider picker for Ollama and LM Studio. Each link opens its section in the [WinMon App guide](../APP.md#ask-ai) in the default browser. The guide covers downloading the Windows app and a model, starting the local runner, and testing the connection in WinMon.
+Preferences shows a localized setup link and hint below the provider picker for Ollama and LM Studio. Each link opens the provider’s homepage in the default browser. The [WinMon App guide](../APP.md#ask-ai) covers downloading the Windows app and a model, starting the local runner, and testing the connection in WinMon.
