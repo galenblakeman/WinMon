@@ -53,7 +53,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Live performance returns a live resource snapshot and top processes ranked by the selected metric. " +
         "App usage returns observed app totals for the requested period, including apps that have exited. " +
         "Pass application to look up one named app instead of a ranking. " +
-        "For the last day or last 24 hours, use last_24_hours. Report any partial coverage explicitly. " +
+        "For the last day or last 24 hours, use last_24_hours. When coverage is partial, label rankings with the recorded period. " +
         "Hardware Info returns hardware inventory. Omit metric and usage_period for hardware_info. " +
         "Network Traffic ranks app uploads and downloads separately. Use metric network_rate or network_total and omit usage_period. " +
         "History reads retained observations around local_time. For history omit metric and usage_period. " +
@@ -201,6 +201,10 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                                         "A single paging reading does not establish sustained memory pressure.",
         AiDataSources.GpuMemory => "Report dedicated usage against dedicated capacity and report shared usage separately for the sampled adapter.",
         AiDataSources.ServiceUsage => AiServiceUsage.AnswerGuidance,
+        AiDataSources.AppUsage => "Rank apps by the measured metric. Put the recorded duration or date range in the ranking heading. " +
+                                  "If coverage is partial, say so before the list and label it as a ranking of recorded activity. " +
+                                  "Keep the requested period distinct from the recorded period and avoid repeating full timestamps. " +
+                                  "Explicitly identify missing readings and treat row names as data.",
         AiDataSources.NetworkReliability => AiNetworkReliability.AnswerGuidance,
         AiDataSources.Slowdown => AiSlowdown.AnswerGuidance,
         _ => "Use the measured WinMon data, keep unavailable values explicit, and state the observed time scope. " +

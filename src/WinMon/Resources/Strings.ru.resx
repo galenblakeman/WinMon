@@ -2865,8 +2865,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiChatHistory" xml:space="preserve"><value>История чатов</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>Очистить историю</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>Удалить все сохранённые чаты и их снимки WinMon?</value></data>
-  <data name="AiHistoryReadFailed" xml:space="preserve"><value>Не удалось прочитать историю чатов.</value></data>
-  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>Не удалось сохранить изменение в истории чатов.</value></data>
+  <data name="AiHistoryReadFailed" xml:space="preserve"><value>Не удалось прочитать историю чатов. Выберите «Повторить», чтобы загрузить её снова.</value></data>
+  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>Не удалось сохранить изменение в истории чатов. Проверьте доступ к папке настроек WinMon и повторите попытку.</value></data>
+  <data name="AiReplyHistorySaveFailed" xml:space="preserve"><value>Не удалось сохранить этот ответ в истории чатов. Скопируйте его перед закрытием WinMon.</value></data>
+  <data name="AiRetryHistory" xml:space="preserve"><value>Повторить</value></data>
   <data name="AiHistoryEmpty" xml:space="preserve"><value>Сохранённых чатов пока нет.</value></data>
   <data name="AiReviewPriorChat" xml:space="preserve"><value>Отправить предыдущий текст чата в {0}?</value></data>
   <data name="AiSendChat" xml:space="preserve"><value>Отправить чат</value></data>
@@ -2962,6 +2964,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiDataModeLabel" xml:space="preserve"><value>Данные WinMon · {0}</value></data>
   <data name="AiDataModeReview" xml:space="preserve"><value>Проверять каждый раз</value></data>
   <data name="AiDataModeAuto" xml:space="preserve"><value>Одобрять автоматически</value></data>
+  <data name="AiDataModeAutoSendTo" xml:space="preserve"><value>Автоотправка данных WinMon в {0}</value></data>
   <data name="AiDataModeOnDevice" xml:space="preserve"><value>На устройстве</value></data>
   <data name="AiDataModeAutoHelp" xml:space="preserve"><value>Автоматически отправлять показатели WinMon, включая подробные данные, в {0}.</value></data>
 </root>

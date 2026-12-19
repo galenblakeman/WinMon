@@ -39,18 +39,33 @@
                             <DataTemplate>
                                 <Border x:Name="MessageCard" Margin="0,0,0,8" Padding="8" CornerRadius="4"
                                         BorderBrush="{DynamicResource Line}" BorderThickness="1"
-                                        Background="{DynamicResource SectionHeaderSurface}">
+                                        Background="{DynamicResource Raised}">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,3">
+                                        <DockPanel Margin="0,0,0,8">
                                             <Button x:Name="CopyMessage" DockPanel.Dock="Right"
                                                     Style="{StaticResource CaptionButton}" Width="24" Height="22"
                                                     Margin="4,0,0,0" Opacity="0" IsHitTestVisible="False"
                                                     ToolTip="{Binding CopyLabel}" AutomationProperties.Name="{Binding CopyLabel}"
                                                     local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}" Click="OnCopyMessage" />
+                                            <Path x:Name="SpeakerIcon" DockPanel.Dock="Left" Width="16" Height="16"
+                                                  VerticalAlignment="Top" Margin="0,3,6,0" IsHitTestVisible="False"
+                                                  Stroke="{DynamicResource Muted}" StrokeThickness="1.5"
+                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round">
+                                                <Path.Style>
+                                                    <Style TargetType="Path">
+                                                        <Setter Property="Data" Value="{x:Static local:ButtonIcon.Person}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsReply}" Value="True">
+                                                                <Setter Property="Data" Value="{x:Static local:ButtonIcon.Robot}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
                                             <TextBlock x:Name="MessageSpeaker" Text="{Binding Speaker}" ToolTip="{Binding SpeakerTooltip}"
-                                                       TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                       TextWrapping="Wrap" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
                                         </DockPanel>
-                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="MessageBody" local:AiReplyText.Line="{Binding}" TextWrapping="Wrap" />
                                         <Expander x:Name="MessageEvidence"
                                                   Header="{Binding [AiDataUsed], Source={x:Static resources:Strings.Text}}"
                                                   Foreground="{DynamicResource Text}" Focusable="True" IsTabStop="False"
@@ -121,7 +136,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock x:Name="PendingReply" TextWrapping="Wrap" Margin="8,0,8,8" />
+                    <TextBlock x:Name="PendingReply" TextWrapping="Wrap" Margin="8,0,8,8" Visibility="Collapsed" />
                 </StackPanel>
             </ScrollViewer>
             <StackPanel Grid.Row="2">
@@ -182,18 +197,38 @@
                         </WrapPanel>
                     </StackPanel>
                 </Border>
-                <TextBox x:Name="Prompt" MaxLength="4000" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="48"
-                         MaxHeight="110" VerticalScrollBarVisibility="Auto" PreviewKeyDown="OnPromptKeyDown"
-                         Padding="6,4" Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
-                         BorderBrush="{DynamicResource Line}"
-                         AutomationProperties.Name="{Binding [AiQuestion], Source={x:Static resources:Strings.Text}}" />
+                <Grid x:Name="Composer">
+                    <TextBox x:Name="Prompt" MaxLength="4000" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="48"
+                             MaxHeight="110" VerticalScrollBarVisibility="Auto" PreviewKeyDown="OnPromptKeyDown"
+                             Padding="6,4" Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
+                             BorderBrush="{DynamicResource Muted}"
+                             AutomationProperties.Name="{Binding [AiQuestion], Source={x:Static resources:Strings.Text}}" />
+                    <TextBlock Text="{Binding [AiQuestion], Source={x:Static resources:Strings.Text}}"
+                               Margin="12,6,8,6" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
+                               IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding Text, ElementName=Prompt}" Value="" />
+                                            <Condition Binding="{Binding IsEnabled, ElementName=Prompt}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
                 <Grid Margin="0,6,0,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Button x:Name="DataModeButton" Click="OnOpenDataMode"
-                            VerticalAlignment="Center" Margin="0,0,6,0" Padding="6,4"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,6,0" Padding="6,4"
                             AutomationProperties.Name="{Binding Text, ElementName=DataModeLabel}"
                             AutomationProperties.HelpText="{Binding [AiDataAccessHelp], Source={x:Static resources:Strings.Text}}">
                         <DockPanel>

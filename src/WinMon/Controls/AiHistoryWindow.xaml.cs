@@ -28,6 +28,7 @@ public partial class AiHistoryWindow : Window
 
     private async Task LoadAsync()
     {
+        RetryHistory.IsEnabled = ClearHistory.IsEnabled = false;
         try
         {
             ShowChats(await _history.ReadAsync());
@@ -36,11 +37,20 @@ public partial class AiHistoryWindow : Window
         {
             Status.Text = Strings.AiHistoryReadFailed;
             ClearHistory.IsEnabled = true;
+            RetryHistory.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            RetryHistory.IsEnabled = true;
+            if (RetryHistory.IsVisible) RetryHistory.Focus();
         }
     }
 
+    private async void OnRetry(object sender, RoutedEventArgs args) => await LoadAsync();
+
     private void ShowChats(AiSavedChat[] chats)
     {
+        RetryHistory.Visibility = Visibility.Collapsed;
         Chats.ItemsSource = chats.Select(chat => new AiHistoryRow(chat)).ToArray();
         Status.Text = chats.Length == 0 ? Strings.AiHistoryEmpty : "";
         ClearHistory.IsEnabled = chats.Length > 0;
@@ -104,6 +114,7 @@ public partial class AiHistoryWindow : Window
     {
         _changing = true;
         var canClear = ClearHistory.IsEnabled;
+        RetryHistory.IsEnabled = false;
         Chats.IsEnabled = ClearHistory.IsEnabled = CloseHistory.IsEnabled = false;
         try
         {
@@ -125,6 +136,7 @@ public partial class AiHistoryWindow : Window
         {
             _changing = false;
             Chats.IsEnabled = CloseHistory.IsEnabled = true;
+            RetryHistory.IsEnabled = true;
             if (Chats.Items.Count == 0) CloseHistory.Focus();
             else Chats.Focus();
         }

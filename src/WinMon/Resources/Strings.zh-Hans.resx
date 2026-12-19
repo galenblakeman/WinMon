@@ -2865,8 +2865,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiChatHistory" xml:space="preserve"><value>聊天历史</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>清除历史</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>清除所有已保存的聊天及其 WinMon 快照吗？</value></data>
-  <data name="AiHistoryReadFailed" xml:space="preserve"><value>无法读取聊天历史。</value></data>
-  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>无法保存对聊天历史的更改。</value></data>
+  <data name="AiHistoryReadFailed" xml:space="preserve"><value>无法读取聊天历史记录。请选择“重试”重新加载。</value></data>
+  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>无法保存聊天历史记录的更改。请检查是否可以访问 WinMon 设置文件夹，然后重试。</value></data>
+  <data name="AiReplyHistorySaveFailed" xml:space="preserve"><value>无法将此回复保存到聊天历史记录。请在关闭 WinMon 前复制该回复。</value></data>
+  <data name="AiRetryHistory" xml:space="preserve"><value>重试</value></data>
   <data name="AiHistoryEmpty" xml:space="preserve"><value>暂无已保存的聊天。</value></data>
   <data name="AiReviewPriorChat" xml:space="preserve"><value>将之前的聊天文本发送给 {0} 吗？</value></data>
   <data name="AiSendChat" xml:space="preserve"><value>发送聊天</value></data>
@@ -2962,6 +2964,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiDataModeLabel" xml:space="preserve"><value>WinMon 数据 · {0}</value></data>
   <data name="AiDataModeReview" xml:space="preserve"><value>每次审核</value></data>
   <data name="AiDataModeAuto" xml:space="preserve"><value>自动批准</value></data>
+  <data name="AiDataModeAutoSendTo" xml:space="preserve"><value>自动向 {0} 发送 WinMon 数据</value></data>
   <data name="AiDataModeOnDevice" xml:space="preserve"><value>仅本机</value></data>
   <data name="AiDataModeAutoHelp" xml:space="preserve"><value>自动向 {0} 发送 WinMon 读数，包括详细数据。</value></data>
 </root>

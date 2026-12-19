@@ -99,4 +99,6 @@ Historical health questions now use the recorded History lookup, and TCP listene
 
 The Ask AI footer now uses one **WinMon data** menu. It applies the chosen mode immediately and saves it per provider across chats and restarts. **Review every time** pauses on fresh cloud snapshots. **Auto-approve** covers all fresh snapshots, including detailed and mixed requests. Cross-provider transcript sharing keeps its own review. Local providers offer **Off** and **On-device**. Saved replies retain the destination of automatically approved snapshots.
 
+The transcript review follow-up rendered common Markdown with WPF text and put reply text on solid theme surfaces. It improved composer and scrollbar contrast, added an empty composer cue, named the destination of automatic sends in the footer, and added Retry to the history load error. App usage guidance asks the model to label a partial ranking with the recorded period.
+
 Preferences shows a localized setup link and hint below the provider picker for Ollama and LM Studio. Each link opens its section in the [WinMon App guide](../APP.md#ask-ai) in the default browser. The guide covers downloading the Windows app and a model, starting the local runner, and testing the connection in WinMon.

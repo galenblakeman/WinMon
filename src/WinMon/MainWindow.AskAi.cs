@@ -752,7 +752,7 @@ public partial class MainWindow
             _aiConversation.Select(AiSavedMessage.From).ToArray());
         _aiHistoryWrite = SaveAiChatAsync(history, chat);
         if (!await _aiHistoryWrite && conversationVersion == _aiConversationVersion)
-            _aiStatus = Strings.AiHistoryWriteFailed;
+            _aiStatus = Strings.AiReplyHistorySaveFailed;
     }
 
     private static async Task<bool> SaveAiChatAsync(AiChatHistory history, AiSavedChat chat)

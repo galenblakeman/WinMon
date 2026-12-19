@@ -62,6 +62,7 @@ public static partial class Strings
     public static string AiDataAccessHelp => Get(nameof(AiDataAccessHelp));
     public static string AiDataModeAuto => Get(nameof(AiDataModeAuto));
     public static string AiDataModeAutoHelp => Get(nameof(AiDataModeAutoHelp));
+    public static string AiDataModeAutoSendTo => Get(nameof(AiDataModeAutoSendTo));
     public static string AiDataModeLabel => Get(nameof(AiDataModeLabel));
     public static string AiDataModeOnDevice => Get(nameof(AiDataModeOnDevice));
     public static string AiDataModeReview => Get(nameof(AiDataModeReview));
@@ -131,7 +132,9 @@ public static partial class Strings
     public static string AiReadingsWhilePaused => Get(nameof(AiReadingsWhilePaused));
     public static string AiReadingsWithoutAnalysis => Get(nameof(AiReadingsWithoutAnalysis));
     public static string AiRemoveKey => Get(nameof(AiRemoveKey));
+    public static string AiReplyHistorySaveFailed => Get(nameof(AiReplyHistorySaveFailed));
     public static string AiResponseProblem => Get(nameof(AiResponseProblem));
+    public static string AiRetryHistory => Get(nameof(AiRetryHistory));
     public static string AiReviewAppCrashes => Get(nameof(AiReviewAppCrashes));
     public static string AiReviewBoth => Get(nameof(AiReviewBoth));
     public static string AiReviewData => Get(nameof(AiReviewData));

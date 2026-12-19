@@ -2902,8 +2902,10 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiChatHistory" xml:space="preserve"><value>Chat history</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>Clear history</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>Clear all saved chats and their WinMon snapshots?</value></data>
-  <data name="AiHistoryReadFailed" xml:space="preserve"><value>Chat history could not be read.</value></data>
-  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>The change to chat history could not be saved.</value></data>
+  <data name="AiHistoryReadFailed" xml:space="preserve"><value>Chat history could not be read. Select Retry to load it again.</value></data>
+  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>The change to chat history could not be saved. Check access to the WinMon settings folder, then try again.</value></data>
+  <data name="AiReplyHistorySaveFailed" xml:space="preserve"><value>This reply could not be saved to chat history. Copy it before closing WinMon.</value></data>
+  <data name="AiRetryHistory" xml:space="preserve"><value>Retry</value></data>
   <data name="AiHistoryEmpty" xml:space="preserve"><value>No saved chats yet.</value></data>
   <data name="AiReviewPriorChat" xml:space="preserve"><value>Send this prior chat text to {0}?</value></data>
   <data name="AiSendChat" xml:space="preserve"><value>Send chat</value></data>
@@ -2999,6 +3001,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiDataModeLabel" xml:space="preserve"><value>WinMon data · {0}</value></data>
   <data name="AiDataModeReview" xml:space="preserve"><value>Review every time</value></data>
   <data name="AiDataModeAuto" xml:space="preserve"><value>Auto-approve</value></data>
+  <data name="AiDataModeAutoSendTo" xml:space="preserve"><value>Auto-send WinMon data to {0}</value></data>
   <data name="AiDataModeOnDevice" xml:space="preserve"><value>On-device</value></data>
   <data name="AiDataModeAutoHelp" xml:space="preserve"><value>Automatically send WinMon readings, including detailed snapshots, to {0}.</value></data>
 </root>

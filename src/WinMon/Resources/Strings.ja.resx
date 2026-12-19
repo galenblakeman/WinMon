@@ -2865,8 +2865,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiChatHistory" xml:space="preserve"><value>チャット履歴</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>履歴を消去</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>保存済みのチャットとその WinMon スナップショットをすべて消去しますか？</value></data>
-  <data name="AiHistoryReadFailed" xml:space="preserve"><value>チャット履歴を読み取れませんでした。</value></data>
-  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>チャット履歴への変更を保存できませんでした。</value></data>
+  <data name="AiHistoryReadFailed" xml:space="preserve"><value>チャット履歴を読み込めませんでした。「再試行」を選んで読み込み直してください。</value></data>
+  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>チャット履歴の変更を保存できませんでした。WinMon の設定フォルダーへのアクセスを確認してから、もう一度お試しください。</value></data>
+  <data name="AiReplyHistorySaveFailed" xml:space="preserve"><value>この回答をチャット履歴に保存できませんでした。WinMon を閉じる前にコピーしてください。</value></data>
+  <data name="AiRetryHistory" xml:space="preserve"><value>再試行</value></data>
   <data name="AiHistoryEmpty" xml:space="preserve"><value>保存済みのチャットはまだありません。</value></data>
   <data name="AiReviewPriorChat" xml:space="preserve"><value>これまでのチャットのテキストを {0} に送信しますか？</value></data>
   <data name="AiSendChat" xml:space="preserve"><value>チャットを送信</value></data>
@@ -2962,6 +2964,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiDataModeLabel" xml:space="preserve"><value>WinMon データ · {0}</value></data>
   <data name="AiDataModeReview" xml:space="preserve"><value>毎回確認</value></data>
   <data name="AiDataModeAuto" xml:space="preserve"><value>自動承認</value></data>
+  <data name="AiDataModeAutoSendTo" xml:space="preserve"><value>WinMon データを {0} に自動送信</value></data>
   <data name="AiDataModeOnDevice" xml:space="preserve"><value>デバイス上のみ</value></data>
   <data name="AiDataModeAutoHelp" xml:space="preserve"><value>詳細データを含む WinMon の測定値を {0} に自動送信します。</value></data>
 </root>

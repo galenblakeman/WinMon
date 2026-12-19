@@ -2877,8 +2877,10 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiChatHistory" xml:space="preserve"><value>Chatverlauf</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>Verlauf löschen</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>Alle gespeicherten Chats und ihre WinMon-Momentaufnahmen löschen?</value></data>
-  <data name="AiHistoryReadFailed" xml:space="preserve"><value>Der Chatverlauf konnte nicht gelesen werden.</value></data>
-  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>Die Änderung am Chatverlauf konnte nicht gespeichert werden.</value></data>
+  <data name="AiHistoryReadFailed" xml:space="preserve"><value>Der Chatverlauf konnte nicht gelesen werden. Wählen Sie „Erneut versuchen“, um ihn neu zu laden.</value></data>
+  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>Die Änderung am Chatverlauf konnte nicht gespeichert werden. Prüfen Sie den Zugriff auf den WinMon-Einstellungsordner und versuchen Sie es erneut.</value></data>
+  <data name="AiReplyHistorySaveFailed" xml:space="preserve"><value>Diese Antwort konnte nicht im Chatverlauf gespeichert werden. Kopieren Sie sie, bevor Sie WinMon schließen.</value></data>
+  <data name="AiRetryHistory" xml:space="preserve"><value>Erneut versuchen</value></data>
   <data name="AiHistoryEmpty" xml:space="preserve"><value>Noch keine gespeicherten Chats.</value></data>
   <data name="AiReviewPriorChat" xml:space="preserve"><value>Diesen bisherigen Chattext an {0} senden?</value></data>
   <data name="AiSendChat" xml:space="preserve"><value>Chat senden</value></data>
@@ -2974,6 +2976,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiDataModeLabel" xml:space="preserve"><value>WinMon-Daten · {0}</value></data>
   <data name="AiDataModeReview" xml:space="preserve"><value>Jedes Mal prüfen</value></data>
   <data name="AiDataModeAuto" xml:space="preserve"><value>Automatisch freigeben</value></data>
+  <data name="AiDataModeAutoSendTo" xml:space="preserve"><value>WinMon-Daten automatisch an {0} senden</value></data>
   <data name="AiDataModeOnDevice" xml:space="preserve"><value>Auf diesem Gerät</value></data>
   <data name="AiDataModeAutoHelp" xml:space="preserve"><value>WinMon-Messwerte einschließlich detaillierter Daten automatisch an {0} senden.</value></data>
 </root>

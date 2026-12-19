@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using MonCore.Monitoring;
@@ -43,7 +44,7 @@ internal sealed partial class WindowDiagnostics
             await window.AskAiAsync("What’s the difference between physical and committed memory?", client);
             if (window.AskAiContent.Content is not AskAiPanel panel ||
                 panel.Transcript.ItemsSource is not AiChatLine[] lines || lines.Length != 2 ||
-                !lines[1].Text.StartsWith("Physical memory", StringComparison.Ordinal) ||
+                !lines[1].Text.StartsWith("**Physical memory**", StringComparison.Ordinal) ||
                 lines[1].Speaker != "Ollama · demo-resolved" || lines[1].SpeakerTooltip != lines[1].Speaker)
                 throw new InvalidOperationException("Ask AI did not show the completed scripted reply.");
             if (!ReferenceEquals(panel.NewChat.Parent, panel.CloseChat.Parent))
@@ -56,7 +57,7 @@ internal sealed partial class WindowDiagnostics
             if (aiButtons.Any(button => ButtonIcon.GetData(button) is null))
                 throw new InvalidOperationException("An Ask AI button is missing its icon.");
             await CaptureAskAiCopyAsync(panel, lines, output, cancellationToken);
-            foreach (var theme in new[] { "Dark", "Light" })
+            foreach (var theme in new[] { "Dark", "Gunmetal", "Light" })
             {
                 window.Preferences = window.Preferences with { Theme = theme };
                 window.ApplyTheme();
@@ -280,6 +281,19 @@ internal sealed partial class WindowDiagnostics
                     speaker.Text != lines[index].Speaker || (string?)speaker.ToolTip != lines[index].SpeakerTooltip)
                     throw new InvalidOperationException("The Ask AI message header did not show its copy button or tooltip.");
 
+                var expectedIcon = index == 0 ? ButtonIcon.Person : ButtonIcon.Robot;
+                if (presenter.ContentTemplate.FindName("SpeakerIcon", presenter) is not System.Windows.Shapes.Path icon ||
+                    !icon.IsVisible || icon.ActualWidth <= 0 || icon.Data != expectedIcon ||
+                    icon.TranslatePoint(new Point(icon.ActualWidth, 0), speaker).X >= 0)
+                    throw new InvalidOperationException("The Ask AI message header did not show the expected icon beside the speaker.");
+
+                if (index == 1 &&
+                    (presenter.ContentTemplate.FindName("MessageBody", presenter) is not TextBlock body ||
+                     body.Inlines.FirstInline is not Bold ||
+                     !body.Inlines.OfType<Run>().Any(run => run.Text == "RAM" && run.FontFamily.Source == "Consolas") ||
+                     !body.Inlines.OfType<Run>().Any(run => run.Text.StartsWith('•'))))
+                    throw new InvalidOperationException("The Ask AI reply did not render Markdown emphasis, code and bullets.");
+
                 Keyboard.Focus(copy);
                 if (!copy.IsKeyboardFocused || copy.Opacity != 1 ||
                     AutomationProperties.GetName(copy) != lines[index].CopyLabel)
@@ -313,6 +327,10 @@ internal sealed partial class WindowDiagnostics
             window.Preferences.AskAiPanelWidth != widened)
             throw new InvalidOperationException("The Ask AI divider did not widen the dock beside the dashboard.");
         VerifyMeterLayout(compact: true);
+        var dataModeRight = panel.DataModeButton.TranslatePoint(new Point(panel.DataModeButton.ActualWidth, 0), panel).X;
+        var askLeft = panel.Ask.TranslatePoint(new Point(), panel).X;
+        if (askLeft - dataModeRight <= panel.DataModeButton.Margin.Right + 1)
+            throw new InvalidOperationException("The Ask AI data dropdown stretched across the available footer space.");
         await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-resized.png"), 1, token);
 
         window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -676,7 +694,8 @@ internal sealed partial class WindowDiagnostics
             if (autoHandler.Payloads.Count != 2 ||
                 !autoHandler.Payloads[^1].Contains("53.7%", StringComparison.Ordinal) ||
                 !autoHandler.Payloads[^1].Contains("PrivateAutoSendFixture", StringComparison.Ordinal) ||
-                !panel.DataModeAuto.IsChecked || panel.ReadingPreview.IsVisible)
+                !panel.DataModeAuto.IsChecked || panel.ReadingPreview.IsVisible ||
+                panel.DataModeLabel.Text != Strings.Format(Strings.AiDataModeAutoSendTo, "OpenAI"))
                 throw new InvalidOperationException("Ask AI did not automatically approve detailed readings in the new chat.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-auto-approve.png"), 1, timeout.Token);
 
@@ -990,6 +1009,28 @@ internal sealed partial class WindowDiagnostics
             await clear.WaitAsync(token);
             if (panel.Transcript.HasItems || File.Exists(window.Store.AiHistoryPath))
                 throw new InvalidOperationException("Clearing chat history did not remove the saved and open chats.");
+
+            await File.WriteAllTextAsync(window.Store.AiHistoryPath, "{", token);
+            var retry = window.Dispatcher.InvokeAsync(async () =>
+            {
+                var history = Application.Current.Windows.OfType<AiHistoryWindow>().Single();
+                try
+                {
+                    await WaitAsync(() => history.RetryHistory.IsVisible && history.RetryHistory.IsEnabled);
+                    await CaptureGalleryVisualAsync(history, Path.Combine(output, "ask-ai-history-retry.png"), 1, token);
+                    await File.WriteAllTextAsync(window.Store.AiHistoryPath, "[]", token);
+                    Click(history.RetryHistory);
+                    await WaitAsync(() => history.Status.Text == Strings.AiHistoryEmpty);
+                    if (history.RetryHistory.IsVisible || history.ClearHistory.IsEnabled)
+                        throw new InvalidOperationException("Retry did not restore the empty history state.");
+                }
+                finally
+                {
+                    history.Close();
+                }
+            }).Task.Unwrap();
+            Click(panel.ChatHistory);
+            await retry.WaitAsync(token);
         }
         finally
         {
@@ -1052,7 +1093,7 @@ internal sealed partial class WindowDiagnostics
         {
             Content = new StringContent(
                 """
-                data: {"model":"demo-resolved","choices":[{"delta":{"content":"Physical memory is installed RAM in use.\nCommitted memory is memory Windows has promised to back with RAM or the page file."}}]}
+                data: {"model":"demo-resolved","choices":[{"delta":{"content":"**Physical memory** is installed `RAM` in use.\n\n- **Committed memory** is memory Windows has promised to back with RAM or the page file."}}]}
 
                 data: [DONE]
                 """)

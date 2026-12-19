@@ -88,6 +88,11 @@ public static class ButtonIcon
     public static Geometry Chat { get; } = Create("M 2,2 L 14,2 L 14,11 L 7,11 L 3,14 L 3,11 L 2,11 Z");
     public static Geometry NewChat { get; } =
         Create("M 2,2 L 14,2 L 14,11 L 7,11 L 3,14 L 3,11 L 2,11 Z M 5.5,6.5 L 10.5,6.5 M 8,4 L 8,9");
+    public static Geometry Person { get; } =
+        Create("M 8,1.5 A 2.75,2.75 0 1 1 8,7 A 2.75,2.75 0 1 1 8,1.5 M 3,14.5 L 3,12.5 A 5,4 0 0 1 13,12.5 L 13,14.5 Z");
+    public static Geometry Robot { get; } = Create(
+        "M 5,5 H 11 Q 13.5,5 13.5,7.5 V 11.5 Q 13.5,14 11,14 H 5 Q 2.5,14 2.5,11.5 V 7.5 Q 2.5,5 5,5 Z " +
+        "M 8,5 V 2 M 1,8 V 11 M 15,8 V 11 M 5.75,9.5 H 6.25 M 9.75,9.5 H 10.25");
     public static Geometry Send { get; } = Create("M 2,7 L 14,2 L 9,14 L 7,9 Z M 7,9 L 14,2");
 
     public static Geometry Save { get; } =

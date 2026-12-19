@@ -32,8 +32,13 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <TextBlock x:Name="Status" Margin="12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
-                   AutomationProperties.LiveSetting="Polite" IsHitTestVisible="False" />
+        <StackPanel Margin="12" VerticalAlignment="Top">
+            <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
+                       AutomationProperties.LiveSetting="Polite" IsHitTestVisible="False" />
+            <Button x:Name="RetryHistory" HorizontalAlignment="Left" Visibility="Collapsed" Margin="0,8,0,0"
+                    Content="{Binding [AiRetryHistory], Source={x:Static resources:Strings.Text}}"
+                    Click="OnRetry" />
+        </StackPanel>
         <TextBlock x:Name="Retention" Grid.Row="1" Margin="0,8,0,0"
                    TextWrapping="Wrap" Foreground="{DynamicResource Muted}" />
         <DockPanel Grid.Row="2" Margin="0,12,0,0" LastChildFill="False">

@@ -13,7 +13,8 @@ using WinMon.Resources;
 namespace WinMon.Controls;
 
 internal sealed record AiChatLine(string Speaker, string Text, string? WinMonData, string CopyLabel,
-    string? SpeakerTooltip = null, AiSnapshotLink[]? EarlierSnapshots = null, string? AutoApproval = null)
+    string? SpeakerTooltip = null, AiSnapshotLink[]? EarlierSnapshots = null, string? AutoApproval = null,
+    bool IsReply = false)
 {
     public bool HasEvidence => WinMonData is not null || EarlierSnapshots is { Length: > 0 };
 }
@@ -29,6 +30,7 @@ public partial class AskAiPanel : UserControl
     private readonly DispatcherTimer _copyFeedbackTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private Button? _copiedButton;
     private AiCaptureDraft? _shownDraft;
+    private string _shownPendingReply = "";
     internal Action<string> WriteClipboard { get; set; } =
         text => Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, text), true);
     internal event Action? CloseRequested;
@@ -65,12 +67,17 @@ public partial class AskAiPanel : UserControl
                     ? Strings.Format(Strings.AiAutoSendEvidence, AiPreferences.CloudName(provider))
                     : null;
                 return new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
-                    Strings.AiCopyResponse, label, AiConversationContext.SnapshotLinks(state.Messages, index), autoApproval);
+                    Strings.AiCopyResponse, label, AiConversationContext.SnapshotLinks(state.Messages, index), autoApproval,
+                    IsReply: true);
             }).ToArray();
         }
 
-        PendingReply.Text = state.PendingReply;
-        PendingReply.Visibility = state.PendingReply.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (!string.Equals(_shownPendingReply, state.PendingReply, StringComparison.Ordinal))
+        {
+            _shownPendingReply = state.PendingReply;
+            AiReplyText.Render(PendingReply, state.PendingReply);
+            PendingReply.Visibility = state.PendingReply.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
         Status.Text = (state.Status, preferences) switch
         {
             ("", { Enabled: true, Model.Length: 0 }) => Strings.AiModelProblem,
@@ -83,7 +90,7 @@ public partial class AskAiPanel : UserControl
         Ask.IsEnabled = preferences.Enabled && preferences.Model.Length > 0 && !state.Busy &&
                         (!preferences.IsCloud || preferences.ActiveCredentialId.HasValue) && state.Draft is null;
         Prompt.IsEnabled = Ask.IsEnabled;
-        Prompt.Visibility = state.Draft is null ? Visibility.Visible : Visibility.Collapsed;
+        Composer.Visibility = state.Draft is null ? Visibility.Visible : Visibility.Collapsed;
         NewChat.IsEnabled = preferences.Enabled && state.Draft?.Saving != true;
         ChatHistory.IsEnabled = preferences.Enabled && !state.Busy && state.Draft?.Saving != true;
         UpdateDataMode(preferences, state.DataMode);
@@ -167,7 +174,9 @@ public partial class AskAiPanel : UserControl
             AiDataMode.Review => review,
             _ => Strings.SettingsOff
         };
-        DataModeLabel.Text = Strings.Format(Strings.AiDataModeLabel, label);
+        DataModeLabel.Text = mode == AiDataMode.AutoApprove && preferences.IsCloud
+            ? Strings.Format(Strings.AiDataModeAutoSendTo, preferences.CloudProviderName)
+            : Strings.Format(Strings.AiDataModeLabel, label);
         DataModeProvider.Header = preferences.ProviderName;
         DataModeReview.Header = review;
         DataModeAuto.Visibility = preferences.IsCloud ? Visibility.Visible : Visibility.Collapsed;
@@ -236,6 +245,12 @@ public partial class AskAiPanel : UserControl
 
     private void Submit()
     {
-        if (Prompt.Text.Trim() is { Length: > 0 } prompt) AskRequested?.Invoke(prompt);
+        if (Prompt.Text.Trim() is { Length: > 0 } prompt)
+        {
+            AskRequested?.Invoke(prompt);
+            return;
+        }
+        Prompt.Clear();
+        FocusPrompt();
     }
 }

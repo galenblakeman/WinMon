@@ -2865,8 +2865,10 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiChatHistory" xml:space="preserve"><value>Histórico de conversas</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>Limpar histórico</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>Limpar todas as conversas salvas e seus instantâneos do WinMon?</value></data>
-  <data name="AiHistoryReadFailed" xml:space="preserve"><value>Não foi possível ler o histórico de conversas.</value></data>
-  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>Não foi possível salvar a alteração no histórico de conversas.</value></data>
+  <data name="AiHistoryReadFailed" xml:space="preserve"><value>Não foi possível ler o histórico de conversas. Selecione Tentar novamente para carregá-lo.</value></data>
+  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>Não foi possível salvar a alteração no histórico. Verifique o acesso à pasta de configurações do WinMon e tente novamente.</value></data>
+  <data name="AiReplyHistorySaveFailed" xml:space="preserve"><value>Não foi possível salvar esta resposta no histórico. Copie-a antes de fechar o WinMon.</value></data>
+  <data name="AiRetryHistory" xml:space="preserve"><value>Tentar novamente</value></data>
   <data name="AiHistoryEmpty" xml:space="preserve"><value>Ainda não há conversas salvas.</value></data>
   <data name="AiReviewPriorChat" xml:space="preserve"><value>Enviar o texto desta conversa anterior para {0}?</value></data>
   <data name="AiSendChat" xml:space="preserve"><value>Enviar conversa</value></data>
@@ -2962,6 +2964,7 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiDataModeLabel" xml:space="preserve"><value>Dados do WinMon · {0}</value></data>
   <data name="AiDataModeReview" xml:space="preserve"><value>Revisar sempre</value></data>
   <data name="AiDataModeAuto" xml:space="preserve"><value>Aprovar automaticamente</value></data>
+  <data name="AiDataModeAutoSendTo" xml:space="preserve"><value>Enviar dados do WinMon automaticamente para {0}</value></data>
   <data name="AiDataModeOnDevice" xml:space="preserve"><value>Neste dispositivo</value></data>
   <data name="AiDataModeAutoHelp" xml:space="preserve"><value>Enviar automaticamente para {0} as medições do WinMon, incluindo os dados detalhados.</value></data>
 </root>
