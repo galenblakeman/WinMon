@@ -2821,6 +2821,10 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Nie zaobserwowano lokalnego punktu końcowego przypisanego do procesu na tym porcie.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Wyświetlono {0} z {1} zaobserwowanych właścicieli.</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Włącz zezwolenie na dane WinMon, aby sprawdzić porty lokalne.</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Włącz zezwolenie na dane WinMon, aby zobaczyć aktualne szczegóły procesu.</value></data>
+  <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Najpierw sprawdź lokalny port z jednym zweryfikowanym właścicielem, a następnie zapytaj o jego PID.</value></data>
+  <data name="AiPortProcessChanged" xml:space="preserve"><value>PID {0} należy teraz do innego procesu.</value></data>
+  <data name="AiPortProcessNotObserved" xml:space="preserve"><value>WinMon nie znalazł pierwotnego procesu o PID {0} w najnowszej próbce.</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>Wysłać te dane WinMon do {0}?</value></data>
   <data name="AiSendData" xml:space="preserve"><value>Wyślij dane</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Wydajność na żywo</value></data>

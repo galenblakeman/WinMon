@@ -8,6 +8,13 @@ using WinMon.Controls;
 
 namespace WinMon.Ai;
 
+internal sealed record AiPortOwnerReference(int ProcessId, long StartToken, ProcessLifetimeDomain Domain)
+{
+    internal ProcessLifetimeIdentity Identity => new(ProcessId, StartToken, Domain);
+}
+
+internal sealed record AiPortReadout(string Text, AiPortOwnerReference? Owner);
+
 internal readonly partial record struct AiPortLookup(int Port, TransportProtocol? Protocol)
 {
     private const int OwnerLimit = 12;
@@ -27,7 +34,7 @@ internal readonly partial record struct AiPortLookup(int Port, TransportProtocol
         return new(port, protocol);
     }
 
-    internal string? Read(ConnectionCapture? capture, DateTimeOffset now)
+    internal AiPortReadout? Read(ConnectionCapture? capture, DateTimeOffset now)
     {
         if (capture is not { Connections.Available: true, Sample.IsGap: false } ||
             !AiCurrentReadings.IsFresh(capture.Sample, now)) return null;
@@ -47,7 +54,7 @@ internal readonly partial record struct AiPortLookup(int Port, TransportProtocol
         if (rows.Length == 0)
         {
             lines.Add(Strings.AiNoLocalPortOwner);
-            return string.Join("\n", lines);
+            return new(string.Join("\n", lines), null);
         }
 
         var owners = capture.Owners.ToLookup(process => process.Identity);
@@ -65,7 +72,12 @@ internal readonly partial record struct AiPortLookup(int Port, TransportProtocol
         }
         if (rows.Length > OwnerLimit)
             lines.Add(Strings.Format(Strings.AiLocalPortOwnerLimit, OwnerLimit, rows.Length));
-        return string.Join("\n", lines);
+        // One lifetime can own both TCP and UDP rows. Any unresolved or different lifetime makes "that PID" ambiguous.
+        var ownerReference = rows[0].Key.Identity is { StartToken: > 0 } singleOwner &&
+                             rows.All(row => row.Key.Identity == singleOwner)
+            ? new AiPortOwnerReference(singleOwner.ProcessId, singleOwner.StartToken, singleOwner.Domain)
+            : null;
+        return new(string.Join("\n", lines), ownerReference);
     }
 
     internal bool NeedsOwnerRefresh(ConnectionCapture? capture, DateTimeOffset now) =>

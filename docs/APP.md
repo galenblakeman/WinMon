@@ -86,6 +86,8 @@ Ask **“Are there any services I should disable?”** to review current service
 
 With **Allow WinMon data** on, ask **“What process is using port 47993?”** to check the current local TCP and UDP endpoints. WinMon answers locally with the process name when available, PID, protocol, and observed TCP state. Add **TCP** or **UDP** before **port** to narrow the lookup. This uses the Connections table independently of per-process traffic monitoring.
 
+When the lookup identifies one verified owner, follow up with **“What can you tell me about that PID?”** WinMon answers locally from its latest process sample, with CPU, GPU, memory, I/O, threads, handles, and start time when available. If Windows has reused the PID, WinMon reports that the owner changed.
+
 Ask **“Are any of my disks getting full?”** to see the free and total space on local fixed drives. WinMon answers on-device and flags drives at 90% used or more.
 
 Open **WinMon data used** beneath an answer to see the snapshot WinMon collected for that turn. While **Allow WinMon data** is on, follow-ups can reuse snapshots already in the chat. The reply lists the earlier snapshots supplied to the model, with their source and observation time or coverage. Select a link to open the original snapshot. For cloud models, **Send data** approves the exact snapshot shown and lets that provider reuse it in the same chat. A fresh snapshot needs approval. The review stays open while you read it. WinMon starts a fresh provider timeout when you approve. Turning off access during review cancels the request, and subsequent requests omit snapshots and the answers based on them.

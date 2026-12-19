@@ -2821,6 +2821,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>未在此端口上观察到归属于进程的本地终结点。</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>显示已观察到的 {1} 个所有者中的 {0} 个。</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>开启“允许使用 WinMon 数据”以查询本地端口。</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>开启“允许使用 WinMon 数据”以查看实时进程详情。</value></data>
+  <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>请先查询具有唯一已验证所有者的本地端口，然后再询问该 PID。</value></data>
+  <data name="AiPortProcessChanged" xml:space="preserve"><value>PID {0} 现在属于其他进程。</value></data>
+  <data name="AiPortProcessNotObserved" xml:space="preserve"><value>WinMon 未在最新采样中找到 PID 为 {0} 的原进程。</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>将这些 WinMon 数据发送给 {0}？</value></data>
   <data name="AiSendData" xml:space="preserve"><value>发送数据</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>实时性能</value></data>

@@ -108,6 +108,10 @@ public static partial class Strings
     public static string AiNoLocalPortOwner => Get(nameof(AiNoLocalPortOwner));
     public static string AiOverviewReadingsOnly => Get(nameof(AiOverviewReadingsOnly));
     public static string AiPortLookupNeedsData => Get(nameof(AiPortLookupNeedsData));
+    public static string AiPortProcessChanged => Get(nameof(AiPortProcessChanged));
+    public static string AiPortProcessNeedsData => Get(nameof(AiPortProcessNeedsData));
+    public static string AiPortProcessNeedsOwner => Get(nameof(AiPortProcessNeedsOwner));
+    public static string AiPortProcessNotObserved => Get(nameof(AiPortProcessNotObserved));
     public static string AiProbeRecentCoverage => Get(nameof(AiProbeRecentCoverage));
     public static string AiProbeSummary => Get(nameof(AiProbeSummary));
     public static string AiProbeTargetLimit => Get(nameof(AiProbeTargetLimit));

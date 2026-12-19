@@ -76,7 +76,7 @@ Use the optional [performance log](docs/APP.md#record-winmon-performance) to inv
 
 Ask “Which services are using my computer the most?” to rank live Windows service hosts by CPU. You can ask for private memory or process I/O instead. Services that share a host appear together with one measurement.
 
-Ask “What process is using port 47993?” to look up the current local port owner directly in WinMon.
+Ask “What process is using port 47993?” to look up the current local port owner directly in WinMon. Follow up with “What can you tell me about that PID?” for live process details when the lookup identifies one owner.
 
 Ask “Are any of my disks getting full?” to check current free space on local fixed drives.
 

@@ -2821,6 +2821,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Для этого порта не обнаружена локальная конечная точка, связанная с процессом.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Показано {0} из {1} обнаруженных владельцев.</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Включите доступ к данным WinMon, чтобы проверять локальные порты.</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Включите доступ к данным WinMon, чтобы просмотреть текущие сведения о процессе.</value></data>
+  <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Сначала найдите локальный порт с одним подтверждённым владельцем, затем спросите об этом PID.</value></data>
+  <data name="AiPortProcessChanged" xml:space="preserve"><value>PID {0} теперь принадлежит другому процессу.</value></data>
+  <data name="AiPortProcessNotObserved" xml:space="preserve"><value>WinMon не нашёл исходный процесс с PID {0} в последней выборке.</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>Отправить эти данные WinMon в {0}?</value></data>
   <data name="AiSendData" xml:space="preserve"><value>Отправить данные</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Текущая производительность</value></data>

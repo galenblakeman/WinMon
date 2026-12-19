@@ -1,10 +1,12 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Http;
+using System.Text.Json;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
 using WinMon.Controls;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
@@ -40,12 +42,14 @@ public sealed class AiPortLookupTests
         var capture = new ConnectionCapture(sample, frame,
             [new ProcessUsage(42, 1, "KnownOwner", 0) { ImagePath = @"C:\private\KnownOwner.exe" },
              new ProcessUsage(43, 2, "ReusedPid", 0)], null);
-        var snapshot = new AiPortLookup(47993, TransportProtocol.Tcp).Read(capture, Now);
+        var result = new AiPortLookup(47993, TransportProtocol.Tcp).Read(capture, Now);
+        var snapshot = result?.Text;
         Assert.That(snapshot, Does.Contain("KnownOwner · PID 42 · TCP · Listening")
             .And.Contain("Unknown process · PID 43")
             .And.Not.Contain("ReusedPid").And.Not.Contain("PID 44").And.Not.Contain("PID 45")
             .And.Not.Contain("127.0.0.1").And.Not.Contain(@"C:\private"));
         Assert.That(snapshot!.Split('\n').Count(line => line.Contains("KnownOwner", StringComparison.Ordinal)), Is.EqualTo(1));
+        Assert.That(result!.Owner, Is.Null);
         Assert.That(new AiPortLookup(47993, null).Read(capture, Now.AddSeconds(4)), Is.Null);
     }
 
@@ -65,7 +69,7 @@ public sealed class AiPortLookupTests
         var refreshed = lookup.LinkRefreshedOwners(frame,
             [new(14556, 101, "FixtureService", 0)], [new(14556, creationAfter, "FixtureService", 0)], Now);
         var answer = lookup.Read(refreshed, Now);
-        Assert.That(answer, Does.Contain(expectName ? "FixtureService · PID 14556" : "Unknown process · PID 14556"));
+        Assert.That(answer?.Text, Does.Contain(expectName ? "FixtureService · PID 14556" : "Unknown process · PID 14556"));
     }
 }
 
@@ -101,4 +105,55 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(saved.WinMonData, Is.EqualTo(answer.Text));
         Assert.That(saved.SnapshotApproval, Is.Null);
     }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AskAiPortProcessFollowUpUsesTheCurrentSampleOfTheSavedOwner(bool reused)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        var conversation = ui.Field("_aiConversation");
+        var owner = new ProcessUsage(1234, 10, "PortOwnerFixture", 0);
+        var sample = new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 12, [owner], 0);
+        window.Session.Record(sample, sample, connections: new NetworkConnectionsFrame(
+            [new(1234, 10, TransportProtocol.Udp, new(IPAddress.Any, 47993))],
+            NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success));
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        FinishWindowCheck(window.AskAiAsync("What process is using port 47993?", client, UnexpectedProviderKey));
+
+        var messages = (AiMessage[])conversation.GetValue(window)!;
+        Assert.That(messages[^1].PortOwner?.Identity, Is.EqualTo(owner.Identity));
+        var saved = JsonSerializer.Serialize(messages.Select(AiSavedMessage.From).ToArray());
+        var restored = JsonSerializer.Deserialize<AiSavedMessage[]>(saved)!;
+        conversation.SetValue(window, restored.Select(message => message.Restore()).ToArray());
+
+        var currentOwner = owner with { CpuPercent = 23.5, ThreadCount = 22 };
+        if (reused)
+            currentOwner = currentOwner with { CreationTicks = 11, Name = "ReplacementFixture" };
+        var current = new MonitorSample(DateTimeOffset.UtcNow, 32, [currentOwner], 0);
+        window.Session.Record(current, current);
+        FinishWindowCheck(window.AskAiAsync("What can you tell me about that PID?", client, UnexpectedProviderKey));
+
+        Assert.That(handler.Payloads, Is.Empty);
+        var transcript = (AiChatLine[])panel.Transcript.ItemsSource;
+        if (reused)
+        {
+            Assert.That(ui.Field("_aiStatus").GetValue(window),
+                Is.EqualTo(Strings.Format(Strings.AiPortProcessChanged, owner.ProcessId)));
+            Assert.That(transcript, Has.Length.EqualTo(2));
+        }
+        else
+        {
+            Assert.That(transcript, Has.Length.EqualTo(4));
+            Assert.That(transcript[^1].Text, Does.Contain("PortOwnerFixture · PID 1234")
+                .And.Contain($"CPU · {Strings.Format(Strings.PercentOneDecimal, currentOwner.CpuPercent)}")
+                .And.Contain("Threads · 22"));
+        }
+    }
+
+    private static string UnexpectedProviderKey(AiPreferences _) =>
+        throw new InvalidOperationException("The local process lookup tried to read a provider key.");
 }

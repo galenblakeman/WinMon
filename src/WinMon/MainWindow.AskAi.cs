@@ -298,6 +298,7 @@ public partial class MainWindow
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
         var dataQuestion = confirmedQuestion ?? prompt;
         var portLookup = spike is null ? AiPortLookup.Parse(dataQuestion) : null;
+        var portProcessDetails = spike is null && AiPortProcessDetails.Matches(dataQuestion);
         var diskCapacity = spike is null && AiDiskCapacity.Matches(dataQuestion);
         var performanceOverview = AiDataIntent.IsPerformanceOverview(dataQuestion);
         AiSkillRequest[] direct = offered == AiDataSources.None ? [] : spike is not null
@@ -326,14 +327,17 @@ public partial class MainWindow
         UpdateAskAi(turn);
         try
         {
-            if (portLookup is not null || diskCapacity)
+            if (portLookup is not null || diskCapacity || portProcessDetails)
             {
                 if (!_preferences.AllowWinMonData)
                 {
-                    _aiStatus = diskCapacity ? Strings.AiDiskCapacityNeedsData : Strings.AiPortLookupNeedsData;
+                    _aiStatus = portProcessDetails ? Strings.AiPortProcessNeedsData :
+                        diskCapacity ? Strings.AiDiskCapacityNeedsData : Strings.AiPortLookupNeedsData;
                     return;
                 }
                 string? localSnapshot;
+                string unavailable;
+                AiPortOwnerReference? portOwner = null;
                 if (portLookup is { } lookup)
                 {
                     var capture = _samplingError == SamplingError.ReadingsUnavailable ? null : Session.Connections.Latest;
@@ -343,7 +347,16 @@ public partial class MainWindow
                         var token = operation.Token;
                         capture = await Task.Run(() => lookup.RefreshOwners(token), token).WaitAsync(token) ?? capture;
                     }
-                    localSnapshot = lookup.Read(capture, DateTimeOffset.UtcNow);
+                    var result = lookup.Read(capture, DateTimeOffset.UtcNow);
+                    localSnapshot = result?.Text;
+                    portOwner = result?.Owner;
+                    unavailable = Strings.ConnectionsUnavailable;
+                }
+                else if (portProcessDetails)
+                {
+                    portOwner = prior.LastOrDefault()?.PortOwner;
+                    var sample = _samplingError == SamplingError.ReadingsUnavailable ? null : Session.LatestFull;
+                    (localSnapshot, unavailable) = AiPortProcessDetails.Read(portOwner, sample, DateTimeOffset.UtcNow);
                 }
                 else
                 {
@@ -353,13 +366,14 @@ public partial class MainWindow
                     var volumes = await Task.Run(() => reader(token), token).WaitAsync(token);
                     token.ThrowIfCancellationRequested();
                     localSnapshot = AiDiskCapacity.Format(volumes, DateTimeOffset.UtcNow);
+                    unavailable = Strings.AiDiskCapacityUnavailable;
                 }
                 if (localSnapshot is null)
                 {
-                    _aiStatus = diskCapacity ? Strings.AiDiskCapacityUnavailable : Strings.ConnectionsUnavailable;
+                    _aiStatus = unavailable;
                     return;
                 }
-                await SaveAskAiTurnAsync(turn, new("assistant", localSnapshot) { WinMonData = localSnapshot },
+                await SaveAskAiTurnAsync(turn, new("assistant", localSnapshot) { WinMonData = localSnapshot, PortOwner = portOwner },
                     preferences.Provider, conversationVersion);
                 return;
             }

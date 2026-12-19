@@ -26,6 +26,9 @@ internal sealed record AiMessage(
     internal string? WinMonData { get; init; }
 
     [JsonIgnore]
+    internal AiPortOwnerReference? PortOwner { get; init; }
+
+    [JsonIgnore]
     internal AiSnapshotLabel[]? SnapshotLabels { get; init; }
 
     [JsonIgnore]

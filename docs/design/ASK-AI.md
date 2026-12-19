@@ -61,6 +61,8 @@ The **History skill** reads retained desktop observations within two minutes of 
 
 Local port ownership questions use fresh Connections endpoint tables and join owners by process lifetime. If an owner name is unavailable, WinMon can re-read the table between two system-wide process snapshots. It attaches a name only when both snapshots agree on the lifetime and any endpoint creation time agrees. WinMon answers locally and records the result as snapshot evidence. A later cloud follow-up uses the usual snapshot approval flow.
 
+When a port lookup returns one verified owner, the saved reply retains its PID and start token with the token's clock domain. A direct “What can you tell me about that PID?” follow-up uses that identity to find the same process in the latest full sample. The follow-up is answered locally with WinMon data enabled. A missing identity, stale sample, or reused PID yields a status message.
+
 Disk capacity questions read local fixed drives on demand and answer directly from their free and total bytes. The snapshot shows unavailable readings and flags drives at 90% used or more.
 
 Questions about which services to disable route to the same service-host snapshot. A short confirmation such as “proceed” resumes that question if the preceding reply used no WinMon data. The answer guidance explains the limits of using a usage snapshot to assess whether a service is safe to disable.

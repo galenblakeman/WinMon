@@ -49,7 +49,7 @@ WinMon also checkpoints up to 24 hours of per-app minute totals in `usage-rollin
 
 With **Allow WinMon data** on, Ask AI can include process display names and measured resource values in diagnostic snapshots. A named crash or hang snapshot can include the application, module, exception code and recorded versions. It excludes executable paths, process IDs and raw event messages. Probe snapshots use numbered labels in place of target addresses. WinMon previews fresh diagnostic snapshots for your approval before sending them to a cloud provider.
 
-Ask AI answers local port lookups on-device. The saved reply can contain the local port, process name, PID, protocol and TCP state. A cloud follow-up previews the saved lookup before sharing it.
+Ask AI answers local port lookups on-device. The saved reply can contain the local port, process name, PID, protocol and TCP state. If the lookup identifies one verified owner, the chat also saves a process lifetime identifier so a PID follow-up can show and save current process readings on-device. The identifier stays in the local chat history. The usual snapshot approval rules apply to cloud follow-ups.
 
 Disk capacity checks also run on-device. Their saved snapshots contain drive letters and space totals.
 

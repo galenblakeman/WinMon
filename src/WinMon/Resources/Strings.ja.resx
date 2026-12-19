@@ -2821,6 +2821,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>このポートでは、プロセスに属するローカル エンドポイントは確認されませんでした。</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>確認された {1} 件のうち {0} 件を表示しています。</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>ローカル ポートを調べるには、WinMon データの使用を許可してください。</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>現在のプロセスの詳細を表示するには、WinMon データの使用を許可してください。</value></data>
+  <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>まず所有プロセスを 1 つに特定できるローカル ポートを検索し、その PID について質問してください。</value></data>
+  <data name="AiPortProcessChanged" xml:space="preserve"><value>PID {0} は現在、別のプロセスに割り当てられています。</value></data>
+  <data name="AiPortProcessNotObserved" xml:space="preserve"><value>WinMon の最新の測定結果に、PID {0} の元のプロセスが見つかりませんでした。</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>この WinMon データを {0} に送信しますか？</value></data>
   <data name="AiSendData" xml:space="preserve"><value>データを送信</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>ライブパフォーマンス</value></data>

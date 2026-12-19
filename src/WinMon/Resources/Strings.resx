@@ -2858,6 +2858,10 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>No process-owned local endpoint was observed for this port.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Showing {0} of {1} observed owners.</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Turn on Allow WinMon data to look up local ports.</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Turn on Allow WinMon data to see live process details.</value></data>
+  <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Look up a local port with one verified owner first, then ask about that PID.</value></data>
+  <data name="AiPortProcessChanged" xml:space="preserve"><value>PID {0} now belongs to a different process.</value></data>
+  <data name="AiPortProcessNotObserved" xml:space="preserve"><value>WinMon could not find the original process with PID {0} in the latest sample.</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>Send this WinMon data to {0}?</value></data>
   <data name="AiSendData" xml:space="preserve"><value>Send data</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Live performance</value></data>

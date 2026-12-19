@@ -2821,6 +2821,10 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Nenhum ponto de extremidade local associado a um processo foi observado nessa porta.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Exibindo {0} de {1} proprietários observados.</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Ative Permitir dados do WinMon para consultar portas locais.</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Ative Permitir dados do WinMon para ver os detalhes atuais do processo.</value></data>
+  <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Consulte primeiro uma porta local com um único proprietário verificado e depois pergunte pelo PID.</value></data>
+  <data name="AiPortProcessChanged" xml:space="preserve"><value>O PID {0} agora pertence a outro processo.</value></data>
+  <data name="AiPortProcessNotObserved" xml:space="preserve"><value>O WinMon não encontrou o processo original com PID {0} na amostra mais recente.</value></data>
   <data name="AiReviewData" xml:space="preserve"><value>Enviar estes dados do WinMon para {0}?</value></data>
   <data name="AiSendData" xml:space="preserve"><value>Enviar dados</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Desempenho em tempo real</value></data>
