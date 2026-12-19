@@ -89,9 +89,9 @@ internal sealed partial class WindowDiagnostics
                 panel.Prompt.SelectedText != Strings.AiSuggestionPortField || submitted)
                 throw new InvalidOperationException("Confirmed replacement must fill the prompt and select the editable port.");
 
-            if (window.Session.LatestFull?.Processes.FirstOrDefault(process => process.ProcessId == Environment.ProcessId)
-                is not { } selected)
-                throw new InvalidOperationException("No WinMon process sample to select for the app suggestion.");
+            var selected = window.Session.LatestFull?.Processes.FirstOrDefault(process => process.ProcessId == Environment.ProcessId)
+                ?? window.Session.History.Latest?.Processes.FirstOrDefault()
+                ?? throw new InvalidOperationException("No sampled process to select for the app suggestion.");
             window.ProcessesTab.IsChecked = true;
             window.Processes.SelectProcess(selected, window.Preferences.GroupProcesses);
             panel.ClearPrompt();
