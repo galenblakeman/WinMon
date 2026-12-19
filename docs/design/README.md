@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Guided tour](GUIDED-TOUR.md) covers the Help submenu, anchored callouts, temporary view adjustments, and capture rule practice.
+
 - [Ask AI implementation plan](ASK-AI.md) stages the docked assistant, provider setup, current readings, and reviewed automatic capture rules.
 
 - [Memory and probe capture rules](MEMORY-AND-PROBE-CAPTURES.md) extends automatic incidents to commit utilization, paging reads, and per-target probe latency and timeouts.

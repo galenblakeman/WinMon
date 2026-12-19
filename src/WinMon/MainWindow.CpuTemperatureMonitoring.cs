@@ -52,7 +52,7 @@ public partial class MainWindow
         using var save = CancellationTokenSource.CreateLinkedTokenSource(token, Lifetime.Token);
         try
         {
-            await _preferenceStore.SaveAsync(preferences, save.Token);
+            await _preferenceStore.SaveAsync(WithoutTourPreview(preferences), save.Token);
         }
         catch
         {
@@ -71,8 +71,8 @@ public partial class MainWindow
         if (result.Success)
         {
             var preferences = _preferences with { CpuTemperatureMonitoringEnabled = false };
-            await _preferenceStore.SaveAsync(preferences, Lifetime.Token);
-            _preferences = preferences;
+            await _preferenceStore.SaveAsync(WithoutTourPreview(preferences), Lifetime.Token);
+            _preferences = _preferences with { CpuTemperatureMonitoringEnabled = false };
         }
 
         return result;

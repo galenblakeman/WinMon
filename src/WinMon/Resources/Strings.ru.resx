@@ -2878,4 +2878,50 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiDeleteChat" xml:space="preserve"><value>Удалить чат</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Удалить этот чат и его снимки WinMon?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon хранит {0} последних обновлённых чатов.</value></data>
+  <data name="TourMenu" xml:space="preserve"><value>Экскурсия с подсказками</value></data>
+  <data name="TourBasics" xml:space="preserve"><value>Начать с основ</value></data>
+  <data name="TourGauges" xml:space="preserve"><value>Индикаторы</value></data>
+  <data name="TourCharts" xml:space="preserve"><value>Графики</value></data>
+  <data name="TourActivity" xml:space="preserve"><value>Таблицы активности</value></data>
+  <data name="TourExit" xml:space="preserve"><value>Выйти из экскурсии</value></data>
+  <data name="TourRead" xml:space="preserve"><value>Прочитать вслух</value></data>
+  <data name="TourBack" xml:space="preserve"><value>Назад</value></data>
+  <data name="TourFinish" xml:space="preserve"><value>Завершить</value></data>
+  <data name="TourProgress" xml:space="preserve"><value>{0} · {1} из {2}</value></data>
+  <data name="TourTemporary" xml:space="preserve"><value>Изменения во время экскурсии временные.</value></data>
+  <data name="TourSpeechUnavailable" xml:space="preserve"><value>Речь Windows недоступна. Вы можете продолжить по текстовым инструкциям.</value></data>
+  <data name="TourKeepPrompt" xml:space="preserve"><value>Сохраните опробованные настройки вида или восстановите прежние.</value></data>
+  <data name="TourKeep" xml:space="preserve"><value>Сохранить изменения</value></data>
+  <data name="TourRestore" xml:space="preserve"><value>Восстановить настройки</value></data>
+  <data name="TourReadGauge" xml:space="preserve"><value>Как читать индикатор ЦП</value></data>
+  <data name="TourReadGaugeBody" xml:space="preserve"><value>Большое число показывает текущую загрузку ЦП, малое — недавний пик. Наведите указатель на индикатор или выделите его клавишей Tab.</value></data>
+  <data name="TourGaugeDetailBody" xml:space="preserve"><value>Плитка показывает текущую загрузку ЦП. Наведите указатель или нажмите Tab, чтобы узнать недавний пик.</value></data>
+  <data name="TourGaugeStyleBody" xml:space="preserve"><value>Попробуйте другой стиль индикатора. Его можно изменить в разделе «Внешний вид» настроек.</value></data>
+  <data name="TourChartRange" xml:space="preserve"><value>Посмотреть больше недавней активности</value></data>
+  <data name="TourChartRangeBody" xml:space="preserve"><value>Выберите более длительный интервал под графиком. WinMon покажет сохранённые показания.</value></data>
+  <data name="TourPause" xml:space="preserve"><value>Приостановить и вернуться к текущим данным</value></data>
+  <data name="TourPauseBody" xml:space="preserve"><value>Приостановите вид, чтобы зафиксировать момент. Вернитесь к текущим данным, чтобы видеть новые показания.</value></data>
+  <data name="TourRank" xml:space="preserve"><value>Отсортировать процессы</value></data>
+  <data name="TourRankBody" xml:space="preserve"><value>В разделе «Процессы» отсортируйте список по памяти, чтобы увидеть лидеров по потреблению.</value></data>
+  <data name="TourFilter" xml:space="preserve"><value>Сузить список</value></data>
+  <data name="TourFilterBody" xml:space="preserve"><value>Введите часть имени приложения в поиске или выберите показ только приложений. Очистите поиск, чтобы увидеть остальные записи.</value></data>
+  <data name="TourActions" xml:space="preserve"><value>Изучить строку</value></data>
+  <data name="TourActionsBody" xml:space="preserve"><value>Выберите процесс, чтобы увидеть действия. Откройте свойства или скопируйте сведения.</value></data>
+  <data name="TourTablesBody" xml:space="preserve"><value>Загляните в «Службы» для служб Windows, «Подключения» для сети, «Использование» для итогов по приложениям и «Автозагрузка» для запускаемых программ.</value></data>
+  <data name="TourPeakBody" xml:space="preserve"><value>Найдите максимум выбранного ресурса. Сравните показания до, во время и после этого момента.</value></data>
+  <data name="TourNoHistory" xml:space="preserve"><value>WinMon ещё собирает показания. Вернитесь в историю, чтобы найти пик, когда появятся данные.</value></data>
+  <data name="TourTrendsBody" xml:space="preserve"><value>Выберите 24 часа или 7 дней, чтобы увидеть записанные тенденции.</value></data>
+  <data name="TourSavedBody" xml:space="preserve"><value>Откройте сохранённый инцидент, чтобы изучить запись. При отсутствии записей список может быть пуст.</value></data>
+  <data name="TourTraceBody" xml:space="preserve"><value>Сохранённый дисковый инцидент может содержать трассировку, если она была включена. Список процессов и охват показывают, какие операции ввода-вывода удалось отнести к процессам.</value></data>
+  <data name="TourDraft" xml:space="preserve"><value>Попробовать настроить правило захвата</value></data>
+  <data name="TourDraftBody" xml:space="preserve"><value>Укажите порог загрузки ЦП и длительность в секундах. Нажмите «Далее», чтобы проверить учебное правило.</value></data>
+  <data name="TourReview" xml:space="preserve"><value>Проверить правило захвата</value></data>
+  <data name="TourReviewBody" xml:space="preserve"><value>Это учебное правило. Чтобы настроить настоящее, откройте раздел автоматического захвата в настройках.</value></data>
+  <data name="TourChooseChart" xml:space="preserve"><value>В меню графика выберите «{0}».</value></data>
+  <data name="TourChartOverlayBody" xml:space="preserve"><value>Линии ресурсов идут по общей шкале времени. Ищите совпадающие пики, чтобы увидеть, какие ресурсы были загружены одновременно.</value></data>
+  <data name="TourChartHeatmapBody" xml:space="preserve"><value>У каждого ресурса своя строка. Более насыщенный цвет означает больше активности. Сравните строки в один момент времени.</value></data>
+  <data name="TourChartFocusCpuBody" xml:space="preserve"><value>Большой график показывает общую загрузку ЦП. Затенённая область — доля ядра Windows. Через значок шестерёнки можно вывести другие ресурсы на небольших графиках ниже.</value></data>
+  <data name="TourStartPlayback" xml:space="preserve"><value>Воспроизвести экскурсию</value></data>
+  <data name="TourPausePlayback" xml:space="preserve"><value>Приостановить экскурсию</value></data>
+  <data name="TourResumePlayback" xml:space="preserve"><value>Продолжить экскурсию</value></data>
 </root>

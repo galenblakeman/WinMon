@@ -2890,4 +2890,50 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>Eliminar chat</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>¿Eliminar este chat y sus capturas de WinMon?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon conserva los {0} chats actualizados más recientemente.</value></data>
+  <data name="TourMenu" xml:space="preserve"><value>Visita guiada</value></data>
+  <data name="TourBasics" xml:space="preserve"><value>Empezar por lo básico</value></data>
+  <data name="TourGauges" xml:space="preserve"><value>Indicadores</value></data>
+  <data name="TourCharts" xml:space="preserve"><value>Gráficos</value></data>
+  <data name="TourActivity" xml:space="preserve"><value>Tablas de actividad</value></data>
+  <data name="TourExit" xml:space="preserve"><value>Salir de la guía</value></data>
+  <data name="TourRead" xml:space="preserve"><value>Leer en voz alta</value></data>
+  <data name="TourBack" xml:space="preserve"><value>Atrás</value></data>
+  <data name="TourFinish" xml:space="preserve"><value>Finalizar</value></data>
+  <data name="TourProgress" xml:space="preserve"><value>{0} · {1} de {2}</value></data>
+  <data name="TourTemporary" xml:space="preserve"><value>Los ajustes de la guía son temporales.</value></data>
+  <data name="TourSpeechUnavailable" xml:space="preserve"><value>La voz de Windows no está disponible. Puedes continuar leyendo los pasos.</value></data>
+  <data name="TourKeepPrompt" xml:space="preserve"><value>Conserva los ajustes de vista que probaste o restaura la configuración anterior.</value></data>
+  <data name="TourKeep" xml:space="preserve"><value>Conservar cambios</value></data>
+  <data name="TourRestore" xml:space="preserve"><value>Restaurar ajustes</value></data>
+  <data name="TourReadGauge" xml:space="preserve"><value>Leer el indicador de CPU</value></data>
+  <data name="TourReadGaugeBody" xml:space="preserve"><value>El número grande muestra el uso actual de CPU y el pequeño, el pico reciente. Pasa el puntero sobre el indicador o enfócalo con Tab.</value></data>
+  <data name="TourGaugeDetailBody" xml:space="preserve"><value>El indicador muestra el uso actual de CPU. Pasa el puntero o usa Tab para consultar el pico reciente.</value></data>
+  <data name="TourGaugeStyleBody" xml:space="preserve"><value>Prueba otro estilo de indicador. Puedes cambiarlo luego en Preferencias → Apariencia.</value></data>
+  <data name="TourChartRange" xml:space="preserve"><value>Ver más actividad reciente</value></data>
+  <data name="TourChartRangeBody" xml:space="preserve"><value>Elige un intervalo más largo debajo del gráfico. WinMon muestra las lecturas que conserva.</value></data>
+  <data name="TourPause" xml:space="preserve"><value>Pausar y volver al modo en directo</value></data>
+  <data name="TourPauseBody" xml:space="preserve"><value>Pausa la vista para fijar un momento. Vuelve al modo en directo para seguir las lecturas nuevas.</value></data>
+  <data name="TourRank" xml:space="preserve"><value>Ordenar procesos</value></data>
+  <data name="TourRankBody" xml:space="preserve"><value>En Procesos, ordena por memoria para ver qué procesos usan más.</value></data>
+  <data name="TourFilter" xml:space="preserve"><value>Acotar la lista</value></data>
+  <data name="TourFilterBody" xml:space="preserve"><value>Escribe parte del nombre de una aplicación en Buscar o usa Solo aplicaciones en Procesos. Borra la búsqueda para ver el resto.</value></data>
+  <data name="TourActions" xml:space="preserve"><value>Inspeccionar una fila</value></data>
+  <data name="TourActionsBody" xml:space="preserve"><value>Selecciona un proceso para ver sus acciones. Abre Propiedades o copia los detalles para examinarlos.</value></data>
+  <data name="TourTablesBody" xml:space="preserve"><value>Servicios muestra los servicios de Windows, Conexiones la actividad de red, Uso los totales por aplicación e Inicio las aplicaciones registradas.</value></data>
+  <data name="TourPeakBody" xml:space="preserve"><value>Busca el pico del recurso seleccionado. Compara las lecturas antes, durante y después de ese momento.</value></data>
+  <data name="TourNoHistory" xml:space="preserve"><value>WinMon aún está recogiendo datos. Vuelve al historial para buscar un pico cuando haya lecturas.</value></data>
+  <data name="TourTrendsBody" xml:space="preserve"><value>Elige 24 horas o 7 días para ver las tendencias que registró WinMon.</value></data>
+  <data name="TourSavedBody" xml:space="preserve"><value>Abre un incidente guardado para revisar su captura. Si no has guardado capturas, la lista puede estar vacía.</value></data>
+  <data name="TourTraceBody" xml:space="preserve"><value>Un incidente de disco guardado puede incluir una traza si estaba activada. La lista de procesos y la cobertura indican qué E/S pudo atribuirse.</value></data>
+  <data name="TourDraft" xml:space="preserve"><value>Practicar con una regla de captura</value></data>
+  <data name="TourDraftBody" xml:space="preserve"><value>Elige un umbral de CPU y cuántos segundos debe mantenerse. Pulsa Siguiente para revisar la regla de práctica.</value></data>
+  <data name="TourReview" xml:space="preserve"><value>Revisar la regla de captura</value></data>
+  <data name="TourReviewBody" xml:space="preserve"><value>Esta es una regla de práctica. Para configurar una regla real, ve a Preferencias y elige Capturas automáticas.</value></data>
+  <data name="TourChooseChart" xml:space="preserve"><value>En el menú Gráfico, elige {0}.</value></data>
+  <data name="TourChartOverlayBody" xml:space="preserve"><value>Las líneas de los recursos comparten un eje temporal. Busca picos simultáneos para ver qué recursos tuvieron actividad a la vez.</value></data>
+  <data name="TourChartHeatmapBody" xml:space="preserve"><value>Cada recurso tiene su propia fila. Un color más intenso indica más actividad. Compara las filas en el mismo instante para ver qué recursos estaban ocupados.</value></data>
+  <data name="TourChartFocusCpuBody" xml:space="preserve"><value>El gráfico grande muestra el uso total de CPU. El área sombreada muestra la parte que usa el núcleo de Windows. Usa el engranaje del gráfico para mostrar otros recursos en gráficos más pequeños debajo.</value></data>
+  <data name="TourStartPlayback" xml:space="preserve"><value>Reproducir guía</value></data>
+  <data name="TourPausePlayback" xml:space="preserve"><value>Pausar guía</value></data>
+  <data name="TourResumePlayback" xml:space="preserve"><value>Reanudar guía</value></data>
 </root>

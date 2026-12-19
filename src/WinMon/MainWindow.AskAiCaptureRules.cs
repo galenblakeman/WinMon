@@ -160,7 +160,7 @@ public partial class MainWindow
                 _aiStatus = Strings.AutoCaptureFolderNotWritable;
                 return;
             }
-            await _preferenceStore.SaveAsync(_preferences with { AutoCapture = settings }, Lifetime.Token);
+            await _preferenceStore.SaveAsync(WithoutTourPreview(_preferences with { AutoCapture = settings }), Lifetime.Token);
             _preferences = _preferences with { AutoCapture = settings };
             FinishCaptureDraft();
         }

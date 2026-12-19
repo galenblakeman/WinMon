@@ -2878,4 +2878,50 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiDeleteChat" xml:space="preserve"><value>删除聊天</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>删除此聊天及其 WinMon 快照吗？</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon 保留最近更新的 {0} 个聊天。</value></data>
+  <data name="TourMenu" xml:space="preserve"><value>功能导览</value></data>
+  <data name="TourBasics" xml:space="preserve"><value>从基础开始</value></data>
+  <data name="TourGauges" xml:space="preserve"><value>仪表</value></data>
+  <data name="TourCharts" xml:space="preserve"><value>图表</value></data>
+  <data name="TourActivity" xml:space="preserve"><value>活动表格</value></data>
+  <data name="TourExit" xml:space="preserve"><value>退出导览</value></data>
+  <data name="TourRead" xml:space="preserve"><value>朗读</value></data>
+  <data name="TourBack" xml:space="preserve"><value>上一步</value></data>
+  <data name="TourFinish" xml:space="preserve"><value>完成</value></data>
+  <data name="TourProgress" xml:space="preserve"><value>{0} · 第 {1} 步，共 {2} 步</value></data>
+  <data name="TourTemporary" xml:space="preserve"><value>导览期间的调整是临时的。</value></data>
+  <data name="TourSpeechUnavailable" xml:space="preserve"><value>Windows 语音不可用。您可以继续阅读屏幕上的步骤。</value></data>
+  <data name="TourKeepPrompt" xml:space="preserve"><value>保留试用的视图调整，或恢复之前的设置。</value></data>
+  <data name="TourKeep" xml:space="preserve"><value>保留更改</value></data>
+  <data name="TourRestore" xml:space="preserve"><value>恢复设置</value></data>
+  <data name="TourReadGauge" xml:space="preserve"><value>读取 CPU 仪表</value></data>
+  <data name="TourReadGaugeBody" xml:space="preserve"><value>大数字是当前 CPU 使用率，小数字是近期峰值。将鼠标悬停在仪表上，或用 Tab 聚焦以查看详情。</value></data>
+  <data name="TourGaugeDetailBody" xml:space="preserve"><value>CPU 磁贴显示当前使用率。悬停或按 Tab 聚焦可查看近期峰值。</value></data>
+  <data name="TourGaugeStyleBody" xml:space="preserve"><value>试用另一种仪表样式。之后可在“首选项”的“外观”中更改。</value></data>
+  <data name="TourChartRange" xml:space="preserve"><value>查看更多近期活动</value></data>
+  <data name="TourChartRangeBody" xml:space="preserve"><value>在图表下方选择更长的时间范围。WinMon 会显示已保留的读数。</value></data>
+  <data name="TourPause" xml:space="preserve"><value>暂停并返回实时视图</value></data>
+  <data name="TourPauseBody" xml:space="preserve"><value>选择“暂停视图”以停在某个时刻。选择“返回实时视图”以继续跟踪新读数。</value></data>
+  <data name="TourRank" xml:space="preserve"><value>对进程排序</value></data>
+  <data name="TourRankBody" xml:space="preserve"><value>在“进程”中按内存排序，查看哪些进程使用的内存最多。</value></data>
+  <data name="TourFilter" xml:space="preserve"><value>缩小列表范围</value></data>
+  <data name="TourFilterBody" xml:space="preserve"><value>在搜索框输入部分应用名称，或在“进程”中选择仅显示应用。清除搜索以显示其余条目。</value></data>
+  <data name="TourActions" xml:space="preserve"><value>检查一行</value></data>
+  <data name="TourActionsBody" xml:space="preserve"><value>选择进程以查看可用操作。打开属性或复制详情进行检查。</value></data>
+  <data name="TourTablesBody" xml:space="preserve"><value>“服务”显示 Windows 服务，“连接”显示网络活动，“使用情况”显示应用汇总，“启动”显示已注册的启动应用。</value></data>
+  <data name="TourPeakBody" xml:space="preserve"><value>选择“查找峰值”跳转到所选资源的最高读数。比较该时刻之前、期间和之后的读数。</value></data>
+  <data name="TourNoHistory" xml:space="preserve"><value>WinMon 仍在收集读数。有可用数据后，可返回“历史记录”查找峰值。</value></data>
+  <data name="TourTrendsBody" xml:space="preserve"><value>选择 24 小时或 7 天，查看 WinMon 记录的长期趋势。</value></data>
+  <data name="TourSavedBody" xml:space="preserve"><value>打开已保存的事件以查看记录。如果没有保存过捕获，列表可能为空。</value></data>
+  <data name="TourTraceBody" xml:space="preserve"><value>如果已启用跟踪，保存的磁盘事件可能包含“磁盘跟踪”选项卡。进程列表和覆盖范围会显示哪些 I/O 可以归因。</value></data>
+  <data name="TourDraft" xml:space="preserve"><value>试设捕获规则</value></data>
+  <data name="TourDraftBody" xml:space="preserve"><value>选择 CPU 阈值和需要持续的秒数。选择“下一步”检查练习规则。</value></data>
+  <data name="TourReview" xml:space="preserve"><value>检查捕获规则</value></data>
+  <data name="TourReviewBody" xml:space="preserve"><value>这是练习规则。要配置实际规则，请打开“首选项”，然后选择“自动捕获”。</value></data>
+  <data name="TourChooseChart" xml:space="preserve"><value>在“图表”下拉菜单中选择“{0}”。</value></data>
+  <data name="TourChartOverlayBody" xml:space="preserve"><value>各资源曲线共用一条时间轴。查找同一时刻的峰值，看看哪些资源同时处于繁忙状态。</value></data>
+  <data name="TourChartHeatmapBody" xml:space="preserve"><value>每种资源各占一行。颜色越强，表示活动越多。比较同一时刻的各行，查看哪些资源繁忙。</value></data>
+  <data name="TourChartFocusCpuBody" xml:space="preserve"><value>较大的图表显示 CPU 总使用率。阴影区域表示 Windows 内核所占的份额。使用图表旁的齿轮，可在下方的小图表中显示其他资源。</value></data>
+  <data name="TourStartPlayback" xml:space="preserve"><value>播放导览</value></data>
+  <data name="TourPausePlayback" xml:space="preserve"><value>暂停导览</value></data>
+  <data name="TourResumePlayback" xml:space="preserve"><value>继续导览</value></data>
 </root>

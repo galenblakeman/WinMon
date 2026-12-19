@@ -12,6 +12,14 @@ See the [capture details](example/README.md#about-these-examples) for the WinMon
 
 ## Get started
 
+In WinMon, open **Help → Guided tour → Start with the basics**. The four callouts use your current dashboard and recorded readings to explain the CPU gauge, the chart range, process ranking, and finding a recent peak. The same submenu opens individual tours for **Gauges**, **Charts**, **History**, **Automatic captures**, and **Activity tables**.
+
+Choose **Read aloud** to hear the current step using the Windows voice. Changes you try to gauges, charts, history range, rankings, or filters are temporary. Choose **Keep changes** when finishing or exiting the tour to retain those preferences. The tour restores your previous navigation and live or paused selection. The Automatic captures tour takes you through reviewing a practice rule. To configure an operating rule, use **Preferences → Automatic captures**.
+
+The **Charts** tour walks through **Overlay** for lining up activity across resources, **Heatmap** for spotting busy periods, and **Focus: CPU** for a larger view of CPU activity. Use the highlighted **Chart** dropdown to try each mode, then change the chart range and try pausing and returning to Live.
+
+Playback starts when you open a tour. In Charts, playback switches layouts using your own readings. Select **Pause tour** at the left of the callout or interact with the guided view to take over. **Resume tour** continues from the current step. With **Read aloud** on, playback waits for the step narration. Playback leaves **Finish** to you and stops before the automatic-capture rule exercise or the chart’s hands-on **Pause and return to Live** step.
+
 [Download the latest release](https://github.com/galenblakeman/WinMon/releases/latest), then choose how to run WinMon:
 
 | Option | How it works |

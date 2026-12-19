@@ -38,6 +38,7 @@ public partial class MainWindow
             HistoryEventsRatio = ratio
         };
         recorder.UpdateTrends(_resourceTrends.Snapshot(DateTimeOffset.UtcNow), ResourceTrendNotice);
+        if (_preferences.HistoryTrendSevenDays) recorder.TrendRange.SelectedIndex = 1;
         if (!_diagnosticMode) recorder.TrendSourceChanged += RefreshResourceTrends;
         recorder.SaveStarted += write => ExportWrites.Add(write);
         recorder.SaveFinished += write => ExportWrites.Remove(write);

@@ -532,6 +532,10 @@ History format 7 persists `ResourceOnly` and continues reading versions 1–6. T
 
 The service's recent snapshot can lag startup by eight seconds. After the first valid desktop observation, startup schedules one catch-up read ten seconds later, bounded to observations after the initially restored checkpoint and no later than that first valid desktop observation. `BackfillResourceHistory` replaces history only; it preserves the running clock offset, latest/full live sample, Usage and live events. A desktop warm-up gap can be replaced only by an actual non-gap service interval covering its timestamp. Existing observations keep their keys, and missing or failed service checkpoints leave genuine gaps. The startup handler removes itself after scheduling; this adds no ongoing service polling. Focused rendering saves `startup-catchup-before.png` and `startup-catchup-after.png` in the desktop test output.
 
+## Guided tour
+
+The Help submenu launches non-modal callouts on the dashboard and History windows. `MainWindow.GuidedTourSteps.cs` defines the anchors and navigation. `TourAdorner` positions the card while leaving the targeted control interactive. The tour uses ordinary app state during each preview and `GuidedTourPreferences` copies only view adjustments and navigation back from its initial snapshot. Narration uses the installed Windows speech voice on demand. The feature smoke includes `tour-submenu.png`, `tour-basics.png`, and `tour-capture-review.png`.
+
 ## Desktop Ask AI
 
 The full dashboard lazily creates the docked `AskAiPanel` on first open. The window owns conversation and cancellation and uses the provider saved in Preferences. Streaming transport updates the panel at most every 100 ms during a response and finishes on the dispatcher. The panel works independently of MonitorSession and the sampling loop. Hiding the full dashboard closes the panel and cancels the request.

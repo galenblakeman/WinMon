@@ -2890,4 +2890,50 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>Chat löschen</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Diesen Chat und seine WinMon-Momentaufnahmen löschen?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon speichert die {0} zuletzt aktualisierten Chats.</value></data>
+  <data name="TourMenu" xml:space="preserve"><value>Geführte Tour</value></data>
+  <data name="TourBasics" xml:space="preserve"><value>Mit den Grundlagen beginnen</value></data>
+  <data name="TourGauges" xml:space="preserve"><value>Anzeigen</value></data>
+  <data name="TourCharts" xml:space="preserve"><value>Diagramme</value></data>
+  <data name="TourActivity" xml:space="preserve"><value>Aktivitätstabellen</value></data>
+  <data name="TourExit" xml:space="preserve"><value>Tour beenden</value></data>
+  <data name="TourRead" xml:space="preserve"><value>Vorlesen</value></data>
+  <data name="TourBack" xml:space="preserve"><value>Zurück</value></data>
+  <data name="TourFinish" xml:space="preserve"><value>Fertig</value></data>
+  <data name="TourProgress" xml:space="preserve"><value>{0} · {1} von {2}</value></data>
+  <data name="TourTemporary" xml:space="preserve"><value>Änderungen während der Tour sind vorübergehend.</value></data>
+  <data name="TourSpeechUnavailable" xml:space="preserve"><value>Die Windows-Sprachausgabe ist nicht verfügbar. Sie können die Anleitung weiter lesen.</value></data>
+  <data name="TourKeepPrompt" xml:space="preserve"><value>Möchten Sie die ausprobierten Anzeigeeinstellungen behalten oder die vorherigen wiederherstellen?</value></data>
+  <data name="TourKeep" xml:space="preserve"><value>Änderungen behalten</value></data>
+  <data name="TourRestore" xml:space="preserve"><value>Einstellungen wiederherstellen</value></data>
+  <data name="TourReadGauge" xml:space="preserve"><value>CPU-Anzeige lesen</value></data>
+  <data name="TourReadGaugeBody" xml:space="preserve"><value>Die große Zahl zeigt die aktuelle CPU-Auslastung, die kleine den letzten Spitzenwert. Zeigen Sie auf die Anzeige oder fokussieren Sie sie mit Tab.</value></data>
+  <data name="TourGaugeDetailBody" xml:space="preserve"><value>Die CPU-Kachel zeigt die aktuelle Auslastung. Zeigen Sie darauf oder fokussieren Sie sie mit Tab, um den Spitzenwert zu sehen.</value></data>
+  <data name="TourGaugeStyleBody" xml:space="preserve"><value>Probieren Sie einen anderen Anzeigestil. Sie können ihn später unter Einstellungen → Darstellung ändern.</value></data>
+  <data name="TourChartRange" xml:space="preserve"><value>Mehr aktuelle Aktivität sehen</value></data>
+  <data name="TourChartRangeBody" xml:space="preserve"><value>Wählen Sie unter dem Diagramm einen längeren Zeitraum. WinMon zeigt die gespeicherten Messwerte.</value></data>
+  <data name="TourPause" xml:space="preserve"><value>Anhalten und zur Live-Ansicht zurückkehren</value></data>
+  <data name="TourPauseBody" xml:space="preserve"><value>Halten Sie die Ansicht an, um einen Zeitpunkt festzuhalten. Kehren Sie zur Live-Ansicht zurück, um neue Messwerte zu verfolgen.</value></data>
+  <data name="TourRank" xml:space="preserve"><value>Prozesse sortieren</value></data>
+  <data name="TourRankBody" xml:space="preserve"><value>Sortieren Sie die Prozesse nach Arbeitsspeicher, um die Prozesse mit dem höchsten Verbrauch zu sehen.</value></data>
+  <data name="TourFilter" xml:space="preserve"><value>Liste eingrenzen</value></data>
+  <data name="TourFilterBody" xml:space="preserve"><value>Geben Sie einen Teil des App-Namens in die Suche ein oder wählen Sie in Prozesse nur Apps. Leeren Sie die Suche, um die übrigen Einträge zu sehen.</value></data>
+  <data name="TourActions" xml:space="preserve"><value>Eine Zeile untersuchen</value></data>
+  <data name="TourActionsBody" xml:space="preserve"><value>Wählen Sie einen Prozess, um seine Aktionen zu sehen. Öffnen Sie die Eigenschaften oder kopieren Sie die Details.</value></data>
+  <data name="TourTablesBody" xml:space="preserve"><value>Dienste zeigt Windows-Dienste, Verbindungen zeigt Netzwerkaktivität, Nutzung zeigt App-Summen und Autostart zeigt registrierte Start-Apps.</value></data>
+  <data name="TourPeakBody" xml:space="preserve"><value>Springen Sie zum Spitzenwert der gewählten Ressource. Vergleichen Sie die Messwerte davor, währenddessen und danach.</value></data>
+  <data name="TourNoHistory" xml:space="preserve"><value>WinMon sammelt noch Messwerte. Wenn welche vorliegen, können Sie im Verlauf nach einem Spitzenwert suchen.</value></data>
+  <data name="TourTrendsBody" xml:space="preserve"><value>Wählen Sie 24 Stunden oder 7 Tage, um längerfristige Messwerte zu sehen.</value></data>
+  <data name="TourSavedBody" xml:space="preserve"><value>Öffnen Sie einen gespeicherten Vorfall, um die Aufzeichnung zu prüfen. Ohne gespeicherte Aufzeichnungen bleibt die Liste leer.</value></data>
+  <data name="TourTraceBody" xml:space="preserve"><value>Ein gespeicherter Datenträgervorfall kann bei aktivierter Ablaufverfolgung eine Datenträgerspur enthalten. Prozessliste und Abdeckung zeigen die zuordenbaren E/A-Vorgänge.</value></data>
+  <data name="TourDraft" xml:space="preserve"><value>Eine Aufzeichnungsregel ausprobieren</value></data>
+  <data name="TourDraftBody" xml:space="preserve"><value>Wählen Sie einen CPU-Schwellenwert und eine Dauer in Sekunden. Prüfen Sie die Übungsregel mit Weiter.</value></data>
+  <data name="TourReview" xml:space="preserve"><value>Aufzeichnungsregel prüfen</value></data>
+  <data name="TourReviewBody" xml:space="preserve"><value>Dies ist eine Übungsregel. Eine echte Regel können Sie in den Einstellungen unter automatische Aufzeichnungen einrichten.</value></data>
+  <data name="TourChooseChart" xml:space="preserve"><value>Wählen Sie im Diagrammmenü {0}.</value></data>
+  <data name="TourChartOverlayBody" xml:space="preserve"><value>Die Ressourcenlinien teilen eine Zeitachse. Gleichzeitige Spitzen zeigen, welche Ressourcen zusammen ausgelastet waren.</value></data>
+  <data name="TourChartHeatmapBody" xml:space="preserve"><value>Jede Ressource hat eine eigene Zeile. Eine kräftigere Farbe zeigt mehr Aktivität. Vergleichen Sie die Zeilen zum gleichen Zeitpunkt.</value></data>
+  <data name="TourChartFocusCpuBody" xml:space="preserve"><value>Das große Diagramm zeigt die gesamte CPU-Auslastung. Die Schattierung zeigt den Anteil des Windows-Kernels. Über das Zahnrad können Sie andere Ressourcen in kleineren Diagrammen darunter einblenden.</value></data>
+  <data name="TourStartPlayback" xml:space="preserve"><value>Tour abspielen</value></data>
+  <data name="TourPausePlayback" xml:space="preserve"><value>Tour pausieren</value></data>
+  <data name="TourResumePlayback" xml:space="preserve"><value>Tour fortsetzen</value></data>
 </root>

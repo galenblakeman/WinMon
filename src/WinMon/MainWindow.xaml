@@ -16,6 +16,43 @@
         <CommandBinding Command="ApplicationCommands.Open" Executed="OnOpenIncident" CanExecute="CanOpenIncident" />
     </Window.CommandBindings>
     <Window.Resources>
+        <Style x:Key="HelpSubmenuHeader" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Grid>
+                            <Border x:Name="SubmenuBody" Background="{DynamicResource Raised}" Padding="38,8,12,8">
+                                <DockPanel LastChildFill="True">
+                                    <Path DockPanel.Dock="Right" Data="M 0,0 L 4,4 L 0,8"
+                                          Stroke="{TemplateBinding Foreground}" StrokeThickness="1.25"
+                                          Margin="14,0,0,0" VerticalAlignment="Center" />
+                                    <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Popup x:Name="PART_Popup" Placement="Right" Focusable="False" AllowsTransparency="True"
+                                   PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                                   IsOpen="{TemplateBinding IsSubmenuOpen}">
+                                <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}"
+                                        BorderThickness="1" Padding="3" MinWidth="180">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="SubmenuBody" Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                            </Trigger>
+                            <Trigger Property="IsSubmenuOpen" Value="True">
+                                <Setter TargetName="SubmenuBody" Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <ControlTemplate x:Key="HorizontalDividerTemplate" TargetType="Thumb">
             <Grid Background="Transparent">
                 <Border
@@ -264,6 +301,17 @@
                         </MenuItem>
                         <MenuItem x:Name="HelpMenu" Header="{Binding [MenuHelp], Source={x:Static resources:Strings.Text}}"
                                   Style="{StaticResource TitleMenuHeader}">
+                            <MenuItem x:Name="GuidedTourMenu" Header="{Binding [TourMenu], Source={x:Static resources:Strings.Text}}"
+                                      Style="{StaticResource HelpSubmenuHeader}">
+                                <MenuItem Header="{Binding [TourBasics], Source={x:Static resources:Strings.Text}}" Tag="Basics" Click="OnGuidedTour" />
+                                <Separator />
+                                <MenuItem Header="{Binding [TourGauges], Source={x:Static resources:Strings.Text}}" Tag="Gauges" Click="OnGuidedTour" />
+                                <MenuItem Header="{Binding [TourCharts], Source={x:Static resources:Strings.Text}}" Tag="Charts" Click="OnGuidedTour" />
+                                <MenuItem Header="{Binding [FlightRecorderShort], Source={x:Static resources:Strings.Text}}" Tag="History" Click="OnGuidedTour" />
+                                <MenuItem Header="{Binding [AutoCaptureHeading], Source={x:Static resources:Strings.Text}}" Tag="Captures" Click="OnGuidedTour" />
+                                <MenuItem Header="{Binding [TourActivity], Source={x:Static resources:Strings.Text}}" Tag="Activity" Click="OnGuidedTour" />
+                            </MenuItem>
+                            <Separator />
                             <MenuItem x:Name="GuideMenuItem" Click="OnGuide" InputGestureText="F1"
                                       Header="{Binding [GuideTitle], Source={x:Static resources:Strings.Text}}"
                                       AutomationProperties.AcceleratorKey="F1" />
