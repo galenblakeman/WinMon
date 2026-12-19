@@ -89,7 +89,11 @@ public partial class MainWindow
 
     private AiSuggestionContext ReadAskAiSuggestionContext()
     {
-        if (_preferences.DataMode == AiDataMode.Off) return default;
+        var process = Processes.SelectedProcess;
+        var fileName = Path.GetFileName(process?.ImagePath);
+        var application = string.IsNullOrWhiteSpace(fileName) ? process?.Name : fileName;
+        if (_preferences.DataMode == AiDataMode.Off)
+            return new(HasPortOwner: false, HasEarlierReadings: false, ListenerPort: null, Application: application);
 
         var prior = AiConversationContext.Select(_aiConversation, allowData: true);
         var capture = _samplingError == SamplingError.ReadingsUnavailable ? null : Session.Connections.Latest;
@@ -101,7 +105,8 @@ public partial class MainWindow
                 .Select(row => (int?)row.LocalEndpoint.Port)
                 .Min()
             : null;
-        return new(prior.LastOrDefault()?.PortOwner is not null, prior.Any(message => message.WinMonData is not null), listener);
+        return new(prior.LastOrDefault()?.PortOwner is not null, prior.Any(message => message.WinMonData is not null),
+            listener, application);
     }
 
     private async Task ExplainSpikeAsync(AiSpikeSelection selection)

@@ -188,7 +188,7 @@ internal sealed partial class WindowDiagnostics
             panel.ClearPrompt();
             OpenSuggestions();
             await CaptureGalleryVisualAsync(panel.SuggestionsMenu, Path.Combine(output, "ask-ai-suggestions.png"), 1, token);
-            SuggestionAt(0).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            ChooseSuggestion(Strings.AiSuggestionSlowdown);
             if (panel.Prompt.Text != Strings.AiSuggestionSlowdownPrompt || panel.SuggestionsMenu.IsOpen || submitted)
                 throw new InvalidOperationException("A suggestion must fill the prompt without submitting it.");
 
@@ -202,6 +202,24 @@ internal sealed partial class WindowDiagnostics
             if (panel.Prompt.Text != Strings.Format(Strings.AiSuggestionListenerPrompt, Strings.AiSuggestionPortField) ||
                 panel.Prompt.SelectedText != Strings.AiSuggestionPortField || submitted)
                 throw new InvalidOperationException("Confirmed replacement must fill the prompt and select the editable port.");
+
+            if (window.Session.LatestFull?.Processes.FirstOrDefault(process => process.ProcessId == Environment.ProcessId)
+                is not { } selected)
+                throw new InvalidOperationException("No WinMon process sample to select for the app suggestion.");
+            window.ProcessesTab.IsChecked = true;
+            window.Processes.SelectProcess(selected, window.Preferences.GroupProcesses);
+            panel.ClearPrompt();
+            ChooseRunningApp();
+            var executable = Path.GetFileName(selected.ImagePath);
+            var expected = string.IsNullOrWhiteSpace(executable) ? selected.Name : executable;
+            if (panel.Prompt.Text != Strings.Format(Strings.AiSuggestionRunningAppPrompt, expected) ||
+                panel.Prompt.SelectedText != expected || submitted)
+                throw new InvalidOperationException("The app suggestion must select the executable chosen in Processes.");
+
+            panel.Prompt.Select(0, 0);
+            ChooseRunningApp();
+            if (panel.Prompt.SelectedText != expected || submitted)
+                throw new InvalidOperationException("Choosing the same suggestion must highlight the executable again.");
         }
         finally
         {
@@ -218,14 +236,24 @@ internal sealed partial class WindowDiagnostics
             panel.SuggestionsMenu.UpdateLayout();
         }
 
-        MenuItem SuggestionAt(int index) =>
-            panel.SuggestionsMenu.ItemContainerGenerator.ContainerFromIndex(index) as MenuItem ??
-            throw new InvalidOperationException($"Ask AI suggestion menu item {index} was not realized.");
+        void ChooseSuggestion(string label)
+        {
+            var suggestion = panel.SuggestionsMenu.Items.OfType<AiPromptSuggestion>().Single(item => item.Label == label);
+            if (panel.SuggestionsMenu.ItemContainerGenerator.ContainerFromItem(suggestion) is not MenuItem item)
+                throw new InvalidOperationException($"Ask AI suggestion '{label}' was not realized.");
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        }
+
+        void ChooseRunningApp()
+        {
+            OpenSuggestions();
+            ChooseSuggestion(Strings.AiSuggestionRunningApp);
+        }
 
         void ChooseListener(bool replace)
         {
             OpenSuggestions();
-            SuggestionAt(7).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            ChooseSuggestion(Strings.AiSuggestionsAll);
             if (panel.SuggestionsMenu.Items.Count != 26)
                 throw new InvalidOperationException("The All prompts view must list 25 prompts and a back action.");
 
@@ -236,7 +264,7 @@ internal sealed partial class WindowDiagnostics
                 confirmed = true;
                 dialog.DialogResult = replace;
             }, System.Windows.Threading.DispatcherPriority.Background, token);
-            SuggestionAt(15).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            ChooseSuggestion(Strings.AiSuggestionListener);
             if (answer.Status == System.Windows.Threading.DispatcherOperationStatus.Pending) answer.Abort();
             if (!confirmed) throw new InvalidOperationException("Choosing a suggestion over a draft must open confirmation.");
         }

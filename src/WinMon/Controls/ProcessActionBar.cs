@@ -44,6 +44,8 @@ public sealed class ProcessActionBar : Border
 
     internal string Detail => _detail.Text;
 
+    internal ProcessUsage? SelectedProcess => _snapshot?.Process;
+
     private ProcessDetailsSnapshot? _snapshot;
     private bool _canDump, _canShowConnections, _canShowUsage;
     private Func<ProcessUsage, bool>? _canSetPriority;

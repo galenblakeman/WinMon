@@ -117,6 +117,30 @@ public sealed class AiPromptSuggestionsTests
     }
 
     [Test]
+    public void AppSuggestionsSelectTheChosenExecutableOrTheExplorerFallback()
+    {
+        const string selected = "Example App.exe";
+        var context = new AiSuggestionContext(HasPortOwner: false, HasEarlierReadings: false, ListenerPort: null, Application: selected);
+        var catalog = AllPrompts(context);
+        var primary = AiPromptSuggestions.Catalog(context);
+        var fallback = AllPrompts();
+        var (running, _, _) = Get(catalog, Strings.AiSuggestionRunningApp, selected);
+        var (primaryRunning, _, _) = Get(primary, Strings.AiSuggestionRunningApp, selected);
+        var (usage, _, _) = Get(catalog, Strings.AiSuggestionAppUsage, selected);
+        var (crashes, _, _) = Get(catalog, Strings.AiSuggestionAppCrashes, selected);
+        Assert.Multiple(() =>
+        {
+            foreach (var label in new[] { Strings.AiSuggestionRunningApp, Strings.AiSuggestionAppUsage, Strings.AiSuggestionAppCrashes })
+                Get(fallback, label, "explorer.exe");
+
+            Assert.That(primaryRunning, Is.EqualTo(running));
+            Assert.That(AiLiveProcessDetails.ParseApplication(running), Is.EqualTo(selected));
+            Assert.That(AiDataIntent.IdentifyRequests(usage).Single().Application, Is.EqualTo(selected));
+            Assert.That(AiDataIntent.IdentifyRequests(crashes).Single().Application, Is.EqualTo(selected));
+        });
+    }
+
+    [Test]
     public void ReusesListenerAndOffersFollowUpsOnlyWhenTheChatHasContext()
     {
         var standalone = AllPrompts();

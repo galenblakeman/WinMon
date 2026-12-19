@@ -6,7 +6,8 @@ namespace WinMon.Ai;
 
 internal enum AiPromptField { None, RecentTime, Yesterday }
 
-internal readonly record struct AiSuggestionContext(bool HasPortOwner, bool HasEarlierReadings, int? ListenerPort);
+internal readonly record struct AiSuggestionContext(bool HasPortOwner, bool HasEarlierReadings, int? ListenerPort,
+    string? Application = null);
 
 internal sealed record AiPromptSuggestion(string Label, string? Template = null,
     AiPromptField Field = AiPromptField.None, AiPromptSuggestion[]? Children = null,
@@ -32,6 +33,7 @@ internal static class AiPromptSuggestions
 {
     internal static AiPromptSuggestion[] Catalog(AiSuggestionContext context = default)
     {
+        var application = string.IsNullOrWhiteSpace(context.Application) ? Strings.AiSuggestionAppField : context.Application;
         AiPromptSuggestion[] live =
         [
             new(Strings.AiSuggestionTopCpu, Strings.AiSuggestionTopCpuPrompt),
@@ -41,12 +43,12 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionDiskSpace, Strings.AiSuggestionDiskSpacePrompt),
             new(Strings.AiSuggestionHealth, Strings.AiSuggestionHealthPrompt),
             new(Strings.AiSuggestionHardware, Strings.AiSuggestionHardwarePrompt),
-            new(Strings.AiSuggestionRunningApp, Strings.AiSuggestionRunningAppPrompt, DefaultValue: Strings.AiSuggestionAppField)
+            new(Strings.AiSuggestionRunningApp, Strings.AiSuggestionRunningAppPrompt, DefaultValue: application)
         ];
         AiPromptSuggestion[] activity =
         [
             new(Strings.AiSuggestionTopApps, Strings.AiSuggestionTopAppsPrompt),
-            new(Strings.AiSuggestionAppUsage, Strings.AiSuggestionAppUsagePrompt, DefaultValue: Strings.AiSuggestionAppField),
+            new(Strings.AiSuggestionAppUsage, Strings.AiSuggestionAppUsagePrompt, DefaultValue: application),
             new(Strings.AiSuggestionServices, Strings.AiSuggestionServicesPrompt),
             new(Strings.AiSuggestionStartup, Strings.AiSuggestionStartupPrompt),
             new(Strings.AiSuggestionNetworkTraffic, Strings.AiSuggestionNetworkTrafficPrompt),
@@ -63,7 +65,7 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionPeaks, Strings.AiSuggestionPeaksPrompt),
             new(Strings.AiSuggestionHistoryDay, Strings.AiSuggestionHistoryDayPrompt),
             new(Strings.AiSuggestionCrashes, Strings.AiSuggestionCrashesPrompt, AiPromptField.Yesterday),
-            new(Strings.AiSuggestionAppCrashes, Strings.AiSuggestionAppCrashesPrompt, DefaultValue: Strings.AiSuggestionAppField),
+            new(Strings.AiSuggestionAppCrashes, Strings.AiSuggestionAppCrashesPrompt, DefaultValue: application),
             new(Strings.AiSuggestionTemperatureHistory, Strings.AiSuggestionTemperatureHistoryPrompt, AiPromptField.RecentTime)
         ];
         var rules = CaptureRuleSetting.Defaults;
@@ -78,7 +80,7 @@ internal static class AiPromptSuggestions
 
         return
         [
-            live[1], live[4], history[2],
+            live[1], live[7], live[4], history[2],
             new(Strings.AiSuggestionsPerformance, Children: live),
             new(Strings.AiSuggestionsActivity, Children: activity),
             new(Strings.AiSuggestionsHistory, Children: history),

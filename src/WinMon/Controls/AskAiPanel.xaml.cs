@@ -239,6 +239,7 @@ public partial class AskAiPanel : UserControl
         if (Prompt.Text == text)
         {
             FocusPrompt();
+            Prompt.Select(start, length);
             return;
         }
 

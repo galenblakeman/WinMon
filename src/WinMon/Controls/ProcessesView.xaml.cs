@@ -168,6 +168,8 @@ public partial class ProcessesView
 
     internal ProcessSelection Selection { get; private set; } = new();
 
+    internal ProcessUsage? SelectedProcess => ProcessActions.SelectedProcess;
+
     internal bool ActionsHidden
     {
         // Keep the same readable drawer state contract as the other activity views.
