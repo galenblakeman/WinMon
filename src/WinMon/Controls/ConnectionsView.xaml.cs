@@ -192,8 +192,8 @@ public partial class ConnectionsView
         ReceivedHeader.Visibility = SentHeader.Visibility = networkEnabled ? Visibility.Visible : Visibility.Collapsed;
         ReceiveHeader.Visibility = networkEnabled ? Visibility.Visible : Visibility.Collapsed;
         SendHeader.Visibility = networkEnabled ? Visibility.Visible : Visibility.Collapsed;
-        ConnectionHeaders.MinWidth = networkEnabled ? 780 : 595;
-        ConnectionRowMinWidth = networkEnabled ? 798 : 613;
+        ConnectionHeaders.MinWidth = networkEnabled ? 740 : 595;
+        ConnectionRowMinWidth = networkEnabled ? 758 : 613;
     }
 
     internal void RestorePins(IEnumerable<SavedProcessPin> pins)

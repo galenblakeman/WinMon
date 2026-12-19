@@ -326,11 +326,12 @@ public sealed record MonitorPreferences
 
     public AiPreferences Ai { get; init; } = new();
 
-    internal const double AskAiMinimumWidth = 308;
+    internal const double AskAiMinimumWidth = 280;
+    internal const double AskAiDefaultWidth = 308;
     internal const double AskAiMaximumWidth = 648;
 
     /// <summary>Preferred Ask AI panel width in device-independent pixels.</summary>
-    public double AskAiPanelWidth { get; init; } = AskAiMinimumWidth;
+    public double AskAiPanelWidth { get; init; } = AskAiDefaultWidth;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool AllowWinMonData { get; init; }

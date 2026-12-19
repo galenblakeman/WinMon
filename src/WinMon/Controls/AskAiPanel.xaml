@@ -11,8 +11,11 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <StackPanel Margin="0,0,0,8">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                <WrapPanel>
+                    <TextBlock Text="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
+                               FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Margin="0,0,8,4" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                         <Button x:Name="ChatHistory" Content="{Binding [History], Source={x:Static resources:Strings.Text}}"
                                 AutomationProperties.Name="{Binding [AiChatHistory], Source={x:Static resources:Strings.Text}}"
                                 local:ButtonIcon.Data="{x:Static local:ButtonIcon.History}"
@@ -25,9 +28,7 @@
                                 AutomationProperties.Name="{Binding [Close], Source={x:Static resources:Strings.Text}}"
                                 local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Click="OnClose" />
                     </StackPanel>
-                    <TextBlock Text="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
-                               FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                </DockPanel>
+                </WrapPanel>
                 <WrapPanel x:Name="AutoSendStatus" Visibility="Collapsed" Margin="0,6,0,0">
                     <TextBlock x:Name="AutoSendProvider" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"
                                AutomationProperties.LiveSetting="Polite" Margin="0,0,6,0" />
@@ -195,36 +196,42 @@
                          Padding="6,4" Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
                          BorderBrush="{DynamicResource Line}"
                          AutomationProperties.Name="{Binding [AiQuestion], Source={x:Static resources:Strings.Text}}" />
-                <DockPanel Margin="0,6,0,0">
-                    <StackPanel DockPanel.Dock="Right">
-                        <Button x:Name="Stop" Content="{Binding [AiStop], Source={x:Static resources:Strings.Text}}"
-                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Stop}"
-                                Click="OnStop" Visibility="Collapsed" />
-                        <Button x:Name="Ask" Content="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
-                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Send}" Click="OnAsk" />
-                    </StackPanel>
+                <Grid Margin="0,6,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <CheckBox x:Name="AllowData" Style="{StaticResource PinnedOnlySwitch}" Click="OnAllowData"
-                              VerticalAlignment="Center" Margin="0,0,6,0"
+                              HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,6,0"
                               AutomationProperties.Name="{Binding [AiAllowData], Source={x:Static resources:Strings.Text}}"
                               AutomationProperties.HelpText="{Binding [AiDataAccessHelp], Source={x:Static resources:Strings.Text}}"
                               ToolTip="{Binding [AiDataAccessHelp], Source={x:Static resources:Strings.Text}}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding [AiAllowData], Source={x:Static resources:Strings.Text}}" />
-                            <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource Muted}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="{Binding [SettingsOff], Source={x:Static resources:Strings.Text}}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsChecked, ElementName=AllowData}" Value="True">
-                                                <Setter Property="Text" Value="{Binding [SettingsOn], Source={x:Static resources:Strings.Text}}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </StackPanel>
+                        <TextBlock TextWrapping="Wrap">
+                            <Run Text="{Binding [AiAllowData], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                            <InlineUIContainer>
+                                <TextBlock Margin="4,0,0,0" Foreground="{DynamicResource Muted}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{Binding [SettingsOff], Source={x:Static resources:Strings.Text}}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked, ElementName=AllowData}" Value="True">
+                                                    <Setter Property="Text" Value="{Binding [SettingsOn], Source={x:Static resources:Strings.Text}}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </InlineUIContainer>
+                        </TextBlock>
                     </CheckBox>
-                </DockPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <Button x:Name="Stop" Content="{Binding [AiStop], Source={x:Static resources:Strings.Text}}"
+                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Stop}"
+                                Click="OnStop" Visibility="Collapsed" Margin="0" />
+                        <Button x:Name="Ask" Content="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
+                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Send}" Click="OnAsk" Margin="0" />
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </Grid>
     </Border>

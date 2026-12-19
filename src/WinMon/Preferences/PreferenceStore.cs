@@ -193,7 +193,7 @@ public sealed class PreferenceStore
             StartupView = NormalizeEnum(preferences.StartupView, StartupViewMode.LastUsed),
             Width = ClampFinite(preferences.Width, 600, 600, 2000),
             Height = ClampFinite(preferences.Height, 840, 160, 1500),
-            AskAiPanelWidth = ClampFinite(preferences.AskAiPanelWidth, MonitorPreferences.AskAiMinimumWidth,
+            AskAiPanelWidth = ClampFinite(preferences.AskAiPanelWidth, MonitorPreferences.AskAiDefaultWidth,
                 MonitorPreferences.AskAiMinimumWidth, MonitorPreferences.AskAiMaximumWidth),
             ActivityPanelRatio = ClampFinite(preferences.ActivityPanelRatio, 1.25, 0.05, 20),
             HistoryEventsRatio = ClampFinite(preferences.HistoryEventsRatio, 0.5, 0.1, 2),

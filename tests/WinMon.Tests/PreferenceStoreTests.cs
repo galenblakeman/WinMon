@@ -662,7 +662,10 @@ public sealed class PreferenceStoreTests
         await File.WriteAllTextAsync(settingsPath, "{}");
         var store = new PreferenceStore(settingsPath);
         var old = await store.LoadAsync();
-        Assert.That(old.AskAiPanelWidth, Is.EqualTo(MonitorPreferences.AskAiMinimumWidth));
+        Assert.That(old.AskAiPanelWidth, Is.EqualTo(MonitorPreferences.AskAiDefaultWidth));
+
+        await store.SaveAsync(old with { AskAiPanelWidth = MonitorPreferences.AskAiMinimumWidth });
+        Assert.That((await store.LoadAsync()).AskAiPanelWidth, Is.EqualTo(MonitorPreferences.AskAiMinimumWidth));
 
         await store.SaveAsync(old with { AskAiPanelWidth = 520.5 });
         Assert.That((await store.LoadAsync()).AskAiPanelWidth, Is.EqualTo(520.5));

@@ -14,9 +14,10 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <StackPanel Orientation="Horizontal">
+                        <DockPanel>
                             <Border
                                 x:Name="Track"
+                                DockPanel.Dock="Left"
                                 Width="32"
                                 Height="18"
                                 Margin="0,0,8,0"
@@ -33,7 +34,7 @@
                                     Fill="{DynamicResource Muted}" />
                             </Border>
                             <ContentPresenter VerticalAlignment="Center" />
-                        </StackPanel>
+                        </DockPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />

@@ -77,6 +77,10 @@ internal sealed partial class WindowDiagnostics
             await CaptureAskAiResizeAsync(output, cancellationToken);
             window.Width = window.MinWidth;
             window.UpdateLayout();
+            var promptRight = panel.Prompt.TranslatePoint(new Point(panel.Prompt.ActualWidth, 0), panel).X;
+            var askRight = panel.Ask.TranslatePoint(new Point(panel.Ask.ActualWidth, 0), panel).X;
+            if (Math.Abs(promptRight - askRight) > 1)
+                throw new InvalidOperationException("The Ask AI button must align with the right edge of the prompt.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-minimum.png"), 1, cancellationToken);
             using var delayedHttp = new HttpClient(new AskAiDelayedHandler());
             var pending = window.AskAiAsync("A reply to cancel", new AiClient(delayedHttp, delayedHttp));
@@ -298,7 +302,7 @@ internal sealed partial class WindowDiagnostics
         window.Width = 1500;
         window.UpdateLayout();
         VerifyMeterLayout(compact: false);
-        for (var i = 0; i < 30; i++) ResizeWithKey(Key.Left);
+        for (var i = 0; i < 33; i++) ResizeWithKey(Key.Left);
         window.UpdateLayout();
         var widened = window.AskAiDock.Width;
         if (widened <= initial || Grid.GetColumnSpan(window.AskAiDock) != 1 ||
@@ -335,7 +339,7 @@ internal sealed partial class WindowDiagnostics
         void VerifyMeterLayout(bool compact)
         {
             var divider = window.AskAiDock.TranslatePoint(new Point(), window.FullView).X;
-            if (divider < MainWindow.DashboardMinimumWidth - 1)
+            if (divider < MainWindow.DockedDashboardMinimumWidth - 1)
                 throw new InvalidOperationException("Ask AI crossed the dashboard minimum width.");
             var meters = new[] { window.CpuMetric, window.MemoryMetric, window.DiskMetric,
                 window.SecondaryDiskMetric, window.NetworkMetric, window.GpuMetric };
