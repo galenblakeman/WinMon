@@ -281,12 +281,14 @@ internal sealed partial class WindowDiagnostics
         var initial = window.AskAiDock.Width;
         window.Width = 1500;
         window.UpdateLayout();
+        VerifyMeterLayout(compact: false);
         for (var i = 0; i < 30; i++) ResizeWithKey(Key.Left);
         window.UpdateLayout();
         var widened = window.AskAiDock.Width;
         if (widened <= initial || Grid.GetColumnSpan(window.AskAiDock) != 1 ||
             window.Preferences.AskAiPanelWidth != widened)
             throw new InvalidOperationException("The Ask AI divider did not widen the dock beside the dashboard.");
+        VerifyMeterLayout(compact: true);
         await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-resized.png"), 1, token);
 
         window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -300,6 +302,7 @@ internal sealed partial class WindowDiagnostics
         if (window.AskAiDock.Width >= widened || Grid.GetColumnSpan(window.AskAiDock) != 2 ||
             window.Preferences.AskAiPanelWidth != widened)
             throw new InvalidOperationException("Ask AI did not fit the narrow window.");
+        VerifyMeterLayout(compact: true);
         window.Width = 1500;
         window.UpdateLayout();
         if (window.AskAiDock.Width != widened)
@@ -307,8 +310,23 @@ internal sealed partial class WindowDiagnostics
         for (var i = 0; i < 40; i++) ResizeWithKey(Key.Right);
         if (window.AskAiDock.Width != initial)
             throw new InvalidOperationException("The Ask AI divider did not respect the minimum width.");
+        window.UpdateLayout();
+        VerifyMeterLayout(compact: false);
         window.Width = originalWidth;
         window.UpdateLayout();
+
+        void VerifyMeterLayout(bool compact)
+        {
+            var divider = window.AskAiDock.TranslatePoint(new Point(), window.FullView).X;
+            var meters = new[] { window.CpuMetric, window.MemoryMetric, window.DiskMetric,
+                window.SecondaryDiskMetric, window.NetworkMetric, window.GpuMetric };
+            foreach (var meter in meters.Where(meter => meter.Visibility == Visibility.Visible))
+            {
+                var right = meter.TranslatePoint(new Point(meter.ActualWidth, 0), window.FullView).X;
+                if (!meter.IsVisible || meter.CompactLayout != compact || meter.ActualWidth <= 0 || right > divider + 1)
+                    throw new InvalidOperationException($"Ask AI did not fit the {meter.Label} meter beside the divider.");
+            }
+        }
 
         void ResizeWithKey(Key key) =>
             window.AskAiDivider.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,

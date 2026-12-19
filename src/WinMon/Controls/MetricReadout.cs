@@ -17,6 +17,7 @@ public sealed class MetricReadout : Grid
 {
     /// <summary>Every gauge style fits this height, so changing the style never moves the chart below.</summary>
     internal const double LayoutHeight = 98;
+    private const double CompactHeight = 66;
 
     private const double ArcHeaderGap = 6;
     private const double CornerRightInset = 12;
@@ -33,7 +34,7 @@ public sealed class MetricReadout : Grid
         {
             if (_showSeriesToggle == value) return;
             _showSeriesToggle = value;
-            Lay(_style);
+            Lay();
         }
     }
 
@@ -84,6 +85,8 @@ public sealed class MetricReadout : Grid
     internal bool LimitIconInHeader => _limitIcon.Parent is not null && _limitIcon.Visibility == Visibility.Visible;
     private readonly Grid _bowl = new();
     private GaugeStyle _style;
+    private GaugeStyle _preferredStyle = GaugeStyle.Bowl;
+    private bool _compactLayout;
     private bool _valid;
     private bool _peakLabel;
     private MetricLimitMarker _limitMarker;
@@ -104,7 +107,7 @@ public sealed class MetricReadout : Grid
         _corner.Children.Add(ScaleLabel);
         DetailLabel.SetResourceReference(TextBlock.ForegroundProperty, "Text");
         _limitIcon.Stroke = LimitBrush;
-        Lay(GaugeStyle.Bowl);
+        Lay();
         SizeChanged += (_, _) =>
         {
             Fit();
@@ -146,10 +149,23 @@ public sealed class MetricReadout : Grid
     /// <summary>Gauge appearance and surrounding layout.</summary>
     public GaugeStyle GaugeStyle
     {
-        get => _style;
+        get => _preferredStyle;
         set
         {
-            if (value != _style) Lay(value);
+            if (value == _preferredStyle) return;
+            _preferredStyle = value;
+            Lay();
+        }
+    }
+
+    internal bool CompactLayout
+    {
+        get => _compactLayout;
+        set
+        {
+            if (value == _compactLayout) return;
+            _compactLayout = value;
+            Lay();
         }
     }
 
@@ -210,10 +226,12 @@ public sealed class MetricReadout : Grid
             : Visibility.Collapsed;
     }
 
-    /// <summary>Place the labels and gauge for <paramref name="style"/>.</summary>
-    private void Lay(GaugeStyle style)
+    /// <summary>Place the labels and gauge for the active layout and style.</summary>
+    private void Lay()
     {
+        var style = _compactLayout && _preferredStyle != GaugeStyle.None ? GaugeStyle.BottomBar : _preferredStyle;
         _style = style;
+        Height = _compactLayout ? CompactHeight : LayoutHeight;
         Children.Clear();
         _labels.Children.Clear();
         _labelHeader.Children.Clear();
@@ -223,7 +241,11 @@ public sealed class MetricReadout : Grid
         RowDefinitions.Clear();
         ColumnDefinitions.Clear();
         Toggle.Margin = _showSeriesToggle ? new Thickness(0, 0, 0, 5) : new Thickness();
-        _plainName.Margin = new Thickness(0, 0, 0, 5);
+        _plainName.Margin = new Thickness(0, 0, 0, _compactLayout ? 1 : 5);
+        _plainName.FontSize = _compactLayout ? 11 : 14;
+        _plainName.TextTrimming = _compactLayout ? TextTrimming.CharacterEllipsis : TextTrimming.None;
+        ValueLabel.TextTrimming = _compactLayout ? TextTrimming.CharacterEllipsis : TextTrimming.None;
+        ValueLabel.TextWrapping = _compactLayout ? TextWrapping.WrapWithOverflow : TextWrapping.NoWrap;
         ValueLabel.HorizontalAlignment = HorizontalAlignment.Left;
         ValueLabel.VerticalAlignment = VerticalAlignment.Top;
         ValueLabel.Margin = new Thickness();
@@ -300,7 +322,7 @@ public sealed class MetricReadout : Grid
             _labelHeader.Children.Add(_showSeriesToggle ? Toggle : _plainName);
             _labels.Children.Add(_labelHeader);
             _labels.Children.Add(ValueLabel);
-            _labels.Children.Add(DetailLabel);
+            if (!_compactLayout) _labels.Children.Add(DetailLabel);
             Children.Add(_labels);
             return _labels;
         }
@@ -330,8 +352,8 @@ public sealed class MetricReadout : Grid
         // Before the first layout there is no width to fit; the larger sizes stand until then.
         var width = ActualWidth > 0 ? ActualWidth : double.PositiveInfinity;
         var narrow = IsArc || width - 27 < 118;
-        ValueLabel.FontSize = narrow ? 22 : 27;
-        _unit.FontSize = narrow ? 13 : 16;
+        ValueLabel.FontSize = _compactLayout ? (width < 70 ? 14 : 20) : narrow ? 22 : 27;
+        _unit.FontSize = _compactLayout ? 11 : narrow ? 13 : 16;
         DetailLabel.FontSize = narrow ? 13 : 14;
         switch (_style)
         {

@@ -18,6 +18,9 @@ public partial class MainWindow
 {
     private static readonly TimeSpan AiRefreshInterval = TimeSpan.FromMilliseconds(100);
     private const double AskAiResizeStep = 10;
+    private const double CompactMeterWidth = 920;
+    private const double FullMeterWidth = 944;
+    private bool _compactMeterLayout;
     private double? _askAiDragWidth;
     private (double VisibleWidth, double X) _askAiDragStart;
     private AiMessage[] _aiConversation = [];
@@ -95,6 +98,17 @@ public partial class MainWindow
         AskAiDock.Width = width;
         Grid.SetColumn(AskAiDock, overlay ? 0 : 1);
         Grid.SetColumnSpan(AskAiDock, overlay ? 2 : 1);
+        FullMeterStrip.Margin = new Thickness(0, 0, overlay ? width : 0, 0);
+        var available = FullView.ActualWidth - width;
+        SetCompactMeterLayout(available < (_compactMeterLayout ? FullMeterWidth : CompactMeterWidth));
+    }
+
+    private void SetCompactMeterLayout(bool compact)
+    {
+        if (_compactMeterLayout == compact) return;
+        _compactMeterLayout = compact;
+        foreach (var metric in Metrics)
+            metric.CompactLayout = compact;
     }
 
     private double AskAiWidthLimit =>
@@ -139,6 +153,8 @@ public partial class MainWindow
     {
         _aiRequest?.Cancel();
         AskAiDock?.SetCurrentValue(VisibilityProperty, Visibility.Collapsed);
+        if (FullMeterStrip is not null) FullMeterStrip.Margin = new Thickness();
+        SetCompactMeterLayout(false);
     }
 
     private void ResetAskAiPreferences()

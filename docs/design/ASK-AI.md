@@ -63,4 +63,6 @@ Ask AI supports up to four skill requests in a single model response. WinMon val
 
 The divider resizes the panel by mouse or keyboard. WinMon saves the preferred width in Preferences and uses a right-edge overlay when the dashboard and panel cannot fit side by side. The preferred width returns when the window has room.
 
+The compact meter row landed as a follow-up to the dock design. It enters below 920 device-independent pixels of available dashboard width and restores full gauges at 944 or when Ask AI closes. Both layouts use the existing live readouts in the same order. The compact row uses slim bars and omits secondary readings. In overlay mode the row ends at the divider so the panel cannot cover any meters.
+
 The panel header holds **New chat** and **Close** beside the title. The provider is selected in Preferences, and the panel shows setup problems in its status area.
