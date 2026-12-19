@@ -131,6 +131,7 @@ internal sealed partial class WindowDiagnostics
             finally { settings.Close(); }
             await CaptureAskAiDataReviewAsync(output, cancellationToken);
             await CaptureAskAiHistoryAsync(panel, output, cancellationToken);
+            await CaptureAskAiHistoryLayoutAsync(output, cancellationToken);
             await CaptureAskAiRuleDraftAsync(panel, output, cancellationToken);
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (panel.Transcript.HasItems)
@@ -830,6 +831,76 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
+    private async Task CaptureAskAiHistoryLayoutAsync(string output, CancellationToken token)
+    {
+        var stored = new AiChatHistory(Path.Combine(output, "ask-ai-history-layout.json"));
+        var today = new DateTimeOffset(DateTime.Today.AddHours(15));
+        var chats = new[]
+        {
+            Chat(today, "What happened in the last hour?", AiProvider.OpenAi),
+            Chat(today.AddHours(-3), "Which apps were driving my CPU peaks during yesterday’s session, and when did those peaks start?", AiProvider.OpenAi),
+            Chat(today.AddDays(-1), "Tell me about this computer’s specs", AiProvider.OpenAi),
+            Chat(today.AddDays(-1).AddHours(-3), "Is my computer performing okay? Is there anything in the recent readings that I should check?", AiProvider.Ollama)
+        };
+        try
+        {
+            foreach (var chat in chats) await stored.SaveAsync(chat).WaitAsync(token);
+            var history = new AiHistoryWindow(stored, () => { }, _ => { }) { Owner = window };
+            var verify = history.Dispatcher.InvokeAsync(async () =>
+            {
+                try
+                {
+                    while (history.Chats.Items.Count == 0 && history.IsVisible) await Task.Delay(10, token);
+                    if (history.Chats.Items.Groups?.Count != 2 ||
+                        history.Chats.Items[0] is not AiHistoryRow first || first.DayLabel != Strings.AiHistoryToday ||
+                        history.Chats.Items[2] is not AiHistoryRow previous || previous.DayLabel != Strings.AiHistoryYesterday)
+                        throw new InvalidOperationException("Chat history did not group the fixture by local date.");
+                    history.Chats.ScrollIntoView(first);
+                    history.UpdateLayout();
+                    var row = (ListBoxItem)history.Chats.ItemContainerGenerator.ContainerFromItem(first);
+                    if (FindHistoryElement<Button>(row, "DeleteChat") is not { } delete ||
+                        ButtonIcon.GetData(delete) != ButtonIcon.Trash || AutomationProperties.GetName(delete) != first.DeleteLabel ||
+                        new[] { 1, 3 }.Any(index =>
+                            history.Chats.ItemContainerGenerator.ContainerFromItem(history.Chats.Items[index]) is not ListBoxItem longRow ||
+                            FindHistoryElement<TextBlock>(longRow, "ChatQuestion") is not { ActualHeight: > 18 and <= 36.5 }))
+                        throw new InvalidOperationException("Chat history did not render the trash action and wrapped titles.");
+                    row.Focus();
+                    await CaptureGalleryVisualAsync(history, Path.Combine(output, "ask-ai-history-grouped.png"), 1, token);
+                    var original = window.Preferences;
+                    try
+                    {
+                        window.Preferences = original with { Theme = "Gunmetal" };
+                        window.ApplyTheme();
+                        await CaptureGalleryVisualAsync(history, Path.Combine(output, "ask-ai-history-grouped-gunmetal.png"), 1, token);
+                    }
+                    finally
+                    {
+                        window.Preferences = original;
+                        window.ApplyTheme();
+                    }
+                    var open = FindHistoryElement<Button>(row, "OpenChatRow")
+                        ?? throw new InvalidOperationException("Chat history did not render an open action for the row.");
+                    open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                finally
+                {
+                    if (history.IsVisible) history.Close();
+                }
+            }).Task.Unwrap();
+            history.ShowDialog();
+            await verify.WaitAsync(token);
+            if (history.SelectedChat?.Id != chats[0].Id)
+                throw new InvalidOperationException("Clicking a history row did not open the expected chat.");
+        }
+        finally
+        {
+            await stored.ClearAsync();
+        }
+
+        static AiSavedChat Chat(DateTimeOffset time, string question, AiProvider provider) =>
+            new(Guid.NewGuid(), time, provider, [new("user", question, null, null), new("assistant", "Demo answer", null, null)]);
+    }
+
     private async Task CaptureAskAiHistoryAsync(AskAiPanel panel, string output, CancellationToken cancellationToken)
     {
         const string hardwareQuestion = "What can you tell me about my computer hardware?";
@@ -975,7 +1046,7 @@ internal sealed partial class WindowDiagnostics
                     history.UpdateLayout();
                     await CaptureGalleryVisualAsync(history, Path.Combine(output, "ask-ai-history-delete.png"), 1, token);
                     var row = (ListBoxItem)history.Chats.ItemContainerGenerator.ContainerFromItem(active);
-                    var delete = FindDeleteButton(row) ?? throw new InvalidOperationException("The chat row has no delete button.");
+                    var delete = FindHistoryElement<Button>(row, "DeleteChat") ?? throw new InvalidOperationException("The chat row has no delete button.");
 
                     var declinedDelete = Confirm(false);
                     Click(delete);
@@ -1044,19 +1115,19 @@ internal sealed partial class WindowDiagnostics
         static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         static HardwareSection<T> Missing<T>() where T : class => new("unavailable", false, [], null);
 
-        static Button? FindDeleteButton(DependencyObject element)
-        {
-            if (element is Button { Name: "DeleteChat" } button) return button;
-            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
-                if (FindDeleteButton(VisualTreeHelper.GetChild(element, index)) is { } found)
-                    return found;
-            return null;
-        }
-
         async Task WaitAsync(Func<bool> ready)
         {
             while (!ready()) await Task.Delay(10, token);
         }
+    }
+
+    private static T? FindHistoryElement<T>(DependencyObject element, string name) where T : FrameworkElement
+    {
+        if (element is T candidate && candidate.Name == name) return candidate;
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
+            if (FindHistoryElement<T>(VisualTreeHelper.GetChild(element, index), name) is { } found)
+                return found;
+        return null;
     }
 
     private sealed class AskAiDataHandler(string reply, bool callTool = true, string? toolChunk = null) : HttpMessageHandler

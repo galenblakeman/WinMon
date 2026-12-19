@@ -4,7 +4,7 @@
     xmlns:local="clr-namespace:WinMon.Controls"
     xmlns:resources="clr-namespace:WinMon.Resources"
     Title="{Binding [AiChatHistory], Source={x:Static resources:Strings.Text}}"
-    Width="480" Height="380" MinWidth="320" MinHeight="230"
+    Width="480" Height="464" MinWidth="320" MinHeight="230"
     WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
     Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}">
     <Grid Margin="16">
@@ -14,21 +14,71 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <ListBox x:Name="Chats" Style="{StaticResource SettingsNavigation}"
-                 ItemContainerStyle="{StaticResource SettingsNavItem}"
+                 VirtualizingPanel.ScrollUnit="Pixel"
                  AutomationProperties.Name="{Binding [AiChatHistory], Source={x:Static resources:Strings.Text}}"
                  PreviewKeyDown="OnChatKeyDown">
+            <ListBox.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Items[0].DayLabel}" Margin="2,8,0,6"
+                                       FontSize="14" FontWeight="SemiBold" />
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </ListBox.GroupStyle>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Margin" Value="0,0,8,5" />
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Question}" />
+                    <Setter Property="AutomationProperties.HelpText" Value="{Binding Details}" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="Card" Background="{DynamicResource Raised}"
+                                        BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5">
+                                    <ContentPresenter />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Card" Property="Background" Value="{DynamicResource SectionHeaderSurface}" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                        <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <DockPanel>
-                        <Button x:Name="DeleteChat" DockPanel.Dock="Right" Margin="8,0,0,0" Padding="8,2"
-                                VerticalAlignment="Center" Cursor="Arrow"
-                                Content="{Binding [AiDeleteChat], Source={x:Static resources:Strings.Text}}" Click="OnDeleteChat" />
-                        <StackPanel Background="Transparent" PreviewMouseLeftButtonUp="OnChatClick">
-                            <TextBlock Text="{Binding Question}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding Details}" TextTrimming="CharacterEllipsis"
-                                       Foreground="{DynamicResource Muted}" />
-                        </StackPanel>
-                    </DockPanel>
+                    <Grid>
+                        <Button x:Name="OpenChatRow" Click="OnChatClick" Focusable="False" IsTabStop="False"
+                                Margin="0" Padding="10,7,42,7" ToolTip="{Binding Question}"
+                                AutomationProperties.Name="{Binding Question}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter VerticalAlignment="Center" />
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <StackPanel>
+                                <TextBlock x:Name="ChatQuestion" Text="{Binding Question}" FontSize="13"
+                                           FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                           LineStackingStrategy="BlockLineHeight" LineHeight="18" MaxHeight="36" />
+                                <TextBlock Text="{Binding Details}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource Muted}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="DeleteChat" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Width="28" Height="28" MinHeight="28" Margin="0,0,7,0" Padding="0"
+                                ToolTip="{Binding DeleteLabel}" AutomationProperties.Name="{Binding DeleteLabel}"
+                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Trash}" Click="OnDeleteChat" />
+                    </Grid>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>

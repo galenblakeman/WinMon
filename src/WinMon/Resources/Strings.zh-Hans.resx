@@ -2894,6 +2894,9 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>要查看哪个网络时段？要统计总字节数，请选择过去 1–30 分钟或自监控开始以来。</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>早前的快照 · {0}</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>删除聊天</value></data>
+  <data name="AiHistoryToday" xml:space="preserve"><value>今天</value></data>
+  <data name="AiHistoryYesterday" xml:space="preserve"><value>昨天</value></data>
+  <data name="AiDeleteChatNamed" xml:space="preserve"><value>删除聊天：{0}</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>删除此聊天及其 WinMon 快照吗？</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon 保留最近更新的 {0} 个聊天。</value></data>
   <data name="AiClarifyUsageRange" xml:space="preserve"><value>要检查哪个使用时段？请选择本次会话、今天、昨天、本周、过去七天或过去 24 小时。</value></data>

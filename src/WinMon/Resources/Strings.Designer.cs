@@ -69,6 +69,7 @@ public static partial class Strings
     public static string AiDataUsed => Get(nameof(AiDataUsed));
     public static string AiDeleteChat => Get(nameof(AiDeleteChat));
     public static string AiDeleteChatConfirm => Get(nameof(AiDeleteChatConfirm));
+    public static string AiDeleteChatNamed => Get(nameof(AiDeleteChatNamed));
     public static string AiDiskCapacityBelowThreshold => Get(nameof(AiDiskCapacityBelowThreshold));
     public static string AiDiskCapacityNearFull => Get(nameof(AiDiskCapacityNearFull));
     public static string AiDiskCapacityNeedsData => Get(nameof(AiDiskCapacityNeedsData));
@@ -91,9 +92,11 @@ public static partial class Strings
     public static string AiHistoryNoReadings => Get(nameof(AiHistoryNoReadings));
     public static string AiHistoryReadFailed => Get(nameof(AiHistoryReadFailed));
     public static string AiHistoryTimeInvalid => Get(nameof(AiHistoryTimeInvalid));
+    public static string AiHistoryToday => Get(nameof(AiHistoryToday));
     public static string AiHistoryTrendCoverage => Get(nameof(AiHistoryTrendCoverage));
     public static string AiHistoryWindow => Get(nameof(AiHistoryWindow));
     public static string AiHistoryWriteFailed => Get(nameof(AiHistoryWriteFailed));
+    public static string AiHistoryYesterday => Get(nameof(AiHistoryYesterday));
     public static string AiKey => Get(nameof(AiKey));
     public static string AiKeyPasteHint => Get(nameof(AiKeyPasteHint));
     public static string AiKeyProblem => Get(nameof(AiKeyProblem));

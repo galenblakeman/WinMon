@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using WinMon.Ai;
 using WinMon.Resources;
@@ -51,14 +53,21 @@ public partial class AiHistoryWindow : Window
     private void ShowChats(AiSavedChat[] chats)
     {
         RetryHistory.Visibility = Visibility.Collapsed;
-        Chats.ItemsSource = chats.Select(chat => new AiHistoryRow(chat)).ToArray();
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var view = new ListCollectionView(chats.Select(chat => new AiHistoryRow(chat, today)).ToArray());
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AiHistoryRow.Day)));
+        Chats.ItemsSource = view;
         Status.Text = chats.Length == 0 ? Strings.AiHistoryEmpty : "";
         ClearHistory.IsEnabled = chats.Length > 0;
         if (chats.Length == 0) CloseHistory.Focus();
-        else Chats.Focus();
+        else
+        {
+            Chats.SelectedIndex = 0;
+            Chats.Focus();
+        }
     }
 
-    private void OnChatClick(object sender, MouseButtonEventArgs args)
+    private void OnChatClick(object sender, RoutedEventArgs args)
     {
         if (sender is FrameworkElement { DataContext: AiHistoryRow row }) OpenChat(row);
     }
@@ -143,10 +152,18 @@ public partial class AiHistoryWindow : Window
     }
 }
 
-internal sealed record AiHistoryRow(AiSavedChat Chat)
+internal sealed record AiHistoryRow(AiSavedChat Chat, DateOnly Today)
 {
-    public string Question => Chat.Messages[0].Content.Split('\n', 2)[0].TrimEnd('\r');
-    public string Details => Chat.Messages[^1].Origin is { } origin
-        ? $"{Chat.Updated.ToLocalTime():g} · {origin.Provider} · {origin.Model}"
-        : $"{Chat.Updated.ToLocalTime():g}";
+    private DateTime LocalUpdated { get; } = Chat.Updated.LocalDateTime;
+
+    public DateOnly Day => DateOnly.FromDateTime(LocalUpdated);
+    public string DayLabel => Day == Today ? Strings.AiHistoryToday
+        : Day == Today.AddDays(-1) ? Strings.AiHistoryYesterday
+        : Day.ToString("D", CultureInfo.CurrentCulture);
+    public string Question => Chat.Messages[0].Content.ReplaceLineEndings(" ").Trim();
+    private string Provider => Chat.Messages[^1].Origin?.Provider ?? ((AiProvider?)Chat.Provider is { } provider
+        ? AiPreferences.DisplayName(provider)
+        : Strings.AiDataModeOnDevice);
+    public string Details => $"{Provider} · {LocalUpdated:t}";
+    public string DeleteLabel => Strings.Format(Strings.AiDeleteChatNamed, Question);
 }

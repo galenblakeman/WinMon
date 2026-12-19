@@ -2894,6 +2894,9 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>Jaki okres ruchu sieciowego mam sprawdzić? Dla sum bajtów wybierz ostatnie 1–30 minut lub okres od rozpoczęcia monitorowania.</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>Wcześniejsza migawka · {0}</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>Usuń czat</value></data>
+  <data name="AiHistoryToday" xml:space="preserve"><value>Dzisiaj</value></data>
+  <data name="AiHistoryYesterday" xml:space="preserve"><value>Wczoraj</value></data>
+  <data name="AiDeleteChatNamed" xml:space="preserve"><value>Usuń czat: {0}</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Usunąć ten czat i jego migawki WinMon?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon przechowuje {0} ostatnio zaktualizowanych czatów.</value></data>
   <data name="AiClarifyUsageRange" xml:space="preserve"><value>Jaki okres użycia sprawdzić? Wybierz sesję, dziś, wczoraj, ten tydzień, ostatnie siedem dni lub ostatnie 24 godziny.</value></data>

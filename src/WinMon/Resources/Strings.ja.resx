@@ -2894,6 +2894,9 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>どのネットワーク期間を確認しますか？バイト数の合計には過去1～30分、または監視開始からの期間を指定してください。</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>以前のスナップショット · {0}</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>チャットを削除</value></data>
+  <data name="AiHistoryToday" xml:space="preserve"><value>今日</value></data>
+  <data name="AiHistoryYesterday" xml:space="preserve"><value>昨日</value></data>
+  <data name="AiDeleteChatNamed" xml:space="preserve"><value>チャットを削除: {0}</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>このチャットと WinMon スナップショットを削除しますか？</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon は最近更新されたチャットを {0} 件保存します。</value></data>
   <data name="AiClarifyUsageRange" xml:space="preserve"><value>使用状況の期間を指定してください。セッション、今日、昨日、今週、過去 7 日間、過去 24 時間から選べます。</value></data>

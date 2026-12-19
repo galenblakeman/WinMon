@@ -2894,6 +2894,9 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>Qual período de rede devo verificar? Para totais em bytes, escolha os últimos 1 a 30 minutos ou desde o início do monitoramento.</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>Captura anterior · {0}</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>Excluir conversa</value></data>
+  <data name="AiHistoryToday" xml:space="preserve"><value>Hoje</value></data>
+  <data name="AiHistoryYesterday" xml:space="preserve"><value>Ontem</value></data>
+  <data name="AiDeleteChatNamed" xml:space="preserve"><value>Excluir conversa: {0}</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Excluir esta conversa e seus instantâneos do WinMon?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>O WinMon mantém as {0} conversas atualizadas mais recentemente.</value></data>
   <data name="AiClarifyUsageRange" xml:space="preserve"><value>Qual período de uso devo verificar? Escolha a sessão, hoje, ontem, esta semana, os últimos sete dias ou as últimas 24 horas.</value></data>
