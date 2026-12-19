@@ -194,6 +194,7 @@
                                                                     </Grid.ColumnDefinitions>
                                                                     <DatePickerTextBox x:Name="PART_TextBox" Grid.Column="0"
                                                                         HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                                                        VerticalContentAlignment="Center" Padding="2,0"
                                                                         Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
                                                                         BorderBrush="{DynamicResource Line}" BorderThickness="1"
                                                                         Focusable="{TemplateBinding Focusable}" />
