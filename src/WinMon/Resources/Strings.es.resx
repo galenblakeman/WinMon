@@ -3043,6 +3043,6 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppCrashesPrompt" xml:space="preserve"><value>Did {0} crash or hang in the last 24 hours?</value></data>
   <data name="AiSuggestionTemperatureHistoryPrompt" xml:space="preserve"><value>Show recorded readings for CPU temperature at {0} local time.</value></data>
   <data name="AiSuggestionCpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for System CPU above 85% for 30 seconds.</value></data>
-  <data name="AiSuggestionDiskRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for primary disk latency so it catches sustained slowdowns.</value></data>
+  <data name="AiSuggestionDiskRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for primary disk latency above {0} ms for {1} seconds.</value></data>
   <data name="AiSuggestionEarlierReadingsPrompt" xml:space="preserve"><value>Using the WinMon readings you already used in this chat, summarize them and tell me when they were taken.</value></data>
 </root>

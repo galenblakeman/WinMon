@@ -1,4 +1,5 @@
 using System.Globalization;
+using MonCore.Monitoring;
 using WinMon.Resources;
 
 namespace WinMon.Ai;
@@ -60,10 +61,12 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionAppCrashes, Strings.AiSuggestionAppCrashesPrompt, AiPromptField.App),
             new(Strings.AiSuggestionTemperatureHistory, Strings.AiSuggestionTemperatureHistoryPrompt, AiPromptField.RecentTime)
         ];
+        var diskRule = CaptureRuleSetting.Defaults.First(rule => rule.Metric == CaptureMetric.PrimaryDiskLatency);
         AiPromptSuggestion[] capture =
         [
             new(Strings.AiSuggestionCpuRule, Strings.AiSuggestionCpuRulePrompt),
-            new(Strings.AiSuggestionDiskRule, Strings.AiSuggestionDiskRulePrompt),
+            new(Strings.AiSuggestionDiskRule, string.Format(CultureInfo.InvariantCulture,
+                Strings.AiSuggestionDiskRulePrompt, diskRule.Threshold, diskRule.Seconds)),
             new(Strings.AiSuggestionEarlierReadings, Strings.AiSuggestionEarlierReadingsPrompt)
         ];
 

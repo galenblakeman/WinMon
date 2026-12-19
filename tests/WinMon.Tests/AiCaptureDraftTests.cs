@@ -3,6 +3,7 @@ using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
 using WinMon.Preferences;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
@@ -18,6 +19,20 @@ public sealed class AiCaptureDraftTests
         Assert.That(AiCaptureDraft.MetricFromPrompt(prompt), Is.EqualTo(metric));
         Assert.That(AiCaptureDraft.FromPrompt(prompt, metric), Is.EqualTo(new AiCaptureDraft(metric, threshold, seconds)));
         Assert.That(AiCaptureDraft.IsRequest("Why did my CPU go above 90% for 30 seconds?"), Is.False);
+    }
+
+    [Test]
+    public void DiskLatencySuggestionParsesLocallyWithTheDefaultRule()
+    {
+        var allPrompts = AiPromptSuggestions.Catalog().Single(group => group.Label == Strings.AiSuggestionsAll);
+        var suggestion = allPrompts.Children!.Single(prompt => prompt.Label == Strings.AiSuggestionDiskRule);
+        var (text, _, _) = suggestion.CreatePrompt(DateTime.Now);
+        var defaults = CaptureRuleSetting.Defaults.Single(rule => rule.Metric == CaptureMetric.PrimaryDiskLatency);
+
+        Assert.That(AiCaptureDraft.IsRequest(text), Is.True);
+        Assert.That(AiCaptureDraft.MetricFromPrompt(text), Is.EqualTo(defaults.Metric));
+        Assert.That(AiCaptureDraft.FromPrompt(text, defaults.Metric),
+            Is.EqualTo(new AiCaptureDraft(defaults.Metric, defaults.Threshold, defaults.Seconds)));
     }
 
     [Test]
