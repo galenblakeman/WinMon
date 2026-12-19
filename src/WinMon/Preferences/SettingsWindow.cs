@@ -589,9 +589,8 @@ public sealed partial class SettingsWindow : Window
         layout.Children.Add(footer);
         layout.Children.Add(navigation);
         layout.Children.Add(_page);
-        Border surface = new() { Child = layout, BorderThickness = new Thickness(0, 1, 0, 0) };
+        Border surface = new() { Child = layout };
         surface.SetResourceReference(Border.BackgroundProperty, "Surface");
-        surface.SetResourceReference(Border.BorderBrushProperty, "Line");
         Content = surface;
     }
 

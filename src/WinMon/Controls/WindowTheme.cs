@@ -39,6 +39,9 @@ internal static class WindowTheme
 
     internal static void Attach(Window window)
     {
+        if (window is not MainWindow)
+            window.SetResourceReference(FrameworkElement.StyleProperty, "DialogWindow");
+
         window.SourceInitialized += (_, _) => Apply(window);
     }
 

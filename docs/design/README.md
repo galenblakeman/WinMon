@@ -172,6 +172,8 @@ This folder contains the current layout reference, feature design notes and edit
 
 ## Feature notes
 
+- [Dialog title-bar dividers](DIALOG-TITLE-BAR-DIVIDERS.md) applies the Settings divider across WinMon dialogs.
+
 - [Audit recovery and export range fixes](AUDIT-RECOVERY-AND-EXPORTS.md) preserves rejected saved state and aligns CSV ranges through clock changes.
 
 - [Capture information](CAPTURE-INFO.md) adds richer automatic reports and Copy capture using the existing Processes and Connections Top selections, with app traffic, endpoint details and optional endpoint-pair counters. Its [implementation record](CAPTURE-INFO-IMPLEMENTATION.md) lists verification and remaining native acceptance.

@@ -239,6 +239,8 @@ Pair `WinMon.Performance --live-only` runs with and without `--with-performance-
 
 ### Smoke modes
 
+WinMon dialog windows get their title-bar divider from the shared `DialogWindow` style applied by `WindowTheme.Attach`. The style uses the WPF window border and follows the active theme's `Line` brush.
+
 The shipped executable checks itself against live samples. Each mode opens an isolated window that bypasses the user's preferences, startup registration and single-instance lock, writes its evidence to the output directory, and exits 0 on success. On failure it exits 1 and writes the exception to `failure.txt`. Because `WinMon.exe` is a WinExe, PowerShell returns before it exits; wait for it to get the exit code:
 
 ```powershell
