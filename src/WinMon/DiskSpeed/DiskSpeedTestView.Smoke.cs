@@ -38,20 +38,11 @@ internal partial class DiskSpeedTestView
         host.Show();
         try
         {
-            if (!window.RunButton.IsEnabled || window.CopyButton.IsEnabled || attempts != 0 ||
-                window.Passes.SelectedItem is not 3 || !window.Passes.Items.Cast<int>().SequenceEqual([1, 3, 5]) ||
-                window.ChartPass.IsVisible ||
-                window.RunLabel.Text != Strings.StressStart || !UsesPrimaryColors())
-                throw new InvalidOperationException(
-                    "The test must default to three passes and wait for an explicit start.");
+            VerifyReady();
             await CaptureAsync("ready-dark.png");
 
             await window.RunAsync().WaitAsync(token);
-            if (attempts != 3 || !window.CopyButton.IsEnabled || !window.RunButton.IsEnabled ||
-                window.RunLabel.Text != Strings.SpeedTestRunAgain || !UsesPrimaryColors() ||
-                window.Status.Text != Outcome(Strings.DiskTestComplete, 3, 3))
-                throw new InvalidOperationException(
-                    "The default run did not complete three passes and offer Copy results.");
+            VerifyDefaultRun();
             CheckResults(3, 4864.11, 3292.64, (4300, 7180), (3000, 3600));
             CheckOverlay(3);
             await CaptureAsync("result-dark.png");
@@ -73,8 +64,7 @@ internal partial class DiskSpeedTestView
 
             window.Passes.SelectedItem = 1;
             await window._selectionRefresh.WaitAsync(token);
-            if (window.CopyButton.IsEnabled || window.ChartPass.IsVisible || window.Chart.Passes.Count != 0)
-                throw new InvalidOperationException("Changing settings must clear the previous results.");
+            VerifyResultsCleared("Changing settings");
             attempts = 0;
             await window.RunAsync().WaitAsync(token);
             CheckResults(1, 4864.11, 3292.64, (4864.11, 4864.11), (3292.64, 3292.64));
@@ -98,9 +88,9 @@ internal partial class DiskSpeedTestView
             await CaptureAsync("stopped-light.png");
 
             await CancelDuringAsync(1);
-            if (window.Status.Text != Outcome(Strings.StressStopped, 0, 5) || window.CopyButton.IsEnabled ||
-                window.ChartPass.IsVisible || window.PassLegend.IsVisible || window.Chart.Passes.Count != 0)
-                throw new InvalidOperationException("Stopping before the first pass completes must leave no result.");
+            if (window.Status.Text != Outcome(Strings.StressStopped, 0, 5) || window.PassLegend.IsVisible)
+                throw new InvalidOperationException("Stopping before the first pass completes must show zero completed passes.");
+            VerifyResultsCleared("Stopping before the first pass completes");
 
             await VerifyCloseDuringRunAsync();
 
@@ -113,6 +103,31 @@ internal partial class DiskSpeedTestView
             if (!hostClosed) host.Close();
         }
 
+        void VerifyReady()
+        {
+            if (window.Passes.SelectedItem is not 3 || !window.Passes.Items.Cast<int>().SequenceEqual([1, 3, 5]))
+                throw new InvalidOperationException("The pass selector must offer one, three, and five passes and default to three.");
+            if (attempts != 0 || !window.RunButton.IsEnabled || window.RunLabel.Text != Strings.StressStart ||
+                !UsesPrimaryColors())
+                throw new InvalidOperationException("The test must wait for an explicit start and show the Start action.");
+            VerifyResultsCleared("Opening the Disk page");
+        }
+
+        void VerifyDefaultRun()
+        {
+            if (attempts != 3 || window.Status.Text != Outcome(Strings.DiskTestComplete, 3, 3))
+                throw new InvalidOperationException("The default run did not complete three passes.");
+            if (!window.CopyButton.IsEnabled || !window.RunButton.IsEnabled ||
+                window.RunLabel.Text != Strings.SpeedTestRunAgain || !UsesPrimaryColors())
+                throw new InvalidOperationException("A completed run must offer Copy results and Run again.");
+        }
+
+        void VerifyResultsCleared(string action)
+        {
+            if (window.CopyButton.IsEnabled || window.ChartPass.IsVisible || window.Chart.Passes.Count != 0)
+                throw new InvalidOperationException($"{action} must leave no result.");
+        }
+
         async Task CancelDuringAsync(int pass)
         {
             attempts = 0;
@@ -120,19 +135,11 @@ internal partial class DiskSpeedTestView
             paused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var cancelled = host.RunOrStopAsync(PerformanceTestKind.Disk);
             await paused.Task.WaitAsync(token);
-            if (window._run is null || window.Drives.IsEnabled || window.Sizes.IsEnabled ||
-                window.Passes.IsEnabled || window.ChartPass.IsVisible || window.CopyButton.IsEnabled ||
-                window.RunLabel.Text != Strings.StressStop ||
-                !ReferenceEquals(window.RunButton.Background, window.FindResource("Raised")))
-                throw new InvalidOperationException("The running test must lock setup and offer Stop.");
+            VerifyRunningControls();
+
             host.Restore(PerformanceTestKind.Memory);
             await host.RunOrStopAsync(PerformanceTestKind.Memory);
-            if (host.PageContent.Content is not MemorySpeedTestView memory ||
-                !ReferenceEquals(host.FooterContent.Content, window.Footer) ||
-                window.Footer.RunHeading.Visibility != Visibility.Visible ||
-                memory.Footer.Status.Text != Strings.SpeedTestReady || cancelled.IsCompleted)
-                throw new InvalidOperationException(
-                    "Switching pages must preserve the active Disk run and block Memory from starting.");
+            var memory = VerifyMemoryBlockedByDisk(cancelled);
             if (pass == 3)
             {
                 await CaptureAsync("memory-while-disk-running-light.png");
@@ -148,6 +155,31 @@ internal partial class DiskSpeedTestView
                     "Stopping the Disk run must restore the selected Memory page's actions.");
             host.Restore(PerformanceTestKind.Disk);
             await host.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, token);
+            VerifyDiskReadyAfterStop();
+        }
+
+        void VerifyRunningControls()
+        {
+            if (window._run is null || window.Drives.IsEnabled || window.Sizes.IsEnabled || window.Passes.IsEnabled)
+                throw new InvalidOperationException("The running test must lock setup.");
+            if (window.ChartPass.IsVisible || window.CopyButton.IsEnabled || window.RunLabel.Text != Strings.StressStop ||
+                !ReferenceEquals(window.RunButton.Background, window.FindResource("Raised")))
+                throw new InvalidOperationException("The running test must offer Stop and hide the result actions.");
+        }
+
+        MemorySpeedTestView VerifyMemoryBlockedByDisk(Task diskRun)
+        {
+            if (host.PageContent.Content is not MemorySpeedTestView memory ||
+                memory.Footer.Status.Text != Strings.SpeedTestReady)
+                throw new InvalidOperationException("Switching pages must leave Memory ready without starting it.");
+            if (!ReferenceEquals(host.FooterContent.Content, window.Footer) ||
+                window.Footer.RunHeading.Visibility != Visibility.Visible || diskRun.IsCompleted)
+                throw new InvalidOperationException("Switching pages must preserve the active Disk run and its actions.");
+            return memory;
+        }
+
+        void VerifyDiskReadyAfterStop()
+        {
             if (!ReferenceEquals(host.PageContent.Content, window))
                 throw new InvalidOperationException("Returning to Disk must reuse the page that owns the result.");
             if (!window.RunButton.IsEnabled || !window.Drives.IsEnabled || !window.Sizes.IsEnabled ||
@@ -197,17 +229,28 @@ internal partial class DiskSpeedTestView
         void CheckResults(int completed, double medianRead, double medianWrite,
             (double Min, double Max) readRange, (double Min, double Max) writeRange)
         {
-            if (window.ChartPass.Items.Count != completed + 1 || window.ChartPass.SelectedIndex != 0 ||
-                window.ChartPass.SelectedItem as string != Strings.DiskTestAllPasses ||
-                !window.PassLegend.IsVisible || window.PassLegend.Items.Count != completed + 1 ||
-                window.Chart.Passes.Count != completed || window.Chart.HighlightedPass != -1 ||
-                !window.ChartPass.IsVisible || !window.CopyButton.IsEnabled ||
-                window.ReadValue.Text != FormatRate(medianRead) || window.WriteValue.Text != FormatRate(medianWrite) ||
+            CheckPassSelection(completed);
+            if (window.ReadValue.Text != FormatRate(medianRead) || window.WriteValue.Text != FormatRate(medianWrite) ||
                 window.ReadRange.Text != Strings.Format(Strings.DiskTestMinMax, readRange.Min, readRange.Max) ||
                 window.WriteRange.Text != Strings.Format(Strings.DiskTestMinMax, writeRange.Min, writeRange.Max))
-                throw new InvalidOperationException(
-                    "The result does not show the expected summary and completed passes.");
+                throw new InvalidOperationException("The result must show the median and range for both rates.");
+            CheckCopyReport(completed);
+        }
 
+        void CheckPassSelection(int completed)
+        {
+            if (window.ChartPass.Items.Count != completed + 1 || window.ChartPass.SelectedIndex != 0 ||
+                window.ChartPass.SelectedItem as string != Strings.DiskTestAllPasses || !window.ChartPass.IsVisible)
+                throw new InvalidOperationException("The chart selector must default to All passes and list each completed pass.");
+            if (!window.PassLegend.IsVisible || window.PassLegend.Items.Count != completed + 1 ||
+                window.Chart.Passes.Count != completed || window.Chart.HighlightedPass != -1)
+                throw new InvalidOperationException("The chart and legend must start with all completed passes unhighlighted.");
+        }
+
+        void CheckCopyReport(int completed)
+        {
+            if (!window.CopyButton.IsEnabled)
+                throw new InvalidOperationException("Completed passes must be available to copy.");
             var rows = rates.Take(completed).Select((pass, index) =>
                 $"{PassLabel(index + 1)}\t{FormatRate(pass.ReadMegabytesPerSecond)}\t{FormatRate(pass.WriteMegabytesPerSecond)}");
             var lines = window._report?.Split(Environment.NewLine);
@@ -233,23 +276,28 @@ internal partial class DiskSpeedTestView
 
         void CheckOverlay(int completed)
         {
-            if (window.PassLegend.SelectedIndex != 0 || window.Chart.HighlightedPass != -1 ||
-                window.Chart.GetTimeAxis() != (0.2, 4) || window.Chart.GetRateAxis() != (2000, 4))
-                throw new InvalidOperationException(
-                    "The overlay must start unhighlighted and fit the longest and fastest passes.");
+            if (window.PassLegend.SelectedIndex != 0 || window.Chart.HighlightedPass != -1)
+                throw new InvalidOperationException("The overlay must start with the All legend entry selected.");
+            CheckOverlayAxes();
             for (var index = 0; index < completed; index++)
             {
                 CheckTraces(window.Chart.Passes[index], index);
                 window.PassLegend.SelectedIndex = index + 1;
-                if (window.Chart.HighlightedPass != index || window.Chart.Passes.Count != completed ||
-                    window.Chart.GetTimeAxis() != (0.2, 4) || window.Chart.GetRateAxis() != (2000, 4))
+                if (window.Chart.HighlightedPass != index || window.Chart.Passes.Count != completed)
                     throw new InvalidOperationException(
-                        "Selecting a pass must highlight both traces without changing the shared axes.");
+                        "Selecting a pass must highlight its traces and keep the other passes visible.");
+                CheckOverlayAxes();
             }
 
             window.PassLegend.SelectedIndex = 0;
             if (window.Chart.HighlightedPass != -1)
                 throw new InvalidOperationException("The All legend entry must clear highlighting.");
+        }
+
+        void CheckOverlayAxes()
+        {
+            if (window.Chart.GetTimeAxis() != (0.2, 4) || window.Chart.GetRateAxis() != (2000, 4))
+                throw new InvalidOperationException("The overlay axes must fit the longest and fastest passes.");
         }
 
         void CheckTraces(DiskPassTraces pass, int index)

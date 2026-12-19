@@ -257,6 +257,59 @@ public sealed class BenchmarkWindowWorkflowTests
         }
     }
 
+    [TestCase(0)]
+    [TestCase(1)]
+    [Category("Integration")]
+    public void DiskStopKeepsOnlyCompletedPasses(int completed)
+    {
+        var systemDrive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
+        if (systemDrive.AvailableFreeSpace < 1024L * 1024 * 1024)
+            Assert.Ignore("The default disk test selection needs 1 GiB of reported free space.");
+
+        var partialPassStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var attempts = 0;
+        var window = new DiskSpeedTestView((_, _, progress, token) =>
+        {
+            var pass = ++attempts;
+            progress.Report(new(DiskTestPhase.Write, new(1, 100 + pass)));
+            if (pass == completed + 1)
+            {
+                partialPassStarted.SetResult();
+                if (!token.WaitHandle.WaitOne(TimeSpan.FromSeconds(10)))
+                    throw new TimeoutException("The partial pass did not receive Stop.");
+                token.ThrowIfCancellationRequested();
+            }
+            progress.Report(new(DiskTestPhase.Read, new(1, 200 + pass)));
+            return new(200 + pass, 100 + pass);
+        });
+        Task run = Task.CompletedTask;
+        try
+        {
+            window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+            PumpUntil(() => window.Footer.RunButton.IsEnabled);
+            run = window.RunOrStopAsync();
+            PumpUntil(() => partialPassStarted.Task.IsCompleted);
+            window.RunOrStopAsync().GetAwaiter().GetResult();
+            PumpUntil(() => run.IsCompleted);
+            run.GetAwaiter().GetResult();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(attempts, Is.EqualTo(completed + 1));
+                Assert.That(window.Footer.Status.Text, Is.EqualTo(
+                    $"{Strings.StressStopped} · {Strings.Format(Strings.DiskTestPassesCompleted, completed, 3)}"));
+                Assert.That(window.Chart.Passes, Has.Count.EqualTo(completed));
+                Assert.That(window.Footer.CopyButton.IsEnabled, Is.EqualTo(completed > 0));
+                Assert.That(window.Footer.RunButton.IsEnabled, Is.True);
+            });
+        }
+        finally
+        {
+            window.ClosePage();
+            if (!run.IsCompleted) PumpUntil(() => run.IsCompleted);
+        }
+    }
+
     [Test]
     [Category("Integration")]
     public void MemoryWindowDisplaysCompletedBandwidthAndLatency()
