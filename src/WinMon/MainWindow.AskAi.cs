@@ -688,7 +688,7 @@ public partial class MainWindow
                     ? selection.Period == AiUsagePeriod.Last24Hours
                          ? AiSkillData.RecentAppUsage(Session.UsageHistory, now, selection.Metric, selection.Application, _rollingUsage)
                         : AiSkillData.AppUsage(Session.Usage, Session.LatestFull?.Timestamp, _usageArchive,
-                             now, selection.Metric, selection.Period, selection.Application)
+                             now, selection.Metric, selection.Period, selection.Application, range.UsageDate)
                     : null;
                 RecordSnapshot(live);
                 RecordSnapshot(usage);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using MonCore.Monitoring;
@@ -18,10 +19,10 @@ internal enum AiSkillMetric
     Cpu, Memory, Io, Gpu, NetworkRate, NetworkTotal, DiskLatency, SecondaryDiskLatency,
     Paging, Commit, CpuTemperature, GpuTemperature
 }
-internal enum AiUsagePeriod { Session, Today, Yesterday, ThisWeek, LastSevenDays, Last24Hours }
+internal enum AiUsagePeriod { Session, Today, Yesterday, ThisWeek, LastSevenDays, Last24Hours, CalendarDate }
 internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMetric Metric = AiSkillMetric.Cpu,
     AiUsagePeriod Period = AiUsagePeriod.Session, string? HistoryTime = null, string? Application = null,
-    int? HistoryMinutes = null, bool HistoryInterval = false);
+    int? HistoryMinutes = null, bool HistoryInterval = false, DateOnly? UsageDate = null);
 internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null);
 internal sealed record AiDataExchange(AiDataCall Call, string Text);
 internal readonly record struct AiChatUpdate(string? Text = null, AiDataCall? DataCall = null, string? Model = null);
@@ -36,6 +37,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Call read_winmon_data separately for each skill, up to four calls. " +
         "Use live_performance for live metrics and ranked processes. Use app_usage for recorded per-app totals. " +
         "For named app usage, pass the application name or executable as stated by the user. " +
+        "For a specific date in an app usage question, send usage_date in YYYY-MM-DD form and omit usage_period. " +
         "Use hardware_info for this computer's hardware specifications, including installed CPU, RAM, graphics, and drives. " +
         "Use network_traffic for uploads and downloads. Use network_rate for current rates and network_total for byte totals. " +
         "Pass application for traffic of one named app. " +
@@ -190,6 +192,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                         .Where(source => source != AiDataSources.None && allowed.HasFlag(source)).Select(Scope).ToArray() },
                     metric = new { type = "string", @enum = Metrics },
                     usage_period = new { type = "string", @enum = Periods },
+                    usage_date = new { type = "string", description = "App usage only. YYYY-MM-DD, instead of usage_period." },
                     local_time = new { type = "string", description = "History only. Local HH:mm, yesterday HH:mm, or yyyy-MM-ddTHH:mm." },
                     window_minutes = new { type = "integer", minimum = 1, maximum = AiQuestionRange.MaxHistoryMinutes,
                         description = "History only. Rolling minutes ending now. Omit local_time." },
@@ -251,6 +254,10 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             AiDataSources.History when selection.HistoryInterval => new { scope, history_interval = true, metric },
             AiDataSources.History when selection.HistoryMinutes is { } minutes => new { scope, window_minutes = minutes, metric },
             AiDataSources.History => new { scope, local_time = selection.HistoryTime },
+            _ when selection.UsageDate is { } day && selection.Application is { } named =>
+                new { scope, metric, usage_date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), application = named },
+            _ when selection.UsageDate is { } day =>
+                new { scope, metric, usage_date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
             AiDataSources.AppUsage when selection.Application is { } app =>
                 new { scope, metric, usage_period = Periods[(int)selection.Period], application = app },
             _ => new { scope, metric, usage_period = Periods[(int)selection.Period] }
@@ -326,7 +333,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (sources == AiDataSources.None || !available.HasFlag(sources)) throw new AiException(AiFailure.Response);
         var properties = root.EnumerateObject().Select(property => property.Name).ToArray();
         if (properties.Length != properties.Distinct().Count() ||
-            properties.Any(name => name is not ("scope" or "metric" or "usage_period" or "local_time" or "application" or "window_minutes" or "history_interval")))
+            properties.Any(name => name is not ("scope" or "metric" or "usage_period" or "local_time" or "application" or "window_minutes" or "history_interval" or "usage_date")))
             throw new AiException(AiFailure.Response);
         if (sources == AiDataSources.History)
             return new AiDataCall(pending.Id, ReadHistoryRequest(root, properties.Length));
@@ -347,6 +354,16 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (root.TryGetProperty("local_time", out _)) throw new AiException(AiFailure.Response);
         var metric = (AiSkillMetric)ReadOption(root, "metric", Metrics);
         var period = (AiUsagePeriod)ReadOption(root, "usage_period", Periods);
+        DateOnly? usageDate = null;
+        if (root.TryGetProperty("usage_date", out _))
+        {
+            if (!sources.HasFlag(AiDataSources.AppUsage) || root.TryGetProperty("usage_period", out _) ||
+                !DateOnly.TryParseExact(AiClient.ReadString(root, "usage_date"), "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+                throw new AiException(AiFailure.Response);
+            period = AiUsagePeriod.CalendarDate;
+            usageDate = day;
+        }
         var network = sources == AiDataSources.NetworkTraffic;
         if (network && !root.TryGetProperty("metric", out _)) metric = AiSkillMetric.NetworkRate;
         if (metric > AiSkillMetric.NetworkTotal ||
@@ -356,7 +373,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             metric == AiSkillMetric.Memory && sources.HasFlag(AiDataSources.AppUsage) ||
             period != AiUsagePeriod.Session && !sources.HasFlag(AiDataSources.AppUsage))
             throw new AiException(AiFailure.Response);
-        return new AiDataCall(pending.Id, new AiSkillRequest(sources, metric, period, Application: application));
+        return new AiDataCall(pending.Id, new AiSkillRequest(sources, metric, period, Application: application, UsageDate: usageDate));
     }
 
     private static AiSkillRequest ReadHistoryRequest(JsonElement root, int propertyCount)

@@ -136,9 +136,10 @@ internal static partial class AiDataIntent
                 Application: trafficLookup.Groups["app"].Value.Trim());
         var app = NamedUsageQuestion().Match(question);
         if (!app.Success) app = NamedUsageLookup().Match(question);
+        var usageDate = AiQuestionRange.RequestedUsageDate(question);
         if (app.Success)
             return new(AiDataSources.AppUsage, UsageMetric(app.Groups["metric"].Value), Period(question),
-                Application: app.Groups["app"].Value.Trim());
+                Application: app.Groups["app"].Value.Trim(), UsageDate: usageDate);
         var processUsage = ProcessUsageQuestion().IsMatch(question);
         if (!processUsage && !DirectQuestion().IsMatch(question)) return default;
         if (NetworkRanking().IsMatch(question))
@@ -149,7 +150,7 @@ internal static partial class AiDataIntent
         if (processUsage)
         {
             if (period != AiUsagePeriod.Session || UsageTotals().IsMatch(question))
-                return metric == AiSkillMetric.Memory ? default : new(AiDataSources.AppUsage, metric, period);
+                return metric == AiSkillMetric.Memory ? default : new(AiDataSources.AppUsage, metric, period, UsageDate: usageDate);
             return AiQuestionRange.MentionsTime(question) ? default : new(AiDataSources.LivePerformance, metric);
         }
         var live = LiveReadings().IsMatch(question) ||
@@ -162,7 +163,7 @@ internal static partial class AiDataIntent
                     (UsageTotals().IsMatch(question) || ranked && (!live || period != AiUsagePeriod.Session));
         var sources = (live ? AiDataSources.LivePerformance : AiDataSources.None) |
                       (usage ? AiDataSources.AppUsage : AiDataSources.None);
-        return new AiSkillRequest(sources, metric, usage ? period : AiUsagePeriod.Session);
+        return new AiSkillRequest(sources, metric, usage ? period : AiUsagePeriod.Session, UsageDate: usage ? usageDate : null);
     }
 
     private static string? TryHistoryQuestion(string question)
@@ -282,7 +283,7 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"^\s*(?:please\s+)?how much\s+(?<metric>cpu(?: time)?|gpu(?: time)?|disk(?: i/o)?|i/o)\s+did\s+(?<app>[^?\r\n]{1,120}?)\s+(?:use|consume)\b", IgnoreCase)]
     private static partial Regex NamedUsageQuestion();
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:show(?:\s+me)?|report|give me)\s+(?:the\s+)?(?<metric>app(?:lication)?|cpu(?: time)?|gpu(?: time)?|disk(?: i/o)?|i/o)\s+usage\s+for\s+(?!(?:the\s+)?(?:today|yesterday|this\s+(?:week|session)|last|past|previous|since|\d{4}-\d{2}-\d{2})\b)(?<app>[^?\r\n]{1,120}?)(?=\s+(?:today|yesterday|this week|(?:last|past|previous)\s|since\b|(?:over|for|during)\s+(?:the\s+)?(?:last|past|previous)\s)|[?.!]\s*$|\s*$)", IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:show(?:\s+me)?|report|give me)\s+(?:the\s+)?(?<metric>app(?:lication)?|cpu(?: time)?|gpu(?: time)?|disk(?: i/o)?|i/o)\s+usage\s+for\s+(?!(?:the\s+)?(?:today|yesterday|this\s+(?:week|session)|last|past|previous|since|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b)(?<app>[^?\r\n]{1,120}?)(?=\s+(?:today|yesterday|this week|(?:last|past|previous)\s|since\b|(?:over|for|during)\s+(?:the\s+)?(?:last|past|previous)\s|(?:on|for)\s+(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b)|[?.!]\s*$|\s*$)", IgnoreCase)]
     private static partial Regex NamedUsageLookup();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:which|what|did|have any|has any)\s+(?:(?:any|my)\s+)?(?:apps?|applications?|programs?)\b[^?!.]*\bcrash(?:ed|es|ing)?\b|(?:do you see|were there|have there been|show(?: me)?|list|check(?: for)?|summari[sz]e|find|any)\s+(?:(?:any|recent|recorded|app(?:lication)?s?|program)\s+)*crashes\b)", IgnoreCase)]

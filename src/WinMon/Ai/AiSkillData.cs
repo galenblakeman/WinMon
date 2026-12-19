@@ -55,12 +55,12 @@ internal static class AiSkillData
     }
 
     internal static string? AppUsage(UsageLedger ledger, DateTimeOffset? latest, UsageArchive? archive,
-        DateTimeOffset now, AiSkillMetric metric, AiUsagePeriod period, string? application = null)
+        DateTimeOffset now, AiSkillMetric metric, AiUsagePeriod period, string? application = null, DateOnly? usageDate = null)
     {
         if (metric == AiSkillMetric.Memory) return null;
         IReadOnlyList<AppUsage> apps;
         string coverage;
-        if (period == AiUsagePeriod.Session)
+        if (period == AiUsagePeriod.Session && usageDate is null)
         {
             apps = ledger.Apps;
             coverage = latest is { } observed && observed >= ledger.Since
@@ -71,7 +71,11 @@ internal static class AiSkillData
         {
             if (archive is null) return null;
             var today = archive.CalendarDate(now);
-            var (first, last) = CalendarRange(today, period);
+            var (oldest, newest) = archive.RetainedDates;
+            if (usageDate is { } day && (oldest is null || day < oldest || day > newest || day > today) ||
+                period == AiUsagePeriod.CalendarDate && usageDate is null)
+                return null;
+            var (first, last) = usageDate is { } date ? (date, date) : CalendarRange(today, period);
             var (window, observedSeconds) = archive.Query(first, last);
             if (observedSeconds <= 0) return null;
             apps = window.Apps;

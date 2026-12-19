@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -12,6 +13,51 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
+    [TestCase("M/d/yyyy", true)]
+    [TestCase("yyyy-MM-dd", true)]
+    [TestCase("M/d/yyyy", false)]
+    [SetCulture("en-US")]
+    public void AskAiDatedAppUsageReadsOnlyTheRequestedArchiveDay(string format, bool retained)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences with
+        {
+            AllowWinMonData = true,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        var requested = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(-2).AddHours(12), TimeSpan.Zero);
+        var archive = new UsageArchive(TimeZoneInfo.Utc);
+        if (retained) Add(requested, 70);
+        Add(requested.AddDays(1), 20);
+        window.DailyUsageArchive = archive;
+
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        var question = $"How much CPU did csc use on {requested.ToString(format, CultureInfo.InvariantCulture)}?";
+        FinishWindowCheck(window.AskAiAsync(question, new AiClient(http, http), _ => null));
+
+        if (!retained)
+        {
+            Assert.That(handler.Payloads, Is.Empty);
+            Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiUsageUnavailable));
+            return;
+        }
+        using var request = JsonDocument.Parse(handler.Payloads.Single());
+        Assert.That(request.RootElement.TryGetProperty("tools", out _), Is.False);
+        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var usage = $"csc · {Strings.UsageCpuTime}: ";
+        Assert.That(reply.WinMonData, Does.Contain(usage + UsageText.CpuTime(7 * TimeSpan.TicksPerSecond))
+            .And.Not.Contain(usage + UsageText.CpuTime(2 * TimeSpan.TicksPerSecond)));
+
+        void Add(DateTimeOffset timestamp, double cpu) => archive.Add(
+            new MonitorSample(timestamp, cpu, [new(1234, 10, "csc", cpu)], 0)
+            {
+                IntervalSeconds = 1, IntervalCpuTicks = 10 * TimeSpan.TicksPerSecond
+            });
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void AskAiProcessUsageSuppliesReadingsWithoutAnOllamaToolCall(bool resume)

@@ -7,12 +7,13 @@ namespace WinMon.Ai;
 internal readonly record struct AiQuestionRange(string? HistoryTime = null, DateTimeOffset? CrashStart = null,
     DateTimeOffset? CrashEnd = null, int? NetworkSeconds = null, DateTimeOffset? ProbeStart = null,
     DateTimeOffset? ProbeEnd = null, DateTimeOffset? SlowdownTime = null, int? HistoryMinutes = null,
-    DateTimeOffset? HistoryStart = null, DateTimeOffset? HistoryEnd = null)
+    DateTimeOffset? HistoryStart = null, DateTimeOffset? HistoryEnd = null, DateOnly? UsageDate = null)
 {
     internal const int MaxHistoryMinutes = 24 * 60;
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private static readonly Regex CalendarDate = new(@"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)", Options);
+    private static readonly Regex UsageDateToken = new(@"(?<![\d/])(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})(?![\d/])", Options);
     private static readonly Regex RelativeDate = new(@"\b(today|yesterday)\b", Options);
     private static readonly Regex Clock = new(
         @"(?<![\d:])(?<hour>[01]?[0-9]|2[0-3]):(?<minute>[0-5][0-9])(?:\s*(?<marker>[ap])\.?\s*m\.?(?!\w))?(?![\w:])", Options);
@@ -71,6 +72,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
 
     internal static AiUsagePeriod? UsagePeriod(string question)
     {
+        if (RequestedUsageDate(question) is not null) return AiUsagePeriod.CalendarDate;
         var periods = UsageTime.Matches(question);
         if (periods.Count > 1 || OtherTime.IsMatch(UsageTime.Replace(question, " "))) return null;
         if (periods.Count == 0 || periods[0].Groups["session"].Success) return AiUsagePeriod.Session;
@@ -81,6 +83,18 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         return period.Groups["sevenDays"].Success ? AiUsagePeriod.LastSevenDays : AiUsagePeriod.Last24Hours;
     }
 
+    internal static DateOnly? RequestedUsageDate(string question)
+    {
+        var matches = UsageDateToken.Matches(question);
+        if (matches.Count != 1 || OtherTime.IsMatch(UsageDateToken.Replace(question, " "))) return null;
+        var value = matches[0].Value;
+        var pattern = CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern;
+        string[] formats = pattern.IndexOf('d') < pattern.IndexOf('M')
+            ? ["yyyy-MM-dd", "d/M/yyyy", "M/d/yyyy"] : ["yyyy-MM-dd", "M/d/yyyy", "d/M/yyyy"];
+        return DateOnly.TryParseExact(value, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            ? day : null;
+    }
+
     /// <summary>Returns null when the requested range needs clarification.</summary>
     internal static AiQuestionRange? Resolve(AiSkillRequest request, string prompt, DateTimeOffset now, TimeZoneInfo zone)
     {
@@ -89,11 +103,17 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
             var usageClauses = AiDataIntent.Split(prompt).Select(part => (Text: part, Request: AiDataIntent.Identify(part)))
                 .Where(part => part.Request.Sources.HasFlag(AiDataSources.AppUsage)).ToArray();
             var matching = usageClauses.Where(part => part.Request.Period == request.Period &&
-                part.Request.Metric == request.Metric).ToArray();
+                part.Request.Metric == request.Metric && part.Request.UsageDate == request.UsageDate).ToArray();
             if (matching.Length == 1) usageClauses = matching;
             if (usageClauses.Length > 1) return null;
             var usageQuestion = usageClauses.Length == 1 ? usageClauses[0].Text : prompt;
             var period = UsagePeriod(usageQuestion);
+            if (period == AiUsagePeriod.CalendarDate)
+            {
+                var date = RequestedUsageDate(usageQuestion);
+                return date == request.UsageDate || request.Period == AiUsagePeriod.Session && request.UsageDate is null
+                    ? new(UsageDate: date) : null;
+            }
             return period == request.Period ||
                    usageClauses.Length == 0 && period == AiUsagePeriod.Session && !UsageTime.IsMatch(usageQuestion)
                 ? new AiQuestionRange()

@@ -114,6 +114,8 @@ With readings enabled, Ask AI can use these skills from any tab.
 
 To look up an app outside the usage ranking, ask **“How much CPU did Chrome use today?”** Use its displayed name or executable name. Ask AI shows the recorded coverage and asks for clarification when the requested period is unsupported. For application failures, ask **“Why does chrome.exe keep crashing?”** to see matching crash and hang signatures, including recorded modules, exception codes, and versions when available.
 
+Ask **“How much CPU did csc use on 2026-12-17?”** to use one day of retained app usage. Slash-formatted dates such as **12/17/2026** also work. WinMon uses the local date order to interpret ambiguous slash dates and shows how much of the requested day was recorded.
+
 Ask **“Show CPU and GPU peaks over the last hour”** to see both recorded metrics. For a local interval, ask **“Compare disk latency and paging from 14:00 to 14:30 yesterday.”** Ask AI shows each metric’s recorded coverage. Intervals can use today, yesterday, or one ISO date and two local clock times on the same day.
 
 When you open a saved incident in Detailed history, **Explain spike** includes the before, during, and after comparison, nearby saved event metadata with log coverage, and any recorded volume I/O trace that overlaps that part of the incident. The preview includes the trace window and attribution coverage when available.

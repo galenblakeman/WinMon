@@ -12,6 +12,33 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class AiCurrentReadingsTests
 {
+    [TestCase("2026-12-17", true)]
+    [TestCase("2026-02-30", false)]
+    public void AppUsageToolAcceptsOnlyAValidIsoDate(string input, bool valid)
+    {
+        using var block = JsonDocument.Parse(JsonSerializer.Serialize(new
+        {
+            content_block = new
+            {
+                type = "tool_use", id = "usage", name = "read_winmon_data",
+                input = new { scope = "app_usage", application = "csc", usage_date = input }
+            }
+        }));
+        var tool = new AiDataTool(AiDataSources.AppUsage);
+        tool.ObserveClaude(block.RootElement, "content_block_start");
+        if (valid)
+        {
+            var request = tool.Complete().Single().Request;
+            Assert.That(request.UsageDate, Is.EqualTo(new DateOnly(2026, 12, 17)));
+            Assert.That(AiQuestionRange.Resolve(request, "How much CPU did csc use on 12/17/2026?",
+                DateTimeOffset.UtcNow, TimeZoneInfo.Utc)?.UsageDate, Is.EqualTo(request.UsageDate));
+        }
+        else
+        {
+            Assert.Throws<AiException>(() => tool.Complete());
+        }
+    }
+
     [Test]
     public void CompoundQuestionRoutesBothCrashesAndHealth()
     {
