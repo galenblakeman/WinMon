@@ -2806,6 +2806,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiLimit" xml:space="preserve"><value>La limite de requêtes du fournisseur ou le quota du compte a été atteint.</value></data>
   <data name="AiConnectionProblem" xml:space="preserve"><value>Le fournisseur est inaccessible ou le délai d’attente a expiré.</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>Le fournisseur a renvoyé une réponse incomplète ou incompatible.</value></data>
+  <data name="AiOverviewReadingsOnly" xml:space="preserve"><value>Ollama n’a pas renvoyé d’analyse. Ouvrez « {0} » pour consulter les mesures recueillies par WinMon.</value></data>
   <data name="AiConnectionOk" xml:space="preserve"><value>Connexion établie. Choisissez un modèle de discussion dans la liste.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>Nouvelle discussion</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Poser une question</value></data>

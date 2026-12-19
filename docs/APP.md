@@ -80,6 +80,8 @@ You can combine skills in a question, such as **“Which apps have been crashing
 
 Ask **“Is my computer performing okay?”** for a live performance and system health overview. In the same chat, **“recent 24”** switches to the last 24 hours of retained resource trends, app usage and application crash records. WinMon reports the recorded coverage for each source.
 
+If Ollama cannot return an analysis for a performance overview, open **WinMon data used** on the reply to see the measurements WinMon already collected.
+
 Ask **“Are there any services I should disable?”** to review current service-host activity. Shared services appear under one combined host measurement. A usage reading alone cannot establish whether a service is safe to disable.
 
 Open **WinMon data used** beneath an answer to see the snapshot WinMon collected for that turn. While **Allow WinMon data** is on, follow-ups can reuse snapshots already in the chat. The reply lists the earlier snapshots supplied to the model, with their source and observation time or coverage. Select a link to open the original snapshot. For cloud models, **Send data** approves the exact snapshot shown and lets that provider reuse it in the same chat. A fresh snapshot needs approval. The review stays open while you read it. WinMon starts a fresh provider timeout when you approve. Turning off access during review cancels the request, and subsequent requests omit snapshots and the answers based on them.

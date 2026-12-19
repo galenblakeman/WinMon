@@ -5,6 +5,7 @@ using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
+using WinMon.Controls;
 using WinMon.Resources;
 
 namespace WinMon.Tests;
@@ -168,7 +169,30 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(prompt, Does.Contain("Answer the user's previous question now"));
     }
 
-    private sealed class UsageReplyHandler : HttpMessageHandler
+    [Test]
+    public void AskAiPerformanceOverviewPreservesReadingsWhenOllamaReturnsNoAnswer()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var panel = OpenApprovalPanel(ui.Window);
+        ui.Window.Preferences = ui.Window.Preferences with
+        {
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        using var handler = new UsageReplyHandler(unusable: true);
+        using var http = new HttpClient(handler);
+        FinishWindowCheck(ui.Window.AskAiAsync("Is my computer performing okay? Anything I should changes?",
+            new AiClient(http, http), _ => null, () =>
+                new MonitorSample(DateTimeOffset.UtcNow.AddSeconds(-1), 43, [], 0)));
+
+        Assert.That(handler.Payloads, Has.Count.EqualTo(2));
+        Assert.That(panel.Transcript.ItemsSource, Is.InstanceOf<AiChatLine[]>());
+        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        Assert.That(reply.Speaker, Is.EqualTo(Strings.AskAi));
+        Assert.That(reply.Text, Is.EqualTo(Strings.Format(Strings.AiOverviewReadingsOnly, Strings.AiDataUsed)));
+        Assert.That(reply.WinMonData, Does.Contain("43%"));
+    }
+
+    private sealed class UsageReplyHandler(bool unusable = false) : HttpMessageHandler
     {
         internal List<string> Payloads { get; } = [];
 
@@ -177,7 +201,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Payloads.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent(
+                Content = new StringContent(unusable ? "data: [DONE]" :
                     """
                     data: {"choices":[{"delta":{"content":"Would you like to proceed?"}}]}
 

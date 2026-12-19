@@ -98,6 +98,7 @@ public static partial class Strings
     public static string AiNetworkReliabilityUnavailable => Get(nameof(AiNetworkReliabilityUnavailable));
     public static string AiNetworkTraffic => Get(nameof(AiNetworkTraffic));
     public static string AiNewChat => Get(nameof(AiNewChat));
+    public static string AiOverviewReadingsOnly => Get(nameof(AiOverviewReadingsOnly));
     public static string AiProbeRecentCoverage => Get(nameof(AiProbeRecentCoverage));
     public static string AiProbeSummary => Get(nameof(AiProbeSummary));
     public static string AiProbeTargetLimit => Get(nameof(AiProbeTargetLimit));

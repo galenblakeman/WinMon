@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -295,6 +296,7 @@ public partial class MainWindow
         var confirmedQuestion = offered == AiDataSources.None ? null :
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
         var dataQuestion = confirmedQuestion ?? prompt;
+        var performanceOverview = AiDataIntent.IsPerformanceOverview(dataQuestion);
         AiSkillRequest[] direct = offered == AiDataSources.None ? [] : spike is not null
             ? [new(AiDataSources.Slowdown)] : AiDataIntent.IdentifyRequests(dataQuestion);
         using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
@@ -347,7 +349,7 @@ public partial class MainWindow
                 context = string.Join("\n\n", results.Select(result => result.Text));
                 await ApproveAiContextAsync(preferences, context, ReviewSource(direct), turn, request, operation);
                 var guidance = string.Join("\n", direct.Select(request => AiDataTool.AnswerGuidance(request.Sources)).Distinct());
-                if (AiDataIntent.IsPerformanceOverview(dataQuestion))
+                if (performanceOverview)
                 {
                     guidance = "Answer the performance question directly, using the readings below. " +
                                "If there is a concrete issue, explain the evidence and suggest a relevant next step. " +
@@ -364,52 +366,52 @@ public partial class MainWindow
             }
 
             var key = (readKey ?? AiCredentials.Read)(preferences);
-            var calls = await ReadReplyAsync(direct.Length == 0 ? offered : AiDataSources.None, null);
-            if (calls.Length > 0)
+            var showReadingsWithoutAnalysis = false;
+            try
             {
-                var requests = calls.Select(call => call.Request).ToArray();
-                var results = await ReadResultsAsync(requests);
-                if (results is null) return;
-                if (results.Any(result => result.HasData))
+                var calls = await ReadReplyAsync(direct.Length == 0 ? offered : AiDataSources.None, null);
+                if (calls.Length > 0)
                 {
-                    context = string.Join("\n\n", results.Select(result => result.Text));
-                    await ApproveAiContextAsync(preferences, context, ReviewSource(requests), turn, request, operation);
+                    var requests = calls.Select(call => call.Request).ToArray();
+                    var results = await ReadResultsAsync(requests);
+                    if (results is null) return;
+                    if (results.Any(result => result.HasData))
+                    {
+                        context = string.Join("\n\n", results.Select(result => result.Text));
+                        await ApproveAiContextAsync(preferences, context, ReviewSource(requests), turn, request, operation);
+                    }
+                    response.Clear();
+                    UpdateAskAi(turn);
+                    await ReadReplyAsync(AiDataSources.None, calls.Select((call, index) =>
+                        new AiDataExchange(call, results[index].Text)).ToArray());
                 }
+                if (string.IsNullOrWhiteSpace(response.ToString())) throw new AiException(AiFailure.Response);
+            }
+            catch (Exception error) when (performanceOverview && direct.Length > 0 && context is not null &&
+                                          preferences.Provider == AiProvider.Ollama &&
+                                          error is (AiException { Failure: AiFailure.Response } or JsonException))
+            {
+                showReadingsWithoutAnalysis = true;
                 response.Clear();
-                UpdateAskAi(turn);
-                await ReadReplyAsync(AiDataSources.None, calls.Select((call, index) =>
-                    new AiDataExchange(call, results[index].Text)).ToArray());
+                response.Append(Strings.Format(Strings.AiOverviewReadingsOnly, Strings.AiDataUsed));
             }
 
             operation.Token.ThrowIfCancellationRequested();
-            if (response.Length == 0) throw new AiException(AiFailure.Response);
             if (preferences.IsCloud)
             {
                 foreach (var index in reusedSnapshotIndices)
                     if (turn[index].SnapshotApproval != preferences.Provider)
                         turn[index] = turn[index] with { SnapshotApproval = preferences.Provider };
             }
-            _aiConversation = [.. turn, new("assistant", response.ToString())
+            await SaveAskAiTurnAsync(turn, new("assistant", response.ToString())
             {
                 WinMonData = context,
                 SnapshotLabels = snapshotLabels.Count > 0 ? snapshotLabels.ToArray() : null,
                 ReusedSnapshotIndices = reusedSnapshotIndices.Length > 0 ? reusedSnapshotIndices : null,
                 SnapshotApproval = context is not null && preferences.IsCloud ? preferences.Provider : null,
                 UsesWinMonContext = prior.Any(message => message.WinMonData is not null || message.UsesWinMonContext),
-                Origin = new AiReplyOrigin(responseModel, preferences.ProviderName)
-            }];
-            _aiLastProvider = preferences.Provider;
-            if (_aiChatId == Guid.Empty) _aiChatId = Guid.NewGuid();
-            _askAiPanel?.ClearPrompt();
-            _aiStatus = "";
-            if (_aiHistory is { } history)
-            {
-                var chat = new AiSavedChat(_aiChatId, DateTimeOffset.UtcNow, preferences.Provider,
-                    _aiConversation.Select(AiSavedMessage.From).ToArray());
-                _aiHistoryWrite = SaveAiChatAsync(history, chat);
-                if (!await _aiHistoryWrite && conversationVersion == _aiConversationVersion)
-                    _aiStatus = Strings.AiHistoryWriteFailed;
-            }
+                Origin = showReadingsWithoutAnalysis ? null : new AiReplyOrigin(responseModel, preferences.ProviderName)
+            }, preferences.Provider, conversationVersion);
 
             async Task<(string Text, bool HasData)[]?> ReadResultsAsync(AiSkillRequest[] selections)
             {
@@ -595,6 +597,21 @@ public partial class MainWindow
             UpdateAskAi();
             if (AskAiDock.IsVisible && !IsClosing) _askAiPanel?.FocusPrompt();
         }
+    }
+
+    private async Task SaveAskAiTurnAsync(AiMessage[] turn, AiMessage reply, AiProvider provider, int conversationVersion)
+    {
+        _aiConversation = [.. turn, reply];
+        _aiLastProvider = provider;
+        if (_aiChatId == Guid.Empty) _aiChatId = Guid.NewGuid();
+        _askAiPanel?.ClearPrompt();
+        _aiStatus = "";
+        if (_aiHistory is not { } history) return;
+        var chat = new AiSavedChat(_aiChatId, DateTimeOffset.UtcNow, provider,
+            _aiConversation.Select(AiSavedMessage.From).ToArray());
+        _aiHistoryWrite = SaveAiChatAsync(history, chat);
+        if (!await _aiHistoryWrite && conversationVersion == _aiConversationVersion)
+            _aiStatus = Strings.AiHistoryWriteFailed;
     }
 
     private static async Task<bool> SaveAiChatAsync(AiChatHistory history, AiSavedChat chat)

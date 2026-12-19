@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http;
+using System.Text.Json;
 using NUnit.Framework;
 using WinMon.Ai;
 
@@ -167,13 +168,37 @@ public sealed class AiClientTests
     [Test]
     public void InterruptedStreamIsAnError()
     {
-        using var http = new HttpClient(new Reply("""data: {"choices":[{"delta":{"content":"Partial"}}]}"""));
+        using var handler = new Reply("""data: {"choices":[{"delta":{"content":"Partial"}}]}""");
+        using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
         Assert.That(async () =>
         {
             await foreach (var _ in client.StreamAsync(new AiPreferences { LocalModel = "test" }, null,
                                [new("user", "Question")], CancellationToken.None)) { }
         }, Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(AiFailure.Response));
+        Assert.That(handler.Bodies, Has.Count.EqualTo(1));
+    }
+
+    [TestCase("data: [DONE]")]
+    [TestCase("data: {broken")]
+    public async Task OllamaRetriesUnusableStreamsAsNonStreamingText(string stream)
+    {
+        using var handler = new Reply(stream, """{"model":"resolved","choices":[{"message":{"content":"Measured answer"}}]}""");
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        var updates = new List<AiChatUpdate>();
+        await foreach (var update in client.ChatAsync(new AiPreferences { Provider = AiProvider.Ollama, LocalModel = "test" },
+                           null, [new("user", "Question with WinMon readings")], AiDataSources.None, null, CancellationToken.None))
+            updates.Add(update);
+
+        Assert.That(updates, Is.EqualTo(new[] { new AiChatUpdate("Measured answer", Model: "resolved") }));
+        Assert.That(handler.Bodies, Has.Count.EqualTo(2));
+        using var original = JsonDocument.Parse(handler.Bodies[0]);
+        using var retry = JsonDocument.Parse(handler.Bodies[1]);
+        Assert.That(original.RootElement.GetProperty("stream").GetBoolean(), Is.True);
+        Assert.That(retry.RootElement.GetProperty("stream").GetBoolean(), Is.False);
+        Assert.That(retry.RootElement.GetProperty("messages").GetRawText(),
+            Is.EqualTo(original.RootElement.GetProperty("messages").GetRawText()));
     }
 
     [TestCase(AiProvider.Ollama, "http://127.0.0.1:11434/v1/models", null)]
@@ -195,8 +220,9 @@ public sealed class AiClientTests
         });
     }
 
-    private sealed class Reply(string content) : HttpMessageHandler
+    private sealed class Reply(string content, string? retryContent = null) : HttpMessageHandler
     {
+        internal List<string> Bodies { get; } = [];
         internal string? Uri { get; private set; }
         internal string? Authorization { get; private set; }
         internal string? AnthropicKey { get; private set; }
@@ -213,7 +239,9 @@ public sealed class AiClientTests
             AnthropicVersion = request.Headers.TryGetValues("anthropic-version", out var versions) ? versions.Single() : null;
             Method = request.Method;
             Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(content) };
+            if (Body is not null) Bodies.Add(Body);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+                { Content = new StringContent(Bodies.Count > 1 ? retryContent ?? content : content) };
         }
     }
 }

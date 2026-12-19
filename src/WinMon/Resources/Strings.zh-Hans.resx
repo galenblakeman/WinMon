@@ -2794,6 +2794,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiLimit" xml:space="preserve"><value>已达到提供商的请求频率限制或账户配额。</value></data>
   <data name="AiConnectionProblem" xml:space="preserve"><value>无法连接到提供商，或连接已超时。</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>提供商返回了不完整或不受支持的响应。</value></data>
+  <data name="AiOverviewReadingsOnly" xml:space="preserve"><value>Ollama 未返回分析结果。打开“{0}”可查看 WinMon 收集的测量数据。</value></data>
   <data name="AiConnectionOk" xml:space="preserve"><value>已连接。请从列表中选择聊天模型。</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>新建聊天</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>输入问题</value></data>

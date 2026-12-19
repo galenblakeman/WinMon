@@ -65,6 +65,8 @@ Process usage questions can use direct routing to the live process ranking witho
 
 A general performance check can send live readings and system health together. A short “recent 24” reply to that question reads completed minute trends, retained app totals and application crash records for the rolling day. The trend summary uses the source with more recorded minutes and shows its coverage. Both paths use the usual data toggle and cloud approval.
 
+WinMon retries a tool-free Ollama request without streaming when the stream fails before delivering answer text. If Ollama still cannot provide an analysis for a performance overview, WinMon saves the collected snapshot with a local explanation.
+
 App usage interprets “over last day” as a rolling 24-hour window ending at the latest completed UTC minute. WinMon checkpoints minute totals built from timestamped Usage samples and restores them on restart. The snapshot states the actual window and reports partial coverage while the archive builds up or when readings are missing. Calendar dates still use the daily archive.
 
 Ask AI supports up to four skill requests in a single model response. WinMon validates the batch, reads each result locally, and presents one approval preview for fresh cloud data. The provider receives each result with its original call ID in one continuation.

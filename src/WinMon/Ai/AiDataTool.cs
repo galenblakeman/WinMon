@@ -68,7 +68,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     private readonly SortedDictionary<int, PendingCall> _pending = new();
 
     internal static object RequestBody(AiPreferences preferences, IReadOnlyList<AiMessage> messages,
-        AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges, CaptureMetric? draftMetric = null)
+        AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges, CaptureMetric? draftMetric = null,
+        bool stream = true)
     {
         var claude = preferences.Provider == AiProvider.Claude;
         var draftGuidance = draftMetric switch
@@ -123,7 +124,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
 
         var body = new Dictionary<string, object>
         {
-            ["model"] = preferences.Model, ["messages"] = wireMessages, ["stream"] = true
+            ["model"] = preferences.Model, ["messages"] = wireMessages, ["stream"] = stream
         };
         if (claude) body["max_tokens"] = 2048;
         if (claude && includeGuidance) body["system"] = system;

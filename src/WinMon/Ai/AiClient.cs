@@ -78,9 +78,59 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
             if (update.Text is { } text) yield return text;
     }
 
-    internal async IAsyncEnumerable<AiChatUpdate> ChatAsync(AiPreferences preferences, string? key,
+    internal IAsyncEnumerable<AiChatUpdate> ChatAsync(AiPreferences preferences, string? key,
         IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges,
-        [EnumeratorCancellation] CancellationToken token, CaptureMetric? draftMetric = null)
+        CancellationToken token, CaptureMetric? draftMetric = null) =>
+        preferences.Provider == AiProvider.Ollama && available == AiDataSources.None && exchanges is null && draftMetric is null
+            ? ReadOllamaTextAsync(preferences, messages, token)
+            : ReadChatStreamAsync(preferences, key, messages, available, exchanges, token, draftMetric);
+
+    private async IAsyncEnumerable<AiChatUpdate> ReadOllamaTextAsync(AiPreferences preferences,
+        IReadOnlyList<AiMessage> messages, [EnumeratorCancellation] CancellationToken token)
+    {
+        var hasText = false;
+        await using (var stream = ReadChatStreamAsync(preferences, null, messages, AiDataSources.None, null, token, null)
+                         .GetAsyncEnumerator(token))
+        {
+            while (true)
+            {
+                try
+                {
+                    if (!await stream.MoveNextAsync().ConfigureAwait(false)) break;
+                }
+                catch (Exception error) when (!hasText && error is (AiException { Failure: AiFailure.Response } or JsonException))
+                {
+                    break;
+                }
+
+                var update = stream.Current;
+                hasText |= !string.IsNullOrWhiteSpace(update.Text);
+                yield return update;
+            }
+        }
+
+        if (hasText) yield break;
+        token.ThrowIfCancellationRequested();
+        using var request = Request(preferences, null, HttpMethod.Post, "chat/completions");
+        request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, AiDataSources.None, null, stream: false));
+        using var response = await local.SendAsync(request, token).ConfigureAwait(false);
+        CheckStatus(response.StatusCode);
+        using var completion = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+        var root = completion.RootElement;
+        if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("error", out _) ||
+            !root.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array ||
+            choices.GetArrayLength() == 0 || choices[0].ValueKind != JsonValueKind.Object ||
+            !choices[0].TryGetProperty("message", out var message) || ReadString(message, "content") is not { } text ||
+            string.IsNullOrWhiteSpace(text))
+            throw new AiException(AiFailure.Response);
+
+        var model = AiPreferences.CleanModel(ReadString(root, "model"));
+        yield return new AiChatUpdate(text.Length <= ReplyLimit ? text : text[..ReplyLimit], Model: model.Length > 0 ? model : null);
+    }
+
+    private async IAsyncEnumerable<AiChatUpdate> ReadChatStreamAsync(AiPreferences preferences, string? key,
+        IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges,
+        [EnumeratorCancellation] CancellationToken token, CaptureMetric? draftMetric)
     {
         if (preferences.Model.Length == 0) throw new AiException(AiFailure.Model);
         var isClaude = preferences.Provider == AiProvider.Claude;
