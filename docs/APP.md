@@ -52,6 +52,36 @@ Keep the whole picture in view while you work, play or troubleshoot. WinMon puts
 
 ![WinMon Compact view with live CPU, memory, two disks, network and GPU gauges](example/example_compact.png)
 
+## Ask AI
+
+1. Open **Preferences → Ask AI** and select **Enable Ask AI**.
+2. For local chat, select **Ollama** or **LM Studio**. Start its local server with a downloaded chat model and use its HTTP loopback address ending in `/v1`. Configure the runner for local inference. Ollama provides a local-only mode, and LM Studio can serve downloaded models offline. [Ollama FAQ](https://docs.ollama.com/faq) · [LM Studio offline operation](https://lmstudio.ai/docs/app/offline)
+3. For cloud chat, select **OpenAI** or **Claude** and use the link below **API key** to open that provider’s key page. Sign in, create a key, and paste it into WinMon. The selected provider receives your chat messages and bills your API account. WinMon stores each key separately in Windows Credential Manager. If the selected provider has a saved key, **Remove saved API key** lets you remove it when you save Preferences. [OpenAI Platform API keys](https://platform.openai.com/api-keys) · [Claude Console API keys](https://platform.claude.com/keys/api-keys)
+4. Click **Test connection** to list models, select or enter a chat model, and save. The connection test lists models without sending a question.
+5. After saving, **Ask AI** appears beside **History** in the full window. Use **Enter** to send and **Shift+Enter** for a new line. **Stop** cancels an active reply. **New chat** starts a blank conversation and keeps your saved chats. Change providers in **Preferences → Ask AI**.
+
+Each reply shows its provider and model name. Hover over the header to see the full label when it is truncated. Hover over a question or reply, or use **Tab** to focus its copy button, to copy that message’s text.
+
+**Allow WinMon data** starts off and remembers your choice across chats and WinMon restarts. With it on, Ask AI can use these skills from any tab.
+
+- **Live performance** reads CPU, memory, primary disk, network, and GPU from the latest desktop sample, even when the chart is paused. Ask **“What’s using the most CPU right now?”** to see the live snapshot and up to five processes ranked by the requested metric.
+- **App usage** ranks up to five apps by recorded CPU time, I/O, or GPU time, including apps that have exited. Ask **“What apps have been using my computer the most?”** for desktop session totals. Specify **today**, **yesterday**, **this week**, or **the last seven days** to use WinMon’s recorded calendar-day totals. The answer uses the observed period, and WinMon shows when the archive has no matching data.
+- **Hardware Info** summarizes the installed CPU, motherboard, memory, graphics, drives, and network adapters using WinMon’s hardware inventory. Ask **“What can you tell me about my computer hardware?”** The snapshot omits serial numbers, drive labels, and network adapter aliases.
+- **Network Traffic** uses Connections data to rank up to five apps each by download and upload. Ask **“Which apps are sending or receiving the most?”** for recent rates, or ask for byte totals to use the traffic period selected in **Connections**. Per-process network monitoring must be enabled and producing data. The snapshot includes app names and traffic measurements and omits endpoints, addresses, and executable paths.
+- **History** summarizes recorded activity around a time in your Windows time zone. Ask **“What happened around 2:15 p.m. local time today?”** WinMon checks two minutes on either side and reports observed coverage, resource averages and peaks, and CPU processes at the CPU peak when those details were retained. It checks desktop samples and local minute trends first. If neither covers the requested time, it checks saved **Background collection** readings, which contain resource measurements and aggregates. Use **today**, **yesterday**, or an ISO date such as **2026-12-17**.
+- **App Crashes** reads the Windows Application event log for the past 24 hours. Ask **“Which apps have been crashing?”** The snapshot shows up to ten apps by crash count, their latest crash times, and the scope of the retained log. App hangs are excluded from crash counts.
+- **System Health** answers **“Is the disk slow or the CPU hot?”** It uses current response times for the monitored disks and a fresh CPU temperature reading when hardware sensors provide one. WinMon’s default capture thresholds give the measurements context, while interpretation depends on the hardware and workload. The snapshot also shows disk active time, queue length, and a Windows CPU performance limit when available.
+
+You can combine skills in a question, such as **“Which apps have been crashing, and is the disk slow or the CPU hot?”** WinMon collects the requested readings and shows one cloud approval preview for the combined results.
+
+Open **WinMon data used** beneath an answer to see the snapshot WinMon collected for that turn. While **Allow WinMon data** is on, follow-ups can reuse snapshots already in the chat. For cloud models, **Send data** approves the exact snapshot shown and lets that provider reuse it in the same chat. A fresh snapshot needs approval. Turning off access during review cancels the request, and subsequent requests omit snapshots and the answers based on them.
+
+To draft an automatic capture rule, ask **“Capture an incident when CPU stays above 90% for 30 seconds.”** Review the built-in System CPU rule and edit the threshold and duration in the draft card. **Enable rule** saves the edited values. **Discard** closes the draft. If turning on Automatic captures would also activate other enabled conditions, **Open Automatic captures** stages your edited CPU values in Preferences so you can review the global switch and the other rules.
+
+Drag the divider on the panel’s left edge to resize it, or focus the divider and use the Left and Right arrow keys. WinMon remembers your chosen width across restarts. If there isn’t enough room beside the dashboard, the panel overlays its right edge and fits the available space. Your preferred width returns when there is room. Return from Compact mode to the full window to open the assistant.
+
+**History** in the Ask AI panel lists saved chats by most recent activity. Select a chat to reopen it with its original replies and **WinMon data used** snapshots. Completed chats are stored on this device until you confirm **Clear history**, which also resets the open chat. Opening a saved chat does not contact a provider. When a follow-up would send prior text to a different cloud provider, WinMon previews that text and any included snapshots, then waits for **Send chat**. Snapshots saved before the reuse approval was introduced require approval before cloud reuse.
+
 ## See the app behind the processes
 
 Browsers and other applications often spread their work across many processes. Switch to **Grouped** to bring processes from the same executable together and see their combined CPU, memory and I/O activity. Switch back to **Individual** when you need to investigate a specific process.

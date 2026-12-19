@@ -87,6 +87,8 @@ public partial class MainWindow
         _diagnosticMode = diagnosticMode;
         _initialPreferences = initialPreferences;
         _preferenceStore = preferenceStore ?? new PreferenceStore();
+        if (!diagnosticMode || preferenceStore is not null)
+            _aiHistory = new(_preferenceStore.AiHistoryPath);
         _performanceRecorder = performanceRecorder ?? new PerformanceRecorder(MonitorSession.DefaultInterval);
         Session = new MonitorSession(() => new WindowsFrameSource(), CurrentSamplingOptions,
             drain => Dispatcher.BeginInvoke(drain, DispatcherPriority.Background), retainUsageHistory: true)
@@ -190,6 +192,7 @@ public partial class MainWindow
     {
         BuildChartSelectors();
         ApplyActionsHidden();
+        UpdateAskAiAvailability();
         Processes.Load(ProcessListSettings.From(_preferences), _preferences.PinnedProcesses);
         ApplyActivityTopCount(_preferences.TopProcessCount);
         ServiceView.RestoreFilters(_preferences.ServiceSortColumn, _preferences.ServiceStatusFilter,
@@ -962,12 +965,13 @@ public partial class MainWindow
     }
 
     private async Task ShowSettingsAsync((bool IsService, string Target)? captureTarget = null,
-        SettingsSection? section = null)
+        SettingsSection? section = null, CaptureRuleSetting? cpuDraft = null)
     {
         if (IsClosing || !SettingsMenuItem.IsEnabled) return;
         try
         {
             var dialog = CreateSettingsDialog(captureTarget, section);
+            if (cpuDraft is not null) dialog.AutoCapture.PrefillCpuRule(cpuDraft);
             // Let the shortcut recorder receive WinMon's own combination; Save or the finally block takes it back.
             _hotkeyRetry?.Stop();
             _hotkey?.Unregister();
@@ -977,7 +981,8 @@ public partial class MainWindow
             SettingsMenuItem.IsEnabled = false;
             UpdateActivityTopAvailability();
             Processes.RankingEnabled = false;
-            _settingsWriteTask = ApplyPreferencesAsync(result, dialog.ResetChartPreferencesRequested);
+            _settingsWriteTask = ApplyPreferencesAsync(result, dialog.ResetChartPreferencesRequested,
+                dialog.AiCredentialChanges);
             await _settingsWriteTask;
             ConfigureBackgroundTrendSource(_flightRecorder);
             if (dialog.PerformanceRecordingRequested is { } performanceRecordingRequested &&
@@ -1061,17 +1066,35 @@ public partial class MainWindow
         return dialog;
     }
 
-    internal async Task ApplyPreferencesAsync(MonitorPreferences result, bool resetChartPreferences = false)
+    internal async Task ApplyPreferencesAsync(MonitorPreferences result, bool resetChartPreferences = false,
+        Ai.AiCredentialChanges? aiCredentialChanges = null)
     {
         var wasEnabled = !_diagnosticMode && StartupRegistration.IsEnabled;
         var startupChanged = !_diagnosticMode && wasEnabled != result.StartWithWindows;
+        var oldAi = _preferences.Ai;
+        Guid? newOpenAiCredential = null;
+        Guid? newClaudeCredential = null;
         try
         {
+            if (aiCredentialChanges?.OpenAi is { } openAiKey)
+            {
+                newOpenAiCredential = Ai.AiCredentials.StageReplacement(Ai.AiProvider.OpenAi, openAiKey);
+                result = result with { Ai = result.Ai with { CredentialId = newOpenAiCredential } };
+            }
+
+            if (aiCredentialChanges?.Claude is { } claudeKey)
+            {
+                newClaudeCredential = Ai.AiCredentials.StageReplacement(Ai.AiProvider.Claude, claudeKey);
+                result = result with { Ai = result.Ai with { ClaudeCredentialId = newClaudeCredential } };
+            }
+
             if (startupChanged) StartupRegistration.SetEnabled(result.StartWithWindows);
             await _preferenceStore.SaveAsync(result, Lifetime.Token);
         }
         catch
         {
+            Ai.AiCredentials.Delete(Ai.AiProvider.OpenAi, newOpenAiCredential);
+            Ai.AiCredentials.Delete(Ai.AiProvider.Claude, newClaudeCredential);
             if (!startupChanged) throw;
             try
             {
@@ -1085,10 +1108,16 @@ public partial class MainWindow
             throw;
         }
 
+        if (aiCredentialChanges?.OpenAi is not null)
+            Ai.AiCredentials.Delete(Ai.AiProvider.OpenAi, oldAi.CredentialId);
+        if (aiCredentialChanges?.Claude is not null)
+            Ai.AiCredentials.Delete(Ai.AiProvider.Claude, oldAi.ClaudeCredentialId);
+
         // Choices made in the window while the file was written, such as grouping or a new pin, stay in effect.
         var wasKeepingResourceTrends = _preferences.KeepResourceTrends;
         _preferences =
             PreferenceStore.Validate(SettingsWindow.ApplySettings(_preferences, result, resetChartPreferences));
+        if (_preferences.Ai != oldAi) ResetAskAiPreferences();
         if (wasKeepingResourceTrends != _preferences.KeepResourceTrends) _resourceTrends.BreakContinuity();
         RefreshResourceTrends();
         if (!_preferences.KeepHistoryAcrossRestarts)
@@ -1303,6 +1332,7 @@ public partial class MainWindow
             await ProcessDumpDialog.WhenWritesFinishAsync();
             await WhenExportsFinishAsync();
             await WhenCapturesFinishAsync();
+            await _aiHistoryWrite;
             await SaveUsageArchiveAsync();
             await SaveResourceTrendsAsync();
             // History no longer changes, and the helper waits for Commit below before replacing the executable.

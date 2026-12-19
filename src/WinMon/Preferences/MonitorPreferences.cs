@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using MonCore.Monitoring;
+using WinMon.Ai;
 using WinMon.Monitoring;
 using WinMon.Shortcuts;
 
@@ -319,6 +320,17 @@ public sealed record MonitorPreferences
 
     /// <summary>Gets the automatic capture rules and where their reports go; off by default.</summary>
     public AutoCapturePreferences AutoCapture { get; init; } = new();
+
+    public AiPreferences Ai { get; init; } = new();
+
+    internal const double AskAiMinimumWidth = 308;
+    internal const double AskAiMaximumWidth = 648;
+
+    /// <summary>Preferred Ask AI panel width in device-independent pixels.</summary>
+    public double AskAiPanelWidth { get; init; } = AskAiMinimumWidth;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AllowWinMonData { get; init; }
 }
 
 /// <summary>Automatic capture rules, cooldown, reports folder and notifications.</summary>

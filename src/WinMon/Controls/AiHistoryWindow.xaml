@@ -1,0 +1,40 @@
+<Window x:Class="WinMon.Controls.AiHistoryWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:WinMon.Controls"
+    xmlns:resources="clr-namespace:WinMon.Resources"
+    Title="{Binding [AiChatHistory], Source={x:Static resources:Strings.Text}}"
+    Width="480" Height="380" MinWidth="320" MinHeight="230"
+    WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+    Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ListBox x:Name="Chats" Style="{StaticResource SettingsNavigation}"
+                 ItemContainerStyle="{StaticResource SettingsNavItem}"
+                 AutomationProperties.Name="{Binding [AiChatHistory], Source={x:Static resources:Strings.Text}}"
+                 PreviewMouseLeftButtonUp="OnChatClick" PreviewKeyDown="OnChatKeyDown">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Question}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Details}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource Muted}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock x:Name="Status" Margin="12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
+                   AutomationProperties.LiveSetting="Polite" IsHitTestVisible="False" />
+        <DockPanel Grid.Row="1" Margin="0,12,0,0" LastChildFill="False">
+            <Button x:Name="ClearHistory" DockPanel.Dock="Left" IsEnabled="False"
+                    Content="{Binding [AiClearHistory], Source={x:Static resources:Strings.Text}}"
+                    local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Click="OnClear" />
+            <Button x:Name="CloseHistory" DockPanel.Dock="Right" IsCancel="True"
+                    Content="{Binding [Close], Source={x:Static resources:Strings.Text}}"
+                    local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" />
+        </DockPanel>
+    </Grid>
+</Window>

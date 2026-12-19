@@ -65,10 +65,14 @@ public partial class MainWindow
             }, Lifetime.Token);
     }
 
-    private async Task<IReadOnlyList<MonitorSample>> ReadBackgroundRecentSamplesAsync(CancellationToken token)
+    private Task<IReadOnlyList<MonitorSample>> ReadBackgroundRecentSamplesAsync(CancellationToken token) =>
+        ReadBackgroundRecentSamplesAsync(DateTimeOffset.Now, _preferences.RetentionSeconds, token);
+
+    private static async Task<IReadOnlyList<MonitorSample>> ReadBackgroundRecentSamplesAsync(
+        DateTimeOffset now, int retentionSeconds, CancellationToken token)
     {
         var restored = await Task.Run(() => RestartHistory.ReadNormal(BackgroundCollection.RecentHistoryPath,
-            RestartClock.System, DateTimeOffset.Now, _preferences.RetentionSeconds, consume: false), token);
+            RestartClock.System, now, retentionSeconds, consume: false), token);
         return restored?.Samples ?? [];
     }
 

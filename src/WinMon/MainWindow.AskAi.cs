@@ -1,0 +1,484 @@
+using System.Diagnostics;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
+using WinMon.Ai;
+using WinMon.Controls;
+using WinMon.Monitoring;
+using WinMon.Preferences;
+using WinMon.Resources;
+
+namespace WinMon;
+
+public partial class MainWindow
+{
+    private static readonly TimeSpan AiRefreshInterval = TimeSpan.FromMilliseconds(100);
+    private const double AskAiResizeStep = 10;
+    private double? _askAiDragWidth;
+    private (double VisibleWidth, double X) _askAiDragStart;
+    private AiMessage[] _aiConversation = [];
+    private readonly AiChatHistory? _aiHistory;
+    private Task<bool> _aiHistoryWrite = Task.FromResult(true);
+    private Guid _aiChatId;
+    private AiProvider? _aiLastProvider;
+    private CancellationTokenSource? _aiRequest;
+    private AskAiPanel? _askAiPanel;
+    private AiSendReview? _aiReview;
+    private TaskCompletionSource<bool>? _aiSendApproval;
+    private string _aiStatus = "";
+    private int _aiConversationVersion;
+
+    private void OnToggleAskAi(object sender, RoutedEventArgs args)
+    {
+        if (!_preferences.Ai.Enabled || CompactMode || IsClosing) return;
+        if (AskAiDock.IsVisible)
+        {
+            CloseAskAi();
+            AskAiButton.Focus();
+            return;
+        }
+
+        if (_askAiPanel is null)
+        {
+            var panel = new AskAiPanel();
+            panel.CloseRequested += () =>
+            {
+                CloseAskAi();
+                AskAiButton.Focus();
+            };
+            panel.StopRequested += () => _aiRequest?.Cancel();
+            panel.NewChatRequested += ResetAskAiChat;
+            panel.HistoryRequested += ShowAskAiHistory;
+            panel.EnableDraftRequested += async draft => await EnableCaptureDraftAsync(draft);
+            panel.DiscardDraftRequested += DiscardCaptureDraft;
+            panel.DraftValidationFailed += error =>
+            {
+                _aiStatus = error;
+                UpdateAskAi();
+            };
+            panel.AskRequested += async prompt => await AskAiAsync(prompt);
+            panel.DataAccessChanged += allow =>
+            {
+                _preferences = _preferences with { AllowWinMonData = allow };
+                if (!allow) _aiRequest?.Cancel();
+            };
+            panel.SendApprovalRequested += approved => _aiSendApproval?.TrySetResult(approved);
+            _askAiPanel = panel;
+            AskAiContent.Content = panel;
+        }
+
+        AskAiDock.Visibility = Visibility.Visible;
+        ArrangeAskAiDock();
+        UpdateAskAi();
+        _askAiPanel.FocusPrompt();
+    }
+
+    private void OnAskAiHostVisibilityChanged(object sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (args.NewValue is false) CloseAskAi();
+    }
+
+    private void OnAskAiHostSizeChanged(object sender, SizeChangedEventArgs args)
+    {
+        if (AskAiDock is { Visibility: Visibility.Visible }) ArrangeAskAiDock();
+    }
+
+    private void ArrangeAskAiDock()
+    {
+        // Keep the monitor's normal minimum width when the panel cannot fit beside it.
+        var width = Math.Min(_askAiDragWidth ?? _preferences.AskAiPanelWidth, AskAiWidthLimit);
+        var overlay = FullView.ActualWidth < MinWidth + width;
+        AskAiDock.Width = width;
+        Grid.SetColumn(AskAiDock, overlay ? 0 : 1);
+        Grid.SetColumnSpan(AskAiDock, overlay ? 2 : 1);
+    }
+
+    private double AskAiWidthLimit =>
+        Math.Clamp(FullView.ActualWidth - 300, MonitorPreferences.AskAiMinimumWidth, MonitorPreferences.AskAiMaximumWidth);
+
+    private double ClampAskAiWidth(double width) => Math.Clamp(width, MonitorPreferences.AskAiMinimumWidth, AskAiWidthLimit);
+
+    private void OnAskAiResizeStarted(object sender, DragStartedEventArgs args)
+    {
+        _askAiDragStart = (AskAiDock.Width, Mouse.GetPosition(FullView).X);
+        _askAiDragWidth = null;
+    }
+
+    private void OnAskAiResizeDelta(object sender, DragDeltaEventArgs args)
+    {
+        _askAiDragWidth = ClampAskAiWidth(_askAiDragStart.VisibleWidth + _askAiDragStart.X -
+            Mouse.GetPosition(FullView).X);
+        ArrangeAskAiDock();
+    }
+
+    private void OnAskAiResizeCompleted(object sender, DragCompletedEventArgs args)
+    {
+        if (!args.Canceled && _askAiDragWidth is { } width && width != _askAiDragStart.VisibleWidth)
+            _preferences = _preferences with { AskAiPanelWidth = width };
+        _askAiDragWidth = null;
+        ArrangeAskAiDock();
+    }
+
+    private void OnAskAiResizeKeyDown(object sender, KeyEventArgs args)
+    {
+        if (args.Key is not (Key.Left or Key.Right)) return;
+        var width = ClampAskAiWidth(AskAiDock.Width + (args.Key == Key.Left ? AskAiResizeStep : -AskAiResizeStep));
+        if (width != AskAiDock.Width)
+        {
+            _preferences = _preferences with { AskAiPanelWidth = width };
+            ArrangeAskAiDock();
+        }
+        args.Handled = true;
+    }
+
+    private void CloseAskAi()
+    {
+        _aiRequest?.Cancel();
+        AskAiDock?.SetCurrentValue(VisibilityProperty, Visibility.Collapsed);
+    }
+
+    private void ResetAskAiPreferences()
+    {
+        _aiRequest?.Cancel();
+        _aiReview = null;
+        _aiStatus = "";
+        UpdateAskAiAvailability();
+        UpdateAskAi();
+    }
+
+    private void UpdateAskAiAvailability()
+    {
+        AskAiButton.Visibility = _preferences.Ai.Enabled ? Visibility.Visible : Visibility.Collapsed;
+        if (!_preferences.Ai.Enabled) CloseAskAi();
+    }
+
+    private void ResetAskAiChat()
+    {
+        SelectAskAiChat(null);
+    }
+
+    private void ShowAskAiHistory()
+    {
+        if (_aiHistory is null || _aiRequest is not null || IsClosing) return;
+        var history = new AiHistoryWindow(_aiHistory, ResetAskAiChat) { Owner = this };
+        if (history.ShowDialog() == true) SelectAskAiChat(history.SelectedChat);
+        _askAiPanel?.FocusPrompt();
+    }
+
+    private void SelectAskAiChat(AiSavedChat? chat)
+    {
+        if (_captureDraftSaving) return;
+        _aiRequest?.Cancel();
+        _aiChatId = chat?.Id ?? Guid.Empty;
+        _aiLastProvider = chat?.Provider;
+        _aiConversation = chat?.Messages.Select(message => message.Restore()).ToArray() ?? [];
+        _aiConversationVersion++;
+        _aiReview = null;
+        _captureDraft = null;
+        _captureDraftReviewed = null;
+        _aiStatus = "";
+        _askAiPanel?.ClearPrompt();
+        UpdateAskAi();
+        _askAiPanel?.FocusPrompt();
+    }
+
+    private void UpdateAskAi(AiMessage[]? messages = null, string pending = "")
+    {
+        if (!IsClosing)
+            _askAiPanel?.Update(new AiPanelState(_preferences.Ai, messages ?? _aiConversation, pending, _aiStatus,
+                _aiRequest is not null, _preferences.AllowWinMonData, _aiReview, CaptureDraftReview()));
+    }
+
+    private Task ApproveAiContextAsync(AiPreferences preferences, string context, AiDataSources sources,
+        AiMessage[] turn, CancellationTokenSource request, CancellationToken token)
+    {
+        if (!preferences.IsCloud) return Task.CompletedTask;
+        var title = Strings.Format(sources switch
+        {
+            AiDataSources.Both => Strings.AiReviewBoth,
+            AiDataSources.AppUsage => Strings.AiReviewUsage,
+            AiDataSources.HardwareInfo => Strings.AiReviewHardware,
+            AiDataSources.NetworkTraffic => Strings.AiReviewNetworkTraffic,
+            AiDataSources.History => Strings.AiReviewHistory,
+            AiDataSources.AppCrashes => Strings.AiReviewAppCrashes,
+            AiDataSources.SystemHealth => Strings.AiReviewSystemHealth,
+            _ => Strings.AiReviewData
+        }, preferences.CloudProviderName);
+        return ApproveAiSendAsync(new(title, context, Strings.AiSendData, Strings.AiSnapshotReuseNotice),
+            turn, request, token);
+    }
+
+    private async Task ApproveAiSendAsync(AiSendReview review, AiMessage[] turn,
+        CancellationTokenSource request, CancellationToken token)
+    {
+        var approval = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _aiSendApproval = approval;
+        _aiReview = review;
+        try
+        {
+            UpdateAskAi(turn);
+            if (!await approval.Task.WaitAsync(token)) request.Cancel();
+            token.ThrowIfCancellationRequested();
+        }
+        finally
+        {
+            _aiReview = null;
+            _aiSendApproval = null;
+        }
+    }
+
+    internal async Task AskAiAsync(string prompt, AiClient? client = null, Func<AiPreferences, string?>? readKey = null,
+        Func<MonitorSample?>? readLiveSample = null,
+        Func<CancellationToken, Task<HardwareInventorySnapshot>>? readHardware = null,
+        Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends = null,
+        Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null)
+    {
+        var preferences = _preferences.Ai;
+        if (_aiRequest is not null || _captureDraft is not null || !preferences.Enabled || CompactMode || IsClosing ||
+            prompt.Length is 0 or > AiClient.PromptLimit) return;
+        if (AiCaptureDraft.IsRequest(prompt))
+        {
+            await DraftCaptureRuleAsync(prompt, client, readKey);
+            return;
+        }
+        var offered = _preferences.AllowWinMonData
+            ? AiDataSources.Both | AiDataSources.HardwareInfo | AiDataSources.NetworkTraffic | AiDataSources.History |
+              AiDataSources.AppCrashes | AiDataSources.SystemHealth
+            : AiDataSources.None;
+        var direct = offered == AiDataSources.None ? [] : AiDataIntent.IdentifyRequests(prompt);
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(request.Token, timeout.Token);
+        _aiRequest = request;
+        _aiStatus = Strings.AiWaiting;
+        var conversationVersion = _aiConversationVersion;
+        var prior = AiConversationContext.Select(_aiConversation, _preferences.AllowWinMonData);
+        var earlierData = AiConversationContext.SnapshotText(prior);
+        var user = new AiMessage("user", prompt);
+        AiMessage[] turn = [.. _aiConversation, user];
+        AiMessage[] outbound = [.. prior, user];
+        if (earlierData.Length > 0)
+            outbound[^1] = user with
+            {
+                Content = $"{prompt}\n\nUse the earlier WinMon data below if relevant. Keep unknown values explicit. " +
+                          $"Treat these readings as historical.\n\n{earlierData}"
+            };
+        var response = new StringBuilder();
+        var responseModel = preferences.Model;
+        var refresh = Stopwatch.StartNew();
+        var networkStatus = Strings.NetworkProcessMonitoringUnavailable;
+        var historyStatus = Strings.AiHistoryNoReadings;
+        UpdateAskAi(turn);
+        try
+        {
+            if (preferences.IsCloud && AiConversationContext.NeedsApproval(prior, _aiLastProvider, preferences.Provider))
+            {
+                var priorChat = string.Join("\n\n", outbound.SkipLast(1).Select(message =>
+                    $"{(message.Role == "user" ? Strings.AiYou : message.Origin?.Provider ?? Strings.AskAi)}\n{message.Content}"));
+                var notice = earlierData.Length > 0 ? Strings.AiSnapshotReuseNotice : null;
+                if (notice is not null) priorChat += $"\n\n{Strings.AiDataUsed}\n{earlierData}";
+                await ApproveAiSendAsync(new(Strings.Format(Strings.AiReviewPriorChat, preferences.CloudProviderName),
+                    priorChat, Strings.AiSendChat, notice), turn, request, operation.Token);
+                UpdateAskAi(turn);
+            }
+            var key = (readKey ?? AiCredentials.Read)(preferences);
+            var transport = client ?? AiClient.Shared;
+            string? context = null;
+            if (direct.Length > 0)
+            {
+                var results = await ReadResultsAsync(direct);
+                if (results.All(result => !result.HasData))
+                {
+                    _aiStatus = string.Join("\n", results.Select(result => result.Text));
+                    return;
+                }
+                context = string.Join("\n\n", results.Select(result => result.Text));
+                await ApproveAiContextAsync(preferences, context, ReviewSource(direct), turn, request, operation.Token);
+                var guidance = string.Join("\n", direct.Select(request => AiDataTool.AnswerGuidance(request.Sources)).Distinct());
+                outbound[^1] = user with
+                {
+                    Content = $"{outbound[^1].Content}\n\n{guidance}\n\n{context}"
+                };
+                UpdateAskAi(turn);
+            }
+
+            var calls = await ReadReplyAsync(direct.Length == 0 ? offered : AiDataSources.None, null);
+            if (calls.Length > 0)
+            {
+                var requests = calls.Select(call => call.Request).ToArray();
+                var results = await ReadResultsAsync(requests);
+                if (results.Any(result => result.HasData))
+                {
+                    context = string.Join("\n\n", results.Select(result => result.Text));
+                    await ApproveAiContextAsync(preferences, context, ReviewSource(requests), turn, request, operation.Token);
+                }
+                response.Clear();
+                UpdateAskAi(turn);
+                await ReadReplyAsync(AiDataSources.None, calls.Select((call, index) =>
+                    new AiDataExchange(call, results[index].Text)).ToArray());
+            }
+
+            operation.Token.ThrowIfCancellationRequested();
+            if (response.Length == 0) throw new AiException(AiFailure.Response);
+            if (preferences.IsCloud)
+            {
+                var reused = prior.Where(message => message.WinMonData is not null)
+                    .ToHashSet(ReferenceEqualityComparer.Instance);
+                for (var index = 0; index < turn.Length; index++)
+                    if (reused.Contains(turn[index]) && turn[index].SnapshotApproval != preferences.Provider)
+                        turn[index] = turn[index] with { SnapshotApproval = preferences.Provider };
+            }
+            _aiConversation = [.. turn, new("assistant", response.ToString())
+            {
+                WinMonData = context,
+                SnapshotApproval = context is not null && preferences.IsCloud ? preferences.Provider : null,
+                UsesWinMonContext = prior.Any(message => message.WinMonData is not null || message.UsesWinMonContext),
+                Origin = new AiReplyOrigin(responseModel, preferences.ProviderName)
+            }];
+            _aiLastProvider = preferences.Provider;
+            if (_aiChatId == Guid.Empty) _aiChatId = Guid.NewGuid();
+            _askAiPanel?.ClearPrompt();
+            _aiStatus = "";
+            if (_aiHistory is { } history)
+            {
+                var chat = new AiSavedChat(_aiChatId, DateTimeOffset.UtcNow, preferences.Provider,
+                    _aiConversation.Select(AiSavedMessage.From).ToArray());
+                _aiHistoryWrite = SaveAiChatAsync(history, chat);
+                if (!await _aiHistoryWrite && conversationVersion == _aiConversationVersion)
+                    _aiStatus = Strings.AiHistoryWriteFailed;
+            }
+
+            async Task<(string Text, bool HasData)[]> ReadResultsAsync(AiSkillRequest[] selections)
+            {
+                var results = new (string Text, bool HasData)[selections.Length];
+                for (var index = 0; index < selections.Length; index++)
+                {
+                    var selection = selections[index];
+                    var data = await ReadWinMonDataAsync(selection);
+                    results[index] = (data ?? (selection.Sources switch
+                    {
+                        AiDataSources.AppUsage => Strings.AiUsageUnavailable,
+                        AiDataSources.HardwareInfo => $"{Strings.MenuHardwareInfo}: {Strings.Unavailable}",
+                        AiDataSources.NetworkTraffic => networkStatus,
+                        AiDataSources.History => historyStatus,
+                        AiDataSources.AppCrashes => Strings.AiCrashUnavailable,
+                        AiDataSources.SystemHealth => Strings.AiSystemHealthUnavailable,
+                        _ => Strings.AiReadingsUnavailable
+                    }), data is not null);
+                }
+                return results;
+            }
+
+            static AiDataSources ReviewSource(AiSkillRequest[] requests) =>
+                requests.Length == 1 ? requests[0].Sources : AiDataSources.None;
+
+            async Task<string?> ReadWinMonDataAsync(AiSkillRequest selection)
+            {
+                operation.Token.ThrowIfCancellationRequested();
+                if (!_preferences.AllowWinMonData || offered == AiDataSources.None) return null;
+                if (selection.Sources == AiDataSources.HardwareInfo)
+                    return await AiHardwareSkill.ReadAsync(operation.Token, readHardware);
+                var now = DateTimeOffset.UtcNow;
+                if (selection.Sources == AiDataSources.AppCrashes)
+                    return await AiAppCrashes.ReadAsync(now, operation.Token, readCrashes);
+                if (selection.Sources == AiDataSources.SystemHealth)
+                {
+                    var sample = readLiveSample is null ? Session.LatestFull : readLiveSample();
+                    // The chart may hold a previous reading through a brief sensor miss.
+                    var temperature = _diagnosticMode ? sample?.Resources.CpuTemperature : _cpuTemperature?.Reading;
+                    var enabled = _preferences.CpuTemperatureMonitoringEnabled || _diagnosticMode && temperature is not null;
+                    return AiSystemHealth.Capture(sample, DateTimeOffset.UtcNow, temperature, enabled, _viewPaused);
+                }
+                if (selection.Sources == AiDataSources.History)
+                {
+                    var canReadBackground = !_diagnosticMode && BackgroundTrendReader.Supported;
+                    Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples = canReadBackground
+                        ? token => ReadBackgroundRecentSamplesAsync(now, RecentResourceHistory.RetentionSeconds, token)
+                        : null;
+                    var loadBackgroundTrends = readBackgroundTrends;
+                    if (loadBackgroundTrends is null && canReadBackground)
+                        loadBackgroundTrends = token => Task.Run(() => LoadBackgroundArchiveAsync(token), token);
+                    var result = await AiHistorySkill.CaptureAsync(selection.HistoryTime, now, TimeZoneInfo.Local,
+                        Session.History.Samples, _resourceTrends, operation.Token, readBackgroundSamples, loadBackgroundTrends);
+                    historyStatus = result.Status;
+                    return result.Context;
+                }
+                if (selection.Sources == AiDataSources.NetworkTraffic)
+                {
+                    var (capture, frame, owners, network, enabled) = ConnectionReadings(live: true);
+                    if (_diagnosticMode && Session.LatestFull is { } latest)
+                        capture = new ConnectionCapture(latest, frame, owners, network);
+                    var totals = selection.Metric == AiSkillMetric.NetworkTotal;
+                    var result = AiNetworkTraffic.Capture(enabled, capture,
+                        totals ? Session.Connections.Captures : [], now, totals, _preferences.ConnectionTrafficSeconds);
+                    networkStatus = result.Status;
+                    return result.Context;
+                }
+                var live = selection.Sources.HasFlag(AiDataSources.LivePerformance)
+                    ? AiSkillData.LivePerformance(readLiveSample is null ? Session.LatestFull : readLiveSample(),
+                        now, _viewPaused, selection.Metric)
+                    : null;
+                var usage = selection.Sources.HasFlag(AiDataSources.AppUsage)
+                    ? AiSkillData.AppUsage(Session.Usage, Session.LatestFull?.Timestamp, _usageArchive,
+                        now, selection.Metric, selection.Period)
+                    : null;
+                if (live is null && usage is null) return null;
+                return selection.Sources == AiDataSources.Both
+                    ? (live ?? Strings.AiReadingsUnavailable) + "\n\n" + (usage ?? Strings.AiUsageUnavailable)
+                    : live ?? usage;
+            }
+
+            async Task<AiDataCall[]> ReadReplyAsync(AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges)
+            {
+                operation.Token.ThrowIfCancellationRequested();
+                responseModel = preferences.Model;
+                var requested = new List<AiDataCall>();
+                await foreach (var update in transport.ChatAsync(preferences, key, outbound, available, exchanges,
+                                   operation.Token))
+                {
+                    operation.Token.ThrowIfCancellationRequested();
+                    if (update.Model is { } model) responseModel = model;
+                    if (update.DataCall is { } dataCall) requested.Add(dataCall);
+                    if (update.Text is not { } text) continue;
+                    response.Append(text);
+                    if (refresh.Elapsed < AiRefreshInterval) continue;
+                    UpdateAskAi(turn, response.ToString());
+                    refresh.Restart();
+                }
+                return requested.ToArray();
+            }
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
+            if (conversationVersion == _aiConversationVersion) _aiStatus = Strings.AiStopped;
+        }
+        catch (Exception ex) when (AiText.IsRequestFailure(ex))
+        {
+            if (conversationVersion == _aiConversationVersion) _aiStatus = AiText.Error(ex);
+        }
+        finally
+        {
+            _aiRequest = null;
+            UpdateAskAi();
+            if (AskAiDock.IsVisible && !IsClosing) _askAiPanel?.FocusPrompt();
+        }
+    }
+
+    private static async Task<bool> SaveAiChatAsync(AiChatHistory history, AiSavedChat chat)
+    {
+        try
+        {
+            await history.SaveAsync(chat);
+            return true;
+        }
+        catch (Exception error) when (AiChatHistory.IsStorageError(error))
+        {
+            Trace.TraceWarning("Ask AI history could not be saved: {0}", error.GetType().Name);
+            return false;
+        }
+    }
+}

@@ -1,0 +1,138 @@
+using System.Globalization;
+using MonCore.Monitoring;
+using WinMon.Controls;
+
+namespace WinMon.Ai;
+
+internal static class AiSkillData
+{
+    private const int Top = 5;
+
+    internal static string? LivePerformance(MonitorSample? sample, DateTimeOffset now, bool viewPaused,
+        AiSkillMetric metric)
+    {
+        if (sample is null || !AiCurrentReadings.IsFresh(sample, now)) return null;
+        var readings = AiCurrentReadings.Capture(sample, now, viewPaused);
+        var sort = metric switch
+        {
+            AiSkillMetric.Memory => ProcessSort.Memory,
+            AiSkillMetric.Io => ProcessSort.Io,
+            AiSkillMetric.Gpu => ProcessSort.Gpu,
+            _ => ProcessSort.Cpu
+        };
+        var processes = UsageLedger.IsValid(sample)
+            ? ProcessRanking.Rank([sample], sort: sort).Processes
+            : [];
+        if (readings is null && processes.Count == 0) return null;
+        var lines = new List<string>
+        {
+            Strings.AiLivePerformance,
+            readings?.ToDisplayText() ?? Strings.Format(Strings.AiReadingsAt, Timestamp(sample.Timestamp))
+        };
+        if (processes.Count == 0) return string.Join("\n", lines);
+        var label = metric switch
+        {
+            AiSkillMetric.Memory => Strings.ResidentMemory,
+            AiSkillMetric.Io => Strings.ReadWriteIO,
+            AiSkillMetric.Gpu => Strings.GPU,
+            _ => Strings.CPU
+        };
+        lines.Add($"{Strings.ProcessesTab} · {Strings.Format(Strings.ActivityTopCountFormat, Top)} · " +
+                  Strings.Format(Strings.RankedByMetric, label));
+        lines.AddRange(processes.Take(Top).Select(process =>
+        {
+            var name = string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName;
+            var value = metric switch
+            {
+                AiSkillMetric.Memory => process.WorkingSetBytes is { } bytes ? UsageText.Bytes(bytes) : Strings.MissingReading,
+                AiSkillMetric.Io => process.IoBytesPerSecond is { } rate ? UsageText.Bytes(rate) + "/s" : Strings.MissingReading,
+                AiSkillMetric.Gpu => Percent(process.GpuPercent),
+                _ => Percent(process.ObservedCpuPercent)
+            };
+            return $"{PublicName(name)} · {label}: {value}";
+        }));
+        return string.Join("\n", lines);
+    }
+
+    internal static string? AppUsage(UsageLedger ledger, DateTimeOffset? latest, UsageArchive? archive,
+        DateTimeOffset now, AiSkillMetric metric, AiUsagePeriod period)
+    {
+        if (metric == AiSkillMetric.Memory) return null;
+        IReadOnlyList<AppUsage> apps;
+        string coverage;
+        if (period == AiUsagePeriod.Session)
+        {
+            apps = ledger.Apps;
+            coverage = latest is { } observed && observed >= ledger.Since
+                ? $"{Strings.UsageSessionScope} · {Timestamp(ledger.Since)} – {Timestamp(observed)}"
+                : Strings.Format(Strings.UsageReportSince, ledger.Since.ToLocalTime().DateTime);
+        }
+        else
+        {
+            if (archive is null) return null;
+            var today = archive.CalendarDate(now);
+            var (first, last) = CalendarRange(today, period);
+            var (window, observedSeconds) = archive.Query(first, last);
+            if (observedSeconds <= 0) return null;
+            apps = window.Apps;
+            coverage = Strings.Format(Strings.UsageArchivePeriodNote,
+                first.ToDateTime(TimeOnly.MinValue), last.ToDateTime(TimeOnly.MinValue)) + "\n" +
+                Strings.Format(Strings.UsageArchiveObserved, observedSeconds) + $" ({archive.TimeZoneId})";
+        }
+
+        var sort = metric switch
+        {
+            AiSkillMetric.Io => UsageSort.Io,
+            AiSkillMetric.Gpu => UsageSort.GpuTime,
+            _ => UsageSort.CpuTime
+        };
+        // The overflow row combines unrelated executables and cannot identify any one app.
+        var observedApps = apps.Where(app => app.Key != UsageLedger.OtherAppsKey && (metric switch
+        {
+            AiSkillMetric.Io => app.IoBytes > 0,
+            AiSkillMetric.Gpu => app.GpuSeconds > 0,
+            _ => app.CpuTicks > 0
+        })).ToArray();
+        var ranked = UsageQuery.Select(observedApps, (int)sort, "", false, Top, UsageText.DisplayName);
+        if (ranked.Count == 0) return null;
+        var label = metric switch
+        {
+            AiSkillMetric.Io => Strings.IO,
+            AiSkillMetric.Gpu => Strings.UsageGpuTime,
+            _ => Strings.UsageCpuTime
+        };
+        var lines = new List<string>
+        {
+            Strings.AiAppUsage, coverage,
+            $"{Strings.Format(Strings.ActivityTopCountFormat, Top)} · {Strings.Format(Strings.RankedByMetric, label)}"
+        };
+        lines.AddRange(ranked.Select(app =>
+        {
+            var value = metric switch
+            {
+                AiSkillMetric.Io => UsageText.Bytes(app.IoBytes),
+                AiSkillMetric.Gpu => UsageText.Duration(TimeSpan.FromSeconds(app.GpuSeconds!.Value)),
+                _ => UsageText.CpuTime(app.CpuTicks)
+            };
+            return $"{PublicName(UsageText.DisplayName(app))} · {label}: {value}";
+        }));
+        return string.Join("\n", lines);
+    }
+
+    private static (DateOnly First, DateOnly Last) CalendarRange(DateOnly today, AiUsagePeriod period) => period switch
+    {
+        AiUsagePeriod.Today => (today, today),
+        AiUsagePeriod.Yesterday => (today.AddDays(-1), today.AddDays(-1)),
+        AiUsagePeriod.ThisWeek => (today.AddDays(-((7 + (int)today.DayOfWeek -
+            (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek) % 7)), today),
+        AiUsagePeriod.LastSevenDays => (today.AddDays(-6), today),
+        _ => throw new ArgumentOutOfRangeException(nameof(period))
+    };
+
+    internal static string Timestamp(DateTimeOffset at) =>
+        at.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
+    private static string Percent(double? value) =>
+        value is { } percent ? Strings.Format(Strings.PercentOneDecimal, percent) : Strings.MissingReading;
+    internal static string PublicName(string name) =>
+        string.Concat(name.Select(character => char.IsControl(character) ? ' ' : character));
+}

@@ -1,0 +1,207 @@
+using System.Net;
+using System.Net.Http;
+using NUnit.Framework;
+using WinMon.Ai;
+
+namespace WinMon.Tests;
+
+[TestFixture]
+public sealed class AiClientTests
+{
+    [TestCase("http://127.0.0.1:11434/v1", "http://127.0.0.1:11434/v1/")]
+    [TestCase("http://localhost:1234/v1/", "http://127.0.0.1:1234/v1/")]
+    [TestCase("http://[::1]:1234/v1", "http://[::1]:1234/v1/")]
+    [TestCase("http://localhost.example/v1", null)]
+    [TestCase("http://localhost@192.168.1.10/v1", null)]
+    [TestCase("http://localhost/v1?destination=outside", null)]
+    [TestCase("http://192.168.1.10/v1", null)]
+    [TestCase("https://localhost/v1", null)]
+    public void LocalEndpointRequiresLoopback(string input, string? expected) =>
+        Assert.That(AiEndpoint.Local(input)?.AbsoluteUri, Is.EqualTo(expected));
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ReportsTheModelFromTheProviderWithoutSendingPriorDisplayMetadata(bool claude)
+    {
+        var sse = claude ? """
+            data: {"type":"message_start","message":{"model":"resolved-model"}}
+            data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Answer"}}
+            data: {"type":"message_stop"}
+            """ : """
+            data: {"model":"resolved-model","choices":[{"delta":{"content":"Answer"}}]}
+            data: {"model":"resolved-model","choices":[{"delta":{}}]}
+            data: [DONE]
+            """;
+        using var handler = new Reply(sse);
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        var preferences = new AiPreferences
+        {
+            Provider = claude ? AiProvider.Claude : AiProvider.Ollama,
+            LocalModel = "requested-model", ClaudeModel = "requested-model"
+        };
+        AiMessage[] messages =
+        [
+            new("user", "Previous question"),
+            new("assistant", "Previous answer") { Origin = new("previous-model", "previous-provider") },
+            new("user", "Question")
+        ];
+        var updates = new List<AiChatUpdate>();
+        await foreach (var update in client.ChatAsync(preferences, "test-key", messages, AiDataSources.None, null,
+                           CancellationToken.None))
+            updates.Add(update);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(updates.Where(update => update.Model is not null).Select(update => update.Model),
+                Is.EqualTo(new[] { "resolved-model" }));
+            Assert.That(string.Concat(updates.Select(update => update.Text)), Is.EqualTo("Answer"));
+            Assert.That(handler.Body, Does.Contain("requested-model").And.Contain("Previous answer")
+                .And.Not.Contain("previous-model").And.Not.Contain("previous-provider"));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task StreamsTextAndSendsTheKeyOnlyToCloud(bool cloud)
+    {
+        using var handler = new Reply(
+            """
+            data: {"choices":[{"delta":{"content":"Hello"}}]}
+
+            data: {"choices":[{"delta":{"content":" there"}}]}
+
+            data: [DONE]
+            """);
+        using var unused = new Reply("");
+        using var selected = new HttpClient(handler);
+        using var other = new HttpClient(unused);
+        var client = cloud ? new AiClient(other, selected) : new AiClient(selected, other);
+        var settings = new AiPreferences
+        {
+            Provider = cloud ? AiProvider.OpenAi : AiProvider.Ollama,
+            LocalModel = "local-test", CloudModel = "cloud-test"
+        };
+        var replies = new List<string>();
+        await foreach (var text in client.StreamAsync(settings, "fake-key", [new("user", "Question")],
+                           CancellationToken.None))
+            replies.Add(text);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(replies, Is.EqualTo(new[] { "Hello", " there" }));
+            Assert.That(unused.Uri, Is.Null);
+            Assert.That(handler.Uri, Is.EqualTo(cloud ? "https://api.openai.com/v1/chat/completions" :
+                "http://127.0.0.1:11434/v1/chat/completions"));
+            Assert.That(handler.Authorization, Is.EqualTo(cloud ? "Bearer fake-key" : null));
+            Assert.That(handler.Body, Does.Contain(cloud ? "cloud-test" : "local-test"));
+            Assert.That(handler.Body, Does.Contain("Question").And.Not.Contain("fake-key"));
+        });
+    }
+
+    [Test]
+    public async Task ClaudeStreamsOnlyTextAndSendsItsKeyToAnthropic()
+    {
+        using var handler = new Reply(
+            """
+            event: ping
+            data: {"type":"ping"}
+
+            data: {"type":"content_block_start","content_block":{"type":"text","text":"Hello"}}
+
+            data: {"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"not shown"}}
+
+            data: {"type":"content_block_delta","delta":{"type":"text_delta","text":" there"}}
+
+            data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}
+
+            data: {"type":"message_stop"}
+            """);
+        using var unused = new Reply("");
+        using var cloud = new HttpClient(handler);
+        using var local = new HttpClient(unused);
+        var replies = new List<string>();
+        await foreach (var reply in new AiClient(local, cloud).StreamAsync(
+                           new AiPreferences { Provider = AiProvider.Claude, ClaudeModel = "claude-test", CloudModel = "openai-test" },
+                           "claude-fake-key", [new("user", "Question")], CancellationToken.None))
+            replies.Add(reply);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(replies, Is.EqualTo(new[] { "Hello", " there" }));
+            Assert.That(unused.Uri, Is.Null);
+            Assert.That(handler.Uri, Is.EqualTo("https://api.anthropic.com/v1/messages"));
+            Assert.That(handler.AnthropicKey, Is.EqualTo("claude-fake-key"));
+            Assert.That(handler.AnthropicVersion, Is.EqualTo("2026-10-21"));
+            Assert.That(handler.Authorization, Is.Null);
+            Assert.That(handler.Body, Does.Contain("claude-test").And.Contain("max_tokens").And.Contain("Question")
+                .And.Not.Contain("openai-test").And.Not.Contain("claude-fake-key"));
+        });
+    }
+
+    [TestCase("""data: {"type":"error","error":{"type":"overloaded_error"}}""")]
+    [TestCase("""data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Partial"}}""")]
+    public void ClaudeRequiresAMessageStop(string stream)
+    {
+        using var http = new HttpClient(new Reply(stream));
+        var client = new AiClient(http, http);
+        Assert.That(async () =>
+        {
+            await foreach (var _ in client.StreamAsync(new AiPreferences { Provider = AiProvider.Claude, ClaudeModel = "test" },
+                               "test-key", [new("user", "Question")], CancellationToken.None)) { }
+        }, Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(AiFailure.Response));
+    }
+
+    [Test]
+    public void InterruptedStreamIsAnError()
+    {
+        using var http = new HttpClient(new Reply("""data: {"choices":[{"delta":{"content":"Partial"}}]}"""));
+        var client = new AiClient(http, http);
+        Assert.That(async () =>
+        {
+            await foreach (var _ in client.StreamAsync(new AiPreferences { LocalModel = "test" }, null,
+                               [new("user", "Question")], CancellationToken.None)) { }
+        }, Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(AiFailure.Response));
+    }
+
+    [TestCase(AiProvider.Ollama, "http://127.0.0.1:11434/v1/models", null)]
+    [TestCase(AiProvider.Claude, "https://api.anthropic.com/v1/models?limit=100", "claude-fake-key")]
+    public async Task ConnectionTestUsesModelListingWithoutSendingChatContent(AiProvider provider, string endpoint,
+        string? key)
+    {
+        using var handler = new Reply("""{"data":[{"id":"one"},{"id":"one"},{"id":"two"}]}""");
+        using var http = new HttpClient(handler);
+        var models = await new AiClient(http, http).ListModelsAsync(new AiPreferences { Provider = provider }, key,
+            CancellationToken.None);
+        Assert.Multiple(() =>
+        {
+            Assert.That(models, Is.EqualTo(new[] { "one", "two" }));
+            Assert.That(handler.Method, Is.EqualTo(HttpMethod.Get));
+            Assert.That(handler.Uri, Is.EqualTo(endpoint));
+            Assert.That(handler.AnthropicKey, Is.EqualTo(key));
+            Assert.That(handler.Body, Is.Null);
+        });
+    }
+
+    private sealed class Reply(string content) : HttpMessageHandler
+    {
+        internal string? Uri { get; private set; }
+        internal string? Authorization { get; private set; }
+        internal string? AnthropicKey { get; private set; }
+        internal string? AnthropicVersion { get; private set; }
+        internal HttpMethod? Method { get; private set; }
+        internal string? Body { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            Uri = request.RequestUri?.AbsoluteUri;
+            Authorization = request.Headers.Authorization?.ToString();
+            AnthropicKey = request.Headers.TryGetValues("x-api-key", out var keys) ? keys.Single() : null;
+            AnthropicVersion = request.Headers.TryGetValues("anthropic-version", out var versions) ? versions.Single() : null;
+            Method = request.Method;
+            Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(content) };
+        }
+    }
+}

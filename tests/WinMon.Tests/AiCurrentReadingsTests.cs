@@ -1,0 +1,262 @@
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
+using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
+using NUnit.Framework;
+using WinMon.Ai;
+using WinMon.Resources;
+
+namespace WinMon.Tests;
+
+[TestFixture]
+public sealed class AiCurrentReadingsTests
+{
+    [Test]
+    public void CompoundQuestionRoutesBothCrashesAndHealth()
+    {
+        var requests = AiDataIntent.IdentifyRequests("Which apps have been crashing, and is the disk slow or the CPU hot?");
+        Assert.That(requests.Select(request => request.Sources),
+            Is.EqualTo(new[] { AiDataSources.AppCrashes, AiDataSources.SystemHealth }));
+    }
+
+    [Test]
+    public void ClaudeContinuationPairsAllToolResultsWithTheirOriginalCalls()
+    {
+        var tool = new AiDataTool(AiDataSources.AppCrashes | AiDataSources.SystemHealth);
+        using var first = JsonDocument.Parse("""
+            {"index":1,"content_block":{"type":"tool_use","id":"crashes","name":"read_winmon_data","input":{}}}
+            """);
+        using var second = JsonDocument.Parse("""
+            {"index":2,"content_block":{"type":"tool_use","id":"health","name":"read_winmon_data","input":{"scope":"system_health"}}}
+            """);
+        using var delta = JsonDocument.Parse("""
+            {"index":1,"delta":{"type":"input_json_delta","partial_json":"{\"scope\":\"app_crashes\"}"}}
+            """);
+        tool.ObserveClaude(first.RootElement, "content_block_start");
+        tool.ObserveClaude(second.RootElement, "content_block_start");
+        tool.ObserveClaude(delta.RootElement, "content_block_delta");
+        var calls = tool.Complete();
+        Assert.That(calls.Select(call => call.Request.Sources),
+            Is.EqualTo(new[] { AiDataSources.AppCrashes, AiDataSources.SystemHealth }));
+
+        var wire = JsonSerializer.SerializeToElement(AiDataTool.RequestBody(
+            new AiPreferences { Provider = AiProvider.Claude, ClaudeModel = "fixture" }, [new("user", "Compare")],
+            AiDataSources.None, [new(calls[0], "Crash evidence"), new(calls[1], "Health evidence")]));
+        var messages = wire.GetProperty("messages");
+        var uses = messages[1].GetProperty("content");
+        var results = messages[2].GetProperty("content");
+        Assert.That(uses.EnumerateArray().Select(use => use.GetProperty("id").GetString()),
+            Is.EqualTo(new[] { "crashes", "health" }));
+        Assert.That(results.EnumerateArray().Select(result => result.GetProperty("tool_use_id").GetString()),
+            Is.EqualTo(new[] { "crashes", "health" }));
+        Assert.That(results.EnumerateArray().Select(result => result.GetProperty("content").GetString()),
+            Is.EqualTo(new[] { "Crash evidence", "Health evidence" }));
+        Assert.That(wire.GetProperty("tool_choice").GetProperty("type").GetString(), Is.EqualTo("none"));
+    }
+
+    private static readonly DateTimeOffset Now = new(2026, 12, 17, 18, 0, 0, TimeSpan.Zero);
+
+    [Test]
+    public void LiveSkillRanksFreshDesktopProcessesAndOmitsPrivateFields()
+    {
+        var processes = Enumerable.Range(1, 7).Select(index => new ProcessUsage(index, 1, $"Process-{index}", index)
+            { ImagePath = @"C:\Private\Path.exe" }).ToArray();
+        var sample = MakeSample(Now, processes);
+        var snapshot = AiSkillData.LivePerformance(sample, Now, true, AiSkillMetric.Cpu)!;
+        Assert.That(snapshot, Does.StartWith(Strings.AiLivePerformance).And.Contain(Strings.AiReadingsWhilePaused)
+            .And.Contain("Process-7").And.Not.Contain("Process-1").And.Not.Contain(@"C:\Private"));
+        Assert.That(snapshot.IndexOf("Process-7", StringComparison.Ordinal),
+            Is.LessThan(snapshot.IndexOf("Process-6", StringComparison.Ordinal)));
+        Assert.That(AiSkillData.LivePerformance(sample, Now.AddSeconds(4), false, AiSkillMetric.Cpu), Is.Null);
+    }
+
+    [Test]
+    public void AppUsageSeparatesRecordedCalendarDaysFromTheCurrentSession()
+    {
+        var ledger = new UsageLedger(Now.AddMinutes(-1));
+        ledger.Add(MakeSample(Now, new ProcessUsage(1, 1, "Session app", 60)
+            { ImagePath = @"C:\Private\Session.exe" }));
+        var archive = new UsageArchive(TimeZoneInfo.Utc);
+        archive.Add(MakeSample(Now.AddDays(-1), new ProcessUsage(2, 1, "Yesterday app", 80)));
+
+        var session = AiSkillData.AppUsage(ledger, Now, archive, Now, AiSkillMetric.Cpu, AiUsagePeriod.Session);
+        var yesterday = AiSkillData.AppUsage(ledger, Now, archive, Now, AiSkillMetric.Cpu, AiUsagePeriod.Yesterday);
+        Assert.That(session, Does.Contain("Session app").And.Not.Contain("Yesterday app").And.Not.Contain(@"C:\Private"));
+        Assert.That(yesterday, Does.Contain("Yesterday app").And.Not.Contain("Session app"));
+        Assert.That(AiSkillData.AppUsage(ledger, Now, archive, Now, AiSkillMetric.Cpu, AiUsagePeriod.Today), Is.Null);
+    }
+
+    private static MonitorSample MakeSample(DateTimeOffset at, params ProcessUsage[] processes) =>
+        new(at, 80, processes, 0) { IntervalSeconds = 1, IntervalCpuTicks = TimeSpan.TicksPerSecond * 10 };
+
+    [TestCase("How busy is my PC right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("What percent of my CPU is in use right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("What’s using the most CPU right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("What’s using the most memory right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Memory, (int)AiUsagePeriod.Session)]
+    [TestCase("Which processes are using the most memory?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Memory, (int)AiUsagePeriod.Session)]
+    [TestCase("Show top processes by CPU.", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("Show live performance and app usage.", (int)AiDataSources.Both, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("What apps have been using my computer the most?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("Which apps used the most CPU today?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Today)]
+    [TestCase("Which apps used the most disk I/O this week?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Io, (int)AiUsagePeriod.ThisWeek)]
+    [TestCase("Which apps used the most GPU yesterday?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Gpu, (int)AiUsagePeriod.Yesterday)]
+    [TestCase("Show app usage for the last seven days.", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.LastSevenDays)]
+    [TestCase("What does a CPU do?", (int)AiDataSources.None, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("What can you tell me about my computer hardware?", (int)AiDataSources.HardwareInfo, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("What GPU do I have?", (int)AiDataSources.HardwareInfo, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("How much RAM is installed?", (int)AiDataSources.HardwareInfo, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("What is computer hardware?", (int)AiDataSources.None, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("Summarize the current tab.", (int)AiDataSources.None, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    public void DirectQuestionsSelectTheNamedSkillAndScope(string question, int sources, int metric, int period) =>
+        Assert.That(AiDataIntent.Identify(question), Is.EqualTo(
+            new AiSkillRequest((AiDataSources)sources, (AiSkillMetric)metric, (AiUsagePeriod)period)));
+
+    [Test]
+    public void SnapshotPreservesPartialReadingsAndRejectsStaleOrEmptySamples()
+    {
+        var sample = new MonitorSample(Now.AddSeconds(-1), null, [], 0, IsGap: true)
+        {
+            Resources = new ResourceSample
+            {
+                UsedMemoryBytes = 2UL << 30, TotalMemoryBytes = 8UL << 30,
+                DiskActivePercent = double.NaN, NetworkName = "Private SSID", ReceiveBytesPerSecond = 1024,
+                SendBytesPerSecond = -1, GpuPercent = 0
+            }
+        };
+
+        var snapshot = AiCurrentReadings.Capture(sample, Now, true)!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(snapshot.ObservedAt, Is.EqualTo(sample.Timestamp));
+            Assert.That(snapshot.ViewPaused, Is.True);
+            Assert.That(snapshot.CpuPercent, Is.Null);
+            Assert.That(snapshot.DiskActivePercent, Is.Null);
+            Assert.That(snapshot.ReceiveBytesPerSecond, Is.EqualTo(1024));
+            Assert.That(snapshot.SendBytesPerSecond, Is.Null);
+            Assert.That(snapshot.GpuPercent, Is.Zero);
+            Assert.That(snapshot.ToDisplayText(), Does.Contain("2 GiB / 8 GiB").And.Not.Contain("Private SSID"));
+            Assert.That(AiCurrentReadings.Capture(sample, Now.AddSeconds(3), false), Is.Null);
+            Assert.That(AiCurrentReadings.Capture(sample with { Resources = new() }, Now, false), Is.Null);
+            Assert.That(AiCurrentReadings.Capture(null, Now, false), Is.Null);
+        });
+    }
+
+    [TestCase(AiProvider.Ollama)]
+    [TestCase(AiProvider.OpenAi)]
+    [TestCase(AiProvider.Claude)]
+    public async Task ToolRequestCarriesNoSnapshotUntilExchangeIsSupplied(AiProvider provider)
+    {
+        const string readings = "Current CPU 57.1%";
+        var claude = provider == AiProvider.Claude;
+        using var handler = new ReadingHandler(claude);
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        var settings = new AiPreferences
+        {
+            Provider = provider, LocalModel = "test", CloudModel = "test", ClaudeModel = "test"
+        };
+        AiMessage[] turn = [new("user", "How busy is my PC?")];
+        AiDataCall? call = null;
+        await foreach (var update in client.ChatAsync(settings, "fake-key", turn, AiDataSources.Both, null, CancellationToken.None))
+            if (update.DataCall is { } requested) call = requested;
+
+        Assert.That(call, Is.EqualTo(new AiDataCall("call_1",
+            new AiSkillRequest(AiDataSources.Both, AiSkillMetric.Io, AiUsagePeriod.Today))));
+        Assert.That(handler.Bodies.Single(),
+            Does.Contain("read_winmon_data").And.Contain("live_performance").And.Contain("app_usage").And.Not.Contain(readings));
+
+        var answer = new List<string?>();
+        await foreach (var update in client.ChatAsync(settings, "fake-key", turn, AiDataSources.None,
+                           [new AiDataExchange(call!, readings)], CancellationToken.None))
+            answer.Add(update.Text);
+        using var sent = JsonDocument.Parse(handler.Bodies[1]);
+        var messages = sent.RootElement.GetProperty("messages");
+        var last = messages[messages.GetArrayLength() - 1];
+        var result = claude ? last.GetProperty("content")[0] : last;
+        Assert.Multiple(() =>
+        {
+            Assert.That(answer, Is.EqualTo(new[] { "Current CPU is 57.1%." }));
+            Assert.That(result.GetProperty(claude ? "tool_use_id" : "tool_call_id").GetString(), Is.EqualTo(call!.Id));
+            Assert.That(result.GetProperty("content").GetString(), Is.EqualTo(readings));
+            Assert.That(claude ? sent.RootElement.GetProperty("tool_choice").GetProperty("type").GetString() :
+                sent.RootElement.TryGetProperty("tools", out _) ? "offered" : "none", Is.EqualTo("none"));
+        });
+    }
+
+    [Test]
+    public void RejectsUsageWhenOnlyLivePerformanceWasOffered()
+    {
+        using var json = JsonDocument.Parse("""
+            {"tool_calls":[{"index":0,"id":"call_1","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"app_usage\"}"}}]}
+            """);
+        var tool = new AiDataTool(AiDataSources.LivePerformance);
+        tool.ObserveCompletion(json.RootElement);
+        Assert.Throws<AiException>(() => tool.Complete());
+    }
+
+    [Test]
+    public void HardwareSnapshotOmitsIdentifiersAndKeepsPartialInventory()
+    {
+        var inventory = new HardwareInventorySnapshot(1, Now, Now, "partial", true, false,
+            new("ok", false, [], new(["Example CPU"], 8, 16, [])),
+            new("ok", false, [], new([new("Example Board", "Model B", "1", "private serial")])),
+            new("ok", false, [], new(32UL << 30, null, null, null, [])),
+            new("unavailable", false, [], null),
+            new("ok", false, [], new([new(0, "Example SSD", null, 512UL << 30, 4, 17, null, ["C:"])])),
+            new("ok", false, [], new([new("C:\\", "private volume label", "NTFS", null, null, true, false)])),
+            new("ok", false, [], new([new("private adapter alias", "Example Ethernet", null, null, null,
+                null, null, null)])));
+
+        Assert.That(AiHardwareSkill.Format(inventory), Does.Contain("Example CPU").And.Contain("Example Board")
+            .And.Contain("32 GiB").And.Contain("Example SSD").And.Contain("Example Ethernet")
+            .And.Contain(Strings.HardwarePartialInformation).And.Not.Contain("private").And.Not.Contain("C:"));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void HardwareToolCallRequiresHardwareScopeToBeOffered(bool offered)
+    {
+        using var json = JsonDocument.Parse("""
+            {"tool_calls":[{"index":0,"id":"hardware_1","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"hardware_info\"}"}}]}
+            """);
+        var tool = new AiDataTool(offered ? AiDataSources.Both | AiDataSources.HardwareInfo : AiDataSources.Both);
+        tool.ObserveCompletion(json.RootElement);
+        if (offered)
+            Assert.That(tool.Complete().Single(), Is.EqualTo(new AiDataCall("hardware_1", new(AiDataSources.HardwareInfo))));
+        else
+            Assert.Throws<AiException>(() => tool.Complete());
+    }
+
+    private sealed class ReadingHandler(bool claude) : HttpMessageHandler
+    {
+        internal List<string> Bodies { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            Bodies.Add(await request.Content!.ReadAsStringAsync(token));
+            var stream = (claude, Bodies.Count == 1) switch
+            {
+                (true, true) => """
+                    data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"call_1","name":"read_winmon_data","input":{}}}
+                    data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"scope\":\"both\",\"metric\":\"io\",\"usage_period\":\"today\"}"}}
+                    data: {"type":"message_stop"}
+                    """,
+                (false, true) => """
+                    data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"read_winmon_"}}]}}]}
+                    data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"data","arguments":"{\"scope\":\"both\",\"metric\":\"io\",\"usage_period\":\"today\"}"}}]}}]}
+                    data: [DONE]
+                    """,
+                (true, false) => """
+                    data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Current CPU is 57.1%."}}
+                    data: {"type":"message_stop"}
+                    """,
+                _ => """
+                    data: {"choices":[{"delta":{"content":"Current CPU is 57.1%."}}]}
+                    data: [DONE]
+                    """
+            };
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(stream) };
+        }
+    }
+}

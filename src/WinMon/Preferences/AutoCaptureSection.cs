@@ -272,7 +272,7 @@ internal sealed partial class AutoCaptureSection : UserControl
         };
     }
 
-    private static bool TryReadCondition(CaptureRuleSetting setting, TextBox thresholdBox, TextBox durationBox,
+    internal static bool TryReadCondition(CaptureRuleSetting setting, TextBox thresholdBox, TextBox durationBox,
         out double threshold, out int duration, out string? error, out Control? invalid)
     {
         var scale = setting.IsNetwork ? 8 : 1;
@@ -299,6 +299,16 @@ internal sealed partial class AutoCaptureSection : UserControl
         error = null;
         invalid = null;
         return true;
+    }
+
+    internal void PrefillCpuRule(CaptureRuleSetting draft)
+    {
+        var cpu = _rules.First(rule => rule.Metric == CaptureMetric.Cpu);
+        cpu.Enabled.IsChecked = true;
+        SetThresholdText(cpu.Threshold, draft);
+        cpu.Seconds.Text = draft.Seconds.ToString(CultureInfo.CurrentCulture);
+        CaptureTabs.SelectedItem = BuiltInTab;
+        Loaded += (_, _) => EnabledCheckBox.Focus();
     }
 
     private static TextBox ThresholdBox(CaptureRuleSetting rule)

@@ -2779,4 +2779,96 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · 連続 {1} 回のプローブ</value></data>
   <data name="CaptureReadsPerSecond" xml:space="preserve"><value>読み取り/秒</value></data>
   <data name="CaptureProcessContext" xml:space="preserve"><value>プロセスの測定値は、選択した時点の状況を示します。</value></data>
+  <data name="AskAi" xml:space="preserve"><value>AI に質問</value></data>
+  <data name="AiEnable" xml:space="preserve"><value>AI アシスタントを有効にする</value></data>
+  <data name="AiProvider" xml:space="preserve"><value>プロバイダー</value></data>
+  <data name="AiAddress" xml:space="preserve"><value>ローカル API アドレス</value></data>
+  <data name="AiLocalNote" xml:space="preserve"><value>ダウンロードしたモデルを、ローカル推論用に設定したサーバーで使用してください。</value></data>
+  <data name="AiKey" xml:space="preserve"><value>API キー</value></data>
+  <data name="AiRemoveKey" xml:space="preserve"><value>保存済みの API キーを削除</value></data>
+  <data name="AiCloudNote" xml:space="preserve"><value>メッセージは {0} に送信され、使用量に応じて API アカウントに課金されます。</value></data>
+  <data name="AiTestConnection" xml:space="preserve"><value>接続をテスト</value></data>
+  <data name="AiAddressInvalid" xml:space="preserve"><value>末尾が /v1 の HTTP ループバックアドレスを入力してください。</value></data>
+  <data name="AiKeyProblem" xml:space="preserve"><value>設定でプロバイダーの API キーを確認してください。</value></data>
+  <data name="AiModelProblem" xml:space="preserve"><value>利用可能なチャットモデルを選択してください。</value></data>
+  <data name="AiLimit" xml:space="preserve"><value>プロバイダーのレート制限またはアカウントの利用上限に達しました。</value></data>
+  <data name="AiConnectionProblem" xml:space="preserve"><value>プロバイダーに接続できないか、タイムアウトしました。</value></data>
+  <data name="AiResponseProblem" xml:space="preserve"><value>プロバイダーから不完全または未対応の応答が返されました。</value></data>
+  <data name="AiConnectionOk" xml:space="preserve"><value>接続しました。一覧からチャットモデルを選択してください。</value></data>
+  <data name="AiNewChat" xml:space="preserve"><value>新しいチャット</value></data>
+  <data name="AiQuestion" xml:space="preserve"><value>質問を入力</value></data>
+  <data name="AiStop" xml:space="preserve"><value>停止</value></data>
+  <data name="AiYou" xml:space="preserve"><value>あなた</value></data>
+  <data name="AiWaiting" xml:space="preserve"><value>モデルの応答を待っています…</value></data>
+  <data name="AiStopped" xml:space="preserve"><value>応答を停止しました。</value></data>
+  <data name="AiModel" xml:space="preserve"><value>チャットモデル</value></data>
+  <data name="AiReadingsAt" xml:space="preserve"><value>WinMon のライブ測定値 · {0}</value></data>
+  <data name="AiReadingsWhilePaused" xml:space="preserve"><value>グラフは一時停止中です。これらは現在の測定値です。</value></data>
+  <data name="AiReadingsDiskActivity" xml:space="preserve"><value>プライマリディスク · アクティブ時間</value></data>
+  <data name="AiReadingsNetwork" xml:space="preserve"><value>選択したネットワークアダプター</value></data>
+  <data name="AiReadingsGpuEngine" xml:space="preserve"><value>GPU · 最も使用率の高いエンジン</value></data>
+  <data name="AiReadingsUnavailable" xml:space="preserve"><value>現在の WinMon 測定値はありません。</value></data>
+  <data name="ResizeAskAiPanel" xml:space="preserve"><value>AI に質問パネルの幅を調整</value></data>
+  <data name="AiAllowData" xml:space="preserve"><value>WinMon データを許可</value></data>
+  <data name="AiDataUsed" xml:space="preserve"><value>使用した WinMon データ</value></data>
+  <data name="AiReviewData" xml:space="preserve"><value>この WinMon データを {0} に送信しますか？</value></data>
+  <data name="AiSendData" xml:space="preserve"><value>データを送信</value></data>
+  <data name="AiLivePerformance" xml:space="preserve"><value>ライブパフォーマンス</value></data>
+  <data name="AiAppUsage" xml:space="preserve"><value>アプリの使用状況</value></data>
+  <data name="AiUsageUnavailable" xml:space="preserve"><value>指定された期間と指標のアプリ使用状況は記録されていません。</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>AI アシスタントにライブパフォーマンス、アプリ使用状況、ハードウェア情報、ネットワークトラフィック、履歴、アプリのクラッシュ、システムの状態の読み取りを許可します。</value></data>
+  <data name="AiSystemHealth" xml:space="preserve"><value>システムの状態</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>ディスク待ち時間と CPU 温度の測定値を {0} に送信しますか？</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>ディスク待ち時間または CPU 温度の最新の測定値がありません。</value></data>
+  <data name="AiHealthAtReference" xml:space="preserve"><value>WinMon の既定のキャプチャ基準値（{0}）以上</value></data>
+  <data name="AiHealthBelowReference" xml:space="preserve"><value>WinMon の既定のキャプチャ基準値（{0}）未満</value></data>
+  <data name="AiAppCrashes" xml:space="preserve"><value>アプリのクラッシュ</value></data>
+  <data name="AiReviewAppCrashes" xml:space="preserve"><value>記録済みのアプリのクラッシュを {0} に送信しますか？</value></data>
+  <data name="AiCrashWindow" xml:space="preserve"><value>Windows アプリケーションログ · 過去 24 時間 · {0} ～ {1}</value></data>
+  <data name="AiCrashCoverageComplete" xml:space="preserve"><value>保持されているログは要求された時間範囲を網羅しています。</value></data>
+  <data name="AiCrashCoveragePartial" xml:space="preserve"><value>アプリケーションログの範囲は一部に限られます。件数は WinMon が読み取れた記録に基づきます。</value></data>
+  <data name="AiCrashOldest" xml:space="preserve"><value>保持されている最も古いアプリケーションイベント · {0}</value></data>
+  <data name="AiCrashNoEvents" xml:space="preserve"><value>読み取った記録にアプリのクラッシュはありませんでした。</value></data>
+  <data name="AiCrashUnavailable" xml:space="preserve"><value>WinMon でアプリのクラッシュイベントを読み取れませんでした。</value></data>
+  <data name="AiCrashBounded" xml:space="preserve"><value>{1} 個のアプリのうち {0} 個を表示しています。</value></data>
+  <data name="AiReviewHistory" xml:space="preserve"><value>記録済みの WinMon 履歴を {0} に送信しますか？</value></data>
+  <data name="AiHistoryWindow" xml:space="preserve"><value>要求された時間範囲 · {0} ～ {1}</value></data>
+  <data name="AiHistoryCoverage" xml:space="preserve"><value>記録済みサンプル · {0} ～ {1} · 観測値 {2} 件 · 欠損サンプル {3} 件</value></data>
+  <data name="AiHistoryMetric" xml:space="preserve"><value>平均 {0} · ピーク {1}</value></data>
+  <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>分単位の傾向 · {0} ～ {1} · 記録済み {2} 分</value></data>
+  <data name="AiHistoryNoReadings" xml:space="preserve"><value>その時刻の前後に WinMon の測定記録はありません。</value></data>
+  <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>有効で曖昧さのない現地時刻を指定してください。</value></data>
+  <data name="AiHistoryCpuApps" xml:space="preserve"><value>{0} の CPU 使用率上位プロセス</value></data>
+  <data name="AiNetworkTraffic" xml:space="preserve"><value>ネットワークトラフィック</value></data>
+  <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>アプリごとのネットワークトラフィックを {0} に送信しますか？</value></data>
+  <data name="AiReviewHardware" xml:space="preserve"><value>ハードウェア情報を {0} に送信しますか？</value></data>
+  <data name="AiReviewBoth" xml:space="preserve"><value>ライブパフォーマンスとアプリの使用状況を {0} に送信しますか？</value></data>
+  <data name="AiReviewUsage" xml:space="preserve"><value>アプリの使用状況を {0} に送信しますか？</value></data>
+  <data name="AiCopyQuestion" xml:space="preserve"><value>質問をコピー</value></data>
+  <data name="AiCopyResponse" xml:space="preserve"><value>回答をコピー</value></data>
+  <data name="AiChatHistory" xml:space="preserve"><value>チャット履歴</value></data>
+  <data name="AiClearHistory" xml:space="preserve"><value>履歴を消去</value></data>
+  <data name="AiClearHistoryConfirm" xml:space="preserve"><value>保存済みのチャットとその WinMon スナップショットをすべて消去しますか？</value></data>
+  <data name="AiHistoryReadFailed" xml:space="preserve"><value>チャット履歴を読み取れませんでした。</value></data>
+  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>チャット履歴への変更を保存できませんでした。</value></data>
+  <data name="AiHistoryEmpty" xml:space="preserve"><value>保存済みのチャットはまだありません。</value></data>
+  <data name="AiReviewPriorChat" xml:space="preserve"><value>これまでのチャットのテキストを {0} に送信しますか？</value></data>
+  <data name="AiSendChat" xml:space="preserve"><value>チャットを送信</value></data>
+  <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>承認すると、このプロバイダーがこのチャット内でスナップショットを再利用できるようになります。</value></data>
+  <data name="AiKeySetupLink" xml:space="preserve"><value>{0} で API キーを作成</value></data>
+  <data name="AiKeyPasteHint" xml:space="preserve"><value>サインインしてキーを作成し、上の欄に貼り付けてください。</value></data>
+  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>ブラウザーを開けませんでした。{0} を開いてキーを作成してください。</value></data>
+  <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>その時刻のバックグラウンド収集アーカイブを WinMon で読み取れませんでした。</value></data>
+  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>システム CPU キャプチャの下書き</value></data>
+  <data name="AiCaptureCurrent" xml:space="preserve"><value>現在のルール · {0} · {1}</value></data>
+  <data name="AiCaptureThreshold" xml:space="preserve"><value>CPU が次の値を超える (%)</value></data>
+  <data name="AiCaptureDuration" xml:space="preserve"><value>継続時間 (秒)</value></data>
+  <data name="AiCaptureEnableRule" xml:space="preserve"><value>ルールを有効にする</value></data>
+  <data name="AiCaptureOpenPreferences" xml:space="preserve"><value>自動キャプチャを開く</value></data>
+  <data name="AiCaptureOtherRules" xml:space="preserve"><value>自動キャプチャをオンにすると他のルールも有効になります。設定で確認してください。</value></data>
+  <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>このルールを有効にすると自動キャプチャもオンになります。</value></data>
+  <data name="AiCaptureReviewAgain" xml:space="preserve"><value>キャプチャ設定が変更されました。現在のルールを確認して、もう一度承認してください。</value></data>
+  <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>システム CPU のキャプチャルールを保存して有効にしました。</value></data>
+  <data name="AiCaptureCpuOnly" xml:space="preserve"><value>AI アシスタントはシステム CPU のキャプチャルールを作成できます。</value></data>
+  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>CPU しきい値は 1 ～ 100%、継続時間は 1 ～ 300 秒で指定してください。</value></data>
 </root>

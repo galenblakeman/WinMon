@@ -9,6 +9,24 @@ namespace WinMon.Tests;
 public sealed class PreferenceStoreTests
 {
     [Test]
+    public async Task WinMonDataAccessDefaultsOffAndRemembersTheChoice()
+    {
+        Directory.CreateDirectory(testDirectory);
+        var store = new PreferenceStore(settingsPath);
+        var initial = await store.LoadAsync();
+        Assert.That(initial.AllowWinMonData, Is.False);
+
+        await store.SaveAsync(initial with { AllowWinMonData = true });
+        var enabled = await new PreferenceStore(settingsPath).LoadAsync();
+        Assert.That(enabled.AllowWinMonData, Is.True);
+
+        var settings = SettingsWindow.ApplySettings(enabled, new MonitorPreferences());
+        Assert.That(settings.AllowWinMonData, Is.True);
+        await store.SaveAsync(settings with { AllowWinMonData = false });
+        Assert.That((await new PreferenceStore(settingsPath).LoadAsync()).AllowWinMonData, Is.False);
+    }
+
+    [Test]
     public async Task NetworkProbesDefaultOffAndPersistOnlyThreeValidDistinctTargets()
     {
         Directory.CreateDirectory(testDirectory);
@@ -607,6 +625,22 @@ public sealed class PreferenceStoreTests
             Assert.That(preferences.UsageSortColumn, Is.Zero);
             Assert.That(preferences.UsageAppsOnly, Is.False);
         });
+    }
+
+    [Test]
+    [Category("Integration")]
+    public async Task AskAiPanelWidth_DefaultsForOlderPreferencesAndRoundTrips()
+    {
+        Directory.CreateDirectory(testDirectory);
+        await File.WriteAllTextAsync(settingsPath, "{}");
+        var store = new PreferenceStore(settingsPath);
+        var old = await store.LoadAsync();
+        Assert.That(old.AskAiPanelWidth, Is.EqualTo(MonitorPreferences.AskAiMinimumWidth));
+
+        await store.SaveAsync(old with { AskAiPanelWidth = 520.5 });
+        Assert.That((await store.LoadAsync()).AskAiPanelWidth, Is.EqualTo(520.5));
+        Assert.That(PreferenceStore.Validate(old with { AskAiPanelWidth = 900 }).AskAiPanelWidth,
+            Is.EqualTo(MonitorPreferences.AskAiMaximumWidth));
     }
 
     [Test]

@@ -1,0 +1,202 @@
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace WinMon.Ai;
+
+internal enum AiFailure { Configuration, Authentication, Model, Limit, Response }
+internal sealed class AiException(AiFailure failure) : Exception
+{
+    internal AiFailure Failure { get; } = failure;
+}
+
+internal sealed record AiReplyOrigin(string Model, string Provider);
+
+internal sealed record AiMessage(
+    [property: JsonPropertyName("role")] string Role,
+    [property: JsonPropertyName("content")] string Content)
+{
+    [JsonIgnore]
+    internal string? WinMonData { get; init; }
+
+    [JsonIgnore]
+    internal AiProvider? SnapshotApproval { get; init; }
+
+    [JsonIgnore]
+    internal bool UsesWinMonContext { get; init; }
+
+    [JsonIgnore]
+    internal AiReplyOrigin? Origin { get; init; }
+}
+
+internal sealed class AiClient(HttpClient local, HttpClient cloud)
+{
+    internal const int PromptLimit = 4_000;
+    internal const int ReplyLimit = 16_000;
+    private const string ClaudeApiVersion = "2026-10-21";
+    internal static AiClient Shared { get; } = new(
+        new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false })
+            { MaxResponseContentBufferSize = 2 * 1024 * 1024 },
+        new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+            { MaxResponseContentBufferSize = 2 * 1024 * 1024 });
+
+    internal async Task<string[]> ListModelsAsync(AiPreferences preferences, string? key, CancellationToken token)
+    {
+        var path = preferences.Provider == AiProvider.Claude ? "models?limit=100" : "models";
+        using var request = Request(preferences, key, HttpMethod.Get, path);
+        using var response = await Client(preferences).SendAsync(request, token).ConfigureAwait(false);
+        CheckStatus(response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+        if (json.RootElement.ValueKind != JsonValueKind.Object ||
+            !json.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+            throw new AiException(AiFailure.Response);
+
+        return data.EnumerateArray()
+            .Select(item => item.ValueKind == JsonValueKind.Object && item.TryGetProperty("id", out var id) &&
+                            id.ValueKind == JsonValueKind.String ? AiPreferences.CleanModel(id.GetString()) : "")
+            .Where(id => id.Length != 0).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+            .Take(512).ToArray();
+    }
+
+    internal async IAsyncEnumerable<string> StreamAsync(AiPreferences preferences, string? key,
+        IReadOnlyList<AiMessage> messages, [EnumeratorCancellation] CancellationToken token)
+    {
+        await foreach (var update in ChatAsync(preferences, key, messages, AiDataSources.None, null, token)
+                           .ConfigureAwait(false))
+            if (update.Text is { } text) yield return text;
+    }
+
+    internal async IAsyncEnumerable<AiChatUpdate> ChatAsync(AiPreferences preferences, string? key,
+        IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges,
+        [EnumeratorCancellation] CancellationToken token, bool draftCaptureRule = false)
+    {
+        if (preferences.Model.Length == 0) throw new AiException(AiFailure.Model);
+        var isClaude = preferences.Provider == AiProvider.Claude;
+        var response = await SendChatAsync().ConfigureAwait(false);
+        // Some local model templates reject any tools. Keep ordinary text chat available for them.
+        if (available != AiDataSources.None && !preferences.IsCloud && response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            response.Dispose();
+            available = AiDataSources.None;
+            response = await SendChatAsync().ConfigureAwait(false);
+        }
+        using var ownedResponse = response;
+        CheckStatus(response.StatusCode);
+        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false));
+        var tool = available != AiDataSources.None || draftCaptureRule ? new AiDataTool(available, draftCaptureRule) : null;
+        var remaining = ReplyLimit;
+        var finished = false;
+        string? reportedModel = null;
+        while (await reader.ReadLineAsync(token).ConfigureAwait(false) is { } line)
+        {
+            if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
+            var payload = line[5..].Trim();
+            if (!isClaude && payload == "[DONE]")
+            {
+                finished = true;
+                break;
+            }
+            using var chunk = JsonDocument.Parse(payload);
+            var root = chunk.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("error", out _))
+                throw new AiException(AiFailure.Response);
+            var model = AiPreferences.CleanModel(isClaude && ReadString(root, "type") == "message_start" &&
+                                                root.TryGetProperty("message", out var message)
+                ? ReadString(message, "model") : ReadString(root, "model"));
+            if (model.Length > 0 && model != reportedModel)
+            {
+                reportedModel = model;
+                yield return new AiChatUpdate(Model: model);
+            }
+            var text = isClaude ? ClaudeText(root, tool, ref finished) : CompletionText(root, tool, ref finished);
+            if (isClaude && finished) break;
+            if (text is not { Length: > 0 }) continue;
+            yield return new AiChatUpdate(text.Length <= remaining ? text : text[..remaining]);
+            remaining -= text.Length;
+            if (remaining <= 0) yield break;
+        }
+
+        if (!finished) throw new AiException(AiFailure.Response);
+        foreach (var call in tool?.Complete() ?? []) yield return new AiChatUpdate(DataCall: call);
+
+        async Task<HttpResponseMessage> SendChatAsync()
+        {
+            using var request = Request(preferences, key, HttpMethod.Post, isClaude ? "messages" : "chat/completions");
+            request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, available, exchanges, draftCaptureRule));
+            return await Client(preferences).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
+                .ConfigureAwait(false);
+        }
+    }
+
+    private static string? CompletionText(JsonElement root, AiDataTool? tool, ref bool finished)
+    {
+        if (!root.TryGetProperty("choices", out var choices) ||
+            choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() == 0)
+            return null;
+        var choice = choices[0];
+        finished |= ReadString(choice, "finish_reason") is not null;
+        if (!choice.TryGetProperty("delta", out var delta)) return null;
+        tool?.ObserveCompletion(delta);
+        return ReadString(delta, "content");
+    }
+
+    private static string? ClaudeText(JsonElement root, AiDataTool? tool, ref bool finished)
+    {
+        var eventType = ReadString(root, "type");
+        tool?.ObserveClaude(root, eventType);
+        finished = eventType == "message_stop";
+        if (eventType == "content_block_delta" && root.TryGetProperty("delta", out var delta) &&
+            ReadString(delta, "type") == "text_delta")
+            return ReadString(delta, "text");
+        if (eventType == "content_block_start" && root.TryGetProperty("content_block", out var block) &&
+            ReadString(block, "type") == "text")
+            return ReadString(block, "text");
+        return null;
+    }
+
+    internal static string? ReadString(JsonElement element, string property) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) &&
+        value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private HttpClient Client(AiPreferences preferences) => preferences.IsCloud ? cloud : local;
+
+    private static HttpRequestMessage Request(AiPreferences preferences, string? key, HttpMethod method, string path)
+    {
+        var endpoint = preferences.Provider switch
+        {
+            AiProvider.OpenAi => AiEndpoint.OpenAi,
+            AiProvider.Claude => AiEndpoint.Claude,
+            _ => AiEndpoint.Local(preferences.LocalAddress)
+        };
+        if (endpoint is null) throw new AiException(AiFailure.Configuration);
+        if (preferences.IsCloud && string.IsNullOrWhiteSpace(key)) throw new AiException(AiFailure.Authentication);
+        var request = new HttpRequestMessage(method, new Uri(endpoint, path));
+        if (preferences.Provider == AiProvider.Claude)
+        {
+            request.Headers.Add("anthropic-version", ClaudeApiVersion);
+            request.Headers.Add("x-api-key", key);
+        }
+        else if (preferences.Provider == AiProvider.OpenAi)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        }
+        return request;
+    }
+
+    private static void CheckStatus(HttpStatusCode status)
+    {
+        if ((int)status is >= 200 and < 300) return;
+        throw new AiException(status switch
+        {
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => AiFailure.Authentication,
+            HttpStatusCode.TooManyRequests => AiFailure.Limit,
+            HttpStatusCode.NotFound => AiFailure.Model,
+            _ => AiFailure.Response
+        });
+    }
+}

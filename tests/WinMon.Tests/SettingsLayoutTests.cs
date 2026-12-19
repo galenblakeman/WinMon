@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
+using WinMon.Ai;
 using WinMon.Diagnostics;
 using WinMon.Monitoring;
 using WinMon.Preferences;
@@ -20,6 +21,78 @@ namespace WinMon.Tests;
 [Apartment(ApartmentState.STA)]
 public sealed class SettingsLayoutTests
 {
+    [Test]
+    public void AiShowsTheRemovalCheckboxOnlyForTheSelectedProvidersSavedKey()
+    {
+        var section = new AiSettingsSection(new AiPreferences
+        {
+            Provider = AiProvider.OpenAi, CredentialId = Guid.NewGuid(), ClaudeCredentialId = Guid.NewGuid()
+        }, preferences => preferences.Provider == AiProvider.OpenAi);
+
+        Assert.That(section.RemoveKey.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(section.RemoveKey.Margin, Is.EqualTo(section.EnabledCheck.Margin));
+        section.RemoveKey.IsChecked = true;
+        section.Provider.SelectedValue = AiProvider.Claude;
+        Assert.That(section.RemoveKey.Visibility, Is.EqualTo(Visibility.Collapsed));
+        section.Key.Password = "unsaved-key";
+        Assert.That(section.RemoveKey.Visibility, Is.EqualTo(Visibility.Collapsed));
+        section.Provider.SelectedValue = AiProvider.OpenAi;
+        Assert.That(section.RemoveKey.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(section.RemoveKey.IsChecked, Is.True);
+        Assert.That(section.ReadCredentialChanges().OpenAi, Is.Empty);
+    }
+
+    [Test]
+    public void AiKeepsTheTwoCloudModelsAndDraftKeysSeparateAcrossProviderChanges()
+    {
+        var openAiId = Guid.NewGuid();
+        var claudeId = Guid.NewGuid();
+        var window = Settings(new MonitorPreferences
+        {
+            Ai = new AiPreferences
+            {
+                CloudModel = "openai-existing", CredentialId = openAiId,
+                ClaudeModel = "claude-existing", ClaudeCredentialId = claudeId
+            }
+        });
+        try
+        {
+            window.ShowSection(SettingsSection.Ai);
+            var section = window.AiSettings;
+            section.Provider.SelectedValue = AiProvider.OpenAi;
+            Assert.That(section.Read().ActiveCredentialId, Is.EqualTo(openAiId));
+            Assert.That(section.KeySetupLink.NavigateUri.AbsoluteUri, Is.EqualTo("https://platform.openai.com/api-keys"));
+            section.Key.Password = "openai-draft";
+            section.Model.Text = "openai-updated";
+            section.Provider.SelectedValue = AiProvider.Claude;
+            Assert.Multiple(() =>
+            {
+                Assert.That(section.Read().ActiveCredentialId, Is.EqualTo(claudeId));
+                Assert.That(section.Model.Text, Is.EqualTo("claude-existing"));
+                Assert.That(section.Key.Password, Is.Empty);
+                Assert.That(section.KeySetupLink.NavigateUri.AbsoluteUri, Is.EqualTo("https://platform.claude.com/keys/api-keys"));
+            });
+            section.Model.Text = "claude-updated";
+            section.Key.Password = "claude-draft";
+            section.Provider.SelectedValue = AiProvider.Ollama;
+            var changes = section.ReadCredentialChanges();
+            Assert.Multiple(() =>
+            {
+                Assert.That(section.Read().CloudModel, Is.EqualTo("openai-updated"));
+                Assert.That(section.Read().ClaudeModel, Is.EqualTo("claude-updated"));
+                Assert.That(section.Read().ActiveCredentialId, Is.Null);
+                Assert.That(changes.OpenAi, Is.EqualTo("openai-draft"));
+                Assert.That(changes.Claude, Is.EqualTo("claude-draft"));
+                Assert.That(section.KeySetupLink.NavigateUri, Is.Null);
+                Assert.That(section.CloudFields.Visibility, Is.EqualTo(Visibility.Collapsed));
+            });
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [Test]
     public void General_PerformanceRecordingStagesToggleAndShowsLiveStatus()
     {
@@ -156,7 +229,7 @@ public sealed class SettingsLayoutTests
             {
                 SettingsSection.General, SettingsSection.Appearance, SettingsSection.Devices,
                 SettingsSection.Monitoring, SettingsSection.HardwareSensors, SettingsSection.ProcessTraffic,
-                SettingsSection.BackgroundCollection, SettingsSection.AutomaticCaptures
+                SettingsSection.BackgroundCollection, SettingsSection.AutomaticCaptures, SettingsSection.Ai
             };
             if (UpdatePolicy.GitHubUpdatesEnabled) expected.Add(SettingsSection.Updates);
             var shown = Enumerable.Range(0, window.Navigation.Items.Count).Select(index =>

@@ -1,0 +1,53 @@
+<UserControl x:Class="WinMon.Preferences.AiSettingsSection"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:resources="clr-namespace:WinMon.Resources"
+    xmlns:ai="clr-namespace:WinMon.Ai">
+    <StackPanel>
+        <CheckBox x:Name="EnabledCheck" Content="{x:Static resources:Strings.AiEnable}"
+                  Foreground="{DynamicResource Text}" Margin="0,2,0,2" />
+        <Label Content="{x:Static resources:Strings.AiProvider}" Target="{Binding ElementName=Provider}"
+               Margin="0,8,0,0" Padding="0,0,0,4" />
+        <ComboBox x:Name="Provider" SelectedValuePath="Tag" SelectionChanged="OnProviderChanged" Margin="0,0,0,12">
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.Ollama}">Ollama</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.LmStudio}">LM Studio</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.OpenAi}">OpenAI</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.Claude}">Claude</ComboBoxItem>
+        </ComboBox>
+        <StackPanel x:Name="LocalFields">
+            <Label Content="{x:Static resources:Strings.AiAddress}" Target="{Binding ElementName=Address}" Padding="0,0,0,4" />
+            <TextBox x:Name="Address" MaxLength="256" Margin="0,0,0,8" Padding="6,4"
+                     Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
+                     BorderBrush="{DynamicResource Line}" />
+            <TextBlock Text="{x:Static resources:Strings.AiLocalNote}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Muted}" Margin="0,0,0,12" />
+        </StackPanel>
+        <StackPanel x:Name="CloudFields" Visibility="Collapsed">
+            <Label Content="{x:Static resources:Strings.AiKey}" Target="{Binding ElementName=Key}" Padding="0,0,0,4" />
+            <PasswordBox x:Name="Key" MaxLength="512" Margin="0,0,0,6" Padding="6,4"
+                         Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
+                         BorderBrush="{DynamicResource Line}" />
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,8">
+                <Hyperlink x:Name="KeySetupLink" Foreground="{DynamicResource Accent}" RequestNavigate="OnKeySetupNavigate">
+                    <Run x:Name="KeySetupLabel" />
+                </Hyperlink>
+                <LineBreak />
+                <Run Text="{x:Static resources:Strings.AiKeyPasteHint}" />
+            </TextBlock>
+            <CheckBox x:Name="RemoveKey" Content="{x:Static resources:Strings.AiRemoveKey}"
+                      Foreground="{DynamicResource Text}" Margin="0,2,0,2" Visibility="Collapsed" />
+            <TextBlock x:Name="CloudNote" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Muted}" Margin="0,0,0,12" />
+        </StackPanel>
+        <Label Content="{x:Static resources:Strings.AiModel}" Target="{Binding ElementName=Model}" Padding="0,0,0,4" />
+        <TextBox x:Name="Model" MaxLength="256" Margin="0,0,0,10" Padding="6,4"
+                 Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
+                 BorderBrush="{DynamicResource Line}" />
+        <ComboBox x:Name="Models" SelectionChanged="OnModelSelected" Visibility="Collapsed" Margin="0,0,0,10"
+                  AutomationProperties.Name="{x:Static resources:Strings.AiModel}" />
+        <Button x:Name="TestButton" Click="OnTest" Content="{x:Static resources:Strings.AiTestConnection}"
+                HorizontalAlignment="Left" />
+        <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,6,0,0"
+                   AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+</UserControl>

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using MonCore.Monitoring;
+using WinMon.Ai;
 using WinMon.Shortcuts;
 
 namespace WinMon.Preferences;
@@ -46,6 +47,8 @@ public sealed class PreferenceStore
     internal string DefaultCaptureFolder => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "Captures");
 
     internal string UsageArchivePath => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "usage-history.json");
+
+    internal string AiHistoryPath => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "ask-ai-history.json");
 
     internal string ResourceTrendArchivePath =>
         Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "resource-trends.json.gz");
@@ -189,6 +192,8 @@ public sealed class PreferenceStore
             StartupView = NormalizeEnum(preferences.StartupView, StartupViewMode.LastUsed),
             Width = ClampFinite(preferences.Width, 600, 600, 2000),
             Height = ClampFinite(preferences.Height, 840, 160, 1500),
+            AskAiPanelWidth = ClampFinite(preferences.AskAiPanelWidth, MonitorPreferences.AskAiMinimumWidth,
+                MonitorPreferences.AskAiMinimumWidth, MonitorPreferences.AskAiMaximumWidth),
             ActivityPanelRatio = ClampFinite(preferences.ActivityPanelRatio, 1.25, 0.05, 20),
             HistoryEventsRatio = ClampFinite(preferences.HistoryEventsRatio, 0.5, 0.1, 2),
             SelectedActivityTab = NormalizeColumn(preferences.SelectedActivityTab, 4),
@@ -228,6 +233,7 @@ public sealed class PreferenceStore
             // Persisted JSON can contain an explicit null despite the non-nullable declaration.
             // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
             AutoCapture = (preferences.AutoCapture ?? new AutoCapturePreferences()).Normalized(),
+            Ai = (preferences.Ai ?? new AiPreferences()).Normalize(),
             NetworkProbeTargets = NormalizeProbeTargets(preferences.NetworkProbeTargets),
             ShowShortcut = HotkeyGesture.Normalize(preferences.ShowShortcut)
         };

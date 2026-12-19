@@ -192,7 +192,9 @@ public partial class MainWindow
         get => _preferences;
         set
         {
+            var previousAi = _preferences.Ai;
             _preferences = value;
+            if (value.Ai != previousAi) ResetAskAiPreferences();
             if (!Equals(ActivityTopSelector.SelectedValue, value.TopProcessCount))
                 ApplyActivityTopCount(value.TopProcessCount);
         }

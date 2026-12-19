@@ -1,5 +1,15 @@
 # WinMon performance history
 
+## Ask AI dock with the panel closed (December 17, 2026)
+
+The WPF dashboard keeps the assistant unloaded until the user opens it. Compare the same 850-process synthetic live-render scenario at `33ee9bf3` and with the phase 1 dock code, using Release on .NET 10.0.16. Four paired runs alternated order, used `--live-only --without-logging`, warmed 400 frames, and measured seven batches of 60 frames per run.
+
+| | Median of run times per frame | Median of run allocations per frame |
+| --- | ---: | ---: |
+| Baseline | 3.759 ms | 521,227 B |
+| Ask AI dock | 3.778 ms | 517,339 B |
+
+Time changed by +0.5% and allocation by −0.7%. Run medians ranged from 2.979 to 3.977 ms for the baseline and 3.583 to 4.466 ms for the candidate while verification suites shared the machine. This is a closed-panel rendering check and does not measure an open conversation or local inference. Raw JSON is in `artifacts/ask-ai-performance`.
 
 ## Linux MonCore package convergence (December 15, 2026)
 

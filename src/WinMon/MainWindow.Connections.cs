@@ -96,17 +96,18 @@ public partial class MainWindow
     }
 
     private (ConnectionCapture? Capture, NetworkConnectionsFrame? Frame, IReadOnlyList<ProcessUsage> Owners,
-        ProcessNetworkFrame? Network, bool NetworkEnabled) ConnectionReadings()
+        ProcessNetworkFrame? Network, bool NetworkEnabled) ConnectionReadings(bool live = false)
     {
-        var capture = SelectedSample is { } selected ? Session.Connections.Find(selected) :
+        var selected = live ? null : SelectedSample;
+        var capture = selected is not null ? Session.Connections.Find(selected) :
             _samplingError == SamplingError.ReadingsUnavailable ? null : Session.Connections.Latest;
-        var diagnosticLive = _diagnosticMode && SelectedSample is null;
+        var diagnosticLive = _diagnosticMode && selected is null;
         var frame = diagnosticLive ? _connections : capture?.Connections;
         var owners = diagnosticLive
             ? Session.LatestFull?.Processes ?? []
             : capture?.Owners ?? [];
         var network = diagnosticLive ? _networkForFixture : capture?.Network;
-        var networkEnabled = SelectedSample is not null ? network is not null :
+        var networkEnabled = selected is not null ? network is not null :
             _diagnosticMode ? _networkForFixture is not null :
             _preferences.ProcessNetworkMonitoringEnabled && NetworkSetupBroker.Supported;
         return (capture, frame, owners, network, networkEnabled);

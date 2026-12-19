@@ -2779,4 +2779,96 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · 连续探测 {1} 次</value></data>
   <data name="CaptureReadsPerSecond" xml:space="preserve"><value>读取/秒</value></data>
   <data name="CaptureProcessContext" xml:space="preserve"><value>进程读数用于了解所选时刻的情况。</value></data>
+  <data name="AskAi" xml:space="preserve"><value>询问 AI</value></data>
+  <data name="AiEnable" xml:space="preserve"><value>启用 AI 助手</value></data>
+  <data name="AiProvider" xml:space="preserve"><value>提供商</value></data>
+  <data name="AiAddress" xml:space="preserve"><value>本地 API 地址</value></data>
+  <data name="AiLocalNote" xml:space="preserve"><value>请使用已下载的模型，并将运行环境配置为本地推理。</value></data>
+  <data name="AiKey" xml:space="preserve"><value>API 密钥</value></data>
+  <data name="AiRemoveKey" xml:space="preserve"><value>移除已保存的 API 密钥</value></data>
+  <data name="AiCloudNote" xml:space="preserve"><value>聊天消息会发送给 {0}。用量将计入你的 API 账户。</value></data>
+  <data name="AiTestConnection" xml:space="preserve"><value>测试连接</value></data>
+  <data name="AiAddressInvalid" xml:space="preserve"><value>请输入以 /v1 结尾的 HTTP 回环地址。</value></data>
+  <data name="AiKeyProblem" xml:space="preserve"><value>请在设置中检查提供商的 API 密钥。</value></data>
+  <data name="AiModelProblem" xml:space="preserve"><value>请选择可用的聊天模型。</value></data>
+  <data name="AiLimit" xml:space="preserve"><value>已达到提供商的请求频率限制或账户配额。</value></data>
+  <data name="AiConnectionProblem" xml:space="preserve"><value>无法连接到提供商，或连接已超时。</value></data>
+  <data name="AiResponseProblem" xml:space="preserve"><value>提供商返回了不完整或不受支持的响应。</value></data>
+  <data name="AiConnectionOk" xml:space="preserve"><value>已连接。请从列表中选择聊天模型。</value></data>
+  <data name="AiNewChat" xml:space="preserve"><value>新建聊天</value></data>
+  <data name="AiQuestion" xml:space="preserve"><value>输入问题</value></data>
+  <data name="AiStop" xml:space="preserve"><value>停止</value></data>
+  <data name="AiYou" xml:space="preserve"><value>你</value></data>
+  <data name="AiWaiting" xml:space="preserve"><value>正在等待模型响应…</value></data>
+  <data name="AiStopped" xml:space="preserve"><value>已停止回复。</value></data>
+  <data name="AiModel" xml:space="preserve"><value>聊天模型</value></data>
+  <data name="AiReadingsAt" xml:space="preserve"><value>WinMon 实时快照 · {0}</value></data>
+  <data name="AiReadingsWhilePaused" xml:space="preserve"><value>图表已暂停。这些读数来自实时采样。</value></data>
+  <data name="AiReadingsDiskActivity" xml:space="preserve"><value>主磁盘 · 活动时间</value></data>
+  <data name="AiReadingsNetwork" xml:space="preserve"><value>所选网络适配器</value></data>
+  <data name="AiReadingsGpuEngine" xml:space="preserve"><value>GPU · 最繁忙的引擎</value></data>
+  <data name="AiReadingsUnavailable" xml:space="preserve"><value>没有可用的最新 WinMon 读数。</value></data>
+  <data name="ResizeAskAiPanel" xml:space="preserve"><value>调整 AI 问答面板宽度</value></data>
+  <data name="AiAllowData" xml:space="preserve"><value>允许访问 WinMon 数据</value></data>
+  <data name="AiDataUsed" xml:space="preserve"><value>使用的 WinMon 数据</value></data>
+  <data name="AiReviewData" xml:space="preserve"><value>将这些 WinMon 数据发送给 {0}？</value></data>
+  <data name="AiSendData" xml:space="preserve"><value>发送数据</value></data>
+  <data name="AiLivePerformance" xml:space="preserve"><value>实时性能</value></data>
+  <data name="AiAppUsage" xml:space="preserve"><value>应用使用情况</value></data>
+  <data name="AiUsageUnavailable" xml:space="preserve"><value>请求的时段和指标没有应用使用记录。</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>允许 AI 助手读取实时性能、应用使用情况、硬件信息、网络流量、历史记录、应用崩溃和系统健康数据。</value></data>
+  <data name="AiSystemHealth" xml:space="preserve"><value>系统健康</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>将磁盘延迟和 CPU 温度读数发送给 {0} 吗？</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon 没有近期的磁盘延迟或 CPU 温度读数。</value></data>
+  <data name="AiHealthAtReference" xml:space="preserve"><value>达到或超过 WinMon 默认捕获参考值 {0}</value></data>
+  <data name="AiHealthBelowReference" xml:space="preserve"><value>低于 WinMon 默认捕获参考值 {0}</value></data>
+  <data name="AiAppCrashes" xml:space="preserve"><value>应用崩溃</value></data>
+  <data name="AiReviewAppCrashes" xml:space="preserve"><value>将已记录的应用崩溃发送给 {0} 吗？</value></data>
+  <data name="AiCrashWindow" xml:space="preserve"><value>Windows 应用程序日志 · 过去 24 小时 · {0} – {1}</value></data>
+  <data name="AiCrashCoverageComplete" xml:space="preserve"><value>保留的日志涵盖请求的时间范围。</value></data>
+  <data name="AiCrashCoveragePartial" xml:space="preserve"><value>应用程序日志仅涵盖部分时间。计数基于 WinMon 能读取的记录。</value></data>
+  <data name="AiCrashOldest" xml:space="preserve"><value>保留的最早应用程序事件 · {0}</value></data>
+  <data name="AiCrashNoEvents" xml:space="preserve"><value>在读取的记录中未发现应用崩溃。</value></data>
+  <data name="AiCrashUnavailable" xml:space="preserve"><value>WinMon 无法读取应用崩溃事件。</value></data>
+  <data name="AiCrashBounded" xml:space="preserve"><value>显示 {1} 个应用中的 {0} 个。</value></data>
+  <data name="AiReviewHistory" xml:space="preserve"><value>将 WinMon 历史记录发送给 {0} 吗？</value></data>
+  <data name="AiHistoryWindow" xml:space="preserve"><value>请求的时间范围 · {0} – {1}</value></data>
+  <data name="AiHistoryCoverage" xml:space="preserve"><value>已记录的样本 · {0} – {1} · {2} 次读数 · {3} 个缺失样本</value></data>
+  <data name="AiHistoryMetric" xml:space="preserve"><value>平均值 {0} · 峰值 {1}</value></data>
+  <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>分钟趋势 · {0} – {1} · 已记录 {2} 分钟</value></data>
+  <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon 在该时间附近没有已记录的读数。</value></data>
+  <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>请使用有效且明确的本地时间。</value></data>
+  <data name="AiHistoryCpuApps" xml:space="preserve"><value>{0} CPU 使用率最高的进程</value></data>
+  <data name="AiNetworkTraffic" xml:space="preserve"><value>网络流量</value></data>
+  <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>将各应用的网络流量发送给 {0} 吗？</value></data>
+  <data name="AiReviewHardware" xml:space="preserve"><value>将硬件信息发送给 {0} 吗？</value></data>
+  <data name="AiReviewBoth" xml:space="preserve"><value>将实时性能和应用使用数据发送给 {0}？</value></data>
+  <data name="AiReviewUsage" xml:space="preserve"><value>将应用使用数据发送给 {0}？</value></data>
+  <data name="AiCopyQuestion" xml:space="preserve"><value>复制问题</value></data>
+  <data name="AiCopyResponse" xml:space="preserve"><value>复制回答</value></data>
+  <data name="AiChatHistory" xml:space="preserve"><value>聊天历史</value></data>
+  <data name="AiClearHistory" xml:space="preserve"><value>清除历史</value></data>
+  <data name="AiClearHistoryConfirm" xml:space="preserve"><value>清除所有已保存的聊天及其 WinMon 快照吗？</value></data>
+  <data name="AiHistoryReadFailed" xml:space="preserve"><value>无法读取聊天历史。</value></data>
+  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>无法保存对聊天历史的更改。</value></data>
+  <data name="AiHistoryEmpty" xml:space="preserve"><value>暂无已保存的聊天。</value></data>
+  <data name="AiReviewPriorChat" xml:space="preserve"><value>将之前的聊天文本发送给 {0} 吗？</value></data>
+  <data name="AiSendChat" xml:space="preserve"><value>发送聊天</value></data>
+  <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>批准后，此提供商可在本次聊天中重复使用该快照。</value></data>
+  <data name="AiKeySetupLink" xml:space="preserve"><value>在 {0} 创建 API 密钥</value></data>
+  <data name="AiKeyPasteHint" xml:space="preserve"><value>登录并创建密钥，然后将其粘贴到上方。</value></data>
+  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>无法打开浏览器。请打开 {0} 创建密钥。</value></data>
+  <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon 无法读取该时间的后台收集存档。</value></data>
+  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>系统 CPU 捕获规则草稿</value></data>
+  <data name="AiCaptureCurrent" xml:space="preserve"><value>当前规则 · {0} · {1}</value></data>
+  <data name="AiCaptureThreshold" xml:space="preserve"><value>CPU 高于 (%)</value></data>
+  <data name="AiCaptureDuration" xml:space="preserve"><value>持续时间（秒）</value></data>
+  <data name="AiCaptureEnableRule" xml:space="preserve"><value>启用规则</value></data>
+  <data name="AiCaptureOpenPreferences" xml:space="preserve"><value>打开自动捕获</value></data>
+  <data name="AiCaptureOtherRules" xml:space="preserve"><value>开启自动捕获也会启用其他规则。请在首选项中查看。</value></data>
+  <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>启用此规则也会开启自动捕获。</value></data>
+  <data name="AiCaptureReviewAgain" xml:space="preserve"><value>捕获设置已更改。请查看当前规则并再次确认。</value></data>
+  <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>系统 CPU 捕获规则已保存并启用。</value></data>
+  <data name="AiCaptureCpuOnly" xml:space="preserve"><value>AI 助手可以起草系统 CPU 捕获规则。</value></data>
+  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>请指定 1 到 100% 的 CPU 阈值和 1 到 300 秒的持续时间。</value></data>
 </root>

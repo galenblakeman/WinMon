@@ -14,6 +14,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
+using WinMon.Ai;
 using WinMon.Controls;
 using WinMon.Diagnostics;
 using WinMon.Monitoring;
@@ -34,6 +35,7 @@ internal enum SettingsSection
     ProcessTraffic,
     BackgroundCollection,
     AutomaticCaptures,
+    Ai,
     Updates
 }
 
@@ -170,6 +172,9 @@ public sealed partial class SettingsWindow : Window
     private HotkeyGesture? _shortcut;
     private readonly Func<DriveChoice[]> _loadDrives;
     private readonly string _defaultCaptureFolder;
+    private readonly AiSettingsSection _aiSettings;
+    internal AiSettingsSection AiSettings => _aiSettings;
+    internal AiCredentialChanges? AiCredentialChanges { get; private set; }
     private Task? _driveLoadTask;
     private bool _closed;
 
@@ -472,6 +477,7 @@ public sealed partial class SettingsWindow : Window
         _defaultCaptureFolder = captureFolder ?? new PreferenceStore().DefaultCaptureFolder;
         AutoCapture = new AutoCaptureSection(preferences.AutoCapture, _defaultCaptureFolder, preferences.PrimaryDrive,
             preferences.SecondaryDrive);
+        _aiSettings = new AiSettingsSection(preferences.Ai);
         ContentRendered += async (_, _) => await LoadDrivesAsync();
         ContentRendered += async (_, _) => await LoadNetworkInterfacesAsync();
         ContentRendered += async (_, _) => await LoadGpuDevicesAsync();
@@ -541,6 +547,9 @@ public sealed partial class SettingsWindow : Window
         _pages.Add((SettingsSection.BackgroundCollection, Strings.BackgroundCollectionTitle, ButtonIcon.BackgroundCollection,
             CreateBackgroundCollectionPage()));
         _pages.Add((SettingsSection.AutomaticCaptures, Strings.AutoCaptureHeading, Capture, CreateCapturePage()));
+        var aiPage = Page(Strings.AskAi);
+        aiPage.Children.Add(_aiSettings);
+        _pages.Add((SettingsSection.Ai, Strings.AskAi, ButtonIcon.Settings, aiPage));
         // Store builds update through the Store, so they have no Updates section.
         if (UpdatePolicy.GitHubUpdatesEnabled)
             _pages.Add((SettingsSection.Updates, Strings.Updates, ButtonIcon.Live,
@@ -694,7 +703,8 @@ public sealed partial class SettingsWindow : Window
             StartWithWindows = settings.StartWithWindows,
             AutomaticallyCheckForUpdates = settings.AutomaticallyCheckForUpdates,
             ShowShortcut = settings.ShowShortcut,
-            AutoCapture = settings.AutoCapture
+            AutoCapture = settings.AutoCapture,
+            Ai = settings.Ai
         };
         return resetChartPreferences ? result.ResetChartPreferences() : result;
     }
@@ -1069,7 +1079,7 @@ public sealed partial class SettingsWindow : Window
         var item = new ListBoxItem { Content = content };
         path.SetBinding(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = item });
         if (section is SettingsSection.HardwareSensors or SettingsSection.ProcessTraffic or SettingsSection.BackgroundCollection
-            or SettingsSection.AutomaticCaptures)
+            or SettingsSection.AutomaticCaptures or SettingsSection.Ai)
         {
             var status = new TextBlock
             {
@@ -1083,13 +1093,20 @@ public sealed partial class SettingsWindow : Window
             item.Unselected += (_, _) => UpdateStatusColor();
             if (section == SettingsSection.AutomaticCaptures)
             {
-                AutoCapture.EnabledChanged += enabled => ShowStatus(enabled ? Strings.SettingsOn : Strings.SettingsOff);
-                ShowStatus(AutoCapture.IsOn ? Strings.SettingsOn : Strings.SettingsOff);
+                AutoCapture.EnabledChanged += ShowEnabled;
+                ShowEnabled(AutoCapture.IsOn);
+            }
+            else if (section == SettingsSection.Ai)
+            {
+                _aiSettings.EnabledChanged += ShowEnabled;
+                ShowEnabled(_aiSettings.IsOn);
             }
             else
             {
                 ShowStatus(Strings.SettingsOff);
             }
+
+            void ShowEnabled(bool enabled) => ShowStatus(enabled ? Strings.SettingsOn : Strings.SettingsOff);
 
             void ShowStatus(string value)
             {
@@ -1571,6 +1588,11 @@ public sealed partial class SettingsWindow : Window
     internal async Task SaveAsync()
     {
         if (ServiceSaveInProgress) return;
+        if (!_aiSettings.Validate(out var invalidAi, out var aiError))
+        {
+            Reject(SettingsSection.Ai, invalidAi, aiError!, Strings.AskAi);
+            return;
+        }
         var primary = (PrimaryDriveSelector.SelectedItem as DriveChoice)?.Name;
         var secondary = (SecondaryDriveSelector.SelectedItem as DriveChoice)?.Name;
         if (primary is null || primary == secondary)
@@ -1616,6 +1638,7 @@ public sealed partial class SettingsWindow : Window
             ReadSettings(primary, secondary, autoCapture, processNetworkMonitoringEnabled,
                 cpuTemperatureMonitoringEnabled, probeTargets),
             ResetChartPreferencesRequested);
+        AiCredentialChanges = _aiSettings.ReadCredentialChanges();
         DialogResult = true;
     }
 
@@ -1670,7 +1693,8 @@ public sealed partial class SettingsWindow : Window
             StartWithWindows = _startupCheckBox.IsChecked == true,
             AutomaticallyCheckForUpdates = _automaticUpdateCheckBox.IsChecked == true,
             ShowShortcut = _shortcut?.ToString() ?? HotkeyGesture.NoneText,
-            AutoCapture = autoCapture
+            AutoCapture = autoCapture,
+            Ai = _aiSettings.Read()
         };
     }
 

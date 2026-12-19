@@ -71,6 +71,10 @@ Use the optional [performance log](docs/APP.md#record-winmon-performance) to inv
 
 [Explore layouts and themes](docs/example/README.md#appearance-examples) · [View platform requirements](docs/APP.md#platform-requirements)
 
+## Ask AI in WinMon
+
+Enable **Ask AI** in Preferences, then open the resizable panel beside the chart in the full WinMon window. The panel remembers its width across restarts. Use a locally served Ollama or LM Studio model, or connect OpenAI or Claude. Preferences links to the selected cloud provider’s API key page and shows the removal option when a key is saved. Turn on **Allow WinMon data** to ask about live performance, disk latency and CPU temperature, app usage, hardware, per-app network traffic, recorded activity around a specific time, or app crashes in the last 24 hours. Ask AI checks saved background readings when desktop history misses that time. Reopen saved chats and their snapshots from **History** in the Ask AI panel. Follow-up questions can reuse those snapshots in the same chat. Ask AI can combine several skills in one turn and previews all fresh data together before cloud sharing. You can also draft a System CPU capture rule and edit it before enabling it. [Set up Ask AI](docs/APP.md#ask-ai)
+
 ## Use WinMon from a terminal or coding agent
 
 - **WinMon CLI** gives you an interactive terminal dashboard with the local time after its LIVE indicator, scriptable JSON reports, unattended incident capture and export from saved history archives. [CLI guide](docs/CLI.md)

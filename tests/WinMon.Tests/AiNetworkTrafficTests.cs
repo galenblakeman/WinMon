@@ -1,0 +1,98 @@
+using System.Net;
+using System.Text.Json;
+using MonCore.Monitoring;
+using NUnit.Framework;
+using WinMon.Ai;
+using WinMon.Controls;
+using WinMon.Resources;
+
+namespace WinMon.Tests;
+
+public sealed class AiNetworkTrafficTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 17, 18, 0, 0, TimeSpan.Zero);
+
+    [TestCase("Which apps are sending or receiving the most?", false)]
+    [TestCase("Which apps uploaded the most bytes?", true)]
+    [TestCase("Show network traffic by app", false)]
+    public void NetworkQuestionsRouteToTheConnectionsSkill(string question, bool totals)
+    {
+        Assert.That(AiDataIntent.Identify(question), Is.EqualTo(new AiSkillRequest(AiDataSources.NetworkTraffic,
+            totals ? AiSkillMetric.NetworkTotal : AiSkillMetric.NetworkRate)));
+    }
+
+    [Test]
+    public void UsesGroupedConnectionsCountersAndRanksTheTwoDirectionsSeparately()
+    {
+        var capture = Fixture();
+        var rates = AiNetworkTraffic.Capture(true, capture, [], Now, false, 300).Context;
+        var history = new[]
+        {
+            capture with
+            {
+                Sample = capture.Sample with { Timestamp = Now.AddSeconds(-5) },
+                Network = capture.Network! with
+                {
+                    Processes = capture.Network.Processes.Select(reading => reading with
+                        { ReceivedBytes = 0, SentBytes = 0 }).ToArray()
+                }
+            },
+            capture
+        };
+        var totals = AiNetworkTraffic.Capture(true, capture, history, Now, true, 300).Context;
+        Assert.That(rates, Does.Contain($"{Strings.ConnectionsReceiveRate}\n1. Fixture Receiver")
+            .And.Contain($"{Strings.ConnectionsSendRate}\n1. Fixture Sender")
+            .And.Contain(ConnectionsView.NetworkRate(9_000)).And.Not.Contain("203.0.113.42").And.Not.Contain(@"C:\private"));
+        Assert.That(totals, Does.Contain($"{Strings.ConnectionsReceived}\n1. Fixture Receiver")
+            .And.Contain($"{Strings.ConnectionsSent}\n1. Fixture Sender").And.Contain("≈"));
+    }
+
+    [Test]
+    public void ReportsDisabledWarmingAndStaleObservationsWithoutInventingRankings()
+    {
+        var capture = Fixture();
+        Assert.That(AiNetworkTraffic.Capture(false, capture, [], Now, false, 300),
+            Is.EqualTo(((string?)null, Strings.NetworkProcessMonitoringDisabled)));
+        Assert.That(AiNetworkTraffic.Capture(true, capture, [], Now.AddSeconds(5), false, 300),
+            Is.EqualTo(((string?)null, Strings.NetworkProcessMonitoringUnavailable)));
+        var warming = capture with { Network = capture.Network! with { Quality = ProcessNetworkQuality.WarmingUp } };
+        Assert.That(AiNetworkTraffic.Capture(true, warming, [], Now, false, 300),
+            Is.EqualTo(((string?)null, Strings.NetworkProcessMonitoringWarmingUp)));
+    }
+
+    [TestCase(null, (int)AiSkillMetric.NetworkRate)]
+    [TestCase("network_total", (int)AiSkillMetric.NetworkTotal)]
+    [TestCase("io", -1)]
+    public void NetworkToolUsesItsOwnMetrics(string? metric, int expected)
+    {
+        var input = new Dictionary<string, string> { ["scope"] = "network_traffic" };
+        if (metric is not null) input["metric"] = metric;
+        using var block = JsonDocument.Parse(JsonSerializer.Serialize(new
+        {
+            content_block = new { type = "tool_use", id = "network_1", name = "read_winmon_data", input }
+        }));
+        var tool = new AiDataTool(AiDataSources.NetworkTraffic);
+        tool.ObserveClaude(block.RootElement, "content_block_start");
+        if (expected < 0) Assert.Throws<AiException>(() => tool.Complete());
+        else Assert.That(tool.Complete().Single().Request,
+            Is.EqualTo(new AiSkillRequest(AiDataSources.NetworkTraffic, (AiSkillMetric)expected)));
+    }
+
+    private static ConnectionCapture Fixture()
+    {
+        ProcessUsage[] owners =
+        [
+            new(81, 1, "fixture-download", 0) { ImagePath = @"C:\private\rx.exe", AppName = "Fixture Receiver" },
+            new(82, 1, "fixture-download", 0) { ImagePath = @"C:\private\rx.exe", AppName = "Fixture Receiver" },
+            new(83, 1, "fixture-upload", 0) { ImagePath = @"C:\private\tx.exe", AppName = "Fixture Sender" }
+        ];
+        var frame = new NetworkConnectionsFrame(owners.Select(owner => new NetworkConnection(owner.ProcessId,
+                owner.CreationTicks, TransportProtocol.Tcp, new(IPAddress.Loopback, 4040),
+                new(IPAddress.Parse("203.0.113.42"), 443))).ToArray(),
+            NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+        var network = new ProcessNetworkFrame(100, 10, ProcessNetworkQuality.Provisional,
+            [new(81, 1, 40_000, 10, 4_000, 10), new(82, 1, 50_000, 10, 5_000, 10),
+                new(83, 1, 60_000, 70_000, 6_000, 7_000)]);
+        return new(new(Now, 1, owners, 0), frame, owners, network);
+    }
+}

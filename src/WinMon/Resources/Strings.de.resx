@@ -2791,4 +2791,96 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · {1} aufeinanderfolgende Proben</value></data>
   <data name="CaptureReadsPerSecond" xml:space="preserve"><value>Lesevorgänge/s</value></data>
   <data name="CaptureProcessContext" xml:space="preserve"><value>Die Prozessmesswerte zeigen die Situation zum ausgewählten Zeitpunkt.</value></data>
+  <data name="AskAi" xml:space="preserve"><value>KI fragen</value></data>
+  <data name="AiEnable" xml:space="preserve"><value>KI-Assistenten aktivieren</value></data>
+  <data name="AiProvider" xml:space="preserve"><value>Anbieter</value></data>
+  <data name="AiAddress" xml:space="preserve"><value>Lokale API-Adresse</value></data>
+  <data name="AiLocalNote" xml:space="preserve"><value>Verwenden Sie ein heruntergeladenes Modell und konfigurieren Sie den Dienst für die lokale Ausführung.</value></data>
+  <data name="AiKey" xml:space="preserve"><value>API-Schlüssel</value></data>
+  <data name="AiRemoveKey" xml:space="preserve"><value>Gespeicherten API-Schlüssel entfernen</value></data>
+  <data name="AiCloudNote" xml:space="preserve"><value>Chatnachrichten werden an {0} gesendet. Die Nutzung wird über Ihr API-Konto abgerechnet.</value></data>
+  <data name="AiTestConnection" xml:space="preserve"><value>Verbindung testen</value></data>
+  <data name="AiAddressInvalid" xml:space="preserve"><value>Geben Sie eine lokale HTTP-Loopback-Adresse mit der Endung /v1 ein.</value></data>
+  <data name="AiKeyProblem" xml:space="preserve"><value>Prüfen Sie den API-Schlüssel des Anbieters in den Einstellungen.</value></data>
+  <data name="AiModelProblem" xml:space="preserve"><value>Wählen Sie ein verfügbares Chatmodell.</value></data>
+  <data name="AiLimit" xml:space="preserve"><value>Das Anfragenlimit oder Kontingent des Anbieters wurde erreicht.</value></data>
+  <data name="AiConnectionProblem" xml:space="preserve"><value>Der Anbieter war nicht erreichbar oder hat nicht rechtzeitig geantwortet.</value></data>
+  <data name="AiResponseProblem" xml:space="preserve"><value>Der Anbieter hat eine unvollständige oder nicht unterstützte Antwort gesendet.</value></data>
+  <data name="AiConnectionOk" xml:space="preserve"><value>Verbunden. Wählen Sie ein Chatmodell aus der Liste.</value></data>
+  <data name="AiNewChat" xml:space="preserve"><value>Neuer Chat</value></data>
+  <data name="AiQuestion" xml:space="preserve"><value>Frage stellen</value></data>
+  <data name="AiStop" xml:space="preserve"><value>Stopp</value></data>
+  <data name="AiYou" xml:space="preserve"><value>Sie</value></data>
+  <data name="AiWaiting" xml:space="preserve"><value>Warten auf das Modell…</value></data>
+  <data name="AiStopped" xml:space="preserve"><value>Antwort gestoppt.</value></data>
+  <data name="AiModel" xml:space="preserve"><value>Chatmodell</value></data>
+  <data name="AiReadingsAt" xml:space="preserve"><value>WinMon-Livemessung · {0}</value></data>
+  <data name="AiReadingsWhilePaused" xml:space="preserve"><value>Das Diagramm ist pausiert. Diese Messwerte sind aktuell.</value></data>
+  <data name="AiReadingsDiskActivity" xml:space="preserve"><value>Primäres Laufwerk · Aktivitätszeit</value></data>
+  <data name="AiReadingsNetwork" xml:space="preserve"><value>Ausgewählter Netzwerkadapter</value></data>
+  <data name="AiReadingsGpuEngine" xml:space="preserve"><value>GPU · Stärkst ausgelastete Engine</value></data>
+  <data name="AiReadingsUnavailable" xml:space="preserve"><value>Es sind keine aktuellen WinMon-Messwerte verfügbar.</value></data>
+  <data name="ResizeAskAiPanel" xml:space="preserve"><value>Breite des Ask-AI-Bereichs ändern</value></data>
+  <data name="AiAllowData" xml:space="preserve"><value>WinMon-Daten erlauben</value></data>
+  <data name="AiDataUsed" xml:space="preserve"><value>Verwendete WinMon-Daten</value></data>
+  <data name="AiReviewData" xml:space="preserve"><value>Diese WinMon-Daten an {0} senden?</value></data>
+  <data name="AiSendData" xml:space="preserve"><value>Daten senden</value></data>
+  <data name="AiLivePerformance" xml:space="preserve"><value>Live-Leistung</value></data>
+  <data name="AiAppUsage" xml:space="preserve"><value>App-Nutzung</value></data>
+  <data name="AiUsageUnavailable" xml:space="preserve"><value>Für den gewählten Zeitraum und Messwert wurde keine App-Nutzung erfasst.</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>Erlaubt dem KI-Assistenten den Zugriff auf Live-Leistung, App-Nutzung, Hardwareinformationen, Netzwerkverkehr, aufgezeichnete Verläufe, App-Abstürze und den Systemzustand.</value></data>
+  <data name="AiSystemHealth" xml:space="preserve"><value>Systemzustand</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Messwerte zur Datenträgerlatenz und CPU-Temperatur an {0} senden?</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon hat keine aktuellen Messwerte zur Datenträgerlatenz oder CPU-Temperatur.</value></data>
+  <data name="AiHealthAtReference" xml:space="preserve"><value>Am oder über dem Standard-Erfassungswert von WinMon ({0})</value></data>
+  <data name="AiHealthBelowReference" xml:space="preserve"><value>Unter dem Standard-Erfassungswert von WinMon ({0})</value></data>
+  <data name="AiAppCrashes" xml:space="preserve"><value>App-Abstürze</value></data>
+  <data name="AiReviewAppCrashes" xml:space="preserve"><value>Aufgezeichnete App-Abstürze an {0} senden?</value></data>
+  <data name="AiCrashWindow" xml:space="preserve"><value>Windows-Anwendungsprotokoll · Letzte 24 Stunden · {0} – {1}</value></data>
+  <data name="AiCrashCoverageComplete" xml:space="preserve"><value>Das gespeicherte Protokoll deckt den angefragten Zeitraum ab.</value></data>
+  <data name="AiCrashCoveragePartial" xml:space="preserve"><value>Das Anwendungsprotokoll ist nur teilweise verfügbar. Die Zahlen basieren auf den lesbaren Einträgen.</value></data>
+  <data name="AiCrashOldest" xml:space="preserve"><value>Ältestes gespeichertes Anwendungsereignis · {0}</value></data>
+  <data name="AiCrashNoEvents" xml:space="preserve"><value>In den gelesenen Einträgen wurden keine App-Abstürze gefunden.</value></data>
+  <data name="AiCrashUnavailable" xml:space="preserve"><value>WinMon konnte die App-Absturzereignisse nicht lesen.</value></data>
+  <data name="AiCrashBounded" xml:space="preserve"><value>{0} von {1} Apps werden angezeigt.</value></data>
+  <data name="AiReviewHistory" xml:space="preserve"><value>Aufgezeichneten WinMon-Verlauf an {0} senden?</value></data>
+  <data name="AiHistoryWindow" xml:space="preserve"><value>Angefragter Zeitraum · {0} – {1}</value></data>
+  <data name="AiHistoryCoverage" xml:space="preserve"><value>Aufgezeichnete Messungen · {0} – {1} · {2} Messwerte · {3} Messlücken</value></data>
+  <data name="AiHistoryMetric" xml:space="preserve"><value>Durchschnitt {0} · Spitze {1}</value></data>
+  <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Minutentrends · {0} – {1} · {2} aufgezeichnete Minuten</value></data>
+  <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon hat für diesen Zeitraum keine Messwerte aufgezeichnet.</value></data>
+  <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>Geben Sie eine gültige, eindeutige Ortszeit ein.</value></data>
+  <data name="AiHistoryCpuApps" xml:space="preserve"><value>Prozesse mit der höchsten CPU-Nutzung um {0}</value></data>
+  <data name="AiNetworkTraffic" xml:space="preserve"><value>Netzwerkverkehr</value></data>
+  <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>Netzwerkverkehr pro App an {0} senden?</value></data>
+  <data name="AiReviewHardware" xml:space="preserve"><value>Hardwareinformationen an {0} senden?</value></data>
+  <data name="AiReviewBoth" xml:space="preserve"><value>Live-Leistung und App-Nutzung an {0} senden?</value></data>
+  <data name="AiReviewUsage" xml:space="preserve"><value>App-Nutzung an {0} senden?</value></data>
+  <data name="AiCopyQuestion" xml:space="preserve"><value>Frage kopieren</value></data>
+  <data name="AiCopyResponse" xml:space="preserve"><value>Antwort kopieren</value></data>
+  <data name="AiChatHistory" xml:space="preserve"><value>Chatverlauf</value></data>
+  <data name="AiClearHistory" xml:space="preserve"><value>Verlauf löschen</value></data>
+  <data name="AiClearHistoryConfirm" xml:space="preserve"><value>Alle gespeicherten Chats und ihre WinMon-Momentaufnahmen löschen?</value></data>
+  <data name="AiHistoryReadFailed" xml:space="preserve"><value>Der Chatverlauf konnte nicht gelesen werden.</value></data>
+  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>Die Änderung am Chatverlauf konnte nicht gespeichert werden.</value></data>
+  <data name="AiHistoryEmpty" xml:space="preserve"><value>Noch keine gespeicherten Chats.</value></data>
+  <data name="AiReviewPriorChat" xml:space="preserve"><value>Diesen bisherigen Chattext an {0} senden?</value></data>
+  <data name="AiSendChat" xml:space="preserve"><value>Chat senden</value></data>
+  <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>Mit der Freigabe darf dieser Anbieter die Momentaufnahme in diesem Chat erneut verwenden.</value></data>
+  <data name="AiKeySetupLink" xml:space="preserve"><value>API-Schlüssel bei {0} erstellen</value></data>
+  <data name="AiKeyPasteHint" xml:space="preserve"><value>Melden Sie sich an, erstellen Sie einen Schlüssel und fügen Sie ihn oben ein.</value></data>
+  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Der Browser konnte nicht geöffnet werden. Öffnen Sie {0}, um einen Schlüssel zu erstellen.</value></data>
+  <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon konnte das Archiv der Hintergrundaufzeichnung für diese Zeit nicht lesen.</value></data>
+  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Entwurf für eine CPU-Aufzeichnung</value></data>
+  <data name="AiCaptureCurrent" xml:space="preserve"><value>Aktuelle Regel · {0} · {1}</value></data>
+  <data name="AiCaptureThreshold" xml:space="preserve"><value>CPU über (%)</value></data>
+  <data name="AiCaptureDuration" xml:space="preserve"><value>Für (Sekunden)</value></data>
+  <data name="AiCaptureEnableRule" xml:space="preserve"><value>Regel aktivieren</value></data>
+  <data name="AiCaptureOpenPreferences" xml:space="preserve"><value>Automatische Aufzeichnungen öffnen</value></data>
+  <data name="AiCaptureOtherRules" xml:space="preserve"><value>Beim Einschalten werden auch andere Regeln aktiviert. Prüfen Sie sie in den Einstellungen.</value></data>
+  <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Mit dieser Regel werden auch automatische Aufzeichnungen eingeschaltet.</value></data>
+  <data name="AiCaptureReviewAgain" xml:space="preserve"><value>Die Einstellungen wurden geändert. Prüfen Sie die aktuelle Regel und bestätigen Sie erneut.</value></data>
+  <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>Die CPU-Regel wurde gespeichert und aktiviert.</value></data>
+  <data name="AiCaptureCpuOnly" xml:space="preserve"><value>Der KI-Assistent kann eine Regel für die System-CPU entwerfen.</value></data>
+  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Geben Sie einen CPU-Schwellenwert von 1 bis 100 % und eine Dauer von 1 bis 300 Sekunden an.</value></data>
 </root>

@@ -1,0 +1,178 @@
+<UserControl x:Class="WinMon.Controls.AskAiPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:resources="clr-namespace:WinMon.Resources"
+    xmlns:local="clr-namespace:WinMon.Controls">
+    <Border Background="{DynamicResource PanelSurface}" Padding="12">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                    <Button x:Name="ChatHistory" Content="{Binding [History], Source={x:Static resources:Strings.Text}}"
+                            AutomationProperties.Name="{Binding [AiChatHistory], Source={x:Static resources:Strings.Text}}"
+                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.History}"
+                            Click="OnChatHistory" Margin="0,0,6,0" Padding="6,4" />
+                    <Button x:Name="NewChat" Content="{Binding [AiNewChat], Source={x:Static resources:Strings.Text}}"
+                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.NewChat}"
+                            Click="OnNewChat" Margin="0,0,6,0" Padding="6,4" />
+                    <Button x:Name="CloseChat" Width="32" Padding="4"
+                            ToolTip="{Binding [Close], Source={x:Static resources:Strings.Text}}"
+                            AutomationProperties.Name="{Binding [Close], Source={x:Static resources:Strings.Text}}"
+                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Click="OnClose" />
+                </StackPanel>
+                <TextBlock Text="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
+                           FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <ItemsControl x:Name="Transcript">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="MessageCard" Margin="0,0,0,8" Padding="8" CornerRadius="4"
+                                        BorderBrush="{DynamicResource Line}" BorderThickness="1"
+                                        Background="{DynamicResource SectionHeaderSurface}">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,3">
+                                            <Button x:Name="CopyMessage" DockPanel.Dock="Right"
+                                                    Style="{StaticResource CaptionButton}" Width="24" Height="22"
+                                                    Margin="4,0,0,0" Opacity="0" IsHitTestVisible="False"
+                                                    ToolTip="{Binding CopyLabel}" AutomationProperties.Name="{Binding CopyLabel}"
+                                                    local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}" Click="OnCopyMessage" />
+                                            <TextBlock x:Name="MessageSpeaker" Text="{Binding Speaker}" ToolTip="{Binding SpeakerTooltip}"
+                                                       TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                        <Expander Header="{Binding [AiDataUsed], Source={x:Static resources:Strings.Text}}"
+                                                  Foreground="{DynamicResource Text}"
+                                                  Margin="0,6,0,0">
+                                            <Expander.Style>
+                                                <Style TargetType="Expander">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding WinMonData}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Expander.Style>
+                                            <TextBlock Text="{Binding WinMonData}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </Expander>
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <Trigger SourceName="MessageCard" Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="CopyMessage" Property="Opacity" Value="1" />
+                                        <Setter TargetName="CopyMessage" Property="IsHitTestVisible" Value="True" />
+                                    </Trigger>
+                                    <Trigger SourceName="MessageCard" Property="IsKeyboardFocusWithin" Value="True">
+                                        <Setter TargetName="CopyMessage" Property="Opacity" Value="1" />
+                                        <Setter TargetName="CopyMessage" Property="IsHitTestVisible" Value="True" />
+                                    </Trigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock x:Name="PendingReply" TextWrapping="Wrap" Margin="8,0,8,8" />
+                </StackPanel>
+            </ScrollViewer>
+            <StackPanel Grid.Row="2">
+                <TextBlock x:Name="Status" AutomationProperties.LiveSetting="Polite"
+                           TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,6" />
+                <Border x:Name="ReadingPreview" BorderBrush="{DynamicResource Line}" BorderThickness="1"
+                        Background="{DynamicResource SectionHeaderSurface}" CornerRadius="4" Padding="8"
+                        Margin="0,0,0,6" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock x:Name="ReviewTitle" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"
+                                   AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock x:Name="ReviewNotice" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
+                                   Margin="0,0,0,4" />
+                        <ScrollViewer MaxHeight="148" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <TextBlock x:Name="ReadingValues" TextWrapping="Wrap" />
+                        </ScrollViewer>
+                        <WrapPanel x:Name="ReviewActions" Margin="0,5,0,0">
+                            <Button x:Name="ApproveReadings" Content="{Binding [AiSendData], Source={x:Static resources:Strings.Text}}"
+                                    local:ButtonIcon.Data="{x:Static local:ButtonIcon.Send}"
+                                    Click="OnApproveReadings" Margin="0,0,6,0" />
+                            <Button x:Name="DeclineReadings" Content="{Binding [Cancel], Source={x:Static resources:Strings.Text}}"
+                                    local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}"
+                                    Click="OnDeclineReadings" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="CaptureDraftCard" BorderBrush="{DynamicResource Line}" BorderThickness="1"
+                        Background="{DynamicResource SectionHeaderSurface}" CornerRadius="4" Padding="8"
+                        Margin="0,0,0,6" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="{Binding [AiCaptureDraftTitle], Source={x:Static resources:Strings.Text}}"
+                                   FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock x:Name="CurrentCaptureRule" Foreground="{DynamicResource Muted}"
+                                   TextWrapping="Wrap" Margin="0,4,0,6" />
+                        <UniformGrid Columns="2">
+                            <StackPanel Margin="0,0,6,0">
+                                <Label Content="{Binding [AiCaptureThreshold], Source={x:Static resources:Strings.Text}}"
+                                       Target="{Binding ElementName=DraftThreshold}" Padding="0,0,0,3" />
+                                <TextBox x:Name="DraftThreshold" MaxLength="12" Padding="4,2"
+                                         Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
+                                         BorderBrush="{DynamicResource Line}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <Label Content="{Binding [AiCaptureDuration], Source={x:Static resources:Strings.Text}}"
+                                       Target="{Binding ElementName=DraftDuration}" Padding="0,0,0,3" />
+                                <TextBox x:Name="DraftDuration" MaxLength="4" Padding="4,2"
+                                         Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
+                                         BorderBrush="{DynamicResource Line}" />
+                            </StackPanel>
+                        </UniformGrid>
+                        <TextBlock x:Name="CaptureDraftNotice" Foreground="{DynamicResource Muted}"
+                                   TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <WrapPanel Margin="0,6,0,0">
+                            <Button x:Name="EnableDraft" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Check}"
+                                    Click="OnEnableDraft" Margin="0,0,6,0" />
+                            <Button x:Name="DiscardDraft" Content="{Binding [CaptureDiscardRule], Source={x:Static resources:Strings.Text}}"
+                                    local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Click="OnDiscardDraft" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <TextBox x:Name="Prompt" MaxLength="4000" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="48"
+                         MaxHeight="110" VerticalScrollBarVisibility="Auto" PreviewKeyDown="OnPromptKeyDown"
+                         Padding="6,4" Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
+                         BorderBrush="{DynamicResource Line}"
+                         AutomationProperties.Name="{Binding [AiQuestion], Source={x:Static resources:Strings.Text}}" />
+                <DockPanel Margin="0,6,0,0">
+                    <StackPanel DockPanel.Dock="Right">
+                        <Button x:Name="Stop" Content="{Binding [AiStop], Source={x:Static resources:Strings.Text}}"
+                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Stop}"
+                                Click="OnStop" Visibility="Collapsed" />
+                        <Button x:Name="Ask" Content="{Binding [AskAi], Source={x:Static resources:Strings.Text}}"
+                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Send}" Click="OnAsk" />
+                    </StackPanel>
+                    <CheckBox x:Name="AllowData" Style="{StaticResource PinnedOnlySwitch}" Click="OnAllowData"
+                              VerticalAlignment="Center" Margin="0,0,6,0"
+                              AutomationProperties.Name="{Binding [AiAllowData], Source={x:Static resources:Strings.Text}}"
+                              AutomationProperties.HelpText="{Binding [AiDataAccessHelp], Source={x:Static resources:Strings.Text}}"
+                              ToolTip="{Binding [AiDataAccessHelp], Source={x:Static resources:Strings.Text}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding [AiAllowData], Source={x:Static resources:Strings.Text}}" />
+                            <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource Muted}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{Binding [SettingsOff], Source={x:Static resources:Strings.Text}}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsChecked, ElementName=AllowData}" Value="True">
+                                                <Setter Property="Text" Value="{Binding [SettingsOn], Source={x:Static resources:Strings.Text}}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </CheckBox>
+                </DockPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,833 @@
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
+using WinMon.Ai;
+using WinMon.Controls;
+using WinMon.Preferences;
+
+namespace WinMon.Diagnostics;
+
+internal sealed partial class WindowDiagnostics
+{
+    private async Task CaptureAskAiAsync(string output, CancellationToken cancellationToken)
+    {
+        var original = window.Preferences;
+        var width = window.Width;
+        using var http = new HttpClient(new AskAiDemoHandler());
+        var client = new AiClient(http, http);
+        try
+        {
+            window.Preferences = original with { Ai = original.Ai with { Enabled = false } };
+            if (window.AskAiButton.Visibility != Visibility.Collapsed)
+                throw new InvalidOperationException("Ask AI was visible with the feature disabled.");
+            window.Preferences = original with { Ai = new AiPreferences { Enabled = true, LocalModel = "demo" } };
+            window.Width = 1160;
+            if (!window.AskAiButton.IsVisible)
+                throw new InvalidOperationException("Ask AI was hidden with the feature enabled.");
+            window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await window.AskAiAsync("What’s the difference between physical and committed memory?", client);
+            if (window.AskAiContent.Content is not AskAiPanel panel ||
+                panel.Transcript.ItemsSource is not AiChatLine[] lines || lines.Length != 2 ||
+                !lines[1].Text.StartsWith("Physical memory", StringComparison.Ordinal) ||
+                lines[1].Speaker != "Ollama · demo-resolved" || lines[1].SpeakerTooltip != lines[1].Speaker)
+                throw new InvalidOperationException("Ask AI did not show the completed scripted reply.");
+            if (!ReferenceEquals(panel.NewChat.Parent, panel.CloseChat.Parent))
+                throw new InvalidOperationException("New chat and Close are not in the same Ask AI header.");
+            var aiButtons = new[]
+            {
+                window.AskAiButton, panel.ChatHistory, panel.NewChat, panel.CloseChat, panel.ApproveReadings, panel.DeclineReadings,
+                panel.Stop, panel.Ask
+            };
+            if (aiButtons.Any(button => ButtonIcon.GetData(button) is null))
+                throw new InvalidOperationException("An Ask AI button is missing its icon.");
+            await CaptureAskAiCopyAsync(panel, lines, output, cancellationToken);
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                window.Preferences = window.Preferences with { Theme = theme };
+                window.ApplyTheme();
+                window.UpdateLayout();
+                if (!window.AskAiDock.IsVisible)
+                    throw new InvalidOperationException("Ask AI did not open beside the full view.");
+                await CaptureGalleryVisualAsync(window, Path.Combine(output, $"ask-ai-{theme.ToLowerInvariant()}.png"),
+                    1, cancellationToken);
+            }
+
+            await CaptureAskAiResizeAsync(output, cancellationToken);
+            window.Width = window.MinWidth;
+            window.UpdateLayout();
+            if (Grid.GetColumnSpan(window.AskAiDock) != 2)
+                throw new InvalidOperationException("Ask AI reduced the dashboard below its minimum width.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-minimum.png"), 1, cancellationToken);
+            using var delayedHttp = new HttpClient(new AskAiDelayedHandler());
+            var pending = window.AskAiAsync("A reply to cancel", new AiClient(delayedHttp, delayedHttp));
+            window.SetCompactView(true);
+            await pending.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            if (window.AskAiDock.IsVisible || window.AskAiButton.IsVisible)
+                throw new InvalidOperationException("Ask AI remained visible in Compact mode.");
+            if (panel.Transcript.ItemsSource is not AiChatLine[] { Length: 2 } || panel.Status.Text != Strings.AiStopped)
+                throw new InvalidOperationException("Entering Compact mode did not cancel the active reply.");
+            window.SetCompactView(false);
+            if (window.AskAiDock.IsVisible)
+                throw new InvalidOperationException("Ask AI reopened automatically on return to the full view.");
+
+            var settings = new SettingsWindow(window.Preferences) { Owner = window };
+            try
+            {
+                settings.Show();
+                settings.ShowSection(SettingsSection.Ai);
+                settings.UpdateLayout();
+                var aiNavigation = (ListBoxItem)settings.Navigation.SelectedItem;
+                VerifyNavigationStatus(Strings.SettingsOn);
+                await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                    Path.Combine(output, "ask-ai-preferences.png"), 1, cancellationToken);
+                settings.AiSettings.Provider.SelectedValue = AiProvider.OpenAi;
+                settings.UpdateLayout();
+                await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                    Path.Combine(output, "ask-ai-openai-preferences.png"), 1, cancellationToken);
+                settings.AiSettings.EnabledCheck.IsChecked = false;
+                VerifyNavigationStatus(Strings.SettingsOff);
+                settings.AiSettings.Provider.SelectedValue = AiProvider.Claude;
+                settings.UpdateLayout();
+                await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                    Path.Combine(output, "ask-ai-claude-preferences.png"), 1, cancellationToken);
+
+                void VerifyNavigationStatus(string expected)
+                {
+                    if (AutomationProperties.GetName(aiNavigation) != $"{Strings.AskAi}, {expected}")
+                        throw new InvalidOperationException("Ask AI preferences did not update the sidebar status.");
+                }
+            }
+            finally { settings.Close(); }
+            await CaptureAskAiDataReviewAsync(output, cancellationToken);
+            await CaptureAskAiHistoryAsync(panel, output, cancellationToken);
+            await CaptureAskAiRuleDraftAsync(panel, output, cancellationToken);
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (panel.Transcript.HasItems)
+                throw new InvalidOperationException("New chat did not clear the Ask AI transcript.");
+            panel.CloseChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (window.AskAiDock.IsVisible)
+                throw new InvalidOperationException("Close did not hide the Ask AI panel.");
+        }
+        finally
+        {
+            if (window.CompactMode) window.SetCompactView(false);
+            if (window.AskAiDock.IsVisible) window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.Preferences = original;
+            window.Width = width;
+            window.ApplyTheme();
+        }
+    }
+
+    private async Task CaptureAskAiRuleDraftAsync(AskAiPanel panel, string output, CancellationToken token)
+    {
+        var original = window.Preferences;
+        var capture = new AutoCapturePreferences { CooldownMinutes = 11 };
+        window.Preferences = original with
+        {
+            AutoCapture = capture, AllowWinMonData = false,
+            Ai = new AiPreferences { Enabled = true, LocalModel = "fixture" }
+        };
+        using var handler = new AskAiDataHandler("Fixture", toolChunk:
+            """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"draft","function":{"name":"draft_capture_rule","arguments":"{\"threshold_percent\":92,\"duration_seconds\":120}"}}]}}]}""");
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        try
+        {
+            await window.AskAiAsync("Draft a CPU capture rule at 92 percent sustained for two minutes", client)
+                .WaitAsync(token);
+            if (!panel.CaptureDraftCard.IsVisible || panel.DraftDuration.Text != "120" ||
+                !handler.Payloads.Single().Contains("draft_capture_rule", StringComparison.Ordinal) ||
+                window.Preferences.AutoCapture.Enabled)
+                throw new InvalidOperationException("The model's capture proposal was not staged as an editable draft.");
+            Click(panel.DiscardDraft);
+
+            await window.AskAiAsync("Capture an incident when CPU stays above 90% for 30 seconds", client).WaitAsync(token);
+            if (!panel.CaptureDraftCard.IsVisible || handler.Payloads.Count != 1 || window.Preferences.AutoCapture.Enabled)
+                throw new InvalidOperationException("An explicit rule was not drafted locally without changing settings.");
+            panel.DraftThreshold.Text = "87";
+            panel.DraftDuration.Text = "0";
+            Click(panel.EnableDraft);
+            if (panel.Status.Text != Strings.AutoCaptureInvalidSeconds || window.Preferences.AutoCapture.Enabled)
+                throw new InvalidOperationException("The draft accepted an out-of-range duration.");
+
+            panel.DraftDuration.Text = "3";
+            window.Preferences = window.Preferences with { AutoCapture = capture with { CooldownMinutes = 13 } };
+            Click(panel.EnableDraft);
+            if (panel.Status.Text != Strings.AiCaptureReviewAgain || panel.DraftThreshold.Text != "87" ||
+                window.Preferences.AutoCapture.Enabled)
+                throw new InvalidOperationException("The draft did not require review after capture settings changed.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-capture-rule-draft.png"), 1, token);
+            Click(panel.EnableDraft);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(5));
+            while (panel.CaptureDraftCard.IsVisible) await Task.Delay(10, timeout.Token);
+            var saved = (await window.Store.LoadAsync(token)).AutoCapture;
+            var actual = window.Preferences.AutoCapture;
+            var expected = new AiCaptureDraft(87, 3).EnabledRule;
+            if (!actual.Enabled || !saved.Enabled || actual.CooldownMinutes != 13 || saved.CooldownMinutes != 13 ||
+                AiCaptureDraft.Current(actual) != expected || AiCaptureDraft.Current(saved) != expected)
+                throw new InvalidOperationException("The edited rule was not saved and applied with the current capture options.");
+
+            var withOtherRule = capture with
+            {
+                Rules = [.. capture.Rules, new(CaptureMetric.ApplicationCpu, true, 70, 10) { Target = "renderer.exe" }]
+            };
+            window.Preferences = window.Preferences with { AutoCapture = withOtherRule };
+            await window.AskAiAsync("Capture an incident when CPU stays above 90% for 30 seconds", client).WaitAsync(token);
+            var openedSafely = false;
+            _ = window.Dispatcher.BeginInvoke(() =>
+            {
+                var dialog = window.OwnedWindows.OfType<SettingsWindow>().SingleOrDefault();
+                if (dialog is null) return;
+                openedSafely = dialog.Section == SettingsSection.AutomaticCaptures &&
+                               dialog.AutoCapture.EnabledCheckBox.IsChecked == false;
+                dialog.Close();
+            });
+            Click(panel.EnableDraft);
+            if (!openedSafely || !panel.CaptureDraftCard.IsVisible || window.Preferences.AutoCapture.Enabled)
+                throw new InvalidOperationException("The capture draft did not require Preferences review before enabling other rules.");
+        }
+        finally
+        {
+            window.Preferences = original;
+            if (panel.CaptureDraftCard.IsVisible && panel.DiscardDraft.IsEnabled) Click(panel.DiscardDraft);
+        }
+
+        static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
+
+    private async Task CaptureAskAiCopyAsync(AskAiPanel panel, AiChatLine[] lines, string output,
+        CancellationToken token)
+    {
+        var copied = new List<string>();
+        var original = panel.WriteClipboard;
+        panel.WriteClipboard = copied.Add;
+        try
+        {
+            window.Activate();
+            window.UpdateLayout();
+            for (var index = 0; index < lines.Length; index++)
+            {
+                if (panel.Transcript.ItemContainerGenerator.ContainerFromIndex(index) is not ContentPresenter presenter ||
+                    presenter.ContentTemplate?.FindName("CopyMessage", presenter) is not Button copy ||
+                    presenter.ContentTemplate?.FindName("MessageSpeaker", presenter) is not TextBlock speaker ||
+                    speaker.Text != lines[index].Speaker || (string?)speaker.ToolTip != lines[index].SpeakerTooltip)
+                    throw new InvalidOperationException("The Ask AI message header did not show its copy button or tooltip.");
+
+                Keyboard.Focus(copy);
+                if (!copy.IsKeyboardFocused || copy.Opacity != 1 ||
+                    AutomationProperties.GetName(copy) != lines[index].CopyLabel)
+                    throw new InvalidOperationException("An Ask AI copy button was unavailable from keyboard focus.");
+                if (index == lines.Length - 1)
+                    await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-message-copy.png"), 1, token);
+                copy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (ButtonIcon.GetData(copy) != ButtonIcon.Check || copied.Count != index + 1 ||
+                    copied[index] != lines[index].Text)
+                    throw new InvalidOperationException("Ask AI did not copy the selected message text and show feedback.");
+            }
+        }
+        finally
+        {
+            panel.WriteClipboard = original;
+            panel.FocusPrompt();
+        }
+    }
+
+    private async Task CaptureAskAiResizeAsync(string output, CancellationToken token)
+    {
+        var originalWidth = window.Width;
+        var initial = window.AskAiDock.Width;
+        window.Width = 1500;
+        window.UpdateLayout();
+        for (var i = 0; i < 30; i++) ResizeWithKey(Key.Left);
+        window.UpdateLayout();
+        var widened = window.AskAiDock.Width;
+        if (widened <= initial || Grid.GetColumnSpan(window.AskAiDock) != 1 ||
+            window.Preferences.AskAiPanelWidth != widened)
+            throw new InvalidOperationException("The Ask AI divider did not widen the dock beside the dashboard.");
+        await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-resized.png"), 1, token);
+
+        window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (window.AskAiDock.Width != widened)
+            throw new InvalidOperationException("Reopening Ask AI lost its width.");
+
+        window.Width = window.MinWidth;
+        window.UpdateLayout();
+        ResizeWithKey(Key.Left);
+        if (window.AskAiDock.Width >= widened || Grid.GetColumnSpan(window.AskAiDock) != 2 ||
+            window.Preferences.AskAiPanelWidth != widened)
+            throw new InvalidOperationException("Ask AI did not fit the narrow window.");
+        window.Width = 1500;
+        window.UpdateLayout();
+        if (window.AskAiDock.Width != widened)
+            throw new InvalidOperationException("Ask AI did not restore its width after widening the window.");
+        for (var i = 0; i < 40; i++) ResizeWithKey(Key.Right);
+        if (window.AskAiDock.Width != initial)
+            throw new InvalidOperationException("The Ask AI divider did not respect the minimum width.");
+        window.Width = originalWidth;
+        window.UpdateLayout();
+
+        void ResizeWithKey(Key key) =>
+            window.AskAiDivider.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
+                PresentationSource.FromVisual(window)!, Environment.TickCount, key)
+                { RoutedEvent = Keyboard.KeyDownEvent });
+    }
+
+    private async Task CaptureAskAiDataReviewAsync(string output, CancellationToken token)
+    {
+        const string reply = "The WinMon data is ready.";
+        var original = window.Preferences;
+        var originalSearch = window.ActivitySearchBox.Text;
+        var originalTab = original.SelectedActivityTab;
+        window.Preferences = original with
+        {
+            AllowWinMonData = false,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi,
+                CloudModel = "demo", CredentialId = Guid.NewGuid() }
+        };
+        window.Width = 1160;
+        window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var panel = (AskAiPanel)window.AskAiContent.Content;
+        panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        using var handler = new AskAiDataHandler(reply);
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        try
+        {
+            window.ServicesTab.IsChecked = true;
+            window.ActivitySearchBox.Text = "__winmon_no_matching_process__";
+            window.Session.Usage.Add(new MonitorSample(DateTimeOffset.UtcNow, 95,
+                [new ProcessUsage(123456, 1, "AskAiUsageFixture", 90)], 0)
+                { IntervalSeconds = 1, IntervalCpuTicks = TimeSpan.TicksPerHour });
+            await window.AskAiAsync("How busy is my PC right now?", client, _ => "demo-key",
+                () => throw new InvalidOperationException("The disabled toggle allowed a direct read."))
+                .WaitAsync(timeout.Token);
+            if (handler.Payloads.Single().Contains("read_winmon_data", StringComparison.Ordinal) ||
+                panel.AllowData.IsChecked == true)
+                throw new InvalidOperationException("The disabled toggle exposed WinMon data capabilities.");
+
+            SetAccess(true);
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (!window.Preferences.AllowWinMonData || panel.AllowData.IsChecked != true)
+                throw new InvalidOperationException("New chat lost the remembered data choice.");
+
+            const string question = "Can you assess the workload on this machine?";
+            var canceled = AskForData(question);
+            await WaitForReviewAsync(canceled);
+            SetAccess(false);
+            await canceled.WaitAsync(timeout.Token);
+            if (handler.Payloads.Count != 2 || panel.ReadingPreview.Visibility != Visibility.Collapsed)
+                throw new InvalidOperationException("Revoking access while reviewing sent data or left the review open.");
+
+            SetAccess(true);
+            panel.Prompt.Text = question;
+            var declined = AskForData(question);
+            await WaitForReviewAsync(declined);
+            panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await declined.WaitAsync(timeout.Token);
+            if (handler.Payloads.Count != 3 || panel.Prompt.Text != question)
+                throw new InvalidOperationException("Declining cloud review did not preserve the draft or skipped approval.");
+
+            var approved = AskForData(question);
+            await WaitForReviewAsync(approved);
+            var snapshot = panel.ReadingValues.Text;
+            if (!snapshot.Contains("47.3%", StringComparison.Ordinal) ||
+                panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewBoth, "OpenAI") ||
+                !snapshot.Contains("AskAiLiveFixture", StringComparison.Ordinal) ||
+                !snapshot.Contains("AskAiUsageFixture", StringComparison.Ordinal) ||
+                snapshot.Contains("__winmon_no_matching_process__", StringComparison.Ordinal) ||
+                handler.Payloads.Count != 4 ||
+                handler.Payloads.Any(payload => payload.Contains("47.3%", StringComparison.Ordinal)))
+                throw new InvalidOperationException("The review did not contain both desktop skills independently of the tab.");
+
+            window.ActivitySearchBox.Text = "__winmon_no_matching_process__";
+            window.UsageTab.IsChecked = true;
+            if (panel.ReadingValues.Text != snapshot)
+                throw new InvalidOperationException("Changing search or tabs changed the reviewed data.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-data-review.png"), 1, timeout.Token);
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await approved.WaitAsync(timeout.Token);
+            using var sent = JsonDocument.Parse(handler.Payloads[4]);
+            var messages = sent.RootElement.GetProperty("messages");
+            if (messages[messages.GetArrayLength() - 1].GetProperty("content").GetString() != snapshot ||
+                panel.Transcript.ItemsSource is not AiChatLine[] lines || lines[^1].WinMonData != snapshot ||
+                lines[^1].Text != reply)
+                throw new InvalidOperationException("The cloud request or conversation did not use the exact reviewed data.");
+
+            SetAccess(false);
+            await window.AskAiAsync("A general question", client, _ => "demo-key").WaitAsync(timeout.Token);
+            if (handler.Payloads[5].Contains(snapshot, StringComparison.Ordinal) ||
+                handler.Payloads[5].Contains(reply, StringComparison.Ordinal))
+                throw new InvalidOperationException("The WinMon data or its answer was sent again without approval.");
+
+            window.ServicesTab.IsChecked = true;
+            SetAccess(true);
+            var direct = window.AskAiAsync("What apps have been using my computer the most?", client, _ => "demo-key",
+                () => throw new InvalidOperationException("An app ranking question did not require live readings."));
+            if (panel.ReadingPreview.Visibility != Visibility.Visible || handler.Payloads.Count != 6 ||
+                panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewUsage, "OpenAI") ||
+                !panel.ReadingValues.Text.StartsWith(Strings.AiAppUsage, StringComparison.Ordinal) ||
+                !panel.ReadingValues.Text.Contains("AskAiUsageFixture", StringComparison.Ordinal))
+                throw new InvalidOperationException("The app ranking question did not use the desktop usage ledger.");
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await direct.WaitAsync(timeout.Token);
+
+            const string hardwareQuestion = "What can you tell me about my computer hardware?";
+            const string hardwareFixture = "AskAiHardwareFixture";
+            var payloadCount = handler.Payloads.Count;
+            SetAccess(false);
+            await window.AskAiAsync(hardwareQuestion, client, _ => "demo-key",
+                readHardware: _ => throw new InvalidOperationException("The disabled toggle allowed a hardware read."))
+                .WaitAsync(timeout.Token);
+            if (handler.Payloads[payloadCount++].Contains("hardware_info", StringComparison.Ordinal))
+                throw new InvalidOperationException("The disabled toggle offered the Hardware Info skill.");
+
+            SetAccess(true);
+            var now = DateTimeOffset.UtcNow;
+            var hardware = new HardwareInventorySnapshot(1, now, now, "partial", false, false,
+                new("ok", false, [], new([hardwareFixture], 8, 16, [])),
+                Missing<HardwareMotherboards>(), Missing<HardwareMemory>(), Missing<HardwareGraphics>(),
+                Missing<HardwareDisks>(), Missing<HardwareVolumes>(), Missing<HardwareNetwork>());
+            var hardwareRequest = window.AskAiAsync(hardwareQuestion, client, _ => "demo-key",
+                readHardware: _ => Task.FromResult(hardware));
+            await WaitForReviewAsync(hardwareRequest);
+            var hardwarePreview = panel.ReadingValues.Text;
+            if (handler.Payloads.Count != payloadCount || !hardwarePreview.Contains(hardwareFixture, StringComparison.Ordinal) ||
+                panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewHardware, "OpenAI"))
+                throw new InvalidOperationException("The hardware request did not pause for review of the inventory.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-hardware-review.png"), 1, timeout.Token);
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await hardwareRequest.WaitAsync(timeout.Token);
+            using var hardwareSent = JsonDocument.Parse(handler.Payloads[payloadCount]);
+            var hardwareMessages = hardwareSent.RootElement.GetProperty("messages");
+            if (hardwareMessages[hardwareMessages.GetArrayLength() - 1].GetProperty("content").GetString() is not { } content ||
+                !content.EndsWith(hardwarePreview, StringComparison.Ordinal) ||
+                panel.Transcript.ItemsSource is not AiChatLine[] hardwareLines || hardwareLines[^1].WinMonData != hardwarePreview)
+                throw new InvalidOperationException("The cloud request or conversation did not use the reviewed hardware data.");
+
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            const string networkQuestion = "Which apps are sending or receiving the most?";
+            payloadCount = handler.Payloads.Count;
+            window.SetProcessNetworkForFixture(null);
+            await window.AskAiAsync(networkQuestion, client, _ => "demo-key").WaitAsync(timeout.Token);
+            if (panel.Status.Text != Strings.NetworkProcessMonitoringDisabled || handler.Payloads.Count != payloadCount)
+                throw new InvalidOperationException("Ask AI did not report that per-process network monitoring was off.");
+
+            var process = new ProcessUsage(123458, 7, "AskAiTrafficFixture", 0) { ImagePath = @"C:\private\traffic.exe" };
+            var sharedFrame = new NetworkConnectionsFrame(
+                [new(process.ProcessId, process.CreationTicks, TransportProtocol.Tcp,
+                    new(IPAddress.Loopback, 54321), new(IPAddress.Parse("203.0.113.42"), 443))],
+                NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+            var network = new ProcessNetworkFrame(100, 10, ProcessNetworkQuality.Provisional,
+                [new(process.ProcessId, process.CreationTicks, 12_000, 30_000, 1_000, 2_000)]);
+            window.SetConnectionsForFixture(sharedFrame);
+            window.SetProcessNetworkForFixture(network);
+            try
+            {
+                var live = new MonitorSample(DateTimeOffset.UtcNow, 1, [process], 0);
+                window.Session.Record(live, live, connections: sharedFrame, network: network);
+                var trafficRequest = window.AskAiAsync(networkQuestion, client, _ => "demo-key");
+                await WaitForReviewAsync(trafficRequest);
+                var trafficPreview = panel.ReadingValues.Text;
+                if (handler.Payloads.Count != payloadCount ||
+                    panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewNetworkTraffic, "OpenAI") ||
+                    !trafficPreview.Contains("AskAiTrafficFixture", StringComparison.Ordinal) ||
+                    trafficPreview.Contains("203.0.113.42", StringComparison.Ordinal) ||
+                    trafficPreview.Contains(@"C:\private", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Ask AI did not review the app-only Connections snapshot.");
+                await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-network-review.png"), 1, timeout.Token);
+                panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await trafficRequest.WaitAsync(timeout.Token);
+                using var trafficSent = JsonDocument.Parse(handler.Payloads[payloadCount]);
+                var trafficMessages = trafficSent.RootElement.GetProperty("messages");
+                if (!trafficMessages[trafficMessages.GetArrayLength() - 1].GetProperty("content").GetString()!
+                        .EndsWith(trafficPreview, StringComparison.Ordinal))
+                    throw new InvalidOperationException("The cloud provider did not receive the reviewed network snapshot.");
+            }
+            finally
+            {
+                window.SetProcessNetworkForFixture(null);
+                window.SetConnectionsForFixture(sharedFrame with { Connections = [] });
+            }
+
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var noHistory = "What happened at 14:15 on 2001-01-01?";
+            payloadCount = handler.Payloads.Count;
+            await window.AskAiAsync(noHistory, client, _ => "demo-key").WaitAsync(timeout.Token);
+            if (panel.Status.Text != Strings.AiHistoryNoReadings || handler.Payloads.Count != payloadCount)
+                throw new InvalidOperationException("A missing history window did not stay local.");
+
+            var at = DateTimeOffset.Now;
+            var historySample = new MonitorSample(at, 100,
+                [new ProcessUsage(123459, 7, "AskAiRecordedFixture", 80) { ImagePath = @"C:\private\recorded.exe" }], 0);
+            window.Session.Record(historySample, historySample);
+            var clock = at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            var historyRequest = window.AskAiAsync($"What happened around {clock} local time today?", client, _ => "demo-key");
+            await WaitForReviewAsync(historyRequest);
+            var historyPreview = panel.ReadingValues.Text;
+            if (handler.Payloads.Count != payloadCount ||
+                panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewHistory, "OpenAI") ||
+                !historyPreview.Contains("AskAiRecordedFixture", StringComparison.Ordinal) ||
+                historyPreview.Contains(@"C:\private", StringComparison.Ordinal))
+                throw new InvalidOperationException("Ask AI did not review the retained history snapshot.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-recorded-history-review.png"), 1, timeout.Token);
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await historyRequest.WaitAsync(timeout.Token);
+            using var historySent = JsonDocument.Parse(handler.Payloads[payloadCount]);
+            var historyMessages = historySent.RootElement.GetProperty("messages");
+            if (!historyMessages[historyMessages.GetArrayLength() - 1].GetProperty("content").GetString()!
+                    .EndsWith(historyPreview, StringComparison.Ordinal))
+                throw new InvalidOperationException("The cloud provider did not receive the reviewed history snapshot.");
+
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var wallTime = DateTime.Now.Date.AddDays(-1).AddHours(14).AddMinutes(15).AddSeconds(10);
+            var backgroundTime = new DateTimeOffset(wallTime, TimeZoneInfo.Local.GetUtcOffset(wallTime));
+            var background = new ResourceTrendArchive();
+            background.Add(new MonitorSample(backgroundTime, 73.1, [], 0) { IntervalSeconds = 1 });
+            payloadCount = handler.Payloads.Count;
+            var backgroundRequest = window.AskAiAsync("What happened around 2:15 p.m. yesterday?", client, _ => "demo-key",
+                readBackgroundTrends: _ => Task.FromResult(background));
+            await WaitForReviewAsync(backgroundRequest);
+            var backgroundPreview = panel.ReadingValues.Text;
+            if (handler.Payloads.Count != payloadCount ||
+                panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewHistory, "OpenAI") ||
+                !backgroundPreview.Contains(Strings.BackgroundCollectionTitle, StringComparison.Ordinal) ||
+                !backgroundPreview.Contains(Strings.Format(Strings.PercentOneDecimal, 73.1), StringComparison.Ordinal))
+                throw new InvalidOperationException("Ask AI did not request approval for the background readings.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-background-history-review.png"), 1, timeout.Token);
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await backgroundRequest.WaitAsync(timeout.Token);
+            using var backgroundSent = JsonDocument.Parse(handler.Payloads[payloadCount]);
+            var backgroundMessages = backgroundSent.RootElement.GetProperty("messages");
+            if (!backgroundMessages[backgroundMessages.GetArrayLength() - 1].GetProperty("content").GetString()!
+                    .EndsWith(backgroundPreview, StringComparison.Ordinal))
+                throw new InvalidOperationException("The cloud provider did not receive the reviewed background snapshot.");
+
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            const string crashesQuestion = "Which apps have been crashing?";
+            SetAccess(false);
+            payloadCount = handler.Payloads.Count;
+            await window.AskAiAsync(crashesQuestion, client, _ => "demo-key", readCrashes: (_, _, _) =>
+                throw new InvalidOperationException("Crash events were read with WinMon data access off.")).WaitAsync(timeout.Token);
+            if (handler.Payloads[payloadCount].Contains("app_crashes", StringComparison.Ordinal))
+                throw new InvalidOperationException("The disabled toggle offered the App Crashes skill.");
+
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            SetAccess(true);
+            payloadCount = handler.Payloads.Count;
+            var crashesRequest = window.AskAiAsync(crashesQuestion, client, _ => "demo-key", readCrashes: (start, end, _) =>
+                new CrashEventResult(
+                    [new(end.AddMinutes(-3), "Application Error", 1000, IncidentEventLevel.Error, @"C:\private\message",
+                        CrashSignature: new(CrashKind.Crash, "AskAiCrashedFixture.exe", "1.0", "fault.dll", "1.0", 1, 1))],
+                    new("Application", IncidentEventCoverageStatus.Complete), false, start.AddDays(-1)));
+            await WaitForReviewAsync(crashesRequest);
+            var crashPreview = panel.ReadingValues.Text;
+            if (handler.Payloads.Count != payloadCount ||
+                panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewAppCrashes, "OpenAI") ||
+                !crashPreview.Contains("AskAiCrashedFixture.exe", StringComparison.Ordinal) ||
+                crashPreview.Contains(@"C:\private", StringComparison.Ordinal) ||
+                crashPreview.Contains("fault.dll", StringComparison.Ordinal))
+                throw new InvalidOperationException("Ask AI did not review the bounded, app-only crash snapshot.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-app-crashes-review.png"), 1, timeout.Token);
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await crashesRequest.WaitAsync(timeout.Token);
+            using var crashesSent = JsonDocument.Parse(handler.Payloads[payloadCount]);
+            var crashesMessages = crashesSent.RootElement.GetProperty("messages");
+            if (!crashesMessages[crashesMessages.GetArrayLength() - 1].GetProperty("content").GetString()!
+                    .EndsWith(crashPreview, StringComparison.Ordinal))
+                throw new InvalidOperationException("The cloud provider did not receive the reviewed crash snapshot.");
+
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            payloadCount = handler.Payloads.Count;
+            var healthRequest = window.AskAiAsync("Is the disk slow or the CPU hot?", client, _ => "demo-key", () =>
+                new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 82, [], 0)
+                {
+                    Resources = new ResourceSample
+                    {
+                        DiskName = "C:", DiskResponseSeconds = 0.035, DiskQueueLength = 3,
+                        CpuTemperature = new(Guid.NewGuid(), "private-hardware-id", "CPU", "private-sensor-id", "Package", 91, "fixture")
+                    }
+                });
+            await WaitForReviewAsync(healthRequest);
+            var healthPreview = panel.ReadingValues.Text;
+            if (handler.Payloads.Count != payloadCount ||
+                panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewSystemHealth, "OpenAI") ||
+                !healthPreview.Contains(CaptureReportText.Latency(35), StringComparison.Ordinal) ||
+                !healthPreview.Contains(Strings.Format(Strings.TemperatureCelsiusValue, 91), StringComparison.Ordinal) ||
+                healthPreview.Contains("private-sensor-id", StringComparison.Ordinal))
+                throw new InvalidOperationException("Ask AI did not review the disk latency and CPU temperature snapshot.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-system-health-review.png"), 1, timeout.Token);
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await healthRequest.WaitAsync(timeout.Token);
+            using var healthSent = JsonDocument.Parse(handler.Payloads[payloadCount]);
+            var healthMessages = healthSent.RootElement.GetProperty("messages");
+            if (!healthMessages[healthMessages.GetArrayLength() - 1].GetProperty("content").GetString()!
+                    .EndsWith(healthPreview, StringComparison.Ordinal))
+                throw new InvalidOperationException("The cloud provider did not receive the reviewed health snapshot.");
+
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            using var combinedHandler = new AskAiDataHandler(reply, toolChunk:
+                """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"crashes","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"app_crashes\"}"}},{"index":1,"id":"health","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"system_health\"}"}}]}}]}""");
+            using var combinedHttp = new HttpClient(combinedHandler);
+            var combinedClient = new AiClient(combinedHttp, combinedHttp);
+            var combinedRequest = window.AskAiAsync("Can you compare application failures and system responsiveness?",
+                combinedClient, _ => "demo-key", () => new MonitorSample(DateTimeOffset.UtcNow, 80, [], 0)
+                {
+                    Resources = new ResourceSample
+                    {
+                        DiskName = "C:", DiskResponseSeconds = 0.035,
+                        CpuTemperature = new(Guid.NewGuid(), "fixture-hardware", "CPU", "fixture-sensor", "Package", 91, "fixture")
+                    }
+                }, readCrashes: (start, end, _) => new CrashEventResult(
+                    [new(end.AddMinutes(-1), "Application Error", 1000, IncidentEventLevel.Error, "",
+                        CrashSignature: new(CrashKind.Crash, "CombinedCrashFixture.exe", "1.0", "fault.dll", "1.0", 1, 1))],
+                    new("Application", IncidentEventCoverageStatus.Complete), false, start.AddDays(-1)));
+            await WaitForReviewAsync(combinedRequest);
+            var combinedPreview = panel.ReadingValues.Text;
+            var firstPayload = combinedHandler.Payloads.Single();
+            if (panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewData, "OpenAI") ||
+                !combinedPreview.Contains("CombinedCrashFixture.exe", StringComparison.Ordinal) ||
+                !combinedPreview.Contains(CaptureReportText.Latency(35), StringComparison.Ordinal) ||
+                !combinedPreview.Contains(Strings.Format(Strings.TemperatureCelsiusValue, 91), StringComparison.Ordinal) ||
+                firstPayload.Contains("CombinedCrashFixture.exe", StringComparison.Ordinal) ||
+                firstPayload.Contains(CaptureReportText.Latency(35), StringComparison.Ordinal) ||
+                firstPayload.Contains(Strings.Format(Strings.TemperatureCelsiusValue, 91), StringComparison.Ordinal))
+                throw new InvalidOperationException("The combined cloud preview did not gate both skill results.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-combined-review.png"), 1, timeout.Token);
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await combinedRequest.WaitAsync(timeout.Token);
+            using var combinedSent = JsonDocument.Parse(combinedHandler.Payloads[1]);
+            var toolResults = combinedSent.RootElement.GetProperty("messages").EnumerateArray()
+                .Where(message => message.GetProperty("role").GetString() == "tool").ToArray();
+            if (combinedHandler.Payloads.Count != 2 || toolResults.Length != 2 ||
+                toolResults[0].GetProperty("tool_call_id").GetString() != "crashes" ||
+                toolResults[1].GetProperty("tool_call_id").GetString() != "health" ||
+                string.Join("\n\n", toolResults.Select(result => result.GetProperty("content").GetString())) != combinedPreview)
+                throw new InvalidOperationException("The provider did not receive both reviewed results in one continuation.");
+
+            static HardwareSection<T> Missing<T>() where T : class => new("unavailable", false, [], null);
+        }
+        finally
+        {
+            window.ActivitySearchBox.Text = originalSearch;
+            window.Preferences = original with { SelectedActivityTab = originalTab, Ai = window.Preferences.Ai };
+            window.RestoreActivityTab();
+            window.RefreshPresentation();
+        }
+
+        void SetAccess(bool allow)
+        {
+            panel.AllowData.IsChecked = allow;
+            panel.AllowData.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        Task AskForData(string question) => window.AskAiAsync(question, client, _ => "demo-key", () =>
+            new MonitorSample(DateTimeOffset.UtcNow.AddSeconds(-1), 47.3,
+                [new ProcessUsage(123457, 1, "AskAiLiveFixture", 32.1)], 0) { IntervalSeconds = 1 });
+
+        async Task WaitForReviewAsync(Task request)
+        {
+            while (panel.ReadingPreview.Visibility != Visibility.Visible && !request.IsCompleted)
+                await Task.Delay(10, timeout.Token);
+            if (panel.ReadingPreview.Visibility != Visibility.Visible)
+                throw new InvalidOperationException("WinMon did not pause for cloud approval.");
+        }
+    }
+
+    private async Task CaptureAskAiHistoryAsync(AskAiPanel panel, string output, CancellationToken cancellationToken)
+    {
+        const string hardwareQuestion = "What can you tell me about my computer hardware?";
+        const string savedQuestion = "Explain the difference between an SSD and a hard drive.";
+        const string snapshotFixture = "AskAiSavedHardwareFixture";
+        var original = window.Preferences;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        var token = timeout.Token;
+        using var localHandler = new AskAiDataHandler("Local history response", callTool: false);
+        using var localHttp = new HttpClient(localHandler);
+        var local = new AiClient(localHttp, localHttp);
+        using var cloudHandler = new AskAiDataHandler("Cloud history response", callTool: false);
+        using var cloudHttp = new HttpClient(cloudHandler);
+        var cloud = new AiClient(cloudHttp, cloudHttp);
+        try
+        {
+            Click(panel.NewChat);
+            window.Preferences = original with
+            {
+                Ai = new AiPreferences { Enabled = true, LocalModel = "demo" }, AllowWinMonData = true
+            };
+            var now = DateTimeOffset.UtcNow;
+            var hardware = new HardwareInventorySnapshot(1, now, now, "partial", false, false,
+                new("ok", false, [], new([snapshotFixture], 4, 8, [])),
+                Missing<HardwareMotherboards>(), Missing<HardwareMemory>(), Missing<HardwareGraphics>(),
+                Missing<HardwareDisks>(), Missing<HardwareVolumes>(), Missing<HardwareNetwork>());
+            await window.AskAiAsync(hardwareQuestion, local, readHardware: _ => Task.FromResult(hardware)).WaitAsync(token);
+            await window.AskAiAsync(savedQuestion, local).WaitAsync(token);
+            if (!localHandler.Payloads[1].Contains(snapshotFixture, StringComparison.Ordinal))
+                throw new InvalidOperationException("The local follow-up did not receive the earlier hardware snapshot.");
+            Click(panel.NewChat);
+            var restore = window.Dispatcher.InvokeAsync(async () =>
+            {
+                var history = Application.Current.Windows.OfType<AiHistoryWindow>().Single();
+                try
+                {
+                    await WaitAsync(() => history.Chats.Items.Count > 0);
+                    await CaptureGalleryVisualAsync(history, Path.Combine(output, "ask-ai-history.png"), 1, token);
+                    history.OpenChat((AiHistoryRow)history.Chats.Items[0]);
+                }
+                finally
+                {
+                    if (history.IsVisible) history.Close();
+                }
+            }).Task.Unwrap();
+            Click(panel.ChatHistory);
+            await restore.WaitAsync(token);
+            if (panel.Transcript.ItemsSource is not AiChatLine[] { Length: 4 } saved ||
+                saved[1].WinMonData?.Contains(snapshotFixture, StringComparison.Ordinal) != true)
+                throw new InvalidOperationException("Chat History did not restore the saved transcript and hardware snapshot.");
+
+            window.Preferences = original with
+            {
+                Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi,
+                    CloudModel = "demo", CredentialId = Guid.NewGuid() },
+                AllowWinMonData = true
+            };
+            panel.Prompt.Text = "Can you expand on that?";
+            var declined = AskCloud();
+            if (panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewPriorChat, "OpenAI") ||
+                !panel.ReadingValues.Text.Contains(savedQuestion, StringComparison.Ordinal) ||
+                !panel.ReadingValues.Text.Contains(snapshotFixture, StringComparison.Ordinal) ||
+                panel.ReviewNotice.Text != Strings.AiSnapshotReuseNotice ||
+                cloudHandler.Payloads.Count != 0)
+                throw new InvalidOperationException("Changing cloud providers did not preview the prior chat and hardware snapshot.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-history-cloud-review.png"), 1, token);
+            Click(panel.DeclineReadings);
+            await declined.WaitAsync(token);
+            if (cloudHandler.Payloads.Count != 0 || panel.Prompt.Text.Length == 0)
+                throw new InvalidOperationException("Declining chat approval sent data or cleared the draft.");
+
+            var approved = AskCloud();
+            Click(panel.ApproveReadings);
+            await approved.WaitAsync(token);
+            var payload = cloudHandler.Payloads.Single();
+            if (!payload.Contains(savedQuestion, StringComparison.Ordinal) ||
+                !payload.Contains(snapshotFixture, StringComparison.Ordinal))
+                throw new InvalidOperationException("Cloud request did not match the eligible history preview.");
+
+            await window.AskAiAsync("Thanks. What else?", cloud, _ => "demo-key").WaitAsync(token);
+            if (cloudHandler.Payloads.Count != 2 || panel.ReadingPreview.IsVisible ||
+                !cloudHandler.Payloads[1].Contains(snapshotFixture, StringComparison.Ordinal))
+                throw new InvalidOperationException("Continuing with the same provider asked for history approval again.");
+
+            const string freshFixture = "AskAiFreshHardwareFixture";
+            var fresh = window.AskAiAsync(hardwareQuestion, cloud, _ => "demo-key", readHardware: _ =>
+                Task.FromResult(hardware with { Cpu = new("ok", false, [], new([freshFixture], 4, 8, [])) }));
+            if (!panel.ReadingValues.Text.Contains(freshFixture, StringComparison.Ordinal) ||
+                panel.ReviewNotice.Text != Strings.AiSnapshotReuseNotice || cloudHandler.Payloads.Count != 2)
+                throw new InvalidOperationException("A fresh snapshot reached the same cloud provider without its own approval.");
+            Click(panel.ApproveReadings);
+            await fresh.WaitAsync(token);
+            if (!cloudHandler.Payloads[2].Contains(freshFixture, StringComparison.Ordinal))
+                throw new InvalidOperationException("The approved fresh snapshot was not included in the request.");
+
+            panel.AllowData.IsChecked = false;
+            panel.AllowData.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await window.AskAiAsync("A question with data access off", cloud, _ => "demo-key").WaitAsync(token);
+            if (cloudHandler.Payloads[3].Contains(snapshotFixture, StringComparison.Ordinal) ||
+                cloudHandler.Payloads[3].Contains(freshFixture, StringComparison.Ordinal) ||
+                cloudHandler.Payloads[3].Contains("Cloud history response", StringComparison.Ordinal))
+                throw new InvalidOperationException("Disabling WinMon data allowed a snapshot or a dependent answer to be sent.");
+
+            var clear = window.Dispatcher.InvokeAsync(async () =>
+            {
+                var history = Application.Current.Windows.OfType<AiHistoryWindow>().Single();
+                try
+                {
+                    await WaitAsync(() => history.Chats.Items.Count > 0);
+                    var confirm = window.Dispatcher.InvokeAsync(() =>
+                    {
+                        Application.Current.Windows.OfType<MessageDialog>().Single(dialog => dialog.Owner == history)
+                            .DialogResult = true;
+                    });
+                    Click(history.ClearHistory);
+                    await confirm.Task.WaitAsync(token);
+                    await WaitAsync(() => history.Chats.Items.Count == 0);
+                }
+                finally
+                {
+                    history.Close();
+                }
+            }).Task.Unwrap();
+            Click(panel.ChatHistory);
+            await clear.WaitAsync(token);
+            if (panel.Transcript.HasItems || File.Exists(window.Store.AiHistoryPath))
+                throw new InvalidOperationException("Clearing chat history did not remove the saved and open chats.");
+        }
+        finally
+        {
+            window.Preferences = original;
+        }
+
+        Task AskCloud() => window.AskAiAsync(panel.Prompt.Text, cloud, _ => "demo-key");
+        static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        static HardwareSection<T> Missing<T>() where T : class => new("unavailable", false, [], null);
+
+        async Task WaitAsync(Func<bool> ready)
+        {
+            while (!ready()) await Task.Delay(10, token);
+        }
+    }
+
+    private sealed class AskAiDataHandler(string reply, bool callTool = true, string? toolChunk = null) : HttpMessageHandler
+    {
+        internal List<string> Payloads { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            var payload = await request.Content!.ReadAsStringAsync(cancellationToken);
+            Payloads.Add(payload);
+            using var body = JsonDocument.Parse(payload);
+            var chunk = callTool && body.RootElement.TryGetProperty("tools", out _)
+                ? toolChunk ?? """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"both\"}"}}]}}]}"""
+                : JsonSerializer.Serialize(new { choices = new[] { new { delta = new { content = reply } } } });
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent($"data: {chunk}\n\ndata: [DONE]\n")
+            };
+        }
+    }
+
+    private sealed class AskAiDelayedHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+            throw new InvalidOperationException("The Ask AI smoke request should have been canceled.");
+        }
+    }
+
+    private sealed class AskAiDemoHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(
+                """
+                data: {"model":"demo-resolved","choices":[{"delta":{"content":"Physical memory is installed RAM in use.\nCommitted memory is memory Windows has promised to back with RAM or the page file."}}]}
+
+                data: [DONE]
+                """)
+        });
+    }
+}

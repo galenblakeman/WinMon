@@ -1,0 +1,66 @@
+# WinMon Ask AI implementation plan
+
+Add a docked assistant to the full WinMon window. Ship general chat and provider setup first, then let the assistant request a current snapshot and draft an automatic capture rule. The user reviews and enables the rule through WinMon.
+
+Baseline is WinMon 6.2.0 at `33ee9bf3`, WPF on .NET 10 with SDK `10.0.405`. The mockups use sample data. This plan covers the main-window experience. History’s **Explain spike** can reuse the assistant in a later slice, after the main-window flows are stable.
+
+## 1. Docked chat and provider setup
+
+1. Add **Ask AI** beside the existing chart actions in [MainWindow.xaml](../../src/WinMon/MainWindow.xaml). Host a XAML UserControl with the provider selector, conversation, prompt, and Cancel/Stop. Keep the chart and process list visible while the panel is open. Let the window own the dock state and pass the assistant its view state through one update entry point. The control raises user actions. A window-owned chat coordinator handles provider requests and conversation state.
+2. Add an **AI** page to [SettingsWindow](../../src/WinMon/Preferences/SettingsWindow.cs) and persist the opt-in, provider, model, and local address through [MonitorPreferences](../../src/WinMon/Preferences/MonitorPreferences.cs) and [PreferenceStore](../../src/WinMon/Preferences/PreferenceStore.cs). Existing preferences should load with AI off. Start with Ollama and LM Studio for local, and OpenAI with a user-supplied key for cloud. Keep the key in a Windows credential store behind a small interface. Verify the chosen credential store in both desktop and Microsoft Store builds, including replacement, removal, and cancellation of a Settings edit.
+3. Keep transport code in the WinMon application layer. Use one chat contract and small adapters for differences between providers. Confirm supported model discovery and streaming against the runner versions selected for acceptance. Loopback requests should bypass system proxies and reject redirects. Prefer a downloaded, locally served model and explain that the runner controls inference. A loopback address alone cannot establish that inference stays on the PC. Fix the cloud destination to the selected provider and keep provider errors brief and free of credentials or prompt content.
+4. **Test connection** sends a minimal probe without incident or conversation data. Chat starts with **Context · None** and uses only the user’s conversation. Support one cancellable request per panel. Keep the conversation in memory, ignore responses from canceled requests, and preserve the draft if the request fails. Changing providers starts a fresh conversation. A disconnect or error leaves the current provider selected and allows an explicit retry.
+5. In Compact mode, leave out the Ask AI entry point. Switching to Compact closes the panel and cancels an active request. The user can reopen the conversation in the full window. At narrow full-window widths, size and test the dock against the existing chart and process minimums before choosing its collapse breakpoint.
+
+**Done when** a first-time user can set up either provider, test it, and ask a general question from the full window. Verify local inference offline after model download, cloud inference with a test key, and recovery from an unavailable runner, invalid key, and interrupted response. Verify Settings cancellation and persistence, provider switching, keyboard focus, and the Compact transition. Keep provider contract tests deterministic with fake HTTP responses.
+
+## 2. Pull current readings
+
+1. Build a typed snapshot from [MonitorSession.LatestFull](../../src/MonCore/Monitoring/MonitorSession.cs) on the window’s owner thread. Reuse the current sample and metric validity conventions. Include observation time, freshness, device scope, units, and available aggregate CPU, memory, disk, network, and GPU values. For a paused view, clearly label that the snapshot came from the live session. Show unavailable or stale values explicitly. Capture a bounded copy on demand so this adds no work to every sample.
+2. Add **Attach current readings** in the composer and a single read capability the assistant can request. Both paths use the same snapshot builder. The explicit attachment shows its values and applies to the next message only. A model request can obtain one snapshot per turn. WinMon shows when it was read and uses the snapshot as the source for the answer.
+3. When a cloud model asks for readings, pause before posting the tool result. Preview the exact snapshot and destination, then continue only after approval. If the user cancels, retain the draft and skip sending the snapshot. Test both manual and model-requested snapshots. Keep process identities, paths, and raw event text outside this initial snapshot.
+
+**Done when** “How busy is my PC right now?” produces a timestamped snapshot without the user attaching it manually. Verify warm-up, stale/partial readings, a paused display, cancellation, and a cloud payload check that proves values are only sent after approval. Confirm that sampling continues during inference.
+
+## 3. Review and enable an automatic capture rule
+
+1. Start with **System CPU**. Accept a typed draft containing the metric, threshold, and duration. Use the same validation as the [Automatic captures editor](../../src/WinMon/Preferences/AutoCaptureSection.cs) and [CaptureRules](../../src/MonCore/Monitoring/CaptureRules.cs). The draft card lists the current rule, editable proposed values, a plain-language trigger, and **Enable rule** and **Discard** actions. An existing System CPU condition is updated in place.
+2. Treat the global Automatic captures switch as part of review. [ObserveForCaptures](../../src/WinMon/MainWindow.Captures.cs) gates all conditions on that switch. If it is off, show that turning it on can activate other enabled conditions. With other conditions enabled, route to Automatic captures for the broader change instead of implying that the action affects only CPU. Preserve existing conditions, output folder, cooldown, notification, and disk tracing settings.
+3. On **Enable rule**, validate the edited values again and compare the current relevant settings against the reviewed state. If they changed in Preferences, refresh the draft and require another review. Serialize the write with existing Settings saves. Reuse the preferences apply path, or extract the smallest shared mutation needed to save against the current preferences without overwriting concurrent edits. Report success only after persistence and the live rule refresh. The model produces a draft. The WinMon button owns the write.
+4. Reuse `CaptureRules` and the desktop capture pipeline for evaluation and incident recording. The draft adds no new sampler, rule engine, or capture pipeline. Display write failures without implying that the rule is enabled and keep the edited values available for retry.
+
+**Done when** “Capture an incident when CPU stays above 90% for 30 seconds” produces a draft and the user can edit, discard, or enable it. Verify invalid ranges, concurrent settings edits, global switch cases, save failure, restart persistence, and an end-to-end capture from synthetic samples. Confirm that the rule appears in Automatic captures and that the normal incident writer produces the expected result.
+
+## Verification and rollout
+
+- Land the three phases as separate reviewable changes. Keep provider calls out of the default verification suite. Use fake streaming responses and fake monitor frames for repeatable assertions. Check the real providers separately with approved test credentials and synthetic telemetry.
+- Use `./tools/Verify.ps1 -TestProject WinMon.Tests -TestScope Unit` for focused desktop work and `MonCore.Tests` if shared validation changes. Before declaring each phase done, run full `./tools/Verify.ps1` and `./tools/Verify.ps1 -Store` when Settings changes.
+- Run `full` and `compact` smoke modes for the shell and `capture` for the rule phase. Add focused Ask AI scenarios driven by a fake provider and access them through named internal diagnostics. Inspect dark and light PNGs at normal and narrow widths, with keyboard and accessibility checks. Include a compact render showing the existing compact controls.
+- Compare WinMon’s normal sampling and UI workload before and after the dock integration. If layout or hot-path changes warrant a benchmark, record the measured results in `docs/PERFORMANCE-HISTORY.md`.
+- Localize new UI strings and accessibility names in all nine culture files and regenerate typed resources. Update `README.md`, `docs/APP.md`, and `docs/DEVELOPMENT.md` when the corresponding behavior ships.
+
+## Implementation status
+
+The WPF desktop app supports chat, provider setup, and current readings. The full-window button appears when Ask AI is enabled, and Preferences shows the draft On or Off state in the sidebar. OpenAI and Claude have separate models and opaque credential IDs. The panel uses plain text for its transcript and retains one local runner configuration at a time.
+
+The cloud API key field links to the selected provider’s developer console and tells the user where to paste the new key. Preferences shows the removal checkbox when Windows Credential Manager has a key for the selected provider.
+
+**Allow WinMon data** enables Live performance, App usage, and Hardware Info across tabs. The saved choice gates both the explicit-question path and the read-only tool. A single request can obtain the latest desktop sample and ranked processes, recorded app totals for the desktop session or a supported calendar period, or both. Hardware Info uses WinMon’s existing inventory reader and shares a bounded summary of hardware specifications. Ask AI shows fresh data beneath the answer. Follow-ups can reuse snapshots in the same chat when data access is on. Live OpenAI and Claude account verification remains pending.
+
+**Chat history** stores completed chats and their snapshots locally until cleared. The History button opens a dialog sorted by most recent activity. Selecting a row restores the chat in the dock. Cloud approval applies to the reviewed snapshot and destination within that chat. Continuing with a different cloud provider previews and confirms the prior text and snapshots that would be sent. Fresh WinMon snapshots keep their own approval step.
+
+**Network Traffic** ranks upload and download separately using the desktop Connections capture and shared app grouping. Current questions use the delayed rate window. Totals use the selected Connections traffic period and include its observed coverage. The snapshot leaves out endpoints and executable paths. Ask AI reports disabled or unavailable readings without starting the collector.
+
+The **History skill** reads retained desktop observations within two minutes of the requested Windows local time. It shows recorded coverage, averages, peaks and available CPU process context. It can use local minute trends and checks the saved background checkpoint and machine trends when desktop history misses the requested time. Background readings show their source and contain computer-wide resource measurements. Cloud history reads use the snapshot approval flow.
+
+**App Crashes** reads the last 24 hours through WinMon’s existing crash-event reader. It groups recorded crashes by app and shows counts, the latest crash time, and log coverage in the snapshot approval flow.
+
+**System Health** answers current disk latency and CPU temperature questions using the desktop session and fresh CPU sensor reading. The snapshot compares measurements with WinMon’s default capture thresholds for context and shows unavailable readings explicitly.
+
+Ask AI supports up to four skill requests in a single model response. WinMon validates the batch, reads each result locally, and presents one approval preview for fresh cloud data. The provider receives each result with its original call ID in one continuation.
+
+**Capture rule drafting** supports the built-in System CPU rule. The draft card shows the current rule and lets the user edit the proposed threshold and duration before enabling it. A fresh review is required after capture settings change. If enabling Automatic captures could start other rules, WinMon opens Preferences with the edited CPU values staged for review.
+
+The divider resizes the panel by mouse or keyboard. WinMon saves the preferred width in Preferences and uses a right-edge overlay when the dashboard and panel cannot fit side by side. The preferred width returns when the window has room.
+
+The panel header holds **New chat** and **Close** beside the title. The provider is selected in Preferences, and the panel shows setup problems in its status area.

@@ -1,0 +1,187 @@
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using WinMon.Ai;
+using WinMon.Preferences;
+using WinMon.Resources;
+
+namespace WinMon.Controls;
+
+internal sealed record AiChatLine(string Speaker, string Text, string? WinMonData, string CopyLabel,
+    string? SpeakerTooltip = null);
+internal sealed record AiSendReview(string Title, string Text, string Action, string? Notice = null);
+internal sealed record AiCaptureReview(AiCaptureDraft Draft, string Current, string Notice, bool NeedsPreferences, bool Saving);
+internal sealed record AiPanelState(AiPreferences Preferences, IReadOnlyList<AiMessage> Messages,
+    string PendingReply, string Status, bool Busy, bool AllowWinMonData, AiSendReview? Review, AiCaptureReview? Draft = null);
+
+public partial class AskAiPanel : UserControl
+{
+    private IReadOnlyList<AiMessage>? _messages;
+    private readonly DispatcherTimer _copyFeedbackTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
+    private Button? _copiedButton;
+    private AiCaptureDraft? _shownDraft;
+    internal Action<string> WriteClipboard { get; set; } =
+        text => Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, text), true);
+    internal event Action? CloseRequested;
+    internal event Action? NewChatRequested;
+    internal event Action? HistoryRequested;
+    internal event Action? StopRequested;
+    internal event Action<string>? AskRequested;
+    internal event Action<bool>? DataAccessChanged;
+    internal event Action<bool>? SendApprovalRequested;
+    internal event Action<AiCaptureDraft>? EnableDraftRequested;
+    internal event Action? DiscardDraftRequested;
+    internal event Action<string>? DraftValidationFailed;
+
+    public AskAiPanel()
+    {
+        InitializeComponent();
+        _copyFeedbackTimer.Tick += (_, _) => ClearCopyFeedback();
+        Unloaded += (_, _) => ClearCopyFeedback();
+    }
+
+    internal void Update(AiPanelState state)
+    {
+        var preferences = state.Preferences;
+        if (!ReferenceEquals(_messages, state.Messages))
+        {
+            _messages = state.Messages;
+            Transcript.ItemsSource = state.Messages.Select(message =>
+            {
+                if (message.Role == "user")
+                    return new AiChatLine(Strings.AiYou, message.Content, message.WinMonData, Strings.AiCopyQuestion);
+
+                var label = message.Origin is { } origin ? $"{origin.Provider} · {origin.Model}" : null;
+                return new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
+                    Strings.AiCopyResponse, label);
+            }).ToArray();
+        }
+
+        PendingReply.Text = state.PendingReply;
+        PendingReply.Visibility = state.PendingReply.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Status.Text = (state.Status, preferences) switch
+        {
+            ("", { Enabled: true, Model.Length: 0 }) => Strings.AiModelProblem,
+            ("", { Enabled: true, IsCloud: true, ActiveCredentialId: null }) => Strings.AiKeyProblem,
+            _ => state.Status
+        };
+        Status.Visibility = Status.Text.Length == 0 || state.Review is not null ? Visibility.Collapsed : Visibility.Visible;
+        Stop.Visibility = state.Busy ? Visibility.Visible : Visibility.Collapsed;
+        Ask.Visibility = state.Busy ? Visibility.Collapsed : Visibility.Visible;
+        Ask.IsEnabled = preferences.Enabled && preferences.Model.Length > 0 && !state.Busy &&
+                        (!preferences.IsCloud || preferences.ActiveCredentialId.HasValue) && state.Draft is null;
+        Prompt.IsEnabled = Ask.IsEnabled;
+        Prompt.Visibility = state.Draft is null ? Visibility.Visible : Visibility.Collapsed;
+        NewChat.IsEnabled = preferences.Enabled && state.Draft?.Saving != true;
+        ChatHistory.IsEnabled = preferences.Enabled && !state.Busy && state.Draft?.Saving != true;
+        AllowData.IsChecked = state.AllowWinMonData;
+        AllowData.IsEnabled = preferences.Enabled;
+        UpdateDataReview(state);
+        UpdateCaptureDraft(state.Draft);
+        if (state.Busy || state.Messages.Count > 0) Scroll.ScrollToEnd();
+    }
+
+    private void UpdateCaptureDraft(AiCaptureReview? review)
+    {
+        CaptureDraftCard.Visibility = review is null ? Visibility.Collapsed : Visibility.Visible;
+        if (review is null)
+        {
+            _shownDraft = null;
+            return;
+        }
+        var firstReview = !ReferenceEquals(_shownDraft, review.Draft);
+        if (firstReview)
+        {
+            _shownDraft = review.Draft;
+            DraftThreshold.Text = review.Draft.Threshold.ToString(CultureInfo.CurrentCulture);
+            DraftDuration.Text = review.Draft.Seconds.ToString(CultureInfo.CurrentCulture);
+        }
+        CurrentCaptureRule.Text = review.Current;
+        CaptureDraftNotice.Text = review.Notice;
+        EnableDraft.Content = review.NeedsPreferences ? Strings.AiCaptureOpenPreferences : Strings.AiCaptureEnableRule;
+        EnableDraft.IsEnabled = DiscardDraft.IsEnabled = DraftThreshold.IsEnabled = DraftDuration.IsEnabled = !review.Saving;
+        if (firstReview) DraftThreshold.Focus();
+    }
+
+    private void OnEnableDraft(object sender, RoutedEventArgs args)
+    {
+        if (_shownDraft is not { } draft) return;
+        if (!AutoCaptureSection.TryReadCondition(draft.EnabledRule, DraftThreshold, DraftDuration,
+                out var threshold, out var seconds, out var error, out var invalid))
+        {
+            DraftValidationFailed?.Invoke(error!);
+            invalid?.Focus();
+            return;
+        }
+        EnableDraftRequested?.Invoke(new(threshold, seconds));
+    }
+
+    private void OnDiscardDraft(object sender, RoutedEventArgs args) => DiscardDraftRequested?.Invoke();
+
+    private void UpdateDataReview(AiPanelState state)
+    {
+        var reviewing = state.Review is not null;
+        ReadingPreview.Visibility = reviewing ? Visibility.Visible : Visibility.Collapsed;
+        ReadingValues.Text = state.Review?.Text ?? "";
+        ReviewTitle.Text = state.Review?.Title ?? "";
+        ReviewNotice.Text = state.Review?.Notice ?? "";
+        ReviewNotice.Visibility = state.Review?.Notice is null ? Visibility.Collapsed : Visibility.Visible;
+        ApproveReadings.Content = state.Review?.Action ?? Strings.AiSendData;
+    }
+
+    internal void ClearPrompt() => Prompt.Clear();
+    internal void FocusPrompt() { if (Prompt.IsEnabled) Prompt.Focus(); }
+    private void OnClose(object sender, RoutedEventArgs args) => CloseRequested?.Invoke();
+    private void OnNewChat(object sender, RoutedEventArgs args) => NewChatRequested?.Invoke();
+    private void OnChatHistory(object sender, RoutedEventArgs args) => HistoryRequested?.Invoke();
+    private void OnStop(object sender, RoutedEventArgs args) => StopRequested?.Invoke();
+    private void OnAsk(object sender, RoutedEventArgs args) => Submit();
+    private void OnAllowData(object sender, RoutedEventArgs args) => DataAccessChanged?.Invoke(AllowData.IsChecked == true);
+    private void OnApproveReadings(object sender, RoutedEventArgs args) => SendApprovalRequested?.Invoke(true);
+    private void OnDeclineReadings(object sender, RoutedEventArgs args) => SendApprovalRequested?.Invoke(false);
+
+    private void OnCopyMessage(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { DataContext: AiChatLine line } button) return;
+        try
+        {
+            WriteClipboard(line.Text);
+        }
+        catch (ExternalException)
+        {
+            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain, line.CopyLabel);
+            return;
+        }
+
+        ClearCopyFeedback();
+        _copiedButton = button;
+        ButtonIcon.SetData(button, ButtonIcon.Check);
+        AutomationProperties.SetHelpText(button, Strings.Copied);
+        _copyFeedbackTimer.Start();
+    }
+
+    private void ClearCopyFeedback()
+    {
+        _copyFeedbackTimer.Stop();
+        if (_copiedButton is not { } button) return;
+        ButtonIcon.SetData(button, ButtonIcon.Copy);
+        AutomationProperties.SetHelpText(button, "");
+        _copiedButton = null;
+    }
+
+    private void OnPromptKeyDown(object sender, KeyEventArgs args)
+    {
+        if (args.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None || !Ask.IsEnabled) return;
+        args.Handled = true;
+        Submit();
+    }
+
+    private void Submit()
+    {
+        if (Prompt.Text.Trim() is { Length: > 0 } prompt) AskRequested?.Invoke(prompt);
+    }
+}

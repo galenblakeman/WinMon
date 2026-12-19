@@ -333,6 +333,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         VerifyFeatureHeaderWidths();
         var titleBarPath = Path.Combine(output, "titlebar-window.png");
         if (ShouldCaptureGalleryImage(titleBarPath)) CaptureWindowFrame(titleBarPath);
+        await CaptureAskAiAsync(output, cancellationToken);
         await CaptureTitleMenuAsync(output, cancellationToken);
         await CaptureFeatureExportsAsync(output, cancellationToken);
         await CaptureFeatureHardwareAsync(output, cancellationToken);

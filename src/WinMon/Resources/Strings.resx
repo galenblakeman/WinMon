@@ -2816,4 +2816,96 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="CaptureProbeRuleText" xml:space="preserve"><value>{0} · {1} consecutive probes</value></data>
   <data name="CaptureReadsPerSecond" xml:space="preserve"><value>reads/s</value></data>
   <data name="CaptureProcessContext" xml:space="preserve"><value>Process readings provide context for the selected moment.</value></data>
+  <data name="AskAi" xml:space="preserve"><value>Ask AI</value></data>
+  <data name="AiEnable" xml:space="preserve"><value>Enable Ask AI</value></data>
+  <data name="AiProvider" xml:space="preserve"><value>Provider</value></data>
+  <data name="AiAddress" xml:space="preserve"><value>Local API address</value></data>
+  <data name="AiLocalNote" xml:space="preserve"><value>Use a downloaded model with your runner configured for local inference.</value></data>
+  <data name="AiKey" xml:space="preserve"><value>API key</value></data>
+  <data name="AiRemoveKey" xml:space="preserve"><value>Remove saved API key</value></data>
+  <data name="AiCloudNote" xml:space="preserve"><value>Chat messages go to {0}. Your API account is billed for usage.</value></data>
+  <data name="AiTestConnection" xml:space="preserve"><value>Test connection</value></data>
+  <data name="AiAddressInvalid" xml:space="preserve"><value>Enter a loopback HTTP address ending in /v1.</value></data>
+  <data name="AiKeyProblem" xml:space="preserve"><value>Check the provider’s API key in Settings.</value></data>
+  <data name="AiModelProblem" xml:space="preserve"><value>Choose an available chat model.</value></data>
+  <data name="AiLimit" xml:space="preserve"><value>The provider rate limit or account quota was reached.</value></data>
+  <data name="AiConnectionProblem" xml:space="preserve"><value>The provider could not be reached or timed out.</value></data>
+  <data name="AiResponseProblem" xml:space="preserve"><value>The provider returned an incomplete or unsupported response.</value></data>
+  <data name="AiConnectionOk" xml:space="preserve"><value>Connected. Choose a chat model from the list.</value></data>
+  <data name="AiNewChat" xml:space="preserve"><value>New chat</value></data>
+  <data name="AiQuestion" xml:space="preserve"><value>Ask a question</value></data>
+  <data name="AiStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="AiYou" xml:space="preserve"><value>You</value></data>
+  <data name="AiWaiting" xml:space="preserve"><value>Waiting for the model…</value></data>
+  <data name="AiStopped" xml:space="preserve"><value>Reply stopped.</value></data>
+  <data name="AiModel" xml:space="preserve"><value>Chat model</value></data>
+  <data name="AiReadingsAt" xml:space="preserve"><value>Live WinMon snapshot · {0}</value></data>
+  <data name="AiReadingsWhilePaused" xml:space="preserve"><value>The displayed chart is paused. These readings are live.</value></data>
+  <data name="AiReadingsDiskActivity" xml:space="preserve"><value>Primary disk · Active time</value></data>
+  <data name="AiReadingsNetwork" xml:space="preserve"><value>Selected network adapter</value></data>
+  <data name="AiReadingsGpuEngine" xml:space="preserve"><value>GPU · Busiest engine</value></data>
+  <data name="AiReadingsUnavailable" xml:space="preserve"><value>No fresh WinMon readings are available.</value></data>
+  <data name="ResizeAskAiPanel" xml:space="preserve"><value>Resize Ask AI panel</value></data>
+  <data name="AiAllowData" xml:space="preserve"><value>Allow WinMon data</value></data>
+  <data name="AiDataUsed" xml:space="preserve"><value>WinMon data used</value></data>
+  <data name="AiReviewData" xml:space="preserve"><value>Send this WinMon data to {0}?</value></data>
+  <data name="AiSendData" xml:space="preserve"><value>Send data</value></data>
+  <data name="AiLivePerformance" xml:space="preserve"><value>Live performance</value></data>
+  <data name="AiAppUsage" xml:space="preserve"><value>App usage</value></data>
+  <data name="AiUsageUnavailable" xml:space="preserve"><value>No app usage was recorded for the requested period and metric.</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>Allows Ask AI to read live performance, app usage, hardware information, network traffic, recorded history, app crashes, and system health.</value></data>
+  <data name="AiSystemHealth" xml:space="preserve"><value>System health</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Send disk latency and CPU temperature readings to {0}?</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon has no recent disk latency or CPU temperature readings.</value></data>
+  <data name="AiHealthAtReference" xml:space="preserve"><value>At or above WinMon’s default capture reference of {0}</value></data>
+  <data name="AiHealthBelowReference" xml:space="preserve"><value>Below WinMon’s default capture reference of {0}</value></data>
+  <data name="AiAppCrashes" xml:space="preserve"><value>App crashes</value></data>
+  <data name="AiReviewAppCrashes" xml:space="preserve"><value>Send recorded app crashes to {0}?</value></data>
+  <data name="AiCrashWindow" xml:space="preserve"><value>Windows Application log · Last 24 hours · {0} – {1}</value></data>
+  <data name="AiCrashCoverageComplete" xml:space="preserve"><value>The retained log spans the requested window.</value></data>
+  <data name="AiCrashCoveragePartial" xml:space="preserve"><value>Partial Application log coverage. Counts reflect the records WinMon could read.</value></data>
+  <data name="AiCrashOldest" xml:space="preserve"><value>Oldest retained Application event · {0}</value></data>
+  <data name="AiCrashNoEvents" xml:space="preserve"><value>No app crashes were found in the records read.</value></data>
+  <data name="AiCrashUnavailable" xml:space="preserve"><value>WinMon could not read application crash events.</value></data>
+  <data name="AiCrashBounded" xml:space="preserve"><value>Showing {0} of {1} apps.</value></data>
+  <data name="AiReviewHistory" xml:space="preserve"><value>Send recorded WinMon history to {0}?</value></data>
+  <data name="AiHistoryWindow" xml:space="preserve"><value>Requested window · {0} – {1}</value></data>
+  <data name="AiHistoryCoverage" xml:space="preserve"><value>Recorded samples · {0} – {1} · {2} readings · {3} gap samples</value></data>
+  <data name="AiHistoryMetric" xml:space="preserve"><value>Average {0} · Peak {1}</value></data>
+  <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Minute trends · {0} – {1} · {2} recorded minutes</value></data>
+  <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon has no recorded readings around that time.</value></data>
+  <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>Use a valid, unambiguous local time.</value></data>
+  <data name="AiHistoryCpuApps" xml:space="preserve"><value>Top CPU processes at {0}</value></data>
+  <data name="AiNetworkTraffic" xml:space="preserve"><value>Network traffic</value></data>
+  <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>Send per-app network traffic to {0}?</value></data>
+  <data name="AiReviewHardware" xml:space="preserve"><value>Send hardware information to {0}?</value></data>
+  <data name="AiReviewBoth" xml:space="preserve"><value>Send live performance and app usage data to {0}?</value></data>
+  <data name="AiReviewUsage" xml:space="preserve"><value>Send app usage data to {0}?</value></data>
+  <data name="AiCopyQuestion" xml:space="preserve"><value>Copy question</value></data>
+  <data name="AiCopyResponse" xml:space="preserve"><value>Copy response</value></data>
+  <data name="AiChatHistory" xml:space="preserve"><value>Chat history</value></data>
+  <data name="AiClearHistory" xml:space="preserve"><value>Clear history</value></data>
+  <data name="AiClearHistoryConfirm" xml:space="preserve"><value>Clear all saved chats and their WinMon snapshots?</value></data>
+  <data name="AiHistoryReadFailed" xml:space="preserve"><value>Chat history could not be read.</value></data>
+  <data name="AiHistoryWriteFailed" xml:space="preserve"><value>The change to chat history could not be saved.</value></data>
+  <data name="AiHistoryEmpty" xml:space="preserve"><value>No saved chats yet.</value></data>
+  <data name="AiReviewPriorChat" xml:space="preserve"><value>Send this prior chat text to {0}?</value></data>
+  <data name="AiSendChat" xml:space="preserve"><value>Send chat</value></data>
+  <data name="AiSnapshotReuseNotice" xml:space="preserve"><value>Approval lets this provider reuse the snapshot in this chat.</value></data>
+  <data name="AiKeySetupLink" xml:space="preserve"><value>Create an API key on {0}</value></data>
+  <data name="AiKeyPasteHint" xml:space="preserve"><value>Sign in, create a key, then paste it above.</value></data>
+  <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Could not open the browser. Open {0} to create a key.</value></data>
+  <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon could not read the background collection archive for that time.</value></data>
+  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>System CPU capture draft</value></data>
+  <data name="AiCaptureCurrent" xml:space="preserve"><value>Current rule · {0} · {1}</value></data>
+  <data name="AiCaptureThreshold" xml:space="preserve"><value>CPU above (%)</value></data>
+  <data name="AiCaptureDuration" xml:space="preserve"><value>For (seconds)</value></data>
+  <data name="AiCaptureEnableRule" xml:space="preserve"><value>Enable rule</value></data>
+  <data name="AiCaptureOpenPreferences" xml:space="preserve"><value>Open Automatic captures</value></data>
+  <data name="AiCaptureOtherRules" xml:space="preserve"><value>Turning on Automatic captures would also activate other rules. Review them in Preferences.</value></data>
+  <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Enabling this rule also turns on Automatic captures.</value></data>
+  <data name="AiCaptureReviewAgain" xml:space="preserve"><value>Capture settings changed. Review the current rule and confirm again.</value></data>
+  <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>System CPU capture rule saved and enabled.</value></data>
+  <data name="AiCaptureCpuOnly" xml:space="preserve"><value>Ask AI can draft a System CPU capture rule.</value></data>
+  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Specify a CPU threshold from 1 to 100% and a duration from 1 to 300 seconds.</value></data>
 </root>

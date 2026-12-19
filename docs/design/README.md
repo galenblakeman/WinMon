@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [Ask AI implementation plan](ASK-AI.md) stages the docked assistant, provider setup, current readings, and reviewed automatic capture rules.
+
 - [Memory and probe capture rules](MEMORY-AND-PROBE-CAPTURES.md) extends automatic incidents to commit utilization, paging reads, and per-target probe latency and timeouts.
 
 - [Collection resilience](COLLECTION-RESILIENCE.md) isolates stalled optional service and connection reads from CPU sampling.
