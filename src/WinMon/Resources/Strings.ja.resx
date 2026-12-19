@@ -2871,4 +2871,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>システム CPU のキャプチャルールを保存して有効にしました。</value></data>
   <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>AI アシスタントは、システム CPU、CPU 温度、またはプライマリディスクの遅延に対するルールを 1 件作成できます。</value></data>
   <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>単位付きのしきい値と、1～300 秒の継続時間を指定してください。</value></data>
+  <data name="AiClarifyHistoryRange" xml:space="preserve"><value>どの現地日時を確認しますか？今日、昨日、または日付（YYYY-MM-DD）と時刻を1つ指定してください。</value></data>
+  <data name="AiClarifyCrashRange" xml:space="preserve"><value>どの期間のクラッシュを確認しますか？今日、昨日、日付（YYYY-MM-DD）、または過去24時間を指定してください。</value></data>
+  <data name="AiClarifyNetworkRange" xml:space="preserve"><value>どのネットワーク期間を確認しますか？バイト数の合計には過去1～30分、または監視開始からの期間を指定してください。</value></data>
 </root>

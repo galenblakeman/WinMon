@@ -32,7 +32,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Use network_traffic to rank apps by uploads and downloads. Use network_rate for current rates and network_total for byte totals over the Connections traffic period. " +
         "Use history for recorded activity around a specific local Windows time. Pass local_time as HH:mm for today, " +
         "yesterday HH:mm for yesterday, or yyyy-MM-ddTHH:mm for a date. If the time is unclear, ask a question. " +
-        "Use app_crashes for application crashes recorded in the last 24 hours. " +
+        "Use app_crashes for recorded application crashes. WinMon resolves the period from the question. " +
         "Use system_health for current disk response times and CPU temperature. " +
         "Use both to combine live performance and app usage. App usage ranks by CPU time, I/O bytes, or GPU time. " +
         "Use session for unspecified periods and state the observed time range. Answer general questions normally. " +
@@ -45,7 +45,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Hardware Info returns hardware inventory. Omit metric and usage_period for hardware_info. " +
         "Network Traffic ranks app uploads and downloads separately. Use metric network_rate or network_total and omit usage_period. " +
         "History reads retained observations around local_time. For history omit metric and usage_period. " +
-        "App Crashes reads the Windows Application log for the last 24 hours. For app_crashes send only scope. " +
+        "App Crashes reads the Windows Application log for the requested period. For app_crashes send only scope. " +
         "System Health reads current disk latency and CPU temperature. For system_health send only scope. " +
         "Memory ranking is only available for live performance. Calendar periods use recorded archive data.";
     private static readonly string[] Metrics = ["cpu", "memory", "io", "gpu", "network_rate", "network_total"];

@@ -7,9 +7,11 @@ internal static partial class AiDataIntent
 {
     private const RegexOptions IgnoreCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
+    internal static string[] Split(string question) => FollowUpQuestion().Split(question);
+
     internal static AiSkillRequest[] IdentifyRequests(string question)
     {
-        var parts = FollowUpQuestion().Split(question);
+        var parts = Split(question);
         if (parts.Length > AiDataTool.MaxCalls) return [];
         var requests = parts.Select(Identify).ToArray();
         return requests.Any(request => request.Sources == AiDataSources.None) ? [] : requests.Distinct().ToArray();
@@ -21,6 +23,8 @@ internal static partial class AiDataIntent
         if (CrashQuestion().IsMatch(question)) return new(AiDataSources.AppCrashes);
         if (TryHistoryQuestion(question) is { } time)
             return new(AiDataSources.History, HistoryTime: time);
+        if (ExplicitHistoryQuestion().IsMatch(question) && AiQuestionRange.MentionsTime(question))
+            return new(AiDataSources.History);
         if (HardwareQuestion().IsMatch(question)) return new(AiDataSources.HardwareInfo);
         if (HealthQuestion().IsMatch(question)) return new(AiDataSources.SystemHealth);
         if (!DirectQuestion().IsMatch(question)) return default;
@@ -85,6 +89,9 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"\b(?:what happened|(?:recorded|recording|capture|history|readings)\b|what was (?:using|happening|running)|what were (?:the|my)|how busy (?:was|were)|which (?:apps|processes) (?:were|used))\b", IgnoreCase)]
     private static partial Regex HistoryQuestion();
 
+    [GeneratedRegex(@"\b(?:what happened|what was happening|history|recorded readings)\b", IgnoreCase)]
+    private static partial Regex ExplicitHistoryQuestion();
+
     [GeneratedRegex(@"(?<![\d:])(?<hour>[01]?[0-9]|2[0-3]):(?<minute>[0-5][0-9])(?:\s*(?<marker>[ap])\.?\s*m\.?(?!\w))?(?![\w:])", IgnoreCase)]
     private static partial Regex HistoryClock();
 
@@ -97,7 +104,7 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"\b(?:apps?|applications?|process(?:es)?|programs?)\b[^?.!]*\b(?:(?:sending|sent)\s+or\s+(?:receiving|received)|(?:receiving|received)\s+or\s+(?:sending|sent)|network (?:traffic|data|bandwidth)|bandwidth|upload\w*|download\w*|(?:sending|receiving|sent|received)\s+(?:the most|data|bytes|traffic))\b|\b(?:network traffic|upload\w*|download\w*|bandwidth)\b[^?.!]*\b(?:by|per|for)\s+(?:apps?|process(?:es)?|programs?)\b", IgnoreCase)]
     private static partial Regex NetworkRanking();
 
-    [GeneratedRegex(@"\b(?:totals?|total bytes|sent|received|uploaded|downloaded|since start|(?:last|past) \w+ min(?:ute)?s?)\b", IgnoreCase)]
+    [GeneratedRegex(@"\b(?:totals?|total bytes|sent|received|uploaded|downloaded|since start|(?:last|past|previous) \w+ min(?:ute)?s?|since (?:the )?(?:session start|winmon started|monitoring started))\b", IgnoreCase)]
     private static partial Regex NetworkTotals();
 
     [GeneratedRegex(@"\b(?:(?:current|live)\s+(?:(?:system|pc|winmon|resource)\s+)?readings|live performance)\b", IgnoreCase)]

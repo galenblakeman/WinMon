@@ -48,6 +48,40 @@ public sealed class AiNetworkTrafficTests
     }
 
     [Test]
+    public void NetworkRange_UsesRequestedMinutesInsteadOfConnectionsSetting()
+    {
+        const string question = "Which apps downloaded the most bytes in the last 2 minutes?";
+        var request = AiDataIntent.Identify(question);
+        Assert.That(request.Metric, Is.EqualTo(AiSkillMetric.NetworkTotal));
+        var range = AiQuestionRange.Resolve(request, question, Now, TimeZoneInfo.Utc);
+        Assert.That(range?.NetworkSeconds, Is.EqualTo(120));
+
+        var capture = Fixture();
+        var baseline = capture with
+        {
+            Sample = capture.Sample with { Timestamp = Now.AddMinutes(-2) },
+            Network = capture.Network! with
+            {
+                Processes = capture.Network.Processes.Select(reading => reading with
+                    { ReceivedBytes = 0, SentBytes = 0 }).ToArray()
+            }
+        };
+        var totals = AiNetworkTraffic.Capture(true, capture, [baseline, capture], Now, true,
+            range.GetValueOrDefault().NetworkSeconds.GetValueOrDefault());
+        Assert.That(totals.Context, Does.Contain(Strings.Format(Strings.GaugePeakWindowMinutes, 2))
+            .And.Contain(Strings.Format(Strings.ConnectionsTrafficCoverage, 120)));
+    }
+
+    [TestCase("Which apps downloaded the most bytes yesterday?", TestName = "NetworkRange_CalendarDayNeedsClarification")]
+    [TestCase("Which apps downloaded the most bytes in the last 45 minutes?", TestName = "NetworkRange_OverLimitNeedsClarification")]
+    public void NetworkRange_UnsupportedPeriodAsksForClarification(string question)
+    {
+        var request = AiDataIntent.Identify(question);
+        Assert.That(request.Sources, Is.EqualTo(AiDataSources.NetworkTraffic));
+        Assert.That(AiQuestionRange.Resolve(request, question, Now, TimeZoneInfo.Utc), Is.Null);
+    }
+
+    [Test]
     public void ReportsDisabledWarmingAndStaleObservationsWithoutInventingRankings()
     {
         var capture = Fixture();

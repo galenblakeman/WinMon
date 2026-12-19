@@ -307,6 +307,7 @@ public partial class MainWindow
             if (direct.Length > 0)
             {
                 var results = await ReadResultsAsync(direct);
+                if (results is null) return;
                 if (results.All(result => !result.HasData))
                 {
                     _aiStatus = string.Join("\n", results.Select(result => result.Text));
@@ -327,6 +328,7 @@ public partial class MainWindow
             {
                 var requests = calls.Select(call => call.Request).ToArray();
                 var results = await ReadResultsAsync(requests);
+                if (results is null) return;
                 if (results.Any(result => result.HasData))
                 {
                     context = string.Join("\n\n", results.Select(result => result.Text));
@@ -368,13 +370,32 @@ public partial class MainWindow
                     _aiStatus = Strings.AiHistoryWriteFailed;
             }
 
-            async Task<(string Text, bool HasData)[]> ReadResultsAsync(AiSkillRequest[] selections)
+            async Task<(string Text, bool HasData)[]?> ReadResultsAsync(AiSkillRequest[] selections)
             {
+                var now = DateTimeOffset.UtcNow;
+                var zone = TimeZoneInfo.Local;
+                var ranges = new AiQuestionRange[selections.Length];
+                for (var index = 0; index < selections.Length; index++)
+                {
+                    var selection = selections[index];
+                    if (AiQuestionRange.Resolve(selection, prompt, now, zone) is not { } range)
+                    {
+                        _aiStatus = selection.Sources switch
+                        {
+                            AiDataSources.History => Strings.AiClarifyHistoryRange,
+                            AiDataSources.AppCrashes => Strings.AiClarifyCrashRange,
+                            _ => Strings.AiClarifyNetworkRange
+                        };
+                        return null;
+                    }
+                    ranges[index] = range;
+                }
+
                 var results = new (string Text, bool HasData)[selections.Length];
                 for (var index = 0; index < selections.Length; index++)
                 {
                     var selection = selections[index];
-                    var data = await ReadWinMonDataAsync(selection);
+                    var data = await ReadWinMonDataAsync(selection, ranges[index], now, zone);
                     results[index] = (data ?? (selection.Sources switch
                     {
                         AiDataSources.AppUsage => Strings.AiUsageUnavailable,
@@ -392,15 +413,16 @@ public partial class MainWindow
             static AiDataSources ReviewSource(AiSkillRequest[] requests) =>
                 requests.Length == 1 ? requests[0].Sources : AiDataSources.None;
 
-            async Task<string?> ReadWinMonDataAsync(AiSkillRequest selection)
+            async Task<string?> ReadWinMonDataAsync(AiSkillRequest selection, AiQuestionRange range,
+                DateTimeOffset now, TimeZoneInfo zone)
             {
                 operation.Token.ThrowIfCancellationRequested();
                 if (!_preferences.AllowWinMonData || offered == AiDataSources.None) return null;
                 if (selection.Sources == AiDataSources.HardwareInfo)
                     return await AiHardwareSkill.ReadAsync(operation.Token, readHardware);
-                var now = DateTimeOffset.UtcNow;
-                if (selection.Sources == AiDataSources.AppCrashes)
-                    return await AiAppCrashes.ReadAsync(now, operation.Token, readCrashes);
+                if (selection.Sources == AiDataSources.AppCrashes &&
+                    range.CrashStart is { } start && range.CrashEnd is { } end)
+                    return await AiAppCrashes.ReadAsync(start, end, operation.Token, readCrashes);
                 if (selection.Sources == AiDataSources.SystemHealth)
                 {
                     var sample = readLiveSample is null ? Session.LatestFull : readLiveSample();
@@ -418,7 +440,7 @@ public partial class MainWindow
                     var loadBackgroundTrends = readBackgroundTrends;
                     if (loadBackgroundTrends is null && canReadBackground)
                         loadBackgroundTrends = token => Task.Run(() => LoadBackgroundArchiveAsync(token), token);
-                    var result = await AiHistorySkill.CaptureAsync(selection.HistoryTime, now, TimeZoneInfo.Local,
+                    var result = await AiHistorySkill.CaptureAsync(range.HistoryTime, now, zone,
                         Session.History.Samples, _resourceTrends, operation.Token, readBackgroundSamples, loadBackgroundTrends);
                     historyStatus = result.Status;
                     return result.Context;
@@ -430,7 +452,8 @@ public partial class MainWindow
                         capture = new ConnectionCapture(latest, frame, owners, network);
                     var totals = selection.Metric == AiSkillMetric.NetworkTotal;
                     var result = AiNetworkTraffic.Capture(enabled, capture,
-                        totals ? Session.Connections.Captures : [], now, totals, _preferences.ConnectionTrafficSeconds);
+                        totals ? Session.Connections.Captures : [], now, totals,
+                        range.NetworkSeconds ?? _preferences.ConnectionTrafficSeconds);
                     networkStatus = result.Status;
                     return result.Context;
                 }

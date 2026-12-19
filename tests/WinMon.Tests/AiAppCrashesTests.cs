@@ -21,7 +21,7 @@ public sealed class AiAppCrashesTests
     [Test]
     public async Task CountsCrashesByAppAcrossSignaturesAndKeepsOnlyShareableFields()
     {
-        var context = await AiAppCrashes.ReadAsync(Now, CancellationToken.None, (start, end, _) =>
+        var context = await AiAppCrashes.ReadAsync(Now.AddHours(-24), Now, CancellationToken.None, (start, end, _) =>
         {
             Assert.That(start, Is.EqualTo(Now.AddHours(-24)));
             Assert.That(end, Is.EqualTo(Now));
@@ -40,6 +40,31 @@ public sealed class AiAppCrashesTests
                 AiSkillData.Timestamp(Now.AddHours(-1))))
             .And.Contain("Player.exe").And.Not.Contain("Yesterday.exe").And.Not.Contain("Future.exe")
             .And.Not.Contain("Hung.exe").And.Not.Contain("module-a.dll").And.Not.Contain(@"C:\private").And.Not.Contain("147852"));
+    }
+
+    [Test]
+    public async Task CrashRange_YesterdayReadsTheLocalCalendarDay()
+    {
+        const string question = "Which apps crashed yesterday?";
+        var zone = TimeZoneInfo.CreateCustomTimeZone("Crash fixture", TimeSpan.FromHours(-6), "Crash fixture", "Crash fixture");
+        var range = AiQuestionRange.Resolve(AiDataIntent.Identify(question), question, Now, zone);
+        Assert.That(range, Is.Not.Null);
+        var resolved = range.GetValueOrDefault();
+        var context = await AiAppCrashes.ReadAsync(resolved.CrashStart.GetValueOrDefault(),
+            resolved.CrashEnd.GetValueOrDefault(), CancellationToken.None, (start, end, _) =>
+            {
+                Assert.That(start, Is.EqualTo(Now.AddHours(-36)));
+                Assert.That(end, Is.EqualTo(Now.AddHours(-12)));
+                return Result([Crash("Before.exe", -37), Crash("Yesterday.exe", -25), Crash("Today.exe", -12)]);
+            });
+        Assert.That(context, Does.Contain("Yesterday.exe").And.Not.Contain("Before.exe").And.Not.Contain("Today.exe"));
+    }
+
+    [Test]
+    public void CrashRange_UnsupportedWeekAsksForClarification()
+    {
+        const string question = "Which apps crashed last week?";
+        Assert.That(AiQuestionRange.Resolve(AiDataIntent.Identify(question), question, Now, TimeZoneInfo.Utc), Is.Null);
     }
 
     [Test]
@@ -68,7 +93,7 @@ public sealed class AiAppCrashesTests
     }
 
     private static Task<string?> Read(CrashEventResult result) =>
-        AiAppCrashes.ReadAsync(Now, CancellationToken.None, (_, _, _) => result);
+        AiAppCrashes.ReadAsync(Now.AddHours(-24), Now, CancellationToken.None, (_, _, _) => result);
 
     private static CrashEventResult Result(IncidentEvent[] events) =>
         new(events, new("Application", IncidentEventCoverageStatus.Complete), false, Now.AddDays(-2));

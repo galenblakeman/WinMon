@@ -2908,4 +2908,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>System CPU capture rule saved and enabled.</value></data>
   <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>Ask AI can draft one rule for System CPU, CPU temperature, or primary disk latency.</value></data>
   <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Specify a threshold with its unit and a duration from 1 to 300 seconds.</value></data>
+  <data name="AiClarifyHistoryRange" xml:space="preserve"><value>What local date and time should I check? Use today, yesterday, or YYYY-MM-DD and give one time.</value></data>
+  <data name="AiClarifyCrashRange" xml:space="preserve"><value>Which crash period should I check? Choose today, yesterday, a date (YYYY-MM-DD), or the last 24 hours.</value></data>
+  <data name="AiClarifyNetworkRange" xml:space="preserve"><value>Which network period should I check? For byte totals, choose the last 1–30 minutes or since monitoring started.</value></data>
 </root>

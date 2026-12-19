@@ -20,6 +20,23 @@ public sealed class AiHistorySkillTests
     public void ExplicitQuestionsResolveToLocalHistory(string question, string expected) =>
         Assert.That(AiDataIntent.Identify(question), Is.EqualTo(new AiSkillRequest(AiDataSources.History, HistoryTime: expected)));
 
+    [TestCase("What happened last Friday at 2:15 p.m.?", TestName = "HistoryRange_WeekdayNeedsAnExactDate")]
+    [TestCase("What happened at 2:15 p.m.?", TestName = "HistoryRange_BareClockNeedsADate")]
+    public void HistoryRange_AsksForClarification(string question)
+    {
+        var request = AiDataIntent.Identify(question);
+        Assert.That(request.Sources, Is.EqualTo(AiDataSources.History));
+        Assert.That(AiQuestionRange.Resolve(request, question, Now, Zone), Is.Null);
+    }
+
+    [Test]
+    public void HistoryRange_UsesExplicitIsoDate()
+    {
+        const string question = "What happened at 2:15 p.m. on 2026-12-11?";
+        Assert.That(AiQuestionRange.Resolve(AiDataIntent.Identify(question), question, Now, Zone)?.HistoryTime,
+            Is.EqualTo("2026-12-11T14:15"));
+    }
+
     [Test]
     public async Task SummarizesTheRequestedLocalWindowWithoutGapsOrIdentifiersInTheMeasurements()
     {
