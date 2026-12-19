@@ -640,6 +640,12 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("Ask AI did not review the disk latency and CPU temperature snapshot.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-system-health-review.png"), 1, timeout.Token);
             panel.AutoSendReadings.IsChecked = true;
+            var reviewTheme = window.Preferences.Theme;
+            window.Preferences = window.Preferences with { Theme = "Dark" };
+            window.ApplyTheme();
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-auto-send-checked-dark.png"), 1, timeout.Token);
+            window.Preferences = window.Preferences with { Theme = reviewTheme };
+            window.ApplyTheme();
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await healthRequest.WaitAsync(timeout.Token);
             using var healthSent = JsonDocument.Parse(handler.Payloads[payloadCount]);

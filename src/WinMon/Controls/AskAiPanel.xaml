@@ -144,7 +144,7 @@
                         </ScrollViewer>
                         <CheckBox x:Name="AutoSendReadings" Margin="0,6,0,0" Visibility="Collapsed"
                                   AutomationProperties.Name="{Binding Text, ElementName=AutoSendOption}">
-                            <TextBlock x:Name="AutoSendOption" TextWrapping="Wrap" MaxWidth="220" />
+                            <TextBlock x:Name="AutoSendOption" TextWrapping="Wrap" />
                         </CheckBox>
                         <WrapPanel x:Name="ReviewActions" Margin="0,5,0,0">
                             <Button x:Name="ApproveReadings" Content="{Binding [AiSendData], Source={x:Static resources:Strings.Text}}"

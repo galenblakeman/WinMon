@@ -123,16 +123,22 @@
         <SolidColorBrush x:Key="NetworkChartAccent" Color="#F657E5" />
         <SolidColorBrush x:Key="GpuChartAccent" Color="#00F0C8" />
         <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <StackPanel Orientation="Horizontal">
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
                             <Border
                                 x:Name="CheckBody"
                                 Width="17"
                                 Height="17"
                                 Margin="0,0,7,0"
+                                VerticalAlignment="Center"
                                 Background="Transparent"
                                 BorderBrush="{TemplateBinding Foreground}"
                                 BorderThickness="1"
@@ -140,15 +146,16 @@
                                 <Path
                                     x:Name="CheckMark"
                                     Data="M 3,7 L 6,10 L 12,4"
-                                    Stroke="{DynamicResource Surface}"
+                                    Stroke="{DynamicResource AccentButtonText}"
                                     StrokeThickness="1.7"
                                     Visibility="Collapsed" />
                             </Border>
-                            <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True" />
-                        </StackPanel>
+                            <ContentPresenter Grid.Column="1" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="CheckBody" Property="Background" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
+                                <Setter TargetName="CheckBody" Property="Background" Value="{DynamicResource Accent}" />
+                                <Setter TargetName="CheckBody" Property="BorderBrush" Value="{DynamicResource Accent}" />
                                 <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
