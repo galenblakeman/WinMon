@@ -22,6 +22,32 @@ namespace WinMon.Tests;
 public sealed class SettingsLayoutTests
 {
     [Test]
+    public async Task AiIgnoresConnectionTestResultsForAnEditedAddress()
+    {
+        var section = new AiSettingsSection(new AiPreferences { LocalAddress = AiEndpoint.Ollama });
+        var response = new TaskCompletionSource<string[]>();
+        var test = section.TestConnectionAsync((preferences, _, _) =>
+        {
+            Assert.That(preferences.LocalAddress, Is.EqualTo(AiEndpoint.Ollama));
+            return response.Task;
+        });
+        section.Address.Text = AiEndpoint.LmStudio;
+        response.SetResult(["old-endpoint-model"]);
+        await test;
+
+        Assert.That(section.Status.Text, Is.Empty);
+        Assert.That(section.Models.ItemsSource, Is.Null);
+        Assert.That(section.Model.Text, Is.Empty);
+
+        await section.TestConnectionAsync((_, _, _) => Task.FromResult(new[] { "new-endpoint-model" }));
+        Assert.That(section.Status.Text, Is.EqualTo(Strings.AiConnectionOk));
+        Assert.That(section.Model.Text, Is.EqualTo("new-endpoint-model"));
+        section.Address.Text = AiEndpoint.Ollama;
+        Assert.That(section.Status.Text, Is.Empty);
+        Assert.That(section.Models.ItemsSource, Is.Null);
+    }
+
+    [Test]
     public void AiShowsTheRemovalCheckboxOnlyForTheSelectedProvidersSavedKey()
     {
         var section = new AiSettingsSection(new AiPreferences

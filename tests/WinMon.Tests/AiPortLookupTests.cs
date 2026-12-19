@@ -14,11 +14,11 @@ public sealed class AiPortLookupTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 19, 12, 0, 0, TimeSpan.Zero);
 
-    [TestCase("What process is using port 47993", 47993, null)]
-    [TestCase("Which process is listening on local TCP port 47993?", 47993, TransportProtocol.Tcp)]
-    [TestCase("Who owns UDP port 53?", 53, TransportProtocol.Udp)]
-    public void ParsesLocalPortAndProtocol(string question, int port, TransportProtocol? protocol) =>
-        Assert.That(AiPortLookup.Parse(question), Is.EqualTo(new AiPortLookup(port, protocol)));
+    [TestCase("What process is using port 47993", 47993, null, false)]
+    [TestCase("Which process is listening on local TCP port 47993?", 47993, TransportProtocol.Tcp, true)]
+    [TestCase("Who owns UDP port 53?", 53, TransportProtocol.Udp, false)]
+    public void ParsesLocalPortAndProtocol(string question, int port, TransportProtocol? protocol, bool listenersOnly) =>
+        Assert.That(AiPortLookup.Parse(question), Is.EqualTo(new AiPortLookup(port, protocol, listenersOnly)));
 
     [TestCase("What process is using remote port 47993")]
     [TestCase("What process is using port 65536")]
@@ -26,6 +26,23 @@ public sealed class AiPortLookupTests
     [TestCase("proceed")]
     public void LeavesUnrelatedOrInvalidRequestsUnmatched(string question) =>
         Assert.That(AiPortLookup.Parse(question), Is.Null);
+
+    [Test]
+    public void TcpListenerQuestionExcludesEstablishedConnectionsOnTheSamePort()
+    {
+        var frame = new NetworkConnectionsFrame(
+        [
+            new(42, 1, TransportProtocol.Tcp, new(IPAddress.Loopback, 47993), null, TcpState.Listen),
+            new(43, 1, TransportProtocol.Tcp, new(IPAddress.Loopback, 47993), new(IPAddress.Loopback, 50001), TcpState.Established)
+        ], NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+        var capture = new ConnectionCapture(new MonitorSample(Now, 10, [], 0), frame,
+            [new ProcessUsage(42, 1, "Listener", 0), new ProcessUsage(43, 1, "Connected", 0)], null);
+        var listener = AiPortLookup.Parse("Who listens on TCP port 47993?")!.Value;
+        Assert.That(listener.Read(capture, Now)?.Text, Does.Contain("Listener").And.Not.Contain("Connected"));
+        var establishedOnly = capture with { Connections = frame with { Connections = [frame.Connections[1]] } };
+        Assert.That(listener.Read(establishedOnly, Now)?.Text, Does.Contain(Strings.ConnectionsEmpty).And.Not.Contain("Connected"));
+        Assert.That(new AiPortLookup(47993, TransportProtocol.Tcp).Read(establishedOnly, Now)?.Text, Does.Contain("Connected"));
+    }
 
     [Test]
     public void ReadsLocalOwnersByLifetimeWithoutExposingAddressesOrPaths()

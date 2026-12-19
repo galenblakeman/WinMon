@@ -72,7 +72,8 @@ internal static partial class AiDataIntent
         if (ReliabilityQuestion().IsMatch(question)) return new(AiDataSources.NetworkReliability);
         if (SlowdownQuestion().IsMatch(question)) return new(AiDataSources.Slowdown);
         if (HardwareQuestion().IsMatch(question)) return new(AiDataSources.HardwareInfo);
-        if (HealthQuestion().IsMatch(question)) return new(AiDataSources.SystemHealth);
+        if (HealthQuestion().IsMatch(question))
+            return new(AiQuestionRange.MentionsTime(question) ? AiDataSources.History : AiDataSources.SystemHealth);
         var app = NamedUsageQuestion().Match(question);
         if (!app.Success) app = NamedUsageLookup().Match(question);
         if (app.Success)

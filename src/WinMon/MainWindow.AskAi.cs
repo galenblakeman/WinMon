@@ -481,7 +481,7 @@ public partial class MainWindow
                     {
                         _aiStatus = selection.Sources switch
                         {
-                            AiDataSources.History => Strings.AiClarifyHistoryRange,
+                            AiDataSources.History or AiDataSources.SystemHealth => Strings.AiClarifyHistoryRange,
                             AiDataSources.AppCrashes => Strings.AiClarifyCrashRange,
                             AiDataSources.AppUsage or AiDataSources.Both => Strings.AiClarifyUsageRange,
                             AiDataSources.NetworkReliability => Strings.AiClarifyReliabilityRange,

@@ -9,6 +9,28 @@ namespace WinMon.Tests;
 public sealed class AiChatHistoryTests
 {
     [Test]
+    public async Task ReadRejectsSnapshotMetadataOnAUserMessage()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(directory.FullName, "ask-ai-history.json");
+        try
+        {
+            var chat = Chat(AiProvider.Ollama, "First question");
+            var remaining = Enumerable.Range(1, 6).SelectMany(index => Chat(AiProvider.Ollama, $"Question {index}").Messages);
+            chat = chat with { Messages = [chat.Messages[0] with { WinMonData = "Invalid snapshot" }, chat.Messages[1], .. remaining] };
+            var content = JsonSerializer.Serialize(new[] { chat });
+            await File.WriteAllTextAsync(path, content);
+
+            Assert.ThrowsAsync<JsonException>(async () => await new AiChatHistory(path).ReadAsync());
+            Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo(content));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Test]
     public async Task ReopensWholeChatsWithSnapshotsAndClearsTheirFiles()
     {
         var directory = Directory.CreateTempSubdirectory();

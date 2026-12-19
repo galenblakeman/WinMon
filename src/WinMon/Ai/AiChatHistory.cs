@@ -101,6 +101,7 @@ internal sealed class AiChatHistory(string path)
                     !Enum.IsDefined(chat.Provider) || chat.Messages is not { Length: >= 2 } ||
                     chat.Messages.Length % 2 != 0 ||
                     chat.Messages.Where((message, index) => message is null || message.Content is null ||
+                        (index % 2 == 0 && message.WinMonData is not null) ||
                         message.Role != (index % 2 == 0 ? "user" : "assistant")).Any()))
                 throw new JsonException();
             return chats;

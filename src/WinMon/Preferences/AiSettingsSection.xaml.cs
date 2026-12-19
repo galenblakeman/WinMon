@@ -30,6 +30,10 @@ public partial class AiSettingsSection : UserControl
         EnabledCheck.Unchecked += (_, _) => EnabledChanged?.Invoke(false);
         Address.Text = preferences.LocalAddress;
         Provider.SelectedValue = preferences.Provider;
+        Address.TextChanged += (_, _) => ClearConnectionResult();
+        Key.PasswordChanged += (_, _) => ClearConnectionResult();
+        RemoveKey.Checked += (_, _) => ClearConnectionResult();
+        RemoveKey.Unchecked += (_, _) => ClearConnectionResult();
         Unloaded += (_, _) =>
         {
             _test?.Cancel();
@@ -110,10 +114,8 @@ public partial class AiSettingsSection : UserControl
         KeySetupLink.NavigateUri = keyPage;
         KeySetupLabel.Text = keyPage is null ? "" : Strings.Format(Strings.AiKeySetupLink, site);
         if (_draft.IsCloud) CloudNote.Text = Strings.Format(Strings.AiCloudNote, _draft.CloudProviderName);
-        Models.ItemsSource = null;
-        Models.Visibility = Visibility.Collapsed;
         Model.Text = _draft.Model;
-        Status.Text = "";
+        ClearConnectionResult();
     }
 
     private void OnKeySetupNavigate(object sender, RequestNavigateEventArgs args)
@@ -129,35 +131,51 @@ public partial class AiSettingsSection : UserControl
         }
     }
 
-    private async void OnTest(object sender, RoutedEventArgs args)
+    private void ClearConnectionResult()
+    {
+        Models.ItemsSource = null;
+        Models.Visibility = Visibility.Collapsed;
+        Status.Text = "";
+    }
+
+    private async void OnTest(object sender, RoutedEventArgs args) =>
+        await TestConnectionAsync(AiClient.Shared.ListModelsAsync);
+
+    internal async Task TestConnectionAsync(Func<AiPreferences, string?, CancellationToken, Task<string[]>> listModels)
     {
         if (_test is not null) return;
         using var operation = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         _test = operation;
         TestButton.IsEnabled = false;
+        ClearConnectionResult();
         var state = Read();
+        var keyChange = state.IsCloud ? SelectedKeyChange() : null;
         try
         {
-            var key = state.IsCloud ? SelectedKeyChange() ?? AiCredentials.Read(state) : null;
-            var models = await AiClient.Shared.ListModelsAsync(state, key, operation.Token);
-            if (operation.IsCancellationRequested) return;
+            var key = state.IsCloud ? keyChange ?? AiCredentials.Read(state) : null;
+            var models = await listModels(state, key, operation.Token);
+            if (operation.IsCancellationRequested || !MatchesCurrentConnection()) return;
+            var currentModel = AiPreferences.CleanModel(Model.Text);
             Models.ItemsSource = models;
             Models.Visibility = models.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-            if (models.Contains(state.Model)) Models.SelectedItem = state.Model;
-            else if (state.Model.Length == 0 && models.Length == 1) Models.SelectedIndex = 0;
-            Status.Text = models.Length == 0 || state.Model.Length != 0 && !models.Contains(state.Model)
+            if (models.Contains(currentModel)) Models.SelectedItem = currentModel;
+            else if (currentModel.Length == 0 && models.Length == 1) Models.SelectedIndex = 0;
+            Status.Text = models.Length == 0 || currentModel.Length != 0 && !models.Contains(currentModel)
                 ? Strings.AiModelProblem
                 : Strings.AiConnectionOk;
         }
         catch (Exception ex) when (AiText.IsRequestFailure(ex))
         {
-            if (state.Provider == _draft.Provider && IsLoaded) Status.Text = AiText.Error(ex);
+            if (IsLoaded && MatchesCurrentConnection()) Status.Text = AiText.Error(ex);
         }
         finally
         {
             _test = null;
             TestButton.IsEnabled = true;
         }
+
+        bool MatchesCurrentConnection() => state.Provider == _draft.Provider &&
+            (state.IsCloud ? keyChange == SelectedKeyChange() : state.LocalAddress == Address.Text);
     }
 
     private void OnModelSelected(object sender, SelectionChangedEventArgs args)

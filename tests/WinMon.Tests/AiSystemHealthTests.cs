@@ -9,6 +9,16 @@ namespace WinMon.Tests;
 
 public sealed class AiSystemHealthTests
 {
+    [TestCase("Show CPU temperature yesterday", null)]
+    [TestCase("Show disk latency yesterday at 13:42", "yesterday 13:42")]
+    public void HistoricalHealthQuestionsUseHistoryOrAskForATime(string question, string? expectedTime)
+    {
+        var request = AiDataIntent.Identify(question);
+        Assert.That(request.Sources, Is.EqualTo(AiDataSources.History));
+        Assert.That(AiQuestionRange.Resolve(request, question, Now, TimeZoneInfo.Utc)?.HistoryTime, Is.EqualTo(expectedTime));
+        Assert.That(AiQuestionRange.Resolve(new(AiDataSources.SystemHealth), question, Now, TimeZoneInfo.Utc), Is.Null);
+    }
+
     private static readonly DateTimeOffset Now = new(2026, 12, 18, 18, 0, 0, TimeSpan.Zero);
     private static readonly CpuTemperatureReading Cpu = new(Guid.NewGuid(), "private-hardware-id", "CPU",
         "private-sensor-id", "Package", 89, "fixture");

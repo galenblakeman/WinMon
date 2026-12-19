@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Net.NetworkInformation;
 using System.Text.RegularExpressions;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -15,7 +16,7 @@ internal sealed record AiPortOwnerReference(int ProcessId, long StartToken, Proc
 
 internal sealed record AiPortReadout(string Text, AiPortOwnerReference? Owner);
 
-internal readonly partial record struct AiPortLookup(int Port, TransportProtocol? Protocol)
+internal readonly partial record struct AiPortLookup(int Port, TransportProtocol? Protocol, bool ListenersOnly = false)
 {
     private const int OwnerLimit = 12;
 
@@ -31,7 +32,7 @@ internal readonly partial record struct AiPortLookup(int Port, TransportProtocol
             "UDP" => TransportProtocol.Udp,
             _ => null
         };
-        return new(port, protocol);
+        return new(port, protocol, match.Groups["listen"].Success);
     }
 
     internal AiPortReadout? Read(ConnectionCapture? capture, DateTimeOffset now)
@@ -53,7 +54,7 @@ internal readonly partial record struct AiPortLookup(int Port, TransportProtocol
         if (capture.Connections.PartiallyAvailable) lines.Add(Strings.ConnectionsPartial);
         if (rows.Length == 0)
         {
-            lines.Add(Strings.AiNoLocalPortOwner);
+            lines.Add(ListenersOnly ? Strings.ConnectionsEmpty : Strings.AiNoLocalPortOwner);
             return new(string.Join("\n", lines), null);
         }
 
@@ -140,11 +141,13 @@ internal readonly partial record struct AiPortLookup(int Port, TransportProtocol
     {
         var port = Port;
         var protocol = Protocol;
+        var listenersOnly = ListenersOnly;
         return frame.Connections.Where(connection => connection.LocalEndpoint.Port == port && connection.ProcessId > 0 &&
-            (protocol is null || connection.Protocol == protocol));
+            (protocol is null || connection.Protocol == protocol) &&
+            (!listenersOnly || connection.Protocol == TransportProtocol.Udp || connection.State == TcpState.Listen));
     }
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:what|which)\s+(?:process|app(?:lication)?|program)\s+|who\s+)(?:is\s+(?:using|listening\s+on|bound\s+to)|owns|uses|listens\s+on)\s+(?:the\s+)?(?:local\s+)?(?:(?<protocol>tcp|udp)\s+)?port\s+(?<port>[0-9]{1,5})\s*[?.!]?\s*$",
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:what|which)\s+(?:process|app(?:lication)?|program)\s+|who\s+)(?:is\s+(?:using|bound\s+to)|owns|uses|(?<listen>is\s+listening\s+on|listens\s+on))\s+(?:the\s+)?(?:local\s+)?(?:(?<protocol>tcp|udp)\s+)?port\s+(?<port>[0-9]{1,5})\s*[?.!]?\s*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Question();
 }

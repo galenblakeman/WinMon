@@ -556,7 +556,7 @@ The History skill resolves a requested wall time using the desktop’s time zone
 
 App Crashes calls `WindowsCrashEvidenceProvider` on demand for a validated local calendar day or rolling 24-hour window. The general view aggregates crash counts and latest times by app. A named request uses `CrashGroups` to show matching crash and hang signatures with bounded version rows. Both views show Application log coverage and omit raw event messages, paths and process identifiers.
 
-System Health takes disk response time from the latest fresh, non-gap desktop sample through the existing `CaptureRules` metric readers. CPU temperature comes from the sensor client’s fresh reading. The projection includes optional disk load and CPU performance-limit fields and compares the current readings to WinMon’s default capture thresholds. It uses the same snapshot review as the other skills.
+System Health takes disk response time from the latest fresh, non-gap desktop sample through the existing `CaptureRules` metric readers. CPU temperature comes from the sensor client’s fresh reading. The projection includes optional disk load and CPU performance-limit fields and compares the current readings to WinMon’s default capture thresholds. Health questions with a time period use History’s local date and time resolution before collecting a snapshot. Both skills use the same snapshot review.
 
 Named usage filters the measured ledger or archive by executable or display name before ranking. Time validation checks both direct and model-requested app usage against the prompt. The direct route can infer a shared verb in supported compound questions such as “Show current readings alongside disk latency.”
 
