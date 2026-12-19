@@ -53,6 +53,8 @@ The **WinMon data** menu enables Live performance, App usage, and Hardware Info 
 
 The **History skill** reads retained desktop observations within two minutes of the requested Windows local time. It shows recorded coverage, averages, peaks and available CPU process context. It can use local minute trends and checks the saved background checkpoint and machine trends when desktop history misses the requested time. Background readings show their source and contain computer-wide resource measurements. Cloud history reads use the snapshot approval flow.
 
+Coordinated peak questions can use one rolling window for several metrics, such as CPU and disk latency over the last 12 hours. Each metric reads its own retained peaks using the same turn timestamp. Explicitly different windows resolve separately.
+
 **App Crashes** reads the last 24 hours through WinMon’s existing crash-event reader. It groups recorded crashes by app and shows counts, the latest crash time, and log coverage in the snapshot approval flow.
 
 **System Health** answers current disk latency and CPU temperature questions using the desktop session and fresh CPU sensor reading. The snapshot compares measurements with WinMon’s default capture thresholds for context and shows unavailable readings explicitly.

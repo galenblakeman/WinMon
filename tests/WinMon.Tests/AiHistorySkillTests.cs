@@ -1,14 +1,17 @@
 using System.IO;
+using System.Net.Http;
 using System.Text.Json;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
+using WinMon.Controls;
 using WinMon.Resources;
 
 namespace WinMon.Tests;
 
 public sealed class AiHistorySkillTests
 {
+    internal const string CombinedPeakQuestion = "What were the peak CPU usage and disk latency in last 12 hours. Use today";
     private static readonly TimeZoneInfo Zone = TimeZoneInfo.CreateCustomTimeZone("History fixture", TimeSpan.FromHours(-6),
         "History fixture", "History fixture");
     private static readonly DateTimeOffset Target = new(2026, 12, 17, 14, 15, 0, TimeSpan.FromHours(-6));
@@ -35,6 +38,32 @@ public sealed class AiHistorySkillTests
         const string question = "What happened at 2:15 p.m. on 2026-12-11?";
         Assert.That(AiQuestionRange.Resolve(AiDataIntent.Identify(question), question, Now, Zone)?.HistoryTime,
             Is.EqualTo("2026-12-11T14:15"));
+    }
+
+    [TestCase(CombinedPeakQuestion, 720, 720)]
+    [TestCase("Show CPU peaks and disk response time in the last hour", 60, 60)]
+    [TestCase("Show CPU peaks in the last hour and disk latency in the last 12 hours", 60, 720)]
+    public void CombinedHistoryPeakQuestionsResolveTheRangeForEachMetric(string question, int cpuMinutes, int diskMinutes)
+    {
+        var requests = AiDataIntent.IdentifyRequests(question);
+        Assert.That(requests, Is.EqualTo(new[]
+        {
+            new AiSkillRequest(AiDataSources.History, AiSkillMetric.Cpu, HistoryMinutes: cpuMinutes),
+            new AiSkillRequest(AiDataSources.History, AiSkillMetric.DiskLatency, HistoryMinutes: diskMinutes)
+        }));
+        Assert.That(requests.Select(request => AiQuestionRange.Resolve(request, question, Now, Zone)?.HistoryMinutes),
+            Is.EqualTo(new[] { cpuMinutes, diskMinutes }));
+    }
+
+    [Test]
+    public void CombinedHistoryPeakQuestionsSupportMoreThanTwoMetrics()
+    {
+        const string question = "Show GPU peaks, CPU temperature and disk response time in the last hour";
+        var requests = AiDataIntent.IdentifyRequests(question);
+        Assert.That(requests.Select(request => request.Metric),
+            Is.EqualTo(new[] { AiSkillMetric.Gpu, AiSkillMetric.CpuTemperature, AiSkillMetric.DiskLatency }));
+        Assert.That(requests.Select(request => AiQuestionRange.Resolve(request, question, Now, Zone)?.HistoryMinutes),
+            Is.EqualTo(new[] { 60, 60, 60 }));
     }
 
     [Test]
@@ -159,4 +188,40 @@ public sealed class AiHistorySkillTests
 
     private static MonitorSample Sample(DateTimeOffset time, double cpu, params ProcessUsage[] processes) =>
         new(time, cpu, processes, 0) { IntervalSeconds = 1 };
+}
+
+public sealed partial class MainWindowWorkflowCharacterizationTests
+{
+    [Test]
+    public void AskAiCombinedHistoryPeaksUseTheSameRollingWindowInTheReply()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences with
+        {
+            AllowWinMonData = true,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        var now = DateTimeOffset.UtcNow;
+        var cpuPeak = new MonitorSample(now.AddMinutes(-9), 94, [new(12, 1, "CpuPeakApp", 81)], 0)
+            { Resources = new ResourceSample { DiskName = "C:", DiskResponseSeconds = 0.004 } };
+        var diskPeak = new MonitorSample(now.AddMinutes(-5), 16, [new(13, 1, "DiskPeakApp", 2, IoBytesPerSecond: 1024)], 0)
+            { Resources = new ResourceSample { DiskName = "C:", DiskResponseSeconds = 0.065 } };
+        window.Session.Record(cpuPeak, cpuPeak);
+        window.Session.Record(diskPeak, diskPeak);
+        using var handler = new UsageReplyHandler(answer: "Here are the recorded CPU and disk latency peaks.");
+        using var http = new HttpClient(handler);
+        FinishWindowCheck(window.AskAiAsync(AiHistorySkillTests.CombinedPeakQuestion, new AiClient(http, http), _ => null));
+
+        using var sent = JsonDocument.Parse(handler.Payloads.Single());
+        Assert.That(sent.RootElement.TryGetProperty("tools", out _), Is.False);
+        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        Assert.That(reply.WinMonData, Does.Contain("CpuPeakApp").And.Contain("DiskPeakApp").And.Contain("65.0 ms"));
+        var windowHeading = Strings.AiHistoryWindow.Split("{0}", StringSplitOptions.None)[0];
+        var windowLines = reply.WinMonData!.Split('\n')
+            .Where(line => line.StartsWith(windowHeading, StringComparison.Ordinal)).ToArray();
+        Assert.That(windowLines, Has.Length.EqualTo(2));
+        Assert.That(windowLines[0], Is.EqualTo(windowLines[1]));
+    }
 }

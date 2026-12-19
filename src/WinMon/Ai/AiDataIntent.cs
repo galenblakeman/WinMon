@@ -6,9 +6,22 @@ namespace WinMon.Ai;
 internal static partial class AiDataIntent
 {
     private const RegexOptions IgnoreCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+    private const string QuestionConjunction = @"(?:,\s*|\s+)(?:and(?:\s+also)?|alongside|along with|including|plus|with|as well as)\s+";
+    private const string RecordedTopic = @"disk\s+(?:latency|response time)|(?:cpu|processor)\s+temperature";
+    private const string OtherSharedTopic = @"hardware\s+(?:info(?:rmation)?|specs)|system health|network reliability";
 
     internal static string[] Split(string question) => FollowUpQuestion().Split(question)
+        .SelectMany(SplitRecordedTopics)
         .Select((part, index) => index > 0 && SharedVerbTopic().IsMatch(part) ? "show " + part : part).ToArray();
+
+    private static string[] SplitRecordedTopics(string part)
+    {
+        var topics = RecordedTopicBoundary().Split(part);
+        return topics.Length > 1 && IsPeakQuestion(topics[0]) &&
+               topics.Skip(1).All(topic => !CurrentTime().IsMatch(topic)) &&
+               AiQuestionRange.RollingHistoryMinutes(part) is not null
+            ? [part] : topics;
+    }
 
     internal static AiSkillRequest[] IdentifyRequests(string question, AiMessage[]? prior = null)
     {
@@ -96,7 +109,7 @@ internal static partial class AiDataIntent
             (HistoryQuestion().IsMatch(question) || PerformanceOverview().IsMatch(question) || HistoryMetricName().IsMatch(question)))
             return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryInterval: true);
         if ((RollingHistoryPrompt().IsMatch(question) || IsPeakQuestion(question) ||
-             ExplicitHistoryQuestion().IsMatch(question)) &&
+             ExplicitHistoryQuestion().IsMatch(question) || HealthQuestion().IsMatch(question)) &&
             AiQuestionRange.RollingHistoryMinutes(question) is { } minutes)
             return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryMinutes: minutes);
         if (TryHistoryQuestion(question) is { } time)
@@ -255,10 +268,15 @@ internal static partial class AiDataIntent
     private static partial Regex NamedTrafficLookup();
 
 
-    [GeneratedRegex(@"\?\s+(?=\S)|(?:,\s*|\s+)(?:and(?:\s+also)?|alongside|along with|including|plus|with|as well as)\s+(?=(?:is|are|did|which|what|how|why|whether|show|check|list|tell me|give me|can you|(?:my\s+)?(?:disk\s+(?:latency|response time)|(?:cpu|processor)\s+temperature|hardware\s+(?:info(?:rmation)?|specs)|system health|network reliability))\b)", IgnoreCase)]
+    [GeneratedRegex(@"\?\s+(?=\S)|" + QuestionConjunction +
+        @"(?=(?:is|are|did|which|what|how|why|whether|show|check|list|tell me|give me|can you|(?:my\s+)?(?:" +
+        OtherSharedTopic + @"))\b)", IgnoreCase)]
     private static partial Regex FollowUpQuestion();
 
-    [GeneratedRegex(@"^(?:my\s+)?(?:disk\s+(?:latency|response time)|(?:cpu|processor)\s+temperature|hardware\s+(?:info(?:rmation)?|specs)|system health|network reliability)\b", IgnoreCase)]
+    [GeneratedRegex(QuestionConjunction + @"(?=(?:my\s+)?(?:" + RecordedTopic + @")\b)", IgnoreCase)]
+    private static partial Regex RecordedTopicBoundary();
+
+    [GeneratedRegex(@"^(?:my\s+)?(?:" + RecordedTopic + "|" + OtherSharedTopic + @")\b", IgnoreCase)]
     private static partial Regex SharedVerbTopic();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?how much\s+(?<metric>cpu(?: time)?|gpu(?: time)?|disk(?: i/o)?|i/o)\s+did\s+(?<app>[^?\r\n]{1,120}?)\s+(?:use|consume)\b", IgnoreCase)]
