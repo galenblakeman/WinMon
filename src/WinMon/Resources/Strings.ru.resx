@@ -2794,7 +2794,8 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiLimit" xml:space="preserve"><value>Достигнут лимит запросов поставщика или квота аккаунта.</value></data>
   <data name="AiConnectionProblem" xml:space="preserve"><value>Не удалось подключиться к поставщику или истекло время ожидания.</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>Поставщик вернул неполный или неподдерживаемый ответ.</value></data>
-  <data name="AiOverviewReadingsOnly" xml:space="preserve"><value>Ollama не вернула результаты анализа. Откройте «{0}», чтобы просмотреть измерения, собранные WinMon.</value></data>
+  <data name="AiQuestionReplyProblem" xml:space="preserve"><value>Модель не дала пригодного ответа. Измените вопрос и выберите «{0}», чтобы повторить попытку, или выберите другую модель в настройках.</value></data>
+  <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>Модель не дала пригодного ответа. Откройте «{0}», чтобы просмотреть данные, собранные WinMon.</value></data>
   <data name="AiConnectionOk" xml:space="preserve"><value>Подключено. Выберите модель для чата из списка.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>Новый чат</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Задайте вопрос</value></data>

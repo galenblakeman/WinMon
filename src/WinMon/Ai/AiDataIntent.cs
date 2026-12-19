@@ -133,7 +133,11 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:how busy|how much|what is|what are|what['’]s|what percent(?:age)?|(?:what|which) (?:apps?|applications?|process(?:es)?|programs?)|show|give me|pull|get|check|report|can you|summarize|analy[sz]e|compare|rank|list)\b", IgnoreCase)]
     private static partial Regex DirectQuestion();
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:is\s+(?:my|this)\s+(?:computer|pc|machine|system)\s+(?:performing|running)\s+(?:okay|ok|well|normally)|how\s+(?:is|has)\s+(?:my|this)\s+(?:computer|pc|machine|system)\s+(?:been\s+)?(?:performing|running))\b", IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:" +
+        @"is\s+(?:my|this)\s+(?:computer|pc|machine|system)\s+(?:performing|running)\s+(?:okay|ok|well|normally)\b|" +
+        @"how\s+(?:is|has)\s+(?:my|this)\s+(?:computer|pc|machine|system)\s+(?:been\s+)?(?:performing|running)\b|" +
+        @"(?:do|can)\s+you\s+see\s+(?:any\s+)?performance\s+(?:issues?|problems?)(?:\s+right\s+now)?\s*[?.!]?\s*$)",
+        IgnoreCase)]
     private static partial Regex PerformanceOverview();
 
     [GeneratedRegex(@"^\s*(?:anything\s+I\s+should\s+(?:changes?|do)|what\s+should\s+I\s+change)\s*[?.!]?\s*$", IgnoreCase)]

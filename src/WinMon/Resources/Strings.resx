@@ -2831,7 +2831,8 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiLimit" xml:space="preserve"><value>The provider rate limit or account quota was reached.</value></data>
   <data name="AiConnectionProblem" xml:space="preserve"><value>The provider could not be reached or timed out.</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>The provider returned an incomplete or unsupported response.</value></data>
-  <data name="AiOverviewReadingsOnly" xml:space="preserve"><value>Ollama did not return an analysis. Open {0} to review the measurements WinMon collected.</value></data>
+  <data name="AiQuestionReplyProblem" xml:space="preserve"><value>The model did not return a usable answer. Edit your question and select {0} to try again, or choose another model in Preferences.</value></data>
+  <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>The model did not return a usable answer. Open {0} to see what WinMon collected.</value></data>
   <data name="AiConnectionOk" xml:space="preserve"><value>Connected. Choose a chat model from the list.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>New chat</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Ask a question</value></data>

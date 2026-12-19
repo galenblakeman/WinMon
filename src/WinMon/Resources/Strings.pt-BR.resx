@@ -2794,7 +2794,8 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiLimit" xml:space="preserve"><value>O limite de solicitações do provedor ou a cota da conta foi atingido.</value></data>
   <data name="AiConnectionProblem" xml:space="preserve"><value>Não foi possível acessar o provedor ou o tempo de espera expirou.</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>O provedor retornou uma resposta incompleta ou incompatível.</value></data>
-  <data name="AiOverviewReadingsOnly" xml:space="preserve"><value>O Ollama não retornou uma análise. Abra “{0}” para consultar as medições coletadas pelo WinMon.</value></data>
+  <data name="AiQuestionReplyProblem" xml:space="preserve"><value>O modelo não retornou uma resposta útil. Edite a pergunta e selecione “{0}” para tentar novamente ou escolha outro modelo nas preferências.</value></data>
+  <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>O modelo não retornou uma resposta útil. Abra “{0}” para ver os dados coletados pelo WinMon.</value></data>
   <data name="AiConnectionOk" xml:space="preserve"><value>Conectado. Escolha um modelo de chat na lista.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>Novo chat</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Faça uma pergunta</value></data>

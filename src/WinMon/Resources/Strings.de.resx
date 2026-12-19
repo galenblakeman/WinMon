@@ -2806,7 +2806,8 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiLimit" xml:space="preserve"><value>Das Anfragenlimit oder Kontingent des Anbieters wurde erreicht.</value></data>
   <data name="AiConnectionProblem" xml:space="preserve"><value>Der Anbieter war nicht erreichbar oder hat nicht rechtzeitig geantwortet.</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>Der Anbieter hat eine unvollständige oder nicht unterstützte Antwort gesendet.</value></data>
-  <data name="AiOverviewReadingsOnly" xml:space="preserve"><value>Ollama hat keine Analyse zurückgegeben. Öffnen Sie „{0}“, um die von WinMon erfassten Messwerte anzusehen.</value></data>
+  <data name="AiQuestionReplyProblem" xml:space="preserve"><value>Das Modell hat keine brauchbare Antwort geliefert. Bearbeiten Sie Ihre Frage und wählen Sie „{0}“, um es erneut zu versuchen, oder wählen Sie in den Einstellungen ein anderes Modell.</value></data>
+  <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>Das Modell hat keine brauchbare Antwort geliefert. Unter „{0}“ finden Sie die von WinMon erfassten Messwerte.</value></data>
   <data name="AiConnectionOk" xml:space="preserve"><value>Verbunden. Wählen Sie ein Chatmodell aus der Liste.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>Neuer Chat</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Frage stellen</value></data>

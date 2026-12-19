@@ -2806,7 +2806,8 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiLimit" xml:space="preserve"><value>Se alcanzó el límite de solicitudes o la cuota de la cuenta.</value></data>
   <data name="AiConnectionProblem" xml:space="preserve"><value>No se pudo contactar con el proveedor o se agotó el tiempo de espera.</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>El proveedor devolvió una respuesta incompleta o incompatible.</value></data>
-  <data name="AiOverviewReadingsOnly" xml:space="preserve"><value>Ollama no devolvió un análisis. Abre «{0}» para revisar las mediciones recopiladas por WinMon.</value></data>
+  <data name="AiQuestionReplyProblem" xml:space="preserve"><value>El modelo no devolvió una respuesta útil. Edita tu pregunta y selecciona «{0}» para volver a intentarlo o elige otro modelo en Preferencias.</value></data>
+  <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>El modelo no devolvió una respuesta útil. Abre «{0}» para ver los datos recopilados por WinMon.</value></data>
   <data name="AiConnectionOk" xml:space="preserve"><value>Conexión establecida. Elige un modelo de chat de la lista.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>Nuevo chat</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Haz una pregunta</value></data>

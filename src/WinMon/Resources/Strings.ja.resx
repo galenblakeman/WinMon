@@ -2794,7 +2794,8 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiLimit" xml:space="preserve"><value>プロバイダーのレート制限またはアカウントの利用上限に達しました。</value></data>
   <data name="AiConnectionProblem" xml:space="preserve"><value>プロバイダーに接続できないか、タイムアウトしました。</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>プロバイダーから不完全または未対応の応答が返されました。</value></data>
-  <data name="AiOverviewReadingsOnly" xml:space="preserve"><value>Ollama から分析結果が返されませんでした。「{0}」を開いて、WinMon が収集した測定値を確認してください。</value></data>
+  <data name="AiQuestionReplyProblem" xml:space="preserve"><value>モデルから有効な回答が得られませんでした。質問を編集して「{0}」を選ぶか、設定で別のモデルを選んでください。</value></data>
+  <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>モデルから有効な回答が得られませんでした。「{0}」を開くと、WinMon が収集した測定値を確認できます。</value></data>
   <data name="AiConnectionOk" xml:space="preserve"><value>接続しました。一覧からチャットモデルを選択してください。</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>新しいチャット</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>質問を入力</value></data>

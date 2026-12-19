@@ -2,12 +2,19 @@ using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using WinMon.Resources;
 
 namespace WinMon.Ai;
 
-internal static class AiText
+internal static partial class AiText
 {
+    internal static bool IsPendingToolReply(string text) => PendingToolReply().IsMatch(text);
+
+    [GeneratedRegex(@"^\s*(?:(?:sure[,!.\s]+)?I\s+can\s+help\b[^.!?\r\n]*[.!]\s*)?(?:to\s+[^.!?\r\n,]+,\s*)?I(?:['’]ll|\s+will)\s+(?:run|use|call)\s+[^.!?\r\n]*\b(?:skill|tool|system_health|read_winmon_data)\b[^.!?\r\n]*[.!]?\s*(?:please\s+wait\b[^.!?\r\n]*[.!]?\s*)?$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PendingToolReply();
+
     internal static string Error(Exception error) => error switch
     {
         AiException { Failure: AiFailure.Configuration } => Strings.AiAddressInvalid,

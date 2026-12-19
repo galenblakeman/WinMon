@@ -169,8 +169,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(prompt, Does.Contain("Answer the user's previous question now"));
     }
 
-    [Test]
-    public void AskAiPerformanceOverviewPreservesReadingsWhenOllamaReturnsNoAnswer()
+    [TestCase(null, true)]
+    [TestCase("I can help check for performance issues. To get a snapshot of system performance, I'll run the system_health skill. Please wait for the results.", true)]
+    [TestCase("CPU is at 43% in this snapshot, so it is not saturated at the time of the reading.", false)]
+    public void AskAiPerformanceOverviewPreservesReadingsAndShowsCompletedAnalysis(string? answer, bool fallback)
     {
         using var ui = new UpdateUi(_directory, diagnostic: true);
         var panel = OpenApprovalPanel(ui.Window);
@@ -178,35 +180,42 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
         };
-        using var handler = new UsageReplyHandler(unusable: true);
+        using var handler = new UsageReplyHandler(unusable: answer is null, answer: answer);
         using var http = new HttpClient(handler);
-        FinishWindowCheck(ui.Window.AskAiAsync("Is my computer performing okay? Anything I should changes?",
+        FinishWindowCheck(ui.Window.AskAiAsync("Do you see any performance issues?",
             new AiClient(http, http), _ => null, () =>
-                new MonitorSample(DateTimeOffset.UtcNow.AddSeconds(-1), 43, [], 0)));
+                new MonitorSample(DateTimeOffset.UtcNow.AddSeconds(-1), 43, [], 0)
+                {
+                    Resources = new ResourceSample { DiskName = "C:", DiskResponseSeconds = 0.017 }
+                }));
 
-        Assert.That(handler.Payloads, Has.Count.EqualTo(2));
+        Assert.That(handler.Payloads, Has.Count.EqualTo(answer is null ? 2 : 1));
+        using var request = JsonDocument.Parse(handler.Payloads[0]);
+        Assert.That(request.RootElement.TryGetProperty("tools", out _), Is.False);
+        var prompt = request.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
+        Assert.That(prompt, Does.Contain("43%").And.Contain(Strings.AiSystemHealth));
         Assert.That(panel.Transcript.ItemsSource, Is.InstanceOf<AiChatLine[]>());
         var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
-        Assert.That(reply.Speaker, Is.EqualTo(Strings.AskAi));
-        Assert.That(reply.Text, Is.EqualTo(Strings.Format(Strings.AiOverviewReadingsOnly, Strings.AiDataUsed)));
-        Assert.That(reply.WinMonData, Does.Contain("43%"));
+        Assert.That(reply.Text, Is.EqualTo(fallback ? Strings.Format(Strings.AiReadingsWithoutAnalysis, Strings.AiDataUsed) : answer));
+        Assert.That(reply.WinMonData, Does.Contain("43%").And.Contain(Strings.AiSystemHealth));
+        if (fallback)
+            Assert.That(reply.Speaker, Is.EqualTo(Strings.AskAi));
     }
 
-    private sealed class UsageReplyHandler(bool unusable = false) : HttpMessageHandler
+    private sealed class UsageReplyHandler(bool unusable = false, string? answer = null) : HttpMessageHandler
     {
         internal List<string> Payloads { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Payloads.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+            var update = JsonSerializer.Serialize(new
+            {
+                choices = new[] { new { delta = new { content = answer ?? "Would you like to proceed?" } } }
+            });
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent(unusable ? "data: [DONE]" :
-                    """
-                    data: {"choices":[{"delta":{"content":"Would you like to proceed?"}}]}
-
-                    data: [DONE]
-                    """)
+                Content = new StringContent(unusable ? "data: [DONE]" : $"data: {update}\n\ndata: [DONE]")
             };
         }
     }

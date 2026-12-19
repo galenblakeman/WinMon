@@ -14,6 +14,46 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public void AskAiUnusableReplyKeepsApprovedReadingsOrLeavesTheQuestionReadyToRetry(bool allowData)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences with { AllowWinMonData = allowData };
+        using var handler = new UsageReplyHandler(unusable: true);
+        using var http = new HttpClient(handler);
+        const string question = "How busy is my PC right now?";
+        panel.Prompt.Text = question;
+
+        var pending = window.AskAiAsync(question, new AiClient(http, http), _ => "fixture-key",
+            () => allowData ? ApprovalSample() : throw new InvalidOperationException("WinMon data was disabled."));
+        if (allowData)
+        {
+            Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(handler.Payloads, Is.Empty);
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        FinishWindowCheck(pending);
+
+        Assert.That(handler.Payloads, Has.Count.EqualTo(1));
+        var transcript = (AiChatLine[])panel.Transcript.ItemsSource;
+        if (allowData)
+        {
+            Assert.That(transcript, Has.Length.EqualTo(2));
+            Assert.That(transcript[^1].Text, Is.EqualTo(Strings.Format(Strings.AiReadingsWithoutAnalysis, Strings.AiDataUsed)));
+            Assert.That(transcript[^1].WinMonData, Does.Contain("47.3%"));
+        }
+        else
+        {
+            Assert.That(transcript, Is.Empty);
+            Assert.That(panel.Status.Text, Is.EqualTo(Strings.Format(Strings.AiQuestionReplyProblem, Strings.AskAi)));
+            Assert.That(panel.Prompt.Text, Is.EqualTo(question));
+            Assert.That(panel.Ask.IsEnabled, Is.True);
+        }
+    }
+
     [Test]
     public void AskAiCloudApprovalOutlastsTheOriginalDeadlineAndRestartsTheProviderTimeout()
     {

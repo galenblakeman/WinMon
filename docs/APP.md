@@ -86,9 +86,9 @@ To look up an app outside the usage ranking, ask **“How much CPU did Chrome us
 
 You can combine skills in a question, such as **“Which apps have been crashing, and is the disk slow or the CPU hot?”** WinMon collects the requested readings and shows one cloud approval preview for the combined results.
 
-Ask **“Is my computer performing okay?”** for a live performance and system health overview. In the same chat, **“recent 24”** switches to the last 24 hours of retained resource trends, app usage and application crash records. WinMon reports the recorded coverage for each source.
+Ask **“Is my computer performing okay?”** or **“Do you see any performance issues?”** for a live performance and system health overview. In the same chat, **“recent 24”** switches to the last 24 hours of retained resource trends, app usage and application crash records. WinMon reports the recorded coverage for each source.
 
-If Ollama cannot return an analysis for a performance overview, open **WinMon data used** on the reply to see the measurements WinMon already collected.
+If a model cannot produce a usable answer, open **WinMon data used** to see any readings collected for the question. If there are no readings to show, the question stays in the prompt so you can edit and retry it or switch models in Preferences.
 
 Ask **“Are there any services I should disable?”** to review current service-host activity. Shared services appear under one combined host measurement. A usage reading alone cannot establish whether a service is safe to disable.
 

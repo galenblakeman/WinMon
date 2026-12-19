@@ -106,7 +106,6 @@ public static partial class Strings
     public static string AiNetworkTraffic => Get(nameof(AiNetworkTraffic));
     public static string AiNewChat => Get(nameof(AiNewChat));
     public static string AiNoLocalPortOwner => Get(nameof(AiNoLocalPortOwner));
-    public static string AiOverviewReadingsOnly => Get(nameof(AiOverviewReadingsOnly));
     public static string AiPortLookupNeedsData => Get(nameof(AiPortLookupNeedsData));
     public static string AiPortProcessChanged => Get(nameof(AiPortProcessChanged));
     public static string AiPortProcessNeedsData => Get(nameof(AiPortProcessNeedsData));
@@ -117,12 +116,14 @@ public static partial class Strings
     public static string AiProbeTargetLimit => Get(nameof(AiProbeTargetLimit));
     public static string AiProvider => Get(nameof(AiProvider));
     public static string AiQuestion => Get(nameof(AiQuestion));
+    public static string AiQuestionReplyProblem => Get(nameof(AiQuestionReplyProblem));
     public static string AiReadingsAt => Get(nameof(AiReadingsAt));
     public static string AiReadingsDiskActivity => Get(nameof(AiReadingsDiskActivity));
     public static string AiReadingsGpuEngine => Get(nameof(AiReadingsGpuEngine));
     public static string AiReadingsNetwork => Get(nameof(AiReadingsNetwork));
     public static string AiReadingsUnavailable => Get(nameof(AiReadingsUnavailable));
     public static string AiReadingsWhilePaused => Get(nameof(AiReadingsWhilePaused));
+    public static string AiReadingsWithoutAnalysis => Get(nameof(AiReadingsWithoutAnalysis));
     public static string AiRemoveKey => Get(nameof(AiRemoveKey));
     public static string AiResponseProblem => Get(nameof(AiResponseProblem));
     public static string AiReviewAppCrashes => Get(nameof(AiReviewAppCrashes));

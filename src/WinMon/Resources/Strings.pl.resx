@@ -2794,7 +2794,8 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiLimit" xml:space="preserve"><value>Osiągnięto limit zapytań dostawcy lub limit konta.</value></data>
   <data name="AiConnectionProblem" xml:space="preserve"><value>Nie można połączyć się z dostawcą lub upłynął limit czasu.</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>Dostawca zwrócił niepełną lub nieobsługiwaną odpowiedź.</value></data>
-  <data name="AiOverviewReadingsOnly" xml:space="preserve"><value>Ollama nie zwróciła analizy. Otwórz „{0}”, aby sprawdzić pomiary zebrane przez WinMon.</value></data>
+  <data name="AiQuestionReplyProblem" xml:space="preserve"><value>Model nie zwrócił użytecznej odpowiedzi. Zmień pytanie i wybierz „{0}”, aby spróbować ponownie, lub wybierz inny model w ustawieniach.</value></data>
+  <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>Model nie zwrócił użytecznej odpowiedzi. Otwórz „{0}”, aby wyświetlić dane zebrane przez WinMon.</value></data>
   <data name="AiConnectionOk" xml:space="preserve"><value>Połączono. Wybierz model czatu z listy.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>Nowy czat</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Zadaj pytanie</value></data>
