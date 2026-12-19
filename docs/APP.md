@@ -96,6 +96,8 @@ With **Allow WinMon data** on, ask **“What process is using port 47993?”** t
 
 Ask **“Who listens on TCP port 47993?”** to look up TCP listeners only.
 
+With **Allow WinMon data** on, ask **“What can you tell me about the Dropbox app running on this computer?”** to look up a running app by name. WinMon answers locally with the number of matching processes and CPU, working set, and I/O for up to five of them.
+
 When the lookup identifies one verified owner, follow up with **“What can you tell me about that PID?”** WinMon answers locally from its latest process sample, with CPU, GPU, memory, I/O, threads, handles, and start time when available. If Windows has reused the PID, WinMon reports that the owner changed.
 
 Ask **“Are any of my disks getting full?”** to see the free and total space on local fixed drives. WinMon answers on-device and flags drives at 90% used or more.

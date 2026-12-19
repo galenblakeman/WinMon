@@ -171,6 +171,43 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void AskAiNamedApplicationAnswersLocallyFromTheFullProcessSample(bool allowData)
+    {
+        const string question = "What can you tell me about Dropbox app running on this computer?";
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences with { AllowWinMonData = allowData };
+        var full = new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 32,
+        [
+            new ProcessUsage(1234, 10, "Dropbox", 0.3, 256 * 1024 * 1024) { ImagePath = @"C:\private\Dropbox.exe" },
+            new ProcessUsage(1235, 11, "DbxSvc", 0) { AppName = "Dropbox Service" },
+            new ProcessUsage(1236, 12, "Unrelated", 17)
+        ], 0);
+        window.Session.Record(full with { Processes = [] }, full);
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+
+        FinishWindowCheck(window.AskAiAsync(question, new AiClient(http, http), UnexpectedProviderKey));
+
+        Assert.That(handler.Payloads, Is.Empty);
+        var transcript = (AiChatLine[])panel.Transcript.ItemsSource;
+        if (!allowData)
+        {
+            Assert.That(transcript, Is.Empty);
+            Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiPortProcessNeedsData));
+            return;
+        }
+        Assert.That(transcript[^1].Text, Does.Contain("Dropbox · 2 processes")
+            .And.Contain("Dropbox · PID 1234 · CPU 0.3%")
+            .And.Contain("DbxSvc · PID 1235")
+            .And.Not.Contain("Unrelated")
+            .And.Not.Contain(@"C:\private"));
+        Assert.That(transcript[^1].WinMonData, Is.EqualTo(transcript[^1].Text));
+    }
+
     private static string UnexpectedProviderKey(AiPreferences _) =>
         throw new InvalidOperationException("The local process lookup tried to read a provider key.");
 }

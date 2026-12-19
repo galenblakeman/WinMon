@@ -298,7 +298,8 @@ public partial class MainWindow
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
         var dataQuestion = confirmedQuestion ?? prompt;
         var portLookup = spike is null ? AiPortLookup.Parse(dataQuestion) : null;
-        var portProcessDetails = spike is null && AiPortProcessDetails.Matches(dataQuestion);
+        var portProcessDetails = spike is null && AiLiveProcessDetails.IsPortOwnerFollowUp(dataQuestion);
+        var application = spike is null ? AiLiveProcessDetails.ParseApplication(dataQuestion) : null;
         var diskCapacity = spike is null && AiDiskCapacity.Matches(dataQuestion);
         var performanceOverview = AiDataIntent.IsPerformanceOverview(dataQuestion);
         AiSkillRequest[] direct = offered == AiDataSources.None ? [] : spike is not null
@@ -327,11 +328,11 @@ public partial class MainWindow
         UpdateAskAi(turn);
         try
         {
-            if (portLookup is not null || diskCapacity || portProcessDetails)
+            if (portLookup is not null || diskCapacity || portProcessDetails || application is not null)
             {
                 if (!_preferences.AllowWinMonData)
                 {
-                    _aiStatus = portProcessDetails ? Strings.AiPortProcessNeedsData :
+                    _aiStatus = portProcessDetails || application is not null ? Strings.AiPortProcessNeedsData :
                         diskCapacity ? Strings.AiDiskCapacityNeedsData : Strings.AiPortLookupNeedsData;
                     return;
                 }
@@ -352,11 +353,18 @@ public partial class MainWindow
                     portOwner = result?.Owner;
                     unavailable = Strings.ConnectionsUnavailable;
                 }
-                else if (portProcessDetails)
+                else if (portProcessDetails || application is not null)
                 {
-                    portOwner = prior.LastOrDefault()?.PortOwner;
-                    var sample = _samplingError == SamplingError.ReadingsUnavailable ? null : Session.LatestFull;
-                    (localSnapshot, unavailable) = AiPortProcessDetails.Read(portOwner, sample, DateTimeOffset.UtcNow);
+                    var sample = _samplingError == SamplingError.ReadingsUnavailable
+                        ? null : readLiveSample is null ? Session.LatestFull : readLiveSample();
+                    var now = DateTimeOffset.UtcNow;
+                    if (application is not null)
+                        (localSnapshot, unavailable) = AiLiveProcessDetails.ReadApplication(application, sample, now);
+                    else
+                    {
+                        portOwner = prior.LastOrDefault()?.PortOwner;
+                        (localSnapshot, unavailable) = AiLiveProcessDetails.ReadPortOwner(portOwner, sample, now);
+                    }
                 }
                 else
                 {

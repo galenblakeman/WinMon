@@ -63,6 +63,8 @@ Local port ownership questions use fresh Connections endpoint tables and join ow
 
 When a port lookup returns one verified owner, the saved reply retains its PID and start token with the token's clock domain. A direct “What can you tell me about that PID?” follow-up uses that identity to find the same process in the latest full sample. The follow-up is answered locally with WinMon data enabled. A missing identity, stale sample, or reused PID yields a status message.
 
+A question about an app running on this computer searches names in the latest full process sample using the same matching as the Processes tab. The local answer shows the matching process count and up to five processes, ordered by observed CPU and then working set.
+
 Disk capacity questions read local fixed drives on demand and answer directly from their free and total bytes. The snapshot shows unavailable readings and flags drives at 90% used or more.
 
 Questions about which services to disable route to the same service-host snapshot. A short confirmation such as “proceed” resumes that question if the preceding reply used no WinMon data. The answer guidance explains the limits of using a usage snapshot to assess whether a service is safe to disable.
