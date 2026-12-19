@@ -97,6 +97,7 @@ public partial class MainWindow
         };
         Session.Recorded += OnSamplesRecorded;
         InitializeComponent();
+        Width = MinWidth = DashboardMinimumWidth;
         OverallGraph.IsDashboardChart = true;
         InitializeMetricDetails();
         InitializeCompactView();
@@ -531,8 +532,6 @@ public partial class MainWindow
         SecondaryDiskColumn.Width = dual ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         SecondaryDiskMetric.Visibility =
             SecondaryDiskDivider.Visibility = dual ? Visibility.Visible : Visibility.Collapsed;
-        MinWidth = 836;
-        if (Width < MinWidth) Width = MinWidth;
     }
 
     private void UpdateDiskMetric(MetricReadout metric, string name, double? active, double? bytes, double? celsius)

@@ -16,6 +16,7 @@ namespace WinMon;
 
 public partial class MainWindow
 {
+    internal const double DashboardMinimumWidth = 820;
     private static readonly TimeSpan AiRefreshInterval = TimeSpan.FromMilliseconds(100);
     private const double AskAiResizeStep = 10;
     private const double CompactMeterWidth = 920;
@@ -74,6 +75,8 @@ public partial class MainWindow
             AskAiContent.Content = panel;
         }
 
+        MinWidth = DashboardMinimumWidth + MonitorPreferences.AskAiMinimumWidth;
+        if (WindowState == WindowState.Normal && Width < MinWidth) Width = MinWidth;
         AskAiDock.Visibility = Visibility.Visible;
         ArrangeAskAiDock();
         UpdateAskAi();
@@ -92,13 +95,8 @@ public partial class MainWindow
 
     private void ArrangeAskAiDock()
     {
-        // Keep the monitor's normal minimum width when the panel cannot fit beside it.
-        var width = Math.Min(_askAiDragWidth ?? _preferences.AskAiPanelWidth, AskAiWidthLimit);
-        var overlay = FullView.ActualWidth < MinWidth + width;
+        var width = ClampAskAiWidth(_askAiDragWidth ?? _preferences.AskAiPanelWidth);
         AskAiDock.Width = width;
-        Grid.SetColumn(AskAiDock, overlay ? 0 : 1);
-        Grid.SetColumnSpan(AskAiDock, overlay ? 2 : 1);
-        FullMeterStrip.Margin = new Thickness(0, 0, overlay ? width : 0, 0);
         var available = FullView.ActualWidth - width;
         SetCompactMeterLayout(available < (_compactMeterLayout ? FullMeterWidth : CompactMeterWidth));
     }
@@ -112,7 +110,8 @@ public partial class MainWindow
     }
 
     private double AskAiWidthLimit =>
-        Math.Clamp(FullView.ActualWidth - 300, MonitorPreferences.AskAiMinimumWidth, MonitorPreferences.AskAiMaximumWidth);
+        Math.Clamp(FullView.ActualWidth - DashboardMinimumWidth,
+            MonitorPreferences.AskAiMinimumWidth, MonitorPreferences.AskAiMaximumWidth);
 
     private double ClampAskAiWidth(double width) => Math.Clamp(width, MonitorPreferences.AskAiMinimumWidth, AskAiWidthLimit);
 
@@ -131,8 +130,8 @@ public partial class MainWindow
 
     private void OnAskAiResizeCompleted(object sender, DragCompletedEventArgs args)
     {
-        if (!args.Canceled && _askAiDragWidth is { } width && width != _askAiDragStart.VisibleWidth)
-            _preferences = _preferences with { AskAiPanelWidth = width };
+        if (!args.Canceled && _askAiDragWidth.HasValue && AskAiDock.Width != _askAiDragStart.VisibleWidth)
+            _preferences = _preferences with { AskAiPanelWidth = AskAiDock.Width };
         _askAiDragWidth = null;
         ArrangeAskAiDock();
     }
@@ -153,7 +152,7 @@ public partial class MainWindow
     {
         _aiRequest?.Cancel();
         AskAiDock?.SetCurrentValue(VisibilityProperty, Visibility.Collapsed);
-        if (FullMeterStrip is not null) FullMeterStrip.Margin = new Thickness();
+        MinWidth = DashboardMinimumWidth;
         SetCompactMeterLayout(false);
     }
 

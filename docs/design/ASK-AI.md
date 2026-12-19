@@ -61,8 +61,10 @@ Ask AI supports up to four skill requests in a single model response. WinMon val
 
 **Capture rule drafting** started with System CPU and now also supports CPU temperature and primary disk latency. The draft card shows the current rule and lets the user edit the proposed threshold in the metric’s units and the duration before enabling it. A fresh review is required after capture settings change. If enabling Automatic captures could start other rules, WinMon opens Preferences with the edited values staged for review.
 
-The divider resizes the panel by mouse or keyboard. WinMon saves the preferred width in Preferences and uses a right-edge overlay when the dashboard and panel cannot fit side by side. The preferred width returns when the window has room.
+The divider resizes the panel by mouse or keyboard. WinMon saves the preferred width in Preferences.
 
-The compact meter row landed as a follow-up to the dock design. It enters below 920 device-independent pixels of available dashboard width and restores full gauges at 944 or when Ask AI closes. Both layouts use the existing live readouts in the same order. The compact row uses slim bars and omits secondary readings. In overlay mode the row ends at the divider so the panel cannot cover any meters.
+The compact meter row landed as a follow-up to the dock design. It enters below 920 device-independent pixels of available dashboard width and restores full gauges at 944 or when Ask AI closes. Both layouts use the existing live readouts in the same order. The compact row uses slim bars and omits secondary readings.
+
+The dock now stays beside the dashboard at all widths. The dashboard has an 820-DIP minimum, and the panel and divider need another 308 DIPs. Opening Ask AI raises the window minimum to 1,128 DIPs, and mouse and keyboard divider resizing preserve the dashboard minimum. Narrowing the window temporarily reduces the panel width and retains the preferred width.
 
 The panel header holds **New chat** and **Close** beside the title. The provider is selected in Preferences, and the panel shows setup problems in its status area.

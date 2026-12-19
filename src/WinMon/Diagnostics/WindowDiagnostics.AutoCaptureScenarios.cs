@@ -82,7 +82,7 @@ internal sealed partial class WindowDiagnostics
         if (!Equals(fixture.CapturesButton.Content, Strings.Format(Strings.AutoCaptureShortCount, 2)) ||
             AutomationProperties.GetName(fixture.CapturesButton) != Strings.Format(Strings.AutoCaptureCount, 2))
             throw new InvalidOperationException("The captures button needs its count and full description.");
-        fixture.Width = 836;
+        fixture.Width = fixture.MinWidth;
         fixture.UpdateLayout();
         VerifyAutoCaptureScenarioToolbar(fixture);
         if (fixture.ChartTypeSelector.ActualWidth != 150)

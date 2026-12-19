@@ -297,7 +297,7 @@ internal sealed partial class WindowDiagnostics
             "Selected executable traffic must be visible, not only copied.");
         await CaptureConnectionsTrafficThemesAsync(fixture, view, output, cancellationToken);
 
-        fixture.Width = 836;
+        fixture.Width = fixture.MinWidth;
         await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-network-narrow.png"),
             cancellationToken);
         RequireConnectionsScenario(Math.Abs(view.ActionBar.ActualHeight - view.ActionBar.MinHeight) < 1,
@@ -313,6 +313,7 @@ internal sealed partial class WindowDiagnostics
                      Math.Min(scroller.HorizontalOffset, view.HeaderScroller.ScrollableWidth)) < 1,
             $"Network header must follow horizontal scrolling: rows {scroller.HorizontalOffset}/{scroller.ExtentWidth}/{scroller.ViewportWidth}, header {view.HeaderScroller.HorizontalOffset}/{view.HeaderScroller.ExtentWidth}/{view.HeaderScroller.ViewportWidth}.");
         scroller.ScrollToHorizontalOffset(0);
+        await CaptureDockedConnectionsMinimumAsync(fixture, view, output, cancellationToken);
         fixture.Width = 1200;
         fixture.SetProcessNetworkForFixture(traffic with
         {
@@ -343,6 +344,54 @@ internal sealed partial class WindowDiagnostics
         finally
         {
             properties.Close();
+        }
+    }
+
+    private async Task CaptureDockedConnectionsMinimumAsync(MainWindow fixture, ConnectionsView view, string output,
+        CancellationToken cancellationToken)
+    {
+        var preferences = fixture.Preferences;
+        try
+        {
+            fixture.Preferences = preferences with
+            {
+                Ai = preferences.Ai with { Enabled = true },
+                AskAiPanelWidth = MonitorPreferences.AskAiMinimumWidth,
+                AutoCapture = preferences.AutoCapture with { Enabled = true }
+            };
+            fixture.RefreshVisiblePresentation();
+            fixture.AskAiButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            fixture.Width = fixture.MinWidth;
+            fixture.UpdateLayout();
+            var divider = fixture.AskAiDock.TranslatePoint(new Point(), fixture.FullView).X;
+            RequireConnectionsScenario(fixture.AskAiDock.IsVisible &&
+                                       Math.Abs(divider - MainWindow.DashboardMinimumWidth) < 1,
+                "Ask AI must dock beside the minimum-width dashboard.");
+            VerifyAutoCaptureScenarioToolbar(fixture);
+            VerifyConnectionsScenarioToolbar(fixture);
+            FrameworkElement[] controls =
+            [
+                fixture.AskAiButton, fixture.ActivityTopSelector, fixture.ActivitySearchBorder,
+                fixture.ActivityPanelToggle, view.ConnectionCounts
+            ];
+            foreach (var control in controls)
+            {
+                var bounds = control.TransformToAncestor(fixture.FullView)
+                    .TransformBounds(new Rect(control.RenderSize));
+                RequireConnectionsScenario(control.IsVisible && bounds.Width > 0 && bounds.Right <= divider + 1,
+                    $"The dock obscures {control.Name} at minimum width.");
+            }
+
+            RequireConnectionsScenario(view.HeaderScroller.ScrollableWidth <= 1,
+                "All Connections column headers must be visible at minimum width.");
+            await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-ask-ai-minimum.png"),
+                cancellationToken);
+        }
+        finally
+        {
+            if (fixture.AskAiDock.IsVisible)
+                fixture.AskAiButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            fixture.Preferences = preferences;
         }
     }
 

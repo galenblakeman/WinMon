@@ -27,11 +27,19 @@ internal sealed partial class WindowDiagnostics
             window.Preferences = original with { Ai = original.Ai with { Enabled = false } };
             if (window.AskAiButton.Visibility != Visibility.Collapsed)
                 throw new InvalidOperationException("Ask AI was visible with the feature disabled.");
-            window.Preferences = original with { Ai = new AiPreferences { Enabled = true, LocalModel = "demo" } };
-            window.Width = 1160;
+            window.Preferences = original with
+            {
+                Ai = new AiPreferences { Enabled = true, LocalModel = "demo" },
+                AskAiPanelWidth = MonitorPreferences.AskAiMinimumWidth
+            };
+            window.Width = window.MinWidth;
+            window.UpdateLayout();
             if (!window.AskAiButton.IsVisible)
                 throw new InvalidOperationException("Ask AI was hidden with the feature enabled.");
             window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.UpdateLayout();
+            if (Math.Abs(window.ActualWidth - window.MinWidth) > 1)
+                throw new InvalidOperationException("Opening Ask AI did not grow the minimum-width window to fit.");
             await window.AskAiAsync("What’s the difference between physical and committed memory?", client);
             if (window.AskAiContent.Content is not AskAiPanel panel ||
                 panel.Transcript.ItemsSource is not AiChatLine[] lines || lines.Length != 2 ||
@@ -62,8 +70,6 @@ internal sealed partial class WindowDiagnostics
             await CaptureAskAiResizeAsync(output, cancellationToken);
             window.Width = window.MinWidth;
             window.UpdateLayout();
-            if (Grid.GetColumnSpan(window.AskAiDock) != 2)
-                throw new InvalidOperationException("Ask AI reduced the dashboard below its minimum width.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-minimum.png"), 1, cancellationToken);
             using var delayedHttp = new HttpClient(new AskAiDelayedHandler());
             var pending = window.AskAiAsync("A reply to cancel", new AiClient(delayedHttp, delayedHttp));
@@ -76,6 +82,8 @@ internal sealed partial class WindowDiagnostics
             window.SetCompactView(false);
             if (window.AskAiDock.IsVisible)
                 throw new InvalidOperationException("Ask AI reopened automatically on return to the full view.");
+            if (window.MinWidth != MainWindow.DashboardMinimumWidth)
+                throw new InvalidOperationException("Closing Ask AI did not restore the dashboard window minimum.");
 
             var settings = new SettingsWindow(window.Preferences) { Owner = window };
             try
@@ -297,12 +305,13 @@ internal sealed partial class WindowDiagnostics
         if (window.AskAiDock.Width != widened)
             throw new InvalidOperationException("Reopening Ask AI lost its width.");
 
-        window.Width = window.MinWidth;
+        window.Width = MainWindow.DashboardMinimumWidth;
         window.UpdateLayout();
         ResizeWithKey(Key.Left);
-        if (window.AskAiDock.Width >= widened || Grid.GetColumnSpan(window.AskAiDock) != 2 ||
+        if (Math.Abs(window.ActualWidth - window.MinWidth) > 1 ||
+            window.AskAiDock.Width != MonitorPreferences.AskAiMinimumWidth ||
             window.Preferences.AskAiPanelWidth != widened)
-            throw new InvalidOperationException("Ask AI did not fit the narrow window.");
+            throw new InvalidOperationException("The narrow window or divider crossed the combined minimum.");
         VerifyMeterLayout(compact: true);
         window.Width = 1500;
         window.UpdateLayout();
@@ -319,6 +328,8 @@ internal sealed partial class WindowDiagnostics
         void VerifyMeterLayout(bool compact)
         {
             var divider = window.AskAiDock.TranslatePoint(new Point(), window.FullView).X;
+            if (divider < MainWindow.DashboardMinimumWidth - 1)
+                throw new InvalidOperationException("Ask AI crossed the dashboard minimum width.");
             var meters = new[] { window.CpuMetric, window.MemoryMetric, window.DiskMetric,
                 window.SecondaryDiskMetric, window.NetworkMetric, window.GpuMetric };
             foreach (var meter in meters.Where(meter => meter.Visibility == Visibility.Visible))

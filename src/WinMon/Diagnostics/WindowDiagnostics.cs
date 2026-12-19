@@ -955,7 +955,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 new JsonSerializerOptions { WriteIndented = true }), cancellationToken);
         window.Preferences = original;
         window.RefreshPresentation();
-        if (window.SecondaryDiskMetric.Visibility != Visibility.Collapsed || Math.Abs(window.MinWidth - 836) > 0.001)
+        if (window.SecondaryDiskMetric.Visibility != Visibility.Collapsed ||
+            Math.Abs(window.MinWidth - MainWindow.DashboardMinimumWidth) > 0.001)
             throw new InvalidOperationException("Single-drive layout did not restore.");
 
         VerifyAbsentDiskDoesNotGainFocus(original);
