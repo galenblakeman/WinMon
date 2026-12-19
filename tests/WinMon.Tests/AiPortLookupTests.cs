@@ -48,6 +48,25 @@ public sealed class AiPortLookupTests
         Assert.That(snapshot!.Split('\n').Count(line => line.Contains("KnownOwner", StringComparison.Ordinal)), Is.EqualTo(1));
         Assert.That(new AiPortLookup(47993, null).Read(capture, Now.AddSeconds(4)), Is.Null);
     }
+
+    [TestCase(null, 101L, true)]
+    [TestCase(null, 102L, false)]
+    [TestCase(100L, 101L, false)]
+    public void RefreshMatchesAnOwnerOnlyWhenTheLifetimeBracketsTheEndpointRead(
+        long? endpointCreation, long creationAfter, bool expectName)
+    {
+        var frame = new NetworkConnectionsFrame(
+            [new(14556, endpointCreation, TransportProtocol.Tcp, new(IPAddress.Loopback, 47993), null, TcpState.Established)],
+            NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+        var original = new ConnectionCapture(new MonitorSample(Now, 10, [], 0), frame, [], null);
+        var lookup = new AiPortLookup(47993, null);
+        Assert.That(lookup.NeedsOwnerRefresh(original, Now), Is.True);
+
+        var refreshed = lookup.LinkRefreshedOwners(frame,
+            [new(14556, 101, "FixtureService", 0)], [new(14556, creationAfter, "FixtureService", 0)], Now);
+        var answer = lookup.Read(refreshed, Now);
+        Assert.That(answer, Does.Contain(expectName ? "FixtureService · PID 14556" : "Unknown process · PID 14556"));
+    }
 }
 
 public sealed partial class MainWindowWorkflowCharacterizationTests

@@ -337,6 +337,12 @@ public partial class MainWindow
                 if (portLookup is { } lookup)
                 {
                     var capture = _samplingError == SamplingError.ReadingsUnavailable ? null : Session.Connections.Latest;
+                    if (lookup.NeedsOwnerRefresh(capture, DateTimeOffset.UtcNow))
+                    {
+                        operation.Start();
+                        var token = operation.Token;
+                        capture = await Task.Run(() => lookup.RefreshOwners(token), token).WaitAsync(token) ?? capture;
+                    }
                     localSnapshot = lookup.Read(capture, DateTimeOffset.UtcNow);
                 }
                 else

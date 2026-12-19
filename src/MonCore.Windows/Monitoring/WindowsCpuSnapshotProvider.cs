@@ -54,6 +54,16 @@ internal sealed class WindowsCpuSnapshotProvider(bool includeProcesses = true) :
     private List<ProcessCpuTimes> _processes = [];
     private List<ProcessCpuTimes> _spareProcesses = [];
 
+    /// <summary>Read process identities and names without opening process handles or enriching metadata.</summary>
+    internal IReadOnlyList<ProcessCpuTimes> CaptureProcessTimes()
+    {
+        if (!includeProcesses || !Environment.Is64BitProcess)
+            throw new PlatformNotSupportedException("Process sampling requires a 64-bit process snapshot.");
+        var length = Query();
+        return Parse(_buffer.AsSpan(0, length), Marshal.UnsafeAddrOfPinnedArrayElement(_buffer, 0),
+            [], [], out _);
+    }
+
     /// <inheritdoc/>
     /// <remarks>The returned process list is reused by the capture after next; callers keep at most one prior snapshot.</remarks>
     public CpuSnapshot Capture()
