@@ -213,7 +213,7 @@ public partial class MainWindow
     }
 
     private Task ApproveAiContextAsync(AiPreferences preferences, string context, AiDataSources sources,
-        AiMessage[] turn, CancellationTokenSource request, CancellationToken token)
+        AiMessage[] turn, CancellationTokenSource request, AiRequestBudget operation)
     {
         if (!preferences.IsCloud) return Task.CompletedTask;
         var title = Strings.Format(sources switch
@@ -228,20 +228,21 @@ public partial class MainWindow
             _ => Strings.AiReviewData
         }, preferences.CloudProviderName);
         return ApproveAiSendAsync(new(title, context, Strings.AiSendData, Strings.AiSnapshotReuseNotice),
-            turn, request, token);
+            turn, request, operation);
     }
 
     private async Task ApproveAiSendAsync(AiSendReview review, AiMessage[] turn,
-        CancellationTokenSource request, CancellationToken token)
+        CancellationTokenSource request, AiRequestBudget operation)
     {
+        operation.Pause();
         var approval = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _aiSendApproval = approval;
         _aiReview = review;
         try
         {
             UpdateAskAi(turn);
-            if (!await approval.Task.WaitAsync(token)) request.Cancel();
-            token.ThrowIfCancellationRequested();
+            if (!await approval.Task.WaitAsync(request.Token)) request.Cancel();
+            operation.Start();
         }
         finally
         {
@@ -254,7 +255,8 @@ public partial class MainWindow
         Func<MonitorSample?>? readLiveSample = null,
         Func<CancellationToken, Task<HardwareInventorySnapshot>>? readHardware = null,
         Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends = null,
-        Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null)
+        Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null,
+        TimeProvider? requestClock = null)
     {
         var preferences = _preferences.Ai;
         if (_aiRequest is not null || _captureDraft is not null || !preferences.Enabled || CompactMode || IsClosing ||
@@ -270,8 +272,7 @@ public partial class MainWindow
             : AiDataSources.None;
         var direct = offered == AiDataSources.None ? [] : AiDataIntent.IdentifyRequests(prompt);
         using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
-        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-        using var operation = CancellationTokenSource.CreateLinkedTokenSource(request.Token, timeout.Token);
+        using var operation = new AiRequestBudget(request.Token, requestClock ?? TimeProvider.System);
         _aiRequest = request;
         _aiStatus = Strings.AiWaiting;
         var conversationVersion = _aiConversationVersion;
@@ -295,6 +296,7 @@ public partial class MainWindow
         UpdateAskAi(turn);
         try
         {
+            operation.Start();
             if (preferences.IsCloud && AiConversationContext.NeedsApproval(prior, _aiLastProvider, preferences.Provider))
             {
                 var priorChat = string.Join("\n\n", outbound.SkipLast(1).Select(message =>
@@ -302,7 +304,7 @@ public partial class MainWindow
                 var notice = earlierData.Length > 0 ? Strings.AiSnapshotReuseNotice : null;
                 if (notice is not null) priorChat += $"\n\n{Strings.AiDataUsed}\n{earlierData}";
                 await ApproveAiSendAsync(new(Strings.Format(Strings.AiReviewPriorChat, preferences.CloudProviderName),
-                    priorChat, Strings.AiSendChat, notice), turn, request, operation.Token);
+                    priorChat, Strings.AiSendChat, notice), turn, request, operation);
                 UpdateAskAi(turn);
             }
             var key = (readKey ?? AiCredentials.Read)(preferences);
@@ -319,7 +321,7 @@ public partial class MainWindow
                     return;
                 }
                 context = string.Join("\n\n", results.Select(result => result.Text));
-                await ApproveAiContextAsync(preferences, context, ReviewSource(direct), turn, request, operation.Token);
+                await ApproveAiContextAsync(preferences, context, ReviewSource(direct), turn, request, operation);
                 var guidance = string.Join("\n", direct.Select(request => AiDataTool.AnswerGuidance(request.Sources)).Distinct());
                 outbound[^1] = user with
                 {
@@ -337,7 +339,7 @@ public partial class MainWindow
                 if (results.Any(result => result.HasData))
                 {
                     context = string.Join("\n\n", results.Select(result => result.Text));
-                    await ApproveAiContextAsync(preferences, context, ReviewSource(requests), turn, request, operation.Token);
+                    await ApproveAiContextAsync(preferences, context, ReviewSource(requests), turn, request, operation);
                 }
                 response.Clear();
                 UpdateAskAi(turn);

@@ -1,0 +1,162 @@
+using System.ComponentModel;
+using System.Net;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using MonCore.Monitoring;
+using NUnit.Framework;
+using WinMon.Ai;
+using WinMon.Controls;
+using WinMon.Resources;
+
+namespace WinMon.Tests;
+
+public sealed partial class MainWindowWorkflowCharacterizationTests
+{
+    [Test]
+    public void AskAiCloudApprovalOutlastsTheOriginalDeadlineAndRestartsTheProviderTimeout()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var panel = OpenApprovalPanel(ui.Window);
+        var clock = new DiagnosticClock();
+        using var handler = new ApprovalTestHandler(requestSnapshot: true);
+        using var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        var client = new AiClient(http, http);
+        const string question = "Can you assess the workload on this machine?";
+        var reviewOpened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var visibility = DependencyPropertyDescriptor.FromProperty(UIElement.VisibilityProperty, typeof(Border));
+        EventHandler observe = (_, _) =>
+        {
+            if (panel.ReadingPreview.Visibility == Visibility.Visible) reviewOpened.TrySetResult();
+        };
+        visibility.AddValueChanged(panel.ReadingPreview, observe);
+        try
+        {
+            panel.Prompt.Text = question;
+            var pending = ui.Window.AskAiAsync(question, client, _ => "fixture-key", ApprovalSample, requestClock: clock);
+            FinishWindowCheck(handler.ToolStarted.Task);
+            clock.Advance(TimeSpan.FromSeconds(119));
+            handler.ReturnToolCall.TrySetResult();
+            FinishWindowCheck(reviewOpened.Task);
+
+            clock.Advance(TimeSpan.FromMinutes(5));
+            FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+            Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(handler.Calls, Is.EqualTo(1));
+            Assert.That(pending.IsCompleted, Is.False);
+
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            FinishWindowCheck(handler.ContinuationStarted.Task);
+            var providerToken = handler.ContinuationStarted.Task.GetAwaiter().GetResult();
+            Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(handler.Calls, Is.EqualTo(2));
+
+            clock.Advance(TimeSpan.FromSeconds(119));
+            Assert.That(providerToken.IsCancellationRequested, Is.False);
+            clock.Advance(TimeSpan.FromSeconds(1));
+            Assert.That(providerToken.IsCancellationRequested, Is.True);
+            FinishWindowCheck(pending);
+            Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiConnectionProblem));
+            Assert.That(panel.Prompt.Text, Is.EqualTo(question));
+        }
+        finally
+        {
+            visibility.RemoveValueChanged(panel.ReadingPreview, observe);
+        }
+    }
+
+    [TestCase("stop", TestName = "AskAiCloudReview_StopCancelsWithoutSending")]
+    [TestCase("decline", TestName = "AskAiCloudReview_DecliningCancelsWithoutSending")]
+    [TestCase("close", TestName = "AskAiCloudReview_ClosingCancelsWithoutSending")]
+    [TestCase("revoke", TestName = "AskAiCloudReview_RevokingDataCancelsWithoutSending")]
+    public void AskAiCloudApprovalRemainsCancellableWhileTheDeadlineIsPaused(string action)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var panel = OpenApprovalPanel(ui.Window);
+        var clock = new DiagnosticClock();
+        using var handler = new ApprovalTestHandler(requestSnapshot: false);
+        using var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        const string question = "How busy is my PC right now?";
+        panel.Prompt.Text = question;
+        var pending = ui.Window.AskAiAsync(question, new AiClient(http, http), _ => "fixture-key",
+            ApprovalSample, requestClock: clock);
+        clock.Advance(TimeSpan.FromMinutes(5));
+        FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+        Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
+
+        Button control;
+        switch (action)
+        {
+            case "stop": control = panel.Stop; break;
+            case "decline": control = panel.DeclineReadings; break;
+            case "close": control = panel.CloseChat; break;
+            default:
+                panel.AllowData.IsChecked = false;
+                panel.AllowData.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                FinishWindowCheck(pending);
+                AssertCanceled();
+                return;
+        }
+        control.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        FinishWindowCheck(pending);
+        AssertCanceled();
+
+        void AssertCanceled()
+        {
+            Assert.That(handler.Calls, Is.Zero);
+            Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiStopped));
+            Assert.That(panel.Prompt.Text, Is.EqualTo(question));
+        }
+    }
+
+    private static AskAiPanel OpenApprovalPanel(MainWindow window)
+    {
+        var resources = Application.Current.Resources;
+        if (!resources.Contains("PinnedOnlySwitch")) resources["PinnedOnlySwitch"] = new Style(typeof(CheckBox));
+        window.Preferences = window.Preferences with
+        {
+            AllowWinMonData = true,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi, CloudModel = "fixture", CredentialId = Guid.NewGuid() }
+        };
+        window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        return (AskAiPanel)window.AskAiContent.Content;
+    }
+
+    private static MonitorSample ApprovalSample() =>
+        new(DateTimeOffset.UtcNow.AddSeconds(-1), 47.3, [], 0) { IntervalSeconds = 1 };
+
+    private sealed class ApprovalTestHandler(bool requestSnapshot) : HttpMessageHandler
+    {
+        private int _calls;
+        internal int Calls => Volatile.Read(ref _calls);
+        internal TaskCompletionSource ToolStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource ReturnToolCall { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<CancellationToken> ContinuationStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (Interlocked.Increment(ref _calls) == 1 && requestSnapshot)
+            {
+                ToolStarted.TrySetResult();
+                await ReturnToolCall.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        """
+                        data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"approval","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"live_performance\"}"}}]}}]}
+
+                        data: [DONE]
+
+                        """)
+                };
+            }
+
+            ContinuationStarted.TrySetResult(cancellationToken);
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+            throw new InvalidOperationException("The provider call should have been canceled.");
+        }
+    }
+}
