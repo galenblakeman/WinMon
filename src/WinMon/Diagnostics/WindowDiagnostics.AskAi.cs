@@ -703,6 +703,42 @@ internal sealed partial class WindowDiagnostics
                 string.Join("\n\n", toolResults.Select(result => result.GetProperty("content").GetString())) != combinedPreview)
                 throw new InvalidOperationException("The provider did not receive both reviewed results in one continuation.");
 
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
+            var spikeSample = new MonitorSample(DateTimeOffset.UtcNow, 96,
+                [new ProcessUsage(123459, 1, "AskAiSpikeFixture", 85)], 0)
+            {
+                Resources = new() { CommittedBytes = 95, CommitLimitBytes = 100, PagingReadsPerSecond = 5 }
+            };
+            window.Session.Record(spikeSample, spikeSample);
+            window.FlightRecorderButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var recorder = window.OwnedWindows.OfType<FlightRecorderWindow>().Single();
+            try
+            {
+                recorder.Select(window.Session.History.Samples.Count - 1);
+                if (!recorder.ExplainSpikeButton.IsVisible || !recorder.ExplainSpikeButton.IsEnabled)
+                    throw new InvalidOperationException("The selected History reading did not offer Explain spike.");
+                await CaptureGalleryWindowAsync(recorder, Path.Combine(output, "ask-ai-explain-spike-entry.png"), timeout.Token);
+                recorder.ExplainSpikeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                while (panel.ReadingPreview.Visibility != Visibility.Visible && panel.Stop.Visibility == Visibility.Visible)
+                    await Task.Delay(10, timeout.Token);
+                if (panel.ReadingPreview.Visibility != Visibility.Visible)
+                    throw new InvalidOperationException($"Explain spike did not offer a cloud preview. {panel.Status.Text}");
+                var preview = panel.ReadingValues.Text;
+                if (!preview.Contains(Strings.AiSlowdown, StringComparison.Ordinal) ||
+                    !preview.Contains("AskAiSpikeFixture", StringComparison.Ordinal) ||
+                    !preview.Contains(Strings.DetailPagingReads, StringComparison.Ordinal))
+                    throw new InvalidOperationException("Explain spike did not use the selected History evidence.");
+                await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-explain-spike-review.png"), 1, timeout.Token);
+                panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                while (panel.Stop.Visibility == Visibility.Visible)
+                    await Task.Delay(10, timeout.Token);
+            }
+            finally
+            {
+                recorder.Close();
+            }
+
             static HardwareSection<T> Missing<T>() where T : class => new("unavailable", false, [], null);
         }
         finally

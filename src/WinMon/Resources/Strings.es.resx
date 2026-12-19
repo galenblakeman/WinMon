@@ -2828,7 +2828,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Rendimiento en directo</value></data>
   <data name="AiAppUsage" xml:space="preserve"><value>Uso de aplicaciones</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>No se registró uso de aplicaciones para el período y la métrica solicitados.</value></data>
-  <data name="AiDataAccessHelp" xml:space="preserve"><value>Permite al asistente leer el rendimiento en directo, el uso de aplicaciones, la información de hardware, el tráfico de red, el historial, los cierres inesperados y el estado del sistema.</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>Permite al asistente leer mediciones de WinMon en directo y registradas, información de hardware, uso de servicios de Windows y fallos de aplicaciones.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>Estado del sistema</value></data>
   <data name="AiReviewSystemHealth" xml:space="preserve"><value>¿Enviar las mediciones de latencia del disco y temperatura de la CPU a {0}?</value></data>
   <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon no tiene mediciones recientes de latencia del disco o temperatura de la CPU.</value></data>
@@ -2890,4 +2890,22 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>Eliminar chat</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>¿Eliminar este chat y sus capturas de WinMon?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon conserva los {0} chats actualizados más recientemente.</value></data>
+  <data name="AiClarifyUsageRange" xml:space="preserve"><value>¿Qué período de uso debo consultar? Elige la sesión, hoy, ayer, esta semana, los últimos siete días o las últimas 24 horas.</value></data>
+  <data name="AiNamedFailureNoEvents" xml:space="preserve"><value>No se registraron cierres inesperados ni bloqueos que coincidan.</value></data>
+  <data name="AiFailureSignature" xml:space="preserve"><value>{0} · {1} · Recuento: {2} · Último: {3} · Módulo: {4} · Excepción: {5}</value></data>
+  <data name="AiFailureVersion" xml:space="preserve"><value>Versión de aplicación {0} · Versión de módulo {1} · Recuento: {2}</value></data>
+  <data name="AiNetworkReliability" xml:space="preserve"><value>Fiabilidad de la red</value></data>
+  <data name="AiNetworkReliabilityUnavailable" xml:space="preserve"><value>No se registraron sondeos de red en ese período.</value></data>
+  <data name="AiClarifyReliabilityRange" xml:space="preserve"><value>Elige los últimos 1–60 minutos o un intervalo local, como ayer de 14:00 a 14:30.</value></data>
+  <data name="AiProbeSummary" xml:space="preserve"><value>Destino {0} · Respuestas: {1} · Tiempos agotados: {2} · No disponibles: {3} · Media / pico de respuesta (ms): {4} / {5}</value></data>
+  <data name="AiProbeTargetLimit" xml:space="preserve"><value>Se muestran {0} de {1} destinos observados.</value></data>
+  <data name="AiSlowdown" xml:space="preserve"><value>Diagnóstico de lentitud</value></data>
+  <data name="AiClarifySlowdownRange" xml:space="preserve"><value>Para una ralentización pasada, indica la fecha y hora locales o usa Explicar pico en el Historial.</value></data>
+  <data name="AiSlowdownSelectedTime" xml:space="preserve"><value>Hora seleccionada: {0}</value></data>
+  <data name="AiSlowdownElevated" xml:space="preserve"><value>{0} de {1} lecturas alcanzan o superan la referencia de {2}.</value></data>
+  <data name="AiSlowdownContributor" xml:space="preserve"><value>Proceso con mayor lectura en el pico: {0} · {1}</value></data>
+  <data name="AiExplainSpike" xml:space="preserve"><value>Explicar pico</value></data>
+  <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Explica qué muestran las mediciones registradas cerca del pico elegido.</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Activa Permitir datos de WinMon y vuelve a seleccionar Explicar pico.</value></data>
+  <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Sondeos recientes · {0} – {1} · {2} intentos</value></data>
 </root>

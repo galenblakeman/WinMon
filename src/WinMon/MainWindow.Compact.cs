@@ -68,6 +68,7 @@ public partial class MainWindow
         }
 
         CompactMode = compact;
+        _flightRecorder?.ShowExplainSpike(_preferences.Ai.Enabled && !compact);
         _preferences = _preferences with { CompactMode = compact };
         FullView.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         CompactStrip.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;

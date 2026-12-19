@@ -2853,7 +2853,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Live performance</value></data>
   <data name="AiAppUsage" xml:space="preserve"><value>App usage</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>No app usage was recorded for the requested period and metric.</value></data>
-  <data name="AiDataAccessHelp" xml:space="preserve"><value>Allows Ask AI to read live performance, app usage, hardware information, network traffic, recorded history, app crashes, and system health.</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>Allows Ask AI to read live and recorded WinMon measurements, hardware information, Windows service usage, and app failures.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>System health</value></data>
   <data name="AiReviewSystemHealth" xml:space="preserve"><value>Send disk latency and CPU temperature readings to {0}?</value></data>
   <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon has no recent disk latency or CPU temperature readings.</value></data>
@@ -2915,4 +2915,22 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>Delete chat</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Delete this chat and its WinMon snapshots?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon keeps the {0} most recently updated chats.</value></data>
+  <data name="AiClarifyUsageRange" xml:space="preserve"><value>Which usage period should I check? Choose the session, today, yesterday, this week, the last seven days, or the last 24 hours.</value></data>
+  <data name="AiNamedFailureNoEvents" xml:space="preserve"><value>No matching crashes or hangs were recorded.</value></data>
+  <data name="AiFailureSignature" xml:space="preserve"><value>{0} · {1} · Count: {2} · Latest: {3} · Module: {4} · Exception: {5}</value></data>
+  <data name="AiFailureVersion" xml:space="preserve"><value>App version {0} · Module version {1} · Count: {2}</value></data>
+  <data name="AiNetworkReliability" xml:space="preserve"><value>Network reliability</value></data>
+  <data name="AiNetworkReliabilityUnavailable" xml:space="preserve"><value>No network probes were recorded in that period.</value></data>
+  <data name="AiClarifyReliabilityRange" xml:space="preserve"><value>Choose the last 1–60 minutes or a local interval such as yesterday from 14:00 to 14:30.</value></data>
+  <data name="AiProbeSummary" xml:space="preserve"><value>Target {0} · Replies: {1} · Timeouts: {2} · Unavailable: {3} · Reply mean / peak (ms): {4} / {5}</value></data>
+  <data name="AiProbeTargetLimit" xml:space="preserve"><value>Showing {0} of {1} observed targets.</value></data>
+  <data name="AiSlowdown" xml:space="preserve"><value>Slowdown diagnosis</value></data>
+  <data name="AiClarifySlowdownRange" xml:space="preserve"><value>For a past slowdown, give its local date and time or use Explain spike in History.</value></data>
+  <data name="AiSlowdownSelectedTime" xml:space="preserve"><value>Selected time: {0}</value></data>
+  <data name="AiSlowdownElevated" xml:space="preserve"><value>{0} of {1} readings at or above the {2} reference.</value></data>
+  <data name="AiSlowdownContributor" xml:space="preserve"><value>Leading observed process at the peak: {0} · {1}</value></data>
+  <data name="AiExplainSpike" xml:space="preserve"><value>Explain spike</value></data>
+  <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Explain what the recorded readings show around the selected spike.</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Turn on Allow WinMon data, then select Explain spike again.</value></data>
+  <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Recent probe readings · {0} – {1} · {2} attempts</value></data>
 </root>

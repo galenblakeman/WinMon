@@ -7,7 +7,8 @@ internal static partial class AiDataIntent
 {
     private const RegexOptions IgnoreCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
-    internal static string[] Split(string question) => FollowUpQuestion().Split(question);
+    internal static string[] Split(string question) => FollowUpQuestion().Split(question)
+        .Select((part, index) => index > 0 && SharedVerbTopic().IsMatch(part) ? "show " + part : part).ToArray();
 
     internal static AiSkillRequest[] IdentifyRequests(string question)
     {
@@ -59,19 +60,28 @@ internal static partial class AiDataIntent
             return new(AiDataSources.ServiceUsage, Memory().IsMatch(question) ? AiSkillMetric.Memory :
                 Io().IsMatch(question) ? AiSkillMetric.Io : AiSkillMetric.Cpu);
         if (CrashQuestion().IsMatch(question)) return new(AiDataSources.AppCrashes);
+        var namedFailure = NamedFailureQuestion().Match(question);
+        if (namedFailure.Success)
+            return new(AiDataSources.AppCrashes, Application: namedFailure.Groups["app"].Value.Trim());
         if (TryHistoryQuestion(question) is { } time)
             return new(AiDataSources.History, HistoryTime: time);
         if (ExplicitHistoryQuestion().IsMatch(question) && AiQuestionRange.MentionsTime(question))
             return new(AiDataSources.History);
+        if (ReliabilityQuestion().IsMatch(question)) return new(AiDataSources.NetworkReliability);
+        if (SlowdownQuestion().IsMatch(question)) return new(AiDataSources.Slowdown);
         if (HardwareQuestion().IsMatch(question)) return new(AiDataSources.HardwareInfo);
         if (HealthQuestion().IsMatch(question)) return new(AiDataSources.SystemHealth);
+        var app = NamedUsageQuestion().Match(question);
+        if (!app.Success) app = NamedUsageLookup().Match(question);
+        if (app.Success)
+            return new(AiDataSources.AppUsage, UsageMetric(app.Groups["metric"].Value), Period(question),
+                Application: app.Groups["app"].Value.Trim());
         var processUsage = ProcessUsageQuestion().IsMatch(question);
         if (!processUsage && !DirectQuestion().IsMatch(question)) return default;
         if (NetworkRanking().IsMatch(question))
             return new(AiDataSources.NetworkTraffic,
                 NetworkTotals().IsMatch(question) ? AiSkillMetric.NetworkTotal : AiSkillMetric.NetworkRate);
-        var metric = Memory().IsMatch(question) ? AiSkillMetric.Memory :
-            Gpu().IsMatch(question) ? AiSkillMetric.Gpu : Io().IsMatch(question) ? AiSkillMetric.Io : AiSkillMetric.Cpu;
+        var metric = UsageMetric(question);
         var period = Period(question);
         if (processUsage)
         {
@@ -114,6 +124,9 @@ internal static partial class AiDataIntent
     private static AiUsagePeriod Period(string question) =>
         AiQuestionRange.UsagePeriod(question) ?? AiUsagePeriod.Session;
 
+    private static AiSkillMetric UsageMetric(string question) => Memory().IsMatch(question) ? AiSkillMetric.Memory :
+        Gpu().IsMatch(question) ? AiSkillMetric.Gpu : Io().IsMatch(question) ? AiSkillMetric.Io : AiSkillMetric.Cpu;
+
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:how busy|how much|what is|what are|what['’]s|what percent(?:age)?|(?:what|which) (?:apps?|applications?|process(?:es)?|programs?)|show|give me|pull|get|check|report|can you|summarize|analy[sz]e|compare|rank|list)\b", IgnoreCase)]
     private static partial Regex DirectQuestion();
 
@@ -138,11 +151,29 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:what|which)\s+(?:Windows\s+)?services?\b[^?.!]*\b(?:most|highest|busiest)\b|(?:show(?: me)?|list|rank)\s+(?:the\s+)?(?:top|busiest)\s+(?:\d+\s+)?(?:Windows\s+)?services?\b)", IgnoreCase)]
     private static partial Regex ServiceRankingQuestion();
 
-    [GeneratedRegex(@"\?\s+(?=\S)|(?:,\s*|\s+)and\s+(?=(?:is|are|did|which|what|how|show|check|list)\b)", IgnoreCase)]
+    [GeneratedRegex(@"\?\s+(?=\S)|(?:,\s*|\s+)(?:and(?:\s+also)?|alongside|along with|including|plus|with|as well as)\s+(?=(?:is|are|did|which|what|how|why|whether|show|check|list|tell me|give me|can you|(?:my\s+)?(?:disk\s+(?:latency|response time)|(?:cpu|processor)\s+temperature|hardware\s+(?:info(?:rmation)?|specs)|system health|network reliability))\b)", IgnoreCase)]
     private static partial Regex FollowUpQuestion();
+
+    [GeneratedRegex(@"^(?:my\s+)?(?:disk\s+(?:latency|response time)|(?:cpu|processor)\s+temperature|hardware\s+(?:info(?:rmation)?|specs)|system health|network reliability)\b", IgnoreCase)]
+    private static partial Regex SharedVerbTopic();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?how much\s+(?<metric>cpu(?: time)?|gpu(?: time)?|disk(?: i/o)?|i/o)\s+did\s+(?<app>[^?\r\n]{1,120}?)\s+(?:use|consume)\b", IgnoreCase)]
+    private static partial Regex NamedUsageQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:show(?:\s+me)?|report|give me)\s+(?:the\s+)?(?<metric>app(?:lication)?|cpu(?: time)?|gpu(?: time)?|disk(?: i/o)?|i/o)\s+usage\s+for\s+(?!(?:the\s+)?(?:today|yesterday|this\s+(?:week|session)|last|past|previous|since|\d{4}-\d{2}-\d{2})\b)(?<app>[^?\r\n]{1,120}?)(?=\s+(?:today|yesterday|this week|(?:last|past|previous)\s|since\b|(?:over|for|during)\s+(?:the\s+)?(?:last|past|previous)\s)|[?.!]\s*$|\s*$)", IgnoreCase)]
+    private static partial Regex NamedUsageLookup();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:which|what|did|have any|has any)\s+(?:(?:any|my)\s+)?(?:apps?|applications?|programs?)\b[^?!.]*\bcrash(?:ed|es|ing)?\b|(?:do you see|were there|have there been|show(?: me)?|list|check(?: for)?|summari[sz]e|find|any)\s+(?:(?:any|recent|recorded|app(?:lication)?s?|program)\s+)*crashes\b)", IgnoreCase)]
     private static partial Regex CrashQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:why\s+(?:did|does|is)|did|has)\s+(?<app>[^?\r\n]{1,120}?)\s+(?:keep\s+)?(?:crash(?:ed|ing)?|hang(?:ing)?|freez(?:e|ing)|froze|(?:stop(?:ped)?|not)\s+responding)\b", IgnoreCase)]
+    private static partial Regex NamedFailureQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:why|is|was|has|did|check|show|report|summari[sz]e|analy[sz]e)\b[^?!.]*\b(?:network|internet|connection|wi-fi|wifi)\b[^?!.]*\b(?:lag\w*|slow\w*|dropp?\w*|disconnect\w*|latency|timeouts?|reliability|packet loss)\b", IgnoreCase)]
+    private static partial Regex ReliabilityQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:why\s+(?:is|was|does)|is)\s+(?:my|this|the)\s+(?:computer|pc|machine|system)\b[^?!.]*\b(?:slow\w*|lag\w*|freez\w*|frozen|unresponsive)\b|diagnose\s+(?:(?:my|this|the)\s+)?(?:slowdown|freeze)\b)", IgnoreCase)]
+    private static partial Regex SlowdownQuestion();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:is|are)\s+(?:(?:my|the|this)\s+)?(?:(?:disk|drive|ssd|hdd|storage)\s+(?:slow|lagging)|(?:cpu|processor)\s+(?:hot|overheating))\b|how hot is\s+(?:(?:my|the|this)\s+)?(?:cpu|processor)\b|(?:(?:what is|what['’]s)\s+(?:my\s+|the current\s+)|(?:show(?: me)?|check|report|get)\s+(?:(?:my|the|current)\s+)*)(?:disk (?:latency|response time)|(?:cpu|processor) temperature|system health)\b)", IgnoreCase)]
     private static partial Regex HealthQuestion();

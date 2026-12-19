@@ -2828,7 +2828,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Performances en direct</value></data>
   <data name="AiAppUsage" xml:space="preserve"><value>Utilisation des applications</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>Aucune utilisation d’application n’a été enregistrée pour la période et la mesure demandées.</value></data>
-  <data name="AiDataAccessHelp" xml:space="preserve"><value>Permet à l’assistant de lire les performances en direct, l’utilisation des applications, les informations sur le matériel, le trafic réseau, l’historique, les plantages et l’état du système.</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>Permet à l’assistant de lire les mesures WinMon en direct et enregistrées, les informations sur le matériel, l’utilisation des services Windows et les défaillances des applications.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>État du système</value></data>
   <data name="AiReviewSystemHealth" xml:space="preserve"><value>Envoyer les mesures de latence du disque et de température du processeur à {0} ?</value></data>
   <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon ne dispose d’aucune mesure récente de latence du disque ou de température du processeur.</value></data>
@@ -2890,4 +2890,22 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>Supprimer la conversation</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Supprimer cette conversation et ses relevés WinMon ?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon conserve les {0} conversations mises à jour le plus récemment.</value></data>
+  <data name="AiClarifyUsageRange" xml:space="preserve"><value>Quelle période d’utilisation dois-je vérifier ? Choisissez la session, aujourd’hui, hier, cette semaine, les sept derniers jours ou les dernières 24 heures.</value></data>
+  <data name="AiNamedFailureNoEvents" xml:space="preserve"><value>Aucun plantage ni blocage correspondant n’a été enregistré.</value></data>
+  <data name="AiFailureSignature" xml:space="preserve"><value>{0} · {1} · Nombre : {2} · Dernier : {3} · Module : {4} · Exception : {5}</value></data>
+  <data name="AiFailureVersion" xml:space="preserve"><value>Version de l’application {0} · Version du module {1} · Nombre : {2}</value></data>
+  <data name="AiNetworkReliability" xml:space="preserve"><value>Fiabilité du réseau</value></data>
+  <data name="AiNetworkReliabilityUnavailable" xml:space="preserve"><value>Aucune sonde réseau n’a été enregistrée pendant cette période.</value></data>
+  <data name="AiClarifyReliabilityRange" xml:space="preserve"><value>Choisissez les 1 à 60 dernières minutes ou un intervalle local, par exemple hier de 14:00 à 14:30.</value></data>
+  <data name="AiProbeSummary" xml:space="preserve"><value>Cible {0} · Réponses : {1} · Délais dépassés : {2} · Indisponibles : {3} · Moyenne / pic (ms) : {4} / {5}</value></data>
+  <data name="AiProbeTargetLimit" xml:space="preserve"><value>{0} cibles affichées sur {1} observées.</value></data>
+  <data name="AiSlowdown" xml:space="preserve"><value>Diagnostic de ralentissement</value></data>
+  <data name="AiClarifySlowdownRange" xml:space="preserve"><value>Pour un ralentissement passé, indiquez la date et l’heure locales ou utilisez Expliquer le pic dans l’historique.</value></data>
+  <data name="AiSlowdownSelectedTime" xml:space="preserve"><value>Heure sélectionnée : {0}</value></data>
+  <data name="AiSlowdownElevated" xml:space="preserve"><value>{0} mesures sur {1} atteignent ou dépassent la référence de {2}.</value></data>
+  <data name="AiSlowdownContributor" xml:space="preserve"><value>Processus en tête au pic : {0} · {1}</value></data>
+  <data name="AiExplainSpike" xml:space="preserve"><value>Expliquer le pic</value></data>
+  <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Expliquez ce que montrent les mesures enregistrées autour du pic sélectionné.</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Activez Autoriser les données WinMon, puis sélectionnez de nouveau Expliquer le pic.</value></data>
+  <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Sondes récentes · {0} – {1} · {2} tentatives</value></data>
 </root>

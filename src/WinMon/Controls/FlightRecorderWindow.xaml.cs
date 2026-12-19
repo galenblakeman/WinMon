@@ -76,6 +76,7 @@ internal partial class FlightRecorderWindow : Window
     internal event Action<Task>? SaveStarted;
     internal event Action<Task>? SaveFinished;
     internal event Action<bool, double>? EventsSidebarChanged;
+    internal event Action<DateTimeOffset, IReadOnlyList<MonitorSample>, CaptureMetric>? ExplainSpikeRequested;
     internal Func<string>? CaptureFolder { get; set; }
     internal bool EventsCollapsed { get; private set; }
     private double _eventsRatio = 0.5;
@@ -223,6 +224,15 @@ internal partial class FlightRecorderWindow : Window
 
     internal MonitorSample? Selection => _index >= 0 && _index < _samples.Length ? _samples[_index] : null;
 
+    internal void ShowExplainSpike(bool show) =>
+        ExplainSpikeButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnExplainSpike(object sender, RoutedEventArgs e)
+    {
+        if (Selection is { } sample && !_fileBusy)
+            ExplainSpikeRequested?.Invoke(sample.Timestamp, _samples, SelectedMetric);
+    }
+
     internal void SelectTrendMinuteForFixture(DateTimeOffset startUtc)
     {
         var index = Array.FindIndex(_trendBuckets, bucket => bucket.StartUtc == startUtc);
@@ -282,6 +292,7 @@ internal partial class FlightRecorderWindow : Window
         NextButton.IsEnabled = _index >= 0 && _index < _samples.Length - 1;
         var sample = Selection;
         SaveButton.IsEnabled = !_fileBusy && sample is not null;
+        ExplainSpikeButton.IsEnabled = SaveButton.IsEnabled;
         var seconds = _samples.Length < 2
             ? 1
             : Math.Max(1, (int)Math.Ceiling(CpuGraph.Moment(_samples[^1]) - CpuGraph.Moment(_samples[0])) + 1);
@@ -1023,6 +1034,7 @@ internal partial class FlightRecorderWindow : Window
         _fileBusy = busy;
         OpenButton.IsEnabled = RefreshButton.IsEnabled = !busy;
         SaveButton.IsEnabled = !busy && Selection is not null;
+        ExplainSpikeButton.IsEnabled = SaveButton.IsEnabled;
         OpenSavedIncidentButton.IsEnabled = !busy && SavedIncidentList.SelectedItem is SavedIncidentRow;
     }
 

@@ -2816,7 +2816,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Wydajność na żywo</value></data>
   <data name="AiAppUsage" xml:space="preserve"><value>Użycie aplikacji</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>Brak danych o użyciu aplikacji dla wybranego okresu i wskaźnika.</value></data>
-  <data name="AiDataAccessHelp" xml:space="preserve"><value>Zezwala asystentowi odczytywać wydajność na żywo, użycie aplikacji, informacje o sprzęcie, ruch sieciowy, historię, awarie aplikacji i stan systemu.</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>Zezwala asystentowi odczytywać bieżące i zapisane pomiary WinMon, dane sprzętu, użycie usług Windows oraz awarie aplikacji.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>Stan systemu</value></data>
   <data name="AiReviewSystemHealth" xml:space="preserve"><value>Wysłać odczyty opóźnień dysku i temperatury procesora do {0}?</value></data>
   <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>Brak aktualnych odczytów opóźnień dysku lub temperatury procesora.</value></data>
@@ -2878,4 +2878,22 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>Usuń czat</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Usunąć ten czat i jego migawki WinMon?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon przechowuje {0} ostatnio zaktualizowanych czatów.</value></data>
+  <data name="AiClarifyUsageRange" xml:space="preserve"><value>Jaki okres użycia sprawdzić? Wybierz sesję, dziś, wczoraj, ten tydzień, ostatnie siedem dni lub ostatnie 24 godziny.</value></data>
+  <data name="AiNamedFailureNoEvents" xml:space="preserve"><value>Nie zarejestrowano pasujących awarii ani zawieszeń.</value></data>
+  <data name="AiFailureSignature" xml:space="preserve"><value>{0} · {1} · Liczba: {2} · Ostatnie: {3} · Moduł: {4} · Wyjątek: {5}</value></data>
+  <data name="AiFailureVersion" xml:space="preserve"><value>Wersja aplikacji {0} · Wersja modułu {1} · Liczba: {2}</value></data>
+  <data name="AiNetworkReliability" xml:space="preserve"><value>Niezawodność sieci</value></data>
+  <data name="AiNetworkReliabilityUnavailable" xml:space="preserve"><value>W tym okresie nie zarejestrowano prób sieciowych.</value></data>
+  <data name="AiClarifyReliabilityRange" xml:space="preserve"><value>Wybierz ostatnie 1–60 minut lub lokalny przedział, na przykład wczoraj od 14:00 do 14:30.</value></data>
+  <data name="AiProbeSummary" xml:space="preserve"><value>Cel {0} · Odpowiedzi: {1} · Przekroczenia czasu: {2} · Niedostępne: {3} · Średnia / maksimum (ms): {4} / {5}</value></data>
+  <data name="AiProbeTargetLimit" xml:space="preserve"><value>Wyświetlono {0} z {1} obserwowanych celów.</value></data>
+  <data name="AiSlowdown" xml:space="preserve"><value>Diagnostyka spowolnienia</value></data>
+  <data name="AiClarifySlowdownRange" xml:space="preserve"><value>W przypadku wcześniejszego spowolnienia podaj lokalną datę i godzinę lub użyj opcji Wyjaśnij skok w Historii.</value></data>
+  <data name="AiSlowdownSelectedTime" xml:space="preserve"><value>Wybrana godzina: {0}</value></data>
+  <data name="AiSlowdownElevated" xml:space="preserve"><value>{0} z {1} odczytów osiągnęło lub przekroczyło poziom odniesienia {2}.</value></data>
+  <data name="AiSlowdownContributor" xml:space="preserve"><value>Proces z najwyższym odczytem w szczycie: {0} · {1}</value></data>
+  <data name="AiExplainSpike" xml:space="preserve"><value>Wyjaśnij skok</value></data>
+  <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Wyjaśnij, co pokazują odczyty zarejestrowane wokół wybranego skoku.</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Włącz Zezwalaj na dane WinMon i ponownie wybierz Wyjaśnij skok.</value></data>
+  <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Ostatnie próby · {0} – {1} · {2} prób</value></data>
 </root>

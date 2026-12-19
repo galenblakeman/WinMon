@@ -46,6 +46,11 @@ public partial class MainWindow
             return;
         }
 
+        OpenAskAi();
+    }
+
+    private void OpenAskAi()
+    {
         if (_askAiPanel is null)
         {
             var panel = new AskAiPanel();
@@ -81,6 +86,21 @@ public partial class MainWindow
         ArrangeAskAiDock();
         UpdateAskAi();
         _askAiPanel.FocusPrompt();
+    }
+
+    private async Task ExplainSpikeAsync(AiSpikeSelection selection)
+    {
+        if (!_preferences.Ai.Enabled || CompactMode || IsClosing) return;
+        if (_flightRecorder is { IsVisible: true } recorder) recorder.WindowState = WindowState.Minimized;
+        Activate();
+        OpenAskAi();
+        if (!_preferences.AllowWinMonData)
+        {
+            _aiStatus = Strings.AiExplainSpikeNeedsData;
+            UpdateAskAi();
+            return;
+        }
+        await AskAiAsync(Strings.AiExplainSpikePrompt, spike: selection);
     }
 
     private void OnAskAiHostVisibilityChanged(object sender, DependencyPropertyChangedEventArgs args)
@@ -168,6 +188,7 @@ public partial class MainWindow
     private void UpdateAskAiAvailability()
     {
         AskAiButton.Visibility = _preferences.Ai.Enabled ? Visibility.Visible : Visibility.Collapsed;
+        _flightRecorder?.ShowExplainSpike(_preferences.Ai.Enabled && !CompactMode);
         if (!_preferences.Ai.Enabled) CloseAskAi();
     }
 
@@ -255,7 +276,7 @@ public partial class MainWindow
         Func<CancellationToken, Task<HardwareInventorySnapshot>>? readHardware = null,
         Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends = null,
         Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null,
-        TimeProvider? requestClock = null)
+        TimeProvider? requestClock = null, AiSpikeSelection? spike = null)
     {
         var preferences = _preferences.Ai;
         if (_aiRequest is not null || _captureDraft is not null || !preferences.Enabled || CompactMode || IsClosing ||
@@ -267,13 +288,15 @@ public partial class MainWindow
         }
         var offered = _preferences.AllowWinMonData
             ? AiDataSources.Both | AiDataSources.HardwareInfo | AiDataSources.NetworkTraffic | AiDataSources.History |
-              AiDataSources.AppCrashes | AiDataSources.SystemHealth | AiDataSources.ServiceUsage
+              AiDataSources.AppCrashes | AiDataSources.SystemHealth | AiDataSources.ServiceUsage |
+              AiDataSources.NetworkReliability | AiDataSources.Slowdown
             : AiDataSources.None;
         var prior = AiConversationContext.Select(_aiConversation, _preferences.AllowWinMonData);
         var confirmedQuestion = offered == AiDataSources.None ? null :
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
         var dataQuestion = confirmedQuestion ?? prompt;
-        var direct = offered == AiDataSources.None ? [] : AiDataIntent.IdentifyRequests(dataQuestion);
+        AiSkillRequest[] direct = offered == AiDataSources.None ? [] : spike is not null
+            ? [new(AiDataSources.Slowdown)] : AiDataIntent.IdentifyRequests(dataQuestion);
         using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
         using var operation = new AiRequestBudget(request.Token, requestClock ?? TimeProvider.System);
         _aiRequest = request;
@@ -309,7 +332,6 @@ public partial class MainWindow
                     priorChat, Strings.AiSendChat, notice), turn, request, operation);
                 UpdateAskAi(turn);
             }
-            var key = (readKey ?? AiCredentials.Read)(preferences);
             var transport = client ?? AiClient.Shared;
             string? context = null;
             var snapshotLabels = new List<AiSnapshotLabel>();
@@ -341,6 +363,7 @@ public partial class MainWindow
                 UpdateAskAi(turn);
             }
 
+            var key = (readKey ?? AiCredentials.Read)(preferences);
             var calls = await ReadReplyAsync(direct.Length == 0 ? offered : AiDataSources.None, null);
             if (calls.Length > 0)
             {
@@ -396,12 +419,17 @@ public partial class MainWindow
                 for (var index = 0; index < selections.Length; index++)
                 {
                     var selection = selections[index];
-                    if (AiQuestionRange.Resolve(selection, dataQuestion, now, zone) is not { } range)
+                    var resolved = spike is not null ? new AiQuestionRange()
+                        : AiQuestionRange.Resolve(selection, dataQuestion, now, zone);
+                    if (resolved is not { } range)
                     {
                         _aiStatus = selection.Sources switch
                         {
                             AiDataSources.History => Strings.AiClarifyHistoryRange,
                             AiDataSources.AppCrashes => Strings.AiClarifyCrashRange,
+                            AiDataSources.AppUsage or AiDataSources.Both => Strings.AiClarifyUsageRange,
+                            AiDataSources.NetworkReliability => Strings.AiClarifyReliabilityRange,
+                            AiDataSources.Slowdown => Strings.AiClarifySlowdownRange,
                             _ => Strings.AiClarifyNetworkRange
                         };
                         return null;
@@ -423,6 +451,8 @@ public partial class MainWindow
                         AiDataSources.AppCrashes => Strings.AiCrashUnavailable,
                         AiDataSources.SystemHealth => Strings.AiSystemHealthUnavailable,
                         AiDataSources.ServiceUsage => Strings.ServicesUnavailable,
+                        AiDataSources.NetworkReliability => Strings.AiNetworkReliabilityUnavailable,
+                        AiDataSources.Slowdown => Strings.AiHistoryNoReadings,
                         _ => Strings.AiReadingsUnavailable
                     }), data is not null);
                 }
@@ -445,7 +475,7 @@ public partial class MainWindow
                 if (selection.Sources == AiDataSources.AppCrashes &&
                     range.CrashStart is { } start && range.CrashEnd is { } end)
                 {
-                    var crashes = await AiAppCrashes.ReadAsync(start, end, operation.Token, readCrashes);
+                    var crashes = await AiAppCrashes.ReadAsync(start, end, operation.Token, readCrashes, selection.Application);
                     if (crashes is not null)
                         snapshotLabels.Add(new(Strings.AiAppCrashes, $"{AiSkillData.Timestamp(start)} – {AiSkillData.Timestamp(end)}"));
                     return crashes;
@@ -457,6 +487,26 @@ public partial class MainWindow
                     var temperature = _diagnosticMode ? sample?.Resources.CpuTemperature : _cpuTemperature?.Reading;
                     var enabled = _preferences.CpuTemperatureMonitoringEnabled || _diagnosticMode && temperature is not null;
                     return RecordSnapshot(AiSystemHealth.Capture(sample, DateTimeOffset.UtcNow, temperature, enabled, _viewPaused));
+                }
+                if (selection.Sources == AiDataSources.Slowdown)
+                {
+                    var selected = spike ?? (range.SlowdownTime is { } at ? new(at, Session.History.Samples) : null);
+                    var data = selected is { } recorded
+                        ? AiSlowdown.Capture(recorded.Samples, recorded.Center.AddSeconds(-30),
+                            recorded.Center.AddSeconds(15), recorded.Center, recorded.Metric)
+                        : AiSlowdown.Capture(Session.History.Samples, now.AddSeconds(-30), now);
+                    if (data is null && range.SlowdownTime is { } historical)
+                        return await ReadWinMonDataAsync(new(AiDataSources.History),
+                            new(HistoryTime: historical.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)),
+                            now, zone);
+                    return RecordSnapshot(data, history: true);
+                }
+                if (selection.Sources == AiDataSources.NetworkReliability)
+                {
+                    var seconds = range.NetworkSeconds ?? AiNetworkReliability.DefaultSeconds;
+                    return RecordSnapshot(AiNetworkReliability.Capture(_resourceTrends, Session.History.Samples,
+                            range.ProbeStart ?? now.AddSeconds(-seconds), range.ProbeEnd ?? now),
+                        history: true);
                 }
                 if (selection.Sources == AiDataSources.History)
                 {
@@ -493,9 +543,9 @@ public partial class MainWindow
                     : null;
                 var usage = selection.Sources.HasFlag(AiDataSources.AppUsage)
                     ? selection.Period == AiUsagePeriod.Last24Hours
-                         ? AiSkillData.RecentAppUsage(Session.UsageHistory, now, selection.Metric, _rollingUsage)
+                         ? AiSkillData.RecentAppUsage(Session.UsageHistory, now, selection.Metric, selection.Application, _rollingUsage)
                         : AiSkillData.AppUsage(Session.Usage, Session.LatestFull?.Timestamp, _usageArchive,
-                             now, selection.Metric, selection.Period)
+                             now, selection.Metric, selection.Period, selection.Application)
                     : null;
                 RecordSnapshot(live);
                 RecordSnapshot(usage);

@@ -40,16 +40,7 @@ internal static class AiHistorySkill
         Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends = null)
     {
         token.ThrowIfCancellationRequested();
-        if (!TryReadTime(input, out var date, out var clock, out var yesterday))
-            return (null, Strings.AiHistoryTimeInvalid);
-        var localDate = date ?? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime)
-            .AddDays(yesterday ? -1 : 0);
-        var wallTime = localDate.ToDateTime(clock);
-        if (localDate == DateOnly.MinValue || localDate == DateOnly.MaxValue ||
-            zone.IsInvalidTime(wallTime) || zone.IsAmbiguousTime(wallTime))
-            return (null, Strings.AiHistoryTimeInvalid);
-
-        var center = new DateTimeOffset(wallTime, zone.GetUtcOffset(wallTime));
+        if (!TryResolveCenter(input, now, zone, out var center)) return (null, Strings.AiHistoryTimeInvalid);
         if (center > now) return (null, Strings.AiHistoryNoReadings);
         var start = center - Radius;
         var requestedEnd = center + Radius;
@@ -143,12 +134,28 @@ internal static class AiHistorySkill
     [
         new(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu),
         new(Strings.Memory, CaptureMetric.Memory, ResourceTrendMetric.MemoryPercent),
+        new(Strings.DetailCommittedLimit, CaptureMetric.CommitUtilizationPercent, ResourceTrendMetric.CommitUtilizationPercent),
+        new(Strings.DetailPagingReads, CaptureMetric.PagingReadsPerSecond, ResourceTrendMetric.PagingReadsPerSecond,
+            Strings.CaptureReadsPerSecond),
         new(Strings.Disk, CaptureMetric.PrimaryDisk, ResourceTrendMetric.PrimaryDiskActive),
         new($"{Strings.Disk} · {Strings.GaugeDetailsLatency}", CaptureMetric.PrimaryDiskLatency,
             ResourceTrendMetric.PrimaryDiskLatency, "ms"),
         new(Strings.DetailCpuTemperature, CaptureMetric.CpuTemperature, ResourceTrendMetric.CpuTemperature, "°C"),
         new(Strings.GPU, CaptureMetric.Gpu, ResourceTrendMetric.Gpu)
     ];
+
+    internal static bool TryResolveCenter(string? input, DateTimeOffset now, TimeZoneInfo zone, out DateTimeOffset center)
+    {
+        center = default;
+        if (!TryReadTime(input, out var date, out var clock, out var yesterday)) return false;
+        var localDate = date ?? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime)
+            .AddDays(yesterday ? -1 : 0);
+        var wallTime = localDate.ToDateTime(clock);
+        if (localDate == DateOnly.MinValue || localDate == DateOnly.MaxValue ||
+            zone.IsInvalidTime(wallTime) || zone.IsAmbiguousTime(wallTime)) return false;
+        center = new DateTimeOffset(wallTime, zone.GetUtcOffset(wallTime));
+        return true;
+    }
 
     private static HistoryEvidence? DescribeRecent(IReadOnlyList<MonitorSample> samples, DateTimeOffset start,
         DateTimeOffset center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background = false)

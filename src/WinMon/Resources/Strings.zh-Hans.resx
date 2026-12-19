@@ -2816,7 +2816,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiLivePerformance" xml:space="preserve"><value>实时性能</value></data>
   <data name="AiAppUsage" xml:space="preserve"><value>应用使用情况</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>请求的时段和指标没有应用使用记录。</value></data>
-  <data name="AiDataAccessHelp" xml:space="preserve"><value>允许 AI 助手读取实时性能、应用使用情况、硬件信息、网络流量、历史记录、应用崩溃和系统健康数据。</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>允许 AI 助手读取 WinMon 实时及历史测量数据、硬件信息、Windows 服务使用情况和应用故障。</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>系统健康</value></data>
   <data name="AiReviewSystemHealth" xml:space="preserve"><value>将磁盘延迟和 CPU 温度读数发送给 {0} 吗？</value></data>
   <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon 没有近期的磁盘延迟或 CPU 温度读数。</value></data>
@@ -2878,4 +2878,22 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiDeleteChat" xml:space="preserve"><value>删除聊天</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>删除此聊天及其 WinMon 快照吗？</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon 保留最近更新的 {0} 个聊天。</value></data>
+  <data name="AiClarifyUsageRange" xml:space="preserve"><value>要检查哪个使用时段？请选择本次会话、今天、昨天、本周、过去七天或过去 24 小时。</value></data>
+  <data name="AiNamedFailureNoEvents" xml:space="preserve"><value>未记录到匹配的崩溃或无响应事件。</value></data>
+  <data name="AiFailureSignature" xml:space="preserve"><value>{0} · {1} · 次数：{2} · 最近：{3} · 模块：{4} · 异常：{5}</value></data>
+  <data name="AiFailureVersion" xml:space="preserve"><value>应用版本 {0} · 模块版本 {1} · 次数：{2}</value></data>
+  <data name="AiNetworkReliability" xml:space="preserve"><value>网络可靠性</value></data>
+  <data name="AiNetworkReliabilityUnavailable" xml:space="preserve"><value>该时段内没有网络探测记录。</value></data>
+  <data name="AiClarifyReliabilityRange" xml:space="preserve"><value>请选择过去 1–60 分钟，或昨天 14:00 至 14:30 等本地时间段。</value></data>
+  <data name="AiProbeSummary" xml:space="preserve"><value>目标 {0} · 回复：{1} · 超时：{2} · 不可用：{3} · 回复平均值 / 峰值（毫秒）：{4} / {5}</value></data>
+  <data name="AiProbeTargetLimit" xml:space="preserve"><value>显示 {1} 个已观测目标中的 {0} 个。</value></data>
+  <data name="AiSlowdown" xml:space="preserve"><value>性能下降诊断</value></data>
+  <data name="AiClarifySlowdownRange" xml:space="preserve"><value>若要检查过去的性能下降，请提供本地日期和时间，或在历史记录中使用“解释峰值”。</value></data>
+  <data name="AiSlowdownSelectedTime" xml:space="preserve"><value>选定时间：{0}</value></data>
+  <data name="AiSlowdownElevated" xml:space="preserve"><value>{1} 条读数中有 {0} 条达到或超过参考值 {2}。</value></data>
+  <data name="AiSlowdownContributor" xml:space="preserve"><value>峰值时观测值最高的进程：{0} · {1}</value></data>
+  <data name="AiExplainSpike" xml:space="preserve"><value>解释峰值</value></data>
+  <data name="AiExplainSpikePrompt" xml:space="preserve"><value>请解释选定峰值前后的记录读数。</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>请开启“允许使用 WinMon 数据”，然后再次选择“解释峰值”。</value></data>
+  <data name="AiProbeRecentCoverage" xml:space="preserve"><value>近期探测 · {0} – {1} · {2} 次尝试</value></data>
 </root>

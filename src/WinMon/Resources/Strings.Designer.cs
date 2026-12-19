@@ -42,6 +42,9 @@ public static partial class Strings
     public static string AiClarifyCrashRange => Get(nameof(AiClarifyCrashRange));
     public static string AiClarifyHistoryRange => Get(nameof(AiClarifyHistoryRange));
     public static string AiClarifyNetworkRange => Get(nameof(AiClarifyNetworkRange));
+    public static string AiClarifyReliabilityRange => Get(nameof(AiClarifyReliabilityRange));
+    public static string AiClarifySlowdownRange => Get(nameof(AiClarifySlowdownRange));
+    public static string AiClarifyUsageRange => Get(nameof(AiClarifyUsageRange));
     public static string AiClearHistory => Get(nameof(AiClearHistory));
     public static string AiClearHistoryConfirm => Get(nameof(AiClearHistoryConfirm));
     public static string AiCloudNote => Get(nameof(AiCloudNote));
@@ -62,6 +65,11 @@ public static partial class Strings
     public static string AiDeleteChatConfirm => Get(nameof(AiDeleteChatConfirm));
     public static string AiEarlierSnapshot => Get(nameof(AiEarlierSnapshot));
     public static string AiEnable => Get(nameof(AiEnable));
+    public static string AiExplainSpike => Get(nameof(AiExplainSpike));
+    public static string AiExplainSpikeNeedsData => Get(nameof(AiExplainSpikeNeedsData));
+    public static string AiExplainSpikePrompt => Get(nameof(AiExplainSpikePrompt));
+    public static string AiFailureSignature => Get(nameof(AiFailureSignature));
+    public static string AiFailureVersion => Get(nameof(AiFailureVersion));
     public static string AiHealthAtReference => Get(nameof(AiHealthAtReference));
     public static string AiHealthBelowReference => Get(nameof(AiHealthBelowReference));
     public static string AiHistoryBackgroundReadFailed => Get(nameof(AiHistoryBackgroundReadFailed));
@@ -85,8 +93,14 @@ public static partial class Strings
     public static string AiLocalNote => Get(nameof(AiLocalNote));
     public static string AiModel => Get(nameof(AiModel));
     public static string AiModelProblem => Get(nameof(AiModelProblem));
+    public static string AiNamedFailureNoEvents => Get(nameof(AiNamedFailureNoEvents));
+    public static string AiNetworkReliability => Get(nameof(AiNetworkReliability));
+    public static string AiNetworkReliabilityUnavailable => Get(nameof(AiNetworkReliabilityUnavailable));
     public static string AiNetworkTraffic => Get(nameof(AiNetworkTraffic));
     public static string AiNewChat => Get(nameof(AiNewChat));
+    public static string AiProbeRecentCoverage => Get(nameof(AiProbeRecentCoverage));
+    public static string AiProbeSummary => Get(nameof(AiProbeSummary));
+    public static string AiProbeTargetLimit => Get(nameof(AiProbeTargetLimit));
     public static string AiProvider => Get(nameof(AiProvider));
     public static string AiQuestion => Get(nameof(AiQuestion));
     public static string AiReadingsAt => Get(nameof(AiReadingsAt));
@@ -108,6 +122,10 @@ public static partial class Strings
     public static string AiReviewUsage => Get(nameof(AiReviewUsage));
     public static string AiSendChat => Get(nameof(AiSendChat));
     public static string AiSendData => Get(nameof(AiSendData));
+    public static string AiSlowdown => Get(nameof(AiSlowdown));
+    public static string AiSlowdownContributor => Get(nameof(AiSlowdownContributor));
+    public static string AiSlowdownElevated => Get(nameof(AiSlowdownElevated));
+    public static string AiSlowdownSelectedTime => Get(nameof(AiSlowdownSelectedTime));
     public static string AiSnapshotReuseNotice => Get(nameof(AiSnapshotReuseNotice));
     public static string AiStop => Get(nameof(AiStop));
     public static string AiStopped => Get(nameof(AiStopped));

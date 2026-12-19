@@ -78,3 +78,7 @@ The compact meter row landed as a follow-up to the dock design. It enters below 
 The dock now stays beside the dashboard at all widths. The dashboard has an 820-DIP minimum, and the panel and divider need another 308 DIPs. Opening Ask AI raises the window minimum to 1,128 DIPs, and mouse and keyboard divider resizing preserve the dashboard minimum. Narrowing the window temporarily reduces the panel width and retains the preferred width.
 
 The panel header holds **New chat** and **Close** beside the title. The provider is selected in Preferences, and the panel shows setup problems in its status area.
+
+The diagnostic follow-up added slowdown checks and **Explain spike** for Detailed history, including saved incidents opened there. It starts with the active History selection and uses bounded observations around it. For a past chat question with no detailed samples, it uses the existing History fallback. Network reliability reads retained desktop probes and preserves coverage while replacing target addresses with numbered labels.
+
+App usage can look up a named executable or display name before ranking. An unsupported or mismatched usage period prompts for clarification. Named app failure summaries use the recorded crash and hang signatures, while general crash rankings still count crashes. Explicit compound prompts can reuse a shared verb to select multiple skills. These changes use the existing data toggle, provider-specific cloud approval and snapshot history.

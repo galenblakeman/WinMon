@@ -2816,7 +2816,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiLivePerformance" xml:space="preserve"><value>실시간 성능</value></data>
   <data name="AiAppUsage" xml:space="preserve"><value>앱 사용량</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>요청한 기간과 지표에 대해 기록된 앱 사용량이 없습니다.</value></data>
-  <data name="AiDataAccessHelp" xml:space="preserve"><value>AI가 실시간 성능, 앱 사용량, 하드웨어 정보, 네트워크 트래픽, 기록된 이력, 앱 충돌 및 시스템 상태를 읽도록 허용합니다.</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>AI가 WinMon 실시간 및 기록 측정값, 하드웨어 정보, Windows 서비스 사용량 및 앱 오류를 읽도록 허용합니다.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>시스템 상태</value></data>
   <data name="AiReviewSystemHealth" xml:space="preserve"><value>디스크 지연 시간 및 CPU 온도 측정값을 {0}에 보내시겠습니까?</value></data>
   <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>최근 디스크 지연 시간 또는 CPU 온도 측정값이 없습니다.</value></data>
@@ -2878,4 +2878,22 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiDeleteChat" xml:space="preserve"><value>채팅 삭제</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>이 채팅과 WinMon 스냅샷을 삭제할까요?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon은 최근에 업데이트된 채팅 {0}개를 보관합니다.</value></data>
+  <data name="AiClarifyUsageRange" xml:space="preserve"><value>어느 사용 기간을 확인할까요? 세션, 오늘, 어제, 이번 주, 최근 7일 또는 최근 24시간을 선택하세요.</value></data>
+  <data name="AiNamedFailureNoEvents" xml:space="preserve"><value>일치하는 충돌이나 응답 없음 기록이 없습니다.</value></data>
+  <data name="AiFailureSignature" xml:space="preserve"><value>{0} · {1} · 횟수: {2} · 최근: {3} · 모듈: {4} · 예외: {5}</value></data>
+  <data name="AiFailureVersion" xml:space="preserve"><value>앱 버전 {0} · 모듈 버전 {1} · 횟수: {2}</value></data>
+  <data name="AiNetworkReliability" xml:space="preserve"><value>네트워크 안정성</value></data>
+  <data name="AiNetworkReliabilityUnavailable" xml:space="preserve"><value>해당 기간에 기록된 네트워크 프로브가 없습니다.</value></data>
+  <data name="AiClarifyReliabilityRange" xml:space="preserve"><value>최근 1~60분 또는 어제 14:00~14:30과 같은 현지 시간 구간을 선택하세요.</value></data>
+  <data name="AiProbeSummary" xml:space="preserve"><value>대상 {0} · 응답: {1} · 시간 초과: {2} · 사용 불가: {3} · 응답 평균 / 최대 (ms): {4} / {5}</value></data>
+  <data name="AiProbeTargetLimit" xml:space="preserve"><value>관측 대상 {1}개 중 {0}개를 표시합니다.</value></data>
+  <data name="AiSlowdown" xml:space="preserve"><value>속도 저하 진단</value></data>
+  <data name="AiClarifySlowdownRange" xml:space="preserve"><value>이전 속도 저하는 현지 날짜와 시간을 입력하거나 기록에서 스파이크 설명을 사용하세요.</value></data>
+  <data name="AiSlowdownSelectedTime" xml:space="preserve"><value>선택한 시각: {0}</value></data>
+  <data name="AiSlowdownElevated" xml:space="preserve"><value>측정값 {1}개 중 {0}개가 기준값 {2} 이상입니다.</value></data>
+  <data name="AiSlowdownContributor" xml:space="preserve"><value>피크에서 가장 높은 관측값을 보인 프로세스: {0} · {1}</value></data>
+  <data name="AiExplainSpike" xml:space="preserve"><value>스파이크 설명</value></data>
+  <data name="AiExplainSpikePrompt" xml:space="preserve"><value>선택한 스파이크 전후의 기록된 측정값을 설명해 주세요.</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>WinMon 데이터 허용을 켠 뒤 스파이크 설명을 다시 선택하세요.</value></data>
+  <data name="AiProbeRecentCoverage" xml:space="preserve"><value>최근 프로브 · {0} – {1} · 시도 {2}회</value></data>
 </root>

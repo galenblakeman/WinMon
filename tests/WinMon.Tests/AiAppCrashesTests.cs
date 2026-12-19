@@ -43,6 +43,23 @@ public sealed class AiAppCrashesTests
     }
 
     [Test]
+    public async Task NamedAppIncludesCrashAndHangSignaturesWithoutRawEventFields()
+    {
+        const string question = "Why does Editor keep crashing?";
+        var request = AiDataIntent.Identify(question);
+        Assert.That(request, Is.EqualTo(new AiSkillRequest(AiDataSources.AppCrashes, Application: "Editor")));
+        var snapshot = await AiAppCrashes.ReadAsync(Now.AddHours(-24), Now, CancellationToken.None, (_, _, _) => Result(
+        [
+            Crash("Editor.exe", -3, "editor-module.dll"),
+            Crash("Editor.exe", -2) with { CrashSignature = new(CrashKind.Hang, "Editor.exe", "1.1") },
+            Crash("Other.exe", -1)
+        ]), request.Application);
+        Assert.That(snapshot, Does.Contain("editor-module.dll").And.Contain("0xC0000005").And.Contain("1.1")
+            .And.Contain(Strings.FlightRecorderCrashNotResponding).And.Contain(Strings.AiCrashCoverageComplete)
+            .And.Not.Contain("Other.exe").And.Not.Contain("private"));
+    }
+
+    [Test]
     public async Task CrashRange_YesterdayReadsTheLocalCalendarDay()
     {
         const string question = "Which apps crashed yesterday?";

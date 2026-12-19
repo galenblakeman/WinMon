@@ -133,6 +133,8 @@
             <Button x:Name="PeakButton" Content="{Binding [FlightRecorderPeak], Source={x:Static r:Strings.Text}}" Click="OnPeak" Margin="0,0,8,0"/>
             <Button x:Name="PreviousButton" Content="{Binding [FlightRecorderPrevious], Source={x:Static r:Strings.Text}}" Click="OnPrevious" Margin="0,0,8,0"/>
             <Button x:Name="NextButton" Content="{Binding [FlightRecorderNext], Source={x:Static r:Strings.Text}}" Click="OnNext"/>
+            <Button x:Name="ExplainSpikeButton" Margin="8,0,0,0" Visibility="Collapsed"
+                    Content="{Binding [AiExplainSpike], Source={x:Static r:Strings.Text}}" Click="OnExplainSpike"/>
         </WrapPanel>
         <controls:CpuGraph x:Name="Graph" Grid.Row="2" ShowGrid="True" Focusable="True"
                            AutomationProperties.Name="{Binding [FlightRecorderTimeline], Source={x:Static r:Strings.Text}}"/>

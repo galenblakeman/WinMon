@@ -55,7 +55,7 @@ internal static class AiSkillData
     }
 
     internal static string? AppUsage(UsageLedger ledger, DateTimeOffset? latest, UsageArchive? archive,
-        DateTimeOffset now, AiSkillMetric metric, AiUsagePeriod period)
+        DateTimeOffset now, AiSkillMetric metric, AiUsagePeriod period, string? application = null)
     {
         if (metric == AiSkillMetric.Memory) return null;
         IReadOnlyList<AppUsage> apps;
@@ -80,11 +80,11 @@ internal static class AiSkillData
                 Strings.Format(Strings.UsageArchiveObserved, observedSeconds) + $" ({archive.TimeZoneId})";
         }
 
-        return FormatAppUsage(apps, coverage, metric);
+        return FormatAppUsage(apps, coverage, metric, application);
     }
 
     internal static string? RecentAppUsage(UsageHistory history, DateTimeOffset now, AiSkillMetric metric,
-        RollingUsageArchive? archive = null)
+        string? application = null, RollingUsageArchive? archive = null)
     {
         if (metric == AiSkillMetric.Memory) return null;
         archive?.Capture(history, now);
@@ -97,10 +97,11 @@ internal static class AiSkillData
         var recorded = Strings.Format(Strings.HistoryCoverageLine, Strings.AiAppUsage,
             UsageText.Duration(window.Latest - window.Since), $"{Timestamp(window.Since)} – {Timestamp(window.Latest)}");
         var coverage = window.Complete ? $"{recorded}\n{requested}" : $"{recorded}\n{requested}\n{Strings.UsagePeriodPartial}";
-        return FormatAppUsage(window.Apps, coverage, metric);
+        return FormatAppUsage(window.Apps, coverage, metric, application);
     }
 
-    private static string? FormatAppUsage(IReadOnlyList<AppUsage> apps, string coverage, AiSkillMetric metric)
+    private static string? FormatAppUsage(IReadOnlyList<AppUsage> apps, string coverage, AiSkillMetric metric,
+        string? application)
     {
         var sort = metric switch
         {
@@ -109,31 +110,33 @@ internal static class AiSkillData
             _ => UsageSort.CpuTime
         };
         // The overflow row combines unrelated executables and cannot identify any one app.
-        var observedApps = apps.Where(app => app.Key != UsageLedger.OtherAppsKey && (metric switch
+        var observedApps = apps.Where(app => app.Key != UsageLedger.OtherAppsKey && (application is not null
+            ? MatchesApplication(application, app.Name, UsageText.DisplayName(app))
+            : metric switch
         {
             AiSkillMetric.Io => app.IoBytes > 0,
             AiSkillMetric.Gpu => app.GpuSeconds > 0,
             _ => app.CpuTicks > 0
         })).ToArray();
         var ranked = UsageQuery.Select(observedApps, (int)sort, "", false, Top, UsageText.DisplayName);
-        if (ranked.Count == 0) return null;
+        if (ranked.Count == 0)
+            return application is null ? null : $"{Strings.AiAppUsage}\n{coverage}\n{Strings.AiUsageUnavailable}";
         var label = metric switch
         {
             AiSkillMetric.Io => Strings.IO,
             AiSkillMetric.Gpu => Strings.UsageGpuTime,
             _ => Strings.UsageCpuTime
         };
-        var lines = new List<string>
-        {
-            Strings.AiAppUsage, coverage,
-            $"{Strings.Format(Strings.ActivityTopCountFormat, Top)} · {Strings.Format(Strings.RankedByMetric, label)}"
-        };
+        var lines = new List<string> { Strings.AiAppUsage, coverage };
+        if (application is null || observedApps.Length > Top)
+            lines.Add($"{Strings.Format(Strings.ActivityTopCountFormat, Top)} · {Strings.Format(Strings.RankedByMetric, label)}");
         lines.AddRange(ranked.Select(app =>
         {
             var value = metric switch
             {
                 AiSkillMetric.Io => UsageText.Bytes(app.IoBytes),
-                AiSkillMetric.Gpu => UsageText.Duration(TimeSpan.FromSeconds(app.GpuSeconds!.Value)),
+                AiSkillMetric.Gpu => app.GpuSeconds is { } seconds
+                    ? UsageText.Duration(TimeSpan.FromSeconds(seconds)) : Strings.Unavailable,
                 _ => UsageText.CpuTime(app.CpuTicks)
             };
             return $"{PublicName(UsageText.DisplayName(app))} · {label}: {value}";
@@ -157,4 +160,14 @@ internal static class AiSkillData
         value is { } percent ? Strings.Format(Strings.PercentOneDecimal, percent) : Strings.MissingReading;
     internal static string PublicName(string name) =>
         string.Concat(name.Select(character => char.IsControl(character) ? ' ' : character));
+
+    internal static bool MatchesApplication(string application, params string[] names)
+    {
+        static string Normalize(string name) => name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            ? name[..^4] : name;
+
+        var query = Normalize(application.Trim().Trim('"', '\'', '“', '”'));
+        return query.Length > 0 && names.Any(name =>
+            Normalize(name.Trim()).Equals(query, StringComparison.OrdinalIgnoreCase));
+    }
 }

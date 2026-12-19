@@ -2828,7 +2828,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Live-Leistung</value></data>
   <data name="AiAppUsage" xml:space="preserve"><value>App-Nutzung</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>Für den gewählten Zeitraum und Messwert wurde keine App-Nutzung erfasst.</value></data>
-  <data name="AiDataAccessHelp" xml:space="preserve"><value>Erlaubt dem KI-Assistenten den Zugriff auf Live-Leistung, App-Nutzung, Hardwareinformationen, Netzwerkverkehr, aufgezeichnete Verläufe, App-Abstürze und den Systemzustand.</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>Erlaubt dem KI-Assistenten, aktuelle und aufgezeichnete WinMon-Messwerte, Hardwareinformationen, die Nutzung von Windows-Diensten und App-Fehler zu lesen.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>Systemzustand</value></data>
   <data name="AiReviewSystemHealth" xml:space="preserve"><value>Messwerte zur Datenträgerlatenz und CPU-Temperatur an {0} senden?</value></data>
   <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon hat keine aktuellen Messwerte zur Datenträgerlatenz oder CPU-Temperatur.</value></data>
@@ -2890,4 +2890,22 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>Chat löschen</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Diesen Chat und seine WinMon-Momentaufnahmen löschen?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon speichert die {0} zuletzt aktualisierten Chats.</value></data>
+  <data name="AiClarifyUsageRange" xml:space="preserve"><value>Welchen Nutzungszeitraum soll ich prüfen? Wähle die Sitzung, heute, gestern, diese Woche, die letzten sieben Tage oder die letzten 24 Stunden.</value></data>
+  <data name="AiNamedFailureNoEvents" xml:space="preserve"><value>Keine passenden Abstürze oder Hänger aufgezeichnet.</value></data>
+  <data name="AiFailureSignature" xml:space="preserve"><value>{0} · {1} · Anzahl: {2} · Zuletzt: {3} · Modul: {4} · Ausnahme: {5}</value></data>
+  <data name="AiFailureVersion" xml:space="preserve"><value>App-Version {0} · Modulversion {1} · Anzahl: {2}</value></data>
+  <data name="AiNetworkReliability" xml:space="preserve"><value>Netzwerkzuverlässigkeit</value></data>
+  <data name="AiNetworkReliabilityUnavailable" xml:space="preserve"><value>In diesem Zeitraum wurden keine Netzwerkproben aufgezeichnet.</value></data>
+  <data name="AiClarifyReliabilityRange" xml:space="preserve"><value>Wähle die letzten 1–60 Minuten oder ein lokales Zeitfenster wie gestern von 14:00 bis 14:30.</value></data>
+  <data name="AiProbeSummary" xml:space="preserve"><value>Ziel {0} · Antworten: {1} · Zeitüberschreitungen: {2} · Nicht verfügbar: {3} · Antwort Ø / Spitze (ms): {4} / {5}</value></data>
+  <data name="AiProbeTargetLimit" xml:space="preserve"><value>{0} von {1} erfassten Zielen werden angezeigt.</value></data>
+  <data name="AiSlowdown" xml:space="preserve"><value>Diagnose von Leistungseinbrüchen</value></data>
+  <data name="AiClarifySlowdownRange" xml:space="preserve"><value>Gib für einen früheren Leistungseinbruch das lokale Datum und die Uhrzeit an oder verwende „Spitze erklären“ im Verlauf.</value></data>
+  <data name="AiSlowdownSelectedTime" xml:space="preserve"><value>Gewählter Zeitpunkt: {0}</value></data>
+  <data name="AiSlowdownElevated" xml:space="preserve"><value>{0} von {1} Messwerten erreichen oder überschreiten den Referenzwert {2}.</value></data>
+  <data name="AiSlowdownContributor" xml:space="preserve"><value>Führender beobachteter Prozess an der Spitze: {0} · {1}</value></data>
+  <data name="AiExplainSpike" xml:space="preserve"><value>Spitze erklären</value></data>
+  <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Erkläre, was die aufgezeichneten Messwerte um die gewählte Spitze zeigen.</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Aktiviere „WinMon-Daten zulassen“ und wähle erneut „Spitze erklären“.</value></data>
+  <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Aktuelle Prüfungen · {0} – {1} · {2} Versuche</value></data>
 </root>

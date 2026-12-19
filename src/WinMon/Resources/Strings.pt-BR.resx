@@ -2816,7 +2816,7 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiLivePerformance" xml:space="preserve"><value>Desempenho em tempo real</value></data>
   <data name="AiAppUsage" xml:space="preserve"><value>Uso de aplicativos</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>Nenhum uso de aplicativos foi registrado para o período e a métrica solicitados.</value></data>
-  <data name="AiDataAccessHelp" xml:space="preserve"><value>Permite ao assistente ler o desempenho em tempo real, o uso de aplicativos, as informações de hardware, o tráfego de rede, o histórico, as falhas de aplicativos e a saúde do sistema.</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>Permite ao assistente ler medições do WinMon em tempo real e registradas, informações de hardware, uso dos serviços do Windows e falhas de aplicativos.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>Saúde do sistema</value></data>
   <data name="AiReviewSystemHealth" xml:space="preserve"><value>Enviar as leituras de latência do disco e temperatura da CPU para {0}?</value></data>
   <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>O WinMon não tem leituras recentes de latência do disco ou temperatura da CPU.</value></data>
@@ -2878,4 +2878,22 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiDeleteChat" xml:space="preserve"><value>Excluir conversa</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Excluir esta conversa e seus instantâneos do WinMon?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>O WinMon mantém as {0} conversas atualizadas mais recentemente.</value></data>
+  <data name="AiClarifyUsageRange" xml:space="preserve"><value>Qual período de uso devo verificar? Escolha a sessão, hoje, ontem, esta semana, os últimos sete dias ou as últimas 24 horas.</value></data>
+  <data name="AiNamedFailureNoEvents" xml:space="preserve"><value>Nenhuma falha ou travamento correspondente foi registrado.</value></data>
+  <data name="AiFailureSignature" xml:space="preserve"><value>{0} · {1} · Contagem: {2} · Último: {3} · Módulo: {4} · Exceção: {5}</value></data>
+  <data name="AiFailureVersion" xml:space="preserve"><value>Versão do aplicativo {0} · Versão do módulo {1} · Contagem: {2}</value></data>
+  <data name="AiNetworkReliability" xml:space="preserve"><value>Confiabilidade da rede</value></data>
+  <data name="AiNetworkReliabilityUnavailable" xml:space="preserve"><value>Nenhuma sondagem de rede foi registrada nesse período.</value></data>
+  <data name="AiClarifyReliabilityRange" xml:space="preserve"><value>Escolha os últimos 1 a 60 minutos ou um intervalo local, como ontem das 14:00 às 14:30.</value></data>
+  <data name="AiProbeSummary" xml:space="preserve"><value>Destino {0} · Respostas: {1} · Tempos esgotados: {2} · Indisponíveis: {3} · Média / pico da resposta (ms): {4} / {5}</value></data>
+  <data name="AiProbeTargetLimit" xml:space="preserve"><value>Exibindo {0} de {1} destinos observados.</value></data>
+  <data name="AiSlowdown" xml:space="preserve"><value>Diagnóstico de lentidão</value></data>
+  <data name="AiClarifySlowdownRange" xml:space="preserve"><value>Para uma lentidão anterior, informe a data e hora locais ou use Explicar pico no Histórico.</value></data>
+  <data name="AiSlowdownSelectedTime" xml:space="preserve"><value>Hora selecionada: {0}</value></data>
+  <data name="AiSlowdownElevated" xml:space="preserve"><value>{0} de {1} leituras atingiram ou superaram a referência de {2}.</value></data>
+  <data name="AiSlowdownContributor" xml:space="preserve"><value>Processo com a maior leitura no pico: {0} · {1}</value></data>
+  <data name="AiExplainSpike" xml:space="preserve"><value>Explicar pico</value></data>
+  <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Explique o que mostram as leituras registradas perto do pico selecionado.</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Ative Permitir dados do WinMon e selecione Explicar pico novamente.</value></data>
+  <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Sondagens recentes · {0} – {1} · {2} tentativas</value></data>
 </root>

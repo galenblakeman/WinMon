@@ -18,6 +18,7 @@ public partial class MainWindow
     {
         if (_flightRecorder is { } existing)
         {
+            existing.ShowExplainSpike(_preferences.Ai.Enabled && !CompactMode);
             if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
             existing.Activate();
             return;
@@ -31,6 +32,9 @@ public partial class MainWindow
                 Session.Connections.Captures, eventReader, _preferences.TemperatureChartsEnabled)
             { Owner = this, TemperatureUnit = _preferences.TemperatureUnit };
         recorder.ConfigureEventsSidebar(_preferences.HistoryEventsCollapsed, _preferences.HistoryEventsRatio);
+        recorder.ShowExplainSpike(_preferences.Ai.Enabled && !CompactMode);
+        recorder.ExplainSpikeRequested += async (center, history, metric) =>
+            await ExplainSpikeAsync(new(center, history, metric));
         recorder.CaptureFolder = () => _preferences.AutoCapture.Folder ?? _preferenceStore.DefaultCaptureFolder;
         recorder.EventsSidebarChanged += (collapsed, ratio) => _preferences = _preferences with
         {

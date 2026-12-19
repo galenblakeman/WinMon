@@ -2816,7 +2816,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiLivePerformance" xml:space="preserve"><value>Текущая производительность</value></data>
   <data name="AiAppUsage" xml:space="preserve"><value>Использование приложений</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>За запрошенный период не записаны данные использования приложений по этой метрике.</value></data>
-  <data name="AiDataAccessHelp" xml:space="preserve"><value>Разрешает ИИ читать текущие показатели производительности, данные использования приложений, сведения об оборудовании, сетевой трафик, историю, сбои приложений и состояние системы.</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>Разрешает ИИ читать текущие и сохранённые измерения WinMon, сведения об оборудовании, данные об использовании служб Windows и сбоях приложений.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>Состояние системы</value></data>
   <data name="AiReviewSystemHealth" xml:space="preserve"><value>Отправить показания задержки диска и температуры процессора в {0}?</value></data>
   <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>У WinMon нет свежих показаний задержки диска или температуры процессора.</value></data>
@@ -2878,4 +2878,22 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiDeleteChat" xml:space="preserve"><value>Удалить чат</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Удалить этот чат и его снимки WinMon?</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon хранит {0} последних обновлённых чатов.</value></data>
+  <data name="AiClarifyUsageRange" xml:space="preserve"><value>За какой период проверить использование? Выберите сеанс, сегодня, вчера, эту неделю, последние семь дней или последние 24 часа.</value></data>
+  <data name="AiNamedFailureNoEvents" xml:space="preserve"><value>Подходящие сбои и зависания не зарегистрированы.</value></data>
+  <data name="AiFailureSignature" xml:space="preserve"><value>{0} · {1} · Количество: {2} · Последнее: {3} · Модуль: {4} · Исключение: {5}</value></data>
+  <data name="AiFailureVersion" xml:space="preserve"><value>Версия приложения {0} · Версия модуля {1} · Количество: {2}</value></data>
+  <data name="AiNetworkReliability" xml:space="preserve"><value>Стабильность сети</value></data>
+  <data name="AiNetworkReliabilityUnavailable" xml:space="preserve"><value>За этот период сетевые пробы не зарегистрированы.</value></data>
+  <data name="AiClarifyReliabilityRange" xml:space="preserve"><value>Выберите последние 1–60 минут или местный интервал, например вчера с 14:00 до 14:30.</value></data>
+  <data name="AiProbeSummary" xml:space="preserve"><value>Цель {0} · Ответы: {1} · Тайм-ауты: {2} · Недоступно: {3} · Среднее / пик (мс): {4} / {5}</value></data>
+  <data name="AiProbeTargetLimit" xml:space="preserve"><value>Показано {0} из {1} наблюдаемых целей.</value></data>
+  <data name="AiSlowdown" xml:space="preserve"><value>Диагностика замедления</value></data>
+  <data name="AiClarifySlowdownRange" xml:space="preserve"><value>Для прошлого замедления укажите местные дату и время или выберите «Объяснить всплеск» в истории.</value></data>
+  <data name="AiSlowdownSelectedTime" xml:space="preserve"><value>Выбранное время: {0}</value></data>
+  <data name="AiSlowdownElevated" xml:space="preserve"><value>{0} из {1} измерений достигли или превысили ориентир {2}.</value></data>
+  <data name="AiSlowdownContributor" xml:space="preserve"><value>Процесс с наибольшим показателем в момент пика: {0} · {1}</value></data>
+  <data name="AiExplainSpike" xml:space="preserve"><value>Объяснить всплеск</value></data>
+  <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Объясни, что показывают записи вблизи выбранного всплеска.</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Разрешите доступ к данным WinMon и снова выберите «Объяснить всплеск».</value></data>
+  <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Недавние пробы · {0} – {1} · {2} попыток</value></data>
 </root>

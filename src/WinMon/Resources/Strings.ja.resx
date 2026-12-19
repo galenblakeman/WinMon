@@ -2816,7 +2816,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiLivePerformance" xml:space="preserve"><value>ライブパフォーマンス</value></data>
   <data name="AiAppUsage" xml:space="preserve"><value>アプリの使用状況</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>指定された期間と指標のアプリ使用状況は記録されていません。</value></data>
-  <data name="AiDataAccessHelp" xml:space="preserve"><value>AI アシスタントにライブパフォーマンス、アプリ使用状況、ハードウェア情報、ネットワークトラフィック、履歴、アプリのクラッシュ、システムの状態の読み取りを許可します。</value></data>
+  <data name="AiDataAccessHelp" xml:space="preserve"><value>AI アシスタントに WinMon のライブおよび記録済みの測定値、ハードウェア情報、Windows サービスの使用状況、アプリの障害の読み取りを許可します。</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>システムの状態</value></data>
   <data name="AiReviewSystemHealth" xml:space="preserve"><value>ディスク待ち時間と CPU 温度の測定値を {0} に送信しますか？</value></data>
   <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>ディスク待ち時間または CPU 温度の最新の測定値がありません。</value></data>
@@ -2878,4 +2878,22 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiDeleteChat" xml:space="preserve"><value>チャットを削除</value></data>
   <data name="AiDeleteChatConfirm" xml:space="preserve"><value>このチャットと WinMon スナップショットを削除しますか？</value></data>
   <data name="AiChatRetention" xml:space="preserve"><value>WinMon は最近更新されたチャットを {0} 件保存します。</value></data>
+  <data name="AiClarifyUsageRange" xml:space="preserve"><value>使用状況の期間を指定してください。セッション、今日、昨日、今週、過去 7 日間、過去 24 時間から選べます。</value></data>
+  <data name="AiNamedFailureNoEvents" xml:space="preserve"><value>一致するクラッシュや応答停止は記録されていません。</value></data>
+  <data name="AiFailureSignature" xml:space="preserve"><value>{0} · {1} · 件数: {2} · 最新: {3} · モジュール: {4} · 例外: {5}</value></data>
+  <data name="AiFailureVersion" xml:space="preserve"><value>アプリ版 {0} · モジュール版 {1} · 件数: {2}</value></data>
+  <data name="AiNetworkReliability" xml:space="preserve"><value>ネットワークの信頼性</value></data>
+  <data name="AiNetworkReliabilityUnavailable" xml:space="preserve"><value>その期間にはネットワークプローブの記録がありません。</value></data>
+  <data name="AiClarifyReliabilityRange" xml:space="preserve"><value>過去 1～60 分か、昨日の 14:00 から 14:30 などの現地時間の範囲を指定してください。</value></data>
+  <data name="AiProbeSummary" xml:space="preserve"><value>対象 {0} · 応答: {1} · タイムアウト: {2} · 取得不可: {3} · 応答の平均 / 最大 (ms): {4} / {5}</value></data>
+  <data name="AiProbeTargetLimit" xml:space="preserve"><value>観測された {1} 個の対象のうち {0} 個を表示。</value></data>
+  <data name="AiSlowdown" xml:space="preserve"><value>動作低下の診断</value></data>
+  <data name="AiClarifySlowdownRange" xml:space="preserve"><value>過去の動作低下には現地の日付と時刻を指定するか、履歴の「スパイクを調べる」を使ってください。</value></data>
+  <data name="AiSlowdownSelectedTime" xml:space="preserve"><value>選択した時刻: {0}</value></data>
+  <data name="AiSlowdownElevated" xml:space="preserve"><value>{1} 件中 {0} 件が基準値 {2} 以上。</value></data>
+  <data name="AiSlowdownContributor" xml:space="preserve"><value>ピーク時の観測で最大のプロセス: {0} · {1}</value></data>
+  <data name="AiExplainSpike" xml:space="preserve"><value>スパイクを調べる</value></data>
+  <data name="AiExplainSpikePrompt" xml:space="preserve"><value>選択したスパイク前後の記録から分かることを説明してください。</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>「WinMon データを許可」をオンにして、「スパイクを調べる」を再度選択してください。</value></data>
+  <data name="AiProbeRecentCoverage" xml:space="preserve"><value>最近のプローブ · {0} – {1} · 試行 {2} 回</value></data>
 </root>
